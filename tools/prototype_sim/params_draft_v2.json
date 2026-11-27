@@ -1,0 +1,223 @@
+{
+ "start_abil": 10,
+ "start_surv": 80,
+ "decay": {
+  "stamina": 3,
+  "mental": 2,
+  "health": 1
+ },
+ "allowance": [
+  7,
+  8,
+  10,
+  12,
+  15
+ ],
+ "warn": 30,
+ "rest": 15,
+ "hospital": {
+  "stamina": 30,
+  "mental": 30,
+  "health": 20
+ },
+ "forced_rest": {
+  "stamina": 15,
+  "mental": 15,
+  "health": 5
+ },
+ "tend_th": 3,
+ "diligent_abil": 1.2,
+ "diligent_mental_loss": 1.2,
+ "free_abil": 0.8,
+ "free_mental_gain": 1.2,
+ "talent_th": 4,
+ "talent_abil": 1.2,
+ "choices": [
+  {
+   "name": "독서",
+   "cat": "study",
+   "stage": "both",
+   "cost": 0,
+   "eff": {
+    "language": 6
+   }
+  },
+  {
+   "name": "영어 학원",
+   "cat": "study",
+   "stage": "both",
+   "cost": 15,
+   "eff": {
+    "language": 9,
+    "mental": -6
+   }
+  },
+  {
+   "name": "과학 학원",
+   "cat": "study",
+   "stage": "both",
+   "cost": 15,
+   "eff": {
+    "math_science": 9,
+    "mental": -6
+   }
+  },
+  {
+   "name": "문제집",
+   "cat": "study",
+   "stage": "both",
+   "cost": 2,
+   "eff": {
+    "math_science": 6
+   }
+  },
+  {
+   "name": "독서실",
+   "cat": "study",
+   "stage": "mid",
+   "cost": 5,
+   "eff": {
+    "language": 5,
+    "math_science": 5,
+    "mental": -8
+   }
+  },
+  {
+   "name": "코딩 교실",
+   "cat": "study",
+   "stage": "mid",
+   "cost": 15,
+   "eff": {
+    "coding": 10
+   }
+  },
+  {
+   "name": "실습 체험",
+   "cat": "study",
+   "stage": "mid",
+   "cost": 5,
+   "eff": {
+    "technical": 12
+   },
+   "weight": 2.5
+  },
+  {
+   "name": "자격증 공부",
+   "cat": "study",
+   "stage": "mid",
+   "cost": 3,
+   "eff": {
+    "technical": 15,
+    "mental": -6
+   },
+   "weight": 2.5
+  },
+  {
+   "name": "고교 입시 준비",
+   "cat": "study",
+   "stage": "mid",
+   "cost": 5,
+   "eff": {
+    "top": 6,
+    "mental": -6
+   }
+  },
+  {
+   "name": "친구랑 놀기",
+   "cat": "play",
+   "stage": "both",
+   "cost": 0,
+   "eff": {
+    "mental": 12
+   }
+  },
+  {
+   "name": "집에서 쉬기",
+   "cat": "play",
+   "stage": "both",
+   "cost": 0,
+   "eff": {
+    "stamina": 15
+   }
+  },
+  {
+   "name": "반려동물 키우기",
+   "cat": "play",
+   "stage": "elem",
+   "cost": 10,
+   "eff": {
+    "mental": 10
+   }
+  },
+  {
+   "name": "코딩 동아리",
+   "cat": "play",
+   "stage": "mid",
+   "cost": 0,
+   "eff": {
+    "mental": 6,
+    "coding": 3
+   }
+  },
+  {
+   "name": "미술 동아리",
+   "cat": "play",
+   "stage": "mid",
+   "cost": 0,
+   "eff": {
+    "mental": 6,
+    "art": 2
+   }
+  },
+  {
+   "name": "운동 동아리",
+   "cat": "play",
+   "stage": "mid",
+   "cost": 0,
+   "eff": {
+    "mental": 6,
+    "sports": 3
+   }
+  },
+  {
+   "name": "운동",
+   "cat": "arts",
+   "stage": "both",
+   "cost": 0,
+   "eff": {
+    "sports": 8,
+    "health": 6,
+    "stamina": -4
+   }
+  },
+  {
+   "name": "미술 레슨",
+   "cat": "arts",
+   "stage": "both",
+   "cost": 10,
+   "eff": {
+    "art": 5
+   }
+  },
+  {
+   "name": "미술 도구로 그리기",
+   "cat": "arts",
+   "stage": "both",
+   "cost": 3,
+   "eff": {
+    "art": 3
+   }
+  },
+  {
+   "name": "헬스장",
+   "cat": "arts",
+   "stage": "mid",
+   "cost": 5,
+   "eff": {
+    "sports": 10,
+    "health": 4,
+    "stamina": -6
+   }
+  }
+ ]
+}
