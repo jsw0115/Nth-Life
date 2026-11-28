@@ -9,7 +9,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## 1. 프로젝트 한눈에
 
 - 방치형 인생 시뮬레이션 "N회차 인생" (저장소 이름 Nth-Life). Android·iOS, Unity 6 계획, 1인 개발.
-- **저장소에는 아직 Unity 프로젝트가 없다.** 기획·설계 문서와 Python 수치 시뮬레이터만 있다. 자세한 현황은 [`PROJECT_PROFILE.md`](PROJECT_PROFILE.md).
+- **저장소에는 아직 Unity 프로젝트가 없다.** 기획·설계 문서와 Python 수치 시뮬레이터만 있다. 만들 위치는 `NthLife/` 폴더, Built-in 렌더러 2D 템플릿, 설치 때 가장 최신 Unity 6 LTS로 정했다 (결정 68~70). 자세한 현황은 [`PROJECT_PROFILE.md`](PROJECT_PROFILE.md).
 - 문서는 모두 한국어다.
 
 ## 2. 작업을 시작할 때
@@ -52,6 +52,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - 만든 뒤 `docs/INDEX.md`와 `README.md` 문서 표에 등록한다.
 
 ## 7. 수치 시뮬레이터
+
+- C# 코드 작성 규칙과 Git 규칙은 [`docs/개발_가이드.md`](docs/개발_가이드.md)를 따른다 (Draft, 오너 승인 전). Unity는 C# 9.0이라 C# 10 이상 기능을 쓰지 않는다 (개발 가이드 4-4).
 
 - 이 저장소에는 빌드 시스템, 린터, 테스트 스위트가 없다. 실행할 수 있는 코드는 `tools/prototype_sim/sim.py` 하나이고, Python 3 표준 라이브러리만 쓴다.
 

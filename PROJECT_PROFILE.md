@@ -8,7 +8,7 @@
 | 작성 책임 역할 | Claude Code (조사 보조) |
 | 검토·승인 역할 | 프로젝트 오너 |
 | 상태 | Draft |
-| 버전 | 0.1.3 |
+| 버전 | 0.1.6 |
 | 조사일 | 2026-11-28 |
 | 조사 기준 | `main` 브랜치, 커밋 `85f6a2f` (최초 조사). 병합 커밋 `c5abed9` 기준으로 갱신 |
 
@@ -34,8 +34,10 @@
 | 앱 이름 | N회차 인생 (출시 전 상표 확인 필요) | `docs/결정사항.md` 결정 17 | 기존 문서의 결정 |
 | 장르 | 방치형 인생 시뮬레이션 | `docs/인생방치_기획서_v3.md` 제목, 1장 | 기존 문서 |
 | 엔진 | Unity 6 (LTS 버전 사용 권장), C# | `docs/인생방치_개발명세서.md` 1장 | 계획 (저장소에 Unity 프로젝트 없음) |
-| 정확한 Unity 버전 | 확인 필요 | `ProjectSettings/ProjectVersion.txt` 없음 | 확인 필요 |
-| 렌더링 파이프라인 | 확인 필요 | 기존 문서에 적힌 내용 없음 | 확인 필요 |
+| Unity 프로젝트 위치 | 저장소 안 `NthLife/` | 결정 68 | 결정됨 (아직 만들지 않음) |
+| 정확한 Unity 버전 | 설치 때 가장 최신 Unity 6 LTS. 번호는 확인 필요 | 결정 69. `ProjectSettings/ProjectVersion.txt` 아직 없음 | 확인 필요 |
+| 렌더링 파이프라인 | Built-in 렌더러 2D 템플릿 (URP 2D 쓰지 않음) | 결정 70 | 결정됨 |
+| Git LFS | 지금은 쓰지 않음. 첫 그래픽·오디오 에셋 커밋 전에 다시 정함 | 결정 71 | 보류 |
 | 그래픽 | 2D | 명세서 1장 | 계획 |
 | 대상 플랫폼 | Android, iOS | 명세서 머리말 | 계획 |
 | 입력 방식 | 터치 (미니게임 터치, 접근성용 리듬 터치) | 기획서 5-3 | 기존 문서 |
@@ -85,7 +87,7 @@ Nth-Life/
 | Script | 없음 | `Assets/_Project/Scripts/` 아래 Core, Life, Gauges 등 16개 폴더 (명세서 4장) |
 | Prefab | 없음 | `Assets/_Project/Prefabs/` (명세서 4장) |
 | ScriptableObject | 없음 | 기존 문서에 언급 없음. 기획 데이터는 JSON으로 분리 (명세서 6장) |
-| 데이터 | 없음 | Google Sheets → JSON → `Assets/_Project/Data/` → Remote Config (명세서 6-4) |
+| 데이터 | 없음 | Google Sheets → JSON → 기본값을 Unity 프로젝트에 저장 → Remote Config (명세서 6-4). 저장 폴더는 명세서 4장 `Assets/_Project/Data/`, 6-4 `Assets/Data`로 다름 (MISMATCH-012) |
 | UI | 없음 | `Scripts/UI/` (명세서 4장). UI 프레임워크(uGUI, UI Toolkit 등)는 문서에 없음 |
 | 오디오 | 없음 | `Assets/_Project/Audio/` 폴더만 있음 (명세서 4장) |
 | 저장 | 없음 | 명세서 5-3 |
@@ -102,7 +104,7 @@ Nth-Life/
 | [`docs/인생방치_기획서_v3.md`](docs/인생방치_기획서_v3.md) | 게임 전체 기획 (개요, 스토리, 시스템, 인생 단계, 경제, 수익화, 정책, 범위) | 2026-11-27 | 없음 | 재사용 (GDD 역할) |
 | [`docs/인생방치_개발명세서.md`](docs/인생방치_개발명세서.md) | 기술 선택, 개발 환경, 구조, 모듈, 데이터, 서버, 빌드, 비용, 로드맵 | 2026-11-27 | 없음 | 재사용 (기술 문서 역할) |
 | [`docs/기능_정리_필수_추가개선.md`](docs/기능_정리_필수_추가개선.md) | 필수 기능, MVP 범위 확인 필요 항목, 추가 개선 기능 분류 | 2026-11-27 | 없음 | 재사용, 일부 갱신 필요 (MISMATCH-004, 005) |
-| [`docs/결정사항.md`](docs/결정사항.md) | 결정 1~67 (1~7차)과 남은 결정 항목 | 2026-11-27 | 없음 | 재사용 (결정 기록 역할) |
+| [`docs/결정사항.md`](docs/결정사항.md) | 결정 1~71 (1~8차)과 남은 결정 항목 | 2026-11-27 | 없음 | 재사용 (결정 기록 역할) |
 | [`docs/프로토타입_명세.md`](docs/프로토타입_명세.md) | 로드맵 1단계(초1~중3 + 고교 입시) 프로토타입 명세 | 2026-11-27 | 없음 | 재사용 (프로토타입 계획 역할) |
 | [`docs/프로토타입_수치초안.md`](docs/프로토타입_수치초안.md) | 프로토타입 수치 초안 v2와 시뮬레이션 결과 | 2026-11-27 | 문서 안에 "초안"이라고 적음 | 재사용 (밸런스 역할) |
 | [`docs/맥_개발환경_구성.md`](docs/맥_개발환경_구성.md) | Mac 로컬 개발 환경 설치 항목과 절차, 로드맵 0단계 완료 확인 (병합 `c5abed9`로 들어옴) | 2026-11-28 | 없음 | 재사용 (DEVELOPMENT_GUIDE의 개발 환경 부분), 일부 갱신 필요 (MISMATCH-010, 011) |
@@ -166,8 +168,8 @@ cd tools/prototype_sim && python3 sim.py params_draft_v2.json
 
 | ID | 항목 | 확인한 사실 | 확인할 것 | 확인 역할 |
 |---|---|---|---|---|
-| OPEN-001 | Unity 프로젝트 위치 | 저장소에 Unity 파일이 하나도 없음. 2026-11-28 프로젝트 오너가 이 저장소 폴더를 Unity Hub에서 열려다 "Unity 프로젝트가 아님"으로 열지 못함 → 아직 만들지 않았고, 이 저장소에 넣으려는 것으로 보임 | 저장소 루트에 둘지 하위 폴더에 둘지 ([`docs/결정사항.md`](docs/결정사항.md) 4장 "로드맵 0단계 전에 정할 것") | 프로젝트 오너 |
-| OPEN-002 | Unity 버전·렌더링 파이프라인 | 명세서에는 "Unity 6 (LTS 버전 사용 권장)", "2D"만 있음 | 정확한 에디터 버전, 2D 렌더러·URP 사용 여부 ([`docs/결정사항.md`](docs/결정사항.md) 4장 "로드맵 0단계 전에 정할 것") | 프로젝트 오너 |
+| OPEN-001 | Unity 프로젝트 위치 | 저장소에 Unity 파일이 하나도 없음. 2026-11-28 프로젝트 오너가 이 저장소 폴더를 Unity Hub에서 열려다 "Unity 프로젝트가 아님"으로 열지 못함 → 아직 만들지 않았고, 이 저장소에 넣으려는 것으로 보임 | **결정 68로 정함: 저장소 안 `NthLife/` 폴더.** 남은 것: 실제로 프로젝트를 만든 뒤 이 프로필을 다시 조사 | 프로젝트 오너 |
+| OPEN-002 | Unity 버전·렌더링 파이프라인 | 명세서에는 "Unity 6 (LTS 버전 사용 권장)", "2D"만 있음 | **결정 69·70으로 정함:** 설치 때 가장 최신 Unity 6 LTS, Built-in 렌더러 2D 템플릿. 남은 것: 프로젝트를 만든 뒤 `NthLife/ProjectSettings/ProjectVersion.txt`의 버전 번호 기록 | 프로젝트 오너 |
 | OPEN-003 | 기존 문서의 승인 상태 | 7개 문서(병합으로 들어온 맥 개발 환경 문서 포함) 모두 상태 표기 없음 | 어떤 문서를 기준(Approved)으로 볼지 | 프로젝트 오너 |
 | OPEN-004 | 새 문서 배치 방식 | 기존 문서는 `docs/` 바로 아래, 한글 파일 이름 | 앞으로 만들 문서도 같은 방식으로 둘지, 템플릿처럼 `docs/01_planning/` 같은 하위 폴더와 영문 이름을 쓸지 ([`docs/INDEX.md`](docs/INDEX.md) 6장) | 프로젝트 오너 |
 | OPEN-005 | `documentation-starter/` 처리 | 참고용으로 압축을 푼 템플릿 70개 파일. 커밋 `7e3d358`에 함께 커밋함 | 계속 보관할지, 지울지 | 프로젝트 오너 |
@@ -190,6 +192,7 @@ cd tools/prototype_sim && python3 sim.py params_draft_v2.json
 | MISMATCH-009 | `tools/prototype_sim/params_draft_v*.json`의 `choices` 형식 | 키가 `cat`, `stage`(`elem`/`mid`/`both`), `name`, `cost`(만원 단위), `eff`(`top` 포함), `weight`. 학교 입학 조건은 JSON이 아니라 `sim.py`의 `SCHOOL`에 있음 | 프로토타입 명세 10장 데이터 시트: `id`, `category`, `stage`(`elementary`/`middle`), `slot`, `title`, `cost.money`, `effects.*`, `tendency`, `conditions.*`. 학교는 별도 `schools` 시트 |
 | MISMATCH-010 | 맥 개발 환경 문서 3장 "저장소 클론" | `git checkout claude/game-planner-app-features-84h3we`를 안내하고, "2026년 11월 28일 기준으로 `main`에는 아직 병합하지 않았어요"라고 적음 | 같은 날 `main`에 병합함 (`c5abed9`). 이제 `main`에 모든 문서와 시뮬레이터가 있음 |
 | MISMATCH-011 | 맥 개발 환경 문서 머리말 | "편집기: VS Code (결정)" | 결정사항.md에 편집기 결정이 없음. 명세서 2장·3장은 "VS Code 또는 Rider" |
+| MISMATCH-012 | 명세서 4장 폴더 구조 | 기획 데이터 JSON 폴더를 `Assets/_Project/Data/`로 그림 | 명세서 6-4 데이터 작업 흐름은 "Assets/Data에 기본값 저장" |
 
 - 기획서 18장 MVP 범위와 결정 뒤 MVP 범위가 다른 점은 결정사항.md 2장에 이미 정리돼 있어서 불일치로 보지 않았어요. 기준은 결정사항.md와 명세서 5-1-1이에요 ([`DESIGN.md`](DESIGN.md) 2장).
 
@@ -206,7 +209,7 @@ cd tools/prototype_sim && python3 sim.py params_draft_v2.json
 | 파일 | 구분 |
 |---|---|
 | `CLAUDE.md`, `AGENTS.md`, `PLAN.md`, `DESIGN.md`, `PROJECT_PROFILE.md` | 새 파일 |
-| `docs/INDEX.md`, `docs/WORKFLOW.md`, `docs/ROLES_AND_RESPONSIBILITIES.md`, `docs/리스크_관리.md`, `docs/templates/DOCUMENT_TEMPLATE.md` | 새 파일 |
+| `docs/INDEX.md`, `docs/WORKFLOW.md`, `docs/ROLES_AND_RESPONSIBILITIES.md`, `docs/리스크_관리.md`, `docs/templates/DOCUMENT_TEMPLATE.md`, `docs/개발_가이드.md`(2026-11-28 추가) | 새 파일 |
 | `README.md` | 문서 표에 행 추가, "문서 관리" 절 추가 (기존 행은 그대로 둠) |
 | `.gitignore` | 새 파일 (2026-11-28). Unity가 만드는 폴더·빌드 결과물·서명 키 제외. 프로젝트 위치가 정해지지 않아 경로를 고정하지 않음 |
 | `docs/결정사항.md` | 4장 끝에 "로드맵 0단계 전에 정할 것 (Unity 프로젝트)" 표 추가 (2026-11-28). 결정 번호는 추가하지 않음 |
@@ -229,3 +232,6 @@ cd tools/prototype_sim && python3 sim.py params_draft_v2.json
 | 0.1.1 | 2026-11-28 | Claude Code | MISMATCH-009 (시뮬레이터 수치 파일 형식) 추가 |
 | 0.1.2 | 2026-11-28 | Claude Code | 병합 `c5abed9` 반영: 맥 개발 환경 문서 등록, MISMATCH-001·002 해결 표시, MISMATCH-010·011 추가, `documentation-starter/` 커밋 상태 갱신 |
 | 0.1.3 | 2026-11-28 | Claude Code | Unity Hub에서 폴더를 열지 못한 일을 OPEN-001에 기록, OPEN-001·002를 결정사항.md 4장 새 표와 연결, `.gitignore` 추가를 9장에 기록 |
+| 0.1.4 | 2026-11-28 | Claude Code | 8차 결정 68~71 반영: 2장 기본 정보에 프로젝트 위치·렌더링·Git LFS 행 추가, OPEN-001·002에 결정 결과 기록 |
+| 0.1.5 | 2026-11-28 | Claude Code | 9장에 `docs/개발_가이드.md` 추가 |
+| 0.1.6 | 2026-11-28 | Claude Code | MISMATCH-012 (명세서 4장과 6-4의 데이터 폴더 차이) 추가, 4장 데이터 행 수정 |
