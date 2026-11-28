@@ -1,5 +1,5 @@
 # 프로토타입(초1~중3 + 고교 입시) 수치 초안 시뮬레이터
-# 사용법: python3 sim.py params_draft_v1.json
+# 사용법: python3 sim.py params_draft_v2.json  (v1: params_draft_v1.json)
 # 한 학교만 노리는 단순한 전략으로 학교별·집안 형편별 입학 성공률을 계산해요.
 import random, json, sys
 P=json.loads(open(sys.argv[1]).read())
