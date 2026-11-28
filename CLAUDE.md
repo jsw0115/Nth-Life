@@ -1,4 +1,8 @@
-# Claude Code 작업 규칙
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Claude Code 작업 규칙
 
 > 이 저장소에는 이번 작업 전까지 `CLAUDE.md`가 없었다. 아래 규칙은 문서 체계 템플릿의 규칙에, 기존 문서에서 쓰던 작성 방식을 더해 만들었다 (2026-11-28, Draft). 프로젝트 오너가 고치면 그 내용을 따른다.
 
@@ -49,9 +53,24 @@
 
 ## 7. 수치 시뮬레이터
 
+- 이 저장소에는 빌드 시스템, 린터, 테스트 스위트가 없다. 실행할 수 있는 코드는 `tools/prototype_sim/sim.py` 하나이고, Python 3 표준 라이브러리만 쓴다.
+
 ```bash
 cd tools/prototype_sim && python3 sim.py params_draft_v2.json
 ```
+
+- **결과가 매번 같다.** 학교·형편 조합마다 같은 시드(`random.Random(t+str(tier))`)를 쓴다. 그래서 `params_draft_v2.json`으로 돌린 결과는 [`docs/프로토타입_수치초안.md`](docs/프로토타입_수치초안.md) 8장 표와 정확히 같아야 하고, 코드나 수치를 바꾼 뒤 확인하는 기준으로 쓴다.
+- **입학 조건은 JSON이 아니라 `sim.py`의 `SCHOOL` 상수에 있다** (과학고, 외고·국제고, 예술고, 취업학교 4곳. 일반고는 계산하지 않음). 입학 조건을 바꾸면 `SCHOOL`과 [`docs/프로토타입_명세.md`](docs/프로토타입_명세.md) 8장을 함께 고친다.
+- **수치 파일 형식은 게임 데이터 시트 계획(프로토타입 명세 10장)과 다르다.** 수치 파일을 게임 데이터로 그대로 옮겨 쓸 수 없다 (`PROJECT_PROFILE.md` MISMATCH-009).
+
+| 항목 | 시뮬레이터 JSON (`choices`) | 프로토타입 명세 10-1 |
+|---|---|---|
+| 계열 | `cat` | `category` |
+| 단계 | `stage`: `elem` / `mid` / `both` | `stage`: `elementary` / `middle` |
+| 이름 | `name` | `id`, `title` |
+| 비용 | `cost` (만원 단위) | `cost.money` |
+| 효과 | `eff` (`top` = 지금 가장 높은 능력치) | `effects.*` |
+| 그 밖 | `weight` (보기로 나올 가중치) | `slot`, `tendency`, `conditions.min_age`·`max_age` |
 
 - 수치 초안을 바꾸면 시뮬레이터로 다시 돌려 보고, 결과를 [`docs/프로토타입_수치초안.md`](docs/프로토타입_수치초안.md)에 반영한다.
 - 기존 수치 파일을 덮어쓰지 말고 새 버전 파일(`params_draft_v3.json` 등)을 만든다. v1 → v2를 이렇게 관리해 왔다.

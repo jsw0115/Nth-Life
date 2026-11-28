@@ -8,7 +8,7 @@
 | 작성 책임 역할 | Claude Code (조사 보조) |
 | 검토·승인 역할 | 프로젝트 오너 |
 | 상태 | Draft |
-| 버전 | 0.1.0 |
+| 버전 | 0.1.1 |
 | 조사일 | 2026-11-28 |
 | 조사 기준 | `main` 브랜치, 커밋 `85f6a2f` |
 
@@ -185,6 +185,7 @@ cd tools/prototype_sim && python3 sim.py params_draft_v2.json
 | MISMATCH-006 | 결정사항 4장 "야근 세부" 행 | 칼퇴 문화 해금을 "MVP에 넣을지"를 남은 항목으로 적음 | 결정 60: MVP에 넣기로 함 (야식 버프·택시비 수치는 아직 남음) |
 | MISMATCH-007 | 결정사항 4장 첫 표 | 표 머리글이 두 번 나오고, 그 사이에 설명 문장이 끼어 있어 표가 깨져 보임 | 같은 문서 168~173행 |
 | MISMATCH-008 | 기획서 19장 "아직 정하지 않은 것" | 이직과 환생, 앱 이름, 능력치 게이지 개수, 유료 게임 머니 판매 여부, 연령 등급 목표를 미정으로 적음 | 결정 19, 17, 9, 20, 18에서 정함 (유료 게임 머니 상한 값, 앱 이름 상표 확인, 학교별 입학 수치는 아직 미정) |
+| MISMATCH-009 | `tools/prototype_sim/params_draft_v*.json`의 `choices` 형식 | 키가 `cat`, `stage`(`elem`/`mid`/`both`), `name`, `cost`(만원 단위), `eff`(`top` 포함), `weight`. 학교 입학 조건은 JSON이 아니라 `sim.py`의 `SCHOOL`에 있음 | 프로토타입 명세 10장 데이터 시트: `id`, `category`, `stage`(`elementary`/`middle`), `slot`, `title`, `cost.money`, `effects.*`, `tendency`, `conditions.*`. 학교는 별도 `schools` 시트 |
 
 - 기획서 18장 MVP 범위와 결정 뒤 MVP 범위가 다른 점은 결정사항.md 2장에 이미 정리돼 있어서 불일치로 보지 않았어요. 기준은 결정사항.md와 명세서 5-1-1이에요 ([`DESIGN.md`](DESIGN.md) 2장).
 
@@ -211,9 +212,11 @@ cd tools/prototype_sim && python3 sim.py params_draft_v2.json
 | 조사일 | 범위 | 조사자 | 결과 |
 |---|---|---|---|
 | 2026-11-28 | 저장소 전체 (`main`, `85f6a2f`) | Claude Code | Unity 프로젝트 없음. 기존 문서 6개 전체와 시뮬레이터를 읽고 실행해 수치 초안과 일치함을 확인. 불일치 8건 기록 |
+| 2026-11-28 | `tools/prototype_sim/` 수치 파일 형식 | Claude Code | 프로토타입 명세 10장과 형식이 다름을 확인해 MISMATCH-009 추가 |
 
 ## 11. 변경 이력
 
 | 버전 | 날짜 | 변경자 역할 | 내용 |
 |---|---|---|---|
 | 0.1.0 | 2026-11-28 | Claude Code | 최초 조사 결과 작성 |
+| 0.1.1 | 2026-11-28 | Claude Code | MISMATCH-009 (시뮬레이터 수치 파일 형식) 추가 |
