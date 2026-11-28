@@ -8,7 +8,7 @@
 | 작성 책임 역할 | Claude Code (조사 보조) |
 | 검토·승인 역할 | 프로젝트 오너 |
 | 상태 | Draft |
-| 버전 | 0.1.0 |
+| 버전 | 0.1.1 |
 | 작성일 | 2026-11-28 |
 
 이 문서는 문서를 찾는 출발점이에요. 문서를 새로 만들거나 옮기면 이 인덱스도 함께 고쳐요.
@@ -44,7 +44,10 @@
 | [`결정사항.md`](결정사항.md) | 결정 1~67과 남은 결정 항목 | DECISION_LOG |
 | [`프로토타입_명세.md`](프로토타입_명세.md) | 로드맵 1단계 프로토타입 명세 | PROTOTYPE_PLAN, SCREEN_SPECIFICATION (프로토타입 범위) |
 | [`프로토타입_수치초안.md`](프로토타입_수치초안.md) | 프로토타입 수치 초안 v2와 시뮬레이션 결과 | GAME_BALANCE (프로토타입 범위) |
+| [`맥_개발환경_구성.md`](맥_개발환경_구성.md) | Mac 로컬 개발 환경 설치 항목과 절차, 로드맵 0단계 완료 확인 | DEVELOPMENT_GUIDE (개발 환경 부분), BUILD_DEPLOYMENT (0단계 실기기 설치 확인) |
 | [`../tools/prototype_sim/`](../tools/prototype_sim/) | 수치 초안 시뮬레이터 (`sim.py`, `params_draft_v1.json`, `params_draft_v2.json`) | GAME_BALANCE 보조 도구 |
+
+- `맥_개발환경_구성.md`는 이번 문서 체계 작업과 별도로 `claude/game-planner-app-features-84h3we` 브랜치에서 작성돼 병합 커밋 `c5abed9`로 `main`에 들어왔어요. 다른 기존 문서처럼 내용을 바꾸지 않았어요. 갱신이 필요한 부분은 `PROJECT_PROFILE.md` MISMATCH-010, 011에 기록했어요.
 
 ## 3. 이번에 새로 만든 내용 문서
 
@@ -125,8 +128,8 @@
 | TECHNICAL_DESIGN | 필수 | 명세서 1장(기술 선택), 2장(개발 환경), 3장(도구), 9장(보안), 11장(비용) | 재사용 | |
 | ARCHITECTURE | 필수 | 명세서 4장(폴더·씬), 5장(모듈), 7장(Firebase) | 재사용 | Unity 프로젝트가 생기면 구현과 맞는지 확인 |
 | DATA_DESIGN | 필수 | 명세서 5-3(저장), 6장(데이터), 프로토타입 명세 10장(시트 형식) | 재사용 | |
-| DEVELOPMENT_GUIDE | 필수 | 명세서 2장(설치 순서) | 보완 필요 | 코드 작성 규칙·Git 작업 방식이 문서에 없음. Unity 프로젝트를 만들 때 작성 |
-| BUILD_DEPLOYMENT | 필수 | 명세서 10장(Android·iOS 빌드와 출시) | 재사용 | 로드맵 0단계 완료 기준이 실기기 설치라서, 그때 실제 절차로 갱신 |
+| DEVELOPMENT_GUIDE | 필수 | 명세서 2장(설치 순서), [`맥_개발환경_구성.md`](맥_개발환경_구성.md)(설치 항목 도표, 설치 절차, Git 기본 설정, 저장소 클론, 시뮬레이터 실행) | 보완 필요 | 개발 환경 설치는 맥 개발 환경 문서가 맡음. 코드 작성 규칙과 Git 작업 방식(브랜치·커밋 규칙)은 아직 문서에 없음. Unity 프로젝트를 만들 때 작성 |
+| BUILD_DEPLOYMENT | 필수 | 명세서 10장(Android·iOS 빌드와 출시), 맥 개발 환경 문서 10장(로드맵 0단계 완료 확인) | 재사용 | 로드맵 0단계 완료 기준이 실기기 설치라서, 그때 실제 절차로 갱신 |
 
 ### 4-5. 관리 (05_project_management)
 
@@ -186,6 +189,7 @@ flowchart LR
     PROTO["프로토타입_명세.md"]
     NUM["프로토타입_수치초안.md"]
     SIM["tools/prototype_sim"]
+    MAC["맥_개발환경_구성.md"]
 
     SPEC --> PLAN_DOC
     SPEC --> DEC
@@ -210,6 +214,10 @@ flowchart LR
     README --> PROTO
     README --> NUM
     README --> SIM
+    README --> MAC
+    MAC --> SPEC
+    MAC --> NUM
+    MAC --> PROTO
 ```
 
 | 문서 | 참조하는 문서 |
@@ -220,7 +228,8 @@ flowchart LR
 | 결정사항 | 기능 정리, 기획서, 명세서, 수치 초안 |
 | 프로토타입 명세 | 기획서, 명세서, 결정사항, 수치 초안 |
 | 수치 초안 | 프로토타입 명세, `sim.py`, `params_draft_v1.json`, `params_draft_v2.json` |
-| README | 기존 문서 6개, `tools/prototype_sim` (이번 작업 전 기준. 지금은 아래 새 문서들도 링크함) |
+| 맥 개발 환경 문서 | 명세서, 수치 초안, 프로토타입 명세 |
+| README | 기존 문서 6개, `tools/prototype_sim` (이번 작업 전 기준. 지금은 맥 개발 환경 문서와 아래 새 문서들도 링크함) |
 
 새 문서의 참조 관계 (본문 링크 기준):
 
@@ -242,7 +251,7 @@ flowchart LR
 - 새 내용 문서는 기존 문서처럼 `docs/` 바로 아래에 두고, 한글 파일 이름을 써요. 예: `docs/리스크_관리.md`
 - 4장 표의 영문 이름(GDD, RISK_MANAGEMENT 등)은 문서 체계 안의 역할 이름으로만 쓰고, 파일 이름으로 강제하지 않아요.
 - 관리 문서(`INDEX.md`, `WORKFLOW.md`, `ROLES_AND_RESPONSIBILITIES.md`)와 루트 문서(`CLAUDE.md` 등)는 문서 체계 템플릿의 이름을 그대로 썼어요.
-- 템플릿처럼 `docs/01_planning/` 같은 하위 폴더를 쓰려면 기존 문서 6개를 옮겨야 해요. 옮기면 문서 사이 링크가 깨지므로, 오너가 정한 뒤 링크를 함께 고쳐요.
+- 템플릿처럼 `docs/01_planning/` 같은 하위 폴더를 쓰려면 기존 문서 7개를 옮겨야 해요. 옮기면 문서 사이 링크가 깨지므로, 오너가 정한 뒤 링크를 함께 고쳐요.
 
 ## 7. 이 인덱스를 고치는 때
 
@@ -255,3 +264,4 @@ flowchart LR
 | 버전 | 날짜 | 변경자 역할 | 내용 |
 |---|---|---|---|
 | 0.1.0 | 2026-11-28 | Claude Code | 최초 작성. 기존 문서 6개 매핑, 43개 문서 적용 판단, 참조 관계 등록 |
+| 0.1.1 | 2026-11-28 | Claude Code | 병합 `c5abed9`로 들어온 `맥_개발환경_구성.md` 등록 (2장, 4-4 DEVELOPMENT_GUIDE·BUILD_DEPLOYMENT, 5장 참조 관계) |

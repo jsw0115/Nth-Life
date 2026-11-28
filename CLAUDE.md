@@ -21,7 +21,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 3. 지켜야 할 것
 
-- 기존 문서(`docs/` 아래 6개)의 이름·위치를 바꾸거나 지우지 않는다. 내용 수정은 요청받은 범위만 한다.
+- 기존 문서(`docs/` 아래 7개, [`docs/INDEX.md`](docs/INDEX.md) 2장)의 이름·위치를 바꾸거나 지우지 않는다. 내용 수정은 요청받은 범위만 한다.
 - 기존 문서를 통째로 다시 쓰지 않는다. 바꿀 부분만 고친다.
 - 근거 없이 Unity 버전, 패키지, 게임 규칙, 수치, 일정, 비용을 만들어 내지 않는다. 모르면 `확인 필요`로 적는다.
 - 문서끼리, 또는 문서와 구현이 다르면 한쪽을 정답으로 정하지 말고 [`PROJECT_PROFILE.md`](PROJECT_PROFILE.md) 7-2에 기록한다.
