@@ -8,7 +8,7 @@
 | 작성 책임 역할 | Claude Code (조사 보조) |
 | 검토·승인 역할 | 프로젝트 오너 |
 | 상태 | Draft |
-| 버전 | 0.1.2 |
+| 버전 | 0.1.3 |
 | 조사일 | 2026-11-28 |
 | 조사 기준 | `main` 브랜치, 커밋 `85f6a2f` (최초 조사). 병합 커밋 `c5abed9` 기준으로 갱신 |
 
@@ -166,8 +166,8 @@ cd tools/prototype_sim && python3 sim.py params_draft_v2.json
 
 | ID | 항목 | 확인한 사실 | 확인할 것 | 확인 역할 |
 |---|---|---|---|---|
-| OPEN-001 | Unity 프로젝트 위치 | 저장소에 Unity 파일이 하나도 없음 | 저장소 밖에서 Unity 작업을 하고 있는지, 아직 만들지 않았는지. 이 저장소에 Unity 프로젝트를 넣을 계획인지 | 프로젝트 오너 |
-| OPEN-002 | Unity 버전·렌더링 파이프라인 | 명세서에는 "Unity 6 (LTS 버전 사용 권장)", "2D"만 있음 | 정확한 에디터 버전, 2D 렌더러·URP 사용 여부 | 프로젝트 오너 |
+| OPEN-001 | Unity 프로젝트 위치 | 저장소에 Unity 파일이 하나도 없음. 2026-11-28 프로젝트 오너가 이 저장소 폴더를 Unity Hub에서 열려다 "Unity 프로젝트가 아님"으로 열지 못함 → 아직 만들지 않았고, 이 저장소에 넣으려는 것으로 보임 | 저장소 루트에 둘지 하위 폴더에 둘지 ([`docs/결정사항.md`](docs/결정사항.md) 4장 "로드맵 0단계 전에 정할 것") | 프로젝트 오너 |
+| OPEN-002 | Unity 버전·렌더링 파이프라인 | 명세서에는 "Unity 6 (LTS 버전 사용 권장)", "2D"만 있음 | 정확한 에디터 버전, 2D 렌더러·URP 사용 여부 ([`docs/결정사항.md`](docs/결정사항.md) 4장 "로드맵 0단계 전에 정할 것") | 프로젝트 오너 |
 | OPEN-003 | 기존 문서의 승인 상태 | 7개 문서(병합으로 들어온 맥 개발 환경 문서 포함) 모두 상태 표기 없음 | 어떤 문서를 기준(Approved)으로 볼지 | 프로젝트 오너 |
 | OPEN-004 | 새 문서 배치 방식 | 기존 문서는 `docs/` 바로 아래, 한글 파일 이름 | 앞으로 만들 문서도 같은 방식으로 둘지, 템플릿처럼 `docs/01_planning/` 같은 하위 폴더와 영문 이름을 쓸지 ([`docs/INDEX.md`](docs/INDEX.md) 6장) | 프로젝트 오너 |
 | OPEN-005 | `documentation-starter/` 처리 | 참고용으로 압축을 푼 템플릿 70개 파일. 커밋 `7e3d358`에 함께 커밋함 | 계속 보관할지, 지울지 | 프로젝트 오너 |
@@ -208,6 +208,8 @@ cd tools/prototype_sim && python3 sim.py params_draft_v2.json
 | `CLAUDE.md`, `AGENTS.md`, `PLAN.md`, `DESIGN.md`, `PROJECT_PROFILE.md` | 새 파일 |
 | `docs/INDEX.md`, `docs/WORKFLOW.md`, `docs/ROLES_AND_RESPONSIBILITIES.md`, `docs/리스크_관리.md`, `docs/templates/DOCUMENT_TEMPLATE.md` | 새 파일 |
 | `README.md` | 문서 표에 행 추가, "문서 관리" 절 추가 (기존 행은 그대로 둠) |
+| `.gitignore` | 새 파일 (2026-11-28). Unity가 만드는 폴더·빌드 결과물·서명 키 제외. 프로젝트 위치가 정해지지 않아 경로를 고정하지 않음 |
+| `docs/결정사항.md` | 4장 끝에 "로드맵 0단계 전에 정할 것 (Unity 프로젝트)" 표 추가 (2026-11-28). 결정 번호는 추가하지 않음 |
 
 ---
 
@@ -226,3 +228,4 @@ cd tools/prototype_sim && python3 sim.py params_draft_v2.json
 | 0.1.0 | 2026-11-28 | Claude Code | 최초 조사 결과 작성 |
 | 0.1.1 | 2026-11-28 | Claude Code | MISMATCH-009 (시뮬레이터 수치 파일 형식) 추가 |
 | 0.1.2 | 2026-11-28 | Claude Code | 병합 `c5abed9` 반영: 맥 개발 환경 문서 등록, MISMATCH-001·002 해결 표시, MISMATCH-010·011 추가, `documentation-starter/` 커밋 상태 갱신 |
+| 0.1.3 | 2026-11-28 | Claude Code | Unity Hub에서 폴더를 열지 못한 일을 OPEN-001에 기록, OPEN-001·002를 결정사항.md 4장 새 표와 연결, `.gitignore` 추가를 9장에 기록 |
