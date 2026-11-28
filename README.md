@@ -9,13 +9,14 @@ Nth Life: Idle Life Simulator
 | [기능_정리_필수_추가개선.md](docs/기능_정리_필수_추가개선.md) | 필수 기능, MVP 범위 확인 필요 항목, 추가 개선 기능 정리 |
 | [결정사항.md](docs/결정사항.md) | MVP 범위 결정 사항(1~7차)과 남은 결정 항목 |
 | [프로토타입_명세.md](docs/프로토타입_명세.md) | 로드맵 1단계(학창 시절) 프로토타입 상세 명세 |
-| [프로토타입_수치초안.md](docs/프로토타입_수치초안.md) | 프로토타입 수치 초안 v1과 시뮬레이션 결과 |
+| [프로토타입_수치초안.md](docs/프로토타입_수치초안.md) | 프로토타입 수치 초안 v2와 시뮬레이션 결과 |
+| [맥_개발환경_구성.md](docs/맥_개발환경_구성.md) | Mac 로컬 개발 환경 구성 절차 |
 | [리스크_관리.md](docs/리스크_관리.md) | 기존 문서에 흩어진 리스크와 대응 정리 |
 
 ## 도구
 | 도구 | 내용 |
 |---|---|
-| [tools/prototype_sim](tools/prototype_sim/) | 프로토타입 수치 시뮬레이터 (`python3 sim.py params_draft_v1.json`) |
+| [tools/prototype_sim](tools/prototype_sim/) | 프로토타입 수치 시뮬레이터 (`python3 sim.py params_draft_v2.json`) |
 
 ## 문서 관리
 | 문서 | 내용 |
