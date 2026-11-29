@@ -83,7 +83,7 @@ Nth-Life/
 │   └── templates/DOCUMENT_TEMPLATE.md
 ├── prototype_code/              # 프로토타입 C# 로직과 테스트 (2026-11-29, 결정 174~176). Unity 프로젝트를 만든 뒤 옮김
 │   ├── Scripts/                 # NthLife.Core (Core, Gauges, Life, DataModels)
-│   ├── Tests/EditMode/          # 규칙 테스트 18개, 통계 테스트 4개
+│   ├── Tests/EditMode/          # 규칙 테스트 31개, 통계 테스트 4개
 │   └── dotnet/                  # .NET 확인용 프로젝트 (옮기지 않음)
 ├── tools/
 │   ├── prototype_sim/
@@ -377,7 +377,7 @@ cd tools/prototype_sim && python3 sim.py params_draft_v2.json
 
 | 파일 | 구분 |
 |---|---|
-| `prototype_code/` | 새 C# 코드와 테스트, README (.NET 8에서 테스트 22개 통과, Unity에서는 아직 안 돌림) |
+| `prototype_code/` | 새 C# 코드와 테스트, README (.NET 8에서 테스트 35개 통과, Unity에서는 아직 안 돌림) |
 | `docs/프로토타입_기술설계.md` 9장, 관리 문서 | 진행 기록, 등록, CLAUDE.md 7장 |
 
 ---
