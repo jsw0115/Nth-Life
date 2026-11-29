@@ -47,7 +47,7 @@
 | 전체 경험과 규칙 (GDD) | 기획서 전체 | MVP 범위: 결정사항.md, 명세서 5-1-1 |
 | 시스템 규칙 (SYSTEM_DESIGN) | 기획서 4~11장 | 명세서 5장 모듈 목록 |
 | 진행 흐름 (GAME_FLOW) | 기획서 3장 막별 줄거리 (흐름을 한 장에 모은 것: [`docs/게임_흐름.md`](docs/게임_흐름.md)) | 명세서 5-1 LifeStage, 프로토타입 명세 3장 |
-| 화면 원칙·화면 구성 (UI_UX_DESIGN, SCREEN_SPECIFICATION) | [`docs/UI_UX_설계.md`](docs/UI_UX_설계.md), [`docs/화면_명세.md`](docs/화면_명세.md) (프로토타입 범위) | 결정 73, 74, 프로토타입 명세 3장 |
+| 화면 원칙·화면 구성 (UI_UX_DESIGN, SCREEN_SPECIFICATION) | [`docs/UI_UX_설계.md`](docs/UI_UX_설계.md), [`docs/화면_명세.md`](docs/화면_명세.md) (프로토타입 범위, 11장은 MVP 화면) | 결정 73, 74, 프로토타입 명세 3장 |
 | 콘텐츠 (CONTENT_DESIGN) | 기획서 7장 엔딩, 12장 선택 항목, 13장 아이템·상품 | 프로토타입 명세 6장 선택지 후보 |
 | 수치 (GAME_BALANCE) | 초1~중3: 프로토타입 수치 초안 / 고교~취업: [`docs/MVP_수치초안_고교_취업.md`](docs/MVP_수치초안_고교_취업.md) / 그 밖: 기획서의 예시 수치 | `tools/prototype_sim/`, `data/prototype/`, 결정 34 |
 | 세계관·인물 (WORLD_LORE) | 기획서 3장 | - |
