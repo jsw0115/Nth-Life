@@ -8,7 +8,7 @@
 | 작성 책임 역할 | Claude Code (조사 보조) |
 | 검토·승인 역할 | 프로젝트 오너 |
 | 상태 | Approved (결정 104) |
-| 버전 | 0.3.4 |
+| 버전 | 0.3.5 |
 | 조사일 | 2026-11-28 (갱신 2026-11-29) |
 | 조사 기준 | `main` 브랜치, 커밋 `85f6a2f` (최초 조사). 병합 커밋 `c5abed9` 기준으로 갱신. 2026-11-29 갱신은 커밋 `1790946`에서 시작한 작업을 마친 뒤의 상태 |
 
@@ -388,6 +388,7 @@ cd tools/prototype_sim && python3 sim.py params_draft_v2.json
 |---|---|
 | 이 문서 | MISMATCH-020(PLAN.md 6단계), MISMATCH-021(새 내용 문서 개수) 기록 |
 | `docs/결정사항.md`, 관리 문서 | 18차 결정 177~180(직장 방치 생산), 4장 "직장 방치 생산 세부", 결정 범위 1~180 |
+| 명세서 5-1·5-1-1, `docs/화면_명세.md`(0.5.0, SCR-26), `docs/저장_데이터_설계.md`(0.5.0, `team`), `docs/게임_흐름.md`(0.2.2), `docs/MVP_수치초안_인생전체.md`(0.5.2) | 18차 결정 177~180 반영 |
 
 ---
 
@@ -426,3 +427,4 @@ cd tools/prototype_sim && python3 sim.py params_draft_v2.json
 | 0.3.2 | 2026-11-29 | Claude Code | 17차 결정 반영: MISMATCH-019 해결, 3장 트리(content_gen, mvp_draft), 9장 |
 | 0.3.3 | 2026-11-29 | Claude Code | `prototype_code/` 추가 (3장 트리, 9장) |
 | 0.3.4 | 2026-11-29 | Claude Code | MISMATCH-020·021 기록 (7-2, 9장), 18차 결정 범위 (5장, 9장) |
+| 0.3.5 | 2026-11-29 | Claude Code | 18차 결정 반영 파일 기록 (9장) |
