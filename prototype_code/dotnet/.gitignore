@@ -1,0 +1,5 @@
+bin/
+obj/
+TestResults/
+# 루트 .gitignore(Unity용)는 *.csproj를 빼요. 이 폴더의 확인용 프로젝트 파일은 저장소에 둬요.
+!*.csproj

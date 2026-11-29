@@ -8,7 +8,7 @@
 | 작성 책임 역할 | Claude Code (조사 보조) |
 | 검토·승인 역할 | 프로젝트 오너 |
 | 상태 | Approved (결정 104) |
-| 버전 | 0.3.0 |
+| 버전 | 0.3.3 |
 | 작성일 | 2026-11-28 (갱신 2026-11-29) |
 
 이 문서는 문서를 찾는 출발점이에요. 문서를 새로 만들거나 옮기면 이 인덱스도 함께 고쳐요.
@@ -41,7 +41,7 @@
 | [`인생방치_기획서_v3.md`](인생방치_기획서_v3.md) | 게임 전체 기획 | GDD, GAME_CONCEPT, SYSTEM_DESIGN, CONTENT_DESIGN, WORLD_LORE 등 |
 | [`인생방치_개발명세서.md`](인생방치_개발명세서.md) | 기술·구조·데이터·서버·빌드·로드맵 | TECHNICAL_DESIGN, ARCHITECTURE, DATA_DESIGN, BUILD_DEPLOYMENT, PROJECT_SCHEDULE 등 |
 | [`기능_정리_필수_추가개선.md`](기능_정리_필수_추가개선.md) | 필수 기능과 추가 개선 기능 분류 | ROADMAP (일부) |
-| [`결정사항.md`](결정사항.md) | 결정 1~176과 남은 결정 항목 | DECISION_LOG |
+| [`결정사항.md`](결정사항.md) | 결정 1~192와 남은 결정 항목 | DECISION_LOG |
 | [`프로토타입_명세.md`](프로토타입_명세.md) | 로드맵 1단계 프로토타입 명세, 데이터 시트·파일 형식(10장) | PROTOTYPE_PLAN, DATA_DESIGN (프로토타입 범위) |
 | [`프로토타입_수치초안.md`](프로토타입_수치초안.md) | 프로토타입 수치 초안 v2와 시뮬레이션 결과 | GAME_BALANCE (프로토타입 범위) |
 | [`맥_개발환경_구성.md`](맥_개발환경_구성.md) | Mac 로컬 개발 환경 설치 항목과 절차, 로드맵 0단계 완료 확인 | DEVELOPMENT_GUIDE (개발 환경 부분), BUILD_DEPLOYMENT (0단계 실기기 설치 확인) |
@@ -60,6 +60,7 @@
 | [`../data/prototype/`](../data/prototype/) | 프로토타입 게임 데이터 (`choices.json`, `schools.json`, `prototype_rules.json`). Unity 프로젝트를 만든 뒤 `NthLife/Assets/_Project/Data/Prototype/`로 내보냄 | DATA_DESIGN |
 | [`../tools/content_gen/make_question_bank.py`](../tools/content_gen/make_question_bank.py), [`interview_questions_source.json`](../tools/content_gen/interview_questions_source.json) | 문제 은행·면접 질문 초안 생성 (결정 171) | CONTENT_DESIGN 보조 도구 |
 | [`../data/mvp_draft/`](../data/mvp_draft/) | MVP 콘텐츠 초안 (`exam_questions.json` 180문항, `interview_questions.json` 30개, 모두 제안) | CONTENT_DESIGN |
+| [`../prototype_code/`](../prototype_code/) | 프로토타입 C# 로직(`NthLife.Core`)과 Edit Mode 테스트, .NET 확인용 프로젝트 (결정 174~176, Unity 프로젝트를 만든 뒤 옮김) | ARCHITECTURE·TECHNICAL_DESIGN 구현 준비 |
 | [`../.editorconfig`](../.editorconfig) | C# 형식·이름 규칙 (결정 82) | DEVELOPMENT_GUIDE |
 
 ## 3. 이번에 새로 만든 내용 문서
@@ -76,6 +77,7 @@
 | [`MVP_수치초안_인생전체.md`](MVP_수치초안_인생전체.md) | GAME_BALANCE (대학 이후 범위) | Draft | 결정 116·120의 다음 작업. 대학 생활부터 엔딩·환생석까지 (2026-11-29) |
 | [`콘텐츠_목록.md`](콘텐츠_목록.md) | CONTENT_DESIGN 보완 | Draft | 면접 질문·승진 시험 문제·업적 목록이 없었음 (2026-11-29) |
 | [`저장_데이터_설계.md`](저장_데이터_설계.md) | DATA_DESIGN 보완 (세이브) | Draft | 세이브 구조와 결정사항 3장 "보류한 오프라인 시간 기록 방식"이 없었음 (2026-11-29) |
+| [`프로토타입_결과.md`](프로토타입_결과.md) | PROTOTYPE_RESULT | Draft | 필수 문서인데 없었음. 양식만 작성(2026-11-29, 오너가 "결과 문서 양식만"을 고름). 결과는 프로토타입을 해 본 뒤 채움 |
 | [`세션_답변_정리와_할_일.md`](세션_답변_정리와_할_일.md) | 없음 (작업 기록) | Draft | 2026-11-28~29 세션의 답변 요약과 남은 할 일. 할 일의 원본은 각 문서 |
 
 - 파일 이름은 기존 문서처럼 한글로 짓고 `docs/` 바로 아래에 두었어요 (6장).
@@ -106,7 +108,7 @@
 
 | 판단 | 개수 | 그중 기존 문서 재사용 | 신규 작성 | 미작성·보완 필요 |
 |---|---|---|---|---|
-| 필수 | 19 | 13 | 5 (RISK_MANAGEMENT, DEVELOPMENT_GUIDE, GAME_FLOW, UI_UX_DESIGN, SCREEN_SPECIFICATION) | 1 (PROTOTYPE_RESULT 미작성) |
+| 필수 | 19 | 13 | 6 (RISK_MANAGEMENT, DEVELOPMENT_GUIDE, GAME_FLOW, UI_UX_DESIGN, SCREEN_SPECIFICATION, PROTOTYPE_RESULT 양식) | 0 (PROTOTYPE_RESULT는 결과 칸이 비어 있음) |
 | 조건부 | 22 | 3 (MARKET_RESEARCH, WORLD_LORE, RELEASE_PLAN) | 0 | 19 미작성 |
 | 해당 없음 | 2 | 0 | 0 | - |
 | **합계** | **43** | | | |
@@ -139,7 +141,7 @@
 | 문서 | 판단 | 맡는 기존 문서 | 조치 | 사유·작성 시점 |
 |---|---|---|---|---|
 | UI_UX_DESIGN | 필수 | [`UI_UX_설계.md`](UI_UX_설계.md) | **신규 작성** | 프로토타입 화면 기준 (2026-11-29). 아트 방향은 미정 |
-| SCREEN_SPECIFICATION | 필수 | [`화면_명세.md`](화면_명세.md). 바탕: 프로토타입 명세 3장 | **신규 작성** | 프로토타입 화면 6개 + 팝업 2개, MVP 화면 15개 + 팝업 5개 (11장, 2026-11-29, 결정 166) |
+| SCREEN_SPECIFICATION | 필수 | [`화면_명세.md`](화면_명세.md). 바탕: 프로토타입 명세 3장 | **신규 작성** | 프로토타입 화면 6개 + 팝업 2개, MVP 화면 16개 + 팝업 5개 (11장, 2026-11-29, 결정 166·177) |
 | ART_GUIDE | 조건부 | 명세서 1장(2D), 3장(Aseprite 픽셀 아트 또는 일러스트 도구) | 미작성 | 그림 방식이 정해지지 않음. 아트 제작 전에 작성 |
 | ANIMATION_GUIDE | 조건부 | 없음 | 미작성 | 애니메이션 범위가 문서에 없음. 연출 범위를 정한 뒤 판단 |
 | SOUND_DESIGN | 조건부 | 명세서 4장 폴더 구조의 `Audio/`만 있음 | 미작성 | 사운드 계획이 문서에 없음 |
@@ -161,7 +163,7 @@
 | PROJECT_SCHEDULE | 필수 | 명세서 12장(단계 0~9와 완료 기준), 12-1(예상 기간) | 재사용 | 날짜 없이 주 20시간 기준 예상 기간만 둠 (2026-11-29, 결정 118·119) |
 | WBS | 조건부 | 프로토타입 명세 12장(작업 순서 제안) | 미작성 | 1인 개발. 단계별 작업이 많아지면 작성 |
 | RISK_MANAGEMENT | 필수 | 여러 문서에 흩어져 있음 | **신규 작성** → [`리스크_관리.md`](리스크_관리.md) | |
-| DECISION_LOG | 필수 | 결정사항.md (결정 1~176) | 재사용 | 템플릿의 `DEC-번호` 개별 파일 방식 대신 기존 차수별 표 방식을 유지 |
+| DECISION_LOG | 필수 | 결정사항.md (결정 1~192) | 재사용 | 템플릿의 `DEC-번호` 개별 파일 방식 대신 기존 차수별 표 방식을 유지 |
 | CHANGELOG | 조건부 | Git 커밋 이력, 수치 초안 v1 → v2 표기 | 미작성 | 빌드 버전이 생기면 작성 |
 
 ### 4-6. 제작 (06_production)
@@ -169,7 +171,7 @@
 | 문서 | 판단 | 맡는 기존 문서 | 조치 | 사유·작성 시점 |
 |---|---|---|---|---|
 | PROTOTYPE_PLAN | 필수 | 프로토타입_명세.md | 재사용 | |
-| PROTOTYPE_RESULT | 필수 | 없음. 수치 초안 8장은 시뮬레이션 결과이고 실제 플레이 결과가 아님 | 미작성 | 프로토타입을 직접 해 본 뒤 작성. 프로토타입 명세 11장 체크 항목, 결정 46(플레이 시간), 57(생존 게이지 압박)을 확인할 자리 |
+| PROTOTYPE_RESULT | 필수 | [`프로토타입_결과.md`](프로토타입_결과.md) (양식). 수치 초안 8장은 시뮬레이션 결과이고 실제 플레이 결과가 아님 | **신규 작성 (양식)** | 2026-11-29에 양식만 작성. 결과는 프로토타입을 직접 해 본 뒤 채움. 프로토타입 명세 11장 체크 항목, 결정 46(플레이 시간), 57(생존 게이지 압박)을 확인할 자리 |
 | VERTICAL_SLICE | 조건부 | 없음 | 미작성 | 명세서 12장 로드맵에 버티컬 슬라이스 단계가 없음 |
 | ASSET_LIST | 조건부 | 없음 | 미작성 | 저장소에 에셋이 없음. 에셋 제작·구매를 시작할 때 작성 |
 | DEVELOPMENT_REPORT | 해당 없음 | - | 미작성 | 혼자 개발해서(결정 49) 보고받을 사람이 없음. 협업자가 생기면 다시 판단 |
@@ -191,7 +193,7 @@
 |---|---|---|---|---|
 | RELEASE_PLAN | 조건부 | 명세서 10-3(스토어 등록 항목), 13장(출시 전 점검표) | 재사용 (부분) | 로드맵 8단계(출시) 전에 보완 |
 | PATCH_NOTES | 조건부 | 없음 | 미작성 | 출시 뒤 업데이트할 때 작성 |
-| USER_GUIDE | 조건부 | 없음 | 미작성 | 출시 전에 작성. 게임 안 안내로 대신할지 먼저 정해야 함 |
+| USER_GUIDE | 조건부 | 게임 안 안내 (예: 첫 플레이 안내·도움말, 제안) | 미작성 | 따로 문서를 쓰지 않고 게임 안 안내로 대신함 (2026-11-29, 결정 188) |
 | OPERATIONS_GUIDE | 조건부 | 명세서 7장(Firebase), 8-3(결제 처리 흐름) | 미작성 | Firebase 운영을 시작하기 전(로드맵 6단계)에 작성 |
 | ROADMAP | 필수 | 명세서 12장, 기획서 18장, 기능 정리 3장 | 재사용 | |
 | POSTMORTEM | 조건부 | 없음 | 미작성 | 출시 뒤, 또는 큰 단계를 마친 뒤 작성 |
@@ -314,3 +316,6 @@ flowchart LR
 | 0.2.8 | 2026-11-29 | Claude Code | 16차 결정: 결정 범위 1~166 |
 | 0.2.9 | 2026-11-29 | Claude Code | 화면 명세에 MVP 화면 장 추가 (4장 SCREEN_SPECIFICATION) |
 | 0.3.0 | 2026-11-29 | Claude Code | 17차 결정: 결정 범위 1~176, 문제 은행 생성 스크립트와 `data/mvp_draft/` 등록 (2-1) |
+| 0.3.1 | 2026-11-29 | Claude Code | `prototype_code/` 등록 (2-1) |
+| 0.3.2 | 2026-11-29 | Claude Code | 18차 결정: 결정 범위 1~180 |
+| 0.3.3 | 2026-11-29 | Claude Code | 19차 결정: 결정 범위 1~192, `프로토타입_결과.md` 양식 등록(3장, 4-6, 요약), USER_GUIDE(결정 188) |

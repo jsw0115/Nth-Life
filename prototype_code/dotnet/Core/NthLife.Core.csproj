@@ -1,0 +1,15 @@
+<!-- Unity 없이 NthLife.Core 로직을 컴파일해 보는 확인용 프로젝트예요 (결정 176). Unity 프로젝트에는 옮기지 않아요. -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Unity의 API 호환 수준과 비슷하게 .NET Standard 2.1, 언어는 Unity와 같은 C# 9.0 (개발 가이드 4-4) -->
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <RootNamespace>NthLife</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Scripts/**/*.cs" Exclude="../../Scripts/UI/**/*.cs" />
+  </ItemGroup>
+</Project>
