@@ -28,6 +28,8 @@ Nth Life: Idle Life Simulator
 |---|---|
 | [tools/prototype_sim](tools/prototype_sim/) | 프로토타입 수치 시뮬레이터 (`python3 sim.py params_draft_v2.json`), 고교~취업 시뮬레이터 (`python3 -I sim_high.py params_high_draft_v3.json`), 대학 이후 계산 예 (`python3 -I life_calc.py params_life_draft_v3.json`) |
 | [tools/data_export](tools/data_export/) | 수치 초안 → 게임 데이터 변환(`convert_prototype.py`), 결과 확인(`verify_prototype.py`) |
+| [tools/content_gen](tools/content_gen/) | 문제 은행·면접 질문 초안 생성 (`python3 -I make_question_bank.py ../../data/mvp_draft`) |
+| [data/mvp_draft](data/mvp_draft/) | MVP 콘텐츠 초안 JSON (문제 은행 180문항, 면접 질문 30개, 모두 제안) |
 | [data/prototype](data/prototype/) | 프로토타입 게임 데이터 JSON (Unity 프로젝트를 만든 뒤 `NthLife/Assets/_Project/Data/Prototype/`로 내보냄) |
 
 ## 문서 관리

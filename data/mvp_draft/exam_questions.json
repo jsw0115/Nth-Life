@@ -1,0 +1,2342 @@
+[
+ {
+  "id": "eq_d_e01",
+  "career": "developer",
+  "difficulty": "easy",
+  "text": "다음 코드를 실행한 뒤 `x`의 값은?\n```\nx = 8\nx = x + 3\n```",
+  "options": [
+   "11",
+   "13",
+   "12",
+   "10"
+  ],
+  "answer_index": 0
+ },
+ {
+  "id": "eq_d_e02",
+  "career": "developer",
+  "difficulty": "easy",
+  "text": "다음 코드를 실행한 뒤 `v`의 값은?\n```\na = [4, 7, 2, 11]\nv = a[1]\n```",
+  "options": [
+   "9",
+   "6",
+   "8",
+   "7"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_d_e03",
+  "career": "developer",
+  "difficulty": "easy",
+  "text": "다음 코드를 실행한 뒤 `s`의 값은?\n```\ns = 0\nfor i in range(5):\n    s = s + i\n```",
+  "options": [
+   "12",
+   "9",
+   "11",
+   "10"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_d_e04",
+  "career": "developer",
+  "difficulty": "easy",
+  "text": "다음 코드를 실행한 뒤 `x`의 값은?\n```\nx = 7 * 5 - 1\n```",
+  "options": [
+   "34",
+   "35",
+   "36",
+   "33"
+  ],
+  "answer_index": 0
+ },
+ {
+  "id": "eq_d_e05",
+  "career": "developer",
+  "difficulty": "easy",
+  "text": "다음 코드를 실행한 뒤 `y`의 값은?\n```\nx = 6\nif x > 5:\n    y = 2\nelse:\n    y = 12\n```",
+  "options": [
+   "2",
+   "1",
+   "4",
+   "3"
+  ],
+  "answer_index": 0
+ },
+ {
+  "id": "eq_d_e06",
+  "career": "developer",
+  "difficulty": "easy",
+  "text": "다음 코드를 실행한 뒤 `x`의 값은?\n```\nx = 9\nx = x + 6\n```",
+  "options": [
+   "16",
+   "14",
+   "15",
+   "17"
+  ],
+  "answer_index": 2
+ },
+ {
+  "id": "eq_d_e07",
+  "career": "developer",
+  "difficulty": "easy",
+  "text": "다음 코드를 실행한 뒤 `v`의 값은?\n```\na = [9, 3, 1, 12]\nv = a[2]\n```",
+  "options": [
+   "3",
+   "2",
+   "0",
+   "1"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_d_e08",
+  "career": "developer",
+  "difficulty": "easy",
+  "text": "다음 코드를 실행한 뒤 `s`의 값은?\n```\ns = 0\nfor i in range(3):\n    s = s + i\n```",
+  "options": [
+   "3",
+   "2",
+   "5",
+   "4"
+  ],
+  "answer_index": 0
+ },
+ {
+  "id": "eq_d_e09",
+  "career": "developer",
+  "difficulty": "easy",
+  "text": "다음 코드를 실행한 뒤 `x`의 값은?\n```\nx = 4 * 2 - 2\n```",
+  "options": [
+   "6",
+   "7",
+   "5",
+   "8"
+  ],
+  "answer_index": 0
+ },
+ {
+  "id": "eq_d_e10",
+  "career": "developer",
+  "difficulty": "easy",
+  "text": "다음 코드를 실행한 뒤 `y`의 값은?\n```\nx = 3\nif x > 6:\n    y = 3\nelse:\n    y = 13\n```",
+  "options": [
+   "14",
+   "15",
+   "12",
+   "13"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_d_e11",
+  "career": "developer",
+  "difficulty": "easy",
+  "text": "다음 코드를 실행한 뒤 `x`의 값은?\n```\nx = 9\nx = x + 7\n```",
+  "options": [
+   "16",
+   "15",
+   "18",
+   "17"
+  ],
+  "answer_index": 0
+ },
+ {
+  "id": "eq_d_e12",
+  "career": "developer",
+  "difficulty": "easy",
+  "text": "다음 코드를 실행한 뒤 `v`의 값은?\n```\na = [4, 7, 2, 11]\nv = a[3]\n```",
+  "options": [
+   "10",
+   "12",
+   "11",
+   "13"
+  ],
+  "answer_index": 2
+ },
+ {
+  "id": "eq_d_e13",
+  "career": "developer",
+  "difficulty": "easy",
+  "text": "다음 코드를 실행한 뒤 `x`의 값은?\n```\nx = 3 * 9 - 3\n```",
+  "options": [
+   "23",
+   "24",
+   "25",
+   "26"
+  ],
+  "answer_index": 1
+ },
+ {
+  "id": "eq_d_e14",
+  "career": "developer",
+  "difficulty": "easy",
+  "text": "다음 코드를 실행한 뒤 `y`의 값은?\n```\nx = 3\nif x > 2:\n    y = 5\nelse:\n    y = 15\n```",
+  "options": [
+   "7",
+   "4",
+   "6",
+   "5"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_d_e15",
+  "career": "developer",
+  "difficulty": "easy",
+  "text": "다음 코드를 실행한 뒤 `x`의 값은?\n```\nx = 9\nx = x + 9\n```",
+  "options": [
+   "18",
+   "20",
+   "19",
+   "17"
+  ],
+  "answer_index": 0
+ },
+ {
+  "id": "eq_d_e16",
+  "career": "developer",
+  "difficulty": "easy",
+  "text": "다음 코드를 실행한 뒤 `v`의 값은?\n```\na = [2, 6, 4, 8]\nv = a[0]\n```",
+  "options": [
+   "4",
+   "1",
+   "3",
+   "2"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_d_e17",
+  "career": "developer",
+  "difficulty": "easy",
+  "text": "다음 코드를 실행한 뒤 `x`의 값은?\n```\nx = 2 * 9 - 4\n```",
+  "options": [
+   "15",
+   "14",
+   "16",
+   "13"
+  ],
+  "answer_index": 1
+ },
+ {
+  "id": "eq_d_e18",
+  "career": "developer",
+  "difficulty": "easy",
+  "text": "다음 코드를 실행한 뒤 `y`의 값은?\n```\nx = 4\nif x > 8:\n    y = 1\nelse:\n    y = 11\n```",
+  "options": [
+   "10",
+   "13",
+   "11",
+   "12"
+  ],
+  "answer_index": 2
+ },
+ {
+  "id": "eq_d_e19",
+  "career": "developer",
+  "difficulty": "easy",
+  "text": "다음 코드를 실행한 뒤 `x`의 값은?\n```\nx = 7\nx = x + 9\n```",
+  "options": [
+   "17",
+   "18",
+   "15",
+   "16"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_d_e20",
+  "career": "developer",
+  "difficulty": "easy",
+  "text": "다음 코드를 실행한 뒤 `v`의 값은?\n```\na = [8, 9, 3, 17]\nv = a[1]\n```",
+  "options": [
+   "11",
+   "10",
+   "8",
+   "9"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_d_e21",
+  "career": "developer",
+  "difficulty": "easy",
+  "text": "다음 코드를 실행한 뒤 `x`의 값은?\n```\nx = 2 * 7 - 4\n```",
+  "options": [
+   "10",
+   "12",
+   "9",
+   "11"
+  ],
+  "answer_index": 0
+ },
+ {
+  "id": "eq_d_e22",
+  "career": "developer",
+  "difficulty": "easy",
+  "text": "다음 코드를 실행한 뒤 `y`의 값은?\n```\nx = 2\nif x > 8:\n    y = 1\nelse:\n    y = 11\n```",
+  "options": [
+   "11",
+   "12",
+   "13",
+   "10"
+  ],
+  "answer_index": 0
+ },
+ {
+  "id": "eq_d_e23",
+  "career": "developer",
+  "difficulty": "easy",
+  "text": "다음 코드를 실행한 뒤 `x`의 값은?\n```\nx = 4\nx = x + 5\n```",
+  "options": [
+   "10",
+   "9",
+   "8",
+   "11"
+  ],
+  "answer_index": 1
+ },
+ {
+  "id": "eq_d_e24",
+  "career": "developer",
+  "difficulty": "easy",
+  "text": "다음 코드를 실행한 뒤 `v`의 값은?\n```\na = [4, 6, 5, 10]\nv = a[2]\n```",
+  "options": [
+   "5",
+   "6",
+   "4",
+   "7"
+  ],
+  "answer_index": 0
+ },
+ {
+  "id": "eq_d_e25",
+  "career": "developer",
+  "difficulty": "easy",
+  "text": "다음 코드를 실행한 뒤 `s`의 값은?\n```\ns = 0\nfor i in range(7):\n    s = s + i\n```",
+  "options": [
+   "20",
+   "23",
+   "22",
+   "21"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_d_e26",
+  "career": "developer",
+  "difficulty": "easy",
+  "text": "다음 코드를 실행한 뒤 `x`의 값은?\n```\nx = 2 * 6 - 1\n```",
+  "options": [
+   "10",
+   "12",
+   "11",
+   "13"
+  ],
+  "answer_index": 2
+ },
+ {
+  "id": "eq_d_e27",
+  "career": "developer",
+  "difficulty": "easy",
+  "text": "다음 코드를 실행한 뒤 `y`의 값은?\n```\nx = 8\nif x > 8:\n    y = 2\nelse:\n    y = 12\n```",
+  "options": [
+   "13",
+   "11",
+   "12",
+   "14"
+  ],
+  "answer_index": 2
+ },
+ {
+  "id": "eq_d_e28",
+  "career": "developer",
+  "difficulty": "easy",
+  "text": "다음 코드를 실행한 뒤 `x`의 값은?\n```\nx = 4\nx = x + 6\n```",
+  "options": [
+   "9",
+   "10",
+   "11",
+   "12"
+  ],
+  "answer_index": 1
+ },
+ {
+  "id": "eq_d_e29",
+  "career": "developer",
+  "difficulty": "easy",
+  "text": "다음 코드를 실행한 뒤 `v`의 값은?\n```\na = [4, 5, 2, 9]\nv = a[3]\n```",
+  "options": [
+   "10",
+   "8",
+   "11",
+   "9"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_d_e30",
+  "career": "developer",
+  "difficulty": "easy",
+  "text": "다음 코드를 실행한 뒤 `s`의 값은?\n```\ns = 0\nfor i in range(8):\n    s = s + i\n```",
+  "options": [
+   "29",
+   "27",
+   "28",
+   "30"
+  ],
+  "answer_index": 2
+ },
+ {
+  "id": "eq_d_n01",
+  "career": "developer",
+  "difficulty": "normal",
+  "text": "다음 코드를 실행한 뒤 `v`의 값은?\n```\nv = 31 % 8\n```",
+  "options": [
+   "6",
+   "7",
+   "8",
+   "9"
+  ],
+  "answer_index": 1
+ },
+ {
+  "id": "eq_d_n02",
+  "career": "developer",
+  "difficulty": "normal",
+  "text": "다음 코드를 실행한 뒤 `c`의 값은?\n```\nc = 0\nfor i in range(18):\n    if i % 3 == 0:\n        c = c + 1\n```",
+  "options": [
+   "5",
+   "6",
+   "8",
+   "7"
+  ],
+  "answer_index": 1
+ },
+ {
+  "id": "eq_d_n03",
+  "career": "developer",
+  "difficulty": "normal",
+  "text": "다음 코드를 실행한 뒤 `x`의 값은?\n```\nx = 1\nwhile x < 36:\n    x = x * 2\n```",
+  "options": [
+   "63",
+   "65",
+   "64",
+   "66"
+  ],
+  "answer_index": 2
+ },
+ {
+  "id": "eq_d_n04",
+  "career": "developer",
+  "difficulty": "normal",
+  "text": "다음 코드를 실행한 뒤 `v`의 값은?\n```\ns = \"가나다라마바\"\nv = len(s) * 6\n```",
+  "options": [
+   "36",
+   "37",
+   "38",
+   "35"
+  ],
+  "answer_index": 0
+ },
+ {
+  "id": "eq_d_n05",
+  "career": "developer",
+  "difficulty": "normal",
+  "text": "다음 코드를 실행한 뒤 `v`의 값은?\n```\na = list(range(9))\nv = a[-1] + a[0]\n```",
+  "options": [
+   "10",
+   "9",
+   "8",
+   "7"
+  ],
+  "answer_index": 2
+ },
+ {
+  "id": "eq_d_n06",
+  "career": "developer",
+  "difficulty": "normal",
+  "text": "다음 코드를 실행한 뒤 `v`의 값은?\n```\nv = 29 % 6\n```",
+  "options": [
+   "7",
+   "4",
+   "6",
+   "5"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_d_n07",
+  "career": "developer",
+  "difficulty": "normal",
+  "text": "다음 코드를 실행한 뒤 `c`의 값은?\n```\nc = 0\nfor i in range(16):\n    if i % 9 == 0:\n        c = c + 1\n```",
+  "options": [
+   "4",
+   "3",
+   "1",
+   "2"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_d_n08",
+  "career": "developer",
+  "difficulty": "normal",
+  "text": "다음 코드를 실행한 뒤 `x`의 값은?\n```\nx = 1\nwhile x < 32:\n    x = x * 2\n```",
+  "options": [
+   "33",
+   "34",
+   "32",
+   "31"
+  ],
+  "answer_index": 2
+ },
+ {
+  "id": "eq_d_n09",
+  "career": "developer",
+  "difficulty": "normal",
+  "text": "다음 코드를 실행한 뒤 `v`의 값은?\n```\ns = \"가나다라마바사아자\"\nv = len(s) * 9\n```",
+  "options": [
+   "83",
+   "80",
+   "82",
+   "81"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_d_n10",
+  "career": "developer",
+  "difficulty": "normal",
+  "text": "다음 코드를 실행한 뒤 `v`의 값은?\n```\na = list(range(5))\nv = a[-1] + a[0]\n```",
+  "options": [
+   "3",
+   "6",
+   "5",
+   "4"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_d_n11",
+  "career": "developer",
+  "difficulty": "normal",
+  "text": "다음 코드를 실행한 뒤 `v`의 값은?\n```\nv = 18 % 6\n```",
+  "options": [
+   "2",
+   "-1",
+   "0",
+   "1"
+  ],
+  "answer_index": 2
+ },
+ {
+  "id": "eq_d_n12",
+  "career": "developer",
+  "difficulty": "normal",
+  "text": "다음 코드를 실행한 뒤 `c`의 값은?\n```\nc = 0\nfor i in range(24):\n    if i % 3 == 0:\n        c = c + 1\n```",
+  "options": [
+   "10",
+   "7",
+   "9",
+   "8"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_d_n13",
+  "career": "developer",
+  "difficulty": "normal",
+  "text": "다음 코드를 실행한 뒤 `x`의 값은?\n```\nx = 1\nwhile x < 21:\n    x = x * 2\n```",
+  "options": [
+   "32",
+   "33",
+   "34",
+   "31"
+  ],
+  "answer_index": 0
+ },
+ {
+  "id": "eq_d_n14",
+  "career": "developer",
+  "difficulty": "normal",
+  "text": "다음 코드를 실행한 뒤 `v`의 값은?\n```\ns = \"가나다라\"\nv = len(s) * 4\n```",
+  "options": [
+   "18",
+   "16",
+   "15",
+   "17"
+  ],
+  "answer_index": 1
+ },
+ {
+  "id": "eq_d_n15",
+  "career": "developer",
+  "difficulty": "normal",
+  "text": "다음 코드를 실행한 뒤 `v`의 값은?\n```\nv = 13 % 4\n```",
+  "options": [
+   "1",
+   "0",
+   "2",
+   "3"
+  ],
+  "answer_index": 0
+ },
+ {
+  "id": "eq_d_n16",
+  "career": "developer",
+  "difficulty": "normal",
+  "text": "다음 코드를 실행한 뒤 `c`의 값은?\n```\nc = 0\nfor i in range(19):\n    if i % 3 == 0:\n        c = c + 1\n```",
+  "options": [
+   "9",
+   "6",
+   "7",
+   "8"
+  ],
+  "answer_index": 2
+ },
+ {
+  "id": "eq_d_n17",
+  "career": "developer",
+  "difficulty": "normal",
+  "text": "다음 코드를 실행한 뒤 `x`의 값은?\n```\nx = 1\nwhile x < 37:\n    x = x * 2\n```",
+  "options": [
+   "64",
+   "66",
+   "63",
+   "65"
+  ],
+  "answer_index": 0
+ },
+ {
+  "id": "eq_d_n18",
+  "career": "developer",
+  "difficulty": "normal",
+  "text": "다음 코드를 실행한 뒤 `v`의 값은?\n```\ns = \"가나다\"\nv = len(s) * 3\n```",
+  "options": [
+   "9",
+   "11",
+   "8",
+   "10"
+  ],
+  "answer_index": 0
+ },
+ {
+  "id": "eq_d_n19",
+  "career": "developer",
+  "difficulty": "normal",
+  "text": "다음 코드를 실행한 뒤 `v`의 값은?\n```\na = list(range(6))\nv = a[-1] + a[0]\n```",
+  "options": [
+   "5",
+   "4",
+   "6",
+   "7"
+  ],
+  "answer_index": 0
+ },
+ {
+  "id": "eq_d_n20",
+  "career": "developer",
+  "difficulty": "normal",
+  "text": "다음 코드를 실행한 뒤 `v`의 값은?\n```\nv = 16 % 9\n```",
+  "options": [
+   "6",
+   "9",
+   "7",
+   "8"
+  ],
+  "answer_index": 2
+ },
+ {
+  "id": "eq_d_n21",
+  "career": "developer",
+  "difficulty": "normal",
+  "text": "다음 코드를 실행한 뒤 `c`의 값은?\n```\nc = 0\nfor i in range(36):\n    if i % 6 == 0:\n        c = c + 1\n```",
+  "options": [
+   "5",
+   "6",
+   "8",
+   "7"
+  ],
+  "answer_index": 1
+ },
+ {
+  "id": "eq_d_n22",
+  "career": "developer",
+  "difficulty": "normal",
+  "text": "다음 코드를 실행한 뒤 `x`의 값은?\n```\nx = 1\nwhile x < 40:\n    x = x * 2\n```",
+  "options": [
+   "65",
+   "64",
+   "66",
+   "63"
+  ],
+  "answer_index": 1
+ },
+ {
+  "id": "eq_d_n23",
+  "career": "developer",
+  "difficulty": "normal",
+  "text": "다음 코드를 실행한 뒤 `v`의 값은?\n```\ns = \"가나다라마바사아\"\nv = len(s) * 8\n```",
+  "options": [
+   "63",
+   "64",
+   "66",
+   "65"
+  ],
+  "answer_index": 1
+ },
+ {
+  "id": "eq_d_n24",
+  "career": "developer",
+  "difficulty": "normal",
+  "text": "다음 코드를 실행한 뒤 `v`의 값은?\n```\na = list(range(4))\nv = a[-1] + a[0]\n```",
+  "options": [
+   "5",
+   "4",
+   "3",
+   "2"
+  ],
+  "answer_index": 2
+ },
+ {
+  "id": "eq_d_n25",
+  "career": "developer",
+  "difficulty": "normal",
+  "text": "다음 코드를 실행한 뒤 `v`의 값은?\n```\nv = 31 % 7\n```",
+  "options": [
+   "2",
+   "5",
+   "3",
+   "4"
+  ],
+  "answer_index": 2
+ },
+ {
+  "id": "eq_d_n26",
+  "career": "developer",
+  "difficulty": "normal",
+  "text": "다음 코드를 실행한 뒤 `c`의 값은?\n```\nc = 0\nfor i in range(19):\n    if i % 5 == 0:\n        c = c + 1\n```",
+  "options": [
+   "5",
+   "6",
+   "4",
+   "3"
+  ],
+  "answer_index": 2
+ },
+ {
+  "id": "eq_d_n27",
+  "career": "developer",
+  "difficulty": "normal",
+  "text": "다음 코드를 실행한 뒤 `x`의 값은?\n```\nx = 1\nwhile x < 28:\n    x = x * 2\n```",
+  "options": [
+   "34",
+   "31",
+   "32",
+   "33"
+  ],
+  "answer_index": 2
+ },
+ {
+  "id": "eq_d_n28",
+  "career": "developer",
+  "difficulty": "normal",
+  "text": "다음 코드를 실행한 뒤 `v`의 값은?\n```\nv = 11 % 9\n```",
+  "options": [
+   "1",
+   "2",
+   "4",
+   "3"
+  ],
+  "answer_index": 1
+ },
+ {
+  "id": "eq_d_n29",
+  "career": "developer",
+  "difficulty": "normal",
+  "text": "다음 코드를 실행한 뒤 `c`의 값은?\n```\nc = 0\nfor i in range(33):\n    if i % 9 == 0:\n        c = c + 1\n```",
+  "options": [
+   "4",
+   "6",
+   "5",
+   "3"
+  ],
+  "answer_index": 0
+ },
+ {
+  "id": "eq_d_n30",
+  "career": "developer",
+  "difficulty": "normal",
+  "text": "다음 코드를 실행한 뒤 `x`의 값은?\n```\nx = 1\nwhile x < 24:\n    x = x * 2\n```",
+  "options": [
+   "34",
+   "33",
+   "31",
+   "32"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_d_h01",
+  "career": "developer",
+  "difficulty": "hard",
+  "text": "다음 코드를 실행한 뒤 `c`의 값은?\n```\nc = 0\nfor i in range(4):\n    for j in range(3):\n        c = c + 1\n```",
+  "options": [
+   "11",
+   "13",
+   "14",
+   "12"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_d_h02",
+  "career": "developer",
+  "difficulty": "hard",
+  "text": "다음 코드를 실행한 뒤 `c`의 값은?\n```\nn = 256\nc = 0\nwhile n > 1:\n    n = n // 2\n    c = c + 1\n```",
+  "options": [
+   "10",
+   "8",
+   "9",
+   "7"
+  ],
+  "answer_index": 1
+ },
+ {
+  "id": "eq_d_h03",
+  "career": "developer",
+  "difficulty": "hard",
+  "text": "다음 코드를 실행한 뒤 `v`의 값은?\n```\ndef f(n):\n    if n <= 1:\n        return 1\n    return n * f(n - 1)\nv = f(6)\n```",
+  "options": [
+   "720",
+   "721",
+   "719",
+   "722"
+  ],
+  "answer_index": 0
+ },
+ {
+  "id": "eq_d_h04",
+  "career": "developer",
+  "difficulty": "hard",
+  "text": "다음 코드를 실행한 뒤 `v`의 값은?\n```\nv = sum([i * i for i in range(3)])\n```",
+  "options": [
+   "6",
+   "5",
+   "4",
+   "7"
+  ],
+  "answer_index": 1
+ },
+ {
+  "id": "eq_d_h05",
+  "career": "developer",
+  "difficulty": "hard",
+  "text": "다음 코드를 실행한 뒤 `v`의 값은?\n```\na, b = 0, 1\nfor i in range(8):\n    a, b = b, a + b\nv = a\n```",
+  "options": [
+   "20",
+   "23",
+   "22",
+   "21"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_d_h06",
+  "career": "developer",
+  "difficulty": "hard",
+  "text": "다음 코드를 실행한 뒤 `c`의 값은?\n```\nc = 0\nfor i in range(3):\n    for j in range(3):\n        c = c + 1\n```",
+  "options": [
+   "11",
+   "10",
+   "8",
+   "9"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_d_h07",
+  "career": "developer",
+  "difficulty": "hard",
+  "text": "다음 코드를 실행한 뒤 `v`의 값은?\n```\ndef f(n):\n    if n <= 1:\n        return 1\n    return n * f(n - 1)\nv = f(5)\n```",
+  "options": [
+   "122",
+   "120",
+   "121",
+   "119"
+  ],
+  "answer_index": 1
+ },
+ {
+  "id": "eq_d_h08",
+  "career": "developer",
+  "difficulty": "hard",
+  "text": "다음 코드를 실행한 뒤 `v`의 값은?\n```\na, b = 0, 1\nfor i in range(10):\n    a, b = b, a + b\nv = a\n```",
+  "options": [
+   "54",
+   "56",
+   "57",
+   "55"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_d_h09",
+  "career": "developer",
+  "difficulty": "hard",
+  "text": "다음 코드를 실행한 뒤 `c`의 값은?\n```\nc = 0\nfor i in range(7):\n    for j in range(3):\n        c = c + 1\n```",
+  "options": [
+   "22",
+   "23",
+   "20",
+   "21"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_d_h10",
+  "career": "developer",
+  "difficulty": "hard",
+  "text": "다음 코드를 실행한 뒤 `c`의 값은?\n```\nn = 1024\nc = 0\nwhile n > 1:\n    n = n // 2\n    c = c + 1\n```",
+  "options": [
+   "11",
+   "10",
+   "12",
+   "9"
+  ],
+  "answer_index": 1
+ },
+ {
+  "id": "eq_d_h11",
+  "career": "developer",
+  "difficulty": "hard",
+  "text": "다음 코드를 실행한 뒤 `v`의 값은?\n```\nv = sum([i * i for i in range(7)])\n```",
+  "options": [
+   "93",
+   "90",
+   "91",
+   "92"
+  ],
+  "answer_index": 2
+ },
+ {
+  "id": "eq_d_h12",
+  "career": "developer",
+  "difficulty": "hard",
+  "text": "다음 코드를 실행한 뒤 `v`의 값은?\n```\na, b = 0, 1\nfor i in range(9):\n    a, b = b, a + b\nv = a\n```",
+  "options": [
+   "36",
+   "35",
+   "34",
+   "33"
+  ],
+  "answer_index": 2
+ },
+ {
+  "id": "eq_d_h13",
+  "career": "developer",
+  "difficulty": "hard",
+  "text": "다음 코드를 실행한 뒤 `c`의 값은?\n```\nc = 0\nfor i in range(4):\n    for j in range(2):\n        c = c + 1\n```",
+  "options": [
+   "9",
+   "10",
+   "8",
+   "7"
+  ],
+  "answer_index": 2
+ },
+ {
+  "id": "eq_d_h14",
+  "career": "developer",
+  "difficulty": "hard",
+  "text": "다음 코드를 실행한 뒤 `v`의 값은?\n```\ndef f(n):\n    if n <= 1:\n        return 1\n    return n * f(n - 1)\nv = f(4)\n```",
+  "options": [
+   "24",
+   "25",
+   "26",
+   "23"
+  ],
+  "answer_index": 0
+ },
+ {
+  "id": "eq_d_h15",
+  "career": "developer",
+  "difficulty": "hard",
+  "text": "다음 코드를 실행한 뒤 `v`의 값은?\n```\nv = sum([i * i for i in range(4)])\n```",
+  "options": [
+   "13",
+   "16",
+   "15",
+   "14"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_d_h16",
+  "career": "developer",
+  "difficulty": "hard",
+  "text": "다음 코드를 실행한 뒤 `v`의 값은?\n```\na, b = 0, 1\nfor i in range(7):\n    a, b = b, a + b\nv = a\n```",
+  "options": [
+   "12",
+   "13",
+   "14",
+   "15"
+  ],
+  "answer_index": 1
+ },
+ {
+  "id": "eq_d_h17",
+  "career": "developer",
+  "difficulty": "hard",
+  "text": "다음 코드를 실행한 뒤 `v`의 값은?\n```\na, b = 0, 1\nfor i in range(12):\n    a, b = b, a + b\nv = a\n```",
+  "options": [
+   "145",
+   "144",
+   "146",
+   "143"
+  ],
+  "answer_index": 1
+ },
+ {
+  "id": "eq_d_h18",
+  "career": "developer",
+  "difficulty": "hard",
+  "text": "다음 코드를 실행한 뒤 `c`의 값은?\n```\nc = 0\nfor i in range(4):\n    for j in range(5):\n        c = c + 1\n```",
+  "options": [
+   "22",
+   "21",
+   "20",
+   "19"
+  ],
+  "answer_index": 2
+ },
+ {
+  "id": "eq_d_h19",
+  "career": "developer",
+  "difficulty": "hard",
+  "text": "다음 코드를 실행한 뒤 `v`의 값은?\n```\nv = sum([i * i for i in range(6)])\n```",
+  "options": [
+   "54",
+   "57",
+   "56",
+   "55"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_d_h20",
+  "career": "developer",
+  "difficulty": "hard",
+  "text": "다음 코드를 실행한 뒤 `c`의 값은?\n```\nc = 0\nfor i in range(5):\n    for j in range(4):\n        c = c + 1\n```",
+  "options": [
+   "20",
+   "22",
+   "21",
+   "19"
+  ],
+  "answer_index": 0
+ },
+ {
+  "id": "eq_d_h21",
+  "career": "developer",
+  "difficulty": "hard",
+  "text": "다음 코드를 실행한 뒤 `c`의 값은?\n```\nc = 0\nfor i in range(5):\n    for j in range(2):\n        c = c + 1\n```",
+  "options": [
+   "11",
+   "9",
+   "12",
+   "10"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_d_h22",
+  "career": "developer",
+  "difficulty": "hard",
+  "text": "다음 코드를 실행한 뒤 `c`의 값은?\n```\nc = 0\nfor i in range(7):\n    for j in range(5):\n        c = c + 1\n```",
+  "options": [
+   "34",
+   "35",
+   "36",
+   "37"
+  ],
+  "answer_index": 1
+ },
+ {
+  "id": "eq_d_h23",
+  "career": "developer",
+  "difficulty": "hard",
+  "text": "다음 코드를 실행한 뒤 `c`의 값은?\n```\nc = 0\nfor i in range(3):\n    for j in range(6):\n        c = c + 1\n```",
+  "options": [
+   "17",
+   "20",
+   "19",
+   "18"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_d_h24",
+  "career": "developer",
+  "difficulty": "hard",
+  "text": "다음 코드를 실행한 뒤 `v`의 값은?\n```\na, b = 0, 1\nfor i in range(11):\n    a, b = b, a + b\nv = a\n```",
+  "options": [
+   "89",
+   "90",
+   "91",
+   "88"
+  ],
+  "answer_index": 0
+ },
+ {
+  "id": "eq_d_h25",
+  "career": "developer",
+  "difficulty": "hard",
+  "text": "다음 코드를 실행한 뒤 `c`의 값은?\n```\nc = 0\nfor i in range(4):\n    for j in range(4):\n        c = c + 1\n```",
+  "options": [
+   "18",
+   "17",
+   "15",
+   "16"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_d_h26",
+  "career": "developer",
+  "difficulty": "hard",
+  "text": "다음 코드를 실행한 뒤 `v`의 값은?\n```\na, b = 0, 1\nfor i in range(13):\n    a, b = b, a + b\nv = a\n```",
+  "options": [
+   "235",
+   "232",
+   "233",
+   "234"
+  ],
+  "answer_index": 2
+ },
+ {
+  "id": "eq_d_h27",
+  "career": "developer",
+  "difficulty": "hard",
+  "text": "다음 코드를 실행한 뒤 `c`의 값은?\n```\nc = 0\nfor i in range(7):\n    for j in range(2):\n        c = c + 1\n```",
+  "options": [
+   "16",
+   "13",
+   "15",
+   "14"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_d_h28",
+  "career": "developer",
+  "difficulty": "hard",
+  "text": "다음 코드를 실행한 뒤 `c`의 값은?\n```\nn = 512\nc = 0\nwhile n > 1:\n    n = n // 2\n    c = c + 1\n```",
+  "options": [
+   "10",
+   "9",
+   "11",
+   "8"
+  ],
+  "answer_index": 1
+ },
+ {
+  "id": "eq_d_h29",
+  "career": "developer",
+  "difficulty": "hard",
+  "text": "다음 코드를 실행한 뒤 `c`의 값은?\n```\nc = 0\nfor i in range(4):\n    for j in range(6):\n        c = c + 1\n```",
+  "options": [
+   "24",
+   "23",
+   "25",
+   "26"
+  ],
+  "answer_index": 0
+ },
+ {
+  "id": "eq_d_h30",
+  "career": "developer",
+  "difficulty": "hard",
+  "text": "다음 코드를 실행한 뒤 `c`의 값은?\n```\nc = 0\nfor i in range(6):\n    for j in range(3):\n        c = c + 1\n```",
+  "options": [
+   "20",
+   "17",
+   "19",
+   "18"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_o_e01",
+  "career": "office",
+  "difficulty": "easy",
+  "text": "16시에 시작한 30분 회의는 몇 시 몇 분에 끝나요?",
+  "options": [
+   "16시 30분",
+   "16시 15분",
+   "17시 00분",
+   "17시 30분"
+  ],
+  "answer_index": 0
+ },
+ {
+  "id": "eq_o_e02",
+  "career": "office",
+  "difficulty": "easy",
+  "text": "70만 원짜리 물건을 20% 할인하면?",
+  "options": [
+   "56만 원",
+   "63만 원",
+   "50만 원",
+   "14만 원"
+  ],
+  "answer_index": 0
+ },
+ {
+  "id": "eq_o_e03",
+  "career": "office",
+  "difficulty": "easy",
+  "text": "회식비 360만 원을 4명이 똑같이 나누면 한 사람에 얼마예요?",
+  "options": [
+   "94만 원",
+   "90만 원",
+   "45만 원",
+   "270만 원"
+  ],
+  "answer_index": 1
+ },
+ {
+  "id": "eq_o_e04",
+  "career": "office",
+  "difficulty": "easy",
+  "text": "서류 180장을 하루 30장씩 처리하면 며칠이 걸려요? (나머지가 있으면 하루 더)",
+  "options": [
+   "6일",
+   "7일",
+   "8일",
+   "5일"
+  ],
+  "answer_index": 0
+ },
+ {
+  "id": "eq_o_e05",
+  "career": "office",
+  "difficulty": "easy",
+  "text": "매출 190만 원, 비용 160만 원이면 이익은?",
+  "options": [
+   "60만 원",
+   "160만 원",
+   "30만 원",
+   "220만 원"
+  ],
+  "answer_index": 2
+ },
+ {
+  "id": "eq_o_e06",
+  "career": "office",
+  "difficulty": "easy",
+  "text": "11시에 시작한 45분 회의는 몇 시 몇 분에 끝나요?",
+  "options": [
+   "12시 45분",
+   "11시 45분",
+   "11시 30분",
+   "12시 15분"
+  ],
+  "answer_index": 1
+ },
+ {
+  "id": "eq_o_e07",
+  "career": "office",
+  "difficulty": "easy",
+  "text": "서류 190장을 하루 40장씩 처리하면 며칠이 걸려요? (나머지가 있으면 하루 더)",
+  "options": [
+   "7일",
+   "5일",
+   "6일",
+   "4일"
+  ],
+  "answer_index": 1
+ },
+ {
+  "id": "eq_o_e08",
+  "career": "office",
+  "difficulty": "easy",
+  "text": "매출 110만 원, 비용 70만 원이면 이익은?",
+  "options": [
+   "150만 원",
+   "40만 원",
+   "80만 원",
+   "70만 원"
+  ],
+  "answer_index": 1
+ },
+ {
+  "id": "eq_o_e09",
+  "career": "office",
+  "difficulty": "easy",
+  "text": "14시에 시작한 90분 회의는 몇 시 몇 분에 끝나요?",
+  "options": [
+   "15시 15분",
+   "16시 30분",
+   "16시 00분",
+   "15시 30분"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_o_e10",
+  "career": "office",
+  "difficulty": "easy",
+  "text": "회식비 480만 원을 4명이 똑같이 나누면 한 사람에 얼마예요?",
+  "options": [
+   "360만 원",
+   "124만 원",
+   "60만 원",
+   "120만 원"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_o_e11",
+  "career": "office",
+  "difficulty": "easy",
+  "text": "서류 80장을 하루 30장씩 처리하면 며칠이 걸려요? (나머지가 있으면 하루 더)",
+  "options": [
+   "2일",
+   "5일",
+   "3일",
+   "4일"
+  ],
+  "answer_index": 2
+ },
+ {
+  "id": "eq_o_e12",
+  "career": "office",
+  "difficulty": "easy",
+  "text": "매출 70만 원, 비용 60만 원이면 이익은?",
+  "options": [
+   "80만 원",
+   "20만 원",
+   "60만 원",
+   "10만 원"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_o_e13",
+  "career": "office",
+  "difficulty": "easy",
+  "text": "200만 원짜리 물건을 25% 할인하면?",
+  "options": [
+   "150만 원",
+   "175만 원",
+   "176만 원",
+   "50만 원"
+  ],
+  "answer_index": 0
+ },
+ {
+  "id": "eq_o_e14",
+  "career": "office",
+  "difficulty": "easy",
+  "text": "회식비 680만 원을 4명이 똑같이 나누면 한 사람에 얼마예요?",
+  "options": [
+   "170만 원",
+   "510만 원",
+   "174만 원",
+   "85만 원"
+  ],
+  "answer_index": 0
+ },
+ {
+  "id": "eq_o_e15",
+  "career": "office",
+  "difficulty": "easy",
+  "text": "서류 150장을 하루 40장씩 처리하면 며칠이 걸려요? (나머지가 있으면 하루 더)",
+  "options": [
+   "6일",
+   "3일",
+   "5일",
+   "4일"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_o_e16",
+  "career": "office",
+  "difficulty": "easy",
+  "text": "매출 240만 원, 비용 200만 원이면 이익은?",
+  "options": [
+   "280만 원",
+   "40만 원",
+   "80만 원",
+   "200만 원"
+  ],
+  "answer_index": 1
+ },
+ {
+  "id": "eq_o_e17",
+  "career": "office",
+  "difficulty": "easy",
+  "text": "90만 원짜리 물건을 10% 할인하면?",
+  "options": [
+   "9만 원",
+   "81만 원",
+   "80만 원",
+   "85만 원"
+  ],
+  "answer_index": 1
+ },
+ {
+  "id": "eq_o_e18",
+  "career": "office",
+  "difficulty": "easy",
+  "text": "회식비 420만 원을 6명이 똑같이 나누면 한 사람에 얼마예요?",
+  "options": [
+   "35만 원",
+   "350만 원",
+   "70만 원",
+   "76만 원"
+  ],
+  "answer_index": 2
+ },
+ {
+  "id": "eq_o_e19",
+  "career": "office",
+  "difficulty": "easy",
+  "text": "서류 130장을 하루 40장씩 처리하면 며칠이 걸려요? (나머지가 있으면 하루 더)",
+  "options": [
+   "6일",
+   "4일",
+   "5일",
+   "3일"
+  ],
+  "answer_index": 1
+ },
+ {
+  "id": "eq_o_e20",
+  "career": "office",
+  "difficulty": "easy",
+  "text": "매출 170만 원, 비용 140만 원이면 이익은?",
+  "options": [
+   "60만 원",
+   "30만 원",
+   "140만 원",
+   "200만 원"
+  ],
+  "answer_index": 1
+ },
+ {
+  "id": "eq_o_e21",
+  "career": "office",
+  "difficulty": "easy",
+  "text": "10시에 시작한 45분 회의는 몇 시 몇 분에 끝나요?",
+  "options": [
+   "10시 45분",
+   "11시 45분",
+   "10시 30분",
+   "11시 15분"
+  ],
+  "answer_index": 0
+ },
+ {
+  "id": "eq_o_e22",
+  "career": "office",
+  "difficulty": "easy",
+  "text": "80만 원짜리 물건을 20% 할인하면?",
+  "options": [
+   "64만 원",
+   "60만 원",
+   "72만 원",
+   "16만 원"
+  ],
+  "answer_index": 0
+ },
+ {
+  "id": "eq_o_e23",
+  "career": "office",
+  "difficulty": "easy",
+  "text": "매출 150만 원, 비용 120만 원이면 이익은?",
+  "options": [
+   "30만 원",
+   "180만 원",
+   "120만 원",
+   "60만 원"
+  ],
+  "answer_index": 0
+ },
+ {
+  "id": "eq_o_e24",
+  "career": "office",
+  "difficulty": "easy",
+  "text": "10시에 시작한 60분 회의는 몇 시 몇 분에 끝나요?",
+  "options": [
+   "12시 00분",
+   "11시 00분",
+   "11시 30분",
+   "10시 45분"
+  ],
+  "answer_index": 1
+ },
+ {
+  "id": "eq_o_e25",
+  "career": "office",
+  "difficulty": "easy",
+  "text": "회식비 300만 원을 6명이 똑같이 나누면 한 사람에 얼마예요?",
+  "options": [
+   "25만 원",
+   "56만 원",
+   "250만 원",
+   "50만 원"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_o_e26",
+  "career": "office",
+  "difficulty": "easy",
+  "text": "서류 90장을 하루 20장씩 처리하면 며칠이 걸려요? (나머지가 있으면 하루 더)",
+  "options": [
+   "7일",
+   "4일",
+   "6일",
+   "5일"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_o_e27",
+  "career": "office",
+  "difficulty": "easy",
+  "text": "매출 170만 원, 비용 160만 원이면 이익은?",
+  "options": [
+   "160만 원",
+   "10만 원",
+   "20만 원",
+   "180만 원"
+  ],
+  "answer_index": 1
+ },
+ {
+  "id": "eq_o_e28",
+  "career": "office",
+  "difficulty": "easy",
+  "text": "11시에 시작한 30분 회의는 몇 시 몇 분에 끝나요?",
+  "options": [
+   "11시 30분",
+   "12시 30분",
+   "11시 15분",
+   "12시 00분"
+  ],
+  "answer_index": 0
+ },
+ {
+  "id": "eq_o_e29",
+  "career": "office",
+  "difficulty": "easy",
+  "text": "160만 원짜리 물건을 25% 할인하면?",
+  "options": [
+   "120만 원",
+   "135만 원",
+   "140만 원",
+   "40만 원"
+  ],
+  "answer_index": 0
+ },
+ {
+  "id": "eq_o_e30",
+  "career": "office",
+  "difficulty": "easy",
+  "text": "서류 170장을 하루 30장씩 처리하면 며칠이 걸려요? (나머지가 있으면 하루 더)",
+  "options": [
+   "6일",
+   "7일",
+   "8일",
+   "5일"
+  ],
+  "answer_index": 0
+ },
+ {
+  "id": "eq_o_n01",
+  "career": "office",
+  "difficulty": "normal",
+  "text": "작년 매출 600만 원, 올해 660만 원이면 늘어난 비율은?",
+  "options": [
+   "10%",
+   "20%",
+   "110%",
+   "15%"
+  ],
+  "answer_index": 0
+ },
+ {
+  "id": "eq_o_n02",
+  "career": "office",
+  "difficulty": "normal",
+  "text": "팀원 6명이 하루 5건씩 4일 처리하면 모두 몇 건이에요?",
+  "options": [
+   "26건",
+   "120건",
+   "34건",
+   "125건"
+  ],
+  "answer_index": 1
+ },
+ {
+  "id": "eq_o_n03",
+  "career": "office",
+  "difficulty": "normal",
+  "text": "점수 61, 86, 60, 71의 평균은?",
+  "options": [
+   "68.5점",
+   "70.5점",
+   "71.5점",
+   "69.5점"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_o_n04",
+  "career": "office",
+  "difficulty": "normal",
+  "text": "세금이 10%라고 할 때, 세금을 뺀 값이 450만 원인 물건의 세금 포함 값은?",
+  "options": [
+   "540만 원",
+   "460만 원",
+   "405만 원",
+   "495만 원"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_o_n05",
+  "career": "office",
+  "difficulty": "normal",
+  "text": "630분은 몇 시간 몇 분이에요?",
+  "options": [
+   "12시간 30분",
+   "11시간 30분",
+   "9시간 30분",
+   "10시간 30분"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_o_n06",
+  "career": "office",
+  "difficulty": "normal",
+  "text": "작년 매출 200만 원, 올해 240만 원이면 늘어난 비율은?",
+  "options": [
+   "20%",
+   "120%",
+   "40%",
+   "25%"
+  ],
+  "answer_index": 0
+ },
+ {
+  "id": "eq_o_n07",
+  "career": "office",
+  "difficulty": "normal",
+  "text": "팀원 4명이 하루 5건씩 5일 처리하면 모두 몇 건이에요?",
+  "options": [
+   "105건",
+   "25건",
+   "29건",
+   "100건"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_o_n08",
+  "career": "office",
+  "difficulty": "normal",
+  "text": "점수 79, 90, 95, 61의 평균은?",
+  "options": [
+   "80.25점",
+   "83.25점",
+   "82.25점",
+   "81.25점"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_o_n09",
+  "career": "office",
+  "difficulty": "normal",
+  "text": "세금이 10%라고 할 때, 세금을 뺀 값이 900만 원인 물건의 세금 포함 값은?",
+  "options": [
+   "990만 원",
+   "910만 원",
+   "810만 원",
+   "1,080만 원"
+  ],
+  "answer_index": 0
+ },
+ {
+  "id": "eq_o_n10",
+  "career": "office",
+  "difficulty": "normal",
+  "text": "점수 74, 66, 68, 66의 평균은?",
+  "options": [
+   "69.5점",
+   "67.5점",
+   "68.5점",
+   "70.5점"
+  ],
+  "answer_index": 2
+ },
+ {
+  "id": "eq_o_n11",
+  "career": "office",
+  "difficulty": "normal",
+  "text": "세금이 10%라고 할 때, 세금을 뺀 값이 700만 원인 물건의 세금 포함 값은?",
+  "options": [
+   "710만 원",
+   "630만 원",
+   "840만 원",
+   "770만 원"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_o_n12",
+  "career": "office",
+  "difficulty": "normal",
+  "text": "880분은 몇 시간 몇 분이에요?",
+  "options": [
+   "13시간 40분",
+   "15시간 40분",
+   "16시간 40분",
+   "14시간 40분"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_o_n13",
+  "career": "office",
+  "difficulty": "normal",
+  "text": "작년 매출 950만 원, 올해 1,425만 원이면 늘어난 비율은?",
+  "options": [
+   "55%",
+   "100%",
+   "50%",
+   "150%"
+  ],
+  "answer_index": 2
+ },
+ {
+  "id": "eq_o_n14",
+  "career": "office",
+  "difficulty": "normal",
+  "text": "팀원 2명이 하루 8건씩 3일 처리하면 모두 몇 건이에요?",
+  "options": [
+   "48건",
+   "26건",
+   "56건",
+   "19건"
+  ],
+  "answer_index": 0
+ },
+ {
+  "id": "eq_o_n15",
+  "career": "office",
+  "difficulty": "normal",
+  "text": "점수 88, 94, 100, 68의 평균은?",
+  "options": [
+   "86.5점",
+   "88.5점",
+   "87.5점",
+   "89.5점"
+  ],
+  "answer_index": 2
+ },
+ {
+  "id": "eq_o_n16",
+  "career": "office",
+  "difficulty": "normal",
+  "text": "세금이 10%라고 할 때, 세금을 뺀 값이 300만 원인 물건의 세금 포함 값은?",
+  "options": [
+   "310만 원",
+   "360만 원",
+   "330만 원",
+   "270만 원"
+  ],
+  "answer_index": 2
+ },
+ {
+  "id": "eq_o_n17",
+  "career": "office",
+  "difficulty": "normal",
+  "text": "330분은 몇 시간 몇 분이에요?",
+  "options": [
+   "7시간 30분",
+   "4시간 30분",
+   "5시간 30분",
+   "6시간 30분"
+  ],
+  "answer_index": 2
+ },
+ {
+  "id": "eq_o_n18",
+  "career": "office",
+  "difficulty": "normal",
+  "text": "작년 매출 800만 원, 올해 960만 원이면 늘어난 비율은?",
+  "options": [
+   "120%",
+   "25%",
+   "40%",
+   "20%"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_o_n19",
+  "career": "office",
+  "difficulty": "normal",
+  "text": "팀원 6명이 하루 8건씩 3일 처리하면 모두 몇 건이에요?",
+  "options": [
+   "51건",
+   "152건",
+   "144건",
+   "30건"
+  ],
+  "answer_index": 2
+ },
+ {
+  "id": "eq_o_n20",
+  "career": "office",
+  "difficulty": "normal",
+  "text": "점수 62, 95, 62, 79의 평균은?",
+  "options": [
+   "75.5점",
+   "76.5점",
+   "73.5점",
+   "74.5점"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_o_n21",
+  "career": "office",
+  "difficulty": "normal",
+  "text": "세금이 10%라고 할 때, 세금을 뺀 값이 550만 원인 물건의 세금 포함 값은?",
+  "options": [
+   "605만 원",
+   "495만 원",
+   "660만 원",
+   "560만 원"
+  ],
+  "answer_index": 0
+ },
+ {
+  "id": "eq_o_n22",
+  "career": "office",
+  "difficulty": "normal",
+  "text": "1030분은 몇 시간 몇 분이에요?",
+  "options": [
+   "18시간 10분",
+   "17시간 10분",
+   "16시간 10분",
+   "19시간 10분"
+  ],
+  "answer_index": 1
+ },
+ {
+  "id": "eq_o_n23",
+  "career": "office",
+  "difficulty": "normal",
+  "text": "작년 매출 200만 원, 올해 220만 원이면 늘어난 비율은?",
+  "options": [
+   "15%",
+   "20%",
+   "110%",
+   "10%"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_o_n24",
+  "career": "office",
+  "difficulty": "normal",
+  "text": "점수 80, 90, 64, 70의 평균은?",
+  "options": [
+   "77점",
+   "76점",
+   "75점",
+   "78점"
+  ],
+  "answer_index": 1
+ },
+ {
+  "id": "eq_o_n25",
+  "career": "office",
+  "difficulty": "normal",
+  "text": "세금이 10%라고 할 때, 세금을 뺀 값이 400만 원인 물건의 세금 포함 값은?",
+  "options": [
+   "480만 원",
+   "440만 원",
+   "410만 원",
+   "360만 원"
+  ],
+  "answer_index": 1
+ },
+ {
+  "id": "eq_o_n26",
+  "career": "office",
+  "difficulty": "normal",
+  "text": "930분은 몇 시간 몇 분이에요?",
+  "options": [
+   "14시간 30분",
+   "16시간 30분",
+   "17시간 30분",
+   "15시간 30분"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_o_n27",
+  "career": "office",
+  "difficulty": "normal",
+  "text": "점수 71, 98, 86, 70의 평균은?",
+  "options": [
+   "82.25점",
+   "81.25점",
+   "83.25점",
+   "80.25점"
+  ],
+  "answer_index": 1
+ },
+ {
+  "id": "eq_o_n28",
+  "career": "office",
+  "difficulty": "normal",
+  "text": "530분은 몇 시간 몇 분이에요?",
+  "options": [
+   "10시간 50분",
+   "7시간 50분",
+   "9시간 50분",
+   "8시간 50분"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_o_n29",
+  "career": "office",
+  "difficulty": "normal",
+  "text": "작년 매출 300만 원, 올해 360만 원이면 늘어난 비율은?",
+  "options": [
+   "20%",
+   "120%",
+   "40%",
+   "25%"
+  ],
+  "answer_index": 0
+ },
+ {
+  "id": "eq_o_n30",
+  "career": "office",
+  "difficulty": "normal",
+  "text": "점수 62, 100, 80, 95의 평균은?",
+  "options": [
+   "84.25점",
+   "85.25점",
+   "83.25점",
+   "86.25점"
+  ],
+  "answer_index": 0
+ },
+ {
+  "id": "eq_o_h01",
+  "career": "office",
+  "difficulty": "hard",
+  "text": "고정비가 3,000만 원이고 1개를 팔 때마다 4만 원이 남아요. 고정비를 모두 메우려면 최소 몇 개를 팔아야 해요?",
+  "options": [
+   "749개",
+   "751개",
+   "752개",
+   "750개"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_o_h02",
+  "career": "office",
+  "difficulty": "hard",
+  "text": "A팀 2명의 평균이 72점, B팀 4명의 평균이 77점이에요. 두 팀 전체의 평균은? (소수 첫째 자리에서 반올림)",
+  "options": [
+   "74.3점",
+   "76.3점",
+   "74.5점",
+   "75.3점"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_o_h03",
+  "career": "office",
+  "difficulty": "hard",
+  "text": "원가 15,000원 상품을 판매가 대비 이익률 25%로 팔려면 판매가는?",
+  "options": [
+   "20,001원",
+   "20,002원",
+   "20,000원",
+   "19,999원"
+  ],
+  "answer_index": 2
+ },
+ {
+  "id": "eq_o_h04",
+  "career": "office",
+  "difficulty": "hard",
+  "text": "1,000만 원을 해마다 10% 이자(복리)로 2년 두면?",
+  "options": [
+   "1,210만 원",
+   "1,200만 원",
+   "1,300만 원",
+   "1,100만 원"
+  ],
+  "answer_index": 0
+ },
+ {
+  "id": "eq_o_h05",
+  "career": "office",
+  "difficulty": "hard",
+  "text": "1,900만 원짜리를 10% 할인한 뒤 다시 50% 할인하면?",
+  "options": [
+   "1,710만 원",
+   "950만 원",
+   "855만 원",
+   "760만 원"
+  ],
+  "answer_index": 2
+ },
+ {
+  "id": "eq_o_h06",
+  "career": "office",
+  "difficulty": "hard",
+  "text": "원가 14,000원 상품을 판매가 대비 이익률 20%로 팔려면 판매가는?",
+  "options": [
+   "17,502원",
+   "17,499원",
+   "17,500원",
+   "17,501원"
+  ],
+  "answer_index": 2
+ },
+ {
+  "id": "eq_o_h07",
+  "career": "office",
+  "difficulty": "hard",
+  "text": "고정비가 4,000만 원이고 1개를 팔 때마다 6만 원이 남아요. 고정비를 모두 메우려면 최소 몇 개를 팔아야 해요?",
+  "options": [
+   "668개",
+   "667개",
+   "666개",
+   "669개"
+  ],
+  "answer_index": 1
+ },
+ {
+  "id": "eq_o_h08",
+  "career": "office",
+  "difficulty": "hard",
+  "text": "1,000만 원을 해마다 20% 이자(복리)로 2년 두면?",
+  "options": [
+   "1,440만 원",
+   "1,400만 원",
+   "1,200만 원",
+   "1,600만 원"
+  ],
+  "answer_index": 0
+ },
+ {
+  "id": "eq_o_h09",
+  "career": "office",
+  "difficulty": "hard",
+  "text": "2,000만 원짜리를 10% 할인한 뒤 다시 20% 할인하면?",
+  "options": [
+   "1,440만 원",
+   "1,600만 원",
+   "1,400만 원",
+   "1,800만 원"
+  ],
+  "answer_index": 0
+ },
+ {
+  "id": "eq_o_h10",
+  "career": "office",
+  "difficulty": "hard",
+  "text": "A팀 4명의 평균이 73점, B팀 6명의 평균이 80점이에요. 두 팀 전체의 평균은? (소수 첫째 자리에서 반올림)",
+  "options": [
+   "76.2점",
+   "77.2점",
+   "78.2점",
+   "76.5점"
+  ],
+  "answer_index": 1
+ },
+ {
+  "id": "eq_o_h11",
+  "career": "office",
+  "difficulty": "hard",
+  "text": "900만 원짜리를 20% 할인한 뒤 다시 50% 할인하면?",
+  "options": [
+   "450만 원",
+   "360만 원",
+   "270만 원",
+   "720만 원"
+  ],
+  "answer_index": 1
+ },
+ {
+  "id": "eq_o_h12",
+  "career": "office",
+  "difficulty": "hard",
+  "text": "A팀 5명의 평균이 71점, B팀 7명의 평균이 78점이에요. 두 팀 전체의 평균은? (소수 첫째 자리에서 반올림)",
+  "options": [
+   "74.5점",
+   "76.1점",
+   "74.1점",
+   "75.1점"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_o_h13",
+  "career": "office",
+  "difficulty": "hard",
+  "text": "원가 17,000원 상품을 판매가 대비 이익률 20%로 팔려면 판매가는?",
+  "options": [
+   "21,251원",
+   "21,250원",
+   "21,252원",
+   "21,249원"
+  ],
+  "answer_index": 1
+ },
+ {
+  "id": "eq_o_h14",
+  "career": "office",
+  "difficulty": "hard",
+  "text": "고정비가 4,000만 원이고 1개를 팔 때마다 8만 원이 남아요. 고정비를 모두 메우려면 최소 몇 개를 팔아야 해요?",
+  "options": [
+   "500개",
+   "499개",
+   "502개",
+   "501개"
+  ],
+  "answer_index": 0
+ },
+ {
+  "id": "eq_o_h15",
+  "career": "office",
+  "difficulty": "hard",
+  "text": "A팀 2명의 평균이 74점, B팀 4명의 평균이 73점이에요. 두 팀 전체의 평균은? (소수 첫째 자리에서 반올림)",
+  "options": [
+   "74.3점",
+   "73.5점",
+   "72.3점",
+   "73.3점"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_o_h16",
+  "career": "office",
+  "difficulty": "hard",
+  "text": "1,200만 원짜리를 10% 할인한 뒤 다시 20% 할인하면?",
+  "options": [
+   "960만 원",
+   "840만 원",
+   "864만 원",
+   "1,080만 원"
+  ],
+  "answer_index": 2
+ },
+ {
+  "id": "eq_o_h17",
+  "career": "office",
+  "difficulty": "hard",
+  "text": "A팀 3명의 평균이 71점, B팀 5명의 평균이 77점이에요. 두 팀 전체의 평균은? (소수 첫째 자리에서 반올림)",
+  "options": [
+   "74.8점",
+   "75.8점",
+   "73.8점",
+   "74점"
+  ],
+  "answer_index": 0
+ },
+ {
+  "id": "eq_o_h18",
+  "career": "office",
+  "difficulty": "hard",
+  "text": "원가 12,000원 상품을 판매가 대비 이익률 20%로 팔려면 판매가는?",
+  "options": [
+   "15,000원",
+   "15,002원",
+   "14,999원",
+   "15,001원"
+  ],
+  "answer_index": 0
+ },
+ {
+  "id": "eq_o_h19",
+  "career": "office",
+  "difficulty": "hard",
+  "text": "1,800만 원짜리를 10% 할인한 뒤 다시 20% 할인하면?",
+  "options": [
+   "1,296만 원",
+   "1,620만 원",
+   "1,260만 원",
+   "1,440만 원"
+  ],
+  "answer_index": 0
+ },
+ {
+  "id": "eq_o_h20",
+  "career": "office",
+  "difficulty": "hard",
+  "text": "A팀 4명의 평균이 66점, B팀 6명의 평균이 72점이에요. 두 팀 전체의 평균은? (소수 첫째 자리에서 반올림)",
+  "options": [
+   "69점",
+   "69.6점",
+   "70.6점",
+   "68.6점"
+  ],
+  "answer_index": 1
+ },
+ {
+  "id": "eq_o_h21",
+  "career": "office",
+  "difficulty": "hard",
+  "text": "고정비가 5,000만 원이고 1개를 팔 때마다 5만 원이 남아요. 고정비를 모두 메우려면 최소 몇 개를 팔아야 해요?",
+  "options": [
+   "1,002개",
+   "1,000개",
+   "999개",
+   "1,001개"
+  ],
+  "answer_index": 1
+ },
+ {
+  "id": "eq_o_h22",
+  "career": "office",
+  "difficulty": "hard",
+  "text": "원가 20,000원 상품을 판매가 대비 이익률 20%로 팔려면 판매가는?",
+  "options": [
+   "25,002원",
+   "25,000원",
+   "24,999원",
+   "25,001원"
+  ],
+  "answer_index": 1
+ },
+ {
+  "id": "eq_o_h23",
+  "career": "office",
+  "difficulty": "hard",
+  "text": "A팀 2명의 평균이 72점, B팀 4명의 평균이 92점이에요. 두 팀 전체의 평균은? (소수 첫째 자리에서 반올림)",
+  "options": [
+   "82점",
+   "86.3점",
+   "85.3점",
+   "84.3점"
+  ],
+  "answer_index": 2
+ },
+ {
+  "id": "eq_o_h24",
+  "career": "office",
+  "difficulty": "hard",
+  "text": "원가 10,000원 상품을 판매가 대비 이익률 20%로 팔려면 판매가는?",
+  "options": [
+   "12,501원",
+   "12,499원",
+   "12,502원",
+   "12,500원"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_o_h25",
+  "career": "office",
+  "difficulty": "hard",
+  "text": "고정비가 7,000만 원이고 1개를 팔 때마다 5만 원이 남아요. 고정비를 모두 메우려면 최소 몇 개를 팔아야 해요?",
+  "options": [
+   "1,401개",
+   "1,400개",
+   "1,402개",
+   "1,399개"
+  ],
+  "answer_index": 1
+ },
+ {
+  "id": "eq_o_h26",
+  "career": "office",
+  "difficulty": "hard",
+  "text": "원가 8,000원 상품을 판매가 대비 이익률 20%로 팔려면 판매가는?",
+  "options": [
+   "9,999원",
+   "10,001원",
+   "10,002원",
+   "10,000원"
+  ],
+  "answer_index": 3
+ },
+ {
+  "id": "eq_o_h27",
+  "career": "office",
+  "difficulty": "hard",
+  "text": "A팀 4명의 평균이 80점, B팀 6명의 평균이 91점이에요. 두 팀 전체의 평균은? (소수 첫째 자리에서 반올림)",
+  "options": [
+   "85.6점",
+   "85.5점",
+   "86.6점",
+   "87.6점"
+  ],
+  "answer_index": 2
+ },
+ {
+  "id": "eq_o_h28",
+  "career": "office",
+  "difficulty": "hard",
+  "text": "원가 7,000원 상품을 판매가 대비 이익률 20%로 팔려면 판매가는?",
+  "options": [
+   "8,752원",
+   "8,750원",
+   "8,749원",
+   "8,751원"
+  ],
+  "answer_index": 1
+ },
+ {
+  "id": "eq_o_h29",
+  "career": "office",
+  "difficulty": "hard",
+  "text": "고정비가 3,000만 원이고 1개를 팔 때마다 5만 원이 남아요. 고정비를 모두 메우려면 최소 몇 개를 팔아야 해요?",
+  "options": [
+   "602개",
+   "599개",
+   "600개",
+   "601개"
+  ],
+  "answer_index": 2
+ },
+ {
+  "id": "eq_o_h30",
+  "career": "office",
+  "difficulty": "hard",
+  "text": "A팀 5명의 평균이 60점, B팀 7명의 평균이 71점이에요. 두 팀 전체의 평균은? (소수 첫째 자리에서 반올림)",
+  "options": [
+   "65.4점",
+   "67.4점",
+   "66.4점",
+   "65.5점"
+  ],
+  "answer_index": 2
+ }
+]

@@ -8,7 +8,7 @@
 | 작성 책임 역할 | Claude Code (조사 보조) |
 | 검토·승인 역할 | 프로젝트 오너 |
 | 상태 | Approved (결정 104) |
-| 버전 | 0.3.1 |
+| 버전 | 0.3.2 |
 | 조사일 | 2026-11-28 (갱신 2026-11-29) |
 | 조사 기준 | `main` 브랜치, 커밋 `85f6a2f` (최초 조사). 병합 커밋 `c5abed9` 기준으로 갱신. 2026-11-29 갱신은 커밋 `1790946`에서 시작한 작업을 마친 뒤의 상태 |
 
@@ -19,7 +19,7 @@
 ## 1. 핵심 요약
 
 - **저장소에는 Unity 프로젝트가 없어요.** `Assets/`, `ProjectSettings/`, `Packages/`, `.cs`, `.unity`, `.prefab`, `.asset`, `.meta` 파일을 찾지 못했어요 (근거: 저장소 전체 검색, `.git` 제외. 2026-11-29 다시 확인).
-- 저장소에 있는 것은 **기존 기획·설계 문서 6개**, **Mac 개발 환경 구성 문서 1개**(병합 `c5abed9`로 들어옴), **새 내용 문서 10개**(리스크, 개발 가이드, 게임 흐름, UI/UX 설계, 화면 명세, 프로토타입 기술 설계, MVP 수치 초안 2개, 콘텐츠 목록, 저장 데이터 설계), 관리 문서, **Python 스크립트 5개**(시뮬레이터 2개, 계산 예 1개, 데이터 변환·확인 2개), **프로토타입 게임 데이터 JSON 3개**예요.
+- 저장소에 있는 것은 **기존 기획·설계 문서 6개**, **Mac 개발 환경 구성 문서 1개**(병합 `c5abed9`로 들어옴), **새 내용 문서 10개**(리스크, 개발 가이드, 게임 흐름, UI/UX 설계, 화면 명세, 프로토타입 기술 설계, MVP 수치 초안 2개, 콘텐츠 목록, 저장 데이터 설계), 관리 문서, **Python 스크립트 6개**(시뮬레이터 2개, 계산 예 1개, 데이터 변환·확인 2개, 문제 은행 생성 1개), **프로토타입 게임 데이터 JSON 3개**예요.
 - 문서 기준 진행 단계는 **로드맵 1단계(프로토타입) 코딩을 시작하기 전**이에요. 로드맵 0단계(Unity 설치·프로젝트 생성·실기기 설치)는 오너의 Mac에서 해야 해요. 오너 보고(2026-11-29)로는 Unity와 Android·iOS 빌드 설정은 했고, `NthLife/` 프로젝트 생성과 실기기 설치는 아직이에요 (결정사항 12차). 저장소에는 아직 Unity 프로젝트가 없어요. MVP 수치 초안은 고등학교~취업 v3(결정 64, 67, 108~111, 117)과 대학 이후 v3(결정 116, 120, 121~133, 138, 140~152)까지 만들었어요.
 - Unity 프로젝트는 아직 만들지 않았고, 만들 위치는 `NthLife/`로 정했어요 (OPEN-001, 결정 68).
 
@@ -94,10 +94,14 @@ Nth-Life/
 │   │   ├── params_life_draft_v1.json  # 대학 이후 수치 초안 v1 (2026-11-29)
 │   │   ├── params_life_draft_v2.json  # v2, 13차 결정 반영 (2026-11-29)
 │   │   └── params_life_draft_v3.json  # v3, 15차 결정 반영 (2026-11-29)
+│   ├── content_gen/
+│   │   ├── make_question_bank.py  # 문제 은행·면접 질문 초안 생성 (2026-11-29, 결정 171)
+│   │   └── interview_questions_source.json  # 면접 질문 30개 원본
 │   └── data_export/
 │       ├── convert_prototype.py # 145줄, 수치 초안 → 게임 데이터 (2026-11-29)
 │       └── verify_prototype.py  # 152줄, 게임 데이터로 sim.py 결과 재현 (2026-11-29)
 └── data/
+    ├── mvp_draft/               # exam_questions.json(180문항), interview_questions.json(30개), 모두 제안
     └── prototype/               # choices.json(28행), schools.json(5곳), prototype_rules.json
 ```
 
@@ -355,6 +359,16 @@ cd tools/prototype_sim && python3 sim.py params_draft_v2.json
 | `docs/화면_명세.md` | 11장 MVP 화면 추가 (0.4.0) |
 | `docs/UI_UX_설계.md`, `docs/INDEX.md`, `README.md`, `docs/세션_답변_정리와_할_일.md` | MVP 화면 목록 안내, 등록 |
 
+### 2026-11-29 (17차 결정, 남은 항목 질문)
+
+| 파일 | 구분 |
+|---|---|
+| `docs/결정사항.md` | 17차 결정 167~176, 상표 검색이 막힌 것 기록 |
+| `docs/인생방치_기획서_v3.md` | 16차 결정 반영 (결정 168, MISMATCH-019 해결) |
+| `docs/MVP_수치초안_인생전체.md`, `docs/화면_명세.md` | 결정 167·169·170 |
+| `docs/콘텐츠_목록.md`, `tools/content_gen/`, `data/mvp_draft/` | 문제 은행 180문항·면접 질문 30개 (결정 171) |
+| 관리 문서 | 등록, CLAUDE.md 7장 스크립트 6개 |
+
 ---
 
 ## 10. 조사 기록
@@ -389,3 +403,4 @@ cd tools/prototype_sim && python3 sim.py params_draft_v2.json
 | 0.2.9 | 2026-11-29 | Claude Code | 15차 결정 반영: MISMATCH-017·018 해결(결정 154), 3장 v3 수치 파일, 9장 |
 | 0.3.0 | 2026-11-29 | Claude Code | 16차 결정 반영: MISMATCH-019 추가, 9장 |
 | 0.3.1 | 2026-11-29 | Claude Code | 9장에 MVP 화면 명세 작업 추가 |
+| 0.3.2 | 2026-11-29 | Claude Code | 17차 결정 반영: MISMATCH-019 해결, 3장 트리(content_gen, mvp_draft), 9장 |
