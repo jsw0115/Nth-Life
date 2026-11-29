@@ -1,0 +1,98 @@
+# MVP 수치 초안 인생 전체 계산 예 (결정 116, 120). 무작위 없음, 결과가 매번 같아요.
+# 사용법: python3 -I life_calc.py params_life_draft_v1.json
+# 인생 전체 시뮬레이터가 아니에요(결정 120). 연봉 → 저축·학자금 상환 → 자산 → 파이어족 조건의
+# 대표 경로와 주택 대출 상환액만 계산해요. 승진 누락·지출 이벤트·투자 손실은 넣지 않았어요.
+import json
+import sys
+
+P = json.load(open(sys.argv[1], encoding='utf-8'))
+
+
+def base_monthly():
+    # 신입 월급 하한 = 최저임금 시급 × 월 환산 시간 (기획서 8장 "신입 월급 하한")
+    return P['min_wage_hourly_2027'] * P['monthly_hours']
+
+
+def monthly_pay(company, years):
+    # 승진 누락 없이 직급마다 정한 햇수를 채우면 바로 승진한다고 가정해요
+    pay, left = base_monthly() * P['company_multiplier'][company], years
+    for name, mult, stay in P['ranks']:
+        if stay == 0 or left < stay:
+            return round(pay * mult), name
+        left -= stay
+    return round(pay * P['ranks'][-1][1]), P['ranks'][-1][0]
+
+
+def loan_principal(has_loan):
+    s = P['student_loan']
+    return s['per_semester'] * s['semesters'] if has_loan else 0
+
+
+def life(company, start_age, has_loan, rate):
+    # 해마다: 연봉 × 저축 비율을 모으고, 학자금은 이자를 붙인 뒤 연봉 × 상환 비율만큼 갚아요
+    assets, loan, s = 0.0, float(loan_principal(has_loan)), P['student_loan']
+    loan_done, ages = None, {}
+    for age in range(start_age, P['retire_age']):
+        monthly, _ = monthly_pay(company, age - start_age)
+        saving = monthly * 12 * P['save_rate']
+        if loan > 0:
+            repay = min(loan * (1 + s['rate']), monthly * 12 * s['repay_share'])
+            loan = loan * (1 + s['rate']) - repay
+            saving -= repay
+            if loan <= 1:
+                loan, loan_done = 0, age + 1
+        assets = assets * (1 + rate) + saving
+        for goal in (P['fire']['assets_candidate'], P['fire']['assets']):
+            if goal not in ages and assets >= goal:
+                ages[goal] = age + 1
+    return round(assets), loan_done, ages
+
+
+def mortgage_monthly(credit):
+    # 원리금 균등 상환: 월 상환액 = 원금 × r / (1 − (1 + r)^−n)
+    h = P['house']
+    r = (h['base_rate'] + P['credit_add'][credit]) / 12
+    n, principal = h['years'] * 12, h['price'] * h['ltv']
+    return round(principal * r / (1 - (1 + r) ** -n))
+
+
+def age_text(ages, goal):
+    return f'{ages[goal]}세' if goal in ages else '정년 전 못 넘음'
+
+
+def print_profile(name, company, start, has_loan):
+    f = P['fire']
+    print(f'  [{name}]')
+    for label, rate in P['returns'].items():
+        assets, loan_done, ages = life(company, start, has_loan, rate)
+        loan = f'학자금 상환 끝 {loan_done}세' if has_loan else '학자금 없음'
+        print(f'    {label}(연 {rate:.1%}): 60세 자산 {assets:,}원 / {loan} / '
+              f'{f["assets_candidate"]:,}원 넘는 나이 {age_text(ages, f["assets_candidate"])} / '
+              f'{f["assets"]:,}원 넘는 나이 {age_text(ages, f["assets"])}')
+
+
+def print_rebirth():
+    # 환생석: 무료 경로(출석·광고)만으로 며칠 모아야 하는지 (엔딩 뱃지·업적은 빼고 계산)
+    r = P['rebirth']
+    daily = sum(r['daily_free'].values())
+    print(f'환생석 하루 무료 획득(출석 + 광고 상한): {daily}개')
+    for tier, cost in enumerate(r['family_tier_cost'], 1):
+        print(f'  집안 형편 {tier}단계 고르기 {cost}개 → 무료로 {-(-cost // daily)}일, '
+              f'첫 엔딩 뱃지 1개({r["first_ending_badge"]}개)를 더하면 {-(-max(0, cost - r["first_ending_badge"]) // daily)}일')
+    print(f'  재능 카드 1장 {r["talent_card_cost"]}개')
+
+
+def main():
+    f = P['fire']
+    print(f'신입 월급 하한(E급): {base_monthly():,}원')
+    print('회사 등급별 신입 월급:', ', '.join(f'{g} {monthly_pay(g, 0)[0]:,}원' for g in P['company_multiplier']))
+    print('C급 직급별 월급:', ', '.join('{1} {0:,}원'.format(*monthly_pay('C', y)) for y in (0, 4, 8, 14, 20)))
+    print(f'학자금 대출 원금: {loan_principal(True):,}원')
+    print(f'파이어족 조건: {f["max_age"]}세 이하 / 투자의 신: 자산 {P["investment_god_assets"]:,}원')
+    for profile in P['profiles']:
+        print_profile(*profile)
+    print_rebirth()
+    print('주택 대출 월 상환액(원리금 균등):', ', '.join(f'{c}등급 {mortgage_monthly(c):,}원' for c in P['credit_add']))
+
+
+main()
