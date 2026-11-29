@@ -56,7 +56,8 @@
 - [x] 필수인데 맡는 기존 문서가 없는 RISK_MANAGEMENT → [`docs/리스크_관리.md`](docs/리스크_관리.md)
 - [x] UI_UX_DESIGN → [`docs/UI_UX_설계.md`](docs/UI_UX_설계.md) (2026-11-29, 세로 고정·uGUI는 결정 73·74)
 - [x] SCREEN_SPECIFICATION 보완 → [`docs/화면_명세.md`](docs/화면_명세.md) (2026-11-29, 프로토타입 범위)
-- [ ] PROTOTYPE_RESULT: 프로토타입을 직접 해 본 뒤 작성
+- [x] PROTOTYPE_RESULT 양식 → [`docs/프로토타입_결과.md`](docs/프로토타입_결과.md) (2026-11-29)
+- [ ] PROTOTYPE_RESULT 결과 채우기: 프로토타입을 직접 해 본 뒤
 - [x] DEVELOPMENT_GUIDE → [`docs/개발_가이드.md`](docs/개발_가이드.md) (2026-11-28 작성, 미정 항목은 2026-11-29 9차 결정 75~86으로 정함)
 - [x] GAME_FLOW 보완 → [`docs/게임_흐름.md`](docs/게임_흐름.md) (2026-11-29)
 - [x] 프로토타입 기술 설계 → [`docs/프로토타입_기술설계.md`](docs/프로토타입_기술설계.md) (2026-11-29, ARCHITECTURE 보완)
@@ -92,4 +93,4 @@
 | 0.1.0 | 2026-11-28 | Claude Code | 최초 작성, 0~5단계 진행 결과 기록 |
 | 0.1.1 | 2026-11-28 | Claude Code | 4단계: DEVELOPMENT_GUIDE 작성 완료 표시 |
 | 0.2.0 | 2026-11-29 | Claude Code | 4단계: UI_UX_DESIGN, SCREEN_SPECIFICATION, GAME_FLOW, 프로토타입 기술 설계, MVP 수치 초안 완료 표시. 6단계: 불일치 수정, OPEN 해결 반영 |
-| 0.2.1 | 2026-11-29 | Claude Code | 6단계 제목을 "진행 중"으로 고침 (결정 181, MISMATCH-020) |
+| 0.2.1 | 2026-11-29 | Claude Code | 6단계 제목을 "진행 중"으로 고침 (결정 181, MISMATCH-020). 4단계: PROTOTYPE_RESULT 양식 작성 표시 |
