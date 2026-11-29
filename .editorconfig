@@ -1,0 +1,91 @@
+# Nth-Life .editorconfig (결정 82, 2026-11-29)
+# 규칙의 원본은 docs/개발_가이드.md 3-2(이름), 4-1(형식)이에요. 이 파일은 그 규칙만 담아요.
+# 키 이름은 Microsoft Learn 문서에서 확인한 것만 썼어요 (개발 가이드 11장 출처 M4~M7).
+# 한 줄 120자(결정 80)와 메서드 20줄(결정 81)은 확인한 Microsoft 문서에 맞는 키가 없어서 넣지 않았어요.
+root = true
+
+[*.cs]
+indent_style = space
+indent_size = 4
+
+# 중괄호는 Allman 방식 (개발 가이드 4-1)
+csharp_new_line_before_open_brace = all
+csharp_new_line_before_else = true
+csharp_new_line_before_catch = true
+csharp_new_line_before_finally = true
+
+# Unity는 C# 9.0이라 파일 범위 네임스페이스(namespace X;)를 쓰지 않음 (개발 가이드 4-4)
+csharp_style_namespace_declarations = block_scoped
+
+# ---- 이름 규칙 (개발 가이드 3-2) ----
+# 더 구체적인 규칙이 덜 구체적인 규칙보다 우선해요 (Microsoft "Naming rules").
+
+# 인터페이스: I + PascalCase
+dotnet_naming_rule.interfaces_begin_with_i.symbols = interface_symbols
+dotnet_naming_rule.interfaces_begin_with_i.style = i_pascal_style
+dotnet_naming_rule.interfaces_begin_with_i.severity = suggestion
+dotnet_naming_symbols.interface_symbols.applicable_kinds = interface
+dotnet_naming_symbols.interface_symbols.applicable_accessibilities = *
+
+# 형식, 네임스페이스, 메서드, 속성, 이벤트: PascalCase
+dotnet_naming_rule.types_and_members_pascal.symbols = pascal_symbols
+dotnet_naming_rule.types_and_members_pascal.style = pascal_style
+dotnet_naming_rule.types_and_members_pascal.severity = suggestion
+dotnet_naming_symbols.pascal_symbols.applicable_kinds = namespace, class, struct, enum, delegate, method, property, event, local_function
+dotnet_naming_symbols.pascal_symbols.applicable_accessibilities = *
+
+# public·protected 필드: PascalCase
+dotnet_naming_rule.public_fields_pascal.symbols = public_field_symbols
+dotnet_naming_rule.public_fields_pascal.style = pascal_style
+dotnet_naming_rule.public_fields_pascal.severity = suggestion
+dotnet_naming_symbols.public_field_symbols.applicable_kinds = field
+dotnet_naming_symbols.public_field_symbols.applicable_accessibilities = public, protected, protected_internal
+
+# 상수(private 포함): PascalCase
+dotnet_naming_rule.constants_pascal.symbols = constant_symbols
+dotnet_naming_rule.constants_pascal.style = pascal_style
+dotnet_naming_rule.constants_pascal.severity = suggestion
+dotnet_naming_symbols.constant_symbols.applicable_kinds = field, local
+dotnet_naming_symbols.constant_symbols.applicable_accessibilities = *
+dotnet_naming_symbols.constant_symbols.required_modifiers = const
+
+# private·internal static 필드: s_ + camelCase
+dotnet_naming_rule.static_fields_s_prefix.symbols = static_field_symbols
+dotnet_naming_rule.static_fields_s_prefix.style = s_camel_style
+dotnet_naming_rule.static_fields_s_prefix.severity = suggestion
+dotnet_naming_symbols.static_field_symbols.applicable_kinds = field
+dotnet_naming_symbols.static_field_symbols.applicable_accessibilities = private, internal, private_protected
+dotnet_naming_symbols.static_field_symbols.required_modifiers = static
+
+# private·internal 인스턴스 필드: _ + camelCase
+dotnet_naming_rule.private_fields_underscore.symbols = private_field_symbols
+dotnet_naming_rule.private_fields_underscore.style = underscore_camel_style
+dotnet_naming_rule.private_fields_underscore.severity = suggestion
+dotnet_naming_symbols.private_field_symbols.applicable_kinds = field
+dotnet_naming_symbols.private_field_symbols.applicable_accessibilities = private, internal, private_protected
+
+# 매개변수, 지역 변수: camelCase
+dotnet_naming_rule.parameters_and_locals_camel.symbols = camel_symbols
+dotnet_naming_rule.parameters_and_locals_camel.style = camel_style
+dotnet_naming_rule.parameters_and_locals_camel.severity = suggestion
+dotnet_naming_symbols.camel_symbols.applicable_kinds = parameter, local
+dotnet_naming_symbols.camel_symbols.applicable_accessibilities = *
+
+# 제네릭 형식 매개변수: T + PascalCase
+dotnet_naming_rule.type_parameters_begin_with_t.symbols = type_parameter_symbols
+dotnet_naming_rule.type_parameters_begin_with_t.style = t_pascal_style
+dotnet_naming_rule.type_parameters_begin_with_t.severity = suggestion
+dotnet_naming_symbols.type_parameter_symbols.applicable_kinds = type_parameter
+dotnet_naming_symbols.type_parameter_symbols.applicable_accessibilities = *
+
+# ---- 이름 스타일 ----
+dotnet_naming_style.pascal_style.capitalization = pascal_case
+dotnet_naming_style.camel_style.capitalization = camel_case
+dotnet_naming_style.i_pascal_style.required_prefix = I
+dotnet_naming_style.i_pascal_style.capitalization = pascal_case
+dotnet_naming_style.t_pascal_style.required_prefix = T
+dotnet_naming_style.t_pascal_style.capitalization = pascal_case
+dotnet_naming_style.underscore_camel_style.required_prefix = _
+dotnet_naming_style.underscore_camel_style.capitalization = camel_case
+dotnet_naming_style.s_camel_style.required_prefix = s_
+dotnet_naming_style.s_camel_style.capitalization = camel_case

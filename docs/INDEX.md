@@ -7,9 +7,9 @@
 | 문서 ID | DOC-INDEX |
 | 작성 책임 역할 | Claude Code (조사 보조) |
 | 검토·승인 역할 | 프로젝트 오너 |
-| 상태 | Draft |
-| 버전 | 0.1.3 |
-| 작성일 | 2026-11-28 |
+| 상태 | Approved (결정 104) |
+| 버전 | 0.2.2 |
+| 작성일 | 2026-11-28 (갱신 2026-11-29) |
 
 이 문서는 문서를 찾는 출발점이에요. 문서를 새로 만들거나 옮기면 이 인덱스도 함께 고쳐요.
 
@@ -22,40 +22,55 @@
 
 | 파일 | 목적 | 작성 역할 | 검토·승인 역할 | 상태 |
 |---|---|---|---|---|
-| [`../CLAUDE.md`](../CLAUDE.md) | Claude Code 작업 규칙 | Claude Code | 프로젝트 오너 | Draft |
-| [`../AGENTS.md`](../AGENTS.md) | 다른 코딩 에이전트용 공통 규칙 | Claude Code | 프로젝트 오너 | Draft |
-| [`../PLAN.md`](../PLAN.md) | 문서 체계 도입 계획과 진행 상태 | Claude Code | 프로젝트 오너 | Draft |
-| [`../DESIGN.md`](../DESIGN.md) | 디자인 문서의 기준, 우선순위, 영역별 원본 문서 | Claude Code | 프로젝트 오너 | Draft |
-| [`../PROJECT_PROFILE.md`](../PROJECT_PROFILE.md) | 저장소 조사 결과, 근거, 미확정 사항, 불일치 | Claude Code | 프로젝트 오너 | Draft |
-| [`INDEX.md`](INDEX.md) | 문서 목록, 43개 문서 적용 판단, 참조 관계 | Claude Code | 프로젝트 오너 | Draft |
-| [`WORKFLOW.md`](WORKFLOW.md) | 문서 작성·결정·반영 절차 | Claude Code | 프로젝트 오너 | Draft |
-| [`ROLES_AND_RESPONSIBILITIES.md`](ROLES_AND_RESPONSIBILITIES.md) | 역할과 1인 개발 겸임 방식 | Claude Code | 프로젝트 오너 | Draft |
-| [`templates/DOCUMENT_TEMPLATE.md`](templates/DOCUMENT_TEMPLATE.md) | 새 문서를 만들 때 쓰는 틀 | Claude Code | 프로젝트 오너 | Draft |
+| [`../CLAUDE.md`](../CLAUDE.md) | Claude Code 작업 규칙 | Claude Code | 프로젝트 오너 | Approved (결정 104) |
+| [`../AGENTS.md`](../AGENTS.md) | 다른 코딩 에이전트용 공통 규칙 | Claude Code | 프로젝트 오너 | Approved (결정 104) |
+| [`../PLAN.md`](../PLAN.md) | 문서 체계 도입 계획과 진행 상태 | Claude Code | 프로젝트 오너 | Approved (결정 104) |
+| [`../DESIGN.md`](../DESIGN.md) | 디자인 문서의 기준, 우선순위, 영역별 원본 문서 | Claude Code | 프로젝트 오너 | Approved (결정 104) |
+| [`../PROJECT_PROFILE.md`](../PROJECT_PROFILE.md) | 저장소 조사 결과, 근거, 미확정 사항, 불일치 | Claude Code | 프로젝트 오너 | Approved (결정 104) |
+| [`INDEX.md`](INDEX.md) | 문서 목록, 43개 문서 적용 판단, 참조 관계 | Claude Code | 프로젝트 오너 | Approved (결정 104) |
+| [`WORKFLOW.md`](WORKFLOW.md) | 문서 작성·결정·반영 절차 | Claude Code | 프로젝트 오너 | Approved (결정 104) |
+| [`ROLES_AND_RESPONSIBILITIES.md`](ROLES_AND_RESPONSIBILITIES.md) | 역할과 1인 개발 겸임 방식 | Claude Code | 프로젝트 오너 | Approved (결정 104) |
+| [`templates/DOCUMENT_TEMPLATE.md`](templates/DOCUMENT_TEMPLATE.md) | 새 문서를 만들 때 쓰는 틀 | Claude Code | 프로젝트 오너 | Approved (결정 104) |
 
 ## 2. 기존 문서와 도구
 
-이번 작업 전부터 있던 파일이에요. 내용·이름·위치를 바꾸지 않았어요. 상태 표기가 없어서 상태 칸은 비워 두었어요 (`PROJECT_PROFILE.md` OPEN-003).
+문서 체계를 들여오기 전부터 있던 파일이에요. 이름·위치는 바꾸지 않았어요. 내용은 2026-11-29에 9차 결정(72~86)과 불일치 정리에 따라 고친 부분이 있어요 ([`../PROJECT_PROFILE.md`](../PROJECT_PROFILE.md) 9장). 상태는 7개 모두 Approved예요 (결정 103, 각 문서 머리말). 10차 결정(87~107)에 따른 수정은 `PROJECT_PROFILE.md` 9장에 있어요.
 
 | 파일 | 목적 | 맡는 문서 체계 역할 (4장) |
 |---|---|---|
 | [`인생방치_기획서_v3.md`](인생방치_기획서_v3.md) | 게임 전체 기획 | GDD, GAME_CONCEPT, SYSTEM_DESIGN, CONTENT_DESIGN, WORLD_LORE 등 |
 | [`인생방치_개발명세서.md`](인생방치_개발명세서.md) | 기술·구조·데이터·서버·빌드·로드맵 | TECHNICAL_DESIGN, ARCHITECTURE, DATA_DESIGN, BUILD_DEPLOYMENT, PROJECT_SCHEDULE 등 |
 | [`기능_정리_필수_추가개선.md`](기능_정리_필수_추가개선.md) | 필수 기능과 추가 개선 기능 분류 | ROADMAP (일부) |
-| [`결정사항.md`](결정사항.md) | 결정 1~71과 남은 결정 항목 | DECISION_LOG |
-| [`프로토타입_명세.md`](프로토타입_명세.md) | 로드맵 1단계 프로토타입 명세 | PROTOTYPE_PLAN, SCREEN_SPECIFICATION (프로토타입 범위) |
+| [`결정사항.md`](결정사항.md) | 결정 1~107과 남은 결정 항목 | DECISION_LOG |
+| [`프로토타입_명세.md`](프로토타입_명세.md) | 로드맵 1단계 프로토타입 명세, 데이터 시트·파일 형식(10장) | PROTOTYPE_PLAN, DATA_DESIGN (프로토타입 범위) |
 | [`프로토타입_수치초안.md`](프로토타입_수치초안.md) | 프로토타입 수치 초안 v2와 시뮬레이션 결과 | GAME_BALANCE (프로토타입 범위) |
 | [`맥_개발환경_구성.md`](맥_개발환경_구성.md) | Mac 로컬 개발 환경 설치 항목과 절차, 로드맵 0단계 완료 확인 | DEVELOPMENT_GUIDE (개발 환경 부분), BUILD_DEPLOYMENT (0단계 실기기 설치 확인) |
 | [`../tools/prototype_sim/`](../tools/prototype_sim/) | 수치 초안 시뮬레이터 (`sim.py`, `params_draft_v1.json`, `params_draft_v2.json`) | GAME_BALANCE 보조 도구 |
 
-- `맥_개발환경_구성.md`는 이번 문서 체계 작업과 별도로 `claude/game-planner-app-features-84h3we` 브랜치에서 작성돼 병합 커밋 `c5abed9`로 `main`에 들어왔어요. 다른 기존 문서처럼 내용을 바꾸지 않았어요. 갱신이 필요한 부분은 `PROJECT_PROFILE.md` MISMATCH-010, 011에 기록했어요.
+- `맥_개발환경_구성.md`는 이번 문서 체계 작업과 별도로 `claude/game-planner-app-features-84h3we` 브랜치에서 작성돼 병합 커밋 `c5abed9`로 `main`에 들어왔어요. 2026-11-29에 MISMATCH-010·011을 고치고 Smart Merge 절차(결정 83)를 더했어요.
+
+### 2-1. 2026-11-29에 추가한 도구와 데이터
+
+| 파일 | 목적 | 맡는 문서 체계 역할 |
+|---|---|---|
+| [`../tools/prototype_sim/sim_high.py`](../tools/prototype_sim/sim_high.py), [`params_high_draft_v1.json`](../tools/prototype_sim/params_high_draft_v1.json), [`params_high_draft_v2.json`](../tools/prototype_sim/params_high_draft_v2.json) | 고교~취업 수치 초안 시뮬레이터 (v2가 최신. 기존 `sim.py`는 그대로) | GAME_BALANCE 보조 도구 |
+| [`../tools/data_export/convert_prototype.py`](../tools/data_export/convert_prototype.py) | 수치 초안 파일 → 게임 데이터 형식 변환 | DATA_DESIGN 보조 도구 |
+| [`../tools/data_export/verify_prototype.py`](../tools/data_export/verify_prototype.py) | 게임 데이터로 `sim.py`와 같은 결과가 나오는지 확인 | DATA_DESIGN 보조 도구 |
+| [`../data/prototype/`](../data/prototype/) | 프로토타입 게임 데이터 (`choices.json`, `schools.json`, `prototype_rules.json`). Unity 프로젝트를 만든 뒤 `NthLife/Assets/_Project/Data/Prototype/`로 내보냄 | DATA_DESIGN |
+| [`../.editorconfig`](../.editorconfig) | C# 형식·이름 규칙 (결정 82) | DEVELOPMENT_GUIDE |
 
 ## 3. 이번에 새로 만든 내용 문서
 
 | 파일 | 맡는 문서 체계 역할 | 상태 | 만든 이유 |
 |---|---|---|---|
 | [`리스크_관리.md`](리스크_관리.md) | RISK_MANAGEMENT | Draft | 필수 문서인데 맡는 기존 문서가 없고, 리스크가 여러 문서에 흩어져 있어서 근거 링크와 함께 한곳에 모음 |
+| [`개발_가이드.md`](개발_가이드.md) | DEVELOPMENT_GUIDE (코드 작성 규칙, Git 규칙) | Draft | 코드 작성 규칙과 Git 규칙을 맡는 문서가 없었음. Microsoft C# 공식 문서와 Unity 6000.6 매뉴얼을 직접 확인해 작성 (2026-11-28). 9차 결정 반영 (2026-11-29) |
+| [`게임_흐름.md`](게임_흐름.md) | GAME_FLOW | Draft | 인생 전체 흐름을 한 장에 그린 문서가 없었음. 프로토타입 상태 전이와 한 칸 처리 순서 (2026-11-29) |
+| [`UI_UX_설계.md`](UI_UX_설계.md) | UI_UX_DESIGN | Draft | 필수인데 맡는 문서가 없었음. 세로 고정(결정 73), uGUI(결정 74) 기준 (2026-11-29) |
+| [`화면_명세.md`](화면_명세.md) | SCREEN_SPECIFICATION (프로토타입 범위) | Draft | 프로토타입 명세 3장은 흐름만 있고 화면별 구성·수용 기준이 없었음 (2026-11-29) |
+| [`프로토타입_기술설계.md`](프로토타입_기술설계.md) | ARCHITECTURE·TECHNICAL_DESIGN (프로토타입 범위) | Draft | 프로토타입 코드의 폴더·어셈블리·클래스·테스트·작업 순서가 없었음 (2026-11-29) |
+| [`MVP_수치초안_고교_취업.md`](MVP_수치초안_고교_취업.md) | GAME_BALANCE (고교~취업 범위) | Draft | 결정 64·67의 다음 작업 (2026-11-29) |
 | [`세션_답변_정리와_할_일.md`](세션_답변_정리와_할_일.md) | 없음 (작업 기록) | Draft | 2026-11-28~29 세션의 답변 요약과 남은 할 일. 할 일의 원본은 각 문서 |
-| [`개발_가이드.md`](개발_가이드.md) | DEVELOPMENT_GUIDE (코드 작성 규칙, Git 규칙) | Draft | 코드 작성 규칙과 Git 규칙을 맡는 문서가 없었음. Microsoft C# 공식 문서와 Unity 6000.6 매뉴얼을 직접 확인해 작성 (2026-11-28) |
 
 - 파일 이름은 기존 문서처럼 한글로 짓고 `docs/` 바로 아래에 두었어요 (6장).
 
@@ -85,12 +100,12 @@
 
 | 판단 | 개수 | 그중 기존 문서 재사용 | 신규 작성 | 미작성·보완 필요 |
 |---|---|---|---|---|
-| 필수 | 19 | 15 | 2 (RISK_MANAGEMENT, DEVELOPMENT_GUIDE) | 2 (UI_UX_DESIGN, PROTOTYPE_RESULT 미작성) |
+| 필수 | 19 | 13 | 5 (RISK_MANAGEMENT, DEVELOPMENT_GUIDE, GAME_FLOW, UI_UX_DESIGN, SCREEN_SPECIFICATION) | 1 (PROTOTYPE_RESULT 미작성) |
 | 조건부 | 22 | 3 (MARKET_RESEARCH, WORLD_LORE, RELEASE_PLAN) | 0 | 19 미작성 |
 | 해당 없음 | 2 | 0 | 0 | - |
 | **합계** | **43** | | | |
 
-- 필수 재사용 15개 가운데 GAME_FLOW와 SCREEN_SPECIFICATION은 보완할 부분이 있어요 (표의 사유 칸).
+- 2026-11-29: GAME_FLOW와 SCREEN_SPECIFICATION은 "재사용(보완 필요)"에서 "신규 작성"으로, UI_UX_DESIGN은 "미작성"에서 "신규 작성"으로 바꿨어요. GAME_BALANCE와 ARCHITECTURE는 기존 문서를 그대로 쓰면서 새 문서로 보완했어요 (표의 맡는 문서 칸).
 
 ### 4-1. 기획 (01_planning)
 
@@ -105,20 +120,20 @@
 
 | 문서 | 판단 | 맡는 기존 문서 | 조치 | 사유·작성 시점 |
 |---|---|---|---|---|
-| GDD | 필수 | 기획서 v3 전체. MVP 범위는 결정사항.md와 명세서 5-1-1이 최신 | 재사용 | 기획서 18장 MVP 범위는 결정으로 바뀜 (결정사항 2장) |
+| GDD | 필수 | 기획서 v3 전체. MVP 범위는 결정사항.md와 명세서 5-1-1이 최신 | 재사용 | 처음 18장 MVP 범위는 결정으로 바뀌었고(결정사항 2장), 2026-11-29에 18장을 결정에 맞춰 다시 씀 (결정 72) |
 | SYSTEM_DESIGN | 필수 | 기획서 4~11장, 명세서 5장 | 재사용 | |
-| GAME_FLOW | 필수 | 기획서 3장(막별 줄거리), 명세서 5-1 LifeStage, 프로토타입 명세 3장(화면 흐름) | 재사용 | 보완할 점: 인생 전체 흐름(탄생 → 노후 → 환생, 병역 시점 선택 포함)을 한 장에 그린 문서는 없음 |
+| GAME_FLOW | 필수 | [`게임_흐름.md`](게임_흐름.md). 바탕: 기획서 3장(막별 줄거리), 명세서 5-1 LifeStage, 프로토타입 명세 3장 | **신규 작성** | 인생 전체 흐름(탄생 → 노후 → 환생, 병역 시점 선택 포함)과 프로토타입 상태 전이 (2026-11-29) |
 | CONTENT_DESIGN | 필수 | 기획서 7장(엔딩), 12장(선택 항목), 13장(아이템·상품), 프로토타입 명세 6장(선택지 후보) | 재사용 | |
 | LEVEL_DESIGN | 해당 없음 | - | 미작성 | 메뉴·선택지·게이지 중심이라 맵·스테이지 설계가 없음. 기획서 6-8 "지방 발령(맵이 바뀜)"은 업데이트 항목이라 그때 다시 판단 |
-| GAME_BALANCE | 필수 | 프로토타입 수치 초안(프로토타입 범위), 시뮬레이터, 기획서의 예시 수치 | 재사용 | MVP 전체 수치 초안은 다음 작업 (결정 64, 67) |
+| GAME_BALANCE | 필수 | 프로토타입 수치 초안(초1~중3), [`MVP_수치초안_고교_취업.md`](MVP_수치초안_고교_취업.md)(고교~취업), 시뮬레이터, 기획서의 예시 수치 | 재사용 + 신규 보완 | MVP 수치 초안은 고교~취업 묶음 v1까지 (결정 64, 67). 대학 생활·직장 이후는 다음 작업 |
 | WORLD_LORE | 조건부 | 기획서 3장(전체 틀, 고정 NPC, 막별 줄거리, 개발자 메인 스토리) | 재사용 | 이벤트 문구·NPC 대사를 본격적으로 쓸 때 따로 만들지 판단 |
 
 ### 4-3. UI/UX·아트 (03_ui_ux_art)
 
 | 문서 | 판단 | 맡는 기존 문서 | 조치 | 사유·작성 시점 |
 |---|---|---|---|---|
-| UI_UX_DESIGN | 필수 | 없음 (프로토타입 명세 3장 화면 흐름, 기획서 3장 막 사이 연출, 명세서 3장 Figma 언급만 있음) | 미작성 | 프로토타입에 최소 화면을 붙이기 전(프로토타입 명세 12장 4번)에 작성 권장 (제안) |
-| SCREEN_SPECIFICATION | 필수 | 프로토타입 명세 3장 (프로토타입 화면 흐름 7단계) | 재사용 (부분) | 프로토타입 밖의 화면 명세는 없음 |
+| UI_UX_DESIGN | 필수 | [`UI_UX_설계.md`](UI_UX_설계.md) | **신규 작성** | 프로토타입 화면 기준 (2026-11-29). 아트 방향은 미정 |
+| SCREEN_SPECIFICATION | 필수 | [`화면_명세.md`](화면_명세.md). 바탕: 프로토타입 명세 3장 | **신규 작성** | 프로토타입 화면 6개 + 팝업 2개 (2026-11-29). MVP 전체 화면은 로드맵 3단계 전에 추가 |
 | ART_GUIDE | 조건부 | 명세서 1장(2D), 3장(Aseprite 픽셀 아트 또는 일러스트 도구) | 미작성 | 그림 방식이 정해지지 않음. 아트 제작 전에 작성 |
 | ANIMATION_GUIDE | 조건부 | 없음 | 미작성 | 애니메이션 범위가 문서에 없음. 연출 범위를 정한 뒤 판단 |
 | SOUND_DESIGN | 조건부 | 명세서 4장 폴더 구조의 `Audio/`만 있음 | 미작성 | 사운드 계획이 문서에 없음 |
@@ -128,9 +143,9 @@
 | 문서 | 판단 | 맡는 기존 문서 | 조치 | 사유·작성 시점 |
 |---|---|---|---|---|
 | TECHNICAL_DESIGN | 필수 | 명세서 1장(기술 선택), 2장(개발 환경), 3장(도구), 9장(보안), 11장(비용) | 재사용 | |
-| ARCHITECTURE | 필수 | 명세서 4장(폴더·씬), 5장(모듈), 7장(Firebase) | 재사용 | Unity 프로젝트가 생기면 구현과 맞는지 확인 |
-| DATA_DESIGN | 필수 | 명세서 5-3(저장), 6장(데이터), 프로토타입 명세 10장(시트 형식) | 재사용 | |
-| DEVELOPMENT_GUIDE | 필수 | 명세서 2장(설치 순서), [`맥_개발환경_구성.md`](맥_개발환경_구성.md)(설치 항목 도표, 설치 절차, Git 기본 설정, 저장소 클론, 시뮬레이터 실행) | **신규 작성** → [`개발_가이드.md`](개발_가이드.md) | 개발 환경 설치는 맥 개발 환경 문서가 맡고, 코드 작성 규칙·Git 규칙은 개발 가이드가 맡음. Git 규칙(7-2)과 네임스페이스 등은 오너 결정 전 (개발 가이드 13장) |
+| ARCHITECTURE | 필수 | 명세서 4장(폴더·씬), 5장(모듈), 7장(Firebase), [`프로토타입_기술설계.md`](프로토타입_기술설계.md)(프로토타입 범위) | 재사용 + 신규 보완 | Unity 프로젝트가 생기면 구현과 맞는지 확인 |
+| DATA_DESIGN | 필수 | 명세서 5-3(저장), 6장(데이터), 프로토타입 명세 10장(시트·파일 형식), `data/prototype/` | 재사용 | 데이터 폴더는 결정 77, 읽기는 결정 85 |
+| DEVELOPMENT_GUIDE | 필수 | 명세서 2장(설치 순서), [`맥_개발환경_구성.md`](맥_개발환경_구성.md)(설치 항목 도표, 설치 절차, Git 기본 설정, 저장소 클론, 시뮬레이터 실행) | **신규 작성** → [`개발_가이드.md`](개발_가이드.md) | 개발 환경 설치는 맥 개발 환경 문서가 맡고, 코드 작성 규칙·Git 규칙은 개발 가이드가 맡음. 미정 항목은 9차 결정으로 닫고 TBD-008(설치 버전 매뉴얼 재확인)만 남음 (개발 가이드 13장) |
 | BUILD_DEPLOYMENT | 필수 | 명세서 10장(Android·iOS 빌드와 출시), 맥 개발 환경 문서 10장(로드맵 0단계 완료 확인) | 재사용 | 로드맵 0단계 완료 기준이 실기기 설치라서, 그때 실제 절차로 갱신 |
 
 ### 4-5. 관리 (05_project_management)
@@ -140,7 +155,7 @@
 | PROJECT_SCHEDULE | 필수 | 명세서 12장(단계 0~9와 완료 기준) | 재사용 | 날짜·기간은 문서에 없음 |
 | WBS | 조건부 | 프로토타입 명세 12장(작업 순서 제안) | 미작성 | 1인 개발. 단계별 작업이 많아지면 작성 |
 | RISK_MANAGEMENT | 필수 | 여러 문서에 흩어져 있음 | **신규 작성** → [`리스크_관리.md`](리스크_관리.md) | |
-| DECISION_LOG | 필수 | 결정사항.md (결정 1~71) | 재사용 | 템플릿의 `DEC-번호` 개별 파일 방식 대신 기존 차수별 표 방식을 유지 |
+| DECISION_LOG | 필수 | 결정사항.md (결정 1~107) | 재사용 | 템플릿의 `DEC-번호` 개별 파일 방식 대신 기존 차수별 표 방식을 유지 |
 | CHANGELOG | 조건부 | Git 커밋 이력, 수치 초안 v1 → v2 표기 | 미작성 | 빌드 버전이 생기면 작성 |
 
 ### 4-6. 제작 (06_production)
@@ -193,6 +208,9 @@ flowchart LR
     SIM["tools/prototype_sim"]
     MAC["맥_개발환경_구성.md"]
 
+    PLAN_DOC --> DEC
+    PLAN_DOC --> SPEC
+    PLAN_DOC --> NUM
     SPEC --> PLAN_DOC
     SPEC --> DEC
     SPEC --> PROTO
@@ -220,17 +238,19 @@ flowchart LR
     MAC --> SPEC
     MAC --> NUM
     MAC --> PROTO
+    DEC --> PROFILE["PROJECT_PROFILE.md"]
+    PROTO --> PROFILE
 ```
 
 | 문서 | 참조하는 문서 |
 |---|---|
-| 기획서 v3 | 없음 (다른 문서의 원본) |
-| 개발명세서 | 기획서, 결정사항, 프로토타입 명세 |
+| 기획서 v3 | 결정사항, 명세서, 수치 초안, MVP 수치 초안 (2026-11-29 결정 반영 때 생김. 그전에는 참조 없음) |
+| 개발명세서 | 기획서, 결정사항, 프로토타입 명세 (2026-11-29부터 맥 문서, 개발 가이드, UI/UX 설계, 화면 명세, 기술 설계도 이름으로 가리킴) |
 | 기능 정리 | 기획서, 명세서, 결정사항 |
-| 결정사항 | 기능 정리, 기획서, 명세서, 수치 초안 |
-| 프로토타입 명세 | 기획서, 명세서, 결정사항, 수치 초안 |
+| 결정사항 | 기능 정리, 기획서, 명세서, 수치 초안, `PROJECT_PROFILE.md`, UI/UX 설계, 개발 가이드 |
+| 프로토타입 명세 | 기획서, 명세서, 결정사항, 수치 초안, `PROJECT_PROFILE.md`, 게임 흐름, 화면 명세, 기술 설계, `data/prototype/` |
 | 수치 초안 | 프로토타입 명세, `sim.py`, `params_draft_v1.json`, `params_draft_v2.json` |
-| 맥 개발 환경 문서 | 명세서, 수치 초안, 프로토타입 명세 |
+| 맥 개발 환경 문서 | 명세서, 수치 초안, 프로토타입 명세, 개발 가이드 |
 | README | 기존 문서 6개, `tools/prototype_sim` (이번 작업 전 기준. 지금은 맥 개발 환경 문서와 아래 새 문서들도 링크함) |
 
 새 문서의 참조 관계 (본문 링크 기준):
@@ -238,17 +258,22 @@ flowchart LR
 | 문서 | 참조하는 문서 |
 |---|---|
 | `README.md` (추가한 부분) | `docs/리스크_관리.md`, `docs/INDEX.md`, `PROJECT_PROFILE.md`, `DESIGN.md`, `PLAN.md`, `docs/WORKFLOW.md`, `docs/ROLES_AND_RESPONSIBILITIES.md`, `docs/templates/DOCUMENT_TEMPLATE.md`, `CLAUDE.md`, `AGENTS.md` |
-| `CLAUDE.md` | `README.md`, `PROJECT_PROFILE.md`, `docs/INDEX.md`, `DESIGN.md`, `docs/WORKFLOW.md`, `docs/결정사항.md`, `docs/프로토타입_수치초안.md`, `docs/templates/DOCUMENT_TEMPLATE.md` |
+| `CLAUDE.md` | `README.md`, `PROJECT_PROFILE.md`, `docs/INDEX.md`, `DESIGN.md`, `docs/WORKFLOW.md`, `docs/결정사항.md`, `docs/프로토타입_수치초안.md`, `docs/프로토타입_명세.md`, `docs/개발_가이드.md`, `docs/게임_흐름.md`, `docs/화면_명세.md`, `docs/프로토타입_기술설계.md`, `docs/MVP_수치초안_고교_취업.md`, `docs/templates/DOCUMENT_TEMPLATE.md` |
 | `DESIGN.md` | 기존 문서 6개, `PROJECT_PROFILE.md`, `docs/INDEX.md`, `docs/WORKFLOW.md` |
 | `PROJECT_PROFILE.md` | 기존 문서 6개, 시뮬레이터, `CLAUDE.md`, `DESIGN.md`, `docs/INDEX.md` |
 | `docs/리스크_관리.md` | 기획서, 명세서, 결정사항, 프로토타입 명세, 수치 초안, `docs/INDEX.md`, `PROJECT_PROFILE.md` |
+| `docs/게임_흐름.md` | 기획서, 명세서, 결정사항, 프로토타입 명세, 수치 초안, `sim.py`, `verify_prototype.py`, 화면 명세, UI/UX 설계, 기술 설계, MVP 수치 초안, 리스크 |
+| `docs/UI_UX_설계.md` | 기획서, 명세서, 결정사항, 프로토타입 명세, 화면 명세, 게임 흐름, 기술 설계, 개발 가이드 |
+| `docs/화면_명세.md` | 프로토타입 명세, 수치 초안, 기획서, 결정사항, UI/UX 설계, 게임 흐름, 기술 설계 |
+| `docs/프로토타입_기술설계.md` | 명세서, 프로토타입 명세, 개발 가이드, 게임 흐름, 화면 명세, UI/UX 설계, 결정사항, `verify_prototype.py` |
+| `docs/MVP_수치초안_고교_취업.md` | 기획서, 결정사항, 명세서, 수치 초안, 프로토타입 명세, 게임 흐름, 리스크, `sim_high.py`, `verify_prototype.py` |
 | 나머지 관리 문서 | 각 문서 본문의 링크를 봐요 |
 
 ---
 
 ## 6. 새 문서 배치 규칙
 
-> 프로젝트 오너가 확정하기 전까지의 기본값이에요 (`PROJECT_PROFILE.md` OPEN-004).
+> 결정 105(2026-11-29)로 이 방식을 그대로 쓰기로 했어요 (`PROJECT_PROFILE.md` OPEN-004 해결).
 
 - 새 내용 문서는 기존 문서처럼 `docs/` 바로 아래에 두고, 한글 파일 이름을 써요. 예: `docs/리스크_관리.md`
 - 4장 표의 영문 이름(GDD, RISK_MANAGEMENT 등)은 문서 체계 안의 역할 이름으로만 쓰고, 파일 이름으로 강제하지 않아요.
@@ -269,3 +294,6 @@ flowchart LR
 | 0.1.1 | 2026-11-28 | Claude Code | 병합 `c5abed9`로 들어온 `맥_개발환경_구성.md` 등록 (2장, 4-4 DEVELOPMENT_GUIDE·BUILD_DEPLOYMENT, 5장 참조 관계) |
 | 0.1.2 | 2026-11-28 | Claude Code | `개발_가이드.md` 신규 작성 등록 (3장, 4-4 DEVELOPMENT_GUIDE, 4장 요약 개수) |
 | 0.1.3 | 2026-11-29 | Claude Code | `세션_답변_정리와_할_일.md` 등록 (3장) |
+| 0.2.0 | 2026-11-29 | Claude Code | 새 문서 5개, 도구·데이터(2-1) 등록. 4장 GAME_FLOW·UI_UX_DESIGN·SCREEN_SPECIFICATION 신규 작성, GAME_BALANCE·ARCHITECTURE 보완, 요약 개수, 5장 참조 관계. `documentation-starter/` 삭제(결정 84) |
+| 0.2.1 | 2026-11-29 | Claude Code | 10차 결정 반영: 관리 문서 Approved(결정 104), 기존 문서 상태(결정 103), 배치 규칙(결정 105), v2 수치 파일 |
+| 0.2.2 | 2026-11-29 | Claude Code | `main` 병합: 다른 세션이 등록한 `세션_답변_정리와_할_일.md`(0.1.3)와 충돌 해결 |

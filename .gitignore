@@ -1,7 +1,7 @@
 # Nth-Life .gitignore
 # 2026-11-28 추가. Unity 프로젝트를 만들기 전에 미리 둔 파일이에요.
-# Unity 프로젝트 위치(저장소 루트 또는 하위 폴더)가 아직 정해지지 않아서
-# (docs/결정사항.md 4장), 어느 위치든 맞도록 경로를 고정하지 않고 적었어요.
+# Unity 프로젝트는 저장소 안 NthLife/ 폴더에 만들어요 (docs/결정사항.md 결정 68).
+# 아래 규칙은 경로를 고정하지 않고 적어서 NthLife/ 아래에도 그대로 적용돼요.
 # 커밋할 것: Assets/, Packages/, ProjectSettings/ 와 모든 .meta 파일
 # (.meta 파일을 빼면 에셋 참조가 끊겨요)
 

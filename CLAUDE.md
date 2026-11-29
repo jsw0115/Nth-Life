@@ -4,12 +4,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Claude Code 작업 규칙
 
-> 이 저장소에는 이번 작업 전까지 `CLAUDE.md`가 없었다. 아래 규칙은 문서 체계 템플릿의 규칙에, 기존 문서에서 쓰던 작성 방식을 더해 만들었다 (2026-11-28, Draft). 프로젝트 오너가 고치면 그 내용을 따른다.
+> 이 저장소에는 이번 작업 전까지 `CLAUDE.md`가 없었다. 아래 규칙은 문서 체계 템플릿의 규칙에, 기존 문서에서 쓰던 작성 방식을 더해 만들었다 (2026-11-28 작성, 2026-11-29 Approved, 결정 104). 프로젝트 오너가 고치면 그 내용을 따른다.
 
 ## 1. 프로젝트 한눈에
 
 - 방치형 인생 시뮬레이션 "N회차 인생" (저장소 이름 Nth-Life). Android·iOS, Unity 6 계획, 1인 개발.
-- **저장소에는 아직 Unity 프로젝트가 없다.** 기획·설계 문서와 Python 수치 시뮬레이터만 있다. 만들 위치는 `NthLife/` 폴더, Built-in 렌더러 2D 템플릿, 설치 때 가장 최신 Unity 6 LTS로 정했다 (결정 68~70). 자세한 현황은 [`PROJECT_PROFILE.md`](PROJECT_PROFILE.md).
+- **저장소에는 아직 Unity 프로젝트가 없다.** 기획·설계 문서, Python 수치 시뮬레이터, 데이터 변환 도구, 프로토타입 게임 데이터(`data/prototype/`)만 있다. 만들 위치는 `NthLife/` 폴더, Built-in 렌더러 2D 템플릿, 설치 때 가장 최신 Unity 6 LTS, 세로 고정, uGUI로 정했다 (결정 68~70, 73, 74). 자세한 현황은 [`PROJECT_PROFILE.md`](PROJECT_PROFILE.md).
+- 프로토타입을 코드로 옮길 때는 [`docs/프로토타입_기술설계.md`](docs/프로토타입_기술설계.md)(구조·작업 순서), [`docs/게임_흐름.md`](docs/게임_흐름.md) 4장(처리 순서), [`docs/화면_명세.md`](docs/화면_명세.md)를 본다.
 - 문서는 모두 한국어다.
 
 ## 2. 작업을 시작할 때
@@ -42,7 +43,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - 결정은 [`docs/결정사항.md`](docs/결정사항.md)에 차수별 표로 추가한다 (번호, 항목, 결정, 근거). 번호는 이어서 붙인다.
 - 결정을 명세서·프로토타입 문서에 반영하고, 반영한 문서의 머리말(작성 기준일, 반영한 결정)도 확인한다.
-- 기획서 v3는 처음 커밋 뒤로 고친 적이 없고, 결정과 다른 부분은 결정사항.md가 앞선다. 프로젝트 오너가 요청하지 않으면 기획서를 고치지 않는다.
+- 기획서 v3는 2026-11-29에 결정 1~107 가운데 기획서와 관계있는 결정을 반영했다 (결정 72, 10차 결정은 오너가 "결정을 반영한 뒤 PR"을 골라 반영). 그 뒤 새 결정과 기획서가 다르면 결정사항.md가 앞선다. 프로젝트 오너가 요청하지 않으면 기획서를 고치지 않는다.
 - 절차는 [`docs/WORKFLOW.md`](docs/WORKFLOW.md)를 따른다.
 
 ## 6. 새 문서를 만들 때
@@ -53,17 +54,32 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 7. 수치 시뮬레이터
 
-- C# 코드 작성 규칙과 Git 규칙은 [`docs/개발_가이드.md`](docs/개발_가이드.md)를 따른다 (Draft, 오너 승인 전). Unity는 C# 9.0이라 C# 10 이상 기능을 쓰지 않는다 (개발 가이드 4-4).
+- C# 코드 작성 규칙과 Git 규칙은 [`docs/개발_가이드.md`](docs/개발_가이드.md)를 따른다 (Draft. 미정 항목은 9차 결정 75~86으로 정함). Unity는 C# 9.0이라 C# 10 이상 기능을 쓰지 않는다 (개발 가이드 4-4). 한 줄 120자, 메서드 20줄 안 (결정 80, 81).
 
-- 이 저장소에는 빌드 시스템, 린터, 테스트 스위트가 없다. 실행할 수 있는 코드는 `tools/prototype_sim/sim.py` 하나이고, Python 3 표준 라이브러리만 쓴다.
+- 이 저장소에는 빌드 시스템, 린터, 테스트 스위트가 없다. 실행할 수 있는 코드는 아래 Python 스크립트 4개이고, 모두 Python 3 표준 라이브러리만 쓴다.
 
 ```bash
 cd tools/prototype_sim && python3 sim.py params_draft_v2.json
 ```
 
+```bash
+cd tools/prototype_sim && python3 -I sim_high.py params_high_draft_v2.json
+```
+
+```bash
+cd tools/data_export && python3 -I convert_prototype.py ../prototype_sim/params_draft_v2.json ../../data/prototype
+```
+
+```bash
+cd tools/data_export && python3 -I verify_prototype.py ../../data/prototype ../prototype_sim/sim.py ../prototype_sim/params_draft_v2.json
+```
+
+- `verify_prototype.py`는 게임 형식 데이터로 `sim.py`와 같은 결과가 나오는지 확인한다 (1분쯤 걸림). 수치를 바꾸면 변환 → 확인 순서로 돌린다.
+- `sim_high.py`는 `verify_prototype.py`의 규칙과 `data/prototype/`를 가져다 쓴다. 결과는 [`docs/MVP_수치초안_고교_취업.md`](docs/MVP_수치초안_고교_취업.md) 8장 표와 같아야 한다.
+
 - **결과가 매번 같다.** 학교·형편 조합마다 같은 시드(`random.Random(t+str(tier))`)를 쓴다. 그래서 `params_draft_v2.json`으로 돌린 결과는 [`docs/프로토타입_수치초안.md`](docs/프로토타입_수치초안.md) 8장 표와 정확히 같아야 하고, 코드나 수치를 바꾼 뒤 확인하는 기준으로 쓴다.
-- **입학 조건은 JSON이 아니라 `sim.py`의 `SCHOOL` 상수에 있다** (과학고, 외고·국제고, 예술고, 취업학교 4곳. 일반고는 계산하지 않음). 입학 조건을 바꾸면 `SCHOOL`과 [`docs/프로토타입_명세.md`](docs/프로토타입_명세.md) 8장을 함께 고친다.
-- **수치 파일 형식은 게임 데이터 시트 계획(프로토타입 명세 10장)과 다르다.** 수치 파일을 게임 데이터로 그대로 옮겨 쓸 수 없다 (`PROJECT_PROFILE.md` MISMATCH-009).
+- **입학 조건은 JSON이 아니라 `sim.py`의 `SCHOOL` 상수에 있다** (과학고, 외고·국제고, 예술고, 취업학교 4곳. 일반고는 계산하지 않음). 입학 조건을 바꾸면 `SCHOOL`, `tools/data_export/convert_prototype.py`의 `SCHOOLS`, [`docs/프로토타입_명세.md`](docs/프로토타입_명세.md) 8장을 함께 고친다.
+- **수치 파일 형식은 게임 데이터 형식(프로토타입 명세 10장)과 다르다.** 수치 파일을 게임 데이터로 그대로 옮겨 쓰지 않고 `convert_prototype.py`로 바꾼다 (`PROJECT_PROFILE.md` MISMATCH-009, 변환 규칙은 프로토타입 명세 10-3).
 
 | 항목 | 시뮬레이터 JSON (`choices`) | 프로토타입 명세 10-1 |
 |---|---|---|

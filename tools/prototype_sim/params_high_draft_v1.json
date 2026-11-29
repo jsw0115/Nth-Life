@@ -1,0 +1,61 @@
+{
+ "_note": "MVP 수치 초안 고교~취업 v1. 값의 근거는 docs/MVP_수치초안_고교_취업.md. 비용·용돈·돈 단위는 만 원",
+ "years": 3,
+ "slots_per_year": 3,
+ "allowance": [7, 8, 10, 12, 15],
+ "choices": [
+  {"name": "독서", "cat": "study", "cost": 0, "eff": {"language": 6}},
+  {"name": "영어 학원", "cat": "study", "cost": 15, "eff": {"language": 9, "mental": -6}},
+  {"name": "과학 학원", "cat": "study", "cost": 15, "eff": {"math_science": 9, "mental": -6}},
+  {"name": "문제집", "cat": "study", "cost": 2, "eff": {"math_science": 6}},
+  {"name": "독서실", "cat": "study", "cost": 5, "eff": {"language": 5, "math_science": 5, "mental": -8}},
+  {"name": "코딩 교실", "cat": "study", "cost": 15, "eff": {"coding": 10}},
+  {"name": "실습 체험", "cat": "study", "cost": 5, "eff": {"technical": 12}, "weight": 2.5},
+  {"name": "자격증 공부", "cat": "study", "cost": 3, "eff": {"technical": 15, "mental": -6}, "weight": 2.5, "certificate": 1},
+  {"name": "여름방학 학원 특강", "cat": "study", "cost": 30, "eff": {"language": 5, "math_science": 5, "mental": -8}},
+  {"name": "대회 출전", "cat": "study", "cost": 5, "eff": {"top": 8, "mental": -8}},
+  {"name": "친구랑 놀기", "cat": "play", "cost": 0, "eff": {"mental": 12}},
+  {"name": "집에서 쉬기", "cat": "play", "cost": 0, "eff": {"stamina": 15}},
+  {"name": "코딩 동아리", "cat": "play", "cost": 0, "eff": {"mental": 6, "coding": 3}},
+  {"name": "미술 동아리", "cat": "play", "cost": 0, "eff": {"mental": 6, "art": 2}},
+  {"name": "운동 동아리", "cat": "play", "cost": 0, "eff": {"mental": 6, "sports": 3}},
+  {"name": "알바", "cat": "play", "cost": 0, "eff": {"stamina": -6}, "earn": 41.28},
+  {"name": "운동", "cat": "arts", "cost": 0, "eff": {"sports": 8, "health": 6, "stamina": -4}},
+  {"name": "미술 레슨", "cat": "arts", "cost": 10, "eff": {"art": 5}},
+  {"name": "미술 도구로 그리기", "cat": "arts", "cost": 3, "eff": {"art": 3}},
+  {"name": "헬스장", "cat": "arts", "cost": 5, "eff": {"sports": 10, "health": 4, "stamina": -6}}
+ ],
+ "suneung": {
+  "minigame_min": 0.4,
+  "minigame_max": 0.9,
+  "minigame_weight": 0.5,
+  "ability_weight": 0.5,
+  "areas": {"국어": "language", "수학": "math_science", "영어": "language", "탐구": "best_of_language_math_science"},
+  "grades": [["S", 85], ["A", 75], ["B", 65], ["C", 55], ["D", 45], ["E", 0]]
+ },
+ "military": {
+  "months": 12,
+  "pay_per_rank": [75, 90, 120, 150],
+  "months_per_rank": 3,
+  "stamina_max_bonus": 10
+ },
+ "alternatives": {
+  "language_study": {"language": 20, "money": 0},
+  "working_holiday": {"language": 10, "money": "same_as_military_pay"}
+ },
+ "interview": {
+  "base": {"S": 5, "A": 15, "B": 30, "C": 50, "D": 70, "E": 85},
+  "university": {"S": 15, "A": 10, "B": 5, "C": 0, "D": -5, "E": -10, "none": -10},
+  "vocational_preferred": 10,
+  "ability_center": 50,
+  "ability_factor": 0.2,
+  "career_per_year": 2,
+  "career_max": 10,
+  "certificate_each": 3,
+  "certificate_max": 9,
+  "answer_match": 3,
+  "answer_miss": -2,
+  "min": 1,
+  "max": 95
+ }
+}
