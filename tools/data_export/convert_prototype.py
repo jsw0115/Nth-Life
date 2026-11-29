@@ -42,10 +42,10 @@ SLUGS = {
 }
 
 # 학교 입학 조건: tools/prototype_sim/sim.py의 SCHOOL 상수와 같은 값 (바꾸면 둘 다, 프로토타입 명세 8장도 함께 고침) (기획서 5-2 예시 수치, 결정 59)
-# 일반고는 조건 없음(결정 45). 취업학교 회사 우대 기준 기술 70은 결정 12.
+# 일반고는 조건 없음(결정 45). 취업학교 회사 우대 기준 기술 70은 결정 12. 과학고 문구는 결정 112.
 SCHOOLS = [
     ('school_general_high', '일반고', {}, {}, '가장 무난한 루트'),
-    ('school_science_high', '과학고', {'math_science': 80}, {}, '공대·의대 보너스'),
+    ('school_science_high', '과학고', {'math_science': 80}, {}, '공대·자연과학 보너스'),
     ('school_foreign_language_high', '외고·국제고', {'language': 80}, {}, '인문 계열, 해외 이벤트'),
     ('school_arts_high', '예술고', {'art': 80}, {}, '예체능 계열'),
     ('school_vocational_high', '취업학교', {'technical': 50}, {'technical': 70},

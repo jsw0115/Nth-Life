@@ -7,7 +7,7 @@ Nth Life: Idle Life Simulator
 | [인생방치_기획서_v3.md](docs/인생방치_기획서_v3.md) | 방치형 인생 시뮬레이션 기획서 v3 |
 | [인생방치_개발명세서.md](docs/인생방치_개발명세서.md) | 개발 명세서 (Unity, Firebase, AdMob, Unity IAP) |
 | [기능_정리_필수_추가개선.md](docs/기능_정리_필수_추가개선.md) | 필수 기능, MVP 범위 확인 필요 항목, 추가 개선 기능 정리 |
-| [결정사항.md](docs/결정사항.md) | MVP 범위 결정 사항(1~7차), Unity 프로젝트 결정(8차), 개발 착수 준비 결정(9차), 오너 확인 결정(10차)과 남은 결정 항목 |
+| [결정사항.md](docs/결정사항.md) | MVP 범위 결정 사항(1~7차), Unity 프로젝트 결정(8차), 개발 착수 준비 결정(9차), 오너 확인 결정(10·11차)과 남은 결정 항목 |
 | [프로토타입_명세.md](docs/프로토타입_명세.md) | 로드맵 1단계(학창 시절) 프로토타입 상세 명세 |
 | [프로토타입_수치초안.md](docs/프로토타입_수치초안.md) | 프로토타입 수치 초안 v2와 시뮬레이션 결과 |
 | [맥_개발환경_구성.md](docs/맥_개발환경_구성.md) | Mac 로컬 개발 환경 구성 절차 |
@@ -17,13 +17,13 @@ Nth Life: Idle Life Simulator
 | [UI_UX_설계.md](docs/UI_UX_설계.md) | 화면 공통 원칙 (세로 고정, uGUI, 안전 영역) |
 | [화면_명세.md](docs/화면_명세.md) | 프로토타입 화면 6개와 팝업 2개의 구성·수용 기준 |
 | [프로토타입_기술설계.md](docs/프로토타입_기술설계.md) | 프로토타입 코드 구조, 데이터 읽기, 테스트, 작업 순서 |
-| [MVP_수치초안_고교_취업.md](docs/MVP_수치초안_고교_취업.md) | 고등학교~취업 수치 초안 v2와 시뮬레이션 결과 |
+| [MVP_수치초안_고교_취업.md](docs/MVP_수치초안_고교_취업.md) | 고등학교~취업 수치 초안 v3와 시뮬레이션 결과 |
 | [세션_답변_정리와_할_일.md](docs/세션_답변_정리와_할_일.md) | 2026-11-28~29 작업 세션의 답변 정리와 남은 할 일 |
 
 ## 도구
 | 도구 | 내용 |
 |---|---|
-| [tools/prototype_sim](tools/prototype_sim/) | 프로토타입 수치 시뮬레이터 (`python3 sim.py params_draft_v2.json`), 고교~취업 시뮬레이터 (`python3 -I sim_high.py params_high_draft_v2.json`) |
+| [tools/prototype_sim](tools/prototype_sim/) | 프로토타입 수치 시뮬레이터 (`python3 sim.py params_draft_v2.json`), 고교~취업 시뮬레이터 (`python3 -I sim_high.py params_high_draft_v3.json`) |
 | [tools/data_export](tools/data_export/) | 수치 초안 → 게임 데이터 변환(`convert_prototype.py`), 결과 확인(`verify_prototype.py`) |
 | [data/prototype](data/prototype/) | 프로토타입 게임 데이터 JSON (Unity 프로젝트를 만든 뒤 `NthLife/Assets/_Project/Data/Prototype/`로 내보냄) |
 
