@@ -67,7 +67,7 @@ cd tools/prototype_sim && python3 -I sim_high.py params_high_draft_v3.json
 ```
 
 ```bash
-cd tools/prototype_sim && python3 -I life_calc.py params_life_draft_v1.json
+cd tools/prototype_sim && python3 -I life_calc.py params_life_draft_v2.json
 ```
 
 ```bash
@@ -80,7 +80,7 @@ cd tools/data_export && python3 -I verify_prototype.py ../../data/prototype ../p
 
 - `verify_prototype.py`는 게임 형식 데이터로 `sim.py`와 같은 결과가 나오는지 확인한다 (1분쯤 걸림). 수치를 바꾸면 변환 → 확인 순서로 돌린다.
 - `sim_high.py`는 `verify_prototype.py`의 규칙과 `data/prototype/`를 가져다 쓴다. 결과는 [`docs/MVP_수치초안_고교_취업.md`](docs/MVP_수치초안_고교_취업.md) 8장 표와 같아야 한다.
-- `life_calc.py`는 무작위 없이 대표 경로만 계산한다 (결정 120). 결과는 [`docs/MVP_수치초안_인생전체.md`](docs/MVP_수치초안_인생전체.md) 2-4·8장 표와 같아야 한다.
+- `life_calc.py`는 무작위 없이 대표 경로만 계산한다 (결정 120). v2 결과는 [`docs/MVP_수치초안_인생전체.md`](docs/MVP_수치초안_인생전체.md) 2-4·8장 표와 같아야 하고, v1 파일로 돌리면 v1 결과가 그대로 나와야 한다.
 
 - **결과가 매번 같다.** 학교·형편 조합마다 같은 시드(`random.Random(t+str(tier))`)를 쓴다. 그래서 `params_draft_v2.json`으로 돌린 결과는 [`docs/프로토타입_수치초안.md`](docs/프로토타입_수치초안.md) 8장 표와 정확히 같아야 하고, 코드나 수치를 바꾼 뒤 확인하는 기준으로 쓴다.
 - **입학 조건은 JSON이 아니라 `sim.py`의 `SCHOOL` 상수에 있다** (과학고, 외고·국제고, 예술고, 취업학교 4곳. 일반고는 계산하지 않음). 입학 조건을 바꾸면 `SCHOOL`, `tools/data_export/convert_prototype.py`의 `SCHOOLS`, [`docs/프로토타입_명세.md`](docs/프로토타입_명세.md) 8장을 함께 고친다.
