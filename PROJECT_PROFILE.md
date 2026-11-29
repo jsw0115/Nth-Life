@@ -8,7 +8,7 @@
 | 작성 책임 역할 | Claude Code (조사 보조) |
 | 검토·승인 역할 | 프로젝트 오너 |
 | 상태 | Approved (결정 104) |
-| 버전 | 0.3.2 |
+| 버전 | 0.3.3 |
 | 조사일 | 2026-11-28 (갱신 2026-11-29) |
 | 조사 기준 | `main` 브랜치, 커밋 `85f6a2f` (최초 조사). 병합 커밋 `c5abed9` 기준으로 갱신. 2026-11-29 갱신은 커밋 `1790946`에서 시작한 작업을 마친 뒤의 상태 |
 
@@ -81,6 +81,10 @@ Nth-Life/
 │   ├── 세션_답변_정리와_할_일.md  # 작업 기록 (2026-11-29, 다른 세션이 main에 추가, 커밋 `408b64c`)
 │   ├── INDEX.md, WORKFLOW.md, ROLES_AND_RESPONSIBILITIES.md  # 관리 문서
 │   └── templates/DOCUMENT_TEMPLATE.md
+├── prototype_code/              # 프로토타입 C# 로직과 테스트 (2026-11-29, 결정 174~176). Unity 프로젝트를 만든 뒤 옮김
+│   ├── Scripts/                 # NthLife.Core (Core, Gauges, Life, DataModels)
+│   ├── Tests/EditMode/          # 규칙 테스트 18개, 통계 테스트 4개
+│   └── dotnet/                  # .NET 확인용 프로젝트 (옮기지 않음)
 ├── tools/
 │   ├── prototype_sim/
 │   │   ├── sim.py               # 70줄, 초1~중3 (기존)
@@ -369,6 +373,13 @@ cd tools/prototype_sim && python3 sim.py params_draft_v2.json
 | `docs/콘텐츠_목록.md`, `tools/content_gen/`, `data/mvp_draft/` | 문제 은행 180문항·면접 질문 30개 (결정 171) |
 | 관리 문서 | 등록, CLAUDE.md 7장 스크립트 6개 |
 
+### 2026-11-29 (프로토타입 C# 코드, 결정 174~176)
+
+| 파일 | 구분 |
+|---|---|
+| `prototype_code/` | 새 C# 코드와 테스트, README (.NET 8에서 테스트 22개 통과, Unity에서는 아직 안 돌림) |
+| `docs/프로토타입_기술설계.md` 9장, 관리 문서 | 진행 기록, 등록, CLAUDE.md 7장 |
+
 ---
 
 ## 10. 조사 기록
@@ -404,3 +415,4 @@ cd tools/prototype_sim && python3 sim.py params_draft_v2.json
 | 0.3.0 | 2026-11-29 | Claude Code | 16차 결정 반영: MISMATCH-019 추가, 9장 |
 | 0.3.1 | 2026-11-29 | Claude Code | 9장에 MVP 화면 명세 작업 추가 |
 | 0.3.2 | 2026-11-29 | Claude Code | 17차 결정 반영: MISMATCH-019 해결, 3장 트리(content_gen, mvp_draft), 9장 |
+| 0.3.3 | 2026-11-29 | Claude Code | `prototype_code/` 추가 (3장 트리, 9장) |

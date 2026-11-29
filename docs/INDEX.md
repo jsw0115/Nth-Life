@@ -8,7 +8,7 @@
 | 작성 책임 역할 | Claude Code (조사 보조) |
 | 검토·승인 역할 | 프로젝트 오너 |
 | 상태 | Approved (결정 104) |
-| 버전 | 0.3.0 |
+| 버전 | 0.3.1 |
 | 작성일 | 2026-11-28 (갱신 2026-11-29) |
 
 이 문서는 문서를 찾는 출발점이에요. 문서를 새로 만들거나 옮기면 이 인덱스도 함께 고쳐요.
@@ -60,6 +60,7 @@
 | [`../data/prototype/`](../data/prototype/) | 프로토타입 게임 데이터 (`choices.json`, `schools.json`, `prototype_rules.json`). Unity 프로젝트를 만든 뒤 `NthLife/Assets/_Project/Data/Prototype/`로 내보냄 | DATA_DESIGN |
 | [`../tools/content_gen/make_question_bank.py`](../tools/content_gen/make_question_bank.py), [`interview_questions_source.json`](../tools/content_gen/interview_questions_source.json) | 문제 은행·면접 질문 초안 생성 (결정 171) | CONTENT_DESIGN 보조 도구 |
 | [`../data/mvp_draft/`](../data/mvp_draft/) | MVP 콘텐츠 초안 (`exam_questions.json` 180문항, `interview_questions.json` 30개, 모두 제안) | CONTENT_DESIGN |
+| [`../prototype_code/`](../prototype_code/) | 프로토타입 C# 로직(`NthLife.Core`)과 Edit Mode 테스트, .NET 확인용 프로젝트 (결정 174~176, Unity 프로젝트를 만든 뒤 옮김) | ARCHITECTURE·TECHNICAL_DESIGN 구현 준비 |
 | [`../.editorconfig`](../.editorconfig) | C# 형식·이름 규칙 (결정 82) | DEVELOPMENT_GUIDE |
 
 ## 3. 이번에 새로 만든 내용 문서
@@ -314,3 +315,4 @@ flowchart LR
 | 0.2.8 | 2026-11-29 | Claude Code | 16차 결정: 결정 범위 1~166 |
 | 0.2.9 | 2026-11-29 | Claude Code | 화면 명세에 MVP 화면 장 추가 (4장 SCREEN_SPECIFICATION) |
 | 0.3.0 | 2026-11-29 | Claude Code | 17차 결정: 결정 범위 1~176, 문제 은행 생성 스크립트와 `data/mvp_draft/` 등록 (2-1) |
+| 0.3.1 | 2026-11-29 | Claude Code | `prototype_code/` 등록 (2-1) |
