@@ -1,4 +1,4 @@
-# MVP 수치 초안 고교~취업 시뮬레이터 (결정 64, 67, v2는 결정 87~94, 98, v3는 결정 108~110)
+# MVP 수치 초안 고교~취업 시뮬레이터 (결정 64, 67, v2는 결정 87~94, 98, v3는 결정 108~111, 111은 계산 변화 없음)
 # 사용법: python3 -I sim_high.py params_high_draft_v3.json   (v1·v2: params_high_draft_v1.json, _v2.json)
 #         기준 점수를 맞출 때: python3 -I sim_high.py params_high_draft_v3.json --percentiles
 # 초1~중3은 data/prototype/ 게임 데이터와 tools/data_export/verify_prototype.py 규칙을 그대로 써요
