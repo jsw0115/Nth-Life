@@ -41,7 +41,7 @@ SLUGS = {
     '헬스장': 'gym',
 }
 
-# 학교 입학 조건: tools/prototype_sim/sim.py의 SCHOOL 상수와 같은 값 (기획서 5-2 예시 수치, 결정 59)
+# 학교 입학 조건: tools/prototype_sim/sim.py의 SCHOOL 상수와 같은 값 (바꾸면 둘 다, 프로토타입 명세 8장도 함께 고침) (기획서 5-2 예시 수치, 결정 59)
 # 일반고는 조건 없음(결정 45). 취업학교 회사 우대 기준 기술 70은 결정 12.
 SCHOOLS = [
     ('school_general_high', '일반고', {}, {}, '가장 무난한 루트'),
@@ -49,7 +49,7 @@ SCHOOLS = [
     ('school_foreign_language_high', '외고·국제고', {'language': 80}, {}, '인문 계열, 해외 이벤트'),
     ('school_arts_high', '예술고', {'art': 80}, {}, '예체능 계열'),
     ('school_vocational_high', '취업학교', {'technical': 50}, {'technical': 70},
-     '고졸 취업 루트, 대학 진학도 가능 (기술 70 이상이면 회사 우대)'),
+     '고졸 취업 루트, 대학 진학도 가능'),
 ]
 
 
@@ -58,6 +58,8 @@ def convert_effects(eff):
 
 
 def stage_rows(choice):
+    if choice['name'] not in SLUGS:
+        sys.exit(f"SLUGS에 id가 없는 선택지예요: {choice['name']} (이 파일의 SLUGS에 추가하세요)")
     stages = ['elem', 'mid'] if choice['stage'] == 'both' else [choice['stage']]
     for stage in stages:
         name, min_age, max_age = STAGES[stage]
@@ -102,7 +104,7 @@ def build_rules(params):
         'warning_threshold': params['warn'],
         'forced_rest': params['forced_rest'],
         'hospital': params['hospital'],
-        'fallback_choice': {'title': '집에서 쉬기', 'category': 'play',
+        'fallback_choice': {'title': '집에서 쉬기', 'category': 'play', 'tendency': TENDENCY['play'],
                             'effects': {'stamina': params['rest']}},
         'tendency_stage': 'middle',
         'tendency_threshold': params['tend_th'],

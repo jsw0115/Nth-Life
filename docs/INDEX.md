@@ -119,7 +119,7 @@
 
 | 문서 | 판단 | 맡는 기존 문서 | 조치 | 사유·작성 시점 |
 |---|---|---|---|---|
-| GDD | 필수 | 기획서 v3 전체. MVP 범위는 결정사항.md와 명세서 5-1-1이 최신 | 재사용 | 기획서 18장 MVP 범위는 결정으로 바뀜 (결정사항 2장) |
+| GDD | 필수 | 기획서 v3 전체. MVP 범위는 결정사항.md와 명세서 5-1-1이 최신 | 재사용 | 처음 18장 MVP 범위는 결정으로 바뀌었고(결정사항 2장), 2026-11-29에 18장을 결정에 맞춰 다시 씀 (결정 72) |
 | SYSTEM_DESIGN | 필수 | 기획서 4~11장, 명세서 5장 | 재사용 | |
 | GAME_FLOW | 필수 | [`게임_흐름.md`](게임_흐름.md). 바탕: 기획서 3장(막별 줄거리), 명세서 5-1 LifeStage, 프로토타입 명세 3장 | **신규 작성** | 인생 전체 흐름(탄생 → 노후 → 환생, 병역 시점 선택 포함)과 프로토타입 상태 전이 (2026-11-29) |
 | CONTENT_DESIGN | 필수 | 기획서 7장(엔딩), 12장(선택 항목), 13장(아이템·상품), 프로토타입 명세 6장(선택지 후보) | 재사용 | |
@@ -207,6 +207,9 @@ flowchart LR
     SIM["tools/prototype_sim"]
     MAC["맥_개발환경_구성.md"]
 
+    PLAN_DOC --> DEC
+    PLAN_DOC --> SPEC
+    PLAN_DOC --> NUM
     SPEC --> PLAN_DOC
     SPEC --> DEC
     SPEC --> PROTO
@@ -234,17 +237,19 @@ flowchart LR
     MAC --> SPEC
     MAC --> NUM
     MAC --> PROTO
+    DEC --> PROFILE["PROJECT_PROFILE.md"]
+    PROTO --> PROFILE
 ```
 
 | 문서 | 참조하는 문서 |
 |---|---|
 | 기획서 v3 | 결정사항, 명세서, 수치 초안, MVP 수치 초안 (2026-11-29 결정 반영 때 생김. 그전에는 참조 없음) |
-| 개발명세서 | 기획서, 결정사항, 프로토타입 명세 |
+| 개발명세서 | 기획서, 결정사항, 프로토타입 명세 (2026-11-29부터 맥 문서, 개발 가이드, UI/UX 설계, 화면 명세, 기술 설계도 이름으로 가리킴) |
 | 기능 정리 | 기획서, 명세서, 결정사항 |
-| 결정사항 | 기능 정리, 기획서, 명세서, 수치 초안 |
-| 프로토타입 명세 | 기획서, 명세서, 결정사항, 수치 초안 |
+| 결정사항 | 기능 정리, 기획서, 명세서, 수치 초안, `PROJECT_PROFILE.md`, UI/UX 설계, 개발 가이드 |
+| 프로토타입 명세 | 기획서, 명세서, 결정사항, 수치 초안, `PROJECT_PROFILE.md`, 게임 흐름, 화면 명세, 기술 설계, `data/prototype/` |
 | 수치 초안 | 프로토타입 명세, `sim.py`, `params_draft_v1.json`, `params_draft_v2.json` |
-| 맥 개발 환경 문서 | 명세서, 수치 초안, 프로토타입 명세 |
+| 맥 개발 환경 문서 | 명세서, 수치 초안, 프로토타입 명세, 개발 가이드 |
 | README | 기존 문서 6개, `tools/prototype_sim` (이번 작업 전 기준. 지금은 맥 개발 환경 문서와 아래 새 문서들도 링크함) |
 
 새 문서의 참조 관계 (본문 링크 기준):
@@ -252,7 +257,7 @@ flowchart LR
 | 문서 | 참조하는 문서 |
 |---|---|
 | `README.md` (추가한 부분) | `docs/리스크_관리.md`, `docs/INDEX.md`, `PROJECT_PROFILE.md`, `DESIGN.md`, `PLAN.md`, `docs/WORKFLOW.md`, `docs/ROLES_AND_RESPONSIBILITIES.md`, `docs/templates/DOCUMENT_TEMPLATE.md`, `CLAUDE.md`, `AGENTS.md` |
-| `CLAUDE.md` | `README.md`, `PROJECT_PROFILE.md`, `docs/INDEX.md`, `DESIGN.md`, `docs/WORKFLOW.md`, `docs/결정사항.md`, `docs/프로토타입_수치초안.md`, `docs/templates/DOCUMENT_TEMPLATE.md` |
+| `CLAUDE.md` | `README.md`, `PROJECT_PROFILE.md`, `docs/INDEX.md`, `DESIGN.md`, `docs/WORKFLOW.md`, `docs/결정사항.md`, `docs/프로토타입_수치초안.md`, `docs/프로토타입_명세.md`, `docs/개발_가이드.md`, `docs/게임_흐름.md`, `docs/화면_명세.md`, `docs/프로토타입_기술설계.md`, `docs/MVP_수치초안_고교_취업.md`, `docs/templates/DOCUMENT_TEMPLATE.md` |
 | `DESIGN.md` | 기존 문서 6개, `PROJECT_PROFILE.md`, `docs/INDEX.md`, `docs/WORKFLOW.md` |
 | `PROJECT_PROFILE.md` | 기존 문서 6개, 시뮬레이터, `CLAUDE.md`, `DESIGN.md`, `docs/INDEX.md` |
 | `docs/리스크_관리.md` | 기획서, 명세서, 결정사항, 프로토타입 명세, 수치 초안, `docs/INDEX.md`, `PROJECT_PROFILE.md` |

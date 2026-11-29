@@ -91,7 +91,8 @@ def play(R, target, tier, rng):
             aff = [o for o in opts if o['cost']['money'] <= money]
             if not aff:
                 fb = r['fallback_choice']
-                aff = [{'category': fb['category'], 'cost': {'money': 0}, 'effects': fb['effects']}]
+                aff = [{'category': fb['category'], 'tendency': fb['tendency'], 'cost': {'money': 0},
+                        'effects': fb['effects']}]
             low = min(surv, key=lambda k: s[k])
             if s[low] < r['warning_threshold']:
                 R.apply(s, r['forced_rest'], st)
@@ -100,10 +101,7 @@ def play(R, target, tier, rng):
                 money -= pick['cost']['money']
                 R.apply(s, pick['effects'], st)
                 if stage == r['tendency_stage']:
-                    if pick['category'] == 'study':
-                        st['tend'] += 1
-                    elif pick['category'] == 'play':
-                        st['tend'] -= 1
+                    st['tend'] += {'diligent': 1, 'free': -1}.get(pick['tendency'], 0)
                 if pick['category'] == r['talent_category']:
                     st['talent'] += 1
         for k in R.abil:
@@ -114,9 +112,9 @@ def play(R, target, tier, rng):
                 zeros += 1
                 s[k] = 0
                 if zeros >= r['zero_limit']:
-                    return False, True, dict(s, zeros=zeros, **st)
+                    return False, True, dict(s, zeros=zeros, forced=False, **st)
                 forced = True
-    return s[target_key] >= R.schools[target]['requires'][target_key], False, dict(s, zeros=zeros, **st)
+    return s[target_key] >= R.schools[target]['requires'][target_key], False, dict(s, zeros=zeros, forced=forced, **st)
 
 
 def run(R, n=4000):

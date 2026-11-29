@@ -41,12 +41,12 @@ def score_vocational(s, o):
 def pick(s, aff, scorer):
     best = max(aff, key=lambda o: scorer(s, o))
     if scorer(s, best) == 0:
-        best = max(aff, key=lambda o: sum(o['eff'].get(k, 0) for k in SURV) + o.get('earn', 0))
+        best = max(aff, key=lambda o: sum(o['eff'].get(k, 0) for k in SURV))
     return best
 
 
-def high_school(s, st, tier, rng, scorer):
-    money, cert, forced = 0, 0, False
+def high_school(s, st, tier, rng, scorer, forced):
+    money, cert = 0, 0
     for _ in range(H['years'] * H['slots_per_year']):
         money += H['allowance'][tier]
         for k, v in R.r['decay_per_slot'].items():
@@ -101,12 +101,14 @@ def run_target(target):
                 continue
             admitted += passed
             st = {'tend': s.pop('tend'), 'talent': s.pop('talent'), 'zeros': s.pop('zeros')}
+            forced = s.pop('forced')
             vocational = passed and target == 'school_vocational_high'
-            cert = high_school(s, st, tier, rng, score_vocational if vocational else score_suneung)
+            admission_tech = s['technical']
+            cert = high_school(s, st, tier, rng, score_vocational if vocational else score_suneung, forced)
             if cert is None:
                 early += 1
             elif vocational:
-                tech70 += s['technical'] >= 70
+                tech70 += admission_tech >= 70
                 certs += cert
             else:
                 g, sc = suneung(s, rng)
@@ -115,13 +117,18 @@ def run_target(target):
     return grades, tech70, certs, early, admitted, scores
 
 
+def clamp(rate):
+    return max(H['interview']['min'], min(H['interview']['max'], rate))
+
+
 def interview(company, uni, ability, career=0, cert=0, vocational=False, match=0, miss=0):
+    # 표시 합격률 = 기본 + 스펙 보정 (기획서 5-7). 최종 합격률 = 표시 + 답변 보정
     c = H['interview']
-    rate = c['base'][company] + c['university'][uni] + (c['vocational_preferred'] if vocational else 0)
-    rate += round((ability - c['ability_center']) * c['ability_factor'])
-    rate += min(career * c['career_per_year'], c['career_max']) + min(cert * c['certificate_each'], c['certificate_max'])
-    rate += match * c['answer_match'] + miss * c['answer_miss']
-    return max(c['min'], min(c['max'], rate))
+    shown = c['base'][company] + c['university'][uni] + (c['vocational_preferred'] if vocational else 0)
+    shown += round((ability - c['ability_center']) * c['ability_factor'])
+    shown += min(career * c['career_per_year'], c['career_max']) + min(cert * c['certificate_each'], c['certificate_max'])
+    final = shown + match * c['answer_match'] + miss * c['answer_miss']
+    return clamp(shown), clamp(final)
 
 
 def main():
@@ -136,17 +143,19 @@ def main():
             line += f' / 수능 {n}명 평균 {sum(scores)/n:.1f}점: {dist}'
         vocational_n = total - early - sum(grades.values())
         if vocational_n:
-            line += f' / 취업학교 졸업 {vocational_n}명: 기술 70 이상 {round(tech70/vocational_n*100)}%, 자격증 평균 {certs/vocational_n:.1f}개'
+            line += (f' / 취업학교 {vocational_n}명: 입학 때 기술 70 이상(회사 우대) {round(tech70/vocational_n*100)}%,'
+                     f' 졸업 때 자격증 평균 {certs/vocational_n:.1f}개')
         print(line)
     m = H['military']
     pay = sum(p * m['months_per_rank'] for p in m['pay_per_rank'])
     print(f'병역 봉급 총액(게임 속 {m["months"]}개월): {pay}만 원, 체력 최대치 +{m["stamina_max_bonus"]}')
-    print('면접 합격률 예 (회사 등급, 대학, 능력치, 경력, 자격증, 취업학교 우대, 답변 맞음/틀림 → %):')
+    print('면접 합격률 예 (회사 등급, 대학, 능력치, 경력, 자격증, 취업학교 우대, 답변 맞음/틀림 → 표시 %, 최종 %):')
     cases = [('S', 'S', 80, 0, 0, False, 3, 0), ('A', 'B', 70, 0, 0, False, 2, 1), ('C', 'C', 50, 0, 0, False, 2, 1),
              ('E', 'E', 30, 0, 0, False, 1, 2), ('D', 'none', 75, 0, 2, True, 2, 1), ('B', 'none', 75, 0, 3, True, 3, 0),
              ('S', 'A', 85, 5, 0, False, 4, 0), ('A', 'C', 70, 3, 1, False, 3, 1)]
     for case in cases:
-        print(f'  {case} → {interview(*case)}%')
+        shown, final = interview(*case)
+        print(f'  {case} → 표시 {shown}%, 최종 {final}%')
 
 
 main()

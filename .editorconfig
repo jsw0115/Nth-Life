@@ -1,7 +1,7 @@
 # Nth-Life .editorconfig (결정 82, 2026-11-29)
 # 규칙의 원본은 docs/개발_가이드.md 3-2(이름), 4-1(형식)이에요. 이 파일은 그 규칙만 담아요.
 # 키 이름은 Microsoft Learn 문서에서 확인한 것만 썼어요 (개발 가이드 11장 출처 M4~M7).
-# 한 줄 120자(결정 80)와 메서드 20줄(결정 81)은 확인한 Microsoft 문서에 대응하는 키가 없어서 넣지 않았어요.
+# 한 줄 120자(결정 80)와 메서드 20줄(결정 81)은 확인한 Microsoft 문서에 맞는 키가 없어서 넣지 않았어요.
 root = true
 
 [*.cs]
@@ -18,7 +18,7 @@ csharp_new_line_before_finally = true
 csharp_style_namespace_declarations = block_scoped
 
 # ---- 이름 규칙 (개발 가이드 3-2) ----
-# 더 구체적인 규칙이 덜 구체적인 규칙보다 앞서요 (Microsoft "Naming rules").
+# 더 구체적인 규칙이 덜 구체적인 규칙보다 우선해요 (Microsoft "Naming rules").
 
 # 인터페이스: I + PascalCase
 dotnet_naming_rule.interfaces_begin_with_i.symbols = interface_symbols
