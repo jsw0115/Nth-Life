@@ -60,7 +60,7 @@ namespace NthLife.Tests
             return seed;
         }
 
-                private static GaugeType TargetOf(SchoolData school)
+        private static GaugeType TargetOf(SchoolData school)
         {
             foreach (GaugeType type in GaugeTypes.Abilities)
             {

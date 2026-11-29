@@ -37,7 +37,7 @@ cd prototype_code/dotnet && dotnet test Tests/NthLife.Core.Tests.csproj
 
 **2026-11-29 실행 결과 (.NET SDK 8.0.134, 이 저장소의 작업 환경)**
 - 컴파일: 경고 0, 오류 0
-- 테스트 22개 모두 통과 (규칙 18개, 통계 4개)
+- 테스트 35개 모두 통과 (규칙 31개, 통계 4개. `TestCase` 한 줄을 한 개로 셈)
 - 통계 테스트 (학교 4곳 × 집안 형편 5단계, 각 4,000판): 20개 값이 모두 [`../docs/프로토타입_수치초안.md`](../docs/프로토타입_수치초안.md) 8장과 ±2%p 안이었어요 (기준은 ±3%p, 결정 101). 예: 과학고 형편1 64.5% (수치 초안 65%), 외고 형편1 66.9% (65%)
 - 코드 규칙 확인 스크립트로 한 줄 120자(결정 80)와 메서드 20줄(결정 81)을 넘는 곳이 없는지 봤어요
 
@@ -46,10 +46,11 @@ cd prototype_code/dotnet && dotnet test Tests/NthLife.Core.Tests.csproj
 - **Unity에서 컴파일·테스트는 하지 않았어요.** Unity 프로젝트가 없어서예요. .NET에서 통과한 것이 Unity에서도 통과한다고 보장하지 않아요.
 - `Tests/EditMode/NthLife.Core.Tests.asmdef`의 칸(`overrideReferences`, `precompiledReferences`, `defineConstraints`)은 설치한 Unity 버전 문서로 확인하지 않았어요. Test Runner로 만든 asmdef(기술 설계 7-1)로 바꿔도 돼요.
 - `JsonUtility`가 JSON에 없는 필드를 0으로 두는지(기술 설계 5장 확인 필요)는 Unity에서 `DataLoadTests.MissingEffectFieldIsZero`로 확인해요.
-- asmdef가 하위 폴더를 어떻게 나누는지(기술 설계 TBD-004)도 Unity에서 확인해요.
+- asmdef가 하위 폴더를 어떻게 나누는지(기술 설계 TBD-004)도 Unity에서 확인해요. `NthLife.Core.asmdef`가 `Scripts/` 바로 아래에 있어서, 나중에 만들 `Scripts/UI/`가 UnityEngine 참조가 없는 이 어셈블리에 들어가면 컴파일되지 않아요. 기술 설계 3장대로 `Scripts/UI/`에 `NthLife.UI.asmdef`를 두면 그 폴더만 빠지는지 확인해야 해요. .NET 확인용 `Core.csproj`는 `Scripts/UI/`를 빼고 컴파일해요.
 
 ## 구현 메모
 
 - 처리 순서는 게임 흐름 4-2의 9단계와 같아요. `SchoolLifeSession.BeginSlot()`이 1~6번, `Choose`·`ChooseForcedRest`·`ConfirmHospital`이 7~9번이에요.
 - 효과는 `highest_ability`를 먼저 적용하고 나머지 게이지를 더해요. Python은 JSON 키 순서대로 적용하지만, 지금 데이터에서 `highest_ability`는 멘탈과만 함께 나와서 결과가 같아요 (`choice_mid_high_school_prep`).
-- 무작위 수열은 Python과 달라서 통계 테스트는 ±3%p로 비교해요 (기술 설계 6장).
+- 무작위 수열은 Python과 달라서 통계 테스트는 ±3%p로 비교해요 (기술 설계 6장). 그래서 통계 테스트만으로는 작은 규칙 차이를 잡기 어려워요. 경계값(성향 2·3, 돈 부족, 두 번째 0 등)은 규칙 테스트로 따로 확인해요.
+- 반올림은 `Math.Round`(기본이 짝수 쪽 반올림, Python `round`와 같음)를 써요. 지금 배율(1.2, 0.8)과 정수 효과로는 .5가 나오지 않아서 이 경우를 따로 테스트하지 않았어요.
