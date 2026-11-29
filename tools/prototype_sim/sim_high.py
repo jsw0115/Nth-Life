@@ -1,7 +1,9 @@
-# MVP 수치 초안 고교~취업 시뮬레이터 (결정 64, 67)
-# 사용법: python3 -I sim_high.py params_high_draft_v1.json
+# MVP 수치 초안 고교~취업 시뮬레이터 (결정 64, 67, v2는 결정 87~94, 98)
+# 사용법: python3 -I sim_high.py params_high_draft_v2.json   (v1: params_high_draft_v1.json)
+#         기준 점수를 맞출 때: python3 -I sim_high.py params_high_draft_v2.json --percentiles
 # 초1~중3은 data/prototype/ 게임 데이터와 tools/data_export/verify_prototype.py 규칙을 그대로 써요
 # (sim.py와 결과가 같다고 확인한 규칙). sim.py와 params_draft_v2.json은 바꾸지 않아요.
+# v1 파일에는 v2 키(tracks, practical 등)가 없어서 v1 결과가 예전과 똑같이 나와요.
 import json
 import os
 import random
@@ -16,6 +18,7 @@ R = proto.Rules(os.path.join(HERE, '..', '..', 'data', 'prototype'))
 SURV = ['stamina', 'mental', 'health']
 MID_TARGETS = ['school_science_high', 'school_foreign_language_high', 'school_arts_high', 'school_vocational_high']
 N = 2000
+V2 = 'tracks' in H
 
 
 def pool(cat):
@@ -26,16 +29,22 @@ def apply(s, eff, st):
     R.apply(s, {('highest_ability' if k == 'top' else k): v for k, v in eff.items()}, st)
 
 
-def score_suneung(s, o):
-    e = o['eff']
-    top = e.get('top', 0) if R.highest(s) in ('language', 'math_science') else 0
-    return top + e.get('language', 0) + e.get('math_science', 0)
+def suneung_keys(track):
+    # 수능 영역별 능력치 목록. 같은 능력치가 두 영역에 쓰이면 두 번 들어가요.
+    if not V2:
+        return ['language', 'math_science']
+    keys = ['language', 'math_science', 'language', H['suneung']['track_inquiry'][track]]
+    if track in H['practical']['tracks']:
+        keys.append('art')
+    return keys
 
 
-def score_vocational(s, o):
-    e = o['eff']
-    top = e.get('top', 0) if R.highest(s) == 'technical' else 0
-    return top + e.get('technical', 0)
+def make_scorer(keys):
+    def score(s, o):
+        e = o['eff']
+        top = e.get('top', 0) if R.highest(s) in keys else 0
+        return top + sum(e.get(k, 0) for k in keys)
+    return score
 
 
 def pick(s, aff, scorer):
@@ -79,19 +88,37 @@ def high_school(s, st, tier, rng, scorer, forced):
     return cert
 
 
-def suneung(s, rng):
+def area_ability(s, key):
+    if key.startswith('best_of'):
+        return max(s['language'], s['math_science'])
+    return s[key]
+
+
+def suneung(s, rng, track):
     c = H['suneung']
+    keys = list(c['areas'].values())
+    if V2:
+        keys[3] = c['track_inquiry'][track]
     total = 0
-    for key in c['areas'].values():
-        ability = max(s['language'], s['math_science']) if key.startswith('best_of') else s[key]
+    for key in keys:
         mini = rng.uniform(c['minigame_min'], c['minigame_max']) * 100
-        total += round(c['minigame_weight'] * mini + c['ability_weight'] * ability)
-    score = total / len(c['areas'])
-    return next(g for g, cut in c['grades'] if score >= cut), score
+        total += round(c['minigame_weight'] * mini + c['ability_weight'] * area_ability(s, key))
+    score = total / len(keys)
+    if V2 and track in H['practical']['tracks']:
+        p = H['practical']
+        practical = max(s[k] for k in p['abilities'])
+        score = p['weight_suneung'] * score + p['weight_practical'] * practical
+    return score
+
+
+def grade_of(score):
+    return next(g for g, cut in H['suneung']['grades'] if score >= cut)
 
 
 def run_target(target):
-    grades, tech70, certs, early, admitted, scores = {}, 0, 0, 0, 0, []
+    track = H['tracks'][target] if V2 else None
+    keys = suneung_keys(track)
+    scores, tech70, certs, early, admitted, vocational_n = [], 0, 0, 0, 0, 0
     for tier in range(5):
         rng = random.Random('고교' + target + str(tier))
         for _ in range(N):
@@ -104,58 +131,98 @@ def run_target(target):
             forced = s.pop('forced')
             vocational = passed and target == 'school_vocational_high'
             admission_tech = s['technical']
-            cert = high_school(s, st, tier, rng, score_vocational if vocational else score_suneung, forced)
+            scorer = make_scorer(['technical'] if vocational else keys)
+            cert = high_school(s, st, tier, rng, scorer, forced)
             if cert is None:
                 early += 1
             elif vocational:
-                tech70 += admission_tech >= 70
+                vocational_n += 1
+                check = s['technical'] if H.get('vocational_preferred_at') == 'graduation' else admission_tech
+                tech70 += check >= 70
                 certs += cert
             else:
-                g, sc = suneung(s, rng)
-                grades[g] = grades.get(g, 0) + 1
-                scores.append(sc)
-    return grades, tech70, certs, early, admitted, scores
+                scores.append(suneung(s, rng, track))
+    return dict(track=track, scores=scores, tech70=tech70, certs=certs, early=early,
+                admitted=admitted, vocational_n=vocational_n)
 
 
 def clamp(rate):
     return max(H['interview']['min'], min(H['interview']['max'], rate))
 
 
-def interview(company, uni, ability, career=0, cert=0, vocational=False, match=0, miss=0):
+def interview(company, uni, ability, career=0, cert=0, vocational=False, match=0, miss=0, coding=None, major=False):
     # 표시 합격률 = 기본 + 스펙 보정 (기획서 5-7). 최종 합격률 = 표시 + 답변 보정
     c = H['interview']
     shown = c['base'][company] + c['university'][uni] + (c['vocational_preferred'] if vocational else 0)
     shown += round((ability - c['ability_center']) * c['ability_factor'])
     shown += min(career * c['career_per_year'], c['career_max']) + min(cert * c['certificate_each'], c['certificate_max'])
+    if coding is not None:
+        shown += round((coding - c['coding_center']) * c['coding_factor'])
+    if major:
+        shown += c['major_match']
     final = shown + match * c['answer_match'] + miss * c['answer_miss']
     return clamp(shown), clamp(final)
 
 
-def main():
-    total = 5 * N
-    for t in MID_TARGETS:
-        grades, tech70, certs, early, admitted, scores = run_target(t)
-        name = R.schools[t]['name']
-        line = f'[{name} 목표] 입학 {round(admitted/total*100)}% / 조기 종료 {round(early/total*100,1)}%'
-        if grades:
-            n = sum(grades.values())
-            dist = ' '.join(f"{g} {round(grades.get(g,0)/n*100)}%" for g, _ in H['suneung']['grades'])
-            line += f' / 수능 {n}명 평균 {sum(scores)/n:.1f}점: {dist}'
-        vocational_n = total - early - sum(grades.values())
-        if vocational_n:
-            line += (f' / 취업학교 {vocational_n}명: 입학 때 기술 70 이상(회사 우대) {round(tech70/vocational_n*100)}%,'
-                     f' 졸업 때 자격증 평균 {certs/vocational_n:.1f}개')
-        print(line)
-    m = H['military']
-    pay = sum(p * m['months_per_rank'] for p in m['pay_per_rank'])
-    print(f'병역 봉급 총액(게임 속 {m["months"]}개월): {pay}만 원, 체력 최대치 +{m["stamina_max_bonus"]}')
-    print('면접 합격률 예 (회사 등급, 대학, 능력치, 경력, 자격증, 취업학교 우대, 답변 맞음/틀림 → 표시 %, 최종 %):')
+def describe(name, res, total):
+    line = f'[{name} 목표] 입학 {round(res["admitted"]/total*100)}% / 조기 종료 {round(res["early"]/total*100,1)}%'
+    scores = res['scores']
+    if scores:
+        n = len(scores)
+        counts = {}
+        for sc in scores:
+            g = grade_of(sc)
+            counts[g] = counts.get(g, 0) + 1
+        dist = ' '.join(f"{g} {round(counts.get(g,0)/n*100)}%" for g, _ in H['suneung']['grades'])
+        label = f'수능({res["track"]})' if V2 else '수능'
+        line += f' / {label} {n}명 평균 {sum(scores)/n:.1f}점: {dist}'
+    if res['vocational_n']:
+        when = '졸업' if H.get('vocational_preferred_at') == 'graduation' else '입학'
+        line += (f' / 취업학교 {res["vocational_n"]}명: {when} 때 기술 70 이상(회사 우대)'
+                 f' {round(res["tech70"]/res["vocational_n"]*100)}%, 졸업 때 자격증 평균 {res["certs"]/res["vocational_n"]:.1f}개')
+    return line
+
+
+def print_percentiles(results):
+    pooled = sorted(sc for t in MID_TARGETS[:3] for sc in results[t]['scores'])
+    n = len(pooled)
+    for q in (5, 10, 30, 50, 70, 90, 95):
+        print(f'  하위 {q}%: {pooled[min(n - 1, int(n * q / 100))]:.2f}점')
+    counts = {}
+    for sc in pooled:
+        counts[grade_of(sc)] = counts.get(grade_of(sc), 0) + 1
+    order = [g for g, _ in H['suneung']['grades']]
+    b_or_better = sum(counts.get(g, 0) for g in order[:order.index('B') + 1])
+    print(f'  합친 {n}명: B 이상 {b_or_better/n*100:.1f}%, S {counts.get("S", 0)/n*100:.1f}%')
+
+
+def print_interview_cases():
+    head = '회사 등급, 대학, 능력치, 경력, 자격증, 취업학교 우대, 답변 맞음/틀림'
     cases = [('S', 'S', 80, 0, 0, False, 3, 0), ('A', 'B', 70, 0, 0, False, 2, 1), ('C', 'C', 50, 0, 0, False, 2, 1),
              ('E', 'E', 30, 0, 0, False, 1, 2), ('D', 'none', 75, 0, 2, True, 2, 1), ('B', 'none', 75, 0, 3, True, 3, 0),
              ('S', 'A', 85, 5, 0, False, 4, 0), ('A', 'C', 70, 3, 1, False, 3, 1)]
+    if V2:
+        head += ', 코딩 테스트 점수, 전공 일치'
+        cases = [c + (80, True) for c in cases[:4]] + [c + (None, False) for c in cases[4:6]] + \
+                [cases[6] + (90, True), cases[7] + (50, False)]
+    print(f'면접 합격률 예 ({head} → 표시 %, 최종 %):')
     for case in cases:
         shown, final = interview(*case)
         print(f'  {case} → 표시 {shown}%, 최종 {final}%')
+
+
+def main():
+    total = 5 * N
+    results = {t: run_target(t) for t in MID_TARGETS}
+    for t in MID_TARGETS:
+        print(describe(R.schools[t]['name'], results[t], total))
+    if '--percentiles' in sys.argv:
+        print('과학고·외고·예술고 목표 학생의 수능(예체능은 실기 포함) 점수 분포:')
+        print_percentiles(results)
+    m = H['military']
+    pay = sum(p * m['months_per_rank'] for p in m['pay_per_rank'])
+    print(f'병역 봉급 총액(게임 속 {m["months"]}개월): {pay}만 원, 체력 최대치 +{m["stamina_max_bonus"]}')
+    print_interview_cases()
 
 
 main()
