@@ -43,7 +43,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - 결정은 [`docs/결정사항.md`](docs/결정사항.md)에 차수별 표로 추가한다 (번호, 항목, 결정, 근거). 번호는 이어서 붙인다.
 - 결정을 명세서·프로토타입 문서에 반영하고, 반영한 문서의 머리말(작성 기준일, 반영한 결정)도 확인한다.
-- 기획서 v3는 2026-11-29에 결정 1~116 가운데 기획서와 관계있는 결정을 반영했다 (결정 72, 10·11차 결정은 오너가 "결정을 반영한 뒤 PR"을 골라 반영). 그 뒤 새 결정과 기획서가 다르면 결정사항.md가 앞선다. 프로젝트 오너가 요청하지 않으면 기획서를 고치지 않는다.
+- 기획서 v3는 2026-11-29에 결정 1~155 가운데 기획서와 관계있는 결정을 반영했다 (결정 72, 10·11차 결정은 오너가 "결정을 반영한 뒤 PR"을 골라 반영, 13~15차 결정은 결정 154로 반영). 그 뒤 새 결정과 기획서가 다르면 결정사항.md가 앞선다. 프로젝트 오너가 요청하지 않으면 기획서를 고치지 않는다.
 - 절차는 [`docs/WORKFLOW.md`](docs/WORKFLOW.md)를 따른다.
 
 ## 6. 새 문서를 만들 때
@@ -67,7 +67,7 @@ cd tools/prototype_sim && python3 -I sim_high.py params_high_draft_v3.json
 ```
 
 ```bash
-cd tools/prototype_sim && python3 -I life_calc.py params_life_draft_v2.json
+cd tools/prototype_sim && python3 -I life_calc.py params_life_draft_v3.json
 ```
 
 ```bash
@@ -80,7 +80,7 @@ cd tools/data_export && python3 -I verify_prototype.py ../../data/prototype ../p
 
 - `verify_prototype.py`는 게임 형식 데이터로 `sim.py`와 같은 결과가 나오는지 확인한다 (1분쯤 걸림). 수치를 바꾸면 변환 → 확인 순서로 돌린다.
 - `sim_high.py`는 `verify_prototype.py`의 규칙과 `data/prototype/`를 가져다 쓴다. 결과는 [`docs/MVP_수치초안_고교_취업.md`](docs/MVP_수치초안_고교_취업.md) 8장 표와 같아야 한다.
-- `life_calc.py`는 무작위 없이 대표 경로만 계산한다 (결정 120). v2 결과는 [`docs/MVP_수치초안_인생전체.md`](docs/MVP_수치초안_인생전체.md) 2-4·8장 표와 같아야 하고, v1 파일로 돌리면 v1 결과가 그대로 나와야 한다.
+- `life_calc.py`는 무작위 없이 대표 경로만 계산한다 (결정 120). v3 결과는 [`docs/MVP_수치초안_인생전체.md`](docs/MVP_수치초안_인생전체.md) 2-4·8장 표와 같아야 하고, v1·v2 파일로 돌리면 그 버전 결과가 그대로 나와야 한다.
 
 - **결과가 매번 같다.** 학교·형편 조합마다 같은 시드(`random.Random(t+str(tier))`)를 쓴다. 그래서 `params_draft_v2.json`으로 돌린 결과는 [`docs/프로토타입_수치초안.md`](docs/프로토타입_수치초안.md) 8장 표와 정확히 같아야 하고, 코드나 수치를 바꾼 뒤 확인하는 기준으로 쓴다.
 - **입학 조건은 JSON이 아니라 `sim.py`의 `SCHOOL` 상수에 있다** (과학고, 외고·국제고, 예술고, 취업학교 4곳. 일반고는 계산하지 않음). 입학 조건을 바꾸면 `SCHOOL`, `tools/data_export/convert_prototype.py`의 `SCHOOLS`, [`docs/프로토타입_명세.md`](docs/프로토타입_명세.md) 8장을 함께 고친다.
