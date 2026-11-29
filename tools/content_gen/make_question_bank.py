@@ -65,7 +65,7 @@ def distractors(ans):
 def dev_question(level, i, maker):
     code, var = maker(i)
     ans = run(code, var)
-    text = f'다음 코드를 실행한 뒤 `{var}`의 값은?\n```\n{code}\n```'
+    text = f'다음 파이썬 코드를 실행한 뒤 `{var}`의 값은?\n```\n{code}\n```'
     return text, str(ans), [str(d) for d in distractors(ans)]
 
 
@@ -74,6 +74,12 @@ def ex(a, b):
     if a % b:
         raise ValueError('나누어떨어지지 않음')
     return a // b
+
+
+def half_up(x):
+    # 소수 둘째 자리에서 반올림(0.05는 올림)해 첫째 자리까지 남겨요
+    from decimal import Decimal, ROUND_HALF_UP
+    return float(Decimal(str(x)).quantize(Decimal('0.1'), rounding=ROUND_HALF_UP))
 
 
 def won(v):
@@ -87,9 +93,9 @@ def office_easy(i):
     n = RNG.randint(2, 6)
     kinds = [
         (f'매출 {won(a + b)}, 비용 {won(a)}이면 이익은?', won(b), [won(a), won(a + b * 2), won(b * 2)]),
-        (f'{h}시에 시작한 {m}분 회의는 몇 시 몇 분에 끝나요?', t_after(h, m), [t_after(h, m + 30), t_after(h, m - 15), t_after(h + 1, m)]),
-        (f'{won(a)}짜리 물건을 {p}% 할인하면?', won(ex(a * (100 - p), 100)), [won(a * p // 100), won(a - p), won(a * (100 - p // 2) // 100)]),
-        (f'회식비 {won(a * n)}을 {n}명이 똑같이 나누면 한 사람에 얼마예요?', won(a), [won(a * n - a), won(a + n), won(a // 2)]),
+        (f'{h}시에 시작한 {m}분 회의는 몇 시에 끝나요?', t_after(h, m), [t_after(h, m + 30), t_after(h, m - 15), t_after(h + 1, m)]),
+        (f'{won(a)}짜리 물건을 {p}% 할인한 가격은?', won(ex(a * (100 - p), 100)), [won(a * p // 100), won(a - p), won(a * (100 - p // 2) // 100)]),
+        (f'회식비 {won(a * n)}을 {n}명이 똑같이 나누면 한 사람당 얼마예요?', won(a), [won(a * n - a), won(a + n), won(a // 2)]),
         (f'서류 {a}장을 하루 {b}장씩 처리하면 며칠이 걸려요? (나머지가 있으면 하루 더)', f'{-(-a // b)}일', None),
     ]
     return kinds[i % len(kinds)]
@@ -97,7 +103,8 @@ def office_easy(i):
 
 def t_after(h, m):
     total = h * 60 + m
-    return f'{total // 60}시 {total % 60:02d}분'
+    hour, minute = total // 60, total % 60
+    return f'{hour}시' if minute == 0 else f'{hour}시 {minute}분'
 
 
 def office_normal(i):
@@ -109,7 +116,7 @@ def office_normal(i):
         (f'작년 매출 {won(a)}, 올해 {won(ex(a * (100 + r), 100))}이면 늘어난 비율은?', f'{r}%', [f'{r + 5}%', f'{r * 2}%', f'{100 + r}%']),
         (f'팀원 {x}명이 하루 {y}건씩 {z}일 처리하면 모두 몇 건이에요?', f'{x * y * z}건', [f'{x * y + z}건', f'{x + y * z}건', f'{x * y * z + y}건']),
         (f'점수 {s[0]}, {s[1]}, {s[2]}, {s[3]}의 평균은?', f'{sum(s) / 4:g}점', None),
-        (f'세금이 10%라고 할 때, 세금을 뺀 값이 {won(a)}인 물건의 세금 포함 값은?', won(ex(a * 11, 10)), [won(a + 10), won(a * 9 // 10), won(a * 12 // 10)]),
+        (f'세금이 10%라고 할 때, 세금 전 가격이 {won(a)}인 물건의 세금 포함 가격은?', won(ex(a * 11, 10)), [won(a + 10), won(a * 9 // 10), won(a * 12 // 10)]),
         (f'{a + 30}분은 몇 시간 몇 분이에요?', f'{(a + 30) // 60}시간 {(a + 30) % 60}분', None),
     ]
     return kinds[i % len(kinds)]
@@ -121,7 +128,7 @@ def office_hard(i):
     p, q = RNG.choice([10, 20]), RNG.choice([10, 20, 50])
     a, b = 2 + i % 4, 4 + i % 4
     sa, sb = RNG.randint(60, 80), RNG.randint(70, 95)
-    avg = round((a * sa + b * sb) / (a + b), 1)
+    avg = half_up((a * sa + b * sb) / (a + b))
     need = -(-fixed // (price - var))
     base = cost // 10
     kinds = [
@@ -130,10 +137,10 @@ def office_hard(i):
          f'{need:,}개', None),
         (f'{won(1000)}을 해마다 {p}% 이자(복리)로 2년 두면?', won(ex(1000 * (100 + p) ** 2, 10000)),
          [won(1000 + 2 * 10 * p), won(1000 * (100 + p) // 100), won(1000 * (100 + 3 * p) // 100)]),
-        (f'{won(base)}짜리를 {p}% 할인한 뒤 다시 {q}% 할인하면?', won(ex(base * (100 - p) * (100 - q), 10000)),
+        (f'{won(base)}짜리를 {p}% 할인한 뒤 다시 {q}% 할인한 가격은?', won(ex(base * (100 - p) * (100 - q), 10000)),
          [won(base * (100 - p - q) // 100), won(base * (100 - p) // 100), won(base * (100 - q) // 100)]),
-        (f'A팀 {a}명의 평균이 {sa}점, B팀 {b}명의 평균이 {sb}점이에요. 두 팀 전체의 평균은? (소수 첫째 자리에서 반올림)',
-         f'{avg:g}점', [f'{(sa + sb) / 2:g}점', f'{round(avg + 1, 1):g}점', f'{round(avg - 1, 1):g}점']),
+        (f'A팀 {a}명의 평균이 {sa}점, B팀 {b}명의 평균이 {sb}점이에요. 두 팀 전체의 평균은? (소수 둘째 자리에서 반올림해 첫째 자리까지)',
+         f'{avg:g}점', [f'{half_up((sa + sb) / 2):g}점', f'{half_up(avg + 1):g}점', f'{half_up(avg - 1):g}점']),
     ]
     return kinds[i % len(kinds)]
 
@@ -148,7 +155,8 @@ def numeric_wrong(ans):
     m = re.match(r'([\d,.]+)(.*)', ans)
     num, unit = float(m.group(1).replace(',', '')), m.group(2)
     out = []
-    for d in (1, -1, 2, 10):
+    step = max(1, 10 ** (len(str(int(num))) - 2))  # 큰 값은 자릿수에 맞춰 오답 간격을 넓혀요
+    for d in (step, -step, 2 * step, 10 * step):
         v = num + d
         s = f'{int(v):,}{unit}' if v == int(v) else f'{v:g}{unit}'
         if s != ans and s not in out:
