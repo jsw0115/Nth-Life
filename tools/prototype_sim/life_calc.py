@@ -56,7 +56,8 @@ def goals():
 def life(company, start_age, has_loan, rate, edu=None, tier=None, share=None):
     # 해마다: 연봉 × 저축 비율을 모으고, 학자금은 이자를 붙인 뒤 연봉 × 상환 비율만큼 갚아요
     assets, loan, s = 0.0, float(loan_principal(has_loan, edu, tier)), P['student_loan']
-    loan_done, ages, share = None, {}, share or s['repay_share']
+    loan_done, ages = None, {}
+    share = s['repay_share'] if share is None else share
     for age in range(start_age, P['retire_age']):
         monthly, _ = monthly_pay(company, age - start_age, edu)
         saving = monthly * 12 * P['save_rate']
@@ -117,7 +118,8 @@ def print_pension():
             continue
         seen.add((company, edu))
         last, _ = monthly_pay(company, P['retire_age'] - 1 - start, edu)
-        print(f'  연금 [{company}급, {edu}]: 정년 직전 월급 {last:,}원 → {pn["start_age"]}세부터 월 {round(last * pn["rate"]):,}원')
+        label = {'university': '대졸', 'college': '전문대', 'high': '고졸'}.get(edu, edu)
+        print(f'  연금 [{company}급, {label}]: 정년 직전 월급 {last:,}원 → {pn["start_age"]}세부터 월 {round(last * pn["rate"]):,}원')
 
 
 def main():
