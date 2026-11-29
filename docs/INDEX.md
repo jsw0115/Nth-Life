@@ -7,8 +7,8 @@
 | 문서 ID | DOC-INDEX |
 | 작성 책임 역할 | Claude Code (조사 보조) |
 | 검토·승인 역할 | 프로젝트 오너 |
-| 상태 | Draft |
-| 버전 | 0.2.0 |
+| 상태 | Approved (결정 104) |
+| 버전 | 0.2.1 |
 | 작성일 | 2026-11-28 (갱신 2026-11-29) |
 
 이 문서는 문서를 찾는 출발점이에요. 문서를 새로 만들거나 옮기면 이 인덱스도 함께 고쳐요.
@@ -22,26 +22,26 @@
 
 | 파일 | 목적 | 작성 역할 | 검토·승인 역할 | 상태 |
 |---|---|---|---|---|
-| [`../CLAUDE.md`](../CLAUDE.md) | Claude Code 작업 규칙 | Claude Code | 프로젝트 오너 | Draft |
-| [`../AGENTS.md`](../AGENTS.md) | 다른 코딩 에이전트용 공통 규칙 | Claude Code | 프로젝트 오너 | Draft |
-| [`../PLAN.md`](../PLAN.md) | 문서 체계 도입 계획과 진행 상태 | Claude Code | 프로젝트 오너 | Draft |
-| [`../DESIGN.md`](../DESIGN.md) | 디자인 문서의 기준, 우선순위, 영역별 원본 문서 | Claude Code | 프로젝트 오너 | Draft |
-| [`../PROJECT_PROFILE.md`](../PROJECT_PROFILE.md) | 저장소 조사 결과, 근거, 미확정 사항, 불일치 | Claude Code | 프로젝트 오너 | Draft |
-| [`INDEX.md`](INDEX.md) | 문서 목록, 43개 문서 적용 판단, 참조 관계 | Claude Code | 프로젝트 오너 | Draft |
-| [`WORKFLOW.md`](WORKFLOW.md) | 문서 작성·결정·반영 절차 | Claude Code | 프로젝트 오너 | Draft |
-| [`ROLES_AND_RESPONSIBILITIES.md`](ROLES_AND_RESPONSIBILITIES.md) | 역할과 1인 개발 겸임 방식 | Claude Code | 프로젝트 오너 | Draft |
-| [`templates/DOCUMENT_TEMPLATE.md`](templates/DOCUMENT_TEMPLATE.md) | 새 문서를 만들 때 쓰는 틀 | Claude Code | 프로젝트 오너 | Draft |
+| [`../CLAUDE.md`](../CLAUDE.md) | Claude Code 작업 규칙 | Claude Code | 프로젝트 오너 | Approved (결정 104) |
+| [`../AGENTS.md`](../AGENTS.md) | 다른 코딩 에이전트용 공통 규칙 | Claude Code | 프로젝트 오너 | Approved (결정 104) |
+| [`../PLAN.md`](../PLAN.md) | 문서 체계 도입 계획과 진행 상태 | Claude Code | 프로젝트 오너 | Approved (결정 104) |
+| [`../DESIGN.md`](../DESIGN.md) | 디자인 문서의 기준, 우선순위, 영역별 원본 문서 | Claude Code | 프로젝트 오너 | Approved (결정 104) |
+| [`../PROJECT_PROFILE.md`](../PROJECT_PROFILE.md) | 저장소 조사 결과, 근거, 미확정 사항, 불일치 | Claude Code | 프로젝트 오너 | Approved (결정 104) |
+| [`INDEX.md`](INDEX.md) | 문서 목록, 43개 문서 적용 판단, 참조 관계 | Claude Code | 프로젝트 오너 | Approved (결정 104) |
+| [`WORKFLOW.md`](WORKFLOW.md) | 문서 작성·결정·반영 절차 | Claude Code | 프로젝트 오너 | Approved (결정 104) |
+| [`ROLES_AND_RESPONSIBILITIES.md`](ROLES_AND_RESPONSIBILITIES.md) | 역할과 1인 개발 겸임 방식 | Claude Code | 프로젝트 오너 | Approved (결정 104) |
+| [`templates/DOCUMENT_TEMPLATE.md`](templates/DOCUMENT_TEMPLATE.md) | 새 문서를 만들 때 쓰는 틀 | Claude Code | 프로젝트 오너 | Approved (결정 104) |
 
 ## 2. 기존 문서와 도구
 
-문서 체계를 들여오기 전부터 있던 파일이에요. 이름·위치는 바꾸지 않았어요. 내용은 2026-11-29에 9차 결정(72~86)과 불일치 정리에 따라 고친 부분이 있어요 ([`../PROJECT_PROFILE.md`](../PROJECT_PROFILE.md) 9장). 상태 표기가 없어서 상태 칸은 비워 두었어요 (`PROJECT_PROFILE.md` OPEN-003).
+문서 체계를 들여오기 전부터 있던 파일이에요. 이름·위치는 바꾸지 않았어요. 내용은 2026-11-29에 9차 결정(72~86)과 불일치 정리에 따라 고친 부분이 있어요 ([`../PROJECT_PROFILE.md`](../PROJECT_PROFILE.md) 9장). 상태는 7개 모두 Approved예요 (결정 103, 각 문서 머리말). 10차 결정(87~107)에 따른 수정은 `PROJECT_PROFILE.md` 9장에 있어요.
 
 | 파일 | 목적 | 맡는 문서 체계 역할 (4장) |
 |---|---|---|
 | [`인생방치_기획서_v3.md`](인생방치_기획서_v3.md) | 게임 전체 기획 | GDD, GAME_CONCEPT, SYSTEM_DESIGN, CONTENT_DESIGN, WORLD_LORE 등 |
 | [`인생방치_개발명세서.md`](인생방치_개발명세서.md) | 기술·구조·데이터·서버·빌드·로드맵 | TECHNICAL_DESIGN, ARCHITECTURE, DATA_DESIGN, BUILD_DEPLOYMENT, PROJECT_SCHEDULE 등 |
 | [`기능_정리_필수_추가개선.md`](기능_정리_필수_추가개선.md) | 필수 기능과 추가 개선 기능 분류 | ROADMAP (일부) |
-| [`결정사항.md`](결정사항.md) | 결정 1~86과 남은 결정 항목 | DECISION_LOG |
+| [`결정사항.md`](결정사항.md) | 결정 1~107과 남은 결정 항목 | DECISION_LOG |
 | [`프로토타입_명세.md`](프로토타입_명세.md) | 로드맵 1단계 프로토타입 명세, 데이터 시트·파일 형식(10장) | PROTOTYPE_PLAN, DATA_DESIGN (프로토타입 범위) |
 | [`프로토타입_수치초안.md`](프로토타입_수치초안.md) | 프로토타입 수치 초안 v2와 시뮬레이션 결과 | GAME_BALANCE (프로토타입 범위) |
 | [`맥_개발환경_구성.md`](맥_개발환경_구성.md) | Mac 로컬 개발 환경 설치 항목과 절차, 로드맵 0단계 완료 확인 | DEVELOPMENT_GUIDE (개발 환경 부분), BUILD_DEPLOYMENT (0단계 실기기 설치 확인) |
@@ -53,7 +53,7 @@
 
 | 파일 | 목적 | 맡는 문서 체계 역할 |
 |---|---|---|
-| [`../tools/prototype_sim/sim_high.py`](../tools/prototype_sim/sim_high.py), [`params_high_draft_v1.json`](../tools/prototype_sim/params_high_draft_v1.json) | 고교~취업 수치 초안 시뮬레이터 (기존 `sim.py`는 그대로) | GAME_BALANCE 보조 도구 |
+| [`../tools/prototype_sim/sim_high.py`](../tools/prototype_sim/sim_high.py), [`params_high_draft_v1.json`](../tools/prototype_sim/params_high_draft_v1.json), [`params_high_draft_v2.json`](../tools/prototype_sim/params_high_draft_v2.json) | 고교~취업 수치 초안 시뮬레이터 (v2가 최신. 기존 `sim.py`는 그대로) | GAME_BALANCE 보조 도구 |
 | [`../tools/data_export/convert_prototype.py`](../tools/data_export/convert_prototype.py) | 수치 초안 파일 → 게임 데이터 형식 변환 | DATA_DESIGN 보조 도구 |
 | [`../tools/data_export/verify_prototype.py`](../tools/data_export/verify_prototype.py) | 게임 데이터로 `sim.py`와 같은 결과가 나오는지 확인 | DATA_DESIGN 보조 도구 |
 | [`../data/prototype/`](../data/prototype/) | 프로토타입 게임 데이터 (`choices.json`, `schools.json`, `prototype_rules.json`). Unity 프로젝트를 만든 뒤 `NthLife/Assets/_Project/Data/Prototype/`로 내보냄 | DATA_DESIGN |
@@ -154,7 +154,7 @@
 | PROJECT_SCHEDULE | 필수 | 명세서 12장(단계 0~9와 완료 기준) | 재사용 | 날짜·기간은 문서에 없음 |
 | WBS | 조건부 | 프로토타입 명세 12장(작업 순서 제안) | 미작성 | 1인 개발. 단계별 작업이 많아지면 작성 |
 | RISK_MANAGEMENT | 필수 | 여러 문서에 흩어져 있음 | **신규 작성** → [`리스크_관리.md`](리스크_관리.md) | |
-| DECISION_LOG | 필수 | 결정사항.md (결정 1~86) | 재사용 | 템플릿의 `DEC-번호` 개별 파일 방식 대신 기존 차수별 표 방식을 유지 |
+| DECISION_LOG | 필수 | 결정사항.md (결정 1~107) | 재사용 | 템플릿의 `DEC-번호` 개별 파일 방식 대신 기존 차수별 표 방식을 유지 |
 | CHANGELOG | 조건부 | Git 커밋 이력, 수치 초안 v1 → v2 표기 | 미작성 | 빌드 버전이 생기면 작성 |
 
 ### 4-6. 제작 (06_production)
@@ -272,7 +272,7 @@ flowchart LR
 
 ## 6. 새 문서 배치 규칙
 
-> 프로젝트 오너가 확정하기 전까지의 기본값이에요 (`PROJECT_PROFILE.md` OPEN-004).
+> 결정 105(2026-11-29)로 이 방식을 그대로 쓰기로 했어요 (`PROJECT_PROFILE.md` OPEN-004 해결).
 
 - 새 내용 문서는 기존 문서처럼 `docs/` 바로 아래에 두고, 한글 파일 이름을 써요. 예: `docs/리스크_관리.md`
 - 4장 표의 영문 이름(GDD, RISK_MANAGEMENT 등)은 문서 체계 안의 역할 이름으로만 쓰고, 파일 이름으로 강제하지 않아요.
@@ -293,3 +293,4 @@ flowchart LR
 | 0.1.1 | 2026-11-28 | Claude Code | 병합 `c5abed9`로 들어온 `맥_개발환경_구성.md` 등록 (2장, 4-4 DEVELOPMENT_GUIDE·BUILD_DEPLOYMENT, 5장 참조 관계) |
 | 0.1.2 | 2026-11-28 | Claude Code | `개발_가이드.md` 신규 작성 등록 (3장, 4-4 DEVELOPMENT_GUIDE, 4장 요약 개수) |
 | 0.2.0 | 2026-11-29 | Claude Code | 새 문서 5개, 도구·데이터(2-1) 등록. 4장 GAME_FLOW·UI_UX_DESIGN·SCREEN_SPECIFICATION 신규 작성, GAME_BALANCE·ARCHITECTURE 보완, 요약 개수, 5장 참조 관계. `documentation-starter/` 삭제(결정 84) |
+| 0.2.1 | 2026-11-29 | Claude Code | 10차 결정 반영: 관리 문서 Approved(결정 104), 기존 문서 상태(결정 103), 배치 규칙(결정 105), v2 수치 파일 |

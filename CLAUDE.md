@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Claude Code 작업 규칙
 
-> 이 저장소에는 이번 작업 전까지 `CLAUDE.md`가 없었다. 아래 규칙은 문서 체계 템플릿의 규칙에, 기존 문서에서 쓰던 작성 방식을 더해 만들었다 (2026-11-28, Draft). 프로젝트 오너가 고치면 그 내용을 따른다.
+> 이 저장소에는 이번 작업 전까지 `CLAUDE.md`가 없었다. 아래 규칙은 문서 체계 템플릿의 규칙에, 기존 문서에서 쓰던 작성 방식을 더해 만들었다 (2026-11-28 작성, 2026-11-29 Approved, 결정 104). 프로젝트 오너가 고치면 그 내용을 따른다.
 
 ## 1. 프로젝트 한눈에
 
@@ -63,7 +63,7 @@ cd tools/prototype_sim && python3 sim.py params_draft_v2.json
 ```
 
 ```bash
-cd tools/prototype_sim && python3 -I sim_high.py params_high_draft_v1.json
+cd tools/prototype_sim && python3 -I sim_high.py params_high_draft_v2.json
 ```
 
 ```bash
