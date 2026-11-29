@@ -1,5 +1,6 @@
 # MVP 수치 초안 인생 전체 계산 예 (결정 116, 120). 무작위 없음, 결과가 매번 같아요.
-# 사용법: python3 -I life_calc.py params_life_draft_v2.json   (v1: params_life_draft_v1.json)
+# 사용법: python3 -I life_calc.py params_life_draft_v3.json   (v1·v2: params_life_draft_v1.json, _v2.json)
+# v3는 15차 결정(148, 150, 151, 147)의 대졸 +10%, 장학금, 경로별 상환 비율, 연금을 더했어요.
 # v2는 13차 결정(121, 123, 124, 132)의 학력 보정·전문대·등록금을 더했어요. v1 파일에는 그 키가 없어서
 # 예전 결과가 그대로 나와요.
 # 인생 전체 시뮬레이터가 아니에요(결정 120). 연봉 → 저축·학자금 상환 → 자산 → 파이어족 조건의
@@ -33,11 +34,18 @@ def monthly_pay(company, years, edu=None):
     return round(pay * P['ranks'][-1][1]), P['ranks'][-1][0]
 
 
-def loan_principal(has_loan, edu=None):
+def tuition_loan(tier):
+    # 학기당 등록금 대출 = 등록금 − (v3) 집안 형편별 연간 국가장학금의 절반 (결정 150)
+    s = P['student_loan']
+    grant = s.get('scholarship_by_tier', {}).get(str(tier), 0) / 2
+    return round(max(0, s.get('tuition_per_semester', 0) - grant))
+
+
+def loan_principal(has_loan, edu=None, tier=None):
     # 생활비 대출 + (v2) 등록금 대출, 학기 수는 학력에 따라 (결정 132)
     s = P['student_loan']
     semesters = edu_rule(edu).get('semesters', s['semesters'])
-    return (s['per_semester'] + s.get('tuition_per_semester', 0)) * semesters if has_loan else 0
+    return (s['per_semester'] + tuition_loan(tier)) * semesters if has_loan else 0
 
 
 def goals():
@@ -45,15 +53,15 @@ def goals():
     return P.get('track_goals') or [f['assets_candidate'], f['assets']]
 
 
-def life(company, start_age, has_loan, rate, edu=None):
+def life(company, start_age, has_loan, rate, edu=None, tier=None, share=None):
     # 해마다: 연봉 × 저축 비율을 모으고, 학자금은 이자를 붙인 뒤 연봉 × 상환 비율만큼 갚아요
-    assets, loan, s = 0.0, float(loan_principal(has_loan, edu)), P['student_loan']
-    loan_done, ages = None, {}
+    assets, loan, s = 0.0, float(loan_principal(has_loan, edu, tier)), P['student_loan']
+    loan_done, ages, share = None, {}, share or s['repay_share']
     for age in range(start_age, P['retire_age']):
         monthly, _ = monthly_pay(company, age - start_age, edu)
         saving = monthly * 12 * P['save_rate']
         if loan > 0:
-            repay = min(loan * (1 + s['rate']), monthly * 12 * s['repay_share'])
+            repay = min(loan * (1 + s['rate']), monthly * 12 * share)
             loan = loan * (1 + s['rate']) - repay
             saving -= repay
             if loan <= 1:
@@ -77,10 +85,10 @@ def age_text(ages, goal):
     return f'{ages[goal]}세' if goal in ages else '정년 전 못 넘음'
 
 
-def print_profile(name, company, start, has_loan, edu=None):
+def print_profile(name, company, start, has_loan, edu=None, tier=None, share=None):
     print(f'  [{name}]')
     for label, rate in P['returns'].items():
-        assets, loan_done, ages = life(company, start, has_loan, rate, edu)
+        assets, loan_done, ages = life(company, start, has_loan, rate, edu, tier, share)
         loan = f'학자금 상환 끝 {loan_done}세' if has_loan else '학자금 없음'
         reach = ' / '.join(f'{g:,}원 넘는 나이 {age_text(ages, g)}' for g in goals())
         print(f'    {label}(연 {rate:.1%}): 60세 자산 {assets:,}원 / {loan} / {reach}')
@@ -97,6 +105,21 @@ def print_rebirth():
     print(f'  재능 카드 1장 {r["talent_card_cost"]}개')
 
 
+def print_pension():
+    # v3: 연금 월액 = 정년 직전 월급 × 비율, 수급 시작 나이부터 (결정 147, 기획서 8장 65세)
+    pn = P.get('pension')
+    if not pn:
+        return
+    seen = set()
+    for _, company, start, _, *rest in P['profiles']:
+        edu = rest[0] if rest else None
+        if (company, edu) in seen:
+            continue
+        seen.add((company, edu))
+        last, _ = monthly_pay(company, P['retire_age'] - 1 - start, edu)
+        print(f'  연금 [{company}급, {edu}]: 정년 직전 월급 {last:,}원 → {pn["start_age"]}세부터 월 {round(last * pn["rate"]):,}원')
+
+
 def main():
     f = P['fire']
     print(f'신입 월급 하한(E급): {base_monthly():,}원')
@@ -106,12 +129,14 @@ def main():
         print('C급 대졸 직급별 월급:', ', '.join('{1} {0:,}원'.format(*monthly_pay('C', y, 'university'))
                                           for y in (0, 4, 8, 14, 20)))
         names = {'university': '대졸', 'college': '전문대'}
-        print('학자금 대출 원금:', ', '.join(f'{v} {loan_principal(True, k):,}원' for k, v in names.items()))
+        note = ' (장학금 없을 때, 형편 5단계)' if 'scholarship_by_tier' in P['student_loan'] else ''
+        print(f'학자금 대출 원금{note}:', ', '.join(f'{v} {loan_principal(True, k):,}원' for k, v in names.items()))
     else:
         print(f'학자금 대출 원금: {loan_principal(True):,}원')
     print(f'파이어족 조건: {f["max_age"]}세 이하 / 투자의 신: 자산 {P["investment_god_assets"]:,}원')
     for profile in P['profiles']:
         print_profile(*profile)
+    print_pension()
     print_rebirth()
     print('주택 대출 월 상환액(원리금 균등):', ', '.join(f'{c}등급 {mortgage_monthly(c):,}원' for c in P['credit_add']))
 
