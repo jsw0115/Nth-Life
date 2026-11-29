@@ -1,0 +1,93 @@
+using System.Collections.Generic;
+using NthLife.Core;
+using NthLife.DataModels;
+using NthLife.Gauges;
+
+namespace NthLife.Life
+{
+    /// <summary>
+    /// 보기 3개 뽑기, 돈 확인, 대체 보기, 강제 휴식 여부를 맡아요 (결정 38~40, 게임 흐름 4-2 4~6번).
+    /// </summary>
+    public sealed class ChoiceSystem
+    {
+        private static readonly string[] s_categories = { "study", "play", "arts" };
+
+        private readonly ChoiceTable _table;
+        private readonly PrototypeRulesData _rules;
+        private readonly IRandom _random;
+
+        /// <summary>
+        /// 선택지 데이터, 규칙, 무작위 수를 받아 만들어요.
+        /// </summary>
+        public ChoiceSystem(ChoiceTable table, PrototypeRulesData rules, IRandom random)
+        {
+            _table = table;
+            _rules = rules;
+            _random = random;
+        }
+
+        /// <summary>
+        /// 공부 → 놀기 → 예체능 순서로 지금 단계의 후보에서 가중치에 따라 하나씩 뽑아요.
+        /// </summary>
+        public List<ChoiceData> DrawOptions(string stage)
+        {
+            var options = new List<ChoiceData>();
+            foreach (string category in s_categories)
+            {
+                List<ChoiceData> pool = Pool(category, stage);
+                options.Add(WeightedPicker.Pick(pool, choice => choice.weight, _random));
+            }
+
+            return options;
+        }
+
+        /// <summary>
+        /// 비용이 가진 돈 이하인 보기만 돌려줘요. 하나도 없으면 "집에서 쉬기"만 돌려줘요.
+        /// </summary>
+        public List<ChoiceData> Affordable(List<ChoiceData> options, int money)
+        {
+            List<ChoiceData> affordable = options.FindAll(choice => choice.cost.money <= money);
+            if (affordable.Count == 0)
+            {
+                affordable.Add(Fallback());
+            }
+
+            return affordable;
+        }
+
+        /// <summary>
+        /// 생존 게이지 중 가장 낮은 값이 경고 기준 미만이면 강제 휴식을 더해요.
+        /// </summary>
+        public bool NeedsForcedRest(GaugeSet gauges)
+        {
+            return gauges.LowestSurvival() < _rules.warning_threshold;
+        }
+
+        private List<ChoiceData> Pool(string category, string stage)
+        {
+            var pool = new List<ChoiceData>();
+            foreach (ChoiceData choice in _table.choices)
+            {
+                if (choice.category == category && choice.stage == stage)
+                {
+                    pool.Add(choice);
+                }
+            }
+
+            return pool;
+        }
+
+        private ChoiceData Fallback()
+        {
+            FallbackChoiceData fallback = _rules.fallback_choice;
+            return new ChoiceData
+            {
+                id = "choice_fallback_rest",
+                category = fallback.category,
+                title = fallback.title,
+                tendency = fallback.tendency,
+                effects = fallback.effects,
+            };
+        }
+    }
+}
