@@ -1,9 +1,10 @@
-# MVP 수치 초안 고교~취업 시뮬레이터 (결정 64, 67, v2는 결정 87~94, 98)
-# 사용법: python3 -I sim_high.py params_high_draft_v2.json   (v1: params_high_draft_v1.json)
-#         기준 점수를 맞출 때: python3 -I sim_high.py params_high_draft_v2.json --percentiles
+# MVP 수치 초안 고교~취업 시뮬레이터 (결정 64, 67, v2는 결정 87~94, 98, v3는 결정 108~110)
+# 사용법: python3 -I sim_high.py params_high_draft_v3.json   (v1·v2: params_high_draft_v1.json, _v2.json)
+#         기준 점수를 맞출 때: python3 -I sim_high.py params_high_draft_v3.json --percentiles
 # 초1~중3은 data/prototype/ 게임 데이터와 tools/data_export/verify_prototype.py 규칙을 그대로 써요
 # (sim.py와 결과가 같다고 확인한 규칙). sim.py와 params_draft_v2.json은 바꾸지 않아요.
-# v1 파일에는 v2 키(tracks, practical 등)가 없어서 v1 결과가 예전과 똑같이 나와요.
+# v1 파일에는 v2 키(tracks, practical 등)가, v2 파일에는 v3 키(track_weights, arts_grades)가 없어서
+# 예전 파일로 돌리면 예전 결과가 똑같이 나와요.
 import json
 import os
 import random
@@ -39,11 +40,21 @@ def suneung_keys(track):
     return keys
 
 
-def make_scorer(keys):
+def suneung_weights(track):
+    # v3: 진로 성향별 영역 비중 (결정 109). 실기용 미술은 비중 1.
+    w = H['suneung'].get('track_weights', {}).get(track)
+    if w is None:
+        return None
+    return w + ([1] if track in H['practical']['tracks'] else [])
+
+
+def make_scorer(keys, weights=None):
+    weights = weights or [1] * len(keys)
+
     def score(s, o):
         e = o['eff']
         top = e.get('top', 0) if R.highest(s) in keys else 0
-        return top + sum(e.get(k, 0) for k in keys)
+        return top + sum(w * e.get(k, 0) for k, w in zip(keys, weights))
     return score
 
 
@@ -99,11 +110,12 @@ def suneung(s, rng, track):
     keys = list(c['areas'].values())
     if V2:
         keys[3] = c['track_inquiry'][track]
+    weights = c.get('track_weights', {}).get(track, [1] * len(keys))
     total = 0
-    for key in keys:
+    for key, w in zip(keys, weights):
         mini = rng.uniform(c['minigame_min'], c['minigame_max']) * 100
-        total += round(c['minigame_weight'] * mini + c['ability_weight'] * area_ability(s, key))
-    score = total / len(keys)
+        total += w * round(c['minigame_weight'] * mini + c['ability_weight'] * area_ability(s, key))
+    score = total / sum(weights)
     if V2 and track in H['practical']['tracks']:
         p = H['practical']
         practical = max(s[k] for k in p['abilities'])
@@ -111,8 +123,12 @@ def suneung(s, rng, track):
     return score
 
 
-def grade_of(score):
-    return next(g for g, cut in H['suneung']['grades'] if score >= cut)
+def grade_of(score, track=None):
+    # v3: 예체능 전공 점수는 따로 등급 기준 (결정 108)
+    grades = H['suneung']['grades']
+    if 'arts_grades' in H and V2 and track in H['practical']['tracks']:
+        grades = H['arts_grades']
+    return next(g for g, cut in grades if score >= cut)
 
 
 def run_target(target):
@@ -131,7 +147,7 @@ def run_target(target):
             forced = s.pop('forced')
             vocational = passed and target == 'school_vocational_high'
             admission_tech = s['technical']
-            scorer = make_scorer(['technical'] if vocational else keys)
+            scorer = make_scorer(['technical']) if vocational else make_scorer(keys, suneung_weights(track))
             cert = high_school(s, st, tier, rng, scorer, forced)
             if cert is None:
                 early += 1
@@ -171,7 +187,7 @@ def describe(name, res, total):
         n = len(scores)
         counts = {}
         for sc in scores:
-            g = grade_of(sc)
+            g = grade_of(sc, res['track'])
             counts[g] = counts.get(g, 0) + 1
         dist = ' '.join(f"{g} {round(counts.get(g,0)/n*100)}%" for g, _ in H['suneung']['grades'])
         label = f'수능({res["track"]})' if V2 else '수능'
@@ -184,13 +200,24 @@ def describe(name, res, total):
 
 
 def print_percentiles(results):
-    pooled = sorted(sc for t in MID_TARGETS[:3] for sc in results[t]['scores'])
+    if 'arts_grades' in H:
+        print('  [수능만 본 학생: 과학고·외고 목표]')
+        print_group(results, MID_TARGETS[:2])
+        print('  [예체능 전공 점수: 예술고 목표]')
+        print_group(results, MID_TARGETS[2:3])
+        return
+    print_group(results, MID_TARGETS[:3])
+
+
+def print_group(results, targets):
+    pooled = sorted(sc for t in targets for sc in results[t]['scores'])
+    track = results[targets[0]]['track']
     n = len(pooled)
     for q in (5, 10, 30, 50, 70, 90, 95):
         print(f'  하위 {q}%: {pooled[min(n - 1, int(n * q / 100))]:.2f}점')
     counts = {}
     for sc in pooled:
-        counts[grade_of(sc)] = counts.get(grade_of(sc), 0) + 1
+        counts[grade_of(sc, track)] = counts.get(grade_of(sc, track), 0) + 1
     order = [g for g, _ in H['suneung']['grades']]
     b_or_better = sum(counts.get(g, 0) for g in order[:order.index('B') + 1])
     print(f'  합친 {n}명: B 이상 {b_or_better/n*100:.1f}%, S {counts.get("S", 0)/n*100:.1f}%')
@@ -205,6 +232,9 @@ def print_interview_cases():
         head += ', 코딩 테스트 점수, 전공 일치'
         cases = [c + (80, True) for c in cases[:4]] + [c + (None, False) for c in cases[4:6]] + \
                 [cases[6] + (90, True), cases[7] + (50, False)]
+    if 'arts_grades' in H:
+        # v3: 일반고를 나와 바로 취업한 학생은 기술 능력치로 보정, 취업학교 우대는 없음 (결정 110)
+        cases.append(('C', 'none', 60, 0, 0, False, 2, 1, None, False))
     print(f'면접 합격률 예 ({head} → 표시 %, 최종 %):')
     for case in cases:
         shown, final = interview(*case)
