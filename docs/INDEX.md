@@ -8,7 +8,7 @@
 | 작성 책임 역할 | Claude Code (조사 보조) |
 | 검토·승인 역할 | 프로젝트 오너 |
 | 상태 | Approved (결정 104) |
-| 버전 | 0.3.3 |
+| 버전 | 0.3.4 |
 | 작성일 | 2026-11-28 (갱신 2026-11-29) |
 
 이 문서는 문서를 찾는 출발점이에요. 문서를 새로 만들거나 옮기면 이 인덱스도 함께 고쳐요.
@@ -41,7 +41,7 @@
 | [`인생방치_기획서_v3.md`](인생방치_기획서_v3.md) | 게임 전체 기획 | GDD, GAME_CONCEPT, SYSTEM_DESIGN, CONTENT_DESIGN, WORLD_LORE 등 |
 | [`인생방치_개발명세서.md`](인생방치_개발명세서.md) | 기술·구조·데이터·서버·빌드·로드맵 | TECHNICAL_DESIGN, ARCHITECTURE, DATA_DESIGN, BUILD_DEPLOYMENT, PROJECT_SCHEDULE 등 |
 | [`기능_정리_필수_추가개선.md`](기능_정리_필수_추가개선.md) | 필수 기능과 추가 개선 기능 분류 | ROADMAP (일부) |
-| [`결정사항.md`](결정사항.md) | 결정 1~192와 남은 결정 항목 | DECISION_LOG |
+| [`결정사항.md`](결정사항.md) | 결정 1~198과 남은 결정 항목 | DECISION_LOG |
 | [`프로토타입_명세.md`](프로토타입_명세.md) | 로드맵 1단계 프로토타입 명세, 데이터 시트·파일 형식(10장) | PROTOTYPE_PLAN, DATA_DESIGN (프로토타입 범위) |
 | [`프로토타입_수치초안.md`](프로토타입_수치초안.md) | 프로토타입 수치 초안 v2와 시뮬레이션 결과 | GAME_BALANCE (프로토타입 범위) |
 | [`맥_개발환경_구성.md`](맥_개발환경_구성.md) | Mac 로컬 개발 환경 설치 항목과 절차, 로드맵 0단계 완료 확인 | DEVELOPMENT_GUIDE (개발 환경 부분), BUILD_DEPLOYMENT (0단계 실기기 설치 확인) |
@@ -54,7 +54,7 @@
 | 파일 | 목적 | 맡는 문서 체계 역할 |
 |---|---|---|
 | [`../tools/prototype_sim/sim_high.py`](../tools/prototype_sim/sim_high.py), [`params_high_draft_v1.json`](../tools/prototype_sim/params_high_draft_v1.json), [`params_high_draft_v2.json`](../tools/prototype_sim/params_high_draft_v2.json), [`params_high_draft_v3.json`](../tools/prototype_sim/params_high_draft_v3.json) | 고교~취업 수치 초안 시뮬레이터 (v3가 최신. 기존 `sim.py`는 그대로) | GAME_BALANCE 보조 도구 |
-| [`../tools/prototype_sim/life_calc.py`](../tools/prototype_sim/life_calc.py), [`params_life_draft_v1.json`](../tools/prototype_sim/params_life_draft_v1.json), [`params_life_draft_v2.json`](../tools/prototype_sim/params_life_draft_v2.json), [`params_life_draft_v3.json`](../tools/prototype_sim/params_life_draft_v3.json) | 대학 이후 수치 초안의 계산 예 (v3가 최신) (연봉, 자산, 대출, 환생석. 무작위 없음, 결정 120) | GAME_BALANCE 보조 도구 |
+| [`../tools/prototype_sim/life_calc.py`](../tools/prototype_sim/life_calc.py), [`params_life_draft_v1.json`](../tools/prototype_sim/params_life_draft_v1.json), [`params_life_draft_v2.json`](../tools/prototype_sim/params_life_draft_v2.json), [`params_life_draft_v3.json`](../tools/prototype_sim/params_life_draft_v3.json), [`params_life_draft_v4.json`](../tools/prototype_sim/params_life_draft_v4.json) | 대학 이후 수치 초안의 계산 예 (v4가 최신, v3에 대표 계산 예를 더함) (연봉, 자산, 대출, 환생석. 무작위 없음, 결정 120) | GAME_BALANCE 보조 도구 |
 | [`../tools/data_export/convert_prototype.py`](../tools/data_export/convert_prototype.py) | 수치 초안 파일 → 게임 데이터 형식 변환 | DATA_DESIGN 보조 도구 |
 | [`../tools/data_export/verify_prototype.py`](../tools/data_export/verify_prototype.py) | 게임 데이터로 `sim.py`와 같은 결과가 나오는지 확인 | DATA_DESIGN 보조 도구 |
 | [`../data/prototype/`](../data/prototype/) | 프로토타입 게임 데이터 (`choices.json`, `schools.json`, `prototype_rules.json`). Unity 프로젝트를 만든 뒤 `NthLife/Assets/_Project/Data/Prototype/`로 내보냄 | DATA_DESIGN |
@@ -163,7 +163,7 @@
 | PROJECT_SCHEDULE | 필수 | 명세서 12장(단계 0~9와 완료 기준), 12-1(예상 기간) | 재사용 | 날짜 없이 주 20시간 기준 예상 기간만 둠 (2026-11-29, 결정 118·119) |
 | WBS | 조건부 | 프로토타입 명세 12장(작업 순서 제안) | 미작성 | 1인 개발. 단계별 작업이 많아지면 작성 |
 | RISK_MANAGEMENT | 필수 | 여러 문서에 흩어져 있음 | **신규 작성** → [`리스크_관리.md`](리스크_관리.md) | |
-| DECISION_LOG | 필수 | 결정사항.md (결정 1~192) | 재사용 | 템플릿의 `DEC-번호` 개별 파일 방식 대신 기존 차수별 표 방식을 유지 |
+| DECISION_LOG | 필수 | 결정사항.md (결정 1~198) | 재사용 | 템플릿의 `DEC-번호` 개별 파일 방식 대신 기존 차수별 표 방식을 유지 |
 | CHANGELOG | 조건부 | Git 커밋 이력, 수치 초안 v1 → v2 표기 | 미작성 | 빌드 버전이 생기면 작성 |
 
 ### 4-6. 제작 (06_production)
@@ -319,3 +319,4 @@ flowchart LR
 | 0.3.1 | 2026-11-29 | Claude Code | `prototype_code/` 등록 (2-1) |
 | 0.3.2 | 2026-11-29 | Claude Code | 18차 결정: 결정 범위 1~180 |
 | 0.3.3 | 2026-11-29 | Claude Code | 19차 결정: 결정 범위 1~192, `프로토타입_결과.md` 양식 등록(3장, 4-6, 요약), USER_GUIDE(결정 188) |
+| 0.3.4 | 2026-11-30 | Claude Code | 20차 결정: 결정 범위 1~198, `params_life_draft_v4.json` 등록(2-1) |

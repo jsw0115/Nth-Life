@@ -8,7 +8,7 @@
 | 작성 책임 역할 | Claude Code (조사 보조) |
 | 검토·승인 역할 | 프로젝트 오너 |
 | 상태 | Approved (결정 104) |
-| 버전 | 0.3.6 |
+| 버전 | 0.3.7 |
 | 조사일 | 2026-11-28 (갱신 2026-11-29) |
 | 조사 기준 | `main` 브랜치, 커밋 `85f6a2f` (최초 조사). 병합 커밋 `c5abed9` 기준으로 갱신. 2026-11-29 갱신은 커밋 `1790946`에서 시작한 작업을 마친 뒤의 상태 |
 
@@ -95,10 +95,11 @@ Nth-Life/
 │   │   ├── params_high_draft_v1.json  # 고교 선택지 20개 (2026-11-29)
 │   │   ├── params_high_draft_v2.json  # v2, 10차 결정 반영 (2026-11-29)
 │   │   ├── params_high_draft_v3.json  # v3, 11차 결정 반영 (2026-11-29)
-│   │   ├── life_calc.py         # 144줄, 대학 이후 계산 예 (2026-11-29, 무작위 없음)
+│   │   ├── life_calc.py         # 166줄, 대학 이후 계산 예 (2026-11-29, 무작위 없음)
 │   │   ├── params_life_draft_v1.json  # 대학 이후 수치 초안 v1 (2026-11-29)
 │   │   ├── params_life_draft_v2.json  # v2, 13차 결정 반영 (2026-11-29)
-│   │   └── params_life_draft_v3.json  # v3, 15차 결정 반영 (2026-11-29)
+│   │   ├── params_life_draft_v3.json  # v3, 15차 결정 반영 (2026-11-29)
+│   │   └── params_life_draft_v4.json  # v4, v3 + 대표 60세 뒤 계산 예 (2026-11-30, 결정 195)
 │   ├── content_gen/
 │   │   ├── make_question_bank.py  # 문제 은행·면접 질문 초안 생성 (2026-11-29, 결정 171)
 │   │   └── interview_questions_source.json  # 면접 질문 30개 원본
@@ -144,7 +145,7 @@ Nth-Life/
 | [`docs/인생방치_기획서_v3.md`](docs/인생방치_기획서_v3.md) | 게임 전체 기획 (개요, 스토리, 시스템, 인생 단계, 경제, 수익화, 정책, 범위) | 2026-11-27 (2026-11-29 관계있는 결정 반영) | Approved (결정 103) | 재사용 (GDD 역할) |
 | [`docs/인생방치_개발명세서.md`](docs/인생방치_개발명세서.md) | 기술 선택, 개발 환경, 구조, 모듈, 데이터, 서버, 빌드, 비용, 로드맵 | 2026-11-27 | Approved (결정 103) | 재사용 (기술 문서 역할) |
 | [`docs/기능_정리_필수_추가개선.md`](docs/기능_정리_필수_추가개선.md) | 필수 기능, MVP 범위 확인 필요 항목, 추가 개선 기능 분류 | 2026-11-27 | Approved (결정 103) | 재사용 (MISMATCH-004, 005 해결) |
-| [`docs/결정사항.md`](docs/결정사항.md) | 결정 1~192 (1~19차)와 남은 결정 항목 | 2026-11-27 | Approved (결정 103) | 재사용 (결정 기록 역할) |
+| [`docs/결정사항.md`](docs/결정사항.md) | 결정 1~198 (1~20차)과 남은 결정 항목 | 2026-11-27 | Approved (결정 103) | 재사용 (결정 기록 역할) |
 | [`docs/프로토타입_명세.md`](docs/프로토타입_명세.md) | 로드맵 1단계(초1~중3 + 고교 입시) 프로토타입 명세 | 2026-11-27 | Approved (결정 103) | 재사용 (프로토타입 계획 역할) |
 | [`docs/프로토타입_수치초안.md`](docs/프로토타입_수치초안.md) | 프로토타입 수치 초안 v2와 시뮬레이션 결과 | 2026-11-27 | Approved (결정 103), 수치는 초안 | 재사용 (밸런스 역할) |
 | [`docs/맥_개발환경_구성.md`](docs/맥_개발환경_구성.md) | Mac 로컬 개발 환경 설치 항목과 절차, 로드맵 0단계 완료 확인, Smart Merge 설정 (병합 `c5abed9`로 들어옴) | 2026-11-28 | Approved (결정 103) | 재사용 (DEVELOPMENT_GUIDE의 개발 환경 부분, MISMATCH-010, 011 해결) |
@@ -402,6 +403,16 @@ cd tools/prototype_sim && python3 sim.py params_draft_v2.json
 | `docs/MVP_수치초안_인생전체.md`(0.5.3), 명세서 12-1, `docs/INDEX.md` 4-8 | 결정 192(제도 수치 웹 검색), 191(시작일), 188(USER_GUIDE) |
 | `docs/INDEX.md`, `README.md`, `docs/세션_답변_정리와_할_일.md` | 등록, 질문 목록(2-8) |
 
+### 2026-11-30 (20차 결정)
+
+| 파일 | 구분 |
+|---|---|
+| `docs/결정사항.md` | 20차 결정 193~198, 4장(정년, 앱 이름, 6+6) |
+| `docs/MVP_수치초안_인생전체.md`(0.5.4), `docs/리스크_관리.md`(0.2.4), `docs/콘텐츠_목록.md`(0.6.0) | 웹 검색 결과(2차 자료), 회사 이름, 문제 은행 v2, 대표 계산 예 |
+| `tools/content_gen/make_question_bank.py`, `data/mvp_draft/exam_questions.json` | 문제 은행 v2 (결정 194) |
+| `tools/prototype_sim/life_calc.py`, `params_life_draft_v4.json` | 대표 60세 뒤 계산 예 (결정 195, v1~v3 결과는 그대로) |
+| `CLAUDE.md`, `docs/INDEX.md`, `docs/세션_답변_정리와_할_일.md` | 실행 명령·설명, 등록, 할 일 |
+
 ---
 
 ## 10. 조사 기록
@@ -441,3 +452,4 @@ cd tools/prototype_sim && python3 sim.py params_draft_v2.json
 | 0.3.4 | 2026-11-29 | Claude Code | MISMATCH-020·021 기록 (7-2, 9장), 18차 결정 범위 (5장, 9장) |
 | 0.3.5 | 2026-11-29 | Claude Code | 18차 결정 반영 파일 기록 (9장) |
 | 0.3.6 | 2026-11-29 | Claude Code | 19차 결정: MISMATCH-020·021 해결, `프로토타입_결과.md` (1장, 3장 트리, 5장, 7-2, 9장) |
+| 0.3.7 | 2026-11-30 | Claude Code | 20차 결정 반영 파일 기록 (5장, 9장), 3장 트리(`params_life_draft_v4.json`) |
