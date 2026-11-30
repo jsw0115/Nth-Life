@@ -43,7 +43,7 @@ cd prototype_code/dotnet && dotnet test Tests/NthLife.Core.Tests.csproj
 
 ## 확인하지 못한 것
 
-- **Unity에서 컴파일·테스트는 하지 않았어요.** Unity 프로젝트가 없어서예요. .NET에서 통과한 것이 Unity에서도 통과한다고 보장하지 않아요.
+- **Unity에서 컴파일·테스트는 하지 않았어요.** Built-in 2D 프로젝트를 저장소 루트에 다시 올린 뒤 옮겨서 돌릴 예정이에요 (결정 211, 213). .NET에서 통과한 것이 Unity에서도 통과한다고 보장하지 않아요.
 - `Tests/EditMode/NthLife.Core.Tests.asmdef`의 칸(`overrideReferences`, `precompiledReferences`, `defineConstraints`)은 설치한 Unity 버전 문서로 확인하지 않았어요. Test Runner로 만든 asmdef(기술 설계 7-1)로 바꿔도 돼요.
 - `JsonUtility`가 JSON에 없는 필드를 0으로 두는지(기술 설계 5장 확인 필요)는 Unity에서 `DataLoadTests.MissingEffectFieldIsZero`로 확인해요.
 - asmdef가 하위 폴더를 어떻게 나누는지(기술 설계 TBD-004)도 Unity에서 확인해요. `NthLife.Core.asmdef`가 `Scripts/` 바로 아래에 있어서, 나중에 만들 `Scripts/UI/`가 UnityEngine 참조가 없는 이 어셈블리에 들어가면 컴파일되지 않아요. 기술 설계 3장대로 `Scripts/UI/`에 `NthLife.UI.asmdef`를 두면 그 폴더만 빠지는지 확인해야 해요. .NET 확인용 `Core.csproj`는 `Scripts/UI/`를 빼고 컴파일해요.

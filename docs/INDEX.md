@@ -60,7 +60,7 @@
 | [`../data/prototype/`](../data/prototype/) | 프로토타입 게임 데이터 (`choices.json`, `schools.json`, `prototype_rules.json`). Unity 프로젝트의 `Assets/_Project/Data/Prototype/`로 내보냄 | DATA_DESIGN |
 | [`../tools/content_gen/make_question_bank.py`](../tools/content_gen/make_question_bank.py), [`interview_questions_source.json`](../tools/content_gen/interview_questions_source.json) | 문제 은행·면접 질문 초안 생성 (결정 171) | CONTENT_DESIGN 보조 도구 |
 | [`../data/mvp_draft/`](../data/mvp_draft/) | MVP 콘텐츠 초안 (`exam_questions.json` 180문항, `interview_questions.json` 30개, 모두 제안) | CONTENT_DESIGN |
-| [`../prototype_code/`](../prototype_code/) | 프로토타입 C# 로직(`NthLife.Core`)과 Edit Mode 테스트, .NET 확인용 프로젝트 (결정 174~176, Unity 프로젝트를 만든 뒤 옮김) | ARCHITECTURE·TECHNICAL_DESIGN 구현 준비 |
+| [`../prototype_code/`](../prototype_code/) | 프로토타입 C# 로직(`NthLife.Core`)과 Edit Mode 테스트, .NET 확인용 프로젝트 (결정 174~176, Built-in 2D 프로젝트를 다시 올린 뒤 옮김, 결정 213) | ARCHITECTURE·TECHNICAL_DESIGN 구현 준비 |
 | [`../.editorconfig`](../.editorconfig) | C# 형식·이름 규칙 (결정 82) | DEVELOPMENT_GUIDE |
 
 ## 3. 이번에 새로 만든 내용 문서
@@ -152,7 +152,7 @@
 | 문서 | 판단 | 맡는 기존 문서 | 조치 | 사유·작성 시점 |
 |---|---|---|---|---|
 | TECHNICAL_DESIGN | 필수 | 명세서 1장(기술 선택), 2장(개발 환경), 3장(도구), 9장(보안), 11장(비용) | 재사용 | |
-| ARCHITECTURE | 필수 | 명세서 4장(폴더·씬), 5장(모듈), 7장(Firebase), [`기술설계_로드맵1단계.md`](기술설계_로드맵1단계.md)(로드맵 1단계), [`기술설계_로드맵2단계.md`](기술설계_로드맵2단계.md)(로드맵 2단계). 단계마다 `기술설계_로드맵N단계.md` (결정 204) | 재사용 + 신규 보완 | Unity 프로젝트가 생기면 구현과 맞는지 확인 |
+| ARCHITECTURE | 필수 | 명세서 4장(폴더·씬), 5장(모듈), 7장(Firebase), [`기술설계_로드맵1단계.md`](기술설계_로드맵1단계.md)(로드맵 1단계), [`기술설계_로드맵2단계.md`](기술설계_로드맵2단계.md)(로드맵 2단계). 단계마다 `기술설계_로드맵N단계.md` (결정 204) | 재사용 + 신규 보완 | Built-in 프로젝트를 다시 올리면 구현과 맞는지 확인 |
 | DATA_DESIGN | 필수 | 명세서 5-3(저장), 6장(데이터), 프로토타입 명세 10장(시트·파일 형식), `data/prototype/`, [`저장_데이터_설계.md`](저장_데이터_설계.md)(세이브 구조) | 재사용 + 신규 보완 | 데이터 폴더는 결정 77, 읽기는 결정 85. 세이브 구조는 제안 (2026-11-29) |
 | DEVELOPMENT_GUIDE | 필수 | 명세서 2장(설치 순서), [`맥_개발환경_구성.md`](맥_개발환경_구성.md)(설치 항목 도표, 설치 절차, Git 기본 설정, 저장소 클론, 시뮬레이터 실행) | **신규 작성** → [`개발_가이드.md`](개발_가이드.md) | 개발 환경 설치는 맥 개발 환경 문서가 맡고, 코드 작성 규칙·Git 규칙은 개발 가이드가 맡음. 미정 항목은 9차 결정으로 닫고 TBD-008(설치 버전 매뉴얼 재확인)만 남음 (개발 가이드 13장) |
 | BUILD_DEPLOYMENT | 필수 | 명세서 10장(Android·iOS 빌드와 출시), 맥 개발 환경 문서 10장(로드맵 0단계 완료 확인) | 재사용 | 로드맵 0단계 완료 기준이 실기기 설치라서, 그때 실제 절차로 갱신 |
