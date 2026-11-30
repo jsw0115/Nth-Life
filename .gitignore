@@ -29,6 +29,7 @@ crashlytics-build.properties
 [Aa]ssets/[Ss]treamingAssets/aa/*
 
 # ---- 코드 편집기가 만드는 파일 (Unity가 다시 만듦) ----
+.vscode/
 .vs/
 .idea/
 .gradle/
