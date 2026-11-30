@@ -27,7 +27,7 @@ Nth Life: Idle Life Simulator
 ## 도구
 | 도구 | 내용 |
 |---|---|
-| [tools/prototype_sim](tools/prototype_sim/) | 프로토타입 수치 시뮬레이터 (`python3 sim.py params_draft_v2.json`), 고교~취업 시뮬레이터 (`python3 -I sim_high.py params_high_draft_v3.json`), 대학 이후 계산 예 (`python3 -I life_calc.py params_life_draft_v3.json`) |
+| [tools/prototype_sim](tools/prototype_sim/) | 프로토타입 수치 시뮬레이터 (`python3 sim.py params_draft_v2.json`), 고교~취업 시뮬레이터 (`python3 -I sim_high.py params_high_draft_v3.json`), 대학 이후 계산 예 (`python3 -I life_calc.py params_life_draft_v4.json`) |
 | [tools/data_export](tools/data_export/) | 수치 초안 → 게임 데이터 변환(`convert_prototype.py`), 결과 확인(`verify_prototype.py`) |
 | [prototype_code](prototype_code/) | 프로토타입 C# 로직과 Edit Mode 테스트 (Unity 프로젝트를 만든 뒤 옮김, `cd prototype_code/dotnet && dotnet test Tests/NthLife.Core.Tests.csproj`) |
 | [tools/content_gen](tools/content_gen/) | 문제 은행·면접 질문 초안 생성 (`python3 -I make_question_bank.py ../../data/mvp_draft`) |

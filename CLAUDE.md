@@ -89,8 +89,8 @@ cd tools/data_export && python3 -I verify_prototype.py ../../data/prototype ../p
 - `verify_prototype.py`는 게임 형식 데이터로 `sim.py`와 같은 결과가 나오는지 확인한다 (1분쯤 걸림). 수치를 바꾸면 변환 → 확인 순서로 돌린다.
 - `sim_high.py`는 `verify_prototype.py`의 규칙과 `data/prototype/`를 가져다 쓴다. 결과는 [`docs/MVP_수치초안_고교_취업.md`](docs/MVP_수치초안_고교_취업.md) 8장 표와 같아야 한다.
 - `prototype_code/`는 Unity 프로젝트를 만들기 전에 써 둔 프로토타입 로직과 Edit Mode 테스트다 (결정 174~176). `NthLife/`를 만들면 `Assets/_Project/`로 옮긴다. C# 9.0, 한 줄 120자, 메서드 20줄 규칙을 지킨다. Unity에서 돌려 본 적은 아직 없다.
-- `make_question_bank.py`는 승진 시험·코딩 테스트 문제 180개와 면접 질문 30개 초안을 만든다 (결정 171). v2는 난이도마다 문항 틀을 10개로 늘렸다 (결정 194). 시드가 고정이라 결과가 매번 같고, `data/mvp_draft/`의 파일과 같아야 한다.
-- `life_calc.py`는 무작위 없이 대표 경로만 계산한다 (결정 120). v4는 v3에 대표가 60세 뒤에도 일하는 계산 예를 더한 것이다 (결정 195). v3 결과는 [`docs/MVP_수치초안_인생전체.md`](docs/MVP_수치초안_인생전체.md) 2-4·8장 표와 같아야 하고, v1·v2 파일로 돌리면 그 버전 결과가 그대로 나와야 한다.
+- `make_question_bank.py`는 승진 시험·코딩 테스트 문제 180개와 면접 질문 30개 초안을 만든다 (결정 171). v2는 진로·난이도마다 문항 틀을 10개로 늘렸다 (결정 194). 시드가 고정이라 결과가 매번 같고, `data/mvp_draft/`의 파일과 같아야 한다.
+- `life_calc.py`는 무작위 없이 대표 경로만 계산한다 (결정 120). v4는 v3에 대표가 60세 뒤에도 일하는 계산 예를 더한 것이다 (결정 195). v4의 대표 출력은 같은 문서 8장 "대표가 60세 뒤에도 일할 때" 표와 같아야 한다. v3 결과는 [`docs/MVP_수치초안_인생전체.md`](docs/MVP_수치초안_인생전체.md) 2-4·8장 표와 같아야 하고, v1·v2 파일로 돌리면 그 버전 결과가 그대로 나와야 한다.
 
 - **결과가 매번 같다.** 학교·형편 조합마다 같은 시드(`random.Random(t+str(tier))`)를 쓴다. 그래서 `params_draft_v2.json`으로 돌린 결과는 [`docs/프로토타입_수치초안.md`](docs/프로토타입_수치초안.md) 8장 표와 정확히 같아야 하고, 코드나 수치를 바꾼 뒤 확인하는 기준으로 쓴다.
 - **입학 조건은 JSON이 아니라 `sim.py`의 `SCHOOL` 상수에 있다** (과학고, 외고·국제고, 예술고, 취업학교 4곳. 일반고는 계산하지 않음). 입학 조건을 바꾸면 `SCHOOL`, `tools/data_export/convert_prototype.py`의 `SCHOOLS`, [`docs/프로토타입_명세.md`](docs/프로토타입_명세.md) 8장을 함께 고친다.
