@@ -60,7 +60,7 @@
 - [ ] PROTOTYPE_RESULT 결과 채우기: 프로토타입을 직접 해 본 뒤
 - [x] DEVELOPMENT_GUIDE → [`docs/개발_가이드.md`](docs/개발_가이드.md) (2026-11-28 작성, 미정 항목은 2026-11-29 9차 결정 75~86으로 정함)
 - [x] GAME_FLOW 보완 → [`docs/게임_흐름.md`](docs/게임_흐름.md) (2026-11-29)
-- [x] 프로토타입 기술 설계 → [`docs/프로토타입_기술설계.md`](docs/프로토타입_기술설계.md) (2026-11-29, ARCHITECTURE 보완)
+- [x] 프로토타입 기술 설계 → [`docs/기술설계_로드맵1단계.md`](docs/기술설계_로드맵1단계.md) (2026-11-29, ARCHITECTURE 보완)
 - [x] MVP 수치 초안 고교~취업 → [`docs/MVP_수치초안_고교_취업.md`](docs/MVP_수치초안_고교_취업.md) (2026-11-29, GAME_BALANCE 보완, 결정 67)
 - [ ] 조건부 문서 19개: 각 조건이 생길 때 ([`docs/INDEX.md`](docs/INDEX.md) 4장 사유 칸)
 

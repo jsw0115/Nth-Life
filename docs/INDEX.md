@@ -8,7 +8,7 @@
 | 작성 책임 역할 | Claude Code (조사 보조) |
 | 검토·승인 역할 | 프로젝트 오너 |
 | 상태 | Approved (결정 104) |
-| 버전 | 0.3.4 |
+| 버전 | 0.3.5 |
 | 작성일 | 2026-11-28 (갱신 2026-11-30) |
 
 이 문서는 문서를 찾는 출발점이에요. 문서를 새로 만들거나 옮기면 이 인덱스도 함께 고쳐요.
@@ -41,7 +41,7 @@
 | [`인생방치_기획서_v3.md`](인생방치_기획서_v3.md) | 게임 전체 기획 | GDD, GAME_CONCEPT, SYSTEM_DESIGN, CONTENT_DESIGN, WORLD_LORE 등 |
 | [`인생방치_개발명세서.md`](인생방치_개발명세서.md) | 기술·구조·데이터·서버·빌드·로드맵 | TECHNICAL_DESIGN, ARCHITECTURE, DATA_DESIGN, BUILD_DEPLOYMENT, PROJECT_SCHEDULE 등 |
 | [`기능_정리_필수_추가개선.md`](기능_정리_필수_추가개선.md) | 필수 기능과 추가 개선 기능 분류 | ROADMAP (일부) |
-| [`결정사항.md`](결정사항.md) | 결정 1~198과 남은 결정 항목 | DECISION_LOG |
+| [`결정사항.md`](결정사항.md) | 결정 1~205와 남은 결정 항목 | DECISION_LOG |
 | [`프로토타입_명세.md`](프로토타입_명세.md) | 로드맵 1단계 프로토타입 명세, 데이터 시트·파일 형식(10장) | PROTOTYPE_PLAN, DATA_DESIGN (프로토타입 범위) |
 | [`프로토타입_수치초안.md`](프로토타입_수치초안.md) | 프로토타입 수치 초안 v2와 시뮬레이션 결과 | GAME_BALANCE (프로토타입 범위) |
 | [`맥_개발환경_구성.md`](맥_개발환경_구성.md) | Mac 로컬 개발 환경 설치 항목과 절차, 로드맵 0단계 완료 확인 | DEVELOPMENT_GUIDE (개발 환경 부분), BUILD_DEPLOYMENT (0단계 실기기 설치 확인) |
@@ -72,7 +72,8 @@
 | [`게임_흐름.md`](게임_흐름.md) | GAME_FLOW | Draft | 인생 전체 흐름을 한 장에 그린 문서가 없었음. 프로토타입 상태 전이와 한 칸 처리 순서 (2026-11-29) |
 | [`UI_UX_설계.md`](UI_UX_설계.md) | UI_UX_DESIGN | Draft | 필수인데 맡는 문서가 없었음. 세로 고정(결정 73), uGUI(결정 74) 기준 (2026-11-29) |
 | [`화면_명세.md`](화면_명세.md) | SCREEN_SPECIFICATION (프로토타입 범위, 11장은 MVP 범위) | Draft | 프로토타입 명세 3장은 흐름만 있고 화면별 구성·수용 기준이 없었음 (2026-11-29) |
-| [`프로토타입_기술설계.md`](프로토타입_기술설계.md) | ARCHITECTURE·TECHNICAL_DESIGN (프로토타입 범위) | Draft | 프로토타입 코드의 폴더·어셈블리·클래스·테스트·작업 순서가 없었음 (2026-11-29) |
+| [`기술설계_로드맵1단계.md`](기술설계_로드맵1단계.md) | ARCHITECTURE·TECHNICAL_DESIGN (로드맵 1단계, 프로토타입) | Draft | 프로토타입 코드의 폴더·어셈블리·클래스·테스트·작업 순서가 없었음 (2026-11-29). 이전 이름 `프로토타입_기술설계.md` (2026-11-30, 결정 204) |
+| [`기술설계_로드맵2단계.md`](기술설계_로드맵2단계.md) | ARCHITECTURE·TECHNICAL_DESIGN (로드맵 2단계, 핵심 루프) | Draft | 서버 시간·나이 시계·방치 수입·오프라인 보상·저장의 구조와 작업 순서가 없었음 (2026-11-30, 결정 203~205) |
 | [`MVP_수치초안_고교_취업.md`](MVP_수치초안_고교_취업.md) | GAME_BALANCE (고교~취업 범위) | Draft | 결정 64·67의 다음 작업 (2026-11-29) |
 | [`MVP_수치초안_인생전체.md`](MVP_수치초안_인생전체.md) | GAME_BALANCE (대학 이후 범위) | Draft | 결정 116·120의 다음 작업. 대학 생활부터 엔딩·환생석까지 (2026-11-29) |
 | [`콘텐츠_목록.md`](콘텐츠_목록.md) | CONTENT_DESIGN 보완 | Draft | 면접 질문·승진 시험 문제·업적 목록이 없었음 (2026-11-29) |
@@ -151,7 +152,7 @@
 | 문서 | 판단 | 맡는 기존 문서 | 조치 | 사유·작성 시점 |
 |---|---|---|---|---|
 | TECHNICAL_DESIGN | 필수 | 명세서 1장(기술 선택), 2장(개발 환경), 3장(도구), 9장(보안), 11장(비용) | 재사용 | |
-| ARCHITECTURE | 필수 | 명세서 4장(폴더·씬), 5장(모듈), 7장(Firebase), [`프로토타입_기술설계.md`](프로토타입_기술설계.md)(프로토타입 범위) | 재사용 + 신규 보완 | Unity 프로젝트가 생기면 구현과 맞는지 확인 |
+| ARCHITECTURE | 필수 | 명세서 4장(폴더·씬), 5장(모듈), 7장(Firebase), [`기술설계_로드맵1단계.md`](기술설계_로드맵1단계.md)(로드맵 1단계), [`기술설계_로드맵2단계.md`](기술설계_로드맵2단계.md)(로드맵 2단계). 단계마다 `기술설계_로드맵N단계.md` (결정 204) | 재사용 + 신규 보완 | Unity 프로젝트가 생기면 구현과 맞는지 확인 |
 | DATA_DESIGN | 필수 | 명세서 5-3(저장), 6장(데이터), 프로토타입 명세 10장(시트·파일 형식), `data/prototype/`, [`저장_데이터_설계.md`](저장_데이터_설계.md)(세이브 구조) | 재사용 + 신규 보완 | 데이터 폴더는 결정 77, 읽기는 결정 85. 세이브 구조는 제안 (2026-11-29) |
 | DEVELOPMENT_GUIDE | 필수 | 명세서 2장(설치 순서), [`맥_개발환경_구성.md`](맥_개발환경_구성.md)(설치 항목 도표, 설치 절차, Git 기본 설정, 저장소 클론, 시뮬레이터 실행) | **신규 작성** → [`개발_가이드.md`](개발_가이드.md) | 개발 환경 설치는 맥 개발 환경 문서가 맡고, 코드 작성 규칙·Git 규칙은 개발 가이드가 맡음. 미정 항목은 9차 결정으로 닫고 TBD-008(설치 버전 매뉴얼 재확인)만 남음 (개발 가이드 13장) |
 | BUILD_DEPLOYMENT | 필수 | 명세서 10장(Android·iOS 빌드와 출시), 맥 개발 환경 문서 10장(로드맵 0단계 완료 확인) | 재사용 | 로드맵 0단계 완료 기준이 실기기 설치라서, 그때 실제 절차로 갱신 |
@@ -163,7 +164,7 @@
 | PROJECT_SCHEDULE | 필수 | 명세서 12장(단계 0~9와 완료 기준), 12-1(예상 기간) | 재사용 | 날짜 없이 주 20시간 기준 예상 기간만 둠 (2026-11-29, 결정 118·119) |
 | WBS | 조건부 | 프로토타입 명세 12장(작업 순서 제안) | 미작성 | 1인 개발. 단계별 작업이 많아지면 작성 |
 | RISK_MANAGEMENT | 필수 | 여러 문서에 흩어져 있음 | **신규 작성** → [`리스크_관리.md`](리스크_관리.md) | |
-| DECISION_LOG | 필수 | 결정사항.md (결정 1~198) | 재사용 | 템플릿의 `DEC-번호` 개별 파일 방식 대신 기존 차수별 표 방식을 유지 |
+| DECISION_LOG | 필수 | 결정사항.md (결정 1~205) | 재사용 | 템플릿의 `DEC-번호` 개별 파일 방식 대신 기존 차수별 표 방식을 유지 |
 | CHANGELOG | 조건부 | Git 커밋 이력, 수치 초안 v1 → v2 표기 | 미작성 | 빌드 버전이 생기면 작성 |
 
 ### 4-6. 제작 (06_production)
@@ -266,14 +267,14 @@ flowchart LR
 | 문서 | 참조하는 문서 |
 |---|---|
 | `README.md` (추가한 부분) | `docs/리스크_관리.md`, `docs/INDEX.md`, `PROJECT_PROFILE.md`, `DESIGN.md`, `PLAN.md`, `docs/WORKFLOW.md`, `docs/ROLES_AND_RESPONSIBILITIES.md`, `docs/templates/DOCUMENT_TEMPLATE.md`, `CLAUDE.md`, `AGENTS.md` |
-| `CLAUDE.md` | `README.md`, `PROJECT_PROFILE.md`, `docs/INDEX.md`, `DESIGN.md`, `docs/WORKFLOW.md`, `docs/결정사항.md`, `docs/프로토타입_수치초안.md`, `docs/프로토타입_명세.md`, `docs/개발_가이드.md`, `docs/게임_흐름.md`, `docs/화면_명세.md`, `docs/프로토타입_기술설계.md`, `docs/MVP_수치초안_고교_취업.md`, `docs/templates/DOCUMENT_TEMPLATE.md` |
+| `CLAUDE.md` | `README.md`, `PROJECT_PROFILE.md`, `docs/INDEX.md`, `DESIGN.md`, `docs/WORKFLOW.md`, `docs/결정사항.md`, `docs/프로토타입_수치초안.md`, `docs/프로토타입_명세.md`, `docs/개발_가이드.md`, `docs/게임_흐름.md`, `docs/화면_명세.md`, `docs/기술설계_로드맵1단계.md`, `docs/MVP_수치초안_고교_취업.md`, `docs/templates/DOCUMENT_TEMPLATE.md` |
 | `DESIGN.md` | 기존 문서 6개, `PROJECT_PROFILE.md`, `docs/INDEX.md`, `docs/WORKFLOW.md` |
 | `PROJECT_PROFILE.md` | 기존 문서 6개, 시뮬레이터, `CLAUDE.md`, `DESIGN.md`, `docs/INDEX.md` |
 | `docs/리스크_관리.md` | 기획서, 명세서, 결정사항, 프로토타입 명세, 수치 초안, `docs/INDEX.md`, `PROJECT_PROFILE.md` |
 | `docs/게임_흐름.md` | 기획서, 명세서, 결정사항, 프로토타입 명세, 수치 초안, `sim.py`, `verify_prototype.py`, 화면 명세, UI/UX 설계, 기술 설계, MVP 수치 초안, 리스크 |
 | `docs/UI_UX_설계.md` | 기획서, 명세서, 결정사항, 프로토타입 명세, 화면 명세, 게임 흐름, 기술 설계, 개발 가이드 |
 | `docs/화면_명세.md` | 프로토타입 명세, 수치 초안, 기획서, 결정사항, UI/UX 설계, 게임 흐름, 기술 설계 |
-| `docs/프로토타입_기술설계.md` | 명세서, 프로토타입 명세, 개발 가이드, 게임 흐름, 화면 명세, UI/UX 설계, 결정사항, `verify_prototype.py` |
+| `docs/기술설계_로드맵1단계.md` | 명세서, 프로토타입 명세, 개발 가이드, 게임 흐름, 화면 명세, UI/UX 설계, 결정사항, `verify_prototype.py` |
 | `docs/MVP_수치초안_고교_취업.md` | 기획서, 결정사항, 명세서, 수치 초안, 프로토타입 명세, 게임 흐름, 리스크, `sim_high.py`, `verify_prototype.py`, MVP 수치 초안 인생 전체 |
 | `docs/MVP_수치초안_인생전체.md` | 기획서, 결정사항, 명세서, MVP 수치 초안 고교~취업, 콘텐츠 목록, 저장 데이터 설계, `PROJECT_PROFILE.md`, `life_calc.py` |
 | `docs/콘텐츠_목록.md` | 기획서, 결정사항, 명세서, MVP 수치 초안 2개, 프로토타입 명세, 기술 설계, 화면 명세 |
@@ -320,3 +321,4 @@ flowchart LR
 | 0.3.2 | 2026-11-29 | Claude Code | 18차 결정: 결정 범위 1~180 |
 | 0.3.3 | 2026-11-29 | Claude Code | 19차 결정: 결정 범위 1~192, `프로토타입_결과.md` 양식 등록(3장, 4-6, 요약), USER_GUIDE(결정 188) |
 | 0.3.4 | 2026-11-30 | Claude Code | 20차 결정: 결정 범위 1~198, `params_life_draft_v4.json` 등록(2-1) |
+| 0.3.5 | 2026-11-30 | Claude Code | 21차 결정: 결정 범위 1~205, `프로토타입_기술설계.md` → `기술설계_로드맵1단계.md`(결정 204), `기술설계_로드맵2단계.md` 등록(3장, 4-4) |
