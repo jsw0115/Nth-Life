@@ -8,7 +8,7 @@
 | 작성 책임 역할 | Claude Code (조사 보조) |
 | 검토·승인 역할 | 프로젝트 오너 |
 | 상태 | Approved (결정 104) |
-| 버전 | 0.4.1 |
+| 버전 | 0.4.2 |
 | 조사일 | 2026-11-28 (갱신 2026-11-30) |
 | 조사 기준 | `main` 브랜치, 커밋 `85f6a2f` (최초 조사). 병합 커밋 `c5abed9` 기준으로 갱신. 2026-11-29 갱신은 커밋 `1790946`에서 시작한 작업을 마친 뒤의 상태 |
 
@@ -18,9 +18,9 @@
 
 ## 1. 핵심 요약
 
-- **저장소 루트에 Unity 프로젝트가 있어요** (`Assets/`, `Packages/`, `ProjectSettings/`, 2026-11-30 커밋 `fe32ad7`, 결정 211). 지금 올라온 것은 URP 2D 템플릿이라 Built-in 2D로 다시 만들어 올려요 (결정 213, MISMATCH-022). 2026-11-30 두 번째 푸시는 MCP for Unity 패키지만 더해서 프로젝트는 그대로 URP 2D예요 (결정 217). 2026-11-29까지는 Unity 파일이 없었어요.
+- **저장소 루트에 Unity 프로젝트가 있어요** (`Assets/`, `Packages/`, `ProjectSettings/`, 2026-11-30 커밋 `fe32ad7`, 결정 211). 처음 올린 것은 URP 2D 템플릿이라, 2026-11-30에 Claude Code가 Unity CLI로 Built-in 2D 템플릿 프로젝트를 다시 만들어 바꿨어요 (결정 213, 218, 219, MISMATCH-022 해결). 2026-11-29까지는 Unity 파일이 없었어요.
 - 저장소에 있는 것은 **기존 기획·설계 문서 6개**, **Mac 개발 환경 구성 문서 1개**(병합 `c5abed9`로 들어옴), **새 내용 문서 12개**(리스크, 개발 가이드, 게임 흐름, UI/UX 설계, 화면 명세, 기술 설계 로드맵 1단계·2단계, MVP 수치 초안 2개, 콘텐츠 목록, 저장 데이터 설계, 프로토타입 결과 양식), 관리 문서, **Python 스크립트 6개**(시뮬레이터 2개, 계산 예 1개, 데이터 변환·확인 2개, 문제 은행 생성 1개), **프로토타입 게임 데이터 JSON 3개**예요.
-- 문서 기준 진행 단계는 **로드맵 1단계(프로토타입) 코딩을 시작하기 전**이에요. 2026-11-28에 프로젝트를 만들고 Android 실기기 설치를 했어요. 아이폰이 없어 iOS 실기기 설치는 아직이고, Android만으로 0단계를 진행해요 (결정 207, 208). 처음 올린 프로젝트는 URP 2D 템플릿이라 Built-in 2D로 다시 만들어 올리기로 했어요 (결정 213). MVP 수치 초안은 고등학교~취업 v3(결정 64, 67, 108~111, 117)과 대학 이후 v4(결정 116, 120, 121~133, 138, 140~152, 195)까지 만들었어요.
+- 문서 기준 진행 단계는 **로드맵 1단계(프로토타입) 코딩을 시작하기 전**이에요. 2026-11-28에 프로젝트를 만들고 Android 실기기 설치를 했어요. 아이폰이 없어 iOS 실기기 설치는 아직이고, Android만으로 0단계를 진행해요 (결정 207, 208). 처음 올린 URP 2D 프로젝트는 Built-in 2D로 다시 만들었고, 프로토타입 로직과 테스트를 `Assets/_Project/`로 복사했어요. Unity 6000.6.11f1 배치 실행에서 Edit Mode 테스트 35개가 통과했어요 (결정 213, 218, 219). 화면(UI)은 아직 없어요. MVP 수치 초안은 고등학교~취업 v3(결정 64, 67, 108~111, 117)과 대학 이후 v4(결정 116, 120, 121~133, 138, 140~152, 195)까지 만들었어요.
 - Unity 프로젝트는 저장소 루트에 있어요 (`Assets/`, `Packages/`, `ProjectSettings/`, 결정 211). 처음 정한 `NthLife/` 하위 폴더(결정 68)를 바꿨어요.
 
 ---
@@ -36,7 +36,7 @@
 | 엔진 | Unity 6, C# | `docs/인생방치_개발명세서.md` 1장 | 저장소 루트에 프로젝트 있음 (결정 211) |
 | Unity 프로젝트 위치 | 저장소 루트 | 결정 211 (결정 68을 바꿈) | 결정됨 |
 | 정확한 Unity 버전 | 6000.6.11f1 (Unity 6.6). 6.7 LTS가 나오면 옮김 | 결정 212 (결정 69를 바꿈), `ProjectSettings/ProjectVersion.txt` | 결정됨 |
-| 렌더링 파이프라인 | Built-in 렌더러 2D 템플릿 (URP 2D 쓰지 않음). 처음 올린 프로젝트는 URP 2D라 다시 만듦 | 결정 70, 213 | 다시 만드는 중 (MISMATCH-022) |
+| 렌더링 파이프라인 | Built-in 렌더러 2D 템플릿 (URP 2D 쓰지 않음). 처음 올린 URP 2D 프로젝트는 2026-11-30에 다시 만듦. Unity는 6.5부터 Built-in을 deprecated로 표시했지만 6.7 LTS까지 제공해요 | 결정 70, 213, 218, 219 | 결정됨 |
 | Git LFS | 지금은 쓰지 않음. 첫 그래픽·오디오 에셋 커밋 전에 다시 정함 | 결정 71 | 보류 |
 | 화면 방향 | 세로 고정 | 결정 73 | 결정됨 |
 | UI 시스템 | uGUI (Unity UI) | 결정 74 | 결정됨 |
@@ -66,12 +66,12 @@ Nth-Life/
 ├── README.md                    # 프로젝트 소개, 문서·도구 목록
 ├── CLAUDE.md, AGENTS.md, PLAN.md, DESIGN.md, PROJECT_PROFILE.md   # 관리 문서
 ├── .gitignore, .editorconfig    # Git 제외 규칙, C# 형식·이름 규칙 (결정 82)
-├── Assets/, Packages/, ProjectSettings/   # Unity 프로젝트 (저장소 루트, 결정 211. 2026-11-30 올림, Built-in 2D로 다시 만드는 중, 결정 213)
+├── Assets/, Packages/, ProjectSettings/   # Unity 프로젝트 (저장소 루트, 결정 211. 2026-11-30 Built-in 2D로 다시 만듦, 결정 219). 코드·테스트·데이터는 Assets/_Project/
 ├── docs/                        # 문서 (한글 파일 이름, 폴더 없이 한곳에 둠)
 │   ├── 인생방치_기획서_v3.md      # 961줄 (기존, 2026-11-29 결정 반영, 13~15차는 결정 154)
 │   ├── 인생방치_개발명세서.md      # 495줄 (기존, 2026-11-29 12-1 예상 기간 추가, 13·14차 결정 반영)
 │   ├── 기능_정리_필수_추가개선.md  # 268줄 (기존)
-│   ├── 결정사항.md                # 479줄 (기존, 결정 1~217)
+│   ├── 결정사항.md                # 487줄 (기존, 결정 1~219)
 │   ├── 프로토타입_명세.md          # 268줄 (기존)
 │   ├── 프로토타입_수치초안.md      # 146줄 (기존)
 │   ├── 맥_개발환경_구성.md         # 265줄 (기존, 병합 `c5abed9`로 들어옴)
@@ -85,7 +85,7 @@ Nth-Life/
 │   ├── 세션_답변_정리와_할_일.md  # 작업 기록 (2026-11-29, 다른 세션이 main에 추가, 커밋 `408b64c`)
 │   ├── INDEX.md, WORKFLOW.md, ROLES_AND_RESPONSIBILITIES.md  # 관리 문서
 │   └── templates/DOCUMENT_TEMPLATE.md
-├── prototype_code/              # 프로토타입 C# 로직과 테스트 (2026-11-29, 결정 174~176). Built-in 프로젝트를 다시 올린 뒤 `Assets/_Project/`로 옮김
+├── prototype_code/              # 프로토타입 C# 로직과 테스트 (2026-11-29, 결정 174~176). 2026-11-30 `Assets/_Project/`로 복사함 (원본은 .NET 확인용으로 남김)
 │   ├── Scripts/                 # NthLife.Core (Core, Gauges, Life, DataModels)
 │   ├── Tests/EditMode/          # 규칙 테스트 31개, 통계 테스트 4개
 │   └── dotnet/                  # .NET 확인용 프로젝트 (옮기지 않음)
@@ -126,13 +126,13 @@ Nth-Life/
 
 | 구분 | 저장소 상태 | 기존 문서의 계획 |
 |---|---|---|
-| Scene | 없음 | Boot, Main, Minigame, Ending (명세서 4장) |
-| Script | 없음 | `Assets/_Project/Scripts/` 아래 Core, Life, Gauges 등 16개 폴더 (명세서 4장) |
+| Scene | 템플릿 기본 `Assets/Scenes/SampleScene.unity`만 있음 | Boot, Main, Minigame, Ending (명세서 4장) |
+| Script | `Assets/_Project/Scripts/`에 프로토타입 로직 16개 (Core, DataModels, Gauges, Life. `prototype_code/Scripts/`에서 복사) | `Assets/_Project/Scripts/` 아래 Core, Life, Gauges 등 16개 폴더 (명세서 4장) |
 | Prefab | 없음 | `Assets/_Project/Prefabs/` (명세서 4장) |
 | ScriptableObject | 없음 | 기존 문서에 언급 없음. 기획 데이터는 JSON으로 분리 (명세서 6장) |
-| 어셈블리·테스트 | 없음 | `NthLife.Core`(UnityEngine 참조 없음), `NthLife.UI`, `NthLife.Core.Tests` (제안, [`docs/기술설계_로드맵1단계.md`](docs/기술설계_로드맵1단계.md) 3장) |
-| 데이터 | 저장소 `data/prototype/`에 프로토타입 JSON 3개 (Unity 밖) | Google Sheets → JSON → `Assets/_Project/Data/`에 기본값 저장 → Remote Config (명세서 6-4, 결정 77) |
-| UI | 없음 | `Scripts/UI/` (명세서 4장), uGUI (결정 74), 세로 고정 (결정 73) |
+| 어셈블리·테스트 | `NthLife.Core`, `NthLife.Core.Tests` (Edit Mode 35개. 2026-11-30 Unity 6000.6.11f1 배치 실행에서 모두 통과) | `NthLife.Core`(UnityEngine 참조 없음), `NthLife.UI`, `NthLife.Core.Tests` (제안, [`docs/기술설계_로드맵1단계.md`](docs/기술설계_로드맵1단계.md) 3장) |
+| 데이터 | `Assets/_Project/Data/Prototype/`에 프로토타입 JSON 3개 (`convert_prototype.py`로 내보냄, `data/prototype/`과 같음) | Google Sheets → JSON → `Assets/_Project/Data/`에 기본값 저장 → Remote Config (명세서 6-4, 결정 77) |
+| UI | 없음 (세로 고정과 패키지 이름 `com.sw.nthlife`는 설정함, 결정 73, 215) | `Scripts/UI/` (명세서 4장), uGUI (결정 74), 세로 고정 (결정 73) |
 | 오디오 | 없음 | `Assets/_Project/Audio/` 폴더만 있음 (명세서 4장) |
 | 저장 | 없음 | 명세서 5-3 |
 | 외부 SDK | 없음 | Firebase, AdMob, IAP를 `Assets/Plugins/`에 둠 (명세서 4장) |
@@ -250,7 +250,7 @@ cd tools/prototype_sim && python3 sim.py params_draft_v2.json
 | MISMATCH-019 **(해결)** | 기획서 7장(엔딩 표, 노후), 5-7 | 조기 종료 "생존 게이지가 0이 되어 종료", 행복한 노후 "가족과 건강을 지키며 마무리". 고졸 회사 등급 제한 규칙은 없음 | 결정 158(은퇴 뒤 두 번째 0은 정산), 159(행복한 노후에 가족 조건 없음), 156(고졸 첫 취업 B~E급). 기획서는 오너 요청 없이 고치지 않고 결정이 앞섬 (2026-11-29 기록) → 2026-11-29 해결: 결정 168로 기획서 5-7·7장에 반영 |
 | MISMATCH-020 **(해결)** | [`PLAN.md`](PLAN.md) 3장 6단계 제목(73줄)과 4장 완료 판정 기준 6번(86줄) | 6단계 제목은 "6단계. 오너 확인 — 완료 (2026-11-29)", 완료 판정 기준 6번은 "6단계 오너 확인이 끝났다. ← 아직" | 같은 문서 안에서 서로 달라요. 어느 쪽이 맞는지는 오너가 정함 (2026-11-29 기록, PLAN.md는 고치지 않음) → 2026-11-29 해결: 결정 181(아직으로 봄)로 6단계 제목을 "진행 중"으로 고침 |
 | MISMATCH-021 **(해결)** | [`AGENTS.md`](AGENTS.md) 17줄, [`docs/WORKFLOW.md`](docs/WORKFLOW.md) 52줄 | 지금 상태를 "새 내용 문서 7개는 Draft"로 적음 | [`docs/INDEX.md`](docs/INDEX.md) 3장의 새 문서는 지금 11개이고 모두 Draft (작업 기록 `세션_답변_정리와_할_일.md` 포함). 결정 104의 "7개"는 결정할 때의 개수라서 불일치로 보지 않음 (2026-11-29 기록, 두 문서는 고치지 않음) → 2026-11-29 해결: 결정 182로 두 문서에서 개수를 빼고 INDEX 3장을 가리킴 |
-| MISMATCH-022 | 올라온 Unity 프로젝트 (`ProjectSettings/`, `Packages/manifest.json`, 2026-11-30 `fe32ad7`) | 템플릿 Universal 2D(URP 17.6.0, `Assets/Settings/UniversalRP.asset`), `defaultScreenOrientation: 4`(자동 회전), `applicationIdentifier` Standalone `com.DefaultCompany.2D-URP`만 있음 | 결정 70(Built-in 2D), 73(세로 고정), 215(`com.sw.nthlife`)와 다름 → 결정 213으로 Built-in 2D로 다시 만들어 올리고, 올라오면 세로 고정과 패키지 이름을 설정해요. 2026-11-30 두 번째 푸시(`1807b6d`, `949b9e9`)는 패키지와 `.gitignore`만 바꿔서 프로젝트는 그대로 URP 2D예요 (결정 217) |
+| MISMATCH-022 **(해결)** | 올라온 Unity 프로젝트 (`ProjectSettings/`, `Packages/manifest.json`, 2026-11-30 `fe32ad7`) | 템플릿 Universal 2D(URP 17.6.0, `Assets/Settings/UniversalRP.asset`), `defaultScreenOrientation: 4`(자동 회전), `applicationIdentifier` Standalone `com.DefaultCompany.2D-URP`만 있음 | 결정 70(Built-in 2D), 73(세로 고정), 215(`com.sw.nthlife`)와 다름 → 결정 213으로 Built-in 2D로 다시 만들어 올리고, 올라오면 세로 고정과 패키지 이름을 설정해요. 2026-11-30 두 번째 푸시(`1807b6d`, `949b9e9`)는 패키지와 `.gitignore`만 바꿔서 프로젝트는 그대로 URP 2D예요 (결정 217) → 2026-11-30 해결: Claude Code가 Built-in 2D 템플릿(`com.unity.template.2d`)으로 다시 만들어 바꾸고, `defaultScreenOrientation: 0`(세로), `applicationIdentifier` Android·iPhone `com.sw.nthlife`를 설정함. URP 패키지·에셋이 없고, QualitySettings의 `customRenderPipeline` 6곳과 GraphicsSettings의 `m_CustomRenderPipeline`은 모두 비어 있음 (결정 218, 219). 회사 이름(`DefaultCompany`)과 Standalone 식별자는 정한 결정이 없어 템플릿 기본값 그대로예요 |
 
 - 처음 기획서 18장 MVP 범위와 결정 뒤 MVP 범위가 다른 점은 결정사항.md 2장에 이미 정리돼 있어서 불일치로 보지 않았어요. 2026-11-29에 18장도 결정에 맞춰 다시 썼어요 (결정 72). 기준은 결정사항.md와 명세서 5-1-1이에요 ([`DESIGN.md`](DESIGN.md) 2장).
 
@@ -446,6 +446,15 @@ cd tools/prototype_sim && python3 sim.py params_draft_v2.json
 | `docs/결정사항.md` | 24차 216~217, 4장 "로드맵 0단계 전에 정할 것" 메모 |
 | INDEX, 개발 가이드 1장, 세션 할 일, 이 문서 | 결정 범위, MCP for Unity 행, MISMATCH-022 메모 |
 
+### 2026-11-30 (25차 결정, Built-in 2D 다시 만들기)
+
+| 파일 | 구분 |
+|---|---|
+| `Assets/`, `Packages/`, `ProjectSettings/` | Built-in 2D 템플릿 프로젝트로 바꿈. MCP for Unity 줄을 다시 넣고 세로 고정·`com.sw.nthlife` 설정 (결정 219) |
+| `Assets/_Project/Scripts/`, `Assets/_Project/Tests/EditMode/`, `Assets/_Project/Data/Prototype/` | `prototype_code/`에서 복사, JSON 내보냄. `.meta`는 Unity 배치 실행으로 만듦 |
+| `docs/결정사항.md` | 25차 218~219, 4장 "로드맵 0단계 전에 정할 것" 메모 |
+| CLAUDE.md, INDEX, 개발 가이드 8장, 세션 할 일, `prototype_code/README.md`, 이 문서 | 결정 범위, MISMATCH-022 해결, Unity 테스트 결과 |
+
 ---
 
 ## 10. 조사 기록
@@ -490,3 +499,4 @@ cd tools/prototype_sim && python3 sim.py params_draft_v2.json
 | 0.3.9 | 2026-11-30 | Claude Code | 22차 결정: 0단계 진행 상황(1장), 결정 범위(5장) |
 | 0.4.0 | 2026-11-30 | Claude Code | 23차 결정: Unity 프로젝트를 저장소 루트에 둠(1장, 2장 표, 3장 트리), MISMATCH-022, OPEN-001·002 갱신, 9장 |
 | 0.4.1 | 2026-11-30 | Claude Code | 24차 결정: MCP for Unity 고정(2장 표, 8장), 두 번째 푸시 뒤에도 URP(1장, MISMATCH-022), 9장 |
+| 0.4.2 | 2026-11-30 | Claude Code | 25차 결정: Built-in 2D 다시 만듦(1장, 2장 표, 3장 트리), 4장 Unity 구성, MISMATCH-022 해결, 9장 |

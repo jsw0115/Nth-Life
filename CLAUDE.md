@@ -9,7 +9,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## 1. 프로젝트 한눈에
 
 - 방치형 인생 시뮬레이션 "N회차 인생" (저장소 이름 Nth-Life). Android·iOS, Unity 6 계획, 1인 개발.
-- **Unity 프로젝트는 저장소 루트에 있다** (`Assets/`, `Packages/`, `ProjectSettings/`, 결정 211). 저장소 폴더를 Unity Hub에서 바로 연다. Unity 6000.6.11f1(6.7 LTS가 나오면 옮김, 결정 212), Built-in 렌더러 2D 템플릿(처음 올린 URP 2D 프로젝트를 다시 만드는 중, 결정 213), 세로 고정, uGUI로 정했다 (결정 70, 73, 74). 그 밖에 기획·설계 문서, Python 수치 시뮬레이터, 데이터 변환 도구, 프로토타입 게임 데이터(`data/prototype/`)가 있다. 자세한 현황은 [`PROJECT_PROFILE.md`](PROJECT_PROFILE.md).
+- **Unity 프로젝트는 저장소 루트에 있다** (`Assets/`, `Packages/`, `ProjectSettings/`, 결정 211). 저장소 폴더를 Unity Hub에서 바로 연다. Unity 6000.6.11f1(6.7 LTS가 나오면 옮김, 결정 212), Built-in 렌더러 2D 템플릿(처음 올린 URP 2D 프로젝트를 2026-11-30에 다시 만듦, 결정 213, 218, 219), 세로 고정, uGUI로 정했다 (결정 70, 73, 74). 그 밖에 기획·설계 문서, Python 수치 시뮬레이터, 데이터 변환 도구, 프로토타입 게임 데이터(`data/prototype/`)가 있다. 자세한 현황은 [`PROJECT_PROFILE.md`](PROJECT_PROFILE.md).
 - 프로토타입을 코드로 옮길 때는 [`docs/기술설계_로드맵1단계.md`](docs/기술설계_로드맵1단계.md)(구조·작업 순서), [`docs/게임_흐름.md`](docs/게임_흐름.md) 4장(처리 순서), [`docs/화면_명세.md`](docs/화면_명세.md)를 본다. 로드맵 2단계는 [`docs/기술설계_로드맵2단계.md`](docs/기술설계_로드맵2단계.md)를 본다. 단계별 기술 설계 문서 이름은 `기술설계_로드맵N단계.md`다 (결정 204).
 - 문서는 모두 한국어다.
 
@@ -88,7 +88,7 @@ cd tools/data_export && python3 -I verify_prototype.py ../../data/prototype ../p
 
 - `verify_prototype.py`는 게임 형식 데이터로 `sim.py`와 같은 결과가 나오는지 확인한다 (1분쯤 걸림). 수치를 바꾸면 변환 → 확인 순서로 돌린다.
 - `sim_high.py`는 `verify_prototype.py`의 규칙과 `data/prototype/`를 가져다 쓴다. 결과는 [`docs/MVP_수치초안_고교_취업.md`](docs/MVP_수치초안_고교_취업.md) 8장 표와 같아야 한다.
-- `prototype_code/`는 Unity 프로젝트를 만들기 전에 써 둔 프로토타입 로직과 Edit Mode 테스트다 (결정 174~176). Built-in 프로젝트를 다시 올리면 `Assets/_Project/`로 옮긴다 (결정 211, 213). C# 9.0, 한 줄 120자, 메서드 20줄 규칙을 지킨다. Unity에서 돌려 본 적은 아직 없다.
+- `prototype_code/`는 Unity 프로젝트를 만들기 전에 써 둔 프로토타입 로직과 Edit Mode 테스트다 (결정 174~176). 2026-11-30에 `Assets/_Project/Scripts/`, `Assets/_Project/Tests/EditMode/`로 복사했고, Unity 6000.6.11f1 배치 실행에서 Edit Mode 테스트 35개가 통과했다. `prototype_code/`의 원본은 `dotnet test`가 읽으므로 지우지 않는다. 한쪽을 고치면 다른 쪽도 같게 맞춘다 (제안). C# 9.0, 한 줄 120자, 메서드 20줄 규칙을 지킨다.
 - `make_question_bank.py`는 승진 시험·코딩 테스트 문제 180개와 면접 질문 30개 초안을 만든다 (결정 171). v2는 진로·난이도마다 문항 틀을 10개로 늘렸다 (결정 194). 시드가 고정이라 결과가 매번 같고, `data/mvp_draft/`의 파일과 같아야 한다.
 - `life_calc.py`는 무작위 없이 대표 경로만 계산한다 (결정 120). v4는 v3에 대표가 60세 뒤에도 일하는 계산 예를 더한 것이다 (결정 195). v4의 대표 출력은 같은 문서 8장 "대표가 60세 뒤에도 일할 때" 표와 같아야 한다. v3 결과는 [`docs/MVP_수치초안_인생전체.md`](docs/MVP_수치초안_인생전체.md) 2-4·8장 표와 같아야 하고, v1·v2 파일로 돌리면 그 버전 결과가 그대로 나와야 한다.
 
