@@ -10,7 +10,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - 방치형 인생 시뮬레이션 "N회차 인생" (저장소 이름 Nth-Life). Android·iOS, Unity 6 계획, 1인 개발.
 - **저장소에는 아직 Unity 프로젝트가 없다.** 기획·설계 문서, Python 수치 시뮬레이터, 데이터 변환 도구, 프로토타입 게임 데이터(`data/prototype/`)만 있다. 만들 위치는 `NthLife/` 폴더, Built-in 렌더러 2D 템플릿, 설치 때 가장 최신 Unity 6 LTS, 세로 고정, uGUI로 정했다 (결정 68~70, 73, 74). 자세한 현황은 [`PROJECT_PROFILE.md`](PROJECT_PROFILE.md).
-- 프로토타입을 코드로 옮길 때는 [`docs/프로토타입_기술설계.md`](docs/프로토타입_기술설계.md)(구조·작업 순서), [`docs/게임_흐름.md`](docs/게임_흐름.md) 4장(처리 순서), [`docs/화면_명세.md`](docs/화면_명세.md)를 본다.
+- 프로토타입을 코드로 옮길 때는 [`docs/기술설계_로드맵1단계.md`](docs/기술설계_로드맵1단계.md)(구조·작업 순서), [`docs/게임_흐름.md`](docs/게임_흐름.md) 4장(처리 순서), [`docs/화면_명세.md`](docs/화면_명세.md)를 본다. 로드맵 2단계는 [`docs/기술설계_로드맵2단계.md`](docs/기술설계_로드맵2단계.md)를 본다. 단계별 기술 설계 문서 이름은 `기술설계_로드맵N단계.md`다 (결정 204).
 - 문서는 모두 한국어다.
 
 ## 2. 작업을 시작할 때
