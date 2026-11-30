@@ -1,0 +1,270 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using TMPro;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
+using UnityEngine.TextCore.LowLevel;
+using UnityEngine.UI;
+
+namespace NthLife.UI.Editor
+{
+    /// <summary>
+    /// 메뉴 "NthLife/프로토타입 화면 만들기"로 Main 씬과 화면 8개를 만들어요 (기술 설계 9장 순서 8).
+    /// 다시 실행하면 Main 씬을 새로 만들어 덮어써요. 글꼴 에셋·스프라이트는 있으면 그대로 써요.
+    /// </summary>
+    public static class PrototypeSceneBuilder
+    {
+        private const string ArtFolder = "Assets/_Project/Art/UI";
+        private const string SpritePath = ArtFolder + "/RoundedRect64.png";
+        private const string AssetsPath = ArtFolder + "/UiAssets.asset";
+        private const string FontFolder = "Assets/_Project/Fonts";
+        private const string SceneFolder = "Assets/_Project/Scenes";
+        private const string ScenePath = SceneFolder + "/Main.unity";
+        private const string DataFolder = "Assets/_Project/Data/Prototype";
+        private const int SpriteSize = 192;
+        private const int SpriteRadius = 64;
+
+        /// <summary>
+        /// Main 씬을 만들어 저장하고 빌드 설정 맨 앞에 넣어요.
+        /// </summary>
+        [MenuItem("NthLife/프로토타입 화면 만들기 (Main 씬)")]
+        public static void BuildMainScene()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+            {
+                return;
+            }
+
+            UiAssets assets = BuildAssets();
+            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            CreateCamera();
+            CreateEventSystem();
+            PrototypeGameController controller = CreateCanvas(assets);
+            controller.BuildViews();
+            controller.ShowOnlyStart();
+            EnsureFolder(SceneFolder);
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            AddToBuildSettings();
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[Prototype] {ScenePath}를 만들었어요. Play를 누르면 SCR-01부터 시작해요.");
+        }
+
+        private static UiAssets BuildAssets()
+        {
+            EnsureFolder(ArtFolder);
+            TMP_FontAsset body = BodyFont();
+            TMP_FontAsset title = FontAsset($"{FontFolder}/Jua/Jua-Regular.ttf", "Jua SDF");
+            title.fallbackFontAssetTable ??= new List<TMP_FontAsset>();
+            if (!title.fallbackFontAssetTable.Contains(body))
+            {
+                title.fallbackFontAssetTable.Add(body);
+                EditorUtility.SetDirty(title);
+            }
+
+            UiAssets assets = AssetDatabase.LoadAssetAtPath<UiAssets>(AssetsPath);
+            if (assets == null)
+            {
+                assets = ScriptableObject.CreateInstance<UiAssets>();
+                AssetDatabase.CreateAsset(assets, AssetsPath);
+            }
+
+            assets.Set(title, body, RoundedSprite());
+            EditorUtility.SetDirty(assets);
+            return assets;
+        }
+
+        // 굵게(FontStyles.Bold)는 가짜 굵기 대신 Bold 글꼴을 쓰도록 무게 700 칸에 넣어요.
+        private static TMP_FontAsset BodyFont()
+        {
+            TMP_FontAsset regular = FontAsset($"{FontFolder}/NotoSansKR/NotoSansKR-Regular.otf", "NotoSansKR SDF");
+            TMP_FontAsset bold = FontAsset($"{FontFolder}/NotoSansKR/NotoSansKR-Bold.otf", "NotoSansKR Bold SDF");
+            const int boldIndex = 7;
+            if (regular.fontWeightTable[boldIndex].regularTypeface != bold)
+            {
+                regular.fontWeightTable[boldIndex].regularTypeface = bold;
+                EditorUtility.SetDirty(regular);
+            }
+
+            return regular;
+        }
+
+        // Jua에는 가운뎃점(·)이 없어서 Noto Sans KR을 대체 글꼴로 둬요 (Figma 시안과 같은 처리).
+        private static TMP_FontAsset FontAsset(string fontPath, string assetName)
+        {
+            string assetPath = $"{Path.GetDirectoryName(fontPath)}/{assetName}.asset";
+            var existing = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(assetPath);
+            if (existing != null)
+            {
+                return existing;
+            }
+
+            var font = AssetDatabase.LoadAssetAtPath<Font>(fontPath);
+            TMP_FontAsset asset = TMP_FontAsset.CreateFontAsset(font, 64, 6, GlyphRenderMode.SDFAA, 1024, 1024,
+                AtlasPopulationMode.Dynamic, true);
+            asset.name = assetName;
+            AssetDatabase.CreateAsset(asset, assetPath);
+            asset.atlasTexture.name = assetName + " Atlas";
+            asset.material.name = assetName + " Material";
+            AssetDatabase.AddObjectToAsset(asset.atlasTexture, asset);
+            AssetDatabase.AddObjectToAsset(asset.material, asset);
+            return asset;
+        }
+
+        private static Sprite RoundedSprite()
+        {
+            if (!File.Exists(SpritePath))
+            {
+                File.WriteAllBytes(SpritePath, RoundedPng());
+                AssetDatabase.ImportAsset(SpritePath);
+            }
+
+            var importer = (TextureImporter)AssetImporter.GetAtPath(SpritePath);
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.spriteBorder = Vector4.one * SpriteRadius;
+            importer.mipmapEnabled = false;
+            importer.alphaIsTransparency = true;
+            var settings = new TextureImporterSettings();
+            importer.ReadTextureSettings(settings);
+            settings.spriteMeshType = SpriteMeshType.FullRect;
+            importer.SetTextureSettings(settings);
+            importer.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Sprite>(SpritePath);
+        }
+
+        private static byte[] RoundedPng()
+        {
+            var texture = new Texture2D(SpriteSize, SpriteSize, TextureFormat.RGBA32, false);
+            for (int y = 0; y < SpriteSize; y++)
+            {
+                for (int x = 0; x < SpriteSize; x++)
+                {
+                    texture.SetPixel(x, y, new Color(1f, 1f, 1f, Coverage(x, y)));
+                }
+            }
+
+            byte[] png = texture.EncodeToPNG();
+            UnityEngine.Object.DestroyImmediate(texture);
+            return png;
+        }
+
+        private static float Coverage(int x, int y)
+        {
+            var point = new Vector2(x + 0.5f, y + 0.5f);
+            float cx = Mathf.Clamp(point.x, SpriteRadius, SpriteSize - SpriteRadius);
+            float cy = Mathf.Clamp(point.y, SpriteRadius, SpriteSize - SpriteRadius);
+            float distance = Vector2.Distance(point, new Vector2(cx, cy));
+            return Mathf.Clamp01(SpriteRadius - distance + 0.5f);
+        }
+
+        private static void CreateCamera()
+        {
+            var go = new GameObject("Main Camera", typeof(Camera));
+            go.tag = "MainCamera";
+            var camera = go.GetComponent<Camera>();
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = UiTheme.Background;
+            camera.orthographic = true;
+        }
+
+        // 이 프로젝트는 새 Input System만 써요 (ProjectSettings activeInputHandler 1).
+        private static void CreateEventSystem()
+        {
+            var go = new GameObject("EventSystem", typeof(EventSystem));
+            Type module = Type.GetType("UnityEngine.InputSystem.UI.InputSystemUIInputModule, Unity.InputSystem");
+            if (module != null)
+            {
+                go.AddComponent(module);
+                return;
+            }
+
+            go.AddComponent<StandaloneInputModule>();
+        }
+
+        private static PrototypeGameController CreateCanvas(UiAssets assets)
+        {
+            var canvasGo = new GameObject("Canvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler),
+                typeof(GraphicRaycaster));
+            canvasGo.layer = LayerMask.NameToLayer("UI");
+            canvasGo.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+            ConfigureScaler(canvasGo.GetComponent<CanvasScaler>());
+            Child(canvasGo.transform, "Background").gameObject.AddComponent<Image>().color = UiTheme.Background;
+            RectTransform safeArea = Child(canvasGo.transform, "SafeArea");
+            safeArea.gameObject.AddComponent<SafeAreaFitter>();
+            var controller = new GameObject("PrototypeGameController").AddComponent<PrototypeGameController>();
+            Wire(controller, assets, safeArea);
+            return controller;
+        }
+
+        // 기준 해상도 1080×1920 (결정 96). Match 값은 실기기에서 정해요 (UI/UX 설계 TBD-002). 지금은 폭 기준 0.
+        private static void ConfigureScaler(CanvasScaler scaler)
+        {
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1080f, 1920f);
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+            scaler.matchWidthOrHeight = 0f;
+        }
+
+        private static RectTransform Child(Transform parent, string name)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.layer = parent.gameObject.layer;
+            var rect = (RectTransform)go.transform;
+            rect.SetParent(parent, false);
+            UiFactory.Stretch(rect, 0f);
+            return rect;
+        }
+
+        private static void Wire(PrototypeGameController controller, UiAssets assets, RectTransform safeArea)
+        {
+            var so = new SerializedObject(controller);
+            so.FindProperty("_assets").objectReferenceValue = assets;
+            so.FindProperty("_choicesJson").objectReferenceValue = Data("choices.json");
+            so.FindProperty("_schoolsJson").objectReferenceValue = Data("schools.json");
+            so.FindProperty("_rulesJson").objectReferenceValue = Data("prototype_rules.json");
+            so.FindProperty("_start").objectReferenceValue = View<StartView>(safeArea, "SCR-01 시작");
+            so.FindProperty("_grade").objectReferenceValue = View<GradeView>(safeArea, "SCR-02 학년");
+            so.FindProperty("_choice").objectReferenceValue = View<ChoiceView>(safeArea, "SCR-03 선택");
+            so.FindProperty("_result").objectReferenceValue = View<ResultView>(safeArea, "SCR-04 선택 결과");
+            so.FindProperty("_admission").objectReferenceValue = View<AdmissionView>(safeArea, "SCR-05 고교 입시");
+            so.FindProperty("_final").objectReferenceValue = View<FinalView>(safeArea, "SCR-06 결과");
+            so.FindProperty("_hospital").objectReferenceValue = View<HospitalPopup>(safeArea, "POP-01 입원 안내");
+            so.FindProperty("_earlyEnd").objectReferenceValue = View<EarlyEndPopup>(safeArea, "POP-02 조기 종료");
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static T View<T>(RectTransform parent, string name) where T : ScreenView
+        {
+            return Child(parent, name).gameObject.AddComponent<T>();
+        }
+
+        private static TextAsset Data(string fileName)
+        {
+            return AssetDatabase.LoadAssetAtPath<TextAsset>($"{DataFolder}/{fileName}");
+        }
+
+        private static void AddToBuildSettings()
+        {
+            var scenes = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
+            scenes.RemoveAll(scene => scene.path == ScenePath);
+            scenes.Insert(0, new EditorBuildSettingsScene(ScenePath, true));
+            EditorBuildSettings.scenes = scenes.ToArray();
+        }
+
+        private static void EnsureFolder(string path)
+        {
+            if (AssetDatabase.IsValidFolder(path))
+            {
+                return;
+            }
+
+            string parent = Path.GetDirectoryName(path)?.Replace('\\', '/');
+            EnsureFolder(parent);
+            AssetDatabase.CreateFolder(parent, Path.GetFileName(path));
+        }
+    }
+}

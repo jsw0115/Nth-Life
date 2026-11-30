@@ -1,0 +1,14 @@
+{
+    "name": "NthLife.UI.Editor",
+    "rootNamespace": "NthLife.UI.Editor",
+    "references": [
+        "NthLife.Core",
+        "NthLife.UI",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "autoReferenced": false
+}
