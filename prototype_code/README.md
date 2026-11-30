@@ -4,14 +4,14 @@
 > - 기준 문서: [`../docs/기술설계_로드맵1단계.md`](../docs/기술설계_로드맵1단계.md)(이하 "기술 설계") 3~7장, [`../docs/게임_흐름.md`](../docs/게임_흐름.md) 4장, [`../docs/개발_가이드.md`](../docs/개발_가이드.md)
 > - 반영한 결정: 174(다음 작업은 프로토타입 C# 코드), 175(이 임시 폴더에 두고 옮김), 176(.NET SDK로 컴파일·테스트)
 
-Unity 프로젝트(`NthLife/`)가 아직 없어서, 화면이 필요 없는 로직과 Edit Mode 테스트를 먼저 이 폴더에 써 뒀어요 (기술 설계 9장 순서 3~7). Unity 프로젝트를 만든 뒤 옮겨요.
+Unity 프로젝트가 없을 때, 화면이 필요 없는 로직과 Edit Mode 테스트를 먼저 이 폴더에 써 뒀어요 (기술 설계 9장 순서 3~7). Unity 프로젝트를 만든 뒤 옮겨요.
 
 ## 폴더
 
 | 폴더 | 내용 | 옮길 곳 |
 |---|---|---|
-| `Scripts/` | `NthLife.Core` 어셈블리: Core(`IRandom`, `SystemRandom`, `WeightedPicker`), Gauges(`GaugeType`, `GaugeSet`, `GaugeSystem`), Life(`Tendency`, `EffectApplier`, `ChoiceSystem`, `SchoolSystem`, `SchoolLifeSession`, `SlotStart`), DataModels(JSON 데이터 클래스) | `NthLife/Assets/_Project/Scripts/` |
-| `Tests/EditMode/` | `NthLife.Core.Tests` 어셈블리: 규칙 테스트(기술 설계 7-2), 통계 테스트(7-3) | `NthLife/Assets/_Project/Tests/EditMode/` |
+| `Scripts/` | `NthLife.Core` 어셈블리: Core(`IRandom`, `SystemRandom`, `WeightedPicker`), Gauges(`GaugeType`, `GaugeSet`, `GaugeSystem`), Life(`Tendency`, `EffectApplier`, `ChoiceSystem`, `SchoolSystem`, `SchoolLifeSession`, `SlotStart`), DataModels(JSON 데이터 클래스) | `Assets/_Project/Scripts/` |
+| `Tests/EditMode/` | `NthLife.Core.Tests` 어셈블리: 규칙 테스트(기술 설계 7-2), 통계 테스트(7-3) | `Assets/_Project/Tests/EditMode/` |
 | `dotnet/` | Unity 없이 컴파일·테스트해 보는 확인용 프로젝트 | **옮기지 않아요** |
 
 - `UI/`(화면 View, `PrototypeGameController`, `SafeAreaFitter`)는 UnityEngine·uGUI가 있어야 해서 아직 없어요 (기술 설계 9장 순서 8).
@@ -19,9 +19,9 @@ Unity 프로젝트(`NthLife/`)가 아직 없어서, 화면이 필요 없는 로�
 
 ## 옮기는 순서 (기술 설계 9장)
 
-1. Unity Hub로 `NthLife/` 프로젝트를 만들어요 (순서 0, 맥 개발 환경 문서 10장).
+1. 저장소 루트에 Built-in 2D 프로젝트를 둬요 (결정 211, 213). 순서 0은 맥 개발 환경 문서 10장이에요.
 2. `Scripts/`와 `Tests/EditMode/`를 위 표의 위치로 복사해요. `dotnet/`은 복사하지 않아요.
-3. 데이터를 내보내요: `cd tools/data_export && python3 -I convert_prototype.py ../prototype_sim/params_draft_v2.json ../../NthLife/Assets/_Project/Data/Prototype` (기술 설계 5장).
+3. 데이터를 내보내요: `cd tools/data_export && python3 -I convert_prototype.py ../prototype_sim/params_draft_v2.json ../../Assets/_Project/Data/Prototype` (기술 설계 5장).
 4. **Window > General > Test Runner**에서 Edit Mode 테스트를 돌려요. 테스트는 `Application.dataPath/_Project/Data/Prototype/`의 JSON을 읽어요.
 5. 통계 테스트(`Category("Statistics")`)는 80,000판을 돌려요. 오래 걸리면 Test Runner에서 이 범주를 빼고 돌려요 (기술 설계 7-3 "확인 필요").
 
