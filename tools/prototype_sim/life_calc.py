@@ -1,5 +1,7 @@
 # MVP 수치 초안 인생 전체 계산 예 (결정 116, 120). 무작위 없음, 결과가 매번 같아요.
-# 사용법: python3 -I life_calc.py params_life_draft_v3.json   (v1·v2: params_life_draft_v1.json, _v2.json)
+# 사용법: python3 -I life_calc.py params_life_draft_v4.json   (v1~v3: params_life_draft_v1.json, _v2.json, _v3.json)
+# v4는 v3에 대표가 60세 뒤에도 일하는 계산 예(결정 161, 195)를 더했어요. v3까지 파일에는 'ceo' 키가 없어서
+# 예전 결과가 그대로 나와요.
 # v3는 15차 결정(148, 150, 151, 147)의 대졸 +10%, 장학금, 경로별 상환 비율, 연금을 더했어요.
 # v2는 13차 결정(121, 123, 124, 132)의 학력 보정·전문대·등록금을 더했어요. v1 파일에는 그 키가 없어서
 # 예전 결과가 그대로 나와요.
@@ -21,17 +23,17 @@ def edu_rule(edu):
     return P.get('education', {}).get(edu, {})
 
 
-def monthly_pay(company, years, edu=None):
-    # 승진 누락 없이 직급마다 정한 햇수를 채우면 바로 승진한다고 가정해요
-    e = edu_rule(edu)
+def monthly_pay(company, years, edu=None, ranks=None):
+    # 승진 누락 없이 직급마다 정한 햇수를 채우면 바로 승진한다고 가정해요. ranks가 없으면 회사원 직급표
+    e, ranks = edu_rule(edu), ranks or P['ranks']
     pay = base_monthly() * P['company_multiplier'][company] * (1 + e.get('pay_bonus', 0))
     left, delay = years, e.get('first_promo_delay', 0)
-    for name, mult, stay in P['ranks']:
+    for name, mult, stay in ranks:
         stay, delay = (stay + delay if stay else 0), 0
         if stay == 0 or left < stay:
             return round(pay * mult), name
         left -= stay
-    return round(pay * P['ranks'][-1][1]), P['ranks'][-1][0]
+    return round(pay * ranks[-1][1]), ranks[-1][0]
 
 
 def tuition_loan(tier):
@@ -53,13 +55,13 @@ def goals():
     return P.get('track_goals') or [f['assets_candidate'], f['assets']]
 
 
-def life(company, start_age, has_loan, rate, edu=None, tier=None, share=None):
+def life(company, start_age, has_loan, rate, edu=None, tier=None, share=None, retire=None, ranks=None):
     # 해마다: 연봉 × 저축 비율을 모으고, 학자금은 이자를 붙인 뒤 연봉 × 상환 비율만큼 갚아요
     assets, loan, s = 0.0, float(loan_principal(has_loan, edu, tier)), P['student_loan']
     loan_done, ages = None, {}
     share = s['repay_share'] if share is None else share
-    for age in range(start_age, P['retire_age']):
-        monthly, _ = monthly_pay(company, age - start_age, edu)
+    for age in range(start_age, retire or P['retire_age']):
+        monthly, _ = monthly_pay(company, age - start_age, edu, ranks)
         saving = monthly * 12 * P['save_rate']
         if loan > 0:
             repay = min(loan * (1 + s['rate']), monthly * 12 * share)
@@ -93,6 +95,23 @@ def print_profile(name, company, start, has_loan, edu=None, tier=None, share=Non
         loan = f'학자금 상환 끝 {loan_done}세' if has_loan else '학자금 없음'
         reach = ' / '.join(f'{g:,}원 넘는 나이 {age_text(ages, g)}' for g in goals())
         print(f'    {label}(연 {rate:.1%}): 60세 자산 {assets:,}원 / {loan} / {reach}')
+
+
+def print_ceo():
+    # v4: 대표는 정년이 없어서(결정 161) 은퇴 나이를 바꿔 가며 계산해요. 연금은 65세, 65세 뒤 은퇴면 은퇴 나이부터
+    c, pn = P.get('ceo'), P.get('pension')
+    if not c:
+        return
+    print('대표가 60세 뒤에도 일할 때 (결정 195, 예금 절반 + 주식 절반 기준):')
+    rate = P['returns']['예금 절반 + 주식 절반']
+    for name, company, start, has_loan, edu, tier, share in c['profiles']:
+        print(f'  [{name}] 대표가 되는 나이 {start + sum(r[2] for r in c["ranks"])}세')
+        for retire in c['retire_ages']:
+            assets, _, _ = life(company, start, has_loan, rate, edu, tier, share, retire, c['ranks'])
+            last, rank = monthly_pay(company, retire - 1 - start, edu, c['ranks'])
+            begin = max(pn['start_age'], retire)
+            print(f'    {retire}세 은퇴: 자산 {assets:,}원 / 마지막 직급 {rank}, 월급 {last:,}원 / '
+                  f'연금 {begin}세부터 월 {round(last * pn["rate"]):,}원 / 소득 공백 {begin - retire}년')
 
 
 def print_rebirth():
@@ -139,6 +158,7 @@ def main():
     for profile in P['profiles']:
         print_profile(*profile)
     print_pension()
+    print_ceo()
     print_rebirth()
     print('주택 대출 월 상환액(원리금 균등):', ', '.join(f'{c}등급 {mortgage_monthly(c):,}원' for c in P['credit_add']))
 
