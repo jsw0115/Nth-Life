@@ -267,7 +267,7 @@ flowchart LR
 | 문서 | 참조하는 문서 |
 |---|---|
 | `README.md` (추가한 부분) | `docs/리스크_관리.md`, `docs/INDEX.md`, `PROJECT_PROFILE.md`, `DESIGN.md`, `PLAN.md`, `docs/WORKFLOW.md`, `docs/ROLES_AND_RESPONSIBILITIES.md`, `docs/templates/DOCUMENT_TEMPLATE.md`, `CLAUDE.md`, `AGENTS.md` |
-| `CLAUDE.md` | `README.md`, `PROJECT_PROFILE.md`, `docs/INDEX.md`, `DESIGN.md`, `docs/WORKFLOW.md`, `docs/결정사항.md`, `docs/프로토타입_수치초안.md`, `docs/프로토타입_명세.md`, `docs/개발_가이드.md`, `docs/게임_흐름.md`, `docs/화면_명세.md`, `docs/기술설계_로드맵1단계.md`, `docs/MVP_수치초안_고교_취업.md`, `docs/templates/DOCUMENT_TEMPLATE.md` |
+| `CLAUDE.md` | `README.md`, `PROJECT_PROFILE.md`, `docs/INDEX.md`, `DESIGN.md`, `docs/WORKFLOW.md`, `docs/결정사항.md`, `docs/프로토타입_수치초안.md`, `docs/프로토타입_명세.md`, `docs/개발_가이드.md`, `docs/게임_흐름.md`, `docs/화면_명세.md`, `docs/기술설계_로드맵1단계.md`, `docs/기술설계_로드맵2단계.md`, `docs/MVP_수치초안_고교_취업.md`, `docs/templates/DOCUMENT_TEMPLATE.md` |
 | `DESIGN.md` | 기존 문서 6개, `PROJECT_PROFILE.md`, `docs/INDEX.md`, `docs/WORKFLOW.md` |
 | `PROJECT_PROFILE.md` | 기존 문서 6개, 시뮬레이터, `CLAUDE.md`, `DESIGN.md`, `docs/INDEX.md` |
 | `docs/리스크_관리.md` | 기획서, 명세서, 결정사항, 프로토타입 명세, 수치 초안, `docs/INDEX.md`, `PROJECT_PROFILE.md` |
