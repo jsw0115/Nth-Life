@@ -1,0 +1,49 @@
+{
+  "schools": [
+    {
+      "id": "school_general_high",
+      "name": "일반고",
+      "requires": {},
+      "preferred_requires": {},
+      "bonus_text": "가장 무난한 루트"
+    },
+    {
+      "id": "school_science_high",
+      "name": "과학고",
+      "requires": {
+        "math_science": 80
+      },
+      "preferred_requires": {},
+      "bonus_text": "공대·자연과학 보너스"
+    },
+    {
+      "id": "school_foreign_language_high",
+      "name": "외고·국제고",
+      "requires": {
+        "language": 80
+      },
+      "preferred_requires": {},
+      "bonus_text": "인문 계열, 해외 이벤트"
+    },
+    {
+      "id": "school_arts_high",
+      "name": "예술고",
+      "requires": {
+        "art": 80
+      },
+      "preferred_requires": {},
+      "bonus_text": "예체능 계열"
+    },
+    {
+      "id": "school_vocational_high",
+      "name": "취업학교",
+      "requires": {
+        "technical": 50
+      },
+      "preferred_requires": {
+        "technical": 70
+      },
+      "bonus_text": "고졸 취업 루트, 대학 진학도 가능"
+    }
+  ]
+}

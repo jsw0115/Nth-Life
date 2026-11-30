@@ -1,0 +1,69 @@
+using System;
+using NthLife.DataModels;
+
+namespace NthLife.UI
+{
+    /// <summary>
+    /// 읽은 데이터를 확인해요 (기술 설계 5장 "확인" 제안). 어기면 오류 글자를, 괜찮으면 null을 돌려줘요.
+    /// </summary>
+    public static class PrototypeDataCheck
+    {
+        private static readonly string[] s_categories = { "study", "play", "arts" };
+        private static readonly string[] s_stages = { "elementary", "middle" };
+        private const string GeneralHighId = "school_general_high";
+
+        /// <summary>
+        /// 계열·단계별 후보, 가중치, 일반고, 형편별 용돈을 확인해요.
+        /// </summary>
+        public static string Validate(ChoiceTable choices, SchoolTable schools, PrototypeRulesData rules)
+        {
+            if (choices?.choices == null || schools?.schools == null || rules == null)
+            {
+                return "JSON을 읽지 못했어요.";
+            }
+
+            foreach (ChoiceData choice in choices.choices)
+            {
+                if (Array.IndexOf(s_categories, choice.category) < 0 || choice.weight <= 0)
+                {
+                    return $"선택지 {choice.id}의 계열이나 가중치가 잘못됐어요.";
+                }
+            }
+
+            return CheckPools(choices) ?? CheckSchools(schools) ?? CheckRules(rules);
+        }
+
+        private static string CheckPools(ChoiceTable choices)
+        {
+            foreach (string stage in s_stages)
+            {
+                foreach (string category in s_categories)
+                {
+                    bool found = Array.Exists(choices.choices, c => c.stage == stage && c.category == category);
+                    if (!found)
+                    {
+                        return $"{stage} 단계에 {category} 후보가 없어요.";
+                    }
+                }
+            }
+
+            return null;
+        }
+
+        private static string CheckSchools(SchoolTable schools)
+        {
+            bool hasGeneral = Array.Exists(schools.schools, s => s.id == GeneralHighId);
+            return hasGeneral ? null : "일반고(school_general_high)가 없어요.";
+        }
+
+        private static string CheckRules(PrototypeRulesData rules)
+        {
+            if (rules.slots_per_year <= 0 || rules.years <= 0)
+            {
+                return "학년·칸 수가 잘못됐어요.";
+            }
+
+            return rules.allowance_per_slot.Length == 0 ? "형편별 용돈이 없어요." : null;
+        }
+    }
+}

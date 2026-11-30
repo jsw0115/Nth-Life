@@ -1,0 +1,166 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace NthLife.UI
+{
+    /// <summary>게이지 한 줄의 표시 값.</summary>
+    public sealed class GaugeLine
+    {
+        /// <summary>이름.</summary>
+        public string Name { get; set; } = string.Empty;
+        /// <summary>값.</summary>
+        public int Value { get; set; }
+        /// <summary>막대 색.</summary>
+        public Color Color { get; set; }
+        /// <summary>경고인지.</summary>
+        public bool Warning { get; set; }
+    }
+
+    /// <summary>위쪽 칩 줄 (나이·형편·돈).</summary>
+    public sealed class HudData
+    {
+        /// <summary>"14세 · 중2 · 2학기".</summary>
+        public string Time { get; set; } = string.Empty;
+        /// <summary>형편 0~4.</summary>
+        public int Tier { get; set; }
+        /// <summary>가진 돈.</summary>
+        public int Money { get; set; }
+    }
+
+    /// <summary>SCR-02 학년.</summary>
+    public sealed class GradeScreenData
+    {
+        /// <summary>칩 줄.</summary>
+        public HudData Hud { get; set; } = new HudData();
+        /// <summary>생존 게이지 3개.</summary>
+        public List<GaugeLine> Survival { get; set; } = new List<GaugeLine>();
+        /// <summary>능력치 게이지 6개.</summary>
+        public List<GaugeLine> Abilities { get; set; } = new List<GaugeLine>();
+        /// <summary>경고 기준 안내 ("하나라도 30 미만이면 경고").</summary>
+        public string WarningHint { get; set; } = string.Empty;
+        /// <summary>재능 표시를 할지.</summary>
+        public bool Talent { get; set; }
+        /// <summary>성향 막대를 보일지 (중학교부터).</summary>
+        public bool ShowTendency { get; set; }
+        /// <summary>성향 막대 위치 0(모범생)~1(자유로운 영혼).</summary>
+        public float TendencyPosition { get; set; } = 0.5f;
+        /// <summary>성향 꼬리표 글자.</summary>
+        public string TendencyLabel { get; set; } = string.Empty;
+        /// <summary>올해 쓴 칸 수.</summary>
+        public int SlotsUsed { get; set; }
+        /// <summary>1년 칸 수.</summary>
+        public int SlotsPerYear { get; set; } = 3;
+        /// <summary>행동 버튼 글자 ("선택하기", "다음 해로").</summary>
+        public string ActionLabel { get; set; } = string.Empty;
+    }
+
+    /// <summary>SCR-03의 보기 카드.</summary>
+    public sealed class ChoiceCardData
+    {
+        /// <summary>이름.</summary>
+        public string Title { get; set; } = string.Empty;
+        /// <summary>계열 키 (study, play, arts, rest).</summary>
+        public string CategoryKey { get; set; } = string.Empty;
+        /// <summary>비용 글자.</summary>
+        public string Cost { get; set; } = string.Empty;
+        /// <summary>효과 글자 (배율 적용 값, 결정 97·113).</summary>
+        public string Effect { get; set; } = string.Empty;
+        /// <summary>고를 수 있는지.</summary>
+        public bool Enabled { get; set; }
+        /// <summary>강제 휴식 카드인지 (바탕을 붉게).</summary>
+        public bool Warning { get; set; }
+        /// <summary>눌렀을 때.</summary>
+        public Action Pick { get; set; } = () => { };
+    }
+
+    /// <summary>SCR-03 선택.</summary>
+    public sealed class ChoiceScreenData
+    {
+        /// <summary>칩 줄.</summary>
+        public HudData Hud { get; set; } = new HudData();
+        /// <summary>생존 게이지 (용돈·자연 감소 뒤 값).</summary>
+        public List<GaugeLine> Survival { get; set; } = new List<GaugeLine>();
+        /// <summary>카드.</summary>
+        public List<ChoiceCardData> Cards { get; set; } = new List<ChoiceCardData>();
+    }
+
+    /// <summary>SCR-04의 바뀐 값 한 줄.</summary>
+    public sealed class ChangeLine
+    {
+        /// <summary>이름.</summary>
+        public string Name { get; set; } = string.Empty;
+        /// <summary>전 값 글자.</summary>
+        public string Before { get; set; } = string.Empty;
+        /// <summary>후 값 글자.</summary>
+        public string After { get; set; } = string.Empty;
+        /// <summary>변화량.</summary>
+        public int Delta { get; set; }
+        /// <summary>변화량 글자.</summary>
+        public string DeltaText { get; set; } = string.Empty;
+    }
+
+    /// <summary>SCR-04 선택 결과.</summary>
+    public sealed class ResultScreenData
+    {
+        /// <summary>칩 줄.</summary>
+        public HudData Hud { get; set; } = new HudData();
+        /// <summary>고른 보기 이름 ("입원", "강제 휴식" 포함).</summary>
+        public string Title { get; set; } = string.Empty;
+        /// <summary>계열 키.</summary>
+        public string CategoryKey { get; set; } = string.Empty;
+        /// <summary>바뀐 값.</summary>
+        public List<ChangeLine> Changes { get; set; } = new List<ChangeLine>();
+        /// <summary>작은 글씨: 이번 칸 용돈·자연 감소.</summary>
+        public string Footnote { get; set; } = string.Empty;
+        /// <summary>쓰러짐 안내 (없으면 빈 글자).</summary>
+        public string Notice { get; set; } = string.Empty;
+    }
+
+    /// <summary>SCR-05의 학교 카드.</summary>
+    public sealed class SchoolCardData
+    {
+        /// <summary>학교 이름.</summary>
+        public string Name { get; set; } = string.Empty;
+        /// <summary>이후 보너스 글자.</summary>
+        public string Bonus { get; set; } = string.Empty;
+        /// <summary>조건 글자 ("수리·과학 84 / 80").</summary>
+        public string Condition { get; set; } = string.Empty;
+        /// <summary>상태 글자 ("갈 수 있어요", "18 모자라요").</summary>
+        public string State { get; set; } = string.Empty;
+        /// <summary>갈 수 있는지.</summary>
+        public bool Eligible { get; set; }
+        /// <summary>눌렀을 때.</summary>
+        public Action Pick { get; set; } = () => { };
+    }
+
+    /// <summary>SCR-05 고교 입시.</summary>
+    public sealed class AdmissionScreenData
+    {
+        /// <summary>칩 줄.</summary>
+        public HudData Hud { get; set; } = new HudData();
+        /// <summary>학교 카드 5개.</summary>
+        public List<SchoolCardData> Schools { get; set; } = new List<SchoolCardData>();
+    }
+
+    /// <summary>SCR-06 결과.</summary>
+    public sealed class FinalScreenData
+    {
+        /// <summary>윗줄 ("중학교 졸업!", "인생 1막 종료").</summary>
+        public string Headline { get; set; } = string.Empty;
+        /// <summary>큰 글자 ("과학고 진학", "조기 종료").</summary>
+        public string Title { get; set; } = string.Empty;
+        /// <summary>보너스 글자.</summary>
+        public string Bonus { get; set; } = string.Empty;
+        /// <summary>회사 우대 안내 (없으면 빈 글자).</summary>
+        public string Preferred { get; set; } = string.Empty;
+        /// <summary>형편 0~4.</summary>
+        public int Tier { get; set; }
+        /// <summary>플레이 시간 글자.</summary>
+        public string PlayTime { get; set; } = string.Empty;
+        /// <summary>최종 게이지 9개.</summary>
+        public List<GaugeLine> Gauges { get; set; } = new List<GaugeLine>();
+        /// <summary>선택 기록 (때, 고른 것).</summary>
+        public List<KeyValuePair<string, string>> History { get; set; } = new List<KeyValuePair<string, string>>();
+    }
+}

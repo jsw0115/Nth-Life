@@ -1,0 +1,6 @@
+{
+    "name": "NthLife.Core",
+    "rootNamespace": "NthLife",
+    "references": [],
+    "noEngineReferences": true
+}

@@ -1,7 +1,7 @@
 # Nth-Life .gitignore
 # 2026-11-28 추가. Unity 프로젝트를 만들기 전에 미리 둔 파일이에요.
-# Unity 프로젝트는 저장소 안 NthLife/ 폴더에 만들어요 (docs/결정사항.md 결정 68).
-# 아래 규칙은 경로를 고정하지 않고 적어서 NthLife/ 아래에도 그대로 적용돼요.
+# Unity 프로젝트는 저장소 루트에 있어요 (docs/결정사항.md 결정 211. 처음에는 NthLife/ 하위 폴더로 정했음, 결정 68).
+# 아래 규칙은 경로를 고정하지 않고 적어서 어느 폴더에서나 그대로 적용돼요.
 # 커밋할 것: Assets/, Packages/, ProjectSettings/ 와 모든 .meta 파일
 # (.meta 파일을 빼면 에셋 참조가 끊겨요)
 
@@ -29,6 +29,7 @@ crashlytics-build.properties
 [Aa]ssets/[Ss]treamingAssets/aa/*
 
 # ---- 코드 편집기가 만드는 파일 (Unity가 다시 만듦) ----
+.vscode/
 .vs/
 .idea/
 .gradle/
@@ -60,3 +61,4 @@ ExportedObj/
 # ---- 운영체제·도구 ----
 .DS_Store
 __pycache__/
+.claude/

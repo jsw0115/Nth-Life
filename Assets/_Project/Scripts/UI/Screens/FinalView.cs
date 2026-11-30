@@ -1,0 +1,149 @@
+using System;
+using System.Collections.Generic;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace NthLife.UI
+{
+    /// <summary>
+    /// SCR-06 결과: 진학한 학교와 보너스, 형편, 최종 게이지 9개, 선택 기록, 플레이 시간 (화면 명세 10장).
+    /// </summary>
+    public sealed class FinalView : ScreenView
+    {
+        private static readonly TextAlignmentOptions s_center = TextAlignmentOptions.Center;
+
+        [SerializeField] private TextMeshProUGUI _headline;
+        [SerializeField] private TextMeshProUGUI _title;
+        [SerializeField] private TextMeshProUGUI _bonus;
+        [SerializeField] private TextMeshProUGUI _preferred;
+        [SerializeField] private TextMeshProUGUI _tier;
+        [SerializeField] private TextMeshProUGUI _playTime;
+        [SerializeField] private TextMeshProUGUI[] _gaugeNames;
+        [SerializeField] private TextMeshProUGUI[] _gaugeValues;
+        [SerializeField] private TextMeshProUGUI _historyCount;
+        [SerializeField] private RectTransform _history;
+        [SerializeField] private ClayButton _restart;
+
+        /// <summary>[다시 하기]를 눌렀을 때.</summary>
+        public event Action RestartPressed;
+
+        /// <summary>
+        /// 값을 보여 줘요.
+        /// </summary>
+        public void Bind(FinalScreenData data)
+        {
+            _headline.text = data.Headline;
+            _title.text = data.Title;
+            _bonus.text = data.Bonus;
+            _preferred.text = data.Preferred;
+            _preferred.gameObject.SetActive(!string.IsNullOrEmpty(data.Preferred));
+            _tier.text = UiText.Tier(data.Tier);
+            _playTime.text = data.PlayTime;
+            for (int i = 0; i < _gaugeNames.Length && i < data.Gauges.Count; i++)
+            {
+                _gaugeNames[i].text = data.Gauges[i].Name;
+                _gaugeValues[i].text = data.Gauges[i].Value.ToString();
+            }
+
+            ShowHistory(data.History);
+        }
+
+        /// <inheritdoc />
+        protected override void Build(UiFactory ui)
+        {
+            RectTransform column = ScreenColumn(ui);
+            BuildTop(ui, column);
+            BuildGrid(ui, column);
+            BuildHistory(ui, column);
+            _restart = ui.ActionButton(column, "다시 하기", ButtonKind.Primary);
+        }
+
+        /// <inheritdoc />
+        protected override void Wire()
+        {
+            _restart.OnClick(() => RestartPressed?.Invoke());
+        }
+
+        private void ShowHistory(List<KeyValuePair<string, string>> history)
+        {
+            _historyCount.text = $"{history.Count}칸";
+            Clear(_history);
+            foreach (KeyValuePair<string, string> item in history)
+            {
+                RectTransform row = Ui.RowNode(_history, item.Key, 8);
+                Ui.Text(row, item.Key, TextStyle.Body(12, UiTheme.Muted));
+                Ui.Spacer(row);
+                Ui.Text(row, item.Value, TextStyle.Body(12, UiTheme.Ink));
+            }
+        }
+
+        private void BuildTop(UiFactory ui, Transform parent)
+        {
+            ClayBox card = ui.Box(parent, "진학 카드", new BoxStyle(UiTheme.Surface, UiTheme.Ink, 20, 2, 4));
+            ui.Column(card, 6, 16, 16).childAlignment = TextAnchor.UpperCenter;
+            _headline = ui.Text(card.Rect, string.Empty, TextStyle.Strong(12, UiTheme.Primary).Aligned(s_center));
+            _title = ui.Text(card.Rect, string.Empty, TextStyle.Heading(30).Aligned(s_center));
+            _bonus = ui.Text(card.Rect, string.Empty, TextStyle.Body(12, UiTheme.SubInk).Aligned(s_center));
+            _preferred = ui.Text(card.Rect, string.Empty, TextStyle.Strong(12, UiTheme.Good).Aligned(s_center));
+            RectTransform chips = ui.Centered(card.Rect, 6);
+            _tier = ui.Chip(chips, string.Empty, UiTheme.Wealth);
+            _playTime = ui.Chip(chips, string.Empty, UiTheme.Surface);
+        }
+
+        private void BuildGrid(UiFactory ui, Transform parent)
+        {
+            ClayBox card = ui.Card(parent, "최종 게이지", 8);
+            ScreenParts.CardHeader(ui, card.Rect, "최종 게이지");
+            _gaugeNames = new TextMeshProUGUI[9];
+            _gaugeValues = new TextMeshProUGUI[9];
+            for (int row = 0; row < 3; row++)
+            {
+                RectTransform line = ui.RowNode(card.Rect, "Row", 6);
+                for (int col = 0; col < 3; col++)
+                {
+                    Tile(ui, line, row * 3 + col, row == 0 ? UiTheme.Hex(0xFFF2E8) : UiTheme.Hex(0xF3F8FF));
+                }
+            }
+        }
+
+        private void Tile(UiFactory ui, Transform line, int index, Color fill)
+        {
+            ClayBox tile = ui.Box(line, "Tile", BoxStyle.Flat(fill, 10));
+            UiFactory.EqualWidth(tile);
+            ui.Column(tile, 0, 6, 8);
+            _gaugeNames[index] = ui.Text(tile.Rect, string.Empty, TextStyle.Body(10, UiTheme.SubInk));
+            _gaugeValues[index] = ui.Text(tile.Rect, string.Empty, TextStyle.Strong(16, UiTheme.Ink));
+        }
+
+        private void BuildHistory(UiFactory ui, Transform parent)
+        {
+            ClayBox card = ui.Card(parent, "선택 기록", 6);
+            UiFactory.Flex(card, 1f, 1f);
+            RectTransform header = ScreenParts.CardHeader(ui, card.Rect, "선택 기록");
+            ui.Spacer(header);
+            _historyCount = ui.Text(header, string.Empty, TextStyle.Strong(12, UiTheme.Muted));
+            _history = Scroll(ui, card.Rect);
+        }
+
+        private static RectTransform Scroll(UiFactory ui, Transform parent)
+        {
+            RectTransform view = ui.Node(parent, "Scroll");
+            UiFactory.Size(view, -1f, 60f);
+            UiFactory.Flex(view, 1f, 1f);
+            view.gameObject.AddComponent<RectMask2D>();
+            view.gameObject.AddComponent<Image>().color = Color.clear;
+            RectTransform content = ui.ColumnNode(view, "Rows", 4);
+            content.anchorMin = new Vector2(0f, 1f);
+            content.anchorMax = Vector2.one;
+            content.pivot = new Vector2(0.5f, 1f);
+            content.sizeDelta = Vector2.zero;
+            content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            ScrollRect scroll = view.gameObject.AddComponent<ScrollRect>();
+            scroll.horizontal = false;
+            scroll.viewport = view;
+            scroll.content = content;
+            return content;
+        }
+    }
+}

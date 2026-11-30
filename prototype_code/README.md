@@ -2,16 +2,16 @@
 
 > - 작성 기준일: 2026-11-29
 > - 기준 문서: [`../docs/기술설계_로드맵1단계.md`](../docs/기술설계_로드맵1단계.md)(이하 "기술 설계") 3~7장, [`../docs/게임_흐름.md`](../docs/게임_흐름.md) 4장, [`../docs/개발_가이드.md`](../docs/개발_가이드.md)
-> - 반영한 결정: 174(다음 작업은 프로토타입 C# 코드), 175(이 임시 폴더에 두고 옮김), 176(.NET SDK로 컴파일·테스트)
+> - 반영한 결정: 174(다음 작업은 프로토타입 C# 코드), 175(이 임시 폴더에 두고 옮김), 176(.NET SDK로 컴파일·테스트), 219(2026-11-30 Built-in 2D 프로젝트에 복사)
 
-Unity 프로젝트(`NthLife/`)가 아직 없어서, 화면이 필요 없는 로직과 Edit Mode 테스트를 먼저 이 폴더에 써 뒀어요 (기술 설계 9장 순서 3~7). Unity 프로젝트를 만든 뒤 옮겨요.
+Unity 프로젝트가 없을 때, 화면이 필요 없는 로직과 Edit Mode 테스트를 먼저 이 폴더에 써 뒀어요 (기술 설계 9장 순서 3~7). Unity 프로젝트를 만든 뒤 옮겨요.
 
 ## 폴더
 
 | 폴더 | 내용 | 옮길 곳 |
 |---|---|---|
-| `Scripts/` | `NthLife.Core` 어셈블리: Core(`IRandom`, `SystemRandom`, `WeightedPicker`), Gauges(`GaugeType`, `GaugeSet`, `GaugeSystem`), Life(`Tendency`, `EffectApplier`, `ChoiceSystem`, `SchoolSystem`, `SchoolLifeSession`, `SlotStart`), DataModels(JSON 데이터 클래스) | `NthLife/Assets/_Project/Scripts/` |
-| `Tests/EditMode/` | `NthLife.Core.Tests` 어셈블리: 규칙 테스트(기술 설계 7-2), 통계 테스트(7-3) | `NthLife/Assets/_Project/Tests/EditMode/` |
+| `Scripts/` | `NthLife.Core` 어셈블리: Core(`IRandom`, `SystemRandom`, `WeightedPicker`), Gauges(`GaugeType`, `GaugeSet`, `GaugeSystem`), Life(`Tendency`, `EffectApplier`, `ChoiceSystem`, `SchoolSystem`, `SchoolLifeSession`, `SlotStart`), DataModels(JSON 데이터 클래스) | `Assets/_Project/Scripts/` |
+| `Tests/EditMode/` | `NthLife.Core.Tests` 어셈블리: 규칙 테스트(기술 설계 7-2), 통계 테스트(7-3) | `Assets/_Project/Tests/EditMode/` |
 | `dotnet/` | Unity 없이 컴파일·테스트해 보는 확인용 프로젝트 | **옮기지 않아요** |
 
 - `UI/`(화면 View, `PrototypeGameController`, `SafeAreaFitter`)는 UnityEngine·uGUI가 있어야 해서 아직 없어요 (기술 설계 9장 순서 8).
@@ -19,9 +19,9 @@ Unity 프로젝트(`NthLife/`)가 아직 없어서, 화면이 필요 없는 로�
 
 ## 옮기는 순서 (기술 설계 9장)
 
-1. Unity Hub로 `NthLife/` 프로젝트를 만들어요 (순서 0, 맥 개발 환경 문서 10장).
+1. 저장소 루트에 Built-in 2D 프로젝트를 둬요 (결정 211, 213). 순서 0은 맥 개발 환경 문서 10장이에요.
 2. `Scripts/`와 `Tests/EditMode/`를 위 표의 위치로 복사해요. `dotnet/`은 복사하지 않아요.
-3. 데이터를 내보내요: `cd tools/data_export && python3 -I convert_prototype.py ../prototype_sim/params_draft_v2.json ../../NthLife/Assets/_Project/Data/Prototype` (기술 설계 5장).
+3. 데이터를 내보내요: `cd tools/data_export && python3 -I convert_prototype.py ../prototype_sim/params_draft_v2.json ../../Assets/_Project/Data/Prototype` (기술 설계 5장).
 4. **Window > General > Test Runner**에서 Edit Mode 테스트를 돌려요. 테스트는 `Application.dataPath/_Project/Data/Prototype/`의 JSON을 읽어요.
 5. 통계 테스트(`Category("Statistics")`)는 80,000판을 돌려요. 오래 걸리면 Test Runner에서 이 범주를 빼고 돌려요 (기술 설계 7-3 "확인 필요").
 
@@ -43,9 +43,9 @@ cd prototype_code/dotnet && dotnet test Tests/NthLife.Core.Tests.csproj
 
 ## 확인하지 못한 것
 
-- **Unity에서 컴파일·테스트는 하지 않았어요.** Unity 프로젝트가 없어서예요. .NET에서 통과한 것이 Unity에서도 통과한다고 보장하지 않아요.
-- `Tests/EditMode/NthLife.Core.Tests.asmdef`의 칸(`overrideReferences`, `precompiledReferences`, `defineConstraints`)은 설치한 Unity 버전 문서로 확인하지 않았어요. Test Runner로 만든 asmdef(기술 설계 7-1)로 바꿔도 돼요.
-- `JsonUtility`가 JSON에 없는 필드를 0으로 두는지(기술 설계 5장 확인 필요)는 Unity에서 `DataLoadTests.MissingEffectFieldIsZero`로 확인해요.
+- ~~Unity에서 컴파일·테스트는 하지 않았어요.~~ → 2026-11-30 순서 1~3을 마쳤어요 (결정 219). `unity test --mode EditMode`(Unity 6000.6.11f1 배치 실행)로 35개가 모두 통과했어요 (9.4초). 통계 테스트 20개 값은 .NET 결과와 같았어요 (예: 과학고 형편1 64.5%, 외고 형편1 66.9%). 오너의 Test Runner 실행(순서 4)은 아직이에요 (결정 209). 이 Mac에는 .NET SDK가 없어서 이날 `dotnet test`는 돌리지 않았어요.
+- `Tests/EditMode/NthLife.Core.Tests.asmdef`의 칸(`overrideReferences`, `precompiledReferences`, `defineConstraints`)은 설치한 Unity 버전 문서로 확인하지 않았어요. 2026-11-30 Unity 6000.6.11f1에서 이 asmdef 그대로 컴파일·테스트가 됐어요. Test Runner로 만든 asmdef(기술 설계 7-1)로 바꿔도 돼요.
+- `JsonUtility`가 JSON에 없는 필드를 0으로 두는지(기술 설계 5장 확인 필요)는 Unity에서 `DataLoadTests.MissingEffectFieldIsZero`로 확인해요. 2026-11-30 Unity 배치 실행에서 이 테스트가 통과했어요.
 - asmdef가 하위 폴더를 어떻게 나누는지(기술 설계 TBD-004)도 Unity에서 확인해요. `NthLife.Core.asmdef`가 `Scripts/` 바로 아래에 있어서, 나중에 만들 `Scripts/UI/`가 UnityEngine 참조가 없는 이 어셈블리에 들어가면 컴파일되지 않아요. 기술 설계 3장대로 `Scripts/UI/`에 `NthLife.UI.asmdef`를 두면 그 폴더만 빠지는지 확인해야 해요. .NET 확인용 `Core.csproj`는 `Scripts/UI/`를 빼고 컴파일해요.
 
 ## 구현 메모
