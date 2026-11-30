@@ -61,3 +61,4 @@ ExportedObj/
 # ---- 운영체제·도구 ----
 .DS_Store
 __pycache__/
+.claude/
