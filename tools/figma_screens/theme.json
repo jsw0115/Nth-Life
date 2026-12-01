@@ -1,0 +1,43 @@
+{
+ "palette": {
+  "background": "#F3EFE7",
+  "ink": "#2F3437",
+  "line": "#D8D0C2",
+  "muted": "#6F7377",
+  "sub": "#555B60",
+  "primary": "#9C5540",
+  "money": "#EFE0B8",
+  "wealth": "#E6EBDD",
+  "track": "#E8E2D6"
+ },
+ "replace": {
+  "#FFF6E9": "#F3EFE7",
+  "#3B2F2A": "#2F3437",
+  "#8A7B72": "#6F7377",
+  "#6B5D55": "#555B60",
+  "#5E504A": "#555B60",
+  "#FF8A5B": "#9C5540",
+  "#FFE08A": "#EFE0B8",
+  "#FFF1B8": "#E6EBDD",
+  "#F3E7D7": "#E8E2D6",
+  "#E3D3C1": "#D8D0C2",
+  "#FF9F5A": "#C98B62",
+  "#5CCB9B": "#6E9C85",
+  "#A98BFF": "#8C85AE",
+  "#FF8FAB": "#BF7F8E",
+  "#6FB6FF": "#6C8AA6",
+  "#4CC9B0": "#5F8F8A",
+  "#FFB84D": "#C79A55",
+  "#A08BFF": "#8C85AE",
+  "#7ACB5A": "#86A26A",
+  "#8EC9FF": "#A9BFCE",
+  "#FFD45C": "#D9BC77",
+  "#FFB3C7": "#D4A9AE",
+  "#A8E6CF": "#AFC9B8",
+  "#E0D4FF": "#CBC5DA",
+  "#DDEFFF": "#E2E9EE",
+  "#FFF3C4": "#F2EBD3",
+  "#FFE1EA": "#F0E1E1",
+  "#DDF5E8": "#E1ECE3"
+ }
+}

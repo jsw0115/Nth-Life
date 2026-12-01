@@ -1,0 +1,64 @@
+{
+  "width": 64,
+  "height": 56,
+  "ink": "#3B2F2A",
+  "stroke": 2.4,
+  "icons": [
+    { "name": "home", "shapes": [
+      { "kind": "rect", "fill": "#7A4B32", "points": [44, 10, 7, 14] },
+      { "kind": "rect", "fill": "#FFD9B0", "points": [12, 28, 40, 25] },
+      { "kind": "poly", "fill": "#E5734A", "points": [5, 29, 32, 5, 59, 29] },
+      { "kind": "rect", "fill": "#7A4B32", "points": [27, 37, 11, 16] },
+      { "kind": "rect", "fill": "#BFE3FF", "points": [16, 35, 8, 8] },
+      { "kind": "rect", "fill": "#BFE3FF", "points": [41, 35, 8, 8] }
+    ] },
+    { "name": "school", "shapes": [
+      { "kind": "rect", "fill": "#BFE3FF", "points": [5, 27, 54, 26] },
+      { "kind": "poly", "fill": "#4A86C5", "points": [19, 21, 32, 6, 45, 21] },
+      { "kind": "rect", "fill": "#FFF6E9", "points": [21, 21, 22, 32] },
+      { "kind": "circle", "fill": "#FFFFFF", "points": [32, 29, 6] },
+      { "kind": "rect", "fill": "#3B2F2A", "points": [31.4, 25, 1.2, 5] },
+      { "kind": "rect", "fill": "#7A4B32", "points": [27, 40, 10, 13] },
+      { "kind": "rect", "fill": "#FFD45C", "points": [10, 33, 7, 8] },
+      { "kind": "rect", "fill": "#FFD45C", "points": [47, 33, 7, 8] }
+    ] },
+    { "name": "playground", "shapes": [
+      { "kind": "poly", "fill": "#5CCB9B", "points": [22, 20, 30, 20, 57, 50, 45, 53] },
+      { "kind": "rect", "fill": "#FF8A5B", "points": [10, 18, 5, 35] },
+      { "kind": "rect", "fill": "#FF8A5B", "points": [24, 18, 5, 35] },
+      { "kind": "rect", "fill": "#FFD45C", "points": [8, 15, 24, 6] },
+      { "kind": "rect", "fill": "#FFD45C", "points": [15, 30, 9, 4] },
+      { "kind": "rect", "fill": "#FFD45C", "points": [15, 41, 9, 4] },
+      { "kind": "circle", "fill": "#FFB3C7", "points": [49, 14, 8] }
+    ] },
+    { "name": "academy", "shapes": [
+      { "kind": "rect", "fill": "#FFE1EA", "points": [8, 20, 48, 33] },
+      { "kind": "poly", "fill": "#B23A63", "points": [4, 22, 14, 7, 50, 7, 60, 22] },
+      { "kind": "rect", "fill": "#8A7B72", "points": [20, 35, 24, 5] },
+      { "kind": "rect", "fill": "#FF8FAB", "points": [14, 28, 8, 19] },
+      { "kind": "rect", "fill": "#FF8FAB", "points": [42, 28, 8, 19] }
+    ] },
+    { "name": "company", "shapes": [
+      { "kind": "rect", "fill": "#C9D6EA", "points": [15, 6, 34, 47] },
+      { "kind": "rect", "fill": "#FFFFFF", "points": [21, 13, 8, 8] },
+      { "kind": "rect", "fill": "#FFFFFF", "points": [35, 13, 8, 8] },
+      { "kind": "rect", "fill": "#FFFFFF", "points": [21, 26, 8, 8] },
+      { "kind": "rect", "fill": "#FFFFFF", "points": [35, 26, 8, 8] },
+      { "kind": "rect", "fill": "#7A4B32", "points": [27, 40, 10, 13] }
+    ] },
+    { "name": "lock", "shapes": [
+      { "kind": "poly", "fill": "#8A7B72",
+        "points": [20, 30, 20, 17, 26, 10, 38, 10, 44, 17, 44, 30, 38, 30, 38, 19, 35, 16, 29, 16, 26, 19, 26, 30] },
+      { "kind": "rect", "fill": "#FFD45C", "points": [14, 28, 36, 24] },
+      { "kind": "circle", "fill": "#3B2F2A", "points": [32, 38, 4] },
+      { "kind": "rect", "fill": "#3B2F2A", "points": [30.5, 39, 3, 8] }
+    ] },
+    { "name": "replay", "shapes": [
+      { "kind": "poly", "fill": "#FFFFFF",
+        "points": [32, 9, 45, 13, 53, 27, 49, 42, 36, 50, 21, 47, 12, 35, 21, 33, 26, 40, 35, 42, 42, 36, 44, 27, 40, 20, 32, 17, 32, 25, 17, 13, 32, 2] }
+    ] },
+    { "name": "check", "shapes": [
+      { "kind": "poly", "fill": "#FFFFFF", "points": [8, 29, 17, 20, 26, 29, 47, 8, 56, 17, 26, 47] }
+    ] }
+  ]
+}

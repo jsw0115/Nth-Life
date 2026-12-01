@@ -1,0 +1,9 @@
+{
+  "name": "N회차 인생 누락 화면 추가",
+  "id": "nth-life-missing-screens",
+  "api": "1.0.0",
+  "main": "code.js",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page",
+  "networkAccess": { "allowedDomains": ["none"] }
+}
