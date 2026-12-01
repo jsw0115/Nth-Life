@@ -24,9 +24,13 @@ namespace NthLife.UI
         [SerializeField] private TextMeshProUGUI _historyCount;
         [SerializeField] private RectTransform _history;
         [SerializeField] private ClayButton _restart;
+        [SerializeField] private ClayButton _tour;
 
         /// <summary>[다시 하기]를 눌렀을 때.</summary>
         public event Action RestartPressed;
+
+        /// <summary>[고교 생활 보기]를 눌렀을 때.</summary>
+        public event Action TourPressed;
 
         /// <summary>
         /// 값을 보여 줘요.
@@ -47,6 +51,7 @@ namespace NthLife.UI
             }
 
             ShowHistory(data.History);
+            _tour.gameObject.SetActive(data.CanTour);
         }
 
         /// <inheritdoc />
@@ -56,13 +61,15 @@ namespace NthLife.UI
             BuildTop(ui, column);
             BuildGrid(ui, column);
             BuildHistory(ui, column);
-            _restart = ui.ActionButton(column, "다시 하기", ButtonKind.Primary);
+            _tour = ui.ActionButton(column, "고교 생활 보기", ButtonKind.Primary, "school");
+            _restart = ui.ActionButton(column, "다시 하기", ButtonKind.Secondary, "replay");
         }
 
         /// <inheritdoc />
         protected override void Wire()
         {
             _restart.OnClick(() => RestartPressed?.Invoke());
+            _tour.OnClick(() => TourPressed?.Invoke());
         }
 
         private void ShowHistory(List<KeyValuePair<string, string>> history)
@@ -129,7 +136,7 @@ namespace NthLife.UI
         private static RectTransform Scroll(UiFactory ui, Transform parent)
         {
             RectTransform view = ui.Node(parent, "Scroll");
-            UiFactory.Size(view, -1f, 60f);
+            UiFactory.Size(view, -1f, 44f);
             UiFactory.Flex(view, 1f, 1f);
             view.gameObject.AddComponent<RectMask2D>();
             view.gameObject.AddComponent<Image>().color = Color.clear;

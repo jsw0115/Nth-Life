@@ -1,0 +1,188 @@
+using System;
+using System.Collections.Generic;
+using NthLife.DataModels;
+using NthLife.Life;
+using NthLife.Tests;
+using NUnit.Framework;
+using TMPro;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace NthLife.UI.Tests
+{
+    /// <summary>
+    /// 세로 화면에서 UI가 깨지지 않는지 봐요. 캔버스는 Expand라서 어떤 기기에서도 360×640(디자인) 이상이에요.
+    /// 그 가장 작은 크기에 가장 긴 내용을 넣어도 넘치지 않아야 해요.
+    /// </summary>
+    public sealed class ScreenFitTests
+    {
+        private const float Width = 360f * UiTheme.Unit;
+        private const float Height = 640f * UiTheme.Unit;
+
+        private GameObject _root;
+        private UiFactory _ui;
+        private SchoolLifeSession _session;
+        private PrototypePresenter _presenter;
+        private ChoiceTable _choices;
+
+        [SetUp]
+        public void SetUp()
+        {
+            var assets = AssetDatabase.LoadAssetAtPath<UiAssets>("Assets/_Project/Art/UI/UiAssets.asset");
+            _ui = new UiFactory(assets);
+            _root = new GameObject("root", typeof(RectTransform), typeof(Canvas));
+            _choices = TestData.Choices();
+            PrototypeRulesData rules = TestData.Rules();
+            _session = new SchoolLifeSession(_choices, TestData.Schools(), rules, new FakeRandom());
+            _presenter = new PrototypePresenter(_session, rules, TestData.Schools());
+            _session.Start(4, "female");
+        }
+
+        [TearDown]
+        public void TearDown() => UnityEngine.Object.DestroyImmediate(_root);
+
+        private T Build<T>() where T : ScreenView
+        {
+            var go = new GameObject(typeof(T).Name, typeof(RectTransform));
+            go.transform.SetParent(_root.transform, false);
+            T view = go.AddComponent<T>();
+            view.EnsureBuilt(_ui);
+            var rect = (RectTransform)go.transform;
+            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = new Vector2(Width, Height);
+            return view;
+        }
+
+        private static void AssertFits(ScreenView view)
+        {
+            var content = (RectTransform)view.transform.Find("Content");
+            for (int i = 0; i < 3; i++)
+            {
+                LayoutRebuilder.ForceRebuildLayoutImmediate(content);
+            }
+
+            Assert.That(LayoutUtility.GetPreferredHeight(content), Is.LessThanOrEqualTo(Height + 1f), "세로 넘침");
+            var cut = new List<string>();
+            foreach (TMP_Text text in view.GetComponentsInChildren<TMP_Text>())
+            {
+                bool oneLine = text.textWrappingMode == TextWrappingModes.NoWrap;
+                if (oneLine && text.preferredWidth > text.rectTransform.rect.width + 1f)
+                {
+                    cut.Add(text.text);
+                }
+            }
+
+            Assert.That(cut, Is.Empty, "가로로 잘린 글자");
+        }
+
+        private void PlayToEnd()
+        {
+            while (!_session.IsSchoolLifeComplete && !_session.IsEarlyEnded)
+            {
+                SlotStart slot = _session.BeginSlot();
+                if (slot.IsHospital)
+                {
+                    _session.ConfirmHospital();
+                }
+                else if (slot.ForcedRestAvailable)
+                {
+                    _session.ChooseForcedRest();
+                }
+                else
+                {
+                    _session.Choose(slot.Affordable[0]);
+                }
+            }
+        }
+
+        [Test]
+        public void StartScreenFits() => AssertFits(Build<StartView>());
+
+        [Test]
+        public void TownInMiddleSchoolFits()
+        {
+            PlayToEnd();
+            GradeView view = Build<GradeView>();
+            view.Bind(_presenter.Grade(true));
+            view.SetStatus("미술 도구로 그리기 하는 중 · 8초");
+            AssertFits(view);
+        }
+
+        [Test]
+        public void HighSchoolTourFits()
+        {
+            PlayToEnd();
+            _session.Enroll("school_general_high");
+            GradeView view = Build<GradeView>();
+            view.Bind(_presenter.Tour());
+            AssertFits(view);
+        }
+
+        [Test]
+        public void ChoiceWithFiveCardsFits()
+        {
+            ChoiceData[] all = _choices.choices;
+            var slot = new SlotStart
+            {
+                Options = new List<ChoiceData> { all[0], all[1], all[2] },
+                Affordable = new List<ChoiceData> { all[3] },
+                ForcedRestAvailable = true,
+            };
+            ChoiceView view = Build<ChoiceView>();
+            view.Bind(_presenter.Choice(slot, choice => { }, () => { }));
+            AssertFits(view);
+        }
+
+        [Test]
+        public void ResultFits()
+        {
+            _session.BeginSlot();
+            _presenter.Snapshot();
+            _session.Gauges.Set(Gauges.GaugeType.Language, 99);
+            ResultView view = Build<ResultView>();
+            view.Bind(_presenter.Result("미술 도구로 그리기", "arts"));
+            AssertFits(view);
+        }
+
+        [Test]
+        public void AdmissionAndFinalFit()
+        {
+            PlayToEnd();
+            AdmissionView admission = Build<AdmissionView>();
+            admission.Bind(_presenter.Admission(id => { }));
+            AssertFits(admission);
+            _session.Enroll("school_general_high");
+            FinalView final = Build<FinalView>();
+            final.Bind(_presenter.Final(3599f));
+            AssertFits(final);
+        }
+
+        [Test]
+        public void PlaceButtonsShowTheirBuildingAndAreBigEnough()
+        {
+            GradeView view = Build<GradeView>();
+            AssertFits(view);
+            Button[] places = view.Map.GetComponentsInChildren<Button>();
+            Assert.That(places.Length, Is.EqualTo(Enum.GetValues(typeof(Place)).Length));
+            foreach (Button place in places)
+            {
+                var rect = (RectTransform)place.transform;
+                Assert.That(rect.rect.width, Is.GreaterThanOrEqualTo(48f * UiTheme.Unit), place.name);
+                Assert.That(rect.rect.height, Is.GreaterThanOrEqualTo(48f * UiTheme.Unit), place.name);
+                Image picture = place.transform.Find("그림").GetComponent<Image>();
+                Assert.That(picture.sprite, Is.Not.Null, place.name);
+            }
+        }
+
+        [TestCase("home")]
+        [TestCase("school")]
+        [TestCase("playground")]
+        [TestCase("academy")]
+        [TestCase("company")]
+        [TestCase("lock")]
+        [TestCase("replay")]
+        [TestCase("check")]
+        public void EveryIconIsBuilt(string name) => Assert.That(_ui.Icon(name), Is.Not.Null);
+    }
+}

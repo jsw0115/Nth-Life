@@ -29,7 +29,12 @@ namespace NthLife.UI
         private PrototypePresenter _presenter;
         private PrototypeRulesData _rules;
         private IRandom _random;
-        private bool _yearDone;
+        private TownLoop _loop;
+        private bool _touring;
+        private float _delay;
+        private int _shownSeconds;
+        private Place _destination;
+        private Place _tourPlace;
         private bool _locked;
         private float _startedAt;
 
@@ -62,6 +67,8 @@ namespace NthLife.UI
 
             BuildViews();
             Subscribe();
+            _grade.Map.Tapped += OnPlaceTapped;
+            _grade.Map.Arrived += OnArrived;
             ShowOnlyStart();
         }
 
@@ -91,60 +98,236 @@ namespace NthLife.UI
         private void Subscribe()
         {
             _start.GenderChosen += gender => Guarded(() => StartLife(gender));
-            _grade.ActionPressed += () => Guarded(OnGradeAction);
+            _grade.ActionPressed += () => Guarded(ShowOnlyStart);
             _result.Confirmed += () => Guarded(OnResultConfirmed);
             _hospital.Confirmed += () => Guarded(OnHospitalConfirmed);
             _earlyEnd.Confirmed += () => Guarded(ShowFinal);
             _final.RestartPressed += () => Guarded(ShowOnlyStart);
+            _final.TourPressed += () => Guarded(StartTour);
         }
 
         private void StartLife(string gender)
         {
             int tier = _random.Next(_rules.allowance_per_slot.Length);
-            _session.Start(tier);
-            _yearDone = false;
+            _session.Start(tier, gender);
+            _loop = new TownLoop(_session, _rules);
+            _touring = false;
+            _delay = 0f;
             _startedAt = Time.realtimeSinceStartup;
             Debug.Log($"[Prototype] 새 인생 시작: 성별 {gender}, 집안 형편 {tier + 1}단계");
-            ShowGrade();
-        }
-
-        private void ShowGrade()
-        {
-            _grade.Bind(_presenter.Grade(_yearDone));
+            RefreshTown();
+            _grade.Map.Teleport(Place.Home);
             ShowOnly(_grade);
+            NextSlot();
         }
 
-        private void OnGradeAction()
+        // 마을이 보이고 팝업이 없을 때만 시간이 흘러요 (마을 방치 화면 설계 4장).
+        private void Update()
         {
-            if (!_yearDone)
+            if (_loop == null || _touring || !_grade.gameObject.activeSelf || PopupOpen())
             {
-                BeginSlot();
                 return;
             }
 
-            _yearDone = false;
+            if (_delay > 0f)
+            {
+                WaitForNextSlot();
+            }
+            else if (_loop.Tick(Time.unscaledDeltaTime))
+            {
+                FinishPlaceSlot();
+            }
+            else
+            {
+                ShowStatus();
+            }
+        }
+
+        private void WaitForNextSlot()
+        {
+            _delay -= Mathf.Min(Time.unscaledDeltaTime, TownLoop.MaxStep);
+            if (_delay <= 0f)
+            {
+                NextSlot();
+            }
+        }
+
+        private bool PopupOpen() => _hospital.gameObject.activeSelf || _earlyEnd.gameObject.activeSelf;
+
+        private void NextSlot()
+        {
+            if (_session.IsEarlyEnded)
+            {
+                _earlyEnd.Show();
+                return;
+            }
+
             if (_session.IsSchoolLifeComplete)
             {
                 ShowAdmission();
                 return;
             }
 
-            ShowGrade();
+            StartSlot(_loop.Begin());
         }
 
-        private void BeginSlot()
+        private void StartSlot(SlotKind kind)
         {
-            SlotStart slot = _session.BeginSlot();
             _presenter.Snapshot();
-            if (slot.IsHospital)
+            RefreshTown();
+            if (kind == SlotKind.Hospital)
             {
                 _hospital.Bind(_presenter.HospitalRecovery());
                 _hospital.Show();
+            }
+            else if (kind == SlotKind.Choice)
+            {
+                _choice.Bind(_presenter.Choice(_loop.Slot, OnChoicePicked, OnForcedRestPicked));
+                ShowOnly(_choice);
+            }
+            else
+            {
+                BeginPlaceSlot();
+            }
+        }
+
+        private void BeginPlaceSlot()
+        {
+            _shownSeconds = -1;
+            if (!_loop.Arrived)
+            {
+                if (!_grade.Map.Walking)
+                {
+                    _grade.Map.WalkTo(_loop.Place);
+                }
+
                 return;
             }
 
-            _choice.Bind(_presenter.Choice(slot, OnChoicePicked, OnForcedRestPicked));
-            ShowOnly(_choice);
+            ShowActivity();
+        }
+
+        private void FinishPlaceSlot()
+        {
+            _grade.Map.Float(_presenter.FloatText());
+            _grade.Map.SetAction("idle");
+            RefreshTown();
+            bool yearOver = _session.IsYearComplete && !_session.IsEarlyEnded;
+            _grade.SetStatus(yearOver ? "한 해가 지났어요" : string.Empty);
+            _delay = 1.8f;
+        }
+
+        // 칸이 끝난 직후에는 끝난 해를, 진행 중에는 지금 해를 보여 줘요.
+        private void RefreshTown()
+        {
+            bool yearDone = _loop.Slot == null && _session.IsYearComplete;
+            _grade.Bind(_presenter.Grade(yearDone));
+        }
+
+        private void OnPlaceTapped(Place place)
+        {
+            bool allowed = _touring || _loop.Tap(place);
+            if (!allowed)
+            {
+                _grade.Map.Bubble("어른이 되면 갈 수 있어요");
+                return;
+            }
+
+            _grade.Map.Bubble(string.Empty);
+            if (_touring || !_loop.Arrived)
+            {
+                _tourPlace = place;
+                if (_touring)
+                {
+                    LookForTour(place);
+                }
+
+                _grade.Map.SetAction("idle");
+                _grade.Map.WalkTo(place);
+            }
+            else
+            {
+                ShowActivity();
+            }
+        }
+
+        // 회사는 어른이 된 모습으로, 나머지는 입학한 학교의 모습으로 보여 줘요.
+        private void LookForTour(Place place)
+        {
+            GradeScreenData tour = _presenter.Tour();
+            bool office = place == Place.Company;
+            _grade.Map.SetLook(tour.Gender, office ? "worker" : tour.Stage, office ? null : tour.Track);
+        }
+
+        private void OnArrived()
+        {
+            if (_touring)
+            {
+                bool office = _tourPlace == Place.Company;
+                string action = _tourPlace == Place.Academy ? "idle" : Places.ActionFor(_tourPlace, null);
+                _grade.Map.SetAction(office ? "study" : action);
+                _grade.SetStatus(office ? "회사에서 업무 중 (미리 보기)" : "장소를 눌러 고교 생활을 구경해요");
+                return;
+            }
+
+            _loop.Arrive();
+            ShowActivity();
+        }
+
+        private void ShowActivity()
+        {
+            _shownSeconds = -1;
+            if (_loop.Slot == null || _loop.Kind != SlotKind.Place)
+            {
+                return;
+            }
+
+            string action = _loop.Paused ? "tired" : Places.ActionFor(_loop.Place, _loop.Pick);
+            _grade.Map.SetAction(action);
+            _grade.Map.Bubble(_loop.Paused ? "너무 힘들어..." : string.Empty);
+            ShowStatus();
+        }
+
+        private void ShowStatus()
+        {
+            if (_loop.Slot == null || _loop.Kind != SlotKind.Place)
+            {
+                return;
+            }
+
+            int left = Mathf.CeilToInt(TownLoop.SlotSeconds - _loop.Elapsed);
+            if (left == _shownSeconds)
+            {
+                return;
+            }
+
+            _shownSeconds = left;
+            _grade.SetStatus(StatusText(left));
+        }
+
+        private string StatusText(int secondsLeft)
+        {
+            if (_loop.Paused)
+            {
+                return "시간이 멈췄어요. 장소를 눌러 주세요";
+            }
+
+            if (!_loop.Arrived)
+            {
+                return "걸어가는 중";
+            }
+
+            string title = _loop.Resting ? "강제 휴식" : _loop.Pick?.title;
+            return $"{title} 하는 중 · {secondsLeft}초";
+        }
+
+        private void StartTour()
+        {
+            _touring = true;
+            _grade.Bind(_presenter.Tour());
+            _grade.SetStatus("장소를 눌러 고교 생활을 구경해요");
+            _grade.Map.Teleport(Place.Home);
+            ShowOnly(_grade);
         }
 
         private void OnChoicePicked(ChoiceData choice)
@@ -152,6 +335,7 @@ namespace NthLife.UI
             Guarded(() =>
             {
                 _session.Choose(choice);
+                _destination = Places.Of(choice);
                 ShowResult(choice.title, choice.category);
             });
         }
@@ -161,6 +345,7 @@ namespace NthLife.UI
             Guarded(() =>
             {
                 _session.ChooseForcedRest();
+                _destination = Place.Home;
                 ShowResult("강제 휴식", "rest");
             });
         }
@@ -168,6 +353,7 @@ namespace NthLife.UI
         private void OnHospitalConfirmed()
         {
             _session.ConfirmHospital();
+            _destination = Place.Home;
             ShowResult("입원", "hospital");
         }
 
@@ -179,14 +365,13 @@ namespace NthLife.UI
 
         private void OnResultConfirmed()
         {
-            if (_session.IsEarlyEnded)
-            {
-                _earlyEnd.Show();
-                return;
-            }
-
-            _yearDone = _session.IsYearComplete;
-            ShowGrade();
+            _loop.Finish(_destination);
+            RefreshTown();
+            _grade.SetStatus(string.Empty);
+            ShowOnly(_grade);
+            _grade.Map.SetAction("idle");
+            _grade.Map.WalkTo(_destination);
+            _delay = 1.8f;
         }
 
         private void ShowAdmission()

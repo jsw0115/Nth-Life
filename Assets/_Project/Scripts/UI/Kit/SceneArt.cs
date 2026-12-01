@@ -4,31 +4,79 @@ using UnityEngine.UI;
 namespace NthLife.UI
 {
     /// <summary>
-    /// 캐릭터·방 그림 자리예요 (시안의 ScenePlaceholder). 아트 방향이 미정이라 기본 도형만 써요 (결정 95, 제안).
+    /// 캐릭터와 방 장면이에요 (시안의 ScenePlaceholder). 캐릭터 그림이 있으면 보여 주고(결정 275),
+    /// 없으면 기본 도형 자리를 보여 줘요. 방은 아직 도형이에요 (제안).
     /// 좌표는 시안의 328 폭 장면에서 가져왔고 위쪽 가운데를 기준으로 둬요.
     /// </summary>
     public static class SceneArt
     {
         private const float SceneWidth = 328f;
+        private const float FootGap = 3f;
 
         /// <summary>
-        /// heightDesign 높이의 장면을 parent 아래에 만들어요.
+        /// heightDesign 높이의 장면을 parent 아래에 만들어요. offsets는 캐릭터마다 가운데에서 옆으로 떨어진 거리예요.
         /// </summary>
-        public static void Build(UiFactory ui, Transform parent, float heightDesign)
+        public static CharacterView Build(UiFactory ui, Transform parent, float heightDesign, params float[] offsets)
         {
             var style = new BoxStyle(UiTheme.Hex(0xFFE9CC), UiTheme.Ink, 16, 2, 3);
-            ClayBox room = ui.Box(parent, "장면 자리 (아트 미정)", style);
+            ClayBox room = ui.Box(parent, "장면", style);
             UiFactory.Size(room, -1f, heightDesign);
             room.Fill.gameObject.AddComponent<Mask>().showMaskGraphic = true;
             var inside = (RectTransform)room.Fill.transform;
-            Floor(ui, inside);
-            Shape(ui, inside, new Rect(22, 16, 64, 46), UiTheme.Hex(0xBFE3FF), 8, true);
-            Shape(ui, inside, new Rect(228, 52, 80, 30), UiTheme.Hex(0xC98F5E), 6, true);
-            Shape(ui, inside, new Rect(240, 30, 30, 22), Color.white, 4, true);
-            Shape(ui, inside, new Rect(146, 52, 40, 44), UiTheme.Primary, 14, true);
-            Shape(ui, inside, new Rect(142, 14, 48, 48), UiTheme.Hex(0xFFE0C2), 24, true);
-            Shape(ui, inside, new Rect(156, 35, 5, 6), UiTheme.Ink, 3, false);
-            Shape(ui, inside, new Rect(171, 35, 5, 6), UiTheme.Ink, 3, false);
+            Furniture(ui, inside);
+            RectTransform placeholder = ui.Node(inside, "도형 자리");
+            UiFactory.Stretch(placeholder, 0f);
+            Placeholder(ui, placeholder);
+            float[] places = offsets.Length > 0 ? offsets : new[] { 0f };
+            CharacterView view = room.gameObject.AddComponent<CharacterView>();
+            view.Init(ui.Characters, Slots(ui, inside, heightDesign - FootGap * 2f, places), placeholder.gameObject);
+            view.Show();
+            return view;
+        }
+
+        private static void Furniture(UiFactory ui, RectTransform room)
+        {
+            SceneSet.Scene home = ui.Scenes != null ? ui.Scenes.Find("home") : null;
+            if (home != null)
+            {
+                Image back = ui.Picture(room, "배경", home.back);
+                back.rectTransform.pivot = new Vector2(0.5f, 0f);
+                var fitter = back.gameObject.AddComponent<AspectRatioFitter>();
+                fitter.aspectRatio = 1f;
+                fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+                return;
+            }
+
+            Floor(ui, room);
+            Shape(ui, room, new Rect(22, 16, 64, 46), UiTheme.Hex(0xBFE3FF), 8, true);
+            Shape(ui, room, new Rect(228, 52, 80, 30), UiTheme.Hex(0xC98F5E), 6, true);
+            Shape(ui, room, new Rect(240, 30, 30, 22), Color.white, 4, true);
+        }
+
+        private static void Placeholder(UiFactory ui, RectTransform area)
+        {
+            Shape(ui, area, new Rect(146, 52, 40, 44), UiTheme.Primary, 14, true);
+            Shape(ui, area, new Rect(142, 14, 48, 48), UiTheme.Hex(0xFFE0C2), 24, true);
+            Shape(ui, area, new Rect(156, 35, 5, 6), UiTheme.Ink, 3, false);
+            Shape(ui, area, new Rect(171, 35, 5, 6), UiTheme.Ink, 3, false);
+        }
+
+        // 그림은 2:3 비율이고 발끝이 아래 가운데예요 (아트 가이드 4장).
+        private static Image[] Slots(UiFactory ui, RectTransform room, float height, float[] offsets)
+        {
+            var slots = new Image[offsets.Length];
+            for (int i = 0; i < offsets.Length; i++)
+            {
+                RectTransform rect = ui.Node(room, "캐릭터");
+                rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0f);
+                rect.anchoredPosition = new Vector2(UiFactory.Px(offsets[i]), UiFactory.Px(FootGap));
+                rect.sizeDelta = new Vector2(UiFactory.Px(height * 2f / 3f), UiFactory.Px(height));
+                slots[i] = rect.gameObject.AddComponent<Image>();
+                slots[i].preserveAspect = true;
+                slots[i].raycastTarget = false;
+            }
+
+            return slots;
         }
 
         private static void Floor(UiFactory ui, RectTransform room)

@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b3cdad9bf00f44dd4b309036cc578c5e, type: 3}
+  m_Name: Characters
+  m_EditorClassIdentifier: NthLife.UI::NthLife.UI.CharacterSet
+  _entries:
+  - _key: female_elementary
+    _sprite: {fileID: 21300000, guid: 785a104755ce249ac8f8710839143d68, type: 3}
+  - _key: female_high
+    _sprite: {fileID: 21300000, guid: 7321266d12f3d4b1d9e7b6bce8096d46, type: 3}
+  - _key: female_middle
+    _sprite: {fileID: 21300000, guid: 00d7d7299f58d4651976863935144943, type: 3}
+  - _key: female_senior
+    _sprite: {fileID: 21300000, guid: bbb9dd9d30c2b48d9bfb7ec224470852, type: 3}
+  - _key: female_university
+    _sprite: {fileID: 21300000, guid: cc9bc36925eac4bc0b84936962267fd6, type: 3}
+  - _key: female_worker
+    _sprite: {fileID: 21300000, guid: 2a9d2a1d1a7a94a02872699220409216, type: 3}
+  - _key: male_elementary
+    _sprite: {fileID: 21300000, guid: 52caa789c2f3c482bb7a5e26cc1bd8c8, type: 3}
+  - _key: male_high
+    _sprite: {fileID: 21300000, guid: 279f3534e81024a358747b37e72a11d3, type: 3}
+  - _key: male_middle
+    _sprite: {fileID: 21300000, guid: e6d1587be4135488ca59c4f76df20e98, type: 3}
+  - _key: male_senior
+    _sprite: {fileID: 21300000, guid: 91c19991ac2c04a0dbd0d0f9bb9d75cf, type: 3}
+  - _key: male_university
+    _sprite: {fileID: 21300000, guid: b12c7117b07c94bc8a1a6ce2a821cffa, type: 3}
+  - _key: male_worker
+    _sprite: {fileID: 21300000, guid: 8102403352cca452185f5822993475e7, type: 3}

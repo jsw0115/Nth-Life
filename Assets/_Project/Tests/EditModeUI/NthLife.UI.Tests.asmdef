@@ -1,0 +1,25 @@
+{
+    "name": "NthLife.UI.Tests",
+    "rootNamespace": "NthLife.UI.Tests",
+    "references": [
+        "NthLife.Core",
+        "NthLife.Core.Tests",
+        "NthLife.UI",
+        "NthLife.UI.Editor",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ]
+}

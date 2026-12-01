@@ -73,6 +73,9 @@ namespace NthLife.UI.Editor
             }
 
             assets.Set(title, body, RoundedSprite());
+            assets.SetCharacters(CharacterAssets.BuildSet());
+            assets.SetIcons(IconAssets.BuildSet());
+            assets.SetScenes(SceneAssets.BuildSet());
             EditorUtility.SetDirty(assets);
             return assets;
         }
@@ -200,13 +203,13 @@ namespace NthLife.UI.Editor
             return controller;
         }
 
-        // 기준 해상도 1080×1920 (결정 96). Match 값은 실기기에서 정해요 (UI/UX 설계 TBD-002). 지금은 폭 기준 0.
+        // 기준 해상도 1080×1920 (결정 96). Expand: 캔버스가 360×640(디자인)보다 작아지지 않아 짧은 화면에서도
+        // 세로가 넘치지 않아요. 긴 화면은 남는 높이를 마을·여백이 쓰고, 넓은 화면은 가로로 늘어나요.
         private static void ConfigureScaler(CanvasScaler scaler)
         {
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1080f, 1920f);
-            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-            scaler.matchWidthOrHeight = 0f;
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
         }
 
         private static RectTransform Child(Transform parent, string name)

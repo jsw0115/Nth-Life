@@ -33,6 +33,14 @@ namespace NthLife.UI
     {
         /// <summary>칩 줄.</summary>
         public HudData Hud { get; set; } = new HudData();
+        /// <summary>캐릭터 그림 이름 ("female_middle"). 모르면 null.</summary>
+        public string CharacterKey { get; set; }
+        /// <summary>성별. 모르면 null.</summary>
+        public string Gender { get; set; }
+        /// <summary>단계 (elementary, middle, high).</summary>
+        public string Stage { get; set; } = string.Empty;
+        /// <summary>고교 계열. 없으면 null.</summary>
+        public string Track { get; set; }
         /// <summary>생존 게이지 3개.</summary>
         public List<GaugeLine> Survival { get; set; } = new List<GaugeLine>();
         /// <summary>능력치 게이지 6개.</summary>
@@ -51,7 +59,7 @@ namespace NthLife.UI
         public int SlotsUsed { get; set; }
         /// <summary>1년 칸 수.</summary>
         public int SlotsPerYear { get; set; } = 3;
-        /// <summary>행동 버튼 글자 ("선택하기", "다음 해로").</summary>
+        /// <summary>아래 버튼 글자. 빈 글자면 버튼을 감춰요 (고교 생활 보기에서만 "처음으로").</summary>
         public string ActionLabel { get; set; } = string.Empty;
     }
 
@@ -158,6 +166,8 @@ namespace NthLife.UI
         public int Tier { get; set; }
         /// <summary>플레이 시간 글자.</summary>
         public string PlayTime { get; set; } = string.Empty;
+        /// <summary>[고교 생활 보기]를 보일지.</summary>
+        public bool CanTour { get; set; }
         /// <summary>최종 게이지 9개.</summary>
         public List<GaugeLine> Gauges { get; set; } = new List<GaugeLine>();
         /// <summary>선택 기록 (때, 고른 것).</summary>

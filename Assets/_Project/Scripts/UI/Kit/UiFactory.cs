@@ -20,6 +20,25 @@ namespace NthLife.UI
             _assets = assets;
         }
 
+        /// <summary>캐릭터 그림 목록.</summary>
+        public CharacterSet Characters => _assets.Characters;
+
+        /// <summary>거리와 실내 장면 목록. 없으면 null.</summary>
+        public SceneSet Scenes => _assets.Scenes;
+
+        /// <summary>이름에 맞는 버튼 그림. 없으면 null.</summary>
+        public Sprite Icon(string name) => _assets.Icons != null ? _assets.Icons.Find(name) : null;
+
+        /// <summary>그림을 비율 그대로 보여 주는 칸을 만들어요.</summary>
+        public Image Picture(Transform parent, string name, Sprite sprite)
+        {
+            Image image = Node(parent, name).gameObject.AddComponent<Image>();
+            image.sprite = sprite;
+            image.preserveAspect = true;
+            image.raycastTarget = false;
+            return image;
+        }
+
         /// <summary>시안 단위를 기준 해상도 픽셀로 바꿔요.</summary>
         public static float Px(float design) => design * UiTheme.Unit;
 
@@ -67,6 +86,12 @@ namespace NthLife.UI
         /// </summary>
         public ClayBox Box(Transform parent, string name, BoxStyle style)
         {
+            // 진한 글자색을 테두리로 달라고 하면 얇은 옅은 선으로 그려요 (차분한 화면).
+            if (style.Line == UiTheme.Ink)
+            {
+                style = new BoxStyle(style.Fill, UiTheme.Line, style.Radius, 1f, style.Shadow);
+            }
+
             RectTransform rect = Node(parent, name);
             RectTransform outer = Layer(rect, "Line", 0f);
             Image line = Rounded(outer, style.Line, style.Radius);
@@ -256,11 +281,16 @@ namespace NthLife.UI
         /// <summary>
         /// 시안 Button 모양의 행동 버튼을 만들어요 (높이 52).
         /// </summary>
-        public ClayButton ActionButton(Transform parent, string label, ButtonKind kind)
+        public ClayButton ActionButton(Transform parent, string label, ButtonKind kind, string icon = null)
         {
             ClayBox box = Box(parent, "Button", new BoxStyle(UiTheme.Primary, UiTheme.Ink, 16, 2, 4));
             Size(box, -1f, 52f);
-            Row(box, 0, 0, 0).childAlignment = TextAnchor.MiddleCenter;
+            Row(box, 8, 0, 0).childAlignment = TextAnchor.MiddleCenter;
+            if (icon != null)
+            {
+                Size(Picture(box.Rect, "아이콘", Icon(icon)), 32f, 28f);
+            }
+
             TextStyle style = TextStyle.Heading(20).Aligned(TextAlignmentOptions.Center);
             TextMeshProUGUI text = Text(box.Rect, label, style);
             ClayButton button = box.gameObject.AddComponent<ClayButton>();
@@ -322,7 +352,7 @@ namespace NthLife.UI
         private static Shadow AddShadow(GameObject go, float lengthDesign)
         {
             Shadow shadow = go.AddComponent<Shadow>();
-            shadow.effectColor = UiTheme.Ink;
+            shadow.effectColor = UiTheme.Shade;
             shadow.effectDistance = new Vector2(0f, -Px(lengthDesign));
             return shadow;
         }

@@ -7,26 +7,32 @@ using UnityEngine.UI;
 namespace NthLife.UI
 {
     /// <summary>
-    /// SCR-02 학년: 지금 상태와 [선택하기]/[다음 해로] (화면 명세 4장, UI/UX 설계 5-2 순서).
+    /// SCR-02 마을: 지금 상태와 장소를 누르는 마을 (마을 방치 화면 설계 5장).
     /// </summary>
     public sealed class GradeView : ScreenView
     {
         private const int DotCount = 3;
 
         [SerializeField] private HudBar _hud;
+        [SerializeField] private TownMap _map;
         [SerializeField] private TextMeshProUGUI _warningHint;
         [SerializeField] private GaugeBar[] _survival;
         [SerializeField] private GameObject _talentTag;
-        [SerializeField] private GaugeBar[] _abilities;
+        [SerializeField] private TextMeshProUGUI[] _abilities;
+        [SerializeField] private TextMeshProUGUI _status;
         [SerializeField] private GameObject _tendencyCard;
         [SerializeField] private TextMeshProUGUI _tendencyLabel;
         [SerializeField] private RectTransform _knob;
         [SerializeField] private Image[] _dots;
         [SerializeField] private TextMeshProUGUI _dotsText;
         [SerializeField] private ClayButton _action;
+        [SerializeField] private GameObject[] _stats;
 
-        /// <summary>행동 버튼을 눌렀을 때.</summary>
+        /// <summary>[처음으로]를 눌렀을 때 (고교 생활 보기).</summary>
         public event Action ActionPressed;
+
+        /// <summary>마을.</summary>
+        public TownMap Map => _map;
 
         /// <summary>
         /// 값을 보여 줘요.
@@ -34,15 +40,31 @@ namespace NthLife.UI
         public void Bind(GradeScreenData data)
         {
             _hud.Show(data.Hud);
+            _map.SetLook(data.Gender, data.Stage, data.Track);
             _warningHint.text = data.WarningHint;
             ShowGauges(_survival, data.Survival);
-            ShowGauges(_abilities, data.Abilities);
+            ShowAbilities(data.Abilities);
             _talentTag.SetActive(data.Talent);
-            _tendencyCard.SetActive(data.ShowTendency);
             _tendencyLabel.text = data.TendencyLabel;
             _knob.anchorMin = _knob.anchorMax = new Vector2(data.TendencyPosition, 0.5f);
             ShowDots(data.SlotsUsed, data.SlotsPerYear);
             _action.SetLabel(data.ActionLabel);
+            bool tour = !string.IsNullOrEmpty(data.ActionLabel);
+            _action.gameObject.SetActive(tour);
+            // 구경 화면은 값이 바뀌지 않아서 게이지를 감추고 마을을 크게 보여 줘요.
+            foreach (GameObject stat in _stats)
+            {
+                stat.SetActive(!tour);
+            }
+
+            _tendencyCard.SetActive(data.ShowTendency);
+            _map.SetTour(tour);
+        }
+
+        /// <summary>아래 한 줄 안내 ("문제집 하는 중 · 5초").</summary>
+        public void SetStatus(string text)
+        {
+            _status.text = text;
         }
 
         /// <inheritdoc />
@@ -50,18 +72,22 @@ namespace NthLife.UI
         {
             RectTransform column = ScreenColumn(ui);
             _hud = HudBar.Create(ui, column);
-            SceneArt.Build(ui, column, 96f);
-            BuildSurvival(ui, column);
-            BuildAbilities(ui, column);
-            BuildTendency(ui, column);
-            ui.Spacer(column);
-            BuildDots(ui, column);
-            _action = ui.ActionButton(column, "선택하기", ButtonKind.Primary);
+            ClayBox stats = ui.Card(column, "상태", 3);
+            BuildSurvival(ui, stats.Rect);
+            BuildAbilities(ui, stats.Rect);
+            BuildTendency(ui, stats.Rect);
+            _map = TownMap.Create(ui, column);
+            RectTransform dots = BuildDots(ui, column);
+            _stats = new[] { stats.gameObject, dots.gameObject };
+            TextStyle status = TextStyle.Strong(12, UiTheme.SubInk).Aligned(TextAlignmentOptions.Center);
+            _status = ui.Text(column, string.Empty, status);
+            _action = ui.ActionButton(column, "처음으로", ButtonKind.Secondary, "home");
         }
 
         /// <inheritdoc />
         protected override void Wire()
         {
+            _map.Wire();
             _action.OnClick(() => ActionPressed?.Invoke());
         }
 
@@ -71,6 +97,14 @@ namespace NthLife.UI
             {
                 GaugeLine line = lines[i];
                 bars[i].Show(line.Name, line.Value, line.Color, line.Warning);
+            }
+        }
+
+        private void ShowAbilities(List<GaugeLine> lines)
+        {
+            for (int i = 0; i < _abilities.Length && i < lines.Count; i++)
+            {
+                _abilities[i].text = $"{lines[i].Name} {lines[i].Value}";
             }
         }
 
@@ -84,21 +118,29 @@ namespace NthLife.UI
             _dotsText.text = $"{used} / {perYear}";
         }
 
-        private void BuildSurvival(UiFactory ui, Transform parent)
+        private void BuildSurvival(UiFactory ui, Transform card)
         {
-            ClayBox card = ui.Card(parent, "생존 게이지", 6);
-            RectTransform header = ScreenParts.CardHeader(ui, card.Rect, "생존");
+            RectTransform header = ScreenParts.CardHeader(ui, card, "상태");
             _warningHint = ui.Text(header, string.Empty, TextStyle.Body(10, UiTheme.Muted));
-            _survival = Bars(ui, card.Rect, 3);
-        }
-
-        private void BuildAbilities(UiFactory ui, Transform parent)
-        {
-            ClayBox card = ui.Card(parent, "능력치 게이지", 5);
-            RectTransform header = ScreenParts.CardHeader(ui, card.Rect, "능력치");
+            ui.Spacer(header);
             TextMeshProUGUI talent = ui.Tag(header, "재능: 예체능", UiTheme.Money, UiTheme.Ink);
             _talentTag = talent.transform.parent.gameObject;
-            _abilities = Bars(ui, card.Rect, 6);
+            _survival = Bars(ui, card, 3);
+        }
+
+        private void BuildAbilities(UiFactory ui, Transform card)
+        {
+            _abilities = new TextMeshProUGUI[6];
+            for (int row = 0; row < 2; row++)
+            {
+                RectTransform line = ui.RowNode(card, "Row", 6);
+                for (int col = 0; col < 3; col++)
+                {
+                    TextMeshProUGUI text = ui.Text(line, string.Empty, TextStyle.Strong(11, UiTheme.SubInk));
+                    UiFactory.EqualWidth(text);
+                    _abilities[row * 3 + col] = text;
+                }
+            }
         }
 
         private static GaugeBar[] Bars(UiFactory ui, Transform card, int count)
@@ -114,23 +156,23 @@ namespace NthLife.UI
 
         private void BuildTendency(UiFactory ui, Transform parent)
         {
-            ClayBox card = ui.Card(parent, "성향 막대", 6);
+            RectTransform card = ui.ColumnNode(parent, "성향 막대", 3);
             _tendencyCard = card.gameObject;
-            RectTransform labels = ui.RowNode(card.Rect, "Labels", 6);
-            ui.Text(labels, "모범생", TextStyle.Strong(11, UiTheme.Hex(0x2E6DA8)));
+            RectTransform labels = ui.RowNode(card, "Labels", 6);
+            ui.Text(labels, "모범생", TextStyle.Strong(10, UiTheme.SubInk));
             ui.Spacer(labels);
-            _tendencyLabel = ui.Tag(labels, string.Empty, UiTheme.Hex(0xDDEFFF), UiTheme.Hex(0x2E6DA8));
+            _tendencyLabel = ui.Tag(labels, string.Empty, UiTheme.Wealth, UiTheme.Ink);
             ui.Spacer(labels);
-            ui.Text(labels, "자유로운 영혼", TextStyle.Strong(11, UiTheme.Hex(0xC25B8A)));
-            _knob = TendencyTrack(ui, card.Rect);
+            ui.Text(labels, "자유로운 영혼", TextStyle.Strong(10, UiTheme.SubInk));
+            _knob = TendencyTrack(ui, card);
         }
 
         private static RectTransform TendencyTrack(UiFactory ui, Transform parent)
         {
             ClayBox track = ui.Box(parent, "Track", new BoxStyle(UiTheme.Track, UiTheme.Ink, 5, 1.5f, 0));
             UiFactory.Size(track, -1f, 10f);
-            Half(ui, track.Rect, 0f, UiTheme.Hex(0x8EC9FF));
-            Half(ui, track.Rect, 0.5f, UiTheme.Hex(0xFFB3C7));
+            Half(ui, track.Rect, 0f, UiTheme.Hex(0xA9BFCE));
+            Half(ui, track.Rect, 0.5f, UiTheme.Hex(0xD4A9AE));
             RectTransform knob = ui.Box(track.Rect, "Knob", new BoxStyle(Color.white, UiTheme.Ink, 8, 2, 0)).Rect;
             knob.anchorMin = knob.anchorMax = new Vector2(0.5f, 0.5f);
             knob.sizeDelta = Vector2.one * UiFactory.Px(16f);
@@ -148,7 +190,7 @@ namespace NthLife.UI
             ui.Rounded(half, new Color(color.r, color.g, color.b, 0.7f), 3.5f);
         }
 
-        private void BuildDots(UiFactory ui, Transform parent)
+        private RectTransform BuildDots(UiFactory ui, Transform parent)
         {
             RectTransform row = ui.Centered(parent, 6);
             ui.Text(row, "올해 선택", TextStyle.Body(11, UiTheme.SubInk));
@@ -159,6 +201,7 @@ namespace NthLife.UI
             }
 
             _dotsText = ui.Text(row, string.Empty, TextStyle.Strong(11, UiTheme.Ink));
+            return row;
         }
     }
 }

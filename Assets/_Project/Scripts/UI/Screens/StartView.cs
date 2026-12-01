@@ -12,6 +12,7 @@ namespace NthLife.UI
     {
         private static readonly TextAlignmentOptions s_center = TextAlignmentOptions.Center;
 
+        [SerializeField] private CharacterView _scene;
         [SerializeField] private Button _male;
         [SerializeField] private Button _female;
 
@@ -25,7 +26,7 @@ namespace NthLife.UI
             column.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.UpperCenter;
             ui.Spacer(column);
             BuildLogo(ui, column);
-            SceneArt.Build(ui, column, 112f);
+            _scene = SceneArt.Build(ui, column, 120f, -44f, 44f);
             ui.Text(column, "성별을 골라 주세요", TextStyle.Heading(22).Aligned(s_center));
             ui.Text(column, "성별에 따른 능력치 차이는 없어요", TextStyle.Body(13, UiTheme.SubInk).Aligned(s_center));
             RectTransform row = ui.RowNode(column, "Gender", 12);
@@ -38,6 +39,11 @@ namespace NthLife.UI
         /// <inheritdoc />
         protected override void Wire()
         {
+            if (_scene != null)
+            {
+                _scene.Show("male_elementary", "female_elementary");
+            }
+
             _male.onClick.RemoveAllListeners();
             _male.onClick.AddListener(() => GenderChosen?.Invoke("male"));
             _female.onClick.RemoveAllListeners();
@@ -55,10 +61,21 @@ namespace NthLife.UI
         private static Button GenderTile(UiFactory ui, Transform row, string letter, string caption, Color fill)
         {
             ClayBox box = ui.Box(row, "Btn " + letter, new BoxStyle(fill, UiTheme.Ink, 20, 2, 4));
-            UiFactory.Size(box, -1f, 104f);
+            UiFactory.Size(box, -1f, 112f);
             UiFactory.EqualWidth(box);
             ui.Column(box, 2, 0, 0).childAlignment = TextAnchor.MiddleCenter;
-            ui.Text(box.Rect, letter, TextStyle.Heading(40).Aligned(s_center));
+            // 버튼 이름에 맞게 그 성별의 아이 그림을 보여 줘요. 그림이 없으면 글자예요.
+            string key = letter == "남" ? "male_elementary" : "female_elementary";
+            Sprite child = ui.Characters != null ? ui.Characters.Find(key) : null;
+            if (child != null)
+            {
+                UiFactory.Size(ui.Picture(box.Rect, "그림", child), -1f, 76f);
+            }
+            else
+            {
+                ui.Text(box.Rect, letter, TextStyle.Heading(40).Aligned(s_center));
+            }
+
             ui.Text(box.Rect, caption, TextStyle.Strong(12, UiTheme.Ink).Aligned(s_center));
             return ui.Pressable(box);
         }
