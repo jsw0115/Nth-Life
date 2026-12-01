@@ -1,0 +1,1267 @@
+{
+ "bank": "exam",
+ "field": "developer",
+ "version": 1,
+ "questions": [
+  {
+   "id": "eq_d_e01",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행한 뒤 `x`의 값은?\n```\nx = 4\nx = x + 9\n```",
+   "options": [
+    "14",
+    "12",
+    "15",
+    "13",
+    "16"
+   ],
+   "answer_index": 3
+  },
+  {
+   "id": "eq_d_e02",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na = [2, 9, 1, 11]\nv = a[1]\n```",
+   "options": [
+    "11",
+    "9",
+    "8",
+    "10",
+    "12"
+   ],
+   "answer_index": 1
+  },
+  {
+   "id": "eq_d_e03",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행한 뒤 `s`의 값은?\n```\ns = 0\nfor i in range(3):\n    s = s + i\n```",
+   "options": [
+    "3",
+    "5",
+    "2",
+    "4",
+    "6"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "eq_d_e04",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행한 뒤 `x`의 값은?\n```\nx = 6 * 4 - 3\n```",
+   "options": [
+    "22",
+    "21",
+    "23",
+    "20",
+    "24"
+   ],
+   "answer_index": 1
+  },
+  {
+   "id": "eq_d_e05",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행한 뒤 `y`의 값은?\n```\nx = 3\nif x > 7:\n    y = 5\nelse:\n    y = 15\n```",
+   "options": [
+    "14",
+    "16",
+    "17",
+    "15",
+    "18"
+   ],
+   "answer_index": 3
+  },
+  {
+   "id": "eq_d_e06",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\nx = 4\ny = 8\nx, y = y, x\nv = x - y\n```",
+   "options": [
+    "3",
+    "6",
+    "5",
+    "4",
+    "7"
+   ],
+   "answer_index": 3
+  },
+  {
+   "id": "eq_d_e07",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na = [3, 9, 1]\nv = len(a) + a[0]\n```",
+   "options": [
+    "8",
+    "7",
+    "6",
+    "5",
+    "9"
+   ],
+   "answer_index": 2
+  },
+  {
+   "id": "eq_d_e08",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행한 뒤 `x`의 값은?\n```\nx = 2\nx = x * 2\nx = x - 4\n```",
+   "options": [
+    "0",
+    "2",
+    "-1",
+    "1",
+    "3"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "eq_d_e09",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\nv = (2 + 2) * 4\n```",
+   "options": [
+    "17",
+    "16",
+    "18",
+    "15",
+    "19"
+   ],
+   "answer_index": 1
+  },
+  {
+   "id": "eq_d_e10",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\ns = \"ab\" * 2\nv = len(s)\n```",
+   "options": [
+    "5",
+    "6",
+    "3",
+    "4",
+    "7"
+   ],
+   "answer_index": 3
+  },
+  {
+   "id": "eq_d_e11",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행한 뒤 `x`의 값은?\n```\nx = 5\nx = x + 2\n```",
+   "options": [
+    "7",
+    "9",
+    "6",
+    "8",
+    "10"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "eq_d_e12",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na = [9, 2, 1, 11]\nv = a[3]\n```",
+   "options": [
+    "12",
+    "10",
+    "11",
+    "13",
+    "14"
+   ],
+   "answer_index": 2
+  },
+  {
+   "id": "eq_d_e13",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행한 뒤 `s`의 값은?\n```\ns = 0\nfor i in range(8):\n    s = s + i\n```",
+   "options": [
+    "29",
+    "28",
+    "30",
+    "27",
+    "31"
+   ],
+   "answer_index": 1
+  },
+  {
+   "id": "eq_d_e14",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행한 뒤 `x`의 값은?\n```\nx = 8 * 2 - 5\n```",
+   "options": [
+    "10",
+    "13",
+    "11",
+    "12",
+    "14"
+   ],
+   "answer_index": 2
+  },
+  {
+   "id": "eq_d_e15",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행한 뒤 `y`의 값은?\n```\nx = 5\nif x > 5:\n    y = 3\nelse:\n    y = 13\n```",
+   "options": [
+    "14",
+    "13",
+    "15",
+    "12",
+    "16"
+   ],
+   "answer_index": 1
+  },
+  {
+   "id": "eq_d_e16",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\nx = 3\ny = 8\nx, y = y, x\nv = x - y\n```",
+   "options": [
+    "5",
+    "6",
+    "7",
+    "4",
+    "8"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "eq_d_e17",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na = [3, 5, 5]\nv = len(a) + a[0]\n```",
+   "options": [
+    "5",
+    "6",
+    "8",
+    "7",
+    "9"
+   ],
+   "answer_index": 1
+  },
+  {
+   "id": "eq_d_e18",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행한 뒤 `x`의 값은?\n```\nx = 2\nx = x * 2\nx = x - 5\n```",
+   "options": [
+    "-1",
+    "0",
+    "1",
+    "-2",
+    "2"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "eq_d_e19",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\nv = (4 + 9) * 2\n```",
+   "options": [
+    "25",
+    "26",
+    "28",
+    "27",
+    "29"
+   ],
+   "answer_index": 1
+  },
+  {
+   "id": "eq_d_e20",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행한 뒤 `x`의 값은?\n```\nx = 6\nx = x + 6\n```",
+   "options": [
+    "12",
+    "11",
+    "13",
+    "14",
+    "15"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "eq_d_e21",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na = [9, 5, 1, 14]\nv = a[1]\n```",
+   "options": [
+    "4",
+    "6",
+    "5",
+    "7",
+    "8"
+   ],
+   "answer_index": 2
+  },
+  {
+   "id": "eq_d_e22",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행한 뒤 `x`의 값은?\n```\nx = 8 * 7 - 5\n```",
+   "options": [
+    "51",
+    "50",
+    "53",
+    "52",
+    "54"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "eq_d_e23",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행한 뒤 `y`의 값은?\n```\nx = 3\nif x > 5:\n    y = 2\nelse:\n    y = 12\n```",
+   "options": [
+    "12",
+    "11",
+    "14",
+    "13",
+    "15"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "eq_d_e24",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na = [4, 9, 5]\nv = len(a) + a[0]\n```",
+   "options": [
+    "9",
+    "6",
+    "7",
+    "8",
+    "10"
+   ],
+   "answer_index": 2
+  },
+  {
+   "id": "eq_d_e25",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행한 뒤 `x`의 값은?\n```\nx = 3\nx = x * 2\nx = x - 4\n```",
+   "options": [
+    "3",
+    "2",
+    "1",
+    "4",
+    "5"
+   ],
+   "answer_index": 1
+  },
+  {
+   "id": "eq_d_e26",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\nv = (8 + 6) * 4\n```",
+   "options": [
+    "55",
+    "56",
+    "58",
+    "57",
+    "59"
+   ],
+   "answer_index": 1
+  },
+  {
+   "id": "eq_d_e27",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행한 뒤 `x`의 값은?\n```\nx = 9\nx = x + 6\n```",
+   "options": [
+    "17",
+    "15",
+    "14",
+    "16",
+    "18"
+   ],
+   "answer_index": 1
+  },
+  {
+   "id": "eq_d_e28",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na = [7, 6, 5, 13]\nv = a[3]\n```",
+   "options": [
+    "12",
+    "15",
+    "13",
+    "14",
+    "16"
+   ],
+   "answer_index": 2
+  },
+  {
+   "id": "eq_d_e29",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행한 뒤 `x`의 값은?\n```\nx = 5 * 2 - 1\n```",
+   "options": [
+    "10",
+    "11",
+    "9",
+    "8",
+    "12"
+   ],
+   "answer_index": 2
+  },
+  {
+   "id": "eq_d_e30",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행한 뒤 `y`의 값은?\n```\nx = 9\nif x > 3:\n    y = 4\nelse:\n    y = 14\n```",
+   "options": [
+    "4",
+    "3",
+    "6",
+    "5",
+    "7"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "eq_d_n01",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\nv = 32 % 6\n```",
+   "options": [
+    "1",
+    "4",
+    "2",
+    "3",
+    "5"
+   ],
+   "answer_index": 2
+  },
+  {
+   "id": "eq_d_n02",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `c`의 값은?\n```\nc = 0\nfor i in range(29):\n    if i % 7 == 0:\n        c = c + 1\n```",
+   "options": [
+    "6",
+    "4",
+    "5",
+    "7",
+    "8"
+   ],
+   "answer_index": 2
+  },
+  {
+   "id": "eq_d_n03",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `x`의 값은?\n```\nx = 1\nwhile x < 17:\n    x = x * 2\n```",
+   "options": [
+    "32",
+    "31",
+    "34",
+    "33",
+    "35"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "eq_d_n04",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\ns = \"가나다라마바사아\"\nv = len(s) * 8\n```",
+   "options": [
+    "64",
+    "65",
+    "66",
+    "63",
+    "67"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "eq_d_n05",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na = list(range(6))\nv = a[-1] + a[0]\n```",
+   "options": [
+    "6",
+    "5",
+    "4",
+    "7",
+    "8"
+   ],
+   "answer_index": 1
+  },
+  {
+   "id": "eq_d_n06",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na = [13, 19, 17, 11, 23]\nv = max(a) - min(a)\n```",
+   "options": [
+    "13",
+    "12",
+    "14",
+    "11",
+    "15"
+   ],
+   "answer_index": 1
+  },
+  {
+   "id": "eq_d_n07",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\nv = 26 // 6\n```",
+   "options": [
+    "3",
+    "5",
+    "6",
+    "4",
+    "7"
+   ],
+   "answer_index": 3
+  },
+  {
+   "id": "eq_d_n08",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `s`의 값은?\n```\ns = 0\nfor x in [5, 16, 13, 25, 27]:\n    if x % 2 == 0:\n        s = s + x\n```",
+   "options": [
+    "15",
+    "17",
+    "16",
+    "18",
+    "19"
+   ],
+   "answer_index": 2
+  },
+  {
+   "id": "eq_d_n09",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\nd = {\"a\": 25, \"b\": 6}\nv = d[\"a\"] + d[\"b\"]\n```",
+   "options": [
+    "31",
+    "30",
+    "33",
+    "32",
+    "34"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "eq_d_n10",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na = [i * 6 for i in range(4)]\nv = a[2]\n```",
+   "options": [
+    "14",
+    "11",
+    "12",
+    "13",
+    "15"
+   ],
+   "answer_index": 2
+  },
+  {
+   "id": "eq_d_n11",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\nv = 33 % 7\n```",
+   "options": [
+    "7",
+    "4",
+    "6",
+    "5",
+    "8"
+   ],
+   "answer_index": 3
+  },
+  {
+   "id": "eq_d_n12",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `c`의 값은?\n```\nc = 0\nfor i in range(28):\n    if i % 4 == 0:\n        c = c + 1\n```",
+   "options": [
+    "6",
+    "7",
+    "8",
+    "9",
+    "10"
+   ],
+   "answer_index": 1
+  },
+  {
+   "id": "eq_d_n13",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `x`의 값은?\n```\nx = 1\nwhile x < 29:\n    x = x * 2\n```",
+   "options": [
+    "34",
+    "31",
+    "32",
+    "33",
+    "35"
+   ],
+   "answer_index": 2
+  },
+  {
+   "id": "eq_d_n14",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\ns = \"가나다라마\"\nv = len(s) * 5\n```",
+   "options": [
+    "27",
+    "24",
+    "25",
+    "26",
+    "28"
+   ],
+   "answer_index": 2
+  },
+  {
+   "id": "eq_d_n15",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na = [6, 10, 8, 29, 28]\nv = max(a) - min(a)\n```",
+   "options": [
+    "25",
+    "22",
+    "24",
+    "23",
+    "26"
+   ],
+   "answer_index": 3
+  },
+  {
+   "id": "eq_d_n16",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\nv = 20 // 7\n```",
+   "options": [
+    "1",
+    "3",
+    "2",
+    "4",
+    "5"
+   ],
+   "answer_index": 2
+  },
+  {
+   "id": "eq_d_n17",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `s`의 값은?\n```\ns = 0\nfor x in [23, 3, 18, 14, 6]:\n    if x % 2 == 0:\n        s = s + x\n```",
+   "options": [
+    "37",
+    "40",
+    "39",
+    "38",
+    "41"
+   ],
+   "answer_index": 3
+  },
+  {
+   "id": "eq_d_n18",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\nd = {\"a\": 26, \"b\": 4}\nv = d[\"a\"] + d[\"b\"]\n```",
+   "options": [
+    "32",
+    "30",
+    "31",
+    "29",
+    "33"
+   ],
+   "answer_index": 1
+  },
+  {
+   "id": "eq_d_n19",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na = [i * 9 for i in range(4)]\nv = a[2]\n```",
+   "options": [
+    "20",
+    "17",
+    "18",
+    "19",
+    "21"
+   ],
+   "answer_index": 2
+  },
+  {
+   "id": "eq_d_n20",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\nv = 21 % 9\n```",
+   "options": [
+    "4",
+    "3",
+    "2",
+    "5",
+    "6"
+   ],
+   "answer_index": 1
+  },
+  {
+   "id": "eq_d_n21",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `c`의 값은?\n```\nc = 0\nfor i in range(18):\n    if i % 6 == 0:\n        c = c + 1\n```",
+   "options": [
+    "5",
+    "2",
+    "4",
+    "3",
+    "6"
+   ],
+   "answer_index": 3
+  },
+  {
+   "id": "eq_d_n22",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\ns = \"가나다라마바사아자\"\nv = len(s) * 9\n```",
+   "options": [
+    "82",
+    "81",
+    "83",
+    "80",
+    "84"
+   ],
+   "answer_index": 1
+  },
+  {
+   "id": "eq_d_n23",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na = list(range(5))\nv = a[-1] + a[0]\n```",
+   "options": [
+    "6",
+    "5",
+    "4",
+    "3",
+    "7"
+   ],
+   "answer_index": 2
+  },
+  {
+   "id": "eq_d_n24",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na = [21, 29, 18, 3, 17]\nv = max(a) - min(a)\n```",
+   "options": [
+    "26",
+    "25",
+    "27",
+    "28",
+    "29"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "eq_d_n25",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\nv = 31 // 3\n```",
+   "options": [
+    "11",
+    "9",
+    "10",
+    "12",
+    "13"
+   ],
+   "answer_index": 2
+  },
+  {
+   "id": "eq_d_n26",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `s`의 값은?\n```\ns = 0\nfor x in [28, 10, 25, 8, 2]:\n    if x % 2 == 0:\n        s = s + x\n```",
+   "options": [
+    "49",
+    "48",
+    "47",
+    "50",
+    "51"
+   ],
+   "answer_index": 1
+  },
+  {
+   "id": "eq_d_n27",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\nd = {\"a\": 20, \"b\": 9}\nv = d[\"a\"] + d[\"b\"]\n```",
+   "options": [
+    "31",
+    "30",
+    "28",
+    "29",
+    "32"
+   ],
+   "answer_index": 3
+  },
+  {
+   "id": "eq_d_n28",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na = [i * 5 for i in range(4)]\nv = a[2]\n```",
+   "options": [
+    "9",
+    "10",
+    "11",
+    "12",
+    "13"
+   ],
+   "answer_index": 1
+  },
+  {
+   "id": "eq_d_n29",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\nv = 36 % 9\n```",
+   "options": [
+    "2",
+    "0",
+    "-1",
+    "1",
+    "3"
+   ],
+   "answer_index": 1
+  },
+  {
+   "id": "eq_d_n30",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `c`의 값은?\n```\nc = 0\nfor i in range(25):\n    if i % 9 == 0:\n        c = c + 1\n```",
+   "options": [
+    "5",
+    "2",
+    "4",
+    "3",
+    "6"
+   ],
+   "answer_index": 3
+  },
+  {
+   "id": "eq_d_h01",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `c`의 값은?\n```\nc = 0\nfor i in range(7):\n    for j in range(5):\n        c = c + 1\n```",
+   "options": [
+    "35",
+    "37",
+    "36",
+    "34",
+    "38"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "eq_d_h02",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `c`의 값은?\n```\nn = 256\nc = 0\nwhile n > 1:\n    n = n // 2\n    c = c + 1\n```",
+   "options": [
+    "10",
+    "7",
+    "8",
+    "9",
+    "11"
+   ],
+   "answer_index": 2
+  },
+  {
+   "id": "eq_d_h03",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\ndef f(n):\n    if n <= 1:\n        return 1\n    return n * f(n - 1)\nv = f(4)\n```",
+   "options": [
+    "24",
+    "23",
+    "26",
+    "25",
+    "27"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "eq_d_h04",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\nv = sum([i * i for i in range(3)])\n```",
+   "options": [
+    "5",
+    "4",
+    "6",
+    "7",
+    "8"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "eq_d_h05",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na, b = 0, 1\nfor i in range(7):\n    a, b = b, a + b\nv = a\n```",
+   "options": [
+    "13",
+    "15",
+    "12",
+    "14",
+    "16"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "eq_d_h06",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\ndef g(n):\n    if n == 0:\n        return 0\n    return n + g(n - 1)\nv = g(8)\n```",
+   "options": [
+    "38",
+    "37",
+    "36",
+    "35",
+    "39"
+   ],
+   "answer_index": 2
+  },
+  {
+   "id": "eq_d_h07",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na = [11, 2, 7, 25, 48]\na.sort()\nv = a[1]\n```",
+   "options": [
+    "7",
+    "9",
+    "8",
+    "6",
+    "10"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "eq_d_h08",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\nv = 0\nfor i in range(1, 12):\n    if i % 2 == 1:\n        v = v + i\n```",
+   "options": [
+    "38",
+    "36",
+    "37",
+    "35",
+    "39"
+   ],
+   "answer_index": 1
+  },
+  {
+   "id": "eq_d_h09",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na = [4, 1, 1, 1, 1, 5, 2]\nv = len(set(a))\n```",
+   "options": [
+    "5",
+    "6",
+    "3",
+    "4",
+    "7"
+   ],
+   "answer_index": 3
+  },
+  {
+   "id": "eq_d_h10",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `x`의 값은?\n```\nx = 7\nfor i in range(5):\n    x = x * 2 - 1\n```",
+   "options": [
+    "193",
+    "192",
+    "195",
+    "194",
+    "196"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "eq_d_h11",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `c`의 값은?\n```\nc = 0\nfor i in range(4):\n    for j in range(6):\n        c = c + 1\n```",
+   "options": [
+    "25",
+    "23",
+    "26",
+    "24",
+    "27"
+   ],
+   "answer_index": 3
+  },
+  {
+   "id": "eq_d_h12",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `c`의 값은?\n```\nn = 1024\nc = 0\nwhile n > 1:\n    n = n // 2\n    c = c + 1\n```",
+   "options": [
+    "10",
+    "9",
+    "11",
+    "12",
+    "13"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "eq_d_h13",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\nv = sum([i * i for i in range(5)])\n```",
+   "options": [
+    "31",
+    "30",
+    "29",
+    "32",
+    "33"
+   ],
+   "answer_index": 1
+  },
+  {
+   "id": "eq_d_h14",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na, b = 0, 1\nfor i in range(13):\n    a, b = b, a + b\nv = a\n```",
+   "options": [
+    "232",
+    "233",
+    "235",
+    "234",
+    "236"
+   ],
+   "answer_index": 1
+  },
+  {
+   "id": "eq_d_h15",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\ndef g(n):\n    if n == 0:\n        return 0\n    return n + g(n - 1)\nv = g(9)\n```",
+   "options": [
+    "44",
+    "47",
+    "45",
+    "46",
+    "48"
+   ],
+   "answer_index": 2
+  },
+  {
+   "id": "eq_d_h16",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na = [8, 41, 34, 3, 38]\na.sort()\nv = a[1]\n```",
+   "options": [
+    "9",
+    "7",
+    "8",
+    "10",
+    "11"
+   ],
+   "answer_index": 2
+  },
+  {
+   "id": "eq_d_h17",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\nv = 0\nfor i in range(1, 13):\n    if i % 2 == 1:\n        v = v + i\n```",
+   "options": [
+    "37",
+    "36",
+    "35",
+    "38",
+    "39"
+   ],
+   "answer_index": 1
+  },
+  {
+   "id": "eq_d_h18",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na = [3, 1, 3, 5, 1, 5, 5]\nv = len(set(a))\n```",
+   "options": [
+    "5",
+    "2",
+    "4",
+    "3",
+    "6"
+   ],
+   "answer_index": 3
+  },
+  {
+   "id": "eq_d_h19",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `x`의 값은?\n```\nx = 4\nfor i in range(4):\n    x = x * 2 - 1\n```",
+   "options": [
+    "48",
+    "49",
+    "50",
+    "51",
+    "52"
+   ],
+   "answer_index": 1
+  },
+  {
+   "id": "eq_d_h20",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `c`의 값은?\n```\nc = 0\nfor i in range(5):\n    for j in range(3):\n        c = c + 1\n```",
+   "options": [
+    "16",
+    "17",
+    "15",
+    "14",
+    "18"
+   ],
+   "answer_index": 2
+  },
+  {
+   "id": "eq_d_h21",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `c`의 값은?\n```\nn = 512\nc = 0\nwhile n > 1:\n    n = n // 2\n    c = c + 1\n```",
+   "options": [
+    "11",
+    "9",
+    "8",
+    "10",
+    "12"
+   ],
+   "answer_index": 1
+  },
+  {
+   "id": "eq_d_h22",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\ndef f(n):\n    if n <= 1:\n        return 1\n    return n * f(n - 1)\nv = f(5)\n```",
+   "options": [
+    "120",
+    "122",
+    "121",
+    "119",
+    "123"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "eq_d_h23",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\nv = sum([i * i for i in range(6)])\n```",
+   "options": [
+    "57",
+    "56",
+    "54",
+    "55",
+    "58"
+   ],
+   "answer_index": 3
+  },
+  {
+   "id": "eq_d_h24",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na, b = 0, 1\nfor i in range(10):\n    a, b = b, a + b\nv = a\n```",
+   "options": [
+    "55",
+    "54",
+    "57",
+    "56",
+    "58"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "eq_d_h25",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\ndef g(n):\n    if n == 0:\n        return 0\n    return n + g(n - 1)\nv = g(7)\n```",
+   "options": [
+    "30",
+    "28",
+    "27",
+    "29",
+    "31"
+   ],
+   "answer_index": 1
+  },
+  {
+   "id": "eq_d_h26",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na = [46, 15, 43, 12, 34]\na.sort()\nv = a[1]\n```",
+   "options": [
+    "15",
+    "16",
+    "17",
+    "14",
+    "18"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "eq_d_h27",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na = [2, 2, 2, 4, 4, 3, 2]\nv = len(set(a))\n```",
+   "options": [
+    "4",
+    "3",
+    "2",
+    "5",
+    "6"
+   ],
+   "answer_index": 1
+  },
+  {
+   "id": "eq_d_h28",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `x`의 값은?\n```\nx = 6\nfor i in range(3):\n    x = x * 2 - 1\n```",
+   "options": [
+    "41",
+    "43",
+    "40",
+    "42",
+    "44"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "eq_d_h29",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `c`의 값은?\n```\nc = 0\nfor i in range(4):\n    for j in range(2):\n        c = c + 1\n```",
+   "options": [
+    "9",
+    "8",
+    "7",
+    "10",
+    "11"
+   ],
+   "answer_index": 1
+  },
+  {
+   "id": "eq_d_h30",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\ndef f(n):\n    if n <= 1:\n        return 1\n    return n * f(n - 1)\nv = f(6)\n```",
+   "options": [
+    "722",
+    "720",
+    "719",
+    "721",
+    "723"
+   ],
+   "answer_index": 1
+  }
+ ]
+}

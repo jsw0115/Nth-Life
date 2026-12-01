@@ -1,10 +1,11 @@
-# MVP 수치 초안 고교~취업 시뮬레이터 (결정 64, 67, v2는 결정 87~94, 98, v3는 결정 108~111, 111은 계산 변화 없음)
-# 사용법: python3 -I sim_high.py params_high_draft_v3.json   (v1·v2: params_high_draft_v1.json, _v2.json)
+# MVP 수치 초안 고교~취업 시뮬레이터 (결정 64, 67, v2는 결정 87~94, 98, v3는 결정 108~111, 111은 계산 변화 없음,
+# v4는 28차 결정 251, 253, 254, 258, 268, 269: 고교 특화 +1, 지식·성향 답변 보정, 대학 면접, 수능 경계 다시 맞춤)
+# 사용법: python3 -I sim_high.py params_high_draft_v4.json   (v1~v3: params_high_draft_v1.json, _v2.json, _v3.json)
 #         기준 점수를 맞출 때: python3 -I sim_high.py params_high_draft_v3.json --percentiles
 # 초1~중3은 data/prototype/ 게임 데이터와 tools/data_export/verify_prototype.py 규칙을 그대로 써요
 # (sim.py와 결과가 같다고 확인한 규칙). sim.py와 params_draft_v2.json은 바꾸지 않아요.
-# v1 파일에는 v2 키(tracks, practical 등)가, v2 파일에는 v3 키(track_weights, arts_grades)가 없어서
-# 예전 파일로 돌리면 예전 결과가 똑같이 나와요.
+# v1 파일에는 v2 키(tracks, practical 등)가, v2 파일에는 v3 키(track_weights, arts_grades)가, v3 파일에는
+# v4 키(high_specialty, university_interview, knowledge_correct)가 없어서 예전 파일로 돌리면 예전 결과가 똑같이 나와요.
 import json
 import os
 import random
@@ -65,7 +66,17 @@ def pick(s, aff, scorer):
     return best
 
 
-def high_school(s, st, tier, rng, scorer, forced):
+def specialty_of(target, passed):
+    # v4: 특목고에 입학한 학생만 그 학교의 특화 능력치가 있어요 (결정 258). 일반고는 없음
+    return H.get('high_specialty', {}).get(target) if passed else None
+
+
+def add_specialty(s, spec, choice):
+    if spec and choice['cat'] in ('study', 'arts'):
+        s[spec] += H['high_specialty_gain']
+
+
+def high_school(s, st, tier, rng, scorer, forced, spec=None):
     money, cert = 0, 0
     for _ in range(H['years'] * H['slots_per_year']):
         money += H['allowance'][tier]
@@ -84,6 +95,7 @@ def high_school(s, st, tier, rng, scorer, forced):
                 money += o.get('earn', 0) - o['cost']
                 cert += o.get('certificate', 0)
                 apply(s, o['eff'], st)
+                add_specialty(s, spec, o)
                 st['tend'] += {'study': 1, 'play': -1}.get(o['cat'], 0)
                 st['talent'] += o['cat'] == 'arts'
         for k in R.abil:
@@ -148,7 +160,7 @@ def run_target(target):
             vocational = passed and target == 'school_vocational_high'
             admission_tech = s['technical']
             scorer = make_scorer(['technical']) if vocational else make_scorer(keys, suneung_weights(track))
-            cert = high_school(s, st, tier, rng, scorer, forced)
+            cert = high_school(s, st, tier, rng, scorer, forced, specialty_of(target, passed))
             if cert is None:
                 early += 1
             elif vocational:
@@ -166,8 +178,10 @@ def clamp(rate):
     return max(H['interview']['min'], min(H['interview']['max'], rate))
 
 
-def interview(company, uni, ability, career=0, cert=0, vocational=False, match=0, miss=0, coding=None, major=False):
+def interview(company, uni, ability, career=0, cert=0, vocational=False, match=0, miss=0, coding=None, major=False,
+              known=0, wrong=0):
     # 표시 합격률 = 기본 + 스펙 보정 (기획서 5-7). 최종 합격률 = 표시 + 답변 보정
+    # match·miss는 성향 답, known·wrong은 지식 문제 맞음·틀림 (v4, 결정 253)
     c = H['interview']
     shown = c['base'][company] + c['university'][uni] + (c['vocational_preferred'] if vocational else 0)
     shown += round((ability - c['ability_center']) * c['ability_factor'])
@@ -177,7 +191,16 @@ def interview(company, uni, ability, career=0, cert=0, vocational=False, match=0
     if major:
         shown += c['major_match']
     final = shown + match * c['answer_match'] + miss * c['answer_miss']
+    final += known * c.get('knowledge_correct', 0) + wrong * c.get('knowledge_wrong', 0)
     return clamp(shown), clamp(final)
+
+
+def university_rate(gap, correct, miss):
+    # v4 대학 면접 (결정 254, 268). gap: below(아래 등급), same, above(한 등급 위), college(전문대)
+    u, c = H['university_interview'], H['interview']
+    base = u['college'] if gap == 'college' else u['base'][gap]
+    final = base + correct * c['knowledge_correct'] + miss * c['knowledge_wrong']
+    return clamp(base), clamp(final)
 
 
 def describe(name, res, total):
@@ -223,6 +246,28 @@ def print_group(results, targets):
     print(f'  합친 {n}명: B 이상 {b_or_better/n*100:.1f}%, S {counts.get("S", 0)/n*100:.1f}%')
 
 
+def print_university_cases():
+    print('대학 면접 합격률 (지원 등급, 문항 수 → 기본 %, 모두 맞음 %, 모두 틀림 %):')
+    names = {'below': '아래 등급', 'same': '같은 등급', 'above': '한 등급 위'}
+    for grade, n in H['university_interview']['questions'].items():
+        for gap, name in names.items():
+            base, best = university_rate(gap, n, 0)
+            print(f'  {grade} {n}문항, {name} → {base}%, {best}%, {university_rate(gap, 0, n)[1]}%')
+    n = H['university_interview']['questions']['E']
+    base, best = university_rate('college', n, 0)
+    print(f'  전문대 {n}문항 → {base}%, {best}%, {university_rate("college", 0, n)[1]}%')
+
+
+def print_answer_cases():
+    # v4: (회사, 대학, 능력치, 경력, 자격증, 취업학교 우대, 지식 맞음, 틀림, 성향 맞음, 틀림, 코딩 테스트, 전공 일치)
+    head = '회사 등급, 대학, 능력치, 경력, 자격증, 취업학교 우대, 지식 맞음/틀림, 성향 맞음/틀림, 코딩 테스트, 전공 일치'
+    print(f'면접 합격률 예 ({head} → 표시 %, 최종 %):')
+    for case in H['interview_cases']:
+        company, uni, ability, career, cert, voc, known, wrong, match, miss, coding, major = case
+        shown, final = interview(company, uni, ability, career, cert, voc, match, miss, coding, major, known, wrong)
+        print(f'  {tuple(case)} → 표시 {shown}%, 최종 {final}%')
+
+
 def print_interview_cases():
     head = '회사 등급, 대학, 능력치, 경력, 자격증, 취업학교 우대, 답변 맞음/틀림'
     cases = [('S', 'S', 80, 0, 0, False, 3, 0), ('A', 'B', 70, 0, 0, False, 2, 1), ('C', 'C', 50, 0, 0, False, 2, 1),
@@ -252,7 +297,11 @@ def main():
     m = H['military']
     pay = sum(p * m['months_per_rank'] for p in m['pay_per_rank'])
     print(f'병역 봉급 총액(게임 속 {m["months"]}개월): {pay}만 원, 체력 최대치 +{m["stamina_max_bonus"]}')
-    print_interview_cases()
+    if 'knowledge_correct' in H['interview']:
+        print_answer_cases()
+        print_university_cases()
+    else:
+        print_interview_cases()
 
 
 main()
