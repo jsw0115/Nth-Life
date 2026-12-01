@@ -8,8 +8,8 @@
 | 작성 책임 역할 | Claude Code (조사 보조) |
 | 검토·승인 역할 | 프로젝트 오너 |
 | 상태 | Approved (결정 104) |
-| 버전 | 0.3.9 |
-| 작성일 | 2026-11-28 (갱신 2026-11-30) |
+| 버전 | 0.3.24 |
+| 작성일 | 2026-11-28 (갱신 2026-12-01) |
 
 이 문서는 문서를 찾는 출발점이에요. 문서를 새로 만들거나 옮기면 이 인덱스도 함께 고쳐요.
 
@@ -41,7 +41,7 @@
 | [`인생방치_기획서_v3.md`](인생방치_기획서_v3.md) | 게임 전체 기획 | GDD, GAME_CONCEPT, SYSTEM_DESIGN, CONTENT_DESIGN, WORLD_LORE 등 |
 | [`인생방치_개발명세서.md`](인생방치_개발명세서.md) | 기술·구조·데이터·서버·빌드·로드맵 | TECHNICAL_DESIGN, ARCHITECTURE, DATA_DESIGN, BUILD_DEPLOYMENT, PROJECT_SCHEDULE 등 |
 | [`기능_정리_필수_추가개선.md`](기능_정리_필수_추가개선.md) | 필수 기능과 추가 개선 기능 분류 | ROADMAP (일부) |
-| [`결정사항.md`](결정사항.md) | 결정 1~219와 남은 결정 항목 | DECISION_LOG |
+| [`결정사항.md`](결정사항.md) | 결정 1~290과 남은 결정 항목 | DECISION_LOG |
 | [`프로토타입_명세.md`](프로토타입_명세.md) | 로드맵 1단계 프로토타입 명세, 데이터 시트·파일 형식(10장) | PROTOTYPE_PLAN, DATA_DESIGN (프로토타입 범위) |
 | [`프로토타입_수치초안.md`](프로토타입_수치초안.md) | 프로토타입 수치 초안 v2와 시뮬레이션 결과 | GAME_BALANCE (프로토타입 범위) |
 | [`맥_개발환경_구성.md`](맥_개발환경_구성.md) | Mac 로컬 개발 환경 설치 항목과 절차, 로드맵 0단계 완료 확인 | DEVELOPMENT_GUIDE (개발 환경 부분), BUILD_DEPLOYMENT (0단계 실기기 설치 확인) |
@@ -53,12 +53,15 @@
 
 | 파일 | 목적 | 맡는 문서 체계 역할 |
 |---|---|---|
-| [`../tools/prototype_sim/sim_high.py`](../tools/prototype_sim/sim_high.py), [`params_high_draft_v1.json`](../tools/prototype_sim/params_high_draft_v1.json), [`params_high_draft_v2.json`](../tools/prototype_sim/params_high_draft_v2.json), [`params_high_draft_v3.json`](../tools/prototype_sim/params_high_draft_v3.json) | 고교~취업 수치 초안 시뮬레이터 (v3가 최신. 기존 `sim.py`는 그대로) | GAME_BALANCE 보조 도구 |
-| [`../tools/prototype_sim/life_calc.py`](../tools/prototype_sim/life_calc.py), [`params_life_draft_v1.json`](../tools/prototype_sim/params_life_draft_v1.json), [`params_life_draft_v2.json`](../tools/prototype_sim/params_life_draft_v2.json), [`params_life_draft_v3.json`](../tools/prototype_sim/params_life_draft_v3.json), [`params_life_draft_v4.json`](../tools/prototype_sim/params_life_draft_v4.json) | 대학 이후 수치 초안의 계산 예 (v4가 최신, v3에 대표 계산 예를 더함) (연봉, 자산, 대출, 환생석. 무작위 없음, 결정 120) | GAME_BALANCE 보조 도구 |
+| [`../tools/prototype_sim/sim_high.py`](../tools/prototype_sim/sim_high.py), [`params_high_draft_v1.json`](../tools/prototype_sim/params_high_draft_v1.json), [`params_high_draft_v2.json`](../tools/prototype_sim/params_high_draft_v2.json), [`params_high_draft_v3.json`](../tools/prototype_sim/params_high_draft_v3.json), [`params_high_draft_v4.json`](../tools/prototype_sim/params_high_draft_v4.json) | 고교~취업 수치 초안 시뮬레이터 (v4가 최신. 기존 `sim.py`는 그대로) | GAME_BALANCE 보조 도구 |
+| [`../tools/prototype_sim/life_calc.py`](../tools/prototype_sim/life_calc.py), [`params_life_draft_v1.json`](../tools/prototype_sim/params_life_draft_v1.json), [`params_life_draft_v2.json`](../tools/prototype_sim/params_life_draft_v2.json), [`params_life_draft_v3.json`](../tools/prototype_sim/params_life_draft_v3.json), [`params_life_draft_v4.json`](../tools/prototype_sim/params_life_draft_v4.json), [`params_life_draft_v5.json`](../tools/prototype_sim/params_life_draft_v5.json) | 대학 이후 수치 초안의 계산 예 (v5가 최신, 대학 등급별 월급 가산) (연봉, 자산, 대출, 환생석. 무작위 없음, 결정 120) | GAME_BALANCE 보조 도구 |
 | [`../tools/data_export/convert_prototype.py`](../tools/data_export/convert_prototype.py) | 수치 초안 파일 → 게임 데이터 형식 변환 | DATA_DESIGN 보조 도구 |
 | [`../tools/data_export/verify_prototype.py`](../tools/data_export/verify_prototype.py) | 게임 데이터로 `sim.py`와 같은 결과가 나오는지 확인 | DATA_DESIGN 보조 도구 |
 | [`../data/prototype/`](../data/prototype/) | 프로토타입 게임 데이터 (`choices.json`, `schools.json`, `prototype_rules.json`). Unity 프로젝트의 `Assets/_Project/Data/Prototype/`로 내보냄 | DATA_DESIGN |
 | [`../tools/content_gen/make_question_bank.py`](../tools/content_gen/make_question_bank.py), [`interview_questions_source.json`](../tools/content_gen/interview_questions_source.json) | 문제 은행·면접 질문 초안 생성 (결정 171) | CONTENT_DESIGN 보조 도구 |
+| [`../tools/content_gen/build_quiz_bank.py`](../tools/content_gen/build_quiz_bank.py) | 문제 은행 markdown 검사·JSON 변환 (결정 259~261) | CONTENT_DESIGN 보조 도구 |
+| [`../data/quiz_bank/v1/`](../data/quiz_bank/v1/) | 문제 은행 게임용 JSON (스크립트 출력, 508문항) | CONTENT_DESIGN |
+| [`../tools/figma_screens/`](../tools/figma_screens/) | Figma 화면 시안 로컬 플러그인 | SCREEN_SPECIFICATION 보조 도구 |
 | [`../data/mvp_draft/`](../data/mvp_draft/) | MVP 콘텐츠 초안 (`exam_questions.json` 180문항, `interview_questions.json` 30개, 모두 제안) | CONTENT_DESIGN |
 | [`../prototype_code/`](../prototype_code/) | 프로토타입 C# 로직(`NthLife.Core`)과 Edit Mode 테스트, .NET 확인용 프로젝트 (결정 174~176, Built-in 2D 프로젝트를 다시 올린 뒤 옮김, 결정 213) | ARCHITECTURE·TECHNICAL_DESIGN 구현 준비 |
 | [`../.editorconfig`](../.editorconfig) | C# 형식·이름 규칙 (결정 82) | DEVELOPMENT_GUIDE |
@@ -72,6 +75,14 @@
 | [`게임_흐름.md`](게임_흐름.md) | GAME_FLOW | Draft | 인생 전체 흐름을 한 장에 그린 문서가 없었음. 프로토타입 상태 전이와 한 칸 처리 순서 (2026-11-29) |
 | [`UI_UX_설계.md`](UI_UX_설계.md) | UI_UX_DESIGN | Draft | 필수인데 맡는 문서가 없었음. 세로 고정(결정 73), uGUI(결정 74) 기준 (2026-11-29) |
 | [`화면_명세.md`](화면_명세.md) | SCREEN_SPECIFICATION (프로토타입 범위, 11장은 MVP 범위) | Draft | 프로토타입 명세 3장은 흐름만 있고 화면별 구성·수용 기준이 없었음 (2026-11-29) |
+| [`화면_시안_기록.md`](화면_시안_기록.md) | 없음 (작업 기록, 화면 명세의 시안 보조) | Draft | Figma 화면 시안 v0.1(화면 31장 + 플러그인 67장)의 구성·근거·수치 출처·미확정 사항 (2026-12-01) |
+| [`면접_시험_등급_설계.md`](면접_시험_등급_설계.md) | GAME_DESIGN 보완 (면접·시험·등급 보상) | Approved (2026-12-01 오너 승인, 값은 초안) | 학과·회사 면접의 등급별 출제, 보상 차등, 문제 은행 규칙이 없었음 (2026-12-01, 결정 246~269) |
+| [`quiz_bank/README.md`](quiz_bank/README.md) | CONTENT_DESIGN 보완 (문제 은행, 형식·버전 규칙) | Draft | 문제 목록을 버전 관리하는 폴더 (결정 259~261, 폴더 위치는 오너 지정) |
+| [`character-redesign-analysis.md`](character-redesign-analysis.md) | 아트 방향을 정하기 위한 분석 (ART_GUIDE 전 단계) | Draft | 지금 캐릭터·Unity 에셋 분석과 디자인 방향 3가지 비교가 없었음 (2026-12-01). 파일 이름은 오너 지정(영문) |
+| [`아트_가이드.md`](아트_가이드.md) | ART_GUIDE (캐릭터) | Draft | 아트 방향을 정해서 제작 기준이 필요함 (2026-12-01, 결정 275·276) |
+| [`작업_기록_2026-12-01.md`](작업_기록_2026-12-01.md) | 없음 (작업 기록) | Draft | 2026-11-30~12-01 Claude Code 작업 내역을 한 파일로 (2026-12-01, 오너 요청) |
+| [`마을_방치_화면_설계.md`](마을_방치_화면_설계.md) | SYSTEM_DESIGN 부분 (마을 방치 화면) | Approved | 선택 빈도, 장소 이동, 행동 애니메이션의 설계가 없었음 (2026-12-01, 오너 요청) |
+| [`선택_데이터_문제_모음.md`](선택_데이터_문제_모음.md) | CONTENT_DESIGN 보완 (모음, 원본은 각 문서와 데이터) | Draft | 학교·학과·회사 선택 데이터와 면접·시험 문제를 한곳에서 보려고 (2026-12-01, 오너 요청) |
 | [`기술설계_로드맵1단계.md`](기술설계_로드맵1단계.md) | ARCHITECTURE·TECHNICAL_DESIGN (로드맵 1단계, 프로토타입) | Draft | 프로토타입 코드의 폴더·어셈블리·클래스·테스트·작업 순서가 없었음 (2026-11-29). 이전 이름 `프로토타입_기술설계.md` (2026-11-30, 결정 204) |
 | [`기술설계_로드맵2단계.md`](기술설계_로드맵2단계.md) | ARCHITECTURE·TECHNICAL_DESIGN (로드맵 2단계, 핵심 루프) | Draft | 서버 시간·나이 시계·방치 수입·오프라인 보상·저장의 구조와 작업 순서가 없었음 (2026-11-30, 결정 203~205) |
 | [`MVP_수치초안_고교_취업.md`](MVP_수치초안_고교_취업.md) | GAME_BALANCE (고교~취업 범위) | Draft | 결정 64·67의 다음 작업 (2026-11-29) |
@@ -132,9 +143,9 @@
 | GDD | 필수 | 기획서 v3 전체. MVP 범위는 결정사항.md와 명세서 5-1-1이 최신 | 재사용 | 처음 18장 MVP 범위는 결정으로 바뀌었고(결정사항 2장), 2026-11-29에 18장을 결정에 맞춰 다시 씀 (결정 72) |
 | SYSTEM_DESIGN | 필수 | 기획서 4~11장, 명세서 5장 | 재사용 | |
 | GAME_FLOW | 필수 | [`게임_흐름.md`](게임_흐름.md). 바탕: 기획서 3장(막별 줄거리), 명세서 5-1 LifeStage, 프로토타입 명세 3장 | **신규 작성** | 인생 전체 흐름(탄생 → 노후 → 환생, 병역 시점 선택 포함)과 프로토타입 상태 전이 (2026-11-29) |
-| CONTENT_DESIGN | 필수 | 기획서 7장(엔딩), 12장(선택 항목), 13장(아이템·상품), 프로토타입 명세 6장(선택지 후보), [`콘텐츠_목록.md`](콘텐츠_목록.md)(면접·승진 시험·업적) | 재사용 + 신규 보완 | 콘텐츠 목록은 모두 제안 (2026-11-29) |
+| CONTENT_DESIGN | 필수 | 기획서 7장(엔딩), 12장(선택 항목), 13장(아이템·상품), 프로토타입 명세 6장(선택지 후보), [`콘텐츠_목록.md`](콘텐츠_목록.md)(면접·승진 시험·업적), [`quiz_bank/`](quiz_bank/README.md)(문제 은행) | 재사용 + 신규 보완 | 콘텐츠 목록과 문제는 모두 제안 (2026-12-01) |
 | LEVEL_DESIGN | 해당 없음 | - | 미작성 | 메뉴·선택지·게이지 중심이라 맵·스테이지 설계가 없음. 기획서 6-8 "지방 발령(맵이 바뀜)"은 업데이트 항목이라 그때 다시 판단 |
-| GAME_BALANCE | 필수 | 프로토타입 수치 초안(초1~중3), [`MVP_수치초안_고교_취업.md`](MVP_수치초안_고교_취업.md)(고교~취업), [`MVP_수치초안_인생전체.md`](MVP_수치초안_인생전체.md)(대학 이후), 시뮬레이터·계산 스크립트, 기획서의 예시 수치 | 재사용 + 신규 보완 | 고교~취업 v3 (결정 64, 67, 108~111, 117), 대학 이후 v3 (결정 116, 120, 121~133, 138, 140~152). 직장 방치 생산 곡선은 프로토타입 뒤 |
+| GAME_BALANCE | 필수 | 프로토타입 수치 초안(초1~중3), [`MVP_수치초안_고교_취업.md`](MVP_수치초안_고교_취업.md)(고교~취업), [`MVP_수치초안_인생전체.md`](MVP_수치초안_인생전체.md)(대학 이후), 시뮬레이터·계산 스크립트, 기획서의 예시 수치 | 재사용 + 신규 보완 | 고교~취업 v4 (결정 64, 67, 108~111, 117, 251~269), 대학 이후 v5 (결정 116, 120, 121~133, 138, 140~152, 195, 255~257). 직장 방치 생산 곡선은 프로토타입 뒤 |
 | WORLD_LORE | 조건부 | 기획서 3장(전체 틀, 고정 NPC, 막별 줄거리, 개발자 메인 스토리) | 재사용 | 이벤트 문구·NPC 대사를 본격적으로 쓸 때 따로 만들지 판단 |
 
 ### 4-3. UI/UX·아트 (03_ui_ux_art)
@@ -142,8 +153,8 @@
 | 문서 | 판단 | 맡는 기존 문서 | 조치 | 사유·작성 시점 |
 |---|---|---|---|---|
 | UI_UX_DESIGN | 필수 | [`UI_UX_설계.md`](UI_UX_설계.md) | **신규 작성** | 프로토타입 화면 기준 (2026-11-29). 아트 방향은 미정 |
-| SCREEN_SPECIFICATION | 필수 | [`화면_명세.md`](화면_명세.md). 바탕: 프로토타입 명세 3장 | **신규 작성** | 프로토타입 화면 6개 + 팝업 2개, MVP 화면 16개 + 팝업 5개 (11장, 2026-11-29, 결정 166·177) |
-| ART_GUIDE | 조건부 | 명세서 1장(2D), 3장(Aseprite 픽셀 아트 또는 일러스트 도구) | 미작성 | 그림 방식이 정해지지 않음. 아트 제작 전에 작성 |
+| SCREEN_SPECIFICATION | 필수 | [`화면_명세.md`](화면_명세.md). 바탕: 프로토타입 명세 3장 | **신규 작성** | 프로토타입 화면 6개 + 팝업 2개, MVP 화면 19개 + 팝업 7개 (11장, 2026-12-01, 결정 166·177·220~222) |
+| ART_GUIDE | 조건부 | [`아트_가이드.md`](아트_가이드.md) (캐릭터), 명세서 1장(2D) | **신규 작성 (캐릭터)** | 아트 방향을 정해서(결정 275) 캐릭터 부분을 작성 (2026-12-01). 배경·아이콘은 아직 |
 | ANIMATION_GUIDE | 조건부 | 없음 | 미작성 | 애니메이션 범위가 문서에 없음. 연출 범위를 정한 뒤 판단 |
 | SOUND_DESIGN | 조건부 | 명세서 4장 폴더 구조의 `Audio/`만 있음 | 미작성 | 사운드 계획이 문서에 없음 |
 
@@ -164,7 +175,7 @@
 | PROJECT_SCHEDULE | 필수 | 명세서 12장(단계 0~9와 완료 기준), 12-1(예상 기간) | 재사용 | 날짜 없이 주 20시간 기준 예상 기간만 둠 (2026-11-29, 결정 118·119) |
 | WBS | 조건부 | 프로토타입 명세 12장(작업 순서 제안) | 미작성 | 1인 개발. 단계별 작업이 많아지면 작성 |
 | RISK_MANAGEMENT | 필수 | 여러 문서에 흩어져 있음 | **신규 작성** → [`리스크_관리.md`](리스크_관리.md) | |
-| DECISION_LOG | 필수 | 결정사항.md (결정 1~219) | 재사용 | 템플릿의 `DEC-번호` 개별 파일 방식 대신 기존 차수별 표 방식을 유지 |
+| DECISION_LOG | 필수 | 결정사항.md (결정 1~290) | 재사용 | 템플릿의 `DEC-번호` 개별 파일 방식 대신 기존 차수별 표 방식을 유지 |
 | CHANGELOG | 조건부 | Git 커밋 이력, 수치 초안 v1 → v2 표기 | 미작성 | 빌드 버전이 생기면 작성 |
 
 ### 4-6. 제작 (06_production)
@@ -279,6 +290,8 @@ flowchart LR
 | `docs/MVP_수치초안_인생전체.md` | 기획서, 결정사항, 명세서, MVP 수치 초안 고교~취업, 콘텐츠 목록, 저장 데이터 설계, `PROJECT_PROFILE.md`, `life_calc.py` |
 | `docs/콘텐츠_목록.md` | 기획서, 결정사항, 명세서, MVP 수치 초안 2개, 프로토타입 명세, 기술 설계, 화면 명세 |
 | `docs/저장_데이터_설계.md` | 명세서, 결정사항, 기획서, 기술 설계, 개발 가이드, MVP 수치 초안 인생 전체, 콘텐츠 목록, 리스크 |
+| `docs/면접_시험_등급_설계.md` | 결정사항, 기획서, 콘텐츠 목록, MVP 수치 초안 2개, `data/mvp_draft/`, `data/quiz_bank/`, `tools/figma_screens/` |
+| `docs/quiz_bank/README.md` | 면접·시험 등급 설계, 결정사항, 프로토타입 명세, `build_quiz_bank.py`, `data/quiz_bank/` |
 | 나머지 관리 문서 | 각 문서 본문의 링크를 봐요 |
 
 ---
@@ -326,3 +339,18 @@ flowchart LR
 | 0.3.7 | 2026-11-30 | Claude Code | 23차 결정: 결정 범위 1~215, Unity 프로젝트 위치(저장소 루트) 반영 |
 | 0.3.8 | 2026-11-30 | Claude Code | 24차 결정: 결정 범위 1~217 |
 | 0.3.9 | 2026-11-30 | Claude Code | 25차 결정: 결정 범위 1~219, Built-in 2D 다시 만듦(4장 ARCHITECTURE) |
+| 0.3.10 | 2026-12-01 | Claude Code | `화면_시안_기록.md` 등록 (3장) |
+| 0.3.11 | 2026-12-01 | Claude Code | 26차 결정: 결정 범위 1~223, MVP 화면 19개·팝업 7개 (4-3) |
+| 0.3.12 | 2026-12-01 | Claude Code | 27차 결정: 결정 범위 1~245 |
+| 0.3.13 | 2026-12-01 | Claude Code | 28차 결정: 결정 범위 1~269, `면접_시험_등급_설계.md`·`quiz_bank/` 등록(3장), 새 스크립트·수치 파일(2-1), 4장 CONTENT_DESIGN·GAME_BALANCE |
+| 0.3.14 | 2026-12-01 | Claude Code | 29차 결정: 결정 범위 1~270 |
+| 0.3.15 | 2026-12-01 | Claude Code | 30차 결정: 결정 범위 1~273 |
+| 0.3.16 | 2026-12-01 | Claude Code | 결정 274: 결정 범위 1~274, 화면 시안 67장 추가 |
+| 0.3.17 | 2026-12-01 | Claude Code | `character-redesign-analysis.md` 등록 (3장) |
+| 0.3.18 | 2026-12-01 | Claude Code | 31차 결정: 결정 범위 1~276, `아트_가이드.md` 등록 (3장, 4-3 ART_GUIDE) |
+| 0.3.19 | 2026-12-01 | Claude Code | 결정 277·278: 결정 범위 1~278 |
+| 0.3.20 | 2026-12-01 | Claude Code | `작업_기록_2026-12-01.md` 등록 (3장) |
+| 0.3.21 | 2026-12-01 | Claude Code | `선택_데이터_문제_모음.md` 등록 (3장) |
+| 0.3.22 | 2026-12-01 | Claude Code | `마을_방치_화면_설계.md` 등록 (3장) |
+| 0.3.23 | 2026-12-01 | Claude Code | 32차 결정: 결정 범위 1~286, `마을_방치_화면_설계.md` Approved |
+| 0.3.24 | 2026-12-01 | Claude Code | 33차 결정: 결정 범위 1~290 |
