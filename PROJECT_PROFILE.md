@@ -267,6 +267,7 @@ cd tools/prototype_sim && python3 sim.py params_draft_v2.json
 | MISMATCH-025 | 기획서 5-7(답변 선택지 2~4개) | 처음 설계 그대로임 | 결정 248: S등급은 5지선다. 기획서는 오너 요청 없이 고치지 않으므로 결정사항.md와 명세서 5-1-1이 앞섬 (2026-12-01 기록) |
 | MISMATCH-026 **(해결)** | [`CLAUDE.md`](CLAUDE.md) 7장 (실행 명령, "8장 표와 같아야 함", 스크립트 6개) | `sim_high.py params_high_draft_v3.json`과 `life_calc.py params_life_draft_v3.json`·v4의 결과가 수치 초안 8장 표와 같아야 한다고 적음 | 두 수치 초안의 표는 v4(고교)·v5(대학 이후) 결과로 바뀜. 스크립트는 `build_quiz_bank.py`를 더해 7개. `CLAUDE.md`는 오너 요청 없이 고치지 않음 (2026-12-01 기록). **2026-12-02 오너 요청으로 CLAUDE.md 7장을 v4·v5와 `build_quiz_bank.py` 기준으로 고침** |
 | MISMATCH-027 | 기획서 5-4(대학, "대졸 월급 +10%") | 결정 123·124·148까지 반영된 설계 | 결정 255: 대졸 월급은 대학 등급별 가산(S 20%~E 5%). 기획서는 오너 요청 없이 고치지 않으므로 결정사항.md와 명세서 5-1-1이 앞섬 (2026-12-01 기록) |
+| MISMATCH-028 | [`docs/START_HERE_CLAUDE.md`](docs/START_HERE_CLAUDE.md) (인수인계 문서) | 로컬 ComfyUI(SD 1.5급)로 프레임을 만들고 Unity AnimationClip·AnimatorController·Prefab으로 재생 | 결정 277(원화는 Figma AI), 결정 283·[`docs/마을_방치_화면_설계.md`](docs/마을_방치_화면_설계.md) 6·7장(동작마다 2장, `CharacterView`가 번갈아 보여 줌). 파이프라인은 시험 프레임으로만 돌렸고 게임 화면에 연결하지 않음. 어느 쪽으로 갈지는 오너가 정함 (2026-12-02 기록, [`docs/SPRITE_PIPELINE_STATUS.md`](docs/SPRITE_PIPELINE_STATUS.md) 9장) |
 
 ---
 
@@ -535,3 +536,4 @@ cd tools/prototype_sim && python3 sim.py params_draft_v2.json
 | 0.4.10 | 2026-12-01 | Claude Code | 결정 277·278: 결정 범위 1~278 (3장 트리) |
 | 0.4.12 | 2026-12-02 | Claude Code | MISMATCH-026 해결: CLAUDE.md 7장 갱신 |
 | 0.4.11 | 2026-12-02 | Claude Code | 34차 결정 291~294: Git LFS 사용 (2장), 결정 범위 1~294 |
+| 0.4.13 | 2026-12-02 | Claude Code | MISMATCH-028 기록 (7-2, 스프라이트 파이프라인 인수인계 vs 결정 277·283) |

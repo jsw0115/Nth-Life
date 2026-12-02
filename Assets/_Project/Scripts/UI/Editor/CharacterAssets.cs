@@ -161,7 +161,7 @@ namespace NthLife.UI.Editor
             return png;
         }
 
-        private static void Import(string path)
+        internal static void Import(string path)
         {
             AssetDatabase.ImportAsset(path);
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
