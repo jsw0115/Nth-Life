@@ -92,5 +92,56 @@ namespace NthLife.UI.Tests
             Vector3 motion = TownMap.Motion(action, 0.4f);
             Assert.That((motion - TownMap.Motion("idle", 0.4f)).magnitude, Is.GreaterThan(0.05f));
         }
+
+        [Test]
+        public void ChangingActionEasesInsteadOfJumping()
+        {
+            _map.Step(0.5f);
+            float before = Body().localEulerAngles.z;
+            _map.SetAction("rest");
+            _map.Step(0.001f);
+            Assert.That(Mathf.Abs(Mathf.DeltaAngle(before, Body().localEulerAngles.z)), Is.LessThan(1f));
+            _map.Step(1f);
+            float rest = TownMap.Motion("rest", 1.501f).y;
+            Assert.That(Mathf.Abs(Mathf.DeltaAngle(rest, Body().localEulerAngles.z)), Is.LessThan(0.5f));
+        }
+
+        [Test]
+        public void TurnsAroundGraduallyOnTheStreet()
+        {
+            _map.Teleport(Place.Company); // 집까지 멀어서 0.35초 안에 도착하지 않아요
+            _map.WalkTo(Place.Home);
+            _map.Step(0.05f);
+            Assert.That(Body().localScale.x, Is.InRange(-0.99f, 0.99f));
+            _map.Step(0.3f);
+            Assert.That(Body().localScale.x, Is.EqualTo(-1f));
+        }
+
+        [Test]
+        public void StartsWalkingSlowly()
+        {
+            _map.WalkTo(Place.Company);
+            Vector2 start = _map.Position;
+            _map.Step(0.05f);
+            float first = Vector2.Distance(start, _map.Position);
+            _map.Step(0.4f);
+            Vector2 cruise = _map.Position;
+            _map.Step(0.05f);
+            Assert.That(first, Is.LessThan(Vector2.Distance(cruise, _map.Position) * 0.7f));
+        }
+
+        // 캐릭터("캐릭터") 아래 "몸"이 자세를 받는 곳이에요.
+        private RectTransform Body()
+        {
+            foreach (RectTransform rect in _root.GetComponentsInChildren<RectTransform>(true))
+            {
+                if (rect.name == "몸" && rect.parent.name == "캐릭터")
+                {
+                    return rect;
+                }
+            }
+
+            throw new AssertionException("캐릭터 몸을 찾지 못했어요");
+        }
     }
 }

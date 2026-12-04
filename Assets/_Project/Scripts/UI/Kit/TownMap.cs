@@ -15,6 +15,9 @@ namespace NthLife.UI
     {
         private const float WalkSpeed = 0.55f;
         private const float FrameSeconds = 0.35f;
+        private const float StepRate = 2.6f; // 걸음 수/초
+        private const float BlendSeconds = 0.3f;
+        private const float TurnSeconds = 0.18f;
         private const float FloatSeconds = 1.6f;
         private const int PeopleSlots = 5;
         private const float StreetFeet = 56f / 360f;
@@ -52,6 +55,12 @@ namespace NthLife.UI
         private string _action = "idle";
         private float _time;
         private float _floatLeft;
+        private float _walkTime;
+        private string _motionKey = "idle";
+        private Vector3 _fromPose = new Vector3(0f, 0f, 1f);
+        private Vector3 _pose = new Vector3(0f, 0f, 1f);
+        private float _blend = 1f;
+        private float _facing = 1f;
 
         /// <summary>장소를 눌렀을 때.</summary>
         public event Action<Place> Tapped;
@@ -73,6 +82,8 @@ namespace NthLife.UI
 
         private string Shown => _arrivalPending && CurrentScene == "street" ? "walk" : _action;
 
+        private float FacingTarget => CurrentScene == "street" && _target.x < _position.x ? -1f : 1f;
+
         /// <summary>parent 아래에 장면과 장소 버튼 줄을 만들어요.</summary>
         public static TownMap Create(UiFactory ui, Transform parent)
         {
@@ -89,13 +100,18 @@ namespace NthLife.UI
         /// <summary>거리에서 그 장소 앞에 서는 위치.</summary>
         public static Vector2 Stand(Place place) => new Vector2(s_street[(int)place] / 360f, StreetFeet);
 
-        /// <summary>시간과 동작에 따른 움직임: x=위로 뜨는 높이(디자인 단위), y=기울기(도), z=세로 배율.</summary>
+        /// <summary>
+        /// 시간과 동작에 따른 움직임: x=위로 뜨는 높이(디자인 단위), y=기울기(도, 보는 쪽 기준), z=세로 배율.
+        /// </summary>
         public static Vector3 Motion(string action, float seconds)
         {
             switch (action)
             {
                 case "walk":
-                    return new Vector3(Mathf.Abs(Mathf.Sin(seconds * 10f)) * 6f, Mathf.Sin(seconds * 10f) * 5f, 1f);
+                    // 걸음마다 둥글게 떴다가 발이 닿을 때 살짝 눌리고, 앞으로 조금 기울어 좌우로 흔들려요.
+                    float lift = Mathf.Sin(Mathf.PI * Mathf.Repeat(seconds * StepRate, 1f));
+                    float sway = Mathf.Sin(Mathf.PI * seconds * StepRate) * 1.5f;
+                    return new Vector3(lift * 3f, sway - 2.5f, 0.97f + lift * 0.04f);
                 case "study":
                     return new Vector3(0f, -6f + Mathf.Sin(seconds * 3f) * 4f, 0.94f);
                 case "play":
@@ -161,6 +177,11 @@ namespace NthLife.UI
         public void WalkTo(Place place)
         {
             bool moving = place != _place || CurrentScene == "street";
+            if (!_arrivalPending)
+            {
+                _walkTime = 0f;
+            }
+
             _place = place;
             _target = Stand(place);
             _arrivalPending = true;
@@ -192,9 +213,12 @@ namespace NthLife.UI
         {
             _time += seconds;
             _floatLeft = Mathf.Max(0f, _floatLeft - seconds);
+            _blend = Mathf.Min(1f, _blend + seconds / BlendSeconds);
+            _facing = Mathf.MoveTowards(_facing, FacingTarget, seconds * 2f / TurnSeconds);
             if (_arrivalPending)
             {
-                _position = Vector2.MoveTowards(_position, _target, WalkSpeed * seconds);
+                _walkTime += seconds;
+                _position = Vector2.MoveTowards(_position, _target, WalkPace() * seconds);
                 if (_position == _target)
                 {
                     _arrivalPending = false;
@@ -204,6 +228,14 @@ namespace NthLife.UI
             }
 
             Apply();
+        }
+
+        // 출발할 때는 천천히 빨라지고 도착할 때는 천천히 멈춰요. 최저 35%라 반드시 도착해요.
+        private float WalkPace()
+        {
+            float start = Mathf.Min(1f, 0.35f + _walkTime / 0.3f);
+            float stop = Mathf.Clamp(Vector2.Distance(_position, _target) / 0.06f, 0.35f, 1f);
+            return WalkSpeed * Mathf.Min(start, stop);
         }
 
         private void Update()
@@ -220,6 +252,11 @@ namespace NthLife.UI
         private void Show(string scene)
         {
             CurrentScene = scene;
+            if (scene != "street")
+            {
+                _facing = 1f; // 방 안에서는 늘 앞을 봐요 (거리에서만 돌아서는 모습을 보여 줌)
+            }
+
             _scene = _sceneSet != null ? _sceneSet.Find(scene) : null;
             SetPicture(_back, _scene?.back);
             SetPicture(_front, _scene?.front);
@@ -279,14 +316,14 @@ namespace NthLife.UI
         {
             bool framed = _frames.Length > 0;
             Sprite still = Find(CharacterKeys.For(_gender, _stage));
-            SetPicture(_body, framed ? _frames[(int)(_time / FrameSeconds) % _frames.Length] : still);
+            // 걷기 그림은 걸음에 맞춰 바꿔요.
+            float frameSeconds = Shown == "walk" ? 1f / StepRate : FrameSeconds;
+            SetPicture(_body, framed ? _frames[(int)(_time / frameSeconds) % _frames.Length] : still);
             _placeholder.SetActive(_body.sprite == null);
             bool street = CurrentScene == "street";
             Vector2 spot = street || _scene == null ? _position : _scene.spot;
             PutFeet(_walker, spot, _scene != null ? _scene.height : 0.3f);
-            // 동작 그림이 있으면 자세는 그림이 보여 주고, 없으면 코드 움직임으로 구별해요.
-            float facing = street && _target.x < _position.x ? -1f : 1f;
-            Pose((RectTransform)_body.transform.parent, Motion(framed ? "idle" : Shown, _time), facing);
+            UpdatePose(framed);
             // 그림 칸 안에서 어린 단계일수록 키가 작아요 (아트 가이드 3장). 표시는 머리 바로 위예요.
             float head = _stage == "elementary" ? 0.72f : _stage == "middle" ? 0.82f : _stage == "high" ? 0.88f : 0.97f;
             _me.anchorMin = new Vector2(0f, head);
@@ -318,10 +355,27 @@ namespace NthLife.UI
             }
         }
 
+        // 동작 그림이 있으면 자세는 그림이 보여 주고(걷기는 몸이 위아래로 움직이는 것만 더함), 없으면 코드로 움직여요.
+        // 동작이 바뀌면 그때 자세에서 새 움직임으로 BlendSeconds 동안 부드럽게 넘어가요 (중간에 또 바뀌어도 튀지 않음).
+        private void UpdatePose(bool framed)
+        {
+            string key = framed && Shown != "walk" ? "idle" : Shown;
+            if (key != _motionKey)
+            {
+                _fromPose = _pose;
+                _motionKey = key;
+                _blend = 0f;
+            }
+
+            float eased = _blend * _blend * (3f - 2f * _blend);
+            _pose = Vector3.Lerp(_fromPose, Motion(key, _time), eased);
+            Pose((RectTransform)_body.transform.parent, _pose, _facing);
+        }
+
         private static void Pose(RectTransform body, Vector3 motion, float facing)
         {
             body.anchoredPosition = new Vector2(0f, UiFactory.Px(motion.x));
-            body.localRotation = Quaternion.Euler(0f, 0f, motion.y);
+            body.localRotation = Quaternion.Euler(0f, 0f, motion.y * facing);
             body.localScale = new Vector3(facing, motion.z, 1f);
         }
 
