@@ -275,6 +275,7 @@ namespace NthLife.UI
         {
             box.Line.raycastTarget = true;
             Button button = box.gameObject.AddComponent<Button>();
+            box.gameObject.AddComponent<PressFeedback>();
             button.targetGraphic = box.Fill;
             ColorBlock colors = button.colors;
             colors.highlightedColor = Color.white;

@@ -55,6 +55,7 @@ namespace NthLife.UI
 
         private void Start()
         {
+            InstallBackdrop();
             if (!LoadData())
             {
                 return;
@@ -63,6 +64,17 @@ namespace NthLife.UI
             BuildViews();
             Subscribe();
             ShowOnlyStart();
+        }
+
+        // 캔버스의 Background 칸에 움직이는 배경을 붙여요. 데이터 오류가 나도 배경은 보이게 먼저 해요.
+        private void InstallBackdrop()
+        {
+            Canvas canvas = _start.GetComponentInParent<Canvas>();
+            Transform holder = canvas != null ? canvas.transform.Find("Background") : null;
+            if (holder != null)
+            {
+                AnimatedBackdrop.Install(holder);
+            }
         }
 
         private ScreenView[] Views()

@@ -49,6 +49,12 @@ namespace NthLife.UI
         public static readonly Color SoftLine = Hex(0xE3D3C1);
         /// <summary>팝업 뒤 어둡게.</summary>
         public static readonly Color Dim = new Color(0.165f, 0.125f, 0.11f, 0.6f);
+        /// <summary>움직이는 배경 위쪽 (옅은 분홍). 제안, 글자 대비는 UI/UX 설계 기준으로 다시 봐요.</summary>
+        public static readonly Color BackdropTop = Hex(0xFFEFF5);
+        /// <summary>움직이는 배경 가운데 (기존 배경 크림).</summary>
+        public static readonly Color BackdropMid = Hex(0xFFF6E9);
+        /// <summary>움직이는 배경 아래쪽 (옅은 복숭아).</summary>
+        public static readonly Color BackdropBottom = Hex(0xFFE9D2);
 
         /// <summary>
         /// 게이지 색이에요. 생존 3개와 능력치 6개가 서로 다른 색이에요.
