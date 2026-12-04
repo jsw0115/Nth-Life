@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -5,10 +6,18 @@ namespace NthLife.UI
 {
     /// <summary>
     /// 화면 하나예요. 에디터 메뉴에서 한 번 Build해 씬에 저장하고, 실행 중에는 Bind로 값만 바꿔요.
+    /// 나타날 때는 내용이 살짝 떠오르며 서서히 보여요 (사라질 때는 바로, 결정 301).
     /// </summary>
     public abstract class ScreenView : MonoBehaviour
     {
+        /// <summary>나타나는 시간(초).</summary>
+        public const float EnterSeconds = 0.24f;
+
+        private const float RiseDesign = 10f;
+
         [SerializeField] private bool _built;
+        [SerializeField] private CanvasGroup _fade;
+        [SerializeField] private RectTransform _rise;
 
         /// <summary>실행 중 동적 요소(카드 등)를 만들 때 쓰는 팩토리.</summary>
         protected UiFactory Ui { get; private set; }
@@ -34,8 +43,49 @@ namespace NthLife.UI
         /// <summary>보여 주고 맨 위로 올려요.</summary>
         public void Show()
         {
+            bool wasHidden = !gameObject.activeSelf;
             gameObject.SetActive(true);
             transform.SetAsLastSibling();
+            if (wasHidden && Application.isPlaying && _fade != null)
+            {
+                StopAllCoroutines();
+                StartCoroutine(Enter());
+            }
+        }
+
+        /// <summary>나타나는 중 t초의 (투명도, 아래로 내려간 정도 0~1). 처음엔 빨리, 끝에선 천천히 움직여요.</summary>
+        public static Vector2 EnterAt(float seconds)
+        {
+            float t = Mathf.Clamp01(seconds / EnterSeconds);
+            float eased = 1f - (1f - t) * (1f - t) * (1f - t);
+            return new Vector2(eased, 1f - eased);
+        }
+
+        private IEnumerator Enter()
+        {
+            for (float time = 0f; time < EnterSeconds; time += Time.unscaledDeltaTime)
+            {
+                Place(EnterAt(time));
+                yield return null;
+            }
+
+            Place(EnterAt(EnterSeconds));
+        }
+
+        private void Place(Vector2 state)
+        {
+            _fade.alpha = state.x;
+            if (_rise != null)
+            {
+                _rise.anchoredPosition = new Vector2(0f, -UiFactory.Px(RiseDesign) * state.y);
+            }
+        }
+
+        /// <summary>나타날 때 서서히 보일 묶음과 살짝 떠오를 칸을 정해요 (Build 안에서).</summary>
+        protected void SetEntrance(CanvasGroup fade, RectTransform rise)
+        {
+            _fade = fade;
+            _rise = rise;
         }
 
         /// <summary>숨겨요.</summary>
@@ -62,6 +112,7 @@ namespace NthLife.UI
             RectTransform column = ui.Node(rect, "Content");
             UiFactory.Stretch(column, 0f);
             ui.Column(column, 10, 18, 16);
+            SetEntrance(column.gameObject.AddComponent<CanvasGroup>(), column);
             return column;
         }
 
@@ -98,6 +149,7 @@ namespace NthLife.UI
             modal.Rect.sizeDelta = new Vector2(UiFactory.Px(312f), 0f);
             ui.Column(modal, 12, 22, 18).childAlignment = TextAnchor.UpperCenter;
             modal.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            SetEntrance(gameObject.AddComponent<CanvasGroup>(), modal.Rect);
             return modal.Rect;
         }
     }

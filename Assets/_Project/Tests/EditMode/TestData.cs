@@ -24,9 +24,32 @@ namespace NthLife.Tests
         /// <summary>규칙.</summary>
         public static PrototypeRulesData Rules() => Load<PrototypeRulesData>("prototype_rules.json");
 
+        /// <summary>착장 (Assets/_Project/Data/Outfits/outfits.json, 결정 297~300).</summary>
+        public static OutfitTable Outfits() => Parse<OutfitTable>(File.ReadAllText(OutfitsPath()));
+
         private static T Load<T>(string fileName)
         {
-            string text = File.ReadAllText(Path.Combine(DataFolder(), fileName));
+            return Parse<T>(File.ReadAllText(Path.Combine(DataFolder(), fileName)));
+        }
+
+        private static string OutfitsPath()
+        {
+#if UNITY_5_3_OR_NEWER
+            return Path.Combine(Application.dataPath, "_Project", "Data", "Outfits", "outfits.json");
+#else
+            var directory = new DirectoryInfo(AppContext.BaseDirectory);
+            string relative = Path.Combine("Assets", "_Project", "Data", "Outfits", "outfits.json");
+            while (directory != null && !File.Exists(Path.Combine(directory.FullName, relative)))
+            {
+                directory = directory.Parent;
+            }
+
+            return directory == null ? relative : Path.Combine(directory.FullName, relative);
+#endif
+        }
+
+        private static T Parse<T>(string text)
+        {
 #if UNITY_5_3_OR_NEWER
             return JsonUtility.FromJson<T>(text);
 #else

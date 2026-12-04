@@ -9,7 +9,7 @@ namespace NthLife.UI.Editor
     /// </summary>
     public static class VectorRaster
     {
-        /// <summary>도형 하나. rect는 [x,y,w,h], circle은 [x,y,r], poly는 점 좌표들이에요.</summary>
+        /// <summary>도형 하나. rect는 [x,y,w,h], circle은 [x,y,r], poly는 점 좌표들이에요. stroke·ink는 없어도 돼요.</summary>
         [Serializable]
         public sealed class Shape
         {
@@ -17,6 +17,8 @@ namespace NthLife.UI.Editor
             public string fill;
             public float alpha;
             public float[] points;
+            public float stroke; // 0보다 크면 이 도형만의 테두리 굵기 (캐릭터 부품)
+            public string ink;
         }
 
         /// <summary>투명 바탕에 도형을 차례로 그려요. stroke가 0보다 크면 ink 색 테두리를 더해요.</summary>
@@ -26,7 +28,10 @@ namespace NthLife.UI.Editor
             Color line = stroke > 0f ? Parse(ink) : Color.clear;
             foreach (Shape shape in shapes)
             {
-                Paint(pixels, new Vector2Int(width * scale, height * scale), scale, shape, stroke / 2f, line);
+                bool own = shape.stroke > 0f;
+                Color edge = own ? Parse(shape.ink) : line;
+                float half = (own ? shape.stroke : stroke) / 2f;
+                Paint(pixels, new Vector2Int(width * scale, height * scale), scale, shape, half, edge);
             }
 
             return Array.ConvertAll(pixels, color => (Color32)color);

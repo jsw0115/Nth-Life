@@ -76,6 +76,7 @@ namespace NthLife.UI.Editor
             assets.SetCharacters(CharacterAssets.BuildSet());
             assets.SetIcons(IconAssets.BuildSet());
             assets.SetScenes(SceneAssets.BuildSet());
+            assets.SetParts(CharacterPartAssets.BuildSet());
             EditorUtility.SetDirty(assets);
             return assets;
         }
@@ -237,6 +238,7 @@ namespace NthLife.UI.Editor
             so.FindProperty("_final").objectReferenceValue = View<FinalView>(safeArea, "SCR-06 결과");
             so.FindProperty("_hospital").objectReferenceValue = View<HospitalPopup>(safeArea, "POP-01 입원 안내");
             so.FindProperty("_earlyEnd").objectReferenceValue = View<EarlyEndPopup>(safeArea, "POP-02 조기 종료");
+            so.FindProperty("_closetView").objectReferenceValue = View<ClosetView>(safeArea, "SCR-07 옷장");
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 

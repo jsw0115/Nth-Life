@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using NthLife.Characters;
 using NthLife.Core;
 using NthLife.DataModels;
 using NthLife.Life;
@@ -24,6 +25,7 @@ namespace NthLife.UI
         [SerializeField] private EarlyEndPopup _earlyEnd;
         [SerializeField] private AdmissionView _admission;
         [SerializeField] private FinalView _final;
+        [SerializeField] private ClosetView _closetView;
 
         private SchoolLifeSession _session;
         private PrototypePresenter _presenter;
@@ -37,6 +39,11 @@ namespace NthLife.UI
         private Place _tourPlace;
         private bool _locked;
         private float _startedAt;
+        // shortcut: 옷장은 앱을 끄면 사라져요. 세이브(SaveData.account.closet)를 화면에 연결할 때 그 값을 넘겨요.
+        private readonly Closet _closet = new Closet(new ClosetData());
+        private LifeCoins _coins = new LifeCoins();
+        private Appearance _look = new Appearance();
+        private int _yearCoins;
 
         /// <summary>
         /// 화면 8개의 계층을 만들어요. 에디터 메뉴가 부르고, 이미 만들었으면 버튼 연결만 해요.
@@ -74,7 +81,10 @@ namespace NthLife.UI
 
         private ScreenView[] Views()
         {
-            return new ScreenView[] { _start, _grade, _choice, _result, _hospital, _earlyEnd, _admission, _final };
+            return new ScreenView[]
+            {
+                _start, _grade, _choice, _result, _hospital, _earlyEnd, _admission, _final, _closetView,
+            };
         }
 
         private bool LoadData()
@@ -104,6 +114,32 @@ namespace NthLife.UI
             _earlyEnd.Confirmed += () => Guarded(ShowFinal);
             _final.RestartPressed += () => Guarded(ShowOnlyStart);
             _final.TourPressed += () => Guarded(StartTour);
+            _grade.ClosetPressed += () => Guarded(OpenCloset);
+            _closetView.Closed += () => Guarded(_closetView.Hide);
+            _closetView.Changed += OnOutfitChanged;
+        }
+
+        private void OpenCloset()
+        {
+            TownMap map = _grade.Map;
+            _closetView.Open(_closet, _look, map.Gender, map.Stage, map.Track);
+            _closetView.Show();
+        }
+
+        private void OnOutfitChanged()
+        {
+            _grade.Map.Dress();
+            _grade.SetCoins(_closet.Coins);
+        }
+
+        // 생김새는 인생마다 새로 정해요 (결정 297). 옷장과 코인은 계정에 남아요 (결정 299).
+        private void NewLook(string gender)
+        {
+            OutfitTable table = _assets.Parts != null ? _assets.Parts.Wardrobe?.Table : null;
+            _look = table != null ? Appearance.Roll(table, gender, _random) : new Appearance();
+            _coins = new LifeCoins();
+            _grade.Map.SetPerson(_look, _closet);
+            _grade.SetCoins(_closet.Coins);
         }
 
         private void StartLife(string gender)
@@ -115,6 +151,7 @@ namespace NthLife.UI
             _delay = 0f;
             _startedAt = Time.realtimeSinceStartup;
             Debug.Log($"[Prototype] 새 인생 시작: 성별 {gender}, 집안 형편 {tier + 1}단계");
+            NewLook(gender);
             RefreshTown();
             _grade.Map.Teleport(Place.Home);
             ShowOnly(_grade);
@@ -152,7 +189,8 @@ namespace NthLife.UI
             }
         }
 
-        private bool PopupOpen() => _hospital.gameObject.activeSelf || _earlyEnd.gameObject.activeSelf;
+        private bool PopupOpen() =>
+            _hospital.gameObject.activeSelf || _earlyEnd.gameObject.activeSelf || _closetView.gameObject.activeSelf;
 
         private void NextSlot()
         {
@@ -213,7 +251,8 @@ namespace NthLife.UI
             _grade.Map.SetAction("idle");
             RefreshTown();
             bool yearOver = _session.IsYearComplete && !_session.IsEarlyEnded;
-            _grade.SetStatus(yearOver ? "한 해가 지났어요" : string.Empty);
+            string coins = _yearCoins > 0 ? $" · 코인 +{_yearCoins}" : string.Empty;
+            _grade.SetStatus(yearOver ? "한 해가 지났어요" + coins : string.Empty);
             _delay = 1.8f;
         }
 
@@ -221,6 +260,9 @@ namespace NthLife.UI
         private void RefreshTown()
         {
             bool yearDone = _loop.Slot == null && _session.IsYearComplete;
+            _yearCoins = yearDone ? _coins.ForYears(_session.SlotsDone / _rules.slots_per_year) : 0;
+            _closet.Earn(_yearCoins);
+            _grade.SetCoins(_closet.Coins);
             _grade.Bind(_presenter.Grade(yearDone));
         }
 
@@ -395,6 +437,10 @@ namespace NthLife.UI
             string result = _session.IsEarlyEnded ? "조기 종료" : _session.EnrolledSchoolId;
             Debug.Log($"[Prototype] 한 판 끝: {result}, {_session.SlotsDone}칸, 플레이 {seconds:F1}초 (결정 46, 102)");
             _final.Bind(_presenter.Final(seconds));
+            int bonus = _coins.ForEnding();
+            _closet.Earn(bonus);
+            _grade.SetCoins(_closet.Coins);
+            _final.ShowCoins(bonus > 0 ? $"엔딩 코인 +{bonus} · 모은 코인 {_closet.Coins}" : string.Empty);
             ShowOnly(_final);
         }
 

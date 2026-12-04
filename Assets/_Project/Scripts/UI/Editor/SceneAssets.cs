@@ -55,11 +55,31 @@ namespace NthLife.UI.Editor
             };
         }
 
+        // 뒤 그림에 아주 옅은 종이 결을 더해 너무 매끈한 면을 덜어요. 자리마다 정해진 값이라 다시 만들어도 같아요.
+        private static void Grain(Color32[] pixels)
+        {
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                uint hash = (uint)i * 2654435761u;
+                hash ^= hash >> 15;
+                int shift = (int)(hash % 7u) - 3;
+                Color32 c = pixels[i];
+                pixels[i] = new Color32(Nudge(c.r, shift), Nudge(c.g, shift), Nudge(c.b, shift), c.a);
+            }
+        }
+
+        private static byte Nudge(byte value, int shift) => (byte)Mathf.Clamp(value + shift, 0, 255);
+
         private static Vector2 Point(float x, float y, Vector2 size) => new Vector2(x / size.x, 1f - y / size.y);
 
         private static Sprite Draw(Source source, VectorRaster.Shape[] shapes, string name)
         {
             Color32[] pixels = VectorRaster.Render(shapes, source.width, source.height, Scale, 0f, null);
+            if (name.EndsWith("_back"))
+            {
+                Grain(pixels);
+            }
+
             return VectorRaster.SaveSprite(
                 $"{Folder}/{name}.png", pixels, source.width * Scale, source.height * Scale);
         }

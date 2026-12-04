@@ -1,5 +1,7 @@
 using System;
 using NthLife.Characters;
+using NthLife.Core;
+using NthLife.DataModels;
 using NthLife.Life;
 using TMPro;
 using UnityEngine;
@@ -9,15 +11,15 @@ namespace NthLife.UI
 {
     /// <summary>
     /// 마을이에요 (마을 방치 화면 설계 5·6장). 아래의 장소 버튼을 누르면 알려 주고, 걷는 동안은 사람들이 지나가는
-    /// 거리를, 도착하면 그 장소의 안을 보여 줘요. 동작 그림이 있으면 번갈아 보여 주고, 없으면 한 장을 움직여요.
+    /// 거리를, 도착하면 그 장소의 안을 보여 줘요. 사람은 부품 캐릭터라 동작마다 팔·다리가 움직여요 (결정 297).
     /// </summary>
     public sealed class TownMap : MonoBehaviour
     {
         private const float WalkSpeed = 0.55f;
-        private const float FrameSeconds = 0.35f;
         private const float StepRate = 2.6f; // 걸음 수/초
         private const float BlendSeconds = 0.3f;
         private const float TurnSeconds = 0.18f;
+        private const float SceneFadeSeconds = 0.35f; // 거리 ↔ 실내가 바뀔 때 앞 장면이 사라지는 시간
         private const float FloatSeconds = 1.6f;
         private const int PeopleSlots = 5;
         private const float StreetFeet = 56f / 360f;
@@ -26,25 +28,31 @@ namespace NthLife.UI
         private static readonly float[] s_street = { 66f, 124f, 180f, 238f, 298f };
         private static readonly string[] s_scenes = { "home", "school", "playground", "academy", "company" };
         private static readonly string[] s_roles = { "휴식", "공부", "놀기", "예체능", "잠김" };
+        private static readonly string[] s_workTracks = { "developer", "office" };
+        private static readonly string[] s_campusTracks = { "engineering", "humanities", "science", "arts" };
 
-        [SerializeField] private CharacterSet _set;
+        [SerializeField] private CharacterParts _parts;
         [SerializeField] private SceneSet _sceneSet;
         [SerializeField] private Button[] _places;
         [SerializeField] private ClayBox[] _plates;
         [SerializeField] private TextMeshProUGUI _companyRole;
         [SerializeField] private GameObject _lock;
         [SerializeField] private Image _back;
-        [SerializeField] private Image[] _people;
+        [SerializeField] private RectTransform[] _people;
+        [SerializeField] private CharacterRig[] _crowd;
         [SerializeField] private RectTransform _walker;
-        [SerializeField] private Image _body;
+        [SerializeField] private CharacterRig _rig;
         [SerializeField] private GameObject _placeholder;
         [SerializeField] private Image _front;
+        [SerializeField] private Image _fadeBack;
+        [SerializeField] private Image _fadeFront;
         [SerializeField] private RectTransform _me;
         [SerializeField] private TextMeshProUGUI _bubble;
         [SerializeField] private TextMeshProUGUI _float;
 
-        private Sprite[] _frames = new Sprite[0];
         private SceneSet.Scene _scene;
+        private Appearance _look = new Appearance();
+        private Closet _closet;
         private Place _place = Place.Home;
         private Vector2 _target = Stand(Place.Home);
         private Vector2 _position = Stand(Place.Home);
@@ -55,10 +63,13 @@ namespace NthLife.UI
         private string _action = "idle";
         private float _time;
         private float _floatLeft;
+        private float _fadeLeft;
         private float _walkTime;
         private string _motionKey = "idle";
         private Vector3 _fromPose = new Vector3(0f, 0f, 1f);
         private Vector3 _pose = new Vector3(0f, 0f, 1f);
+        private CharacterPose _fromLimbs = CharacterPose.Still;
+        private CharacterPose _limbs = CharacterPose.Still;
         private float _blend = 1f;
         private float _facing = 1f;
 
@@ -80,6 +91,21 @@ namespace NthLife.UI
         /// <summary>거리에서의 캐릭터 비율 위치. 도착하면 그 장소의 위치예요.</summary>
         public Vector2 Position => _position;
 
+        /// <summary>지금 모습의 성별.</summary>
+        public string Gender => _gender;
+
+        /// <summary>지금 모습의 단계.</summary>
+        public string Stage => _stage;
+
+        /// <summary>지금 모습의 고교 계열 (없으면 null).</summary>
+        public string Track => _track;
+
+        /// <summary>앞 장면이 아직 남아 보이는 정도 (1이면 막 바뀜, 0이면 다 사라짐).</summary>
+        public float SceneFade => _fadeLeft / SceneFadeSeconds;
+
+        /// <summary>주인공이 입은 착장 이름. 부품 에셋이 없으면 null이에요.</summary>
+        public string OutfitId => _rig != null && _rig.Dressed ? _rig.OutfitId : null;
+
         private string Shown => _arrivalPending && CurrentScene == "street" ? "walk" : _action;
 
         private float FacingTarget => CurrentScene == "street" && _target.x < _position.x ? -1f : 1f;
@@ -90,7 +116,7 @@ namespace NthLife.UI
             RectTransform root = ui.ColumnNode(parent, "마을", 6);
             UiFactory.Flex(root, 1f, 1f);
             TownMap map = root.gameObject.AddComponent<TownMap>();
-            map._set = ui.Characters;
+            map._parts = ui.Parts;
             map._sceneSet = ui.Scenes;
             map.BuildStage(ui, root);
             map.BuildPlaces(ui, root);
@@ -161,6 +187,21 @@ namespace NthLife.UI
             Show(CurrentScene ?? s_scenes[(int)_place]);
         }
 
+        /// <summary>주인공의 생김새와 옷장(입은 옷)을 바꿔요. 옷장이 null이면 늘 기본 착장이에요.</summary>
+        public void SetPerson(Appearance look, Closet closet)
+        {
+            _look = look ?? new Appearance();
+            _closet = closet;
+            Dress();
+        }
+
+        /// <summary>옷장에서 옷을 바꾼 뒤 다시 입혀요.</summary>
+        public void Dress()
+        {
+            _rig.DressFor(_look, _gender, _stage, _track, _closet);
+            Apply();
+        }
+
         /// <summary>새 인생을 시작할 때 그 장소 안에 세워요.</summary>
         public void Teleport(Place place)
         {
@@ -192,7 +233,7 @@ namespace NthLife.UI
         public void SetAction(string action)
         {
             _action = action;
-            LoadFrames();
+            Apply();
         }
 
         /// <summary>머리 위 말풍선. 빈 글자면 감춰요.</summary>
@@ -213,6 +254,7 @@ namespace NthLife.UI
         {
             _time += seconds;
             _floatLeft = Mathf.Max(0f, _floatLeft - seconds);
+            _fadeLeft = Mathf.Max(0f, _fadeLeft - seconds);
             _blend = Mathf.Min(1f, _blend + seconds / BlendSeconds);
             _facing = Mathf.MoveTowards(_facing, FacingTarget, seconds * 2f / TurnSeconds);
             if (_arrivalPending)
@@ -257,13 +299,22 @@ namespace NthLife.UI
                 _facing = 1f; // 방 안에서는 늘 앞을 봐요 (거리에서만 돌아서는 모습을 보여 줌)
             }
 
-            _scene = _sceneSet != null ? _sceneSet.Find(scene) : null;
+            SceneSet.Scene next = _sceneSet != null ? _sceneSet.Find(scene) : null;
+            if (_back.sprite != null && next != null && next.back != _back.sprite)
+            {
+                // 앞 장면을 위에 그대로 두고 서서히 지워서 새 장면이 비쳐 나오게 해요 (뚝 바뀌지 않게).
+                SetPicture(_fadeBack, _back.sprite);
+                SetPicture(_fadeFront, _front.sprite);
+                _fadeLeft = SceneFadeSeconds;
+            }
+
+            _scene = next;
             SetPicture(_back, _scene?.back);
             SetPicture(_front, _scene?.front);
             for (int i = 0; i < _people.Length; i++)
             {
                 SceneSet.Person person = _scene != null && i < _scene.people.Length ? _scene.people[i] : null;
-                SetPicture(_people[i], person != null ? Find(Resolve(person.who)) : null);
+                DressPasserby(i, person != null ? Resolve(person.who) : null, scene);
             }
 
             for (int i = 0; i < _plates.Length; i++)
@@ -272,7 +323,40 @@ namespace NthLife.UI
                     i == (int)_place ? UiTheme.Primary : UiTheme.Line);
             }
 
-            LoadFrames();
+            _rig.DressFor(_look, _gender, _stage, _track, _closet);
+            Apply();
+        }
+
+        // 지나가는 사람은 장면과 자리마다 정해진 생김새라 장면을 다시 열어도 같은 사람이에요.
+        private void DressPasserby(int index, string key, string scene)
+        {
+            int cut = key != null ? key.IndexOf('_') : -1;
+            Wardrobe wardrobe = _parts != null ? _parts.Wardrobe : null;
+            _people[index].gameObject.SetActive(cut > 0 && wardrobe != null);
+            if (cut <= 0 || wardrobe == null)
+            {
+                return;
+            }
+
+            string gender = key.Substring(0, cut);
+            string stage = key.Substring(cut + 1);
+            var random = new SystemRandom(Seed(scene, index));
+            Appearance look = Appearance.Roll(wardrobe.Table, gender, random);
+            string[] tracks = stage == "worker" ? s_workTracks : stage == "university" ? s_campusTracks : null;
+            string track = tracks != null ? tracks[random.Next(tracks.Length)] : null;
+            OutfitData outfit = wardrobe.DefaultFor(gender, stage, track);
+            _crowd[index].Dress(look, outfit, gender, stage);
+        }
+
+        private static int Seed(string scene, int index)
+        {
+            int seed = 17 + index * 7919;
+            foreach (char c in scene)
+            {
+                seed = seed * 31 + c;
+            }
+
+            return seed;
         }
 
         // "peer"는 같은 단계의 다른 성별, "peer2"는 같은 성별 친구예요. 그 밖에는 그림 이름 그대로예요.
@@ -293,46 +377,32 @@ namespace NthLife.UI
             image.enabled = sprite != null;
         }
 
-        private void LoadFrames()
-        {
-            _frames = new Sprite[0];
-            foreach (string name in CharacterKeys.ActionBases(_gender, _stage, _track, Shown))
-            {
-                Sprite first = Find(name + "_1");
-                if (first != null)
-                {
-                    Sprite second = Find(name + "_2");
-                    _frames = second != null ? new[] { first, second } : new[] { first };
-                    break;
-                }
-            }
-
-            Apply();
-        }
-
-        private Sprite Find(string key) => _set != null ? _set.Find(key) : null;
-
         private void Apply()
         {
-            bool framed = _frames.Length > 0;
-            Sprite still = Find(CharacterKeys.For(_gender, _stage));
-            // 걷기 그림은 걸음에 맞춰 바꿔요.
-            float frameSeconds = Shown == "walk" ? 1f / StepRate : FrameSeconds;
-            SetPicture(_body, framed ? _frames[(int)(_time / frameSeconds) % _frames.Length] : still);
-            _placeholder.SetActive(_body.sprite == null);
+            _placeholder.SetActive(!_rig.Dressed);
             bool street = CurrentScene == "street";
             Vector2 spot = street || _scene == null ? _position : _scene.spot;
             PutFeet(_walker, spot, _scene != null ? _scene.height : 0.3f);
-            UpdatePose(framed);
-            // 그림 칸 안에서 어린 단계일수록 키가 작아요 (아트 가이드 3장). 표시는 머리 바로 위예요.
-            float head = _stage == "elementary" ? 0.72f : _stage == "middle" ? 0.82f : _stage == "high" ? 0.88f : 0.97f;
+            UpdatePose();
+            // 칸 안에서 어린 단계일수록 키가 작아요 (parts.json의 단계 비율). 표시는 머리카락 바로 위예요.
+            float head = _stage == "elementary" ? 0.82f : _stage == "middle" ? 0.85f : _stage == "high" ? 0.87f : 0.91f;
             _me.anchorMin = new Vector2(0f, head);
             _me.anchorMax = new Vector2(1f, head);
             MovePeople();
+            FadeOldScene();
             float rise = (1f - _floatLeft / FloatSeconds) * 24f;
             var box = (RectTransform)_float.transform.parent.parent;
             box.anchoredPosition = new Vector2(0f, UiFactory.Px(20f + rise));
             box.GetComponent<CanvasGroup>().alpha = Mathf.Clamp01(_floatLeft / (FloatSeconds * 0.5f));
+        }
+
+        private void FadeOldScene()
+        {
+            float t = SceneFade;
+            var color = new Color(1f, 1f, 1f, t * t * (3f - 2f * t));
+            _fadeBack.color = _fadeFront.color = color;
+            _fadeBack.gameObject.SetActive(t > 0f && _fadeBack.sprite != null);
+            _fadeFront.gameObject.SetActive(t > 0f && _fadeFront.sprite != null);
         }
 
         private void MovePeople()
@@ -347,29 +417,34 @@ namespace NthLife.UI
                     spot.x = Mathf.Repeat(spot.x + person.speed * _time + 0.15f, 1.3f) - 0.15f;
                 }
 
-                var rect = (RectTransform)_people[i].transform;
+                RectTransform rect = _people[i];
                 PutFeet(rect, spot, person.height);
-                Vector3 motion = Motion(walks ? "walk" : "idle", _time + i * 0.7f);
+                float seconds = _time + i * 0.7f;
+                Vector3 motion = Motion(walks ? "walk" : "idle", seconds);
                 rect.anchoredPosition = new Vector2(0f, walks ? UiFactory.Px(motion.x * 0.5f) : 0f);
-                rect.localScale = new Vector3(person.speed < 0f ? -1f : 1f, walks ? 1f : motion.z, 1f);
+                rect.localScale = new Vector3(person.speed < 0f ? -1f : 1f, 1f, 1f);
+                _crowd[i].Pose(CharacterPose.For(walks ? "walk" : "idle", seconds));
             }
         }
 
-        // 동작 그림이 있으면 자세는 그림이 보여 주고(걷기는 몸이 위아래로 움직이는 것만 더함), 없으면 코드로 움직여요.
-        // 동작이 바뀌면 그때 자세에서 새 움직임으로 BlendSeconds 동안 부드럽게 넘어가요 (중간에 또 바뀌어도 튀지 않음).
-        private void UpdatePose(bool framed)
+        // 몸 전체(들썩임·기울기)와 팔·다리를 함께 움직여요. 동작이 바뀌면 그때 자세에서 새 움직임으로
+        // BlendSeconds 동안 부드럽게 넘어가요 (중간에 또 바뀌어도 튀지 않음).
+        private void UpdatePose()
         {
-            string key = framed && Shown != "walk" ? "idle" : Shown;
+            string key = Shown;
             if (key != _motionKey)
             {
                 _fromPose = _pose;
+                _fromLimbs = _limbs;
                 _motionKey = key;
                 _blend = 0f;
             }
 
             float eased = _blend * _blend * (3f - 2f * _blend);
             _pose = Vector3.Lerp(_fromPose, Motion(key, _time), eased);
-            Pose((RectTransform)_body.transform.parent, _pose, _facing);
+            _limbs = CharacterPose.Lerp(_fromLimbs, CharacterPose.For(key, _time), eased);
+            Pose((RectTransform)_rig.transform.parent, _pose, _facing);
+            _rig.Pose(_limbs);
         }
 
         private static void Pose(RectTransform body, Vector3 motion, float facing)
@@ -400,15 +475,20 @@ namespace NthLife.UI
             fitter.aspectRatio = 1f;
             fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
             _back = Layer(ui, content, "뒤");
-            _people = new Image[PeopleSlots];
+            _people = new RectTransform[PeopleSlots];
+            _crowd = new CharacterRig[PeopleSlots];
             for (int i = 0; i < PeopleSlots; i++)
             {
-                _people[i] = ui.Picture(content, "사람", null);
-                ((RectTransform)_people[i].transform).pivot = new Vector2(0.5f, 0f);
+                _people[i] = ui.Node(content, "사람");
+                _people[i].pivot = new Vector2(0.5f, 0f);
+                GroundShadow(ui, _people[i]);
+                _crowd[i] = CharacterRig.Create(_parts, _people[i]);
             }
 
             BuildWalker(ui, content);
             _front = Layer(ui, content, "앞");
+            _fadeBack = Layer(ui, content, "앞 장면 뒤");
+            _fadeFront = Layer(ui, content, "앞 장면 앞");
             _bubble = Label(ui, content, "말풍선", UiTheme.Ink);
             _float = Label(ui, content, "효과 글자", UiTheme.Good);
         }
@@ -425,16 +505,25 @@ namespace NthLife.UI
         private void BuildWalker(UiFactory ui, RectTransform content)
         {
             _walker = ui.Node(content, "캐릭터");
+            GroundShadow(ui, _walker);
             RectTransform body = ui.Node(_walker, "몸");
             UiFactory.Stretch(body, 0f);
             body.pivot = new Vector2(0.5f, 0f);
             RectTransform shape = ui.Box(body, "도형 자리", BoxStyle.Flat(UiTheme.Primary, 18)).Rect;
             UiFactory.Stretch(shape, 8f);
             _placeholder = shape.gameObject;
-            _body = ui.Picture(body, "그림", null);
-            UiFactory.Stretch(_body.rectTransform, 0f);
-            _body.enabled = false;
+            _rig = CharacterRig.Create(_parts, body);
             Me(ui);
+        }
+
+        // 발밑의 옅은 그림자. 몸이 움직여도 바닥에 남아 있어 떠 보이지 않아요.
+        private static void GroundShadow(UiFactory ui, Transform person)
+        {
+            RectTransform shadow = ui.Node(person, "그림자");
+            shadow.anchorMin = new Vector2(0.2f, -0.012f);
+            shadow.anchorMax = new Vector2(0.8f, 0.028f);
+            shadow.offsetMin = shadow.offsetMax = Vector2.zero;
+            ui.Rounded(shadow, new Color(0.23f, 0.18f, 0.15f, 0.16f), 30f).raycastTarget = false;
         }
 
         // 지나가는 사람들 속에서 주인공을 알아보게 머리 위에 "나"를 달아요.

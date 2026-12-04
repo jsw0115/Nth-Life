@@ -23,6 +23,9 @@ namespace NthLife.UI
         /// <summary>캐릭터 그림 목록.</summary>
         public CharacterSet Characters => _assets.Characters;
 
+        /// <summary>캐릭터 부품과 착장 표. 없으면 null.</summary>
+        public CharacterParts Parts => _assets.Parts;
+
         /// <summary>거리와 실내 장면 목록. 없으면 null.</summary>
         public SceneSet Scenes => _assets.Scenes;
 

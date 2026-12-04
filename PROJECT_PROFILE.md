@@ -71,7 +71,7 @@ Nth-Life/
 │   ├── 인생방치_기획서_v3.md      # 961줄 (기존, 2026-11-29 결정 반영, 13~15차는 결정 154)
 │   ├── 인생방치_개발명세서.md      # 506줄 (기존, 2026-11-29 12-1 예상 기간 추가, 13·14차 결정 반영)
 │   ├── 기능_정리_필수_추가개선.md  # 276줄 (기존)
-│   ├── 결정사항.md                # 586줄 (기존, 결정 1~294)
+│   ├── 결정사항.md                # 648줄 (기존, 결정 1~301)
 │   ├── 프로토타입_명세.md          # 268줄 (기존)
 │   ├── 프로토타입_수치초안.md      # 146줄 (기존)
 │   ├── 맥_개발환경_구성.md         # 265줄 (기존, 병합 `c5abed9`로 들어옴)
@@ -268,6 +268,9 @@ cd tools/prototype_sim && python3 sim.py params_draft_v2.json
 | MISMATCH-026 **(해결)** | [`CLAUDE.md`](CLAUDE.md) 7장 (실행 명령, "8장 표와 같아야 함", 스크립트 6개) | `sim_high.py params_high_draft_v3.json`과 `life_calc.py params_life_draft_v3.json`·v4의 결과가 수치 초안 8장 표와 같아야 한다고 적음 | 두 수치 초안의 표는 v4(고교)·v5(대학 이후) 결과로 바뀜. 스크립트는 `build_quiz_bank.py`를 더해 7개. `CLAUDE.md`는 오너 요청 없이 고치지 않음 (2026-12-01 기록). **2026-12-02 오너 요청으로 CLAUDE.md 7장을 v4·v5와 `build_quiz_bank.py` 기준으로 고침** |
 | MISMATCH-027 | 기획서 5-4(대학, "대졸 월급 +10%") | 결정 123·124·148까지 반영된 설계 | 결정 255: 대졸 월급은 대학 등급별 가산(S 20%~E 5%). 기획서는 오너 요청 없이 고치지 않으므로 결정사항.md와 명세서 5-1-1이 앞섬 (2026-12-01 기록) |
 | MISMATCH-028 | [`docs/START_HERE_CLAUDE.md`](docs/START_HERE_CLAUDE.md) (인수인계 문서) | 로컬 ComfyUI(SD 1.5급)로 프레임을 만들고 Unity AnimationClip·AnimatorController·Prefab으로 재생 | 결정 277(원화는 Figma AI), 결정 283·[`docs/마을_방치_화면_설계.md`](docs/마을_방치_화면_설계.md) 6·7장(동작마다 2장, `CharacterView`가 번갈아 보여 줌). 파이프라인은 시험 프레임으로만 돌렸고 게임 화면에 연결하지 않음. 어느 쪽으로 갈지는 오너가 정함 (2026-12-02 기록, [`docs/SPRITE_PIPELINE_STATUS.md`](docs/SPRITE_PIPELINE_STATUS.md) 9장) → 2026-12-04 방향 결정: 결정 295(혼합. 게임은 2장 교대·`CharacterView`, 2번 그림만 ComfyUI로 생성). 연결 작업은 아직 안 함 |
+| MISMATCH-029 | 기획서·[`docs/아트_가이드.md`](docs/아트_가이드.md) 2~5장, [`docs/SPRITE_PIPELINE_STATUS.md`](docs/SPRITE_PIPELINE_STATUS.md), [`docs/START_HERE_CLAUDE.md`](docs/START_HERE_CLAUDE.md) | AI 원화(클레이 스티커, Figma AI·ComfyUI)와 동작 그림 2장 교대 | 결정 297: 부품 조립식 벡터 캐릭터(아트 가이드 7장). 이전 AI 그림·`CharacterSet`·파이프라인 파일은 지우지 않고 남겨 둠. 지울지는 오너가 정함 (2026-12-04 기록) |
+| MISMATCH-030 | [`docs/저장_데이터_설계.md`](docs/저장_데이터_설계.md) 4장 | 옷장 필드 없음 | 코드 `SaveData.account.closet`(코인, 가진 옷, 입은 옷)을 더함(결정 299). 컨트롤러는 아직 메모리에만 들고 있고 세이브 파일에 쓰지 않음 (`shortcut` 주석). 저장 설계 반영과 연결은 다음 작업 (2026-12-04 기록) |
+| MISMATCH-031 | [`CLAUDE.md`](CLAUDE.md) 7장 "한쪽을 고치면 다른 쪽도 같게 맞춘다 (제안)" | `prototype_code/`와 `Assets/_Project/Scripts/`가 같음 | 결정 297~300의 새 코드(`Characters/Wardrobe`·`Appearance`·`Closet`·`LifeCoins`·`CharacterLayers`, `DataModels/OutfitData`, `SaveData` 변경, 테스트)는 `Assets`에만 있음. 이 환경에 `dotnet`이 없어 `dotnet test`를 돌리지 못함 (2026-12-04 기록) |
 
 ---
 
@@ -537,3 +540,4 @@ cd tools/prototype_sim && python3 sim.py params_draft_v2.json
 | 0.4.12 | 2026-12-02 | Claude Code | MISMATCH-026 해결: CLAUDE.md 7장 갱신 |
 | 0.4.11 | 2026-12-02 | Claude Code | 34차 결정 291~294: Git LFS 사용 (2장), 결정 범위 1~294 |
 | 0.4.13 | 2026-12-02 | Claude Code | MISMATCH-028 기록 (7-2, 스프라이트 파이프라인 인수인계 vs 결정 277·283) |
+| 0.4.14 | 2026-12-04 | Claude Code | 36차 결정 297~301: 결정 범위 1~301 (3장 트리), MISMATCH-029~031 기록 (7-2) |

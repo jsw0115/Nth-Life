@@ -15,6 +15,7 @@ namespace NthLife.UI
         [SerializeField] private CharacterSet _characters;
         [SerializeField] private CharacterSet _icons;
         [SerializeField] private SceneSet _scenes;
+        [SerializeField] private CharacterParts _parts;
 
         /// <summary>제목·버튼 글꼴 (Jua).</summary>
         public TMP_FontAsset TitleFont => _titleFont;
@@ -56,6 +57,17 @@ namespace NthLife.UI
         public void SetScenes(SceneSet scenes)
         {
             _scenes = scenes;
+        }
+
+        /// <summary>캐릭터 부품과 착장 표 (결정 297). 없으면 도형 자리를 보여 줘요.</summary>
+        public CharacterParts Parts => _parts;
+
+        /// <summary>
+        /// 에디터에서 캐릭터 부품을 연결해요.
+        /// </summary>
+        public void SetParts(CharacterParts parts)
+        {
+            _parts = parts;
         }
 
         /// <summary>

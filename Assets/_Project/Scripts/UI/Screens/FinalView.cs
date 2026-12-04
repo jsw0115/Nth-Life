@@ -17,6 +17,7 @@ namespace NthLife.UI
         [SerializeField] private TextMeshProUGUI _title;
         [SerializeField] private TextMeshProUGUI _bonus;
         [SerializeField] private TextMeshProUGUI _preferred;
+        [SerializeField] private TextMeshProUGUI _coins;
         [SerializeField] private TextMeshProUGUI _tier;
         [SerializeField] private TextMeshProUGUI _playTime;
         [SerializeField] private TextMeshProUGUI[] _gaugeNames;
@@ -52,6 +53,13 @@ namespace NthLife.UI
 
             ShowHistory(data.History);
             _tour.gameObject.SetActive(data.CanTour);
+        }
+
+        /// <summary>이번 인생에서 받은 코인 ("엔딩 코인 +50 · 모은 코인 120"). 빈 글자면 감춰요.</summary>
+        public void ShowCoins(string text)
+        {
+            _coins.text = text;
+            _coins.gameObject.SetActive(!string.IsNullOrEmpty(text));
         }
 
         /// <inheritdoc />
@@ -93,6 +101,7 @@ namespace NthLife.UI
             _title = ui.Text(card.Rect, string.Empty, TextStyle.Heading(30).Aligned(s_center));
             _bonus = ui.Text(card.Rect, string.Empty, TextStyle.Body(12, UiTheme.SubInk).Aligned(s_center));
             _preferred = ui.Text(card.Rect, string.Empty, TextStyle.Strong(12, UiTheme.Good).Aligned(s_center));
+            _coins = ui.Text(card.Rect, string.Empty, TextStyle.Strong(12, UiTheme.Primary).Aligned(s_center));
             RectTransform chips = ui.Centered(card.Rect, 6);
             _tier = ui.Chip(chips, string.Empty, UiTheme.Wealth);
             _playTime = ui.Chip(chips, string.Empty, UiTheme.Surface);

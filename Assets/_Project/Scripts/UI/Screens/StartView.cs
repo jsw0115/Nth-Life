@@ -64,15 +64,13 @@ namespace NthLife.UI
             UiFactory.Size(box, -1f, 112f);
             UiFactory.EqualWidth(box);
             ui.Column(box, 2, 0, 0).childAlignment = TextAnchor.MiddleCenter;
-            // 버튼 이름에 맞게 그 성별의 아이 그림을 보여 줘요. 그림이 없으면 글자예요.
-            string key = letter == "남" ? "male_elementary" : "female_elementary";
-            Sprite child = ui.Characters != null ? ui.Characters.Find(key) : null;
-            if (child != null)
+            // 버튼 이름에 맞게 그 성별의 아이를 보여 줘요. 부품이 없으면 글자예요.
+            string gender = letter == "남" ? "male" : "female";
+            CharacterRig child = SceneArt.Figure(ui, box.Rect, 76f);
+            child.DressFor(CharacterView.StartLook(gender, gender == "male" ? 0 : 1), gender, "elementary", null, null);
+            if (!child.Dressed)
             {
-                UiFactory.Size(ui.Picture(box.Rect, "그림", child), -1f, 76f);
-            }
-            else
-            {
+                UnityEngine.Object.DestroyImmediate(child.transform.parent.parent.gameObject);
                 ui.Text(box.Rect, letter, TextStyle.Heading(40).Aligned(s_center));
             }
 

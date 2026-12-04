@@ -18,3 +18,4 @@ MonoBehaviour:
   _characters: {fileID: 11400000, guid: a35c8b05814de4da081c0040b850d11f, type: 2}
   _icons: {fileID: 11400000, guid: bb67fb3855d3b4b2d8d812582cb2fce7, type: 2}
   _scenes: {fileID: 11400000, guid: 19c3fa75cb52747688bc799a37f8373e, type: 2}
+  _parts: {fileID: 11400000, guid: a255d4ce093764a1792ccf587ea529a6, type: 2}

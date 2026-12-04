@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace NthLife.DataModels
 {
@@ -42,6 +43,20 @@ namespace NthLife.DataModels
     {
         /// <summary>설정.</summary>
         public SettingsData settings = new SettingsData();
+        /// <summary>옷장: 코인, 가진 옷, 입은 옷 (결정 299).</summary>
+        public ClosetData closet = new ClosetData();
+    }
+
+    /// <summary>옷장 (결정 299). 예전 세이브에 없으면 빈 옷장이에요 (형식 번호는 그대로).</summary>
+    [Serializable]
+    public sealed class ClosetData
+    {
+        /// <summary>코인 (게임 안에서만 벌어요, 결정 300).</summary>
+        public int coins;
+        /// <summary>가진 옷 이름. 기본 착장은 넣지 않아요.</summary>
+        public List<string> owned = new List<string>();
+        /// <summary>입은 옷 이름. 비면 기본 착장이에요.</summary>
+        public string equipped = "";
     }
 
     /// <summary>설정 (저장 설계 4-2).</summary>

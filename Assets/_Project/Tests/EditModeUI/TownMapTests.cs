@@ -130,6 +130,46 @@ namespace NthLife.UI.Tests
             Assert.That(first, Is.LessThan(Vector2.Distance(cruise, _map.Position) * 0.7f));
         }
 
+        [TestCase("male", "elementary", null, "kid_play")]
+        [TestCase("female", "high", "science", "science_uniform_skirt")]
+        [TestCase("male", "worker", null, "job_developer")]
+        public void WearsTheDefaultOutfitOfTheStageAndTrack(string gender, string stage, string track, string outfit)
+        {
+            _map.SetLook(gender, stage, track);
+            Assert.That(_map.OutfitId, Is.EqualTo(outfit));
+        }
+
+        [Test]
+        public void WearsTheOutfitChosenInTheClosetWhenItFits()
+        {
+            var data = new NthLife.DataModels.ClosetData { coins = 500 };
+            var closet = new NthLife.Characters.Closet(data);
+            _map.SetPerson(new NthLife.Characters.Appearance(), closet);
+            closet.Buy(Find("shop_mint_hoodie"));
+            _map.Dress();
+            Assert.That(_map.OutfitId, Is.EqualTo("shop_mint_hoodie"));
+            closet.Equip(null);
+            _map.Dress();
+            Assert.That(_map.OutfitId, Is.EqualTo("kid_play"));
+        }
+
+        [Test]
+        public void OldSceneFadesOutInsteadOfCutting()
+        {
+            _map.WalkTo(Place.Company);
+            Assert.That(_map.SceneFade, Is.EqualTo(1f));
+            _map.Step(0.1f);
+            Assert.That(_map.SceneFade, Is.InRange(0.1f, 0.9f));
+            _map.Step(0.5f);
+            Assert.That(_map.SceneFade, Is.EqualTo(0f));
+        }
+
+        private static NthLife.DataModels.OutfitData Find(string id)
+        {
+            var assets = AssetDatabase.LoadAssetAtPath<UiAssets>("Assets/_Project/Art/UI/UiAssets.asset");
+            return assets.Parts.Wardrobe.Find(id);
+        }
+
         // 캐릭터("캐릭터") 아래 "몸"이 자세를 받는 곳이에요.
         private RectTransform Body()
         {

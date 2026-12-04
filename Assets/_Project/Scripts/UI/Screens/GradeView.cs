@@ -27,9 +27,14 @@ namespace NthLife.UI
         [SerializeField] private TextMeshProUGUI _dotsText;
         [SerializeField] private ClayButton _action;
         [SerializeField] private GameObject[] _stats;
+        [SerializeField] private Button _closet;
+        [SerializeField] private TextMeshProUGUI _coins;
 
         /// <summary>[처음으로]를 눌렀을 때 (고교 생활 보기).</summary>
         public event Action ActionPressed;
+
+        /// <summary>[옷장]을 눌렀을 때 (결정 299).</summary>
+        public event Action ClosetPressed;
 
         /// <summary>마을.</summary>
         public TownMap Map => _map;
@@ -67,6 +72,12 @@ namespace NthLife.UI
             _status.text = text;
         }
 
+        /// <summary>옷장 버튼의 코인 수.</summary>
+        public void SetCoins(int coins)
+        {
+            _coins.text = $"옷장 · {coins}코인";
+        }
+
         /// <inheritdoc />
         protected override void Build(UiFactory ui)
         {
@@ -79,8 +90,7 @@ namespace NthLife.UI
             _map = TownMap.Create(ui, column);
             RectTransform dots = BuildDots(ui, column);
             _stats = new[] { stats.gameObject, dots.gameObject };
-            TextStyle status = TextStyle.Strong(12, UiTheme.SubInk).Aligned(TextAlignmentOptions.Center);
-            _status = ui.Text(column, string.Empty, status);
+            BuildStatus(ui, column);
             _action = ui.ActionButton(column, "처음으로", ButtonKind.Secondary, "home");
         }
 
@@ -89,6 +99,8 @@ namespace NthLife.UI
         {
             _map.Wire();
             _action.OnClick(() => ActionPressed?.Invoke());
+            _closet.onClick.RemoveAllListeners();
+            _closet.onClick.AddListener(() => ClosetPressed?.Invoke());
         }
 
         private static void ShowGauges(GaugeBar[] bars, List<GaugeLine> lines)
@@ -141,6 +153,21 @@ namespace NthLife.UI
                     _abilities[row * 3 + col] = text;
                 }
             }
+        }
+
+        // 아래 안내 한 줄 오른쪽에 옷장 버튼을 둬요. 고교 생활 보기에서도 보여서 엔딩 코인을 바로 쓸 수 있어요.
+        private void BuildStatus(UiFactory ui, Transform column)
+        {
+            RectTransform row = ui.RowNode(column, "안내 줄", 6);
+            row.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
+            TextStyle status = TextStyle.Strong(12, UiTheme.SubInk).Aligned(TextAlignmentOptions.Left);
+            _status = ui.Text(row, string.Empty, status);
+            UiFactory.Flex(_status, 1f, 0f);
+            ClayBox pill = ui.Box(row, "옷장", BoxStyle.Pill(UiTheme.Money));
+            ui.Row(pill, 0, 8, 12);
+            UiFactory.Size(pill, -1f, 44f);
+            _coins = UiFactory.NoWrap(ui.Text(pill.Rect, "옷장", TextStyle.Strong(12, UiTheme.Ink)));
+            _closet = ui.Pressable(pill);
         }
 
         private static GaugeBar[] Bars(UiFactory ui, Transform card, int count)

@@ -1,0 +1,211 @@
+using System;
+using NthLife.Characters;
+using NthLife.DataModels;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace NthLife.UI
+{
+    /// <summary>
+    /// SCR-07 옷장: 기본 착장과 코인 가게 옷을 골라 미리 보고, 코인으로 사거나 입어요 (결정 299).
+    /// 결제 상품은 자리만 보여 주고 로드맵 5단계 전까지 살 수 없어요.
+    /// </summary>
+    public sealed class ClosetView : ScreenView
+    {
+        private const string DefaultId = "";
+        private const int Columns = 4;
+
+        [SerializeField] private TextMeshProUGUI _coins;
+        [SerializeField] private CharacterRig _preview;
+        [SerializeField] private TextMeshProUGUI _picked;
+        [SerializeField] private RectTransform _grid;
+        [SerializeField] private ClayButton _action;
+        [SerializeField] private Button _close;
+
+        private Closet _closet;
+        private Wardrobe _wardrobe;
+        private Appearance _look;
+        private string _gender;
+        private string _stage;
+        private string _track;
+        private string _selected = DefaultId;
+
+        /// <summary>[닫기]를 눌렀을 때.</summary>
+        public event Action Closed;
+
+        /// <summary>옷을 사거나 갈아입었을 때.</summary>
+        public event Action Changed;
+
+        /// <summary>지금 고른 칸 (빈 글자는 기본 착장).</summary>
+        public string Selected => _selected;
+
+        /// <summary>그 사람의 모습과 옷장으로 열어요. 입은 옷이 처음 골라져 있어요.</summary>
+        public void Open(Closet closet, Appearance look, string gender, string stage, string track)
+        {
+            _closet = closet;
+            _wardrobe = Ui?.Parts?.Wardrobe;
+            _look = look;
+            _gender = gender;
+            _stage = stage;
+            _track = track;
+            _selected = closet.Equipped ?? DefaultId;
+            Refresh();
+        }
+
+        /// <summary>칸을 골라요 (빈 글자는 기본 착장).</summary>
+        public void Select(string id)
+        {
+            _selected = id ?? DefaultId;
+            Refresh();
+        }
+
+        /// <summary>
+        /// 고른 옷(null은 기본 착장)에 맞는 아래 버튼 글자와 누를 수 있는지예요.
+        /// </summary>
+        public static (string label, bool enabled) ActionFor(
+            OutfitData outfit, Closet closet, string gender, string stage)
+        {
+            if (outfit == null)
+            {
+                bool wearing = string.IsNullOrEmpty(closet.Equipped);
+                return wearing ? ("기본 착장을 입는 중", false) : ("기본 착장으로 갈아입기", true);
+            }
+
+            if (Wardrobe.IsPaid(outfit))
+            {
+                return ("결제 준비 중 (로드맵 5단계)", false);
+            }
+
+            if (closet.Owns(outfit.id))
+            {
+                return closet.Equipped == outfit.id ? ("입는 중", false)
+                    : Wardrobe.Fits(outfit, gender, stage) ? ("입기", true) : ("지금 단계에서는 못 입어요", false);
+            }
+
+            return closet.Coins >= outfit.price
+                ? ($"{outfit.price}코인으로 사기", true)
+                : ($"코인이 모자라요 ({closet.Coins}/{outfit.price})", false);
+        }
+
+        /// <inheritdoc />
+        protected override void Build(UiFactory ui)
+        {
+            RectTransform column = ScreenColumn(ui);
+            BuildHeader(ui, column);
+            ClayBox stage = ui.Box(column, "미리 보기", new BoxStyle(UiTheme.Hex(0xEFE6D6), UiTheme.Ink, 16, 2, 3));
+            UiFactory.Size(stage, -1f, 136f);
+            ui.Column(stage, 0, 6, 0).childAlignment = TextAnchor.LowerCenter;
+            _preview = SceneArt.Figure(ui, stage.Rect, 124f);
+            TextStyle picked = TextStyle.Strong(13, UiTheme.Ink).Aligned(TextAlignmentOptions.Center);
+            _picked = ui.Text(column, string.Empty, picked);
+            _grid = ui.Node(column, "옷 목록");
+            var grid = _grid.gameObject.AddComponent<GridLayoutGroup>();
+            grid.cellSize = new Vector2(UiFactory.Px(78f), UiFactory.Px(88f));
+            grid.spacing = Vector2.one * UiFactory.Px(6f);
+            grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            grid.constraintCount = Columns;
+            grid.childAlignment = TextAnchor.UpperCenter;
+            UiFactory.Flex(_grid, 1f, 1f);
+            _action = ui.ActionButton(column, "입기", ButtonKind.Primary, "check");
+        }
+
+        /// <inheritdoc />
+        protected override void Wire()
+        {
+            _action.OnClick(Act);
+            _close.onClick.RemoveAllListeners();
+            _close.onClick.AddListener(() => Closed?.Invoke());
+        }
+
+        private void BuildHeader(UiFactory ui, Transform column)
+        {
+            RectTransform header = ui.RowNode(column, "머리", 8);
+            header.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
+            ui.Text(header, "옷장", TextStyle.Heading(26));
+            ui.Spacer(header);
+            _coins = ui.Tag(header, "코인 0", UiTheme.Money, UiTheme.Ink);
+            ClayBox close = ui.Box(header, "닫기", BoxStyle.Pill(UiTheme.Surface));
+            ui.Row(close, 0, 6, 14);
+            ui.Text(close.Rect, "닫기", TextStyle.Strong(13, UiTheme.Ink));
+            _close = ui.Pressable(close);
+        }
+
+        private void Refresh()
+        {
+            if (_wardrobe == null || _closet == null)
+            {
+                return;
+            }
+
+            OutfitData picked = _wardrobe.Find(_selected);
+            OutfitData shown = picked ?? _wardrobe.DefaultFor(_gender, _stage, _track);
+            _coins.text = $"코인 {_closet.Coins}";
+            _preview.Dress(_look, shown, _gender, _stage);
+            _picked.text = picked != null ? picked.name : $"기본 착장 · {shown?.name}";
+            (string label, bool enabled) = ActionFor(picked, _closet, _gender, _stage);
+            _action.SetLabel(label);
+            _action.SetInteractable(enabled);
+            BuildTiles(shown);
+        }
+
+        private void BuildTiles(OutfitData basic)
+        {
+            Clear(_grid);
+            Tile(DefaultId, basic, "기본 착장", "무료");
+            foreach (OutfitData outfit in _wardrobe.Shop)
+            {
+                Tile(outfit.id, outfit, outfit.name, Note(outfit));
+            }
+        }
+
+        private string Note(OutfitData outfit)
+        {
+            if (_closet.Equipped == outfit.id)
+            {
+                return "입는 중";
+            }
+
+            return _closet.Owns(outfit.id) ? "가진 옷" : Wardrobe.IsPaid(outfit) ? "결제 상품" : $"{outfit.price}코인";
+        }
+
+        private void Tile(string id, OutfitData outfit, string name, string note)
+        {
+            bool picked = id == _selected;
+            var style = new BoxStyle(picked ? UiTheme.Wealth : UiTheme.Surface,
+                picked ? UiTheme.Primary : UiTheme.Line, 12, picked ? 2.5f : 1.5f, 0);
+            ClayBox box = Ui.Box(_grid, "옷 " + name, style);
+            Ui.Column(box, 0, 3, 2).childAlignment = TextAnchor.UpperCenter;
+            CharacterRig figure = SceneArt.Figure(Ui, box.Rect, 50f);
+            figure.Dress(_look, outfit, _gender, _stage);
+            Small(box.Rect, name, TextStyle.Strong(10, UiTheme.Ink));
+            Small(box.Rect, note, TextStyle.Body(9, UiTheme.SubInk));
+            Ui.Pressable(box).onClick.AddListener(() => Select(id));
+        }
+
+        private void Small(Transform parent, string text, TextStyle style)
+        {
+            UiFactory.NoWrap(Ui.Text(parent, text, style.Aligned(TextAlignmentOptions.Center)));
+        }
+
+        private void Act()
+        {
+            OutfitData picked = _wardrobe.Find(_selected);
+            if (picked == null)
+            {
+                _closet.Equip(null);
+            }
+            else if (_closet.Owns(picked.id))
+            {
+                _closet.Equip(picked.id);
+            }
+            else
+            {
+                _closet.Buy(picked);
+            }
+
+            Changed?.Invoke();
+            Refresh();
+        }
+    }
+}
