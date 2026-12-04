@@ -277,7 +277,7 @@
 
 ## 9. 프로젝트 문서와 다른 점
 
-- 인수인계는 ComfyUI로 그림을 만들고 AnimationClip으로 재생하지만, 프로젝트는 Figma AI로 그리고(결정 277) `CharacterView`가 동작마다 2장을 번갈아 보여 주는 방식이에요 (마을 설계 6·7장, 이름 `<성별>_<단계>_<동작>_<1·2>.png`). [`PROJECT_PROFILE.md`](../PROJECT_PROFILE.md) 7-2 MISMATCH-028에 기록했고, 어느 쪽으로 갈지는 오너가 정해요.
+- 인수인계는 ComfyUI로 그림을 만들고 AnimationClip으로 재생하지만, 프로젝트는 Figma AI로 그리고(결정 277) `CharacterView`가 동작마다 2장을 번갈아 보여 주는 방식이에요 (마을 설계 6·7장, 이름 `<성별>_<단계>_<동작>_<1·2>.png`). [`PROJECT_PROFILE.md`](../PROJECT_PROFILE.md) 7-2 MISMATCH-028에 기록했고, 어느 쪽으로 갈지는 오너가 정해요. → 2026-12-04 결정 295: **혼합.** 게임은 2장 교대(`CharacterView`), 2번 그림만 이 파이프라인으로 만들어요. 그래서 `SpritePipeline.cs`의 AnimationClip·Controller·Prefab 단계는 게임에 쓰지 않아요(코드는 그대로 둠).
 - 이번 결과물(`CharacterAnim/`)은 `CharacterSet`이 읽는 `Art/Characters/` 바로 아래가 아니라서 지금 게임 화면에 영향이 없어요.
 
 ## 10. 사용자가 직접 할 일
