@@ -119,7 +119,7 @@ namespace NthLife.UI
             RectTransform labels = ui.RowNode(card.Rect, "Labels", 6);
             ui.Text(labels, "모범생", TextStyle.Strong(11, UiTheme.Hex(0x2E6DA8)));
             ui.Spacer(labels);
-            _tendencyLabel = ui.Tag(labels, string.Empty, UiTheme.Hex(0xDDEFFF), UiTheme.Hex(0x2E6DA8));
+            _tendencyLabel = ui.Tag(labels, string.Empty, UiTheme.Hex(0xE2E9EE), UiTheme.Hex(0x2E6DA8));
             ui.Spacer(labels);
             ui.Text(labels, "자유로운 영혼", TextStyle.Strong(11, UiTheme.Hex(0xC25B8A)));
             _knob = TendencyTrack(ui, card.Rect);
@@ -129,8 +129,8 @@ namespace NthLife.UI
         {
             ClayBox track = ui.Box(parent, "Track", new BoxStyle(UiTheme.Track, UiTheme.Ink, 5, 1.5f, 0));
             UiFactory.Size(track, -1f, 10f);
-            Half(ui, track.Rect, 0f, UiTheme.Hex(0x8EC9FF));
-            Half(ui, track.Rect, 0.5f, UiTheme.Hex(0xFFB3C7));
+            Half(ui, track.Rect, 0f, UiTheme.Hex(0xA9BFCE));
+            Half(ui, track.Rect, 0.5f, UiTheme.Hex(0xD4A9AE));
             RectTransform knob = ui.Box(track.Rect, "Knob", new BoxStyle(Color.white, UiTheme.Ink, 8, 2, 0)).Rect;
             knob.anchorMin = knob.anchorMax = new Vector2(0.5f, 0.5f);
             knob.sizeDelta = Vector2.one * UiFactory.Px(16f);

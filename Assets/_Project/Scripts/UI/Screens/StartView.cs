@@ -29,8 +29,8 @@ namespace NthLife.UI
             ui.Text(column, "성별을 골라 주세요", TextStyle.Heading(22).Aligned(s_center));
             ui.Text(column, "성별에 따른 능력치 차이는 없어요", TextStyle.Body(13, UiTheme.SubInk).Aligned(s_center));
             RectTransform row = ui.RowNode(column, "Gender", 12);
-            _male = GenderTile(ui, row, "남", "남자 아이", UiTheme.Hex(0x8EC9FF));
-            _female = GenderTile(ui, row, "여", "여자 아이", UiTheme.Hex(0xFFB3C7));
+            _male = GenderTile(ui, row, "남", "남자 아이", UiTheme.Hex(0xA9BFCE));
+            _female = GenderTile(ui, row, "여", "여자 아이", UiTheme.Hex(0xD4A9AE));
             BuildTip(ui, column);
             ui.Spacer(column);
         }

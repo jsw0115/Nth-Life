@@ -24,7 +24,7 @@ namespace NthLife.UI
             ui.Text(modal, "인생 1막 종료", TextStyle.Heading(28).Aligned(s_center));
             ui.Text(modal, "너무 무리했어요. 이번 인생은 여기까지예요.", TextStyle.Body(13, UiTheme.SubInk).Aligned(s_center));
             RectTransform row = ui.Centered(modal, 0);
-            ClayBox chip = ui.Box(row, "뱃지 안내", BoxStyle.Outline(UiTheme.Hex(0xFFF3C4), UiTheme.Ink, 12));
+            ClayBox chip = ui.Box(row, "뱃지 안내", BoxStyle.Outline(UiTheme.Hex(0xF2EBD3), UiTheme.Ink, 12));
             ui.Row(chip, 0, 8, 12);
             ui.Text(chip.Rect, "조기 종료 엔딩 뱃지를 받았어요", TextStyle.Strong(12, UiTheme.Ink));
             _confirm = ui.ActionButton(modal, "결과 보기", ButtonKind.Primary);
@@ -38,7 +38,7 @@ namespace NthLife.UI
 
         private static void Badge(UiFactory ui, Transform parent)
         {
-            ClayBox badge = ui.Box(parent, "뱃지", new BoxStyle(UiTheme.Hex(0xFFD45C), UiTheme.Ink, 42, 2, 3));
+            ClayBox badge = ui.Box(parent, "뱃지", new BoxStyle(UiTheme.Hex(0xD9BC77), UiTheme.Ink, 42, 2, 3));
             UiFactory.Size(badge, 84f, 84f);
             ui.Row(badge, 0, 0, 0).childAlignment = TextAnchor.MiddleCenter;
             ui.Text(badge.Rect, "★", TextStyle.Body(44, UiTheme.Ink).Aligned(s_center));

@@ -15,7 +15,7 @@ namespace NthLife.UI
     {
         private const float DotTile = 108f;
         private const int Seed = 20261204;
-        private static readonly Color s_dotTint = new Color(1f, 0.74f, 0.82f, 0.26f);
+        private static readonly Color s_dotTint = new Color(0.831f, 0.663f, 0.682f, 0.26f);
         private static readonly Vector2 s_dotDrift = new Vector2(0.012f, -0.008f);
 
         private readonly List<Floater> _floaters = new List<Floater>();
@@ -91,7 +91,7 @@ namespace NthLife.UI
             AddFloaters(rng, BackdropRecipe.Front);
             Texture2D vignette = Own(BackdropArt.Bake("Backdrop Vignette", 64, BackdropArt.Vignette,
                 TextureWrapMode.Clamp));
-            AddLayer("Vignette", vignette, UiTheme.Hex(0xB07A5A));
+            AddLayer("Vignette", vignette, UiTheme.SubInk);
         }
 
         private void ScrollDots(Vector2 area)

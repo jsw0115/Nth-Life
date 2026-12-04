@@ -28,7 +28,7 @@ namespace NthLife.UI
             {
                 Kind = FloaterKind.Blob, Count = 3, SizeMin = 700f, SizeMax = 1000f, SpeedMin = 0.12f,
                 SpeedMax = 0.22f, AlphaMin = 0.22f, AlphaMax = 0.3f, SwayMin = 90f, SwayMax = 160f, Tilt = 0f,
-                Tints = new[] { UiTheme.Hex(0xFFB3C7), UiTheme.Hex(0xCDBBFF), UiTheme.Hex(0xFFE0A3) },
+                Tints = new[] { UiTheme.Hex(0xD4A9AE), UiTheme.Hex(0xCBC5DA), UiTheme.Hex(0xEFE0B8) },
             },
         };
 
@@ -45,7 +45,7 @@ namespace NthLife.UI
             {
                 Kind = FloaterKind.Heart, Count = 6, SizeMin = 38f, SizeMax = 74f, SpeedMin = 0.012f,
                 SpeedMax = 0.028f, AlphaMin = 0.5f, AlphaMax = 0.7f, SwayMin = 20f, SwayMax = 36f, Tilt = 14f,
-                Tints = new[] { UiTheme.Hex(0xFF9EBB), UiTheme.Hex(0xFFB3C7), UiTheme.Hex(0xFFC9A8) },
+                Tints = new[] { UiTheme.Hex(0xBF7F8E), UiTheme.Hex(0xD4A9AE), UiTheme.Hex(0xC98B62) },
             },
             new BackdropRecipe
             {
@@ -53,7 +53,7 @@ namespace NthLife.UI
                 SpeedMax = 2.8f, AlphaMin = 0.7f, AlphaMax = 0.95f, SwayMin = 0f, SwayMax = 0f, Tilt = 25f,
                 Tints = new[]
                 {
-                    UiTheme.Hex(0xFFD76A), UiTheme.Hex(0xFF9EBB), UiTheme.Hex(0xB9A2FF), UiTheme.Hex(0x8EC9FF),
+                    UiTheme.Hex(0xD9BC77), UiTheme.Hex(0xBF7F8E), UiTheme.Hex(0x8C85AE), UiTheme.Hex(0xA9BFCE),
                 },
             },
         };
@@ -62,8 +62,8 @@ namespace NthLife.UI
         {
             return new[]
             {
-                UiTheme.Hex(0xFFB3C7), UiTheme.Hex(0xC9B8FF), UiTheme.Hex(0xA8D8FF),
-                UiTheme.Hex(0xFFE08A), UiTheme.Hex(0xBDEBD0),
+                UiTheme.Hex(0xD4A9AE), UiTheme.Hex(0xCBC5DA), UiTheme.Hex(0xA9BFCE),
+                UiTheme.Hex(0xEFE0B8), UiTheme.Hex(0xAFC9B8),
             };
         }
     }

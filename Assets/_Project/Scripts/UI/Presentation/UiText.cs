@@ -63,10 +63,10 @@ namespace NthLife.UI
         {
             switch (key)
             {
-                case "study": Set(0x8EC9FF, 0xDDEFFF, 0x2E6DA8, out tile, out tagFill, out tagInk); break;
-                case "play": Set(0xFFD45C, 0xFFF3C4, 0x8A5D00, out tile, out tagFill, out tagInk); break;
-                case "arts": Set(0xFFB3C7, 0xFFE1EA, 0xB23A63, out tile, out tagFill, out tagInk); break;
-                case "hospital": Set(0xA8E6CF, 0xDDF5E8, 0x1E7A4C, out tile, out tagFill, out tagInk); break;
+                case "study": Set(0xA9BFCE, 0xE2E9EE, 0x2E6DA8, out tile, out tagFill, out tagInk); break;
+                case "play": Set(0xD9BC77, 0xF2EBD3, 0x8A5D00, out tile, out tagFill, out tagInk); break;
+                case "arts": Set(0xD4A9AE, 0xF0E1E1, 0xB23A63, out tile, out tagFill, out tagInk); break;
+                case "hospital": Set(0xAFC9B8, 0xE1ECE3, 0x1E7A4C, out tile, out tagFill, out tagInk); break;
                 default: Set(0xFF9C9C, 0xFFE1E1, 0xC62828, out tile, out tagFill, out tagInk); break;
             }
         }
