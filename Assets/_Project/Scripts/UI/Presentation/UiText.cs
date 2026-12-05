@@ -166,6 +166,48 @@ namespace NthLife.UI
             return $"{total / 60}분 {total % 60}초";
         }
 
+        /// <summary>
+        /// 마을 날짜 줄 "3월 1일 · 1학기" (하루 흐름 ★1). 칸 안 날 번호는 칸 범위 안으로 맞춰요.
+        /// </summary>
+        public static string SlotDate(int slotInYear, int dayInSlot)
+        {
+            int day = Mathf.Clamp(dayInSlot, 0, GameCalendar.DaysIn(slotInYear) - 1);
+            return $"{GameCalendar.Text(slotInYear, day)} · {s_terms[slotInYear]}";
+        }
+
+        /// <summary>한 해짜리 기간의 날짜 줄 "9월 1일 · 어학연수 중" (하루 흐름 R3).</summary>
+        public static string SpanDate(int dayInSpan, LeaveKind kind)
+        {
+            int day = Mathf.Clamp(dayInSpan, 0, SpanLoop.DaysInSpan - 1);
+            return $"{SpanLoop.DateOf(day)} · {SpanName(kind)}";
+        }
+
+        /// <summary>한 해짜리 기간 이름: "휴학 중", "병역 중", "어학연수 중", "워킹홀리데이 중", "유학 중".</summary>
+        public static string SpanName(LeaveKind kind)
+        {
+            switch (kind)
+            {
+                case LeaveKind.Military: return "병역 중";
+                case LeaveKind.LanguageStudy: return "어학연수 중";
+                case LeaveKind.WorkingHoliday: return "워킹홀리데이 중";
+                case LeaveKind.StudyAbroad: return "유학 중";
+                default: return "휴학 중";
+            }
+        }
+
+        /// <summary>아래 한 줄 안내 "문제집 풀기 하는 중 · 37일 남음 · 다음: 학원에서 공부하기".</summary>
+        public static string Doing(string title, int daysLeft, string next)
+        {
+            string queued = string.IsNullOrEmpty(next) ? string.Empty : $" · 다음: {next}";
+            return $"{title} 하는 중 · {daysLeft}일 남음{queued}";
+        }
+
+        /// <summary>수업 중 말풍선 버튼 글자 "언어!" (하루 흐름 ★3).</summary>
+        public static string BubbleLabel(GaugeType type) => GaugeName(type) + "!";
+
+        /// <summary>말풍선을 눌렀을 때 떠오르는 글자 "+1 언어".</summary>
+        public static string BubbleClaim(GaugeType type) => "+1 " + GaugeName(type);
+
         private static string Term(int slotIndex, PrototypeRulesData rules)
         {
             return s_terms[slotIndex % rules.slots_per_year % s_terms.Length];

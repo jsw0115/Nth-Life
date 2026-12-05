@@ -1,0 +1,200 @@
+using System.Linq;
+using System.Reflection;
+using NthLife.Gauges;
+using NthLife.Life;
+using NthLife.Tests;
+using NUnit.Framework;
+using TMPro;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace NthLife.UI.Tests
+{
+    /// <summary>
+    /// 마을 화면의 하루 흐름 표시: 날짜 줄, 배속 버튼, 말풍선 버튼, 건너뛰기 버튼이 없음 (하루 흐름 구현 계획 Task 5).
+    /// </summary>
+    public sealed class DayFlowUiTests
+    {
+        private GameObject _root;
+
+        [TearDown]
+        public void TearDown()
+        {
+            if (_root != null)
+            {
+                Object.DestroyImmediate(_root);
+            }
+        }
+
+        [TestCase(0, 0, "3월 1일 · 1학기")]
+        [TestCase(0, 121, "6월 30일 · 1학기")]
+        [TestCase(1, 0, "7월 1일 · 여름방학")]
+        [TestCase(1, 61, "8월 31일 · 여름방학")]
+        [TestCase(2, 0, "9월 1일 · 2학기")]
+        [TestCase(2, 180, "2월 28일 · 2학기")]
+        [TestCase(0, 999, "6월 30일 · 1학기")]
+        [TestCase(1, -3, "7월 1일 · 여름방학")]
+        public void SlotDateShowsTheCalendarDayAndTerm(int slot, int day, string expected)
+        {
+            Assert.That(UiText.SlotDate(slot, day), Is.EqualTo(expected));
+        }
+
+        [TestCase(0, LeaveKind.PartTimeYear, "3월 1일 · 휴학 중")]
+        [TestCase(122, LeaveKind.Military, "7월 1일 · 병역 중")]
+        [TestCase(184, LeaveKind.LanguageStudy, "9월 1일 · 어학연수 중")]
+        [TestCase(200, LeaveKind.WorkingHoliday, "9월 17일 · 워킹홀리데이 중")]
+        [TestCase(364, LeaveKind.StudyAbroad, "2월 28일 · 유학 중")]
+        [TestCase(365, LeaveKind.StudyAbroad, "2월 28일 · 유학 중")]
+        public void SpanDateShowsTheDayAndWhatTheYearIs(int day, LeaveKind kind, string expected)
+        {
+            Assert.That(UiText.SpanDate(day, kind), Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void DoingLineCountsDaysLeftInsteadOfSeconds()
+        {
+            Assert.That(UiText.Doing("문제집 풀기", 37, null), Is.EqualTo("문제집 풀기 하는 중 · 37일 남음"));
+            Assert.That(UiText.Doing("문제집 풀기", 1, "학원에서 공부하기"),
+                Is.EqualTo("문제집 풀기 하는 중 · 1일 남음 · 다음: 학원에서 공부하기"));
+        }
+
+        [Test]
+        public void BubbleTextsNameTheAbility()
+        {
+            Assert.That(UiText.BubbleClaim(GaugeType.Language), Is.EqualTo("+1 언어"));
+            Assert.That(UiText.BubbleClaim(GaugeType.Coding), Is.EqualTo("+1 코딩"));
+            Assert.That(UiText.BubbleLabel(GaugeType.Art), Is.EqualTo("미술!"));
+        }
+
+        [Test]
+        public void SpeedCyclesOneTwoFour()
+        {
+            Assert.That(GameSpeed.Next(1), Is.EqualTo(2));
+            Assert.That(GameSpeed.Next(2), Is.EqualTo(4));
+            Assert.That(GameSpeed.Next(4), Is.EqualTo(1));
+            Assert.That(GameSpeed.Next(3), Is.EqualTo(1), "모르는 값은 1x로 돌아와요");
+            Assert.That(GameSpeed.Label(1), Is.EqualTo("1x"));
+            Assert.That(GameSpeed.Label(4), Is.EqualTo("4x"));
+        }
+
+        [Test]
+        public void GaugesShownMidSlotAreClampedToTheirRange()
+        {
+            PrototypeRulesDataHolder holder = PrototypeRulesDataHolder.Make();
+            holder.Session.Gauges.Add(GaugeType.Language, 1000);
+            holder.Session.Gauges.Add(GaugeType.Stamina, -1000);
+            GradeScreenData grade = holder.Presenter.Grade(false);
+            Assert.That(grade.Abilities.First(line => line.Name == "언어").Value, Is.EqualTo(holder.Rules.gauge_max));
+            Assert.That(grade.Survival.First(line => line.Name == "체력").Value, Is.EqualTo(holder.Rules.gauge_min));
+            Assert.That(holder.Session.Gauges.Get(GaugeType.Language), Is.GreaterThan(holder.Rules.gauge_max),
+                "값 자체는 칸 끝까지 자르지 않아요");
+        }
+
+        [Test]
+        public void TapBubbleShowsHidesAndReportsPresses()
+        {
+            TownMap map = BuildMap();
+            int taps = 0;
+            map.BubbleTapped += () => taps++;
+            Assert.That(map.TapBubbleShown, Is.False);
+            map.SetTapBubble("언어!");
+            Assert.That(map.TapBubbleShown, Is.True);
+            Assert.That(map.TapBubbleLabel, Is.EqualTo("언어!"));
+            Button button = map.GetComponentsInChildren<Button>(true).First(b => b.name == TownMap.TapBubbleName);
+            button.onClick.Invoke();
+            Assert.That(taps, Is.EqualTo(1));
+            map.SetTapBubble(null);
+            Assert.That(map.TapBubbleShown, Is.False);
+        }
+
+        [Test]
+        public void MapShowsTheDateLineWhereTheClockWas()
+        {
+            TownMap map = BuildMap();
+            map.SetDate("3월 1일 · 1학기");
+            Assert.That(map.DateText, Is.EqualTo("3월 1일 · 1학기"));
+            Assert.That(map.DateShown, Is.True);
+            map.SetDate(null);
+            Assert.That(map.DateShown, Is.False);
+        }
+
+        [Test]
+        public void LongestSpanDateFitsOnOneLine()
+        {
+            TownMap map = BuildMap();
+            const string longest = "12월 31일 · 워킹홀리데이 중";
+            map.SetDate(longest);
+            TMP_Text text = map.GetComponentsInChildren<TMP_Text>(true).First(t => t.text == longest);
+            Assert.That(text.preferredWidth, Is.LessThanOrEqualTo(text.rectTransform.rect.width + 1f));
+        }
+
+        [Test]
+        public void TownHasASpeedButtonAndNoSkipButton()
+        {
+            GradeView view = BuildGrade();
+            Assert.That(typeof(GradeView).GetEvent("SkipPressed"), Is.Null);
+            Assert.That(typeof(GradeView).GetMethod("SetSkip"), Is.Null);
+            string[] texts = view.GetComponentsInChildren<TMP_Text>(true).Select(text => text.text).ToArray();
+            Assert.That(texts, Does.Not.Contain("잠 건너뛰기"));
+            Assert.That(view.SpeedLabel, Is.EqualTo("1x"));
+            view.SetSpeed("4x");
+            Assert.That(view.SpeedLabel, Is.EqualTo("4x"));
+        }
+
+        [Test]
+        public void SpeedButtonRaisesSpeedPressed()
+        {
+            GradeView view = BuildGrade();
+            int pressed = 0;
+            view.SpeedPressed += () => pressed++;
+            typeof(GradeView).GetMethod("Wire", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(view, null);
+            Button button = view.GetComponentsInChildren<Button>(true).First(b => b.name == GradeView.SpeedName);
+            button.onClick.Invoke();
+            Assert.That(pressed, Is.EqualTo(1));
+        }
+
+        private static UiFactory Factory()
+        {
+            return new UiFactory(AssetDatabase.LoadAssetAtPath<UiAssets>("Assets/_Project/Art/UI/UiAssets.asset"));
+        }
+
+        private TownMap BuildMap()
+        {
+            _root = new GameObject("root", typeof(RectTransform));
+            TownMap map = TownMap.Create(Factory(), _root.transform);
+            map.SetLook("male", "high", null);
+            map.Teleport(Place.School);
+            map.Wire();
+            return map;
+        }
+
+        private GradeView BuildGrade()
+        {
+            _root = new GameObject("root", typeof(RectTransform), typeof(Canvas));
+            var go = new GameObject("GradeView", typeof(RectTransform));
+            go.transform.SetParent(_root.transform, false);
+            GradeView view = go.AddComponent<GradeView>();
+            view.EnsureBuilt(Factory());
+            return view;
+        }
+
+        // 세션·발표자·규칙을 한 번에 만들어요.
+        private sealed class PrototypeRulesDataHolder
+        {
+            public NthLife.DataModels.PrototypeRulesData Rules;
+            public SchoolLifeSession Session;
+            public PrototypePresenter Presenter;
+
+            public static PrototypeRulesDataHolder Make()
+            {
+                var holder = new PrototypeRulesDataHolder { Rules = TestData.Rules() };
+                holder.Session = new SchoolLifeSession(
+                    TestData.Choices(), TestData.Schools(), holder.Rules, new FakeRandom());
+                holder.Presenter = new PrototypePresenter(holder.Session, holder.Rules, TestData.Schools());
+                holder.Session.Start(2, "female", TestData.GeneralHigh);
+                return holder;
+            }
+        }
+    }
+}

@@ -124,25 +124,6 @@ namespace NthLife.Life
         /// </summary>
         public bool SlotLocked => Running && !Paused;
 
-        /// <summary>
-        /// 지금 하루 시계의 시각 (분, 0시부터). 칸 안의 날짜 진행을 옛 하루 시계에 옮겨요.
-        /// shortcut: 화면이 달력으로 바뀌면(하루 흐름 Task 5) 없애요.
-        /// </summary>
-        public int ClockMinutes
-        {
-            get
-            {
-                int perYear = _rules.slots_per_year;
-                if (Slot == null && _session.IsYearComplete)
-                {
-                    return GameClock.Awake(perYear, 0f, perYear);
-                }
-
-                float progress = Running && Arrived ? DayIndex / (float)DaysInSlot : 0f;
-                return GameClock.Awake(SlotInYear, progress, perYear);
-            }
-        }
-
         /// <summary>이번 장소 칸이 강제 휴식인지 (경고 상태로 집).</summary>
         public bool Resting => InPlaceSlot && Place == Place.Home && Slot.ForcedRestAvailable;
 
@@ -353,16 +334,6 @@ namespace NthLife.Life
             if (destination != Place)
             {
                 MoveTo(destination);
-            }
-        }
-
-        /// <summary>취침 시간이에요. 집으로 가요. 예약은 지워요.</summary>
-        public void GoToBed()
-        {
-            Queued = null;
-            if (Place != Place.Home)
-            {
-                MoveTo(Place.Home);
             }
         }
 

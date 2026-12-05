@@ -282,7 +282,9 @@ namespace NthLife.UI
             var lines = new List<GaugeLine>();
             foreach (GaugeType type in types)
             {
-                int value = _session.Gauges.Get(type);
+                // 칸·기간 도중에는 값이 잘리지 않아서 보여 줄 때만 범위 안으로 잘라요 (하루 흐름 Task 5).
+                int max = _session.Gauges.MaxOf(type, _rules.gauge_max);
+                int value = Mathf.Clamp(_session.Gauges.Get(type), _rules.gauge_min, max);
                 lines.Add(new GaugeLine
                 {
                     Name = UiText.GaugeName(type),

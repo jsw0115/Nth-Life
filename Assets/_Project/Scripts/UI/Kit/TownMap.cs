@@ -58,7 +58,9 @@ namespace NthLife.UI
         [SerializeField] private TextMeshProUGUI _bubble;
         [SerializeField] private TextMeshProUGUI _float;
         [SerializeField] private TextMeshProUGUI _clock;
-        [SerializeField] private Image _night;
+        [SerializeField] private RectTransform _tapBubble;
+        [SerializeField] private TextMeshProUGUI _tapLabel;
+        [SerializeField] private Button _tapButton;
 
         private PixelScenes.Scene _scene;
         private Appearance _look = new Appearance();
@@ -93,6 +95,12 @@ namespace NthLife.UI
 
         /// <summary>걸어서 도착했을 때 (한 번).</summary>
         public event Action Arrived;
+
+        /// <summary>수업 중 말풍선 버튼을 눌렀을 때.</summary>
+        public event Action BubbleTapped;
+
+        /// <summary>말풍선 버튼 오브젝트 이름 (테스트·씬 확인용).</summary>
+        public const string TapBubbleName = "말풍선 버튼";
 
         /// <summary>걷는 중이거나 도착을 아직 알리지 않았어요.</summary>
         public bool Walking => _arrivalPending;
@@ -167,6 +175,13 @@ namespace NthLife.UI
                 _pictures[i].sprite = PixelScenes.StopIcon(Places.StopOf(place));
                 _places[i].onClick.RemoveAllListeners();
                 _places[i].onClick.AddListener(() => Tapped?.Invoke(place));
+            }
+
+            // shortcut: 하루 흐름 전에 만든 씬에는 말풍선 버튼이 없어요. 씬을 다시 만들면(Task 5b) 생겨요.
+            if (_tapButton != null)
+            {
+                _tapButton.onClick.RemoveAllListeners();
+                _tapButton.onClick.AddListener(() => BubbleTapped?.Invoke());
             }
         }
 
@@ -409,20 +424,56 @@ namespace NthLife.UI
             PaintPlates();
         }
 
-        /// <summary>하루 시계 글자와 밤 어둡기를 바꿔요. 숨기려면 minutes를 음수로 줘요.</summary>
-        public void SetClock(int minutes)
+        /// <summary>장면 왼쪽 위 날짜 줄 ("3월 1일 · 1학기"). 비우면 감춰요 (하루 흐름 ★1).</summary>
+        public void SetDate(string text)
         {
-            bool shown = minutes >= 0;
-            _clock.transform.parent.parent.gameObject.SetActive(shown);
-            _night.gameObject.SetActive(shown);
-            if (!shown)
+            bool shown = !string.IsNullOrEmpty(text);
+            GameObject pill = _clock.transform.parent.parent.gameObject;
+            if (pill.activeSelf != shown)
+            {
+                pill.SetActive(shown);
+            }
+
+            if (shown && _clock.text != text)
+            {
+                _clock.text = text;
+                LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)pill.transform);
+            }
+        }
+
+        /// <summary>지금 날짜 줄 글자.</summary>
+        public string DateText => _clock.text;
+
+        /// <summary>날짜 줄이 보이는지.</summary>
+        public bool DateShown => _clock.transform.parent.parent.gameObject.activeSelf;
+
+        /// <summary>
+        /// 수업 중 말풍선 버튼을 머리 위에 보여요. 비우면 감춰요 (하루 흐름 ★3). 누르면 <see cref="BubbleTapped"/>.
+        /// </summary>
+        public void SetTapBubble(string label)
+        {
+            if (_tapBubble == null)
             {
                 return;
             }
 
-            _clock.text = GameClock.PhaseName(minutes) + " " + GameClock.Text(minutes);
-            _night.color = TimeOfDay.Tint(minutes);
+            bool shown = !string.IsNullOrEmpty(label);
+            if (_tapBubble.gameObject.activeSelf != shown)
+            {
+                _tapBubble.gameObject.SetActive(shown);
+            }
+
+            if (shown && _tapLabel.text != label)
+            {
+                _tapLabel.text = label;
+            }
         }
+
+        /// <summary>말풍선 버튼이 보이는지.</summary>
+        public bool TapBubbleShown => _tapBubble != null && _tapBubble.gameObject.activeSelf;
+
+        /// <summary>말풍선 버튼 글자.</summary>
+        public string TapBubbleLabel => _tapLabel != null ? _tapLabel.text : string.Empty;
 
         // 지나가는 사람은 장면과 자리마다 정해진 생김새라 장면을 다시 열어도 같은 사람이에요.
         private void DressPasserby(int index, string key, string scene)
@@ -497,6 +548,7 @@ namespace NthLife.UI
             _me.anchorMax = new Vector2(1f, head);
             MovePeople();
             SortDepth();
+            PlaceTapBubble();
             FadeOldScene();
             float rise = (1f - _floatLeft / FloatSeconds) * 24f;
             var box = (RectTransform)_float.transform.parent.parent;
@@ -604,23 +656,50 @@ namespace NthLife.UI
             _fadeBack = Layer(ui, content, "앞 장면");
             _bubble = Label(ui, content, "말풍선", UiTheme.Ink);
             _float = Label(ui, content, "효과 글자", UiTheme.Good);
+            BuildTapBubble(ui, content);
             BuildClock(ui, frame.Fill.rectTransform);
             FitContent();
         }
 
-        // 장면 왼쪽 위에 시계를, 그 아래 전체에 밤 그림자를 깔아요. 그림자는 눌림을 막지 않아요.
+        // 장면 왼쪽 위에 날짜 줄("3월 1일 · 1학기")을 둬요 (하루 흐름 ★1, 옛 하루 시계 자리).
         private void BuildClock(UiFactory ui, RectTransform fill)
         {
-            _night = ui.Picture(fill, "밤", null);
-            UiFactory.Stretch(_night.rectTransform, 0f);
-            _night.color = Color.clear;
-            RectTransform row = ui.RowNode(fill, "시계", 0);
+            RectTransform row = ui.RowNode(fill, "날짜", 0);
             row.anchorMin = row.anchorMax = row.pivot = new Vector2(0f, 1f);
             row.anchoredPosition = new Vector2(UiFactory.Px(8f), -UiFactory.Px(8f));
-            row.sizeDelta = new Vector2(UiFactory.Px(108f), UiFactory.Px(26f));
+            row.sizeDelta = new Vector2(UiFactory.Px(150f), UiFactory.Px(26f));
+            // 기간 이름("워킹홀리데이 중")까지 들어가게 너비는 글자에 맞춰요.
+            row.gameObject.AddComponent<ContentSizeFitter>().horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
             ClayBox pill = ui.Box(row, "바탕", BoxStyle.Pill(UiTheme.Surface));
             ui.Row(pill, 0, 3, 10).childAlignment = TextAnchor.MiddleCenter;
-            _clock = UiFactory.NoWrap(ui.Text(pill.Rect, "낮 07:00", TextStyle.Strong(12, UiTheme.Ink)));
+            _clock = UiFactory.NoWrap(ui.Text(pill.Rect, "3월 1일 · 1학기", TextStyle.Strong(12, UiTheme.Ink)));
+            LayoutRebuilder.ForceRebuildLayoutImmediate(row);
+        }
+
+        // 수업 중 말풍선: 머리 위에 뜨는 둥근 흰 버튼이에요. 그림은 Task 5b에서 다듬어요.
+        private void BuildTapBubble(UiFactory ui, RectTransform content)
+        {
+            ClayBox box = ui.Box(content, TapBubbleName, BoxStyle.Pill(Color.white));
+            ui.Row(box, 0, 3, 10).childAlignment = TextAnchor.MiddleCenter;
+            _tapBubble = box.Rect;
+            _tapBubble.pivot = new Vector2(0.5f, 0f);
+            _tapBubble.sizeDelta = new Vector2(UiFactory.Px(72f), UiFactory.Px(26f));
+            _tapLabel = UiFactory.NoWrap(ui.Text(box.Rect, string.Empty, TextStyle.Strong(11, UiTheme.Ink)));
+            _tapButton = ui.Pressable(box);
+            box.gameObject.SetActive(false);
+        }
+
+        // 말풍선 버튼은 캐릭터 머리("나" 표시) 위에 따라다녀요.
+        private void PlaceTapBubble()
+        {
+            if (_tapBubble == null)
+            {
+                return;
+            }
+
+            float x = (_walker.anchorMin.x + _walker.anchorMax.x) / 2f;
+            _tapBubble.anchorMin = _tapBubble.anchorMax = new Vector2(x, _walker.anchorMax.y);
+            _tapBubble.anchoredPosition = new Vector2(0f, UiFactory.Px(18f));
         }
 
         // 장면 그림은 점 하나가 화면 픽셀 정수 칸이 되는 크기로만 키워요 (그래야 도트가 고르게 또렷해요).

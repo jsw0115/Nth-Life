@@ -1,0 +1,267 @@
+using System;
+using NthLife.Core;
+using NthLife.DataModels;
+using NthLife.Life;
+using UnityEngine;
+
+namespace NthLife.UI
+{
+    /// <summary>
+    /// 하루 흐름을 마을 화면에 이어요 (하루 흐름 구현 계획 Task 5). 칸 안과 한 해짜리 기간에서 날짜가 하루씩 지나고,
+    /// 건너뛰기 없이 배속(1x·2x·4x)만 있어요. 수업 중 말풍선을 누르면 능력치가 1 올라요.
+    /// </summary>
+    public sealed partial class PrototypeGameController
+    {
+        private SpanLoop _span;
+        private LeaveKind _spanKind;
+        private Action _afterSpan;
+        private int _speed = 1;
+        private bool _dayPassed;
+        private string _runningTitle; // 선택·입원 칸의 이름 (장소 칸은 null)
+        private string _resultCategory; // 선택·입원 칸이 끝나면 띄울 결과 화면의 계열 (장소 칸은 null)
+
+        // 마을이 보이고 팝업이 없을 때만 시간이 흘러요 (마을 방치 화면 설계 4장). 팝업 중에는 말풍선을 감춰요.
+        private void Update()
+        {
+            if (_loop == null || _touring || !_grade.gameObject.activeSelf || PopupOpen())
+            {
+                HideBubbleUnderPopup();
+                return;
+            }
+
+            Advance(Time.unscaledDeltaTime);
+            ShowDay();
+            ShowHint();
+        }
+
+        private void HideBubbleUnderPopup()
+        {
+            if (_loop != null && !_touring && PopupOpen())
+            {
+                _grade.Map.SetTapBubble(null);
+            }
+        }
+
+        private void Advance(float seconds)
+        {
+            if (_span != null)
+            {
+                TickSpan(seconds);
+            }
+            else if (_delay > 0f)
+            {
+                WaitForNextSlot(seconds);
+            }
+            else if (_loop.Tick(seconds))
+            {
+                OnSlotDone();
+            }
+            else
+            {
+                ShowStatus();
+            }
+        }
+
+        // 말풍선을 굴릴 난수는 세션 것과 따로 써요(세션의 난수 순서가 바뀌지 않게). 시드 규칙은 세션과 같아요.
+        private TownLoop NewLoop()
+        {
+            var loop = new TownLoop(_session, _rules, new SystemRandom(Environment.TickCount)) { Speed = _speed };
+            loop.DayPassed += _ => _dayPassed = true;
+            _grade.SetSpeed(GameSpeed.Label(_speed));
+            return loop;
+        }
+
+        // 날짜 줄과 말풍선을 매 프레임, 게이지·돈은 하루가 지났을 때만 새로 보여 줘요.
+        private void ShowDay()
+        {
+            if (_dayPassed)
+            {
+                _dayPassed = false;
+                _grade.Bind(_presenter.Grade(false));
+                _grade.Map.SetAffordable(_loop.CanDo, _loop.IsClosed);
+            }
+
+            _grade.Map.SetDate(DateLine());
+            Bubble bubble = _span == null ? _loop.Bubble : null;
+            _grade.Map.SetTapBubble(bubble != null ? UiText.BubbleLabel(bubble.Gauge) : null);
+        }
+
+        private string DateLine()
+        {
+            if (_span != null)
+            {
+                return UiText.SpanDate(_span.DayIndex, _spanKind);
+            }
+
+            return UiText.SlotDate(_session.SlotsDone % _rules.slots_per_year, _loop.DayIndex);
+        }
+
+        private void OnBubbleTapped()
+        {
+            Bubble bubble = _loop?.Bubble;
+            if (bubble == null || _touring || PopupOpen() || !_loop.ClaimBubble())
+            {
+                return;
+            }
+
+            _grade.Map.SetTapBubble(null);
+            _grade.Map.Float(UiText.BubbleClaim(bubble.Gauge));
+            _dayPassed = true; // 게이지를 바로 새로 보여 줘요
+        }
+
+        // 배속은 칸과 기간을 넘나들어도, 새 인생에서도 그대로예요.
+        private void OnSpeedPressed()
+        {
+            _speed = GameSpeed.Next(_speed);
+            if (_loop != null)
+            {
+                _loop.Speed = _speed;
+            }
+
+            if (_span != null)
+            {
+                _span.Speed = _speed;
+            }
+
+            _grade.SetSpeed(GameSpeed.Label(_speed));
+        }
+
+        // 한 해짜리 기간(휴학·병역·어학연수·워킹홀리데이·유학)을 마을에서 하루씩 흘려요. 끝나면 after를 불러요.
+        private void StartSpan(SpanLoop span, LeaveKind kind, Action after)
+        {
+            _span = span;
+            _spanKind = kind;
+            _afterSpan = after;
+            span.Speed = _speed;
+            span.DayPassed += _ => _dayPassed = true;
+            RefreshTown();
+            ShowOnly(_grade);
+            _grade.Map.SetNext(null);
+            _grade.Map.SetAction("idle");
+            _grade.Map.Bubble(string.Empty);
+            _grade.Map.SetTapBubble(null);
+        }
+
+        private void TickSpan(float seconds)
+        {
+            if (_span.Tick(seconds))
+            {
+                FinishSpan();
+                return;
+            }
+
+            int left = SpanLoop.DaysInSpan - _span.DayIndex;
+            _grade.SetStatus($"{UiText.SpanName(_spanKind)} · {left}일 남음");
+        }
+
+        private void FinishSpan()
+        {
+            Action next = _afterSpan;
+            ClearSpan();
+            _grade.SetStatus(string.Empty);
+            next?.Invoke();
+        }
+
+        private void ClearSpan()
+        {
+            _span = null;
+            _afterSpan = null;
+        }
+
+        private void OnChoicePicked(ChoiceData choice)
+        {
+            Guarded(() => RunChosen(choice.title, choice.category, () => _loop.StartChosen(choice)));
+        }
+
+        private void OnForcedRestPicked()
+        {
+            Guarded(() => RunChosen("강제 휴식", "rest", _loop.StartForcedRest));
+        }
+
+        private void OnHospitalConfirmed()
+        {
+            _hospital.Hide();
+            RunChosen("입원", "hospital", _loop.StartHospital);
+        }
+
+        // 고른 칸도 곧바로 끝내지 않고 그 장소로 걸어가 날짜를 흘려요 (하루 흐름 R2). 결과는 칸이 끝난 뒤 보여요.
+        private void RunChosen(string title, string categoryKey, Action start)
+        {
+            start();
+            _runningTitle = title;
+            _resultCategory = categoryKey;
+            ShowOnly(_grade);
+            _grade.SetStatus(string.Empty);
+            _grade.Map.SetNext(_loop.Queued);
+            if (_loop.Arrived)
+            {
+                ShowActivity();
+                return;
+            }
+
+            _grade.Map.SetAction("idle");
+            _grade.Map.WalkTo(_loop.Place);
+        }
+
+        // 칸의 마지막 날이 지났어요. 선택·입원 칸은 결과 화면을, 장소 칸은 떠오르는 글자를 보여 줘요.
+        private void OnSlotDone()
+        {
+            string title = _runningTitle;
+            string category = _resultCategory;
+            _runningTitle = null;
+            _resultCategory = null;
+            _grade.Map.SetTapBubble(null);
+            if (category == null)
+            {
+                FinishPlaceSlot();
+                return;
+            }
+
+            _grade.Map.SetAction("idle");
+            ShowResult(title, category);
+        }
+
+        private void ShowActivity()
+        {
+            if (_loop.Slot == null)
+            {
+                return;
+            }
+
+            if (_loop.Place == Place.Outing && _loop.Pick != null)
+            {
+                _grade.Map.SetVenue(Places.VenueOf(_loop.Pick));
+            }
+
+            string action = _loop.Paused ? "tired" : Places.ActionFor(_loop.Place, _loop.Pick);
+            _grade.Map.SetAction(action);
+            _grade.Map.Bubble(_loop.Paused ? "너무 힘들어..." : string.Empty);
+            ShowStatus();
+        }
+
+        private void ShowStatus()
+        {
+            if (_loop.Slot != null)
+            {
+                _grade.SetStatus(StatusText());
+            }
+        }
+
+        private string StatusText()
+        {
+            if (_loop.Paused)
+            {
+                return "시간이 멈췄어요. 장소를 눌러 주세요";
+            }
+
+            if (!_loop.Arrived)
+            {
+                return "걸어가는 중";
+            }
+
+            string title = _runningTitle ?? (_loop.Resting ? "강제 휴식" : _loop.Pick?.title);
+            string next = _loop.Queued.HasValue ? UiText.PlaceName(_loop.Queued.Value) : null;
+            return UiText.Doing(title, _loop.DaysInSlot - _loop.DayIndex, next);
+        }
+    }
+}

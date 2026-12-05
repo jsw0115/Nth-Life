@@ -189,21 +189,22 @@ namespace NthLife.Tests
         }
 
         [Test]
-        public void ClockRunsFromMorningToBedtimeAcrossTheYear()
+        public void DateFollowsTheSlotsAcrossTheYear()
         {
             Assert.That(_loop.Begin(), Is.EqualTo(SlotKind.Choice));
-            Assert.That(_loop.ClockMinutes, Is.EqualTo(GameClock.WakeMinutes));
+            Assert.That(_loop.DateText, Is.EqualTo("3월 1일"));
             _session.Choose(_loop.Slot.Affordable[0]);
             _loop.Finish(Place.School);
-            Assert.That(_loop.ClockMinutes, Is.EqualTo(11 * 60));
+            Assert.That(_loop.DateText, Is.EqualTo("7월 1일"));
             _loop.Begin();
             _loop.Arrive();
-            Wait(_loop.SlotLength / 2f);
-            Assert.That(_loop.ClockMinutes, Is.InRange(12 * 60 + 55, 13 * 60 + 5));
+            Wait(GameCalendar.DaySeconds * 10f);
+            Assert.That(_loop.DateText, Is.EqualTo("7월 11일"));
             Wait(_loop.SlotLength);
+            Assert.That(_loop.DateText, Is.EqualTo("9월 1일"));
             FinishPlaceSlot(Place.School);
             Assert.That(_session.IsYearComplete, Is.True);
-            Assert.That(_loop.ClockMinutes, Is.EqualTo(GameClock.DayEndMinutes));
+            Assert.That(_loop.DateText, Is.EqualTo("3월 1일"));
         }
 
         [Test]
@@ -240,16 +241,6 @@ namespace NthLife.Tests
             Assert.That(_loop.IsClosed(Place.School), Is.False, "예약하는 칸은 2학기예요");
             Assert.That(_loop.Tap(Place.School), Is.True);
             Assert.That(_loop.Queued, Is.EqualTo(Place.School));
-        }
-
-        [Test]
-        public void GoingToBedSendsHomeAndDropsTheQueue()
-        {
-            StartPlaceSlot(Place.Playground);
-            _loop.Tap(Place.Academy);
-            _loop.GoToBed();
-            Assert.That(_loop.Queued, Is.Null);
-            Assert.That(_loop.Place, Is.EqualTo(Place.Home));
         }
 
         [Test]

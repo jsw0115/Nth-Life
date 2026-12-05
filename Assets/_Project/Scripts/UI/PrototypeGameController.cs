@@ -11,7 +11,7 @@ namespace NthLife.UI
     /// <summary>
     /// 데이터를 읽어 세션을 만들고, 화면을 바꿔요 (기술 설계 4-1, 게임 흐름 4-1). Main 씬에 하나 둬요.
     /// </summary>
-    public sealed class PrototypeGameController : MonoBehaviour
+    public sealed partial class PrototypeGameController : MonoBehaviour
     {
         [SerializeField] private TextAsset _choicesJson;
         [SerializeField] private TextAsset _schoolsJson;
@@ -49,19 +49,13 @@ namespace NthLife.UI
         private TownLoop _loop;
         private bool _touring;
         private float _delay;
-        private int _shownSeconds;
-        private Place _destination;
         private Place _tourPlace;
         private bool _locked;
         private Action _afterPopup; // 안내 팝업의 [확인] 뒤에 이어 갈 동작 (휴학 결과 등)
-        private bool _bedtime;
-        private bool _bedtimeNext;
-        private float _sleepElapsed;
         private float _startedAt;
         private int _pendingTier;
         private string _pendingGender;
         private const float RestSeconds = 3f; // 칸이 끝난 뒤 결과를 읽는 시간 (결정 313, 초안)
-        private const float SleepSeconds = 4f; // 저녁부터 아침까지(19:00~07:00)가 흐르는 실제 시간 (초안)
         // shortcut: 옷장은 앱을 끄면 사라져요. 세이브(SaveData.account.closet)를 화면에 연결할 때 그 값을 넘겨요.
         private readonly Closet _closet = new Closet(new ClosetData());
         private LifeCoins _coins = new LifeCoins();
@@ -99,6 +93,7 @@ namespace NthLife.UI
             Subscribe();
             _grade.Map.Tapped += OnPlaceTapped;
             _grade.Map.Arrived += OnArrived;
+            _grade.Map.BubbleTapped += OnBubbleTapped;
             ShowOnlyStart();
         }
 
@@ -144,7 +139,7 @@ namespace NthLife.UI
             _final.RestartPressed += () => Guarded(ShowOnlyStart);
             _final.TourPressed += () => Guarded(StartTour);
             _grade.ClosetPressed += () => Guarded(OpenCloset);
-            _grade.SkipPressed += () => Guarded(SkipSleep);
+            _grade.SpeedPressed += () => Guarded(OnSpeedPressed);
             _closetView.Closed += () => Guarded(_closetView.Hide);
             _closetView.Changed += OnOutfitChanged;
         }
@@ -201,12 +196,9 @@ namespace NthLife.UI
             _admissionPresenter = new AdmissionPresenter(_session, _admissionSession, _rules, _schools, _universities);
             _university = new UniversitySession(_session, _admissionSession, _universities, _random);
             _universityPresenter = new UniversityPresenter(_session, _university, _rules);
-            _loop = new TownLoop(_session, _rules);
+            _loop = NewLoop();
+            ClearSpan();
             _touring = false;
-            _bedtime = false;
-            _bedtimeNext = false;
-            _grade.SetSkip(false);
-            _sleepElapsed = 0f;
             _delay = 0f;
             _startedAt = Time.realtimeSinceStartup;
             Debug.Log($"[Prototype] 새 인생 시작: 성별 {gender}, 집안 형편 {tier + 1}단계, 학교 {schoolId}");
@@ -217,41 +209,12 @@ namespace NthLife.UI
             NextSlot();
         }
 
-        // 마을이 보이고 팝업이 없을 때만 시간이 흘러요 (마을 방치 화면 설계 4장).
-        private void Update()
-        {
-            if (_loop == null || _touring || !_grade.gameObject.activeSelf || PopupOpen())
-            {
-                return;
-            }
-
-            if (_bedtime)
-            {
-                Sleep();
-            }
-            else if (_delay > 0f)
-            {
-                WaitForNextSlot();
-            }
-            else if (_loop.Tick(Time.unscaledDeltaTime))
-            {
-                FinishPlaceSlot();
-            }
-            else
-            {
-                ShowStatus();
-            }
-
-            ShowClock();
-            ShowHint();
-        }
-
         // 아래 버튼 위 안내: 다음에 할 일을 고르라고 하고, 예약한 뒤에는 무엇이 예약됐는지 알려 줘요 (결정 310).
         private void ShowHint()
         {
-            if (_bedtime || _bedtimeNext)
+            if (_span != null)
             {
-                _grade.Map.SetHint("잘 시간이에요 · 푹 자고 일어나서 골라요", false);
+                _grade.Map.SetHint($"{UiText.SpanName(_spanKind)}이에요 · 한 해가 지나면 돌아와요", false);
             }
             else if (_loop.Queued.HasValue)
             {
@@ -264,89 +227,14 @@ namespace NthLife.UI
             }
         }
 
-        // 취침 시간(결정 308): 집에 가서 잠을 자요. 저녁 7시부터 아침 7시까지가 SleepSeconds 동안 흘러요.
-        private void Sleep()
+        // 칸 사이 쉬는 시간(결과를 읽는 시간)이 지나면 다음 칸을 시작해요. 날짜는 건너뛰지 않아요.
+        private void WaitForNextSlot(float seconds)
         {
-            _grade.Map.SetClock(GameClock.DayEndMinutes);
-            if (_grade.Map.Walking)
-            {
-                _grade.SetStatus("잘 시간 · 집으로 가는 중");
-                return;
-            }
-
-            if (_sleepElapsed == 0f)
-            {
-                _grade.Map.SetAction("rest");
-                _grade.Map.Bubble("쿨쿨…");
-            }
-
-            _sleepElapsed += Mathf.Min(Time.unscaledDeltaTime, TownLoop.MaxStep);
-            _grade.Map.SetClock(GameClock.Asleep(_sleepElapsed / SleepSeconds));
-            _grade.SetStatus($"저녁·취침 · {GameClock.Text(GameClock.Asleep(_sleepElapsed / SleepSeconds))}");
-            if (_sleepElapsed >= SleepSeconds)
-            {
-                WakeUp();
-            }
-        }
-
-        // 잠을 건너뛰어요 (결정 309). 자는 동안은 효과가 없어서 바로 아침이 돼요.
-        private void SkipSleep()
-        {
-            if (!_bedtime)
-            {
-                return;
-            }
-
-            if (_grade.Map.Walking || _grade.Map.CurrentScene != "home")
-            {
-                _grade.Map.Teleport(Place.Home);
-                _loop.Arrive();
-            }
-
-            WakeUp();
-        }
-
-        private void WakeUp()
-        {
-            _grade.SetSkip(false);
-            _bedtime = false;
-            _sleepElapsed = 0f;
-            _grade.Map.Bubble(string.Empty);
-            _grade.Map.SetAction("idle");
-            _grade.SetStatus(string.Empty);
-            NextSlot();
-        }
-
-        private void ShowClock()
-        {
-            if (!_bedtime)
-            {
-                _grade.Map.SetClock(_loop.ClockMinutes);
-            }
-        }
-
-        private void WaitForNextSlot()
-        {
-            _delay -= Mathf.Min(Time.unscaledDeltaTime, TownLoop.MaxStep);
-            if (_delay <= 0f && _bedtimeNext)
-            {
-                GoToBed();
-            }
-            else if (_delay <= 0f)
+            _delay -= Mathf.Min(seconds, TownLoop.MaxStep);
+            if (_delay <= 0f)
             {
                 NextSlot();
             }
-        }
-
-        private void GoToBed()
-        {
-            _bedtimeNext = false;
-            _bedtime = true;
-            _grade.SetSkip(true);
-            _sleepElapsed = 0f;
-            _loop.GoToBed();
-            _grade.Map.SetAction("idle");
-            _grade.Map.WalkTo(Place.Home);
         }
 
         private bool PopupOpen() =>
@@ -416,12 +304,16 @@ namespace NthLife.UI
             ShowOnly(_leavePick);
         }
 
-        // 휴학은 한 해가 한꺼번에 지나가니, 무엇이 바뀌었는지 안내하고 [확인]을 누르면 이어서 다녀요 (설계 4-3).
+        // 휴학은 마을에서 3월 1일부터 2월 28일까지 하루씩 지나가요 (하루 흐름 R3). 다 지나면 무엇이 바뀌었는지
+        // 안내하고 [확인]을 누르면 이어서 다녀요 (설계 4-3).
         private void OnLeaveTaken(LeaveKind kind)
         {
-            _university.TakeLeave(kind);
+            StartSpan(_university.StartLeave(kind), kind, () => ShowLeavePopup(kind));
+        }
+
+        private void ShowLeavePopup(LeaveKind kind)
+        {
             RefreshTown();
-            ShowOnly(_grade);
             _afterPopup = ResumeCampus;
             _familyEvent.Bind(_universityPresenter.LeavePopup(kind));
             _familyEvent.Show();
@@ -462,12 +354,13 @@ namespace NthLife.UI
 
         private void OnServeMilitary()
         {
-            _university.ServeMilitary();
-            ShowGraduation();
+            StartSpan(_university.StartMilitaryService(), LeaveKind.Military, ShowGraduation);
         }
 
         private void StartSlot(SlotKind kind)
         {
+            _runningTitle = null;
+            _resultCategory = null;
             _presenter.Snapshot();
             RefreshTown();
             _grade.Map.SetNext(_loop.Queued);
@@ -489,7 +382,6 @@ namespace NthLife.UI
 
         private void BeginPlaceSlot()
         {
-            _shownSeconds = -1;
             int allowance = _rules.allowance_per_slot[_session.WealthTier];
             _grade.Map.Float($"용돈 +{UiText.Number(allowance)}원");
             if (!_loop.Arrived)
@@ -515,7 +407,6 @@ namespace NthLife.UI
             _grade.SetStatus(yearOver ? "한 해가 지났어요" + coins : string.Empty);
             _grade.Map.SetNext(null);
             _delay = RestSeconds;
-            _bedtimeNext = yearOver;
             ShowFamilyEvent(_university.RollFamily()); // 칸마다 한 번 (결과 화면을 거치는 칸은 OnResultConfirmed에서)
         }
 
@@ -532,9 +423,9 @@ namespace NthLife.UI
 
         private void OnPlaceTapped(Place place)
         {
-            if (_bedtime || _bedtimeNext)
+            if (_span != null)
             {
-                _grade.Map.Bubble("잘 시간이에요");
+                _grade.Map.Bubble($"{UiText.SpanName(_spanKind)}이에요");
                 return;
             }
 
@@ -549,7 +440,6 @@ namespace NthLife.UI
             if (queue)
             {
                 _grade.Map.SetNext(_loop.Queued);
-                _shownSeconds = -1;
                 ShowStatus();
             }
             else if (_touring || !_loop.Arrived)
@@ -589,96 +479,16 @@ namespace NthLife.UI
             ShowActivity();
         }
 
-        private void ShowActivity()
-        {
-            _shownSeconds = -1;
-            if (_loop.Slot == null || _loop.Kind != SlotKind.Place)
-            {
-                return;
-            }
-
-            if (_loop.Place == Place.Outing)
-            {
-                _grade.Map.SetVenue(Places.VenueOf(_loop.Pick));
-            }
-
-            string action = _loop.Paused ? "tired" : Places.ActionFor(_loop.Place, _loop.Pick);
-            _grade.Map.SetAction(action);
-            _grade.Map.Bubble(_loop.Paused ? "너무 힘들어..." : string.Empty);
-            ShowStatus();
-        }
-
-        private void ShowStatus()
-        {
-            if (_loop.Slot == null || _loop.Kind != SlotKind.Place)
-            {
-                return;
-            }
-
-            int left = Mathf.CeilToInt(_loop.SlotLength - _loop.Elapsed);
-            if (left == _shownSeconds)
-            {
-                return;
-            }
-
-            _shownSeconds = left;
-            _grade.SetStatus(StatusText(left));
-        }
-
-        private string StatusText(int secondsLeft)
-        {
-            if (_loop.Paused)
-            {
-                return "시간이 멈췄어요. 장소를 눌러 주세요";
-            }
-
-            if (!_loop.Arrived)
-            {
-                return "걸어가는 중";
-            }
-
-            string title = _loop.Resting ? "강제 휴식" : _loop.Pick?.title;
-            string next = _loop.Queued.HasValue ? $" · 다음: {UiText.PlaceName(_loop.Queued.Value)}" : string.Empty;
-            return $"{title} 하는 중 · {secondsLeft}초{next}";
-        }
-
         private void StartTour()
         {
             _touring = true;
             _grade.Bind(_presenter.Tour());
             _grade.SetStatus("장소를 눌러 고교 생활을 구경해요");
-            _grade.Map.SetClock(-1);
-            _grade.SetSkip(false);
+            _grade.Map.SetDate(null);
+            _grade.Map.SetTapBubble(null);
             _grade.Map.SetNext(null);
             _grade.Map.Teleport(Place.Home);
             ShowOnly(_grade);
-        }
-
-        private void OnChoicePicked(ChoiceData choice)
-        {
-            Guarded(() =>
-            {
-                _session.Choose(choice);
-                _destination = Places.Of(choice);
-                ShowResult(choice.title, choice.category);
-            });
-        }
-
-        private void OnForcedRestPicked()
-        {
-            Guarded(() =>
-            {
-                _session.ChooseForcedRest();
-                _destination = Place.Home;
-                ShowResult("강제 휴식", "rest");
-            });
-        }
-
-        private void OnHospitalConfirmed()
-        {
-            _session.ConfirmHospital();
-            _destination = Place.Home;
-            ShowResult("입원", "hospital");
         }
 
         private void ShowResult(string title, string categoryKey)
@@ -687,15 +497,14 @@ namespace NthLife.UI
             ShowOnly(_result);
         }
 
+        // 선택·입원 칸은 날짜가 모두 지난 뒤 결과 화면을 보여 줘요. [확인]하면 마을에서 잠깐 쉬고 다음 칸이에요.
         private void OnResultConfirmed()
         {
-            _loop.Finish(_destination);
             FamilyEvent family = _university.RollFamily();
             RefreshTown();
             _grade.SetStatus(string.Empty);
             ShowOnly(_grade);
             _grade.Map.SetAction("idle");
-            _grade.Map.WalkTo(_loop.Place);
             _delay = RestSeconds;
             ShowFamilyEvent(family);
         }
@@ -788,7 +597,6 @@ namespace NthLife.UI
 
             _university.Begin();
             _grade.SetStatus(string.Empty);
-            _bedtimeNext = false;
             ShowOnly(_grade);
             NextSlot();
         }
@@ -798,7 +606,6 @@ namespace NthLife.UI
         {
             _admissionSession.StartRetake();
             _grade.SetStatus(string.Empty);
-            _bedtimeNext = false;
             ShowOnly(_grade);
             NextSlot();
         }

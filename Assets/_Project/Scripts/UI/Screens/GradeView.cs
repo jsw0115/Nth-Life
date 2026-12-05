@@ -29,8 +29,12 @@ namespace NthLife.UI
         [SerializeField] private GameObject[] _stats;
         [SerializeField] private Button _closet;
         [SerializeField] private TextMeshProUGUI _coins;
-        [SerializeField] private Button _skip;
-        [SerializeField] private GameObject _skipBox;
+        [SerializeField] private Button _speed;
+        [SerializeField] private TextMeshProUGUI _speedLabel;
+        [SerializeField] private GameObject _speedBox;
+
+        /// <summary>배속 버튼 오브젝트 이름 (테스트·씬 확인용).</summary>
+        public const string SpeedName = "배속";
 
         /// <summary>[처음으로]를 눌렀을 때 (고교 생활 보기).</summary>
         public event Action ActionPressed;
@@ -38,8 +42,8 @@ namespace NthLife.UI
         /// <summary>[옷장]을 눌렀을 때 (결정 299).</summary>
         public event Action ClosetPressed;
 
-        /// <summary>[잠 건너뛰기]를 눌렀을 때 (결정 309).</summary>
-        public event Action SkipPressed;
+        /// <summary>배속 버튼(1x·2x·4x)을 눌렀을 때 (하루 흐름 ★4).</summary>
+        public event Action SpeedPressed;
 
         /// <summary>마을.</summary>
         public TownMap Map => _map;
@@ -60,15 +64,24 @@ namespace NthLife.UI
             _knob.anchorMin = _knob.anchorMax = new Vector2(data.TendencyPosition, 0.5f);
             ShowDots(data.SlotsUsed, data.SlotsPerYear);
             _action.SetLabel(data.ActionLabel);
-            bool tour = !string.IsNullOrEmpty(data.ActionLabel);
+            _tendencyCard.SetActive(data.ShowTendency);
+            ShowTour(!string.IsNullOrEmpty(data.ActionLabel));
+        }
+
+        // 구경 화면은 값이 바뀌지 않아서 게이지와 배속 버튼을 감추고 마을을 크게 보여 줘요.
+        private void ShowTour(bool tour)
+        {
             _action.gameObject.SetActive(tour);
-            // 구경 화면은 값이 바뀌지 않아서 게이지를 감추고 마을을 크게 보여 줘요.
             foreach (GameObject stat in _stats)
             {
                 stat.SetActive(!tour);
             }
 
-            _tendencyCard.SetActive(data.ShowTendency);
+            if (_speedBox != null)
+            {
+                _speedBox.SetActive(!tour);
+            }
+
             _map.SetTour(tour);
         }
 
@@ -78,11 +91,17 @@ namespace NthLife.UI
             _status.text = text;
         }
 
-        /// <summary>취침 시간 건너뛰기 버튼을 보이거나 감춰요.</summary>
-        public void SetSkip(bool visible)
+        /// <summary>배속 버튼 글자 ("2x").</summary>
+        public void SetSpeed(string label)
         {
-            _skipBox.SetActive(visible);
+            if (_speedLabel != null)
+            {
+                _speedLabel.text = label;
+            }
         }
+
+        /// <summary>지금 배속 버튼 글자.</summary>
+        public string SpeedLabel => _speedLabel != null ? _speedLabel.text : string.Empty;
 
         /// <summary>옷장 버튼의 코인 수.</summary>
         public void SetCoins(int coins)
@@ -111,8 +130,13 @@ namespace NthLife.UI
         {
             _map.Wire();
             _action.OnClick(() => ActionPressed?.Invoke());
-            _skip.onClick.RemoveAllListeners();
-            _skip.onClick.AddListener(() => SkipPressed?.Invoke());
+            // shortcut: 하루 흐름 전에 만든 씬에는 배속 버튼이 없어요. 씬을 다시 만들면(Task 5b) 생겨요.
+            if (_speed != null)
+            {
+                _speed.onClick.RemoveAllListeners();
+                _speed.onClick.AddListener(() => SpeedPressed?.Invoke());
+            }
+
             _closet.onClick.RemoveAllListeners();
             _closet.onClick.AddListener(() => ClosetPressed?.Invoke());
         }
@@ -169,7 +193,7 @@ namespace NthLife.UI
             }
         }
 
-        // 아래 안내 한 줄 오른쪽에 옷장 버튼을 둬요. 고교 생활 보기에서도 보여서 엔딩 코인을 바로 쓸 수 있어요.
+        // 아래 안내 한 줄 오른쪽에 배속 버튼과 옷장 버튼을 둬요. 고교 생활 보기에서도 보여서 엔딩 코인을 바로 쓸 수 있어요.
         private void BuildStatus(UiFactory ui, Transform column)
         {
             RectTransform row = ui.RowNode(column, "안내 줄", 6);
@@ -177,13 +201,12 @@ namespace NthLife.UI
             TextStyle status = TextStyle.Strong(12, UiTheme.SubInk).Aligned(TextAlignmentOptions.Left);
             _status = ui.Text(row, string.Empty, status);
             UiFactory.Flex(_status, 1f, 0f);
-            ClayBox skip = ui.Box(row, "잠 건너뛰기", BoxStyle.Pill(UiTheme.Surface));
-            ui.Row(skip, 0, 8, 12);
-            UiFactory.Size(skip, -1f, 44f);
-            UiFactory.NoWrap(ui.Text(skip.Rect, "잠 건너뛰기", TextStyle.Strong(12, UiTheme.Ink)));
-            _skip = ui.Pressable(skip);
-            _skipBox = skip.gameObject;
-            _skipBox.SetActive(false);
+            ClayBox speed = ui.Box(row, SpeedName, BoxStyle.Pill(UiTheme.Surface));
+            ui.Row(speed, 0, 8, 12);
+            UiFactory.Size(speed, -1f, 44f);
+            _speedLabel = UiFactory.NoWrap(ui.Text(speed.Rect, GameSpeed.Label(1), TextStyle.Strong(12, UiTheme.Ink)));
+            _speed = ui.Pressable(speed);
+            _speedBox = speed.gameObject;
             ClayBox pill = ui.Box(row, "옷장", BoxStyle.Pill(UiTheme.Money));
             ui.Row(pill, 0, 8, 12);
             UiFactory.Size(pill, -1f, 44f);
