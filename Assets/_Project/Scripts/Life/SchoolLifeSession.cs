@@ -25,6 +25,8 @@ namespace NthLife.Life
         private SlotStart _current;
         private bool _hospitalPending;
         private int _retakeYears;
+        private int _universityYears;
+        private int _leaveYears;
 
         /// <summary>
         /// 데이터와 무작위 수를 받아 만들어요.
@@ -67,17 +69,32 @@ namespace NthLife.Life
         /// <summary>그해 3칸이 끝났는지.</summary>
         public bool IsYearComplete => SlotsDone > 0 && SlotsDone % _rules.slots_per_year == 0;
 
-        /// <summary>고교 3년(9칸)과 재수 해가 모두 끝났는지.</summary>
-        public bool IsSchoolLifeComplete => SlotsDone >= (_rules.years + _retakeYears) * _rules.slots_per_year;
+        /// <summary>
+        /// 고교 3년(9칸)과 재수 해, 그리고 시작한 대학 해가 모두 끝났는지. 대학을 시작하기 전에는 고교 부분만 봐요.
+        /// </summary>
+        public bool IsSchoolLifeComplete => SlotsDone >= HighSchoolSlots + _universityYears * _rules.slots_per_year;
+
+        /// <summary>고교 3년과 재수 해의 칸 수 (대학 칸은 이 뒤에 이어져요).</summary>
+        public int HighSchoolSlots => (_rules.years + _retakeYears) * _rules.slots_per_year;
 
         /// <summary>더한 재수 해의 수 (수능·대학 입학 설계 4-5).</summary>
         public int RetakeYears => _retakeYears;
 
         /// <summary>지금 칸이 재수 해에 속하는지. 재수 해에는 학교 상승률이 붙지 않아요.</summary>
-        public bool IsRetakeYear => _retakeYears > 0 && SlotsDone >= _rules.years * _rules.slots_per_year;
+        public bool IsRetakeYear =>
+            _retakeYears > 0 && SlotsDone >= _rules.years * _rules.slots_per_year && SlotsDone < HighSchoolSlots;
 
-        /// <summary>지금 칸의 학교 단계. 고교만 남아서 늘 "high"예요 (결정 314).</summary>
-        public string Stage => "high";
+        /// <summary>지금 칸의 학교 단계. 고교는 "high", 대학을 시작한 뒤는 "university"예요 (결정 314, 대학 4년 설계).</summary>
+        public string Stage => _universityYears > 0 ? "university" : "high";
+
+        /// <summary>대학을 시작했는지.</summary>
+        public bool IsUniversityPhase => _universityYears > 0;
+
+        /// <summary>시작한 대학 해의 수 (4년제 4, 전문대 2). 시작 전에는 0이에요.</summary>
+        public int UniversityYears => _universityYears;
+
+        /// <summary>휴학한 해의 수. 칸을 쓰지 않고 한 해를 건너뛰어요 (구현 계획 R7).</summary>
+        public int LeaveYears => _leaveYears;
 
         /// <summary>성별 "male", "female". 주지 않았으면 null.</summary>
         public string Gender { get; private set; }
@@ -107,16 +124,47 @@ namespace NthLife.Life
             EnrolledSchoolId = school.id;
             _hospitalPending = false;
             _retakeYears = 0;
+            _universityYears = 0;
+            _leaveYears = 0;
+            _choiceSystem.ClearAdded();
             _current = null;
             _history.Clear();
         }
+
+        /// <summary>
+        /// 입학한 뒤 대학 해(4년제 4, 전문대 2)를 이어 붙여요. 고교(와 재수)를 끝낸 판에서 한 번만 부를 수 있어요.
+        /// </summary>
+        public void BeginUniversity(int years)
+        {
+            if (!IsSchoolLifeComplete || IsEarlyEnded || _universityYears > 0 || years <= 0)
+            {
+                throw new InvalidOperationException("대학은 고교 생활을 끝낸 판에서 한 번만 시작할 수 있어요.");
+            }
+
+            _universityYears = years;
+        }
+
+        /// <summary>휴학 한 해를 센 값에 더해요. 칸은 쓰지 않아요 (구현 계획 R7).</summary>
+        public void AddLeaveYear() => _leaveYears++;
+
+        /// <summary>돈을 더하거나 빼요 (휴학 효과, 등록금). 음수 결과를 막는 일은 부르는 쪽이 해요.</summary>
+        public void AddMoney(int amount) => Money += amount;
+
+        /// <summary>그 게이지의 상한을 올려요 (병역 뒤 체력 +10).</summary>
+        public void RaiseMax(GaugeType type, int amount)
+        {
+            Gauges.SetMax(type, _rules.gauge_max + amount);
+        }
+
+        /// <summary>마을·보기 풀에 선택지를 더해요 (전공 공부 보기).</summary>
+        public void AddChoice(ChoiceData choice) => _choiceSystem.Add(choice);
 
         /// <summary>
         /// 재수 한 해(칸 3개)를 더해요. 판이 끝난 뒤에만 부를 수 있고, 조기 종료한 판에서는 못 해요 (결정 126).
         /// </summary>
         public void AddRetakeYear()
         {
-            if (!IsSchoolLifeComplete || IsEarlyEnded)
+            if (!IsSchoolLifeComplete || IsEarlyEnded || _universityYears > 0)
             {
                 throw new InvalidOperationException("재수는 고교 생활을 끝낸 판에서만 할 수 있어요.");
             }
@@ -195,7 +243,7 @@ namespace NthLife.Life
             Money += choice.earn_money - choice.cost.money;
             int[] before = SchoolGrowth.Snapshot(Gauges);
             _effects.Apply(Gauges, choice.effects, Tendency);
-            if (!IsRetakeYear)
+            if (SlotsDone < HighSchoolSlots && !IsRetakeYear)
             {
                 _growth.Apply(Gauges, before, SlotsDone / _rules.slots_per_year);
             }

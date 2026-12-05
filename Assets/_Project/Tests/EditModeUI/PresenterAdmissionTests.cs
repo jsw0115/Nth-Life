@@ -151,6 +151,19 @@ namespace NthLife.UI.Tests
         }
 
         [Test]
+        public void GradeLabelsReadUniversity()
+        {
+            Assert.That(new[] { 0, 1, 2 }.Select(y => UiText.Grade(y, _rules, 0)),
+                Is.EqualTo(new[] { "고1", "고2", "고3" }));
+            Assert.That(UiText.Grade(3, _rules, 1), Is.EqualTo("재수"));
+            Assert.That(UiText.Grade(4, _rules, 1), Is.EqualTo("대학 1학년"));
+            Assert.That(UiText.Grade(3, _rules, 0), Is.EqualTo("대학 1학년"));
+            Assert.That(UiText.Grade(6, _rules, 0), Is.EqualTo("대학 4학년"));
+            Assert.That(UiText.SlotTime(9, _rules, 0), Is.EqualTo("20세 · 대학 1학년 · 1학기"));
+            Assert.That(UiText.ShortSlot(10, _rules, 0), Is.EqualTo("대학 1학년 · 여름방학"));
+        }
+
+        [Test]
         public void ChoiceDataCheckNeedsUniversityPoolsAndUniqueIds()
         {
             ChoiceTable real = TestData.Choices();

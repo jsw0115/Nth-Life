@@ -257,7 +257,7 @@ namespace NthLife.UI
         {
             return new HudData
             {
-                Time = UiText.SlotTime(ClampSlot(slotIndex), _rules),
+                Time = UiText.SlotTime(ClampSlot(slotIndex), _rules, _session.RetakeYears),
                 Tier = _session.WealthTier,
                 Money = _session.Money,
             };
@@ -265,7 +265,8 @@ namespace NthLife.UI
 
         private int ClampSlot(int slotIndex)
         {
-            return Mathf.Clamp(slotIndex, 0, (_rules.years + _session.RetakeYears) * _rules.slots_per_year - 1);
+            int last = _session.HighSchoolSlots + _session.UniversityYears * _rules.slots_per_year - 1;
+            return Mathf.Clamp(slotIndex, 0, last);
         }
 
         private int Scaled(GaugeType type, int value)
@@ -428,7 +429,8 @@ namespace NthLife.UI
             var history = new List<KeyValuePair<string, string>>();
             foreach (SlotRecord record in _session.History)
             {
-                history.Add(new KeyValuePair<string, string>(UiText.ShortSlot(record.SlotIndex, _rules), record.Label));
+                history.Add(new KeyValuePair<string, string>(UiText.ShortSlot(record.SlotIndex, _rules, _session.RetakeYears),
+                    record.Label));
             }
 
             return history;

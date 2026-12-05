@@ -89,28 +89,37 @@ namespace NthLife.UI
         /// <summary>
         /// 칸 번호를 "17세 · 고1 · 2학기"로 바꿔요. 나이는 고1이 17세예요 (결정 314).
         /// </summary>
-        public static string SlotTime(int slotIndex, PrototypeRulesData rules)
+        public static string SlotTime(int slotIndex, PrototypeRulesData rules, int retakeYears = -1)
         {
             int year = slotIndex / rules.slots_per_year;
-            return $"{YearTime(year, rules)} · {Term(slotIndex, rules)}";
+            return $"{YearTime(year, rules, retakeYears)} · {Term(slotIndex, rules)}";
         }
 
         /// <summary>"17세 · 고1" 모양.</summary>
-        public static string YearTime(int yearIndex, PrototypeRulesData rules)
+        public static string YearTime(int yearIndex, PrototypeRulesData rules, int retakeYears = -1)
         {
-            return $"{FirstAge + yearIndex}세 · {Grade(yearIndex, rules)}";
+            return $"{FirstAge + yearIndex}세 · {Grade(yearIndex, rules, retakeYears)}";
         }
 
-        /// <summary>"고1", "고3", 재수 해는 "재수" 모양.</summary>
-        public static string Grade(int yearIndex, PrototypeRulesData rules)
+        /// <summary>
+        /// "고1", "고3", 재수 해는 "재수", 그 뒤는 "대학 1학년" 모양. retakeYears를 주지 않으면(-1)
+        /// 고교 뒤는 모두 재수로 읽어요 (대학이 없던 때의 동작).
+        /// </summary>
+        public static string Grade(int yearIndex, PrototypeRulesData rules, int retakeYears = -1)
         {
-            return yearIndex >= rules.years ? "재수" : $"고{yearIndex + 1}";
+            if (yearIndex < rules.years)
+            {
+                return $"고{yearIndex + 1}";
+            }
+
+            int first = rules.years + retakeYears;
+            return retakeYears < 0 || yearIndex < first ? "재수" : $"대학 {yearIndex - first + 1}학년";
         }
 
         /// <summary>"고1 · 1학기" 모양 (선택 기록).</summary>
-        public static string ShortSlot(int slotIndex, PrototypeRulesData rules)
+        public static string ShortSlot(int slotIndex, PrototypeRulesData rules, int retakeYears = -1)
         {
-            return $"{Grade(slotIndex / rules.slots_per_year, rules)} · {Term(slotIndex, rules)}";
+            return $"{Grade(slotIndex / rules.slots_per_year, rules, retakeYears)} · {Term(slotIndex, rules)}";
         }
 
         /// <summary>+3, −3, 0 (빼기는 U+2212).</summary>
