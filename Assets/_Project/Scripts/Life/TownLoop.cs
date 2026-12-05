@@ -192,7 +192,7 @@ namespace NthLife.Life
                 return false;
             }
 
-            Elapsed += Math.Min(seconds, MaxStep) * Speed;
+            Elapsed += Math.Min(Math.Max(0f, seconds), MaxStep) * Speed;
             int days = DaysInSlot;
             while (DayIndex < days && Elapsed >= (DayIndex + 1) * GameCalendar.DaySeconds)
             {
@@ -347,6 +347,8 @@ namespace NthLife.Life
             _accruing = false;
             Slot = null;
             Pick = null;
+            Elapsed = 0f;
+            DayIndex = 0;
         }
 
         // 그해의 첫 칸(입원이면 다음 칸)이 선택 칸이에요.

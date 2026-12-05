@@ -235,11 +235,21 @@ namespace NthLife.Life
 
         /// <summary>
         /// 칸의 dayIndex번째 날(0부터, totalDays일 중)까지 쌓일 몫만큼 게이지·돈을 더해요. 범위 자르기와 0 판정은
-        /// CompleteAccrual에서 해요. 이미 쌓은 날은 다시 쌓지 않아요.
+        /// CompleteAccrual에서 해요. 이미 쌓은 날은 다시 쌓지 않아요. totalDays가 앞서 준 날수와 다르면 예외예요.
         /// </summary>
         public void AccrueDay(int dayIndex, int totalDays)
         {
             EnsureAccruing();
+            AccrueTo(dayIndex, totalDays);
+        }
+
+        private void AccrueTo(int dayIndex, int totalDays)
+        {
+            if (_accrualDays != 0 && totalDays != _accrualDays)
+            {
+                throw new ArgumentException("같은 기간 안에서는 날수가 같아야 해요.", nameof(totalDays));
+            }
+
             if (dayIndex <= _accruedDay)
             {
                 return;

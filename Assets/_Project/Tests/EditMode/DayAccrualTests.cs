@@ -337,6 +337,66 @@ namespace NthLife.Tests
         }
 
         [Test]
+        public void DateValuesStartOverBetweenSlots()
+        {
+            StartPlaceSlot(Place.Playground);
+            while (!_loop.Tick(TownLoop.MaxStep))
+            {
+            }
+
+            Assert.That(_loop.DayIndex, Is.EqualTo(0));
+            Assert.That(_loop.Elapsed, Is.EqualTo(0f));
+            Assert.That(_loop.DateText, Is.EqualTo("9월 1일"), "칸 사이에는 다음 칸의 첫날이에요");
+        }
+
+        [Test]
+        public void AccrualRefusesADifferentDayCount()
+        {
+            SlotStart slot = _session.BeginSlot();
+            _session.BeginAccrual(slot.Affordable[0]);
+            _session.AccrueDay(0, 122);
+            Assert.Throws<ArgumentException>(() => _session.AccrueDay(1, 62));
+            Assert.Throws<ArgumentException>(() => _session.AccrueDay(0, 62));
+            _session.AccrueDay(1, 122);
+        }
+
+        [Test]
+        public void PlaceSlotThroughTheLoopEndsLikeChooseAtPlace()
+        {
+            SchoolLifeSession old = NewSession();
+            var oldLoop = new TownLoop(old, _rules);
+            StartPlaceSlotOn(oldLoop, old);
+            StartPlaceSlot(Place.Playground);
+            Assert.That(_loop.Pick.id, Is.EqualTo(oldLoop.Pick.id));
+            old.ChooseAtPlace(oldLoop.Place, oldLoop.Pick);
+            while (!_loop.Tick(TownLoop.MaxStep))
+            {
+            }
+
+            AssertSame(old, _session);
+        }
+
+        private static void StartPlaceSlotOn(TownLoop loop, SchoolLifeSession session)
+        {
+            loop.Begin();
+            session.Choose(loop.Slot.Affordable[0]);
+            loop.Finish(Place.Home);
+            loop.Tap(Place.Playground);
+            loop.Begin();
+            loop.Arrive();
+        }
+
+        [Test]
+        public void NegativeSecondsAreIgnored()
+        {
+            StartPlaceSlot(Place.Playground);
+            Assert.That(_loop.Tick(-10f), Is.False);
+            Assert.That(_loop.Elapsed, Is.EqualTo(0f));
+            _loop.Tick(GameCalendar.DaySeconds);
+            Assert.That(_loop.DayIndex, Is.EqualTo(1));
+        }
+
+        [Test]
         public void ChoosingTwiceInOneSlotIsRefused()
         {
             SlotStart slot = _session.BeginSlot();
