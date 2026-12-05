@@ -123,10 +123,7 @@ namespace NthLife.Life
                     return "코딩 테스트 " + difficulty + " 문항이 모자라요.";
                 }
 
-                int need = JobNeeded(difficulty);
-                bool enough = Knowledge(Career.Developer, difficulty).Count >= need
-                    && Knowledge(Career.Office, difficulty).Count >= need;
-                if (!enough)
+                if (!EnoughJobQuestions(difficulty))
                 {
                     return "직무 면접 " + difficulty + " 문항이 모자라요.";
                 }
@@ -135,6 +132,13 @@ namespace NthLife.Life
             bool company = s_grades.All(g => CompanySpecific(g).Count > 0);
             bool style = Style(Career.Developer).Count > 0 && Style(Career.Office).Count > 0;
             return company && style ? null : "회사 특화 또는 성향 문항이 모자라요.";
+        }
+
+        private bool EnoughJobQuestions(string difficulty)
+        {
+            int need = JobNeeded(difficulty);
+            return Knowledge(Career.Developer, difficulty).Count >= need
+                && Knowledge(Career.Office, difficulty).Count >= need;
         }
 
         // 한 면접에 직무 문항이 그 난이도로 가장 많이 필요한 수 (회사 특화 1문항은 뺀 값).
