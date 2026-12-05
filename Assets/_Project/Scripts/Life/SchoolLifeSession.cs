@@ -150,6 +150,13 @@ namespace NthLife.Life
         /// <summary>돈을 더하거나 빼요 (휴학 효과, 등록금). 음수 결과를 막는 일은 부르는 쪽이 해요.</summary>
         public void AddMoney(int amount) => Money += amount;
 
+        /// <summary>게이지를 더하고 기본·올린 상한에 맞춰 잘라요 (어학연수 언어 +30 등, 칸을 쓰지 않는 효과용).</summary>
+        public void AddGauge(GaugeType type, int amount)
+        {
+            Gauges.Add(type, amount);
+            Gauges.Clamp(_rules.gauge_min, _rules.gauge_max);
+        }
+
         /// <summary>그 게이지의 상한을 올려요 (병역 뒤 체력 +10).</summary>
         public void RaiseMax(GaugeType type, int amount)
         {

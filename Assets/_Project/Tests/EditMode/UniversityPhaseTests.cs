@@ -119,6 +119,20 @@ namespace NthLife.Tests
         }
 
         [Test]
+        public void AddGaugeClampsAtTheCapAndAtZero()
+        {
+            SchoolLifeSession session = NewSession(new GaugeValues { stamina = 30, mental = 30, health = 30 });
+            PlaySlots(session, 9);
+            session.BeginUniversity(4);
+            session.Gauges.Set(GaugeType.Language, 80);
+            session.AddGauge(GaugeType.Language, 30);
+            Assert.That(session.Gauges.Get(GaugeType.Language), Is.EqualTo(100));
+            session.Gauges.Set(GaugeType.Language, 10);
+            session.AddGauge(GaugeType.Language, -15);
+            Assert.That(session.Gauges.Get(GaugeType.Language), Is.EqualTo(0));
+        }
+
+        [Test]
         public void StaminaStaysCappedAtHundredWithoutRaiseMax()
         {
             SchoolLifeSession session = NewSession(new GaugeValues { stamina = 30, mental = 30, health = 30 });
