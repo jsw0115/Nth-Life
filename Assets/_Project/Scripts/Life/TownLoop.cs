@@ -17,7 +17,7 @@ namespace NthLife.Life
     public sealed class TownLoop
     {
         /// <summary>장소 칸의 길이(초).</summary>
-        public const float SlotSeconds = 8f;
+        public const float SlotSeconds = 15f; // 결정 313 (처음 8초)
 
         /// <summary>한 번에 흐르는 최대 시간. 앱이 뒤에 있다 돌아온 긴 프레임이 칸을 건너뛰지 않게 해요.</summary>
         public const float MaxStep = 0.25f;
@@ -102,7 +102,7 @@ namespace NthLife.Life
         /// </summary>
         public bool Tap(Place place)
         {
-            if (!_session.CanDoAt(place))
+            if (!CanDo(place))
             {
                 return false;
             }
@@ -121,6 +121,22 @@ namespace NthLife.Life
 
             return true;
         }
+
+        /// <summary>
+        /// 지금 누르면 갈 칸에서 그 장소를 할 수 있는지: 돈이 되고, 방학이 아니면 학교도 열려 있어요 (결정 310·312).
+        /// </summary>
+        public bool CanDo(Place place)
+        {
+            return _session.CanDoAt(place) && !SchoolClosed(place, TargetSlot());
+        }
+
+        /// <summary>그 장소가 방학이라 쉬는지.</summary>
+        public bool IsClosed(Place place) => SchoolClosed(place, TargetSlot());
+
+        // 지금 장소를 누르면 적용되는 칸 번호: 진행 중인 칸이 잠겨 있으면 다음 칸, 아니면 지금(칸 사이는 다음) 칸이에요.
+        private int TargetSlot() => SlotLocked ? _session.SlotsDone + 1 : _session.SlotsDone;
+
+        private bool SchoolClosed(Place place, int slot) => place == Place.School && _session.IsVacation(slot);
 
         /// <summary>장소에 도착했어요.</summary>
         public void Arrive()
@@ -151,6 +167,11 @@ namespace NthLife.Life
         public void Finish(Place destination)
         {
             Slot = null;
+            if (SchoolClosed(destination, _session.SlotsDone))
+            {
+                destination = Place.Home;
+            }
+
             if (destination != Place)
             {
                 MoveTo(destination);

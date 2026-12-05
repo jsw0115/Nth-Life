@@ -84,6 +84,7 @@ namespace NthLife.UI
         private bool _hintChoosing;
         private string _venue = "amusement";
         private bool[] _can = { true, true, true, true, true, true };
+        private bool[] _closed = new bool[6];
 
         /// <summary>장소를 눌렀을 때.</summary>
         public event Action<Place> Tapped;
@@ -194,13 +195,14 @@ namespace NthLife.UI
 
         /// <summary>
         /// 지금 돈으로 할 수 있는 장소를 알려요. can이 null이면 모두 할 수 있어요.
-        /// 할 수 없는 곳은 흐리게, 설명은 "돈 부족"으로 바뀌어요.
+        /// 할 수 없는 곳은 흐리게, 설명은 "돈 부족"으로 바뀌어요. closed로 알린 곳(방학의 학교)은 "방학"이에요.
         /// </summary>
-        public void SetAffordable(Predicate<Place> can)
+        public void SetAffordable(Predicate<Place> can, Predicate<Place> closed = null)
         {
             for (int i = 0; i < _can.Length; i++)
             {
                 _can[i] = can == null || can((Place)i);
+                _closed[i] = closed != null && closed((Place)i);
             }
 
             PaintPlates();
@@ -384,7 +386,7 @@ namespace NthLife.UI
                 Color fill = blocked ? UiTheme.Disabled : here ? UiTheme.Wealth : next ? UiTheme.Money : UiTheme.Surface;
                 Color line = blocked ? UiTheme.DisabledLine : here ? UiTheme.Primary : next ? UiTheme.Ink : UiTheme.Line;
                 _plates[i].SetColors(fill, line);
-                _roles[i].text = blocked ? "돈 부족" : Places.Paid((Place)i) ? "유료" : "무료";
+                _roles[i].text = blocked ? (_closed[i] ? "방학" : "돈 부족") : Places.Paid((Place)i) ? "유료" : "무료";
                 _roles[i].color = blocked ? UiTheme.DangerInk : Places.Paid((Place)i) ? UiTheme.Primary : UiTheme.Good;
             }
         }

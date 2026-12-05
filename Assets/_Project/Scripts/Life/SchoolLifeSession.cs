@@ -132,6 +132,15 @@ namespace NthLife.Life
             return _choiceSystem.PickForPlace(place, Stage, Money);
         }
 
+        /// <summary>
+        /// 한 해의 몇 번째 칸이 여름방학인지 (0부터, 칸 이름표 UiText와 같은 번호). 결정 312.
+        /// shortcut: 코드 상수예요. 규칙 파일로 옮기려면 prototype_rules.json과 convert_prototype.py도 고쳐요.
+        /// </summary>
+        public const int VacationSlotInYear = 1;
+
+        /// <summary>그 칸(0부터 센 번호)이 여름방학인지. 방학에는 학교가 쉬어요 (결정 312).</summary>
+        public bool IsVacation(int slotIndex) => slotIndex % _rules.slots_per_year == VacationSlotInYear;
+
         /// <summary>그 장소에서 지금 가진 돈으로 할 수 있는 일이 있는지 (결정 310).</summary>
         public bool CanDoAt(Place place) => _choiceSystem.CanDoAt(place, Stage, Money);
 

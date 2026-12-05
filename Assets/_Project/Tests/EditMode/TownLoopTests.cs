@@ -103,7 +103,6 @@ namespace NthLife.Tests
             Assert.That(Wait(TownLoop.SlotSeconds + 1f), Is.True);
         }
 
-        [TestCase(Place.School, "study")]
         [TestCase(Place.Playground, "play")]
         public void PlaceDecidesCategory(Place place, string category)
         {
@@ -113,7 +112,7 @@ namespace NthLife.Tests
         }
 
         [Test]
-        public void SlotFinishesAfterEightSecondsOnlyWhenArrived()
+        public void SlotFinishesAfterSlotSecondsOnlyWhenArrived()
         {
             FinishChoiceSlot();
             _loop.Tap(Place.Academy);
@@ -146,15 +145,15 @@ namespace NthLife.Tests
         [Test]
         public void TappingAnotherPlaceDuringASlotOnlyQueuesIt()
         {
-            StartPlaceSlot(Place.School);
+            StartPlaceSlot(Place.Playground);
             Wait(4f);
             float before = _loop.Elapsed;
             int money = _session.Money;
             Pick();
             Assert.That(_loop.SlotLocked, Is.True);
-            Assert.That(_loop.Tap(Place.Playground), Is.True);
-            Assert.That(_loop.Queued, Is.EqualTo(Place.Playground));
-            Assert.That(_loop.Place, Is.EqualTo(Place.School));
+            Assert.That(_loop.Tap(Place.Academy), Is.True);
+            Assert.That(_loop.Queued, Is.EqualTo(Place.Academy));
+            Assert.That(_loop.Place, Is.EqualTo(Place.Playground));
             Assert.That(_loop.Elapsed, Is.EqualTo(before), "진행 중인 칸의 타이머는 그대로예요");
             Assert.That(_loop.Arrived, Is.True);
             Assert.That(_session.Money, Is.EqualTo(money));
@@ -183,9 +182,9 @@ namespace NthLife.Tests
         [Test]
         public void TappingTheCurrentPlaceClearsTheQueue()
         {
-            StartPlaceSlot(Place.School);
+            StartPlaceSlot(Place.Playground);
             _loop.Tap(Place.Academy);
-            _loop.Tap(Place.School);
+            _loop.Tap(Place.Playground);
             Assert.That(_loop.Queued, Is.Null);
         }
 
@@ -196,21 +195,57 @@ namespace NthLife.Tests
             Assert.That(_loop.ClockMinutes, Is.EqualTo(GameClock.WakeMinutes));
             _session.Choose(_loop.Slot.Affordable[0]);
             _loop.Finish(Place.School);
-            Assert.That(_loop.ClockMinutes, Is.EqualTo(12 * 60));
+            Assert.That(_loop.ClockMinutes, Is.EqualTo(11 * 60));
             _loop.Begin();
             _loop.Arrive();
-            Wait(4f);
-            Assert.That(_loop.ClockMinutes, Is.InRange(14 * 60, 15 * 60));
+            Wait(TownLoop.SlotSeconds / 2f);
+            Assert.That(_loop.ClockMinutes, Is.InRange(12 * 60 + 55, 13 * 60 + 5));
             Wait(TownLoop.SlotSeconds);
             FinishPlaceSlot(Place.School);
             Assert.That(_session.IsYearComplete, Is.True);
-            Assert.That(_loop.ClockMinutes, Is.EqualTo(GameClock.MinorBedtimeMinutes));
+            Assert.That(_loop.ClockMinutes, Is.EqualTo(GameClock.DayEndMinutes));
+        }
+
+        [Test]
+        public void SchoolIsClosedInTheSummerVacationSlot()
+        {
+            FinishChoiceSlot();
+            Assert.That(_session.IsVacation(_session.SlotsDone), Is.True);
+            Assert.That(_loop.IsClosed(Place.School), Is.True);
+            Assert.That(_loop.CanDo(Place.School), Is.False);
+            Assert.That(_loop.Tap(Place.School), Is.False, "방학이라 학교는 쉬어요");
+            Assert.That(_loop.Place, Is.EqualTo(Place.Home), "고른 곳이 학교여도 방학에는 집으로 가요");
+            Assert.That(_loop.CanDo(Place.Playground), Is.True);
+        }
+
+        [Test]
+        public void SchoolOpensAgainInTheSecondTerm()
+        {
+            FinishChoiceSlot();
+            FinishPlaceSlot(Place.Playground);
+            Assert.That(_session.IsVacation(_session.SlotsDone), Is.False);
+            Assert.That(_loop.CanDo(Place.School), Is.True);
+            Assert.That(_loop.Tap(Place.School), Is.True);
+            Assert.That(_loop.Begin(), Is.EqualTo(SlotKind.Place));
+            _loop.Arrive();
+            Assert.That(_loop.Place, Is.EqualTo(Place.School));
+            Assert.That(_loop.Pick.category, Is.EqualTo("study"));
+        }
+
+        [Test]
+        public void QueuingSchoolDuringVacationSlotIsAllowedForTheSecondTerm()
+        {
+            StartPlaceSlot(Place.Playground);
+            Assert.That(_loop.SlotLocked, Is.True);
+            Assert.That(_loop.IsClosed(Place.School), Is.False, "예약하는 칸은 2학기예요");
+            Assert.That(_loop.Tap(Place.School), Is.True);
+            Assert.That(_loop.Queued, Is.EqualTo(Place.School));
         }
 
         [Test]
         public void GoingToBedSendsHomeAndDropsTheQueue()
         {
-            StartPlaceSlot(Place.School);
+            StartPlaceSlot(Place.Playground);
             _loop.Tap(Place.Academy);
             _loop.GoToBed();
             Assert.That(_loop.Queued, Is.Null);

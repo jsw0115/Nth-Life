@@ -42,7 +42,8 @@ namespace NthLife.UI
         private bool _bedtimeNext;
         private float _sleepElapsed;
         private float _startedAt;
-        private const float SleepSeconds = 4f; // 자는 동안 22:00~07:00이 흐르는 실제 시간 (초안)
+        private const float RestSeconds = 3f; // 칸이 끝난 뒤 결과를 읽는 시간 (결정 313, 초안)
+        private const float SleepSeconds = 4f; // 저녁부터 아침까지(19:00~07:00)가 흐르는 실제 시간 (초안)
         // shortcut: 옷장은 앱을 끄면 사라져요. 세이브(SaveData.account.closet)를 화면에 연결할 때 그 값을 넘겨요.
         private readonly Closet _closet = new Closet(new ClosetData());
         private LifeCoins _coins = new LifeCoins();
@@ -214,10 +215,10 @@ namespace NthLife.UI
             }
         }
 
-        // 취침 시간(결정 308): 집에 가서 잠을 자요. 밤 10시부터 아침 7시까지가 SleepSeconds 동안 흘러요.
+        // 취침 시간(결정 308): 집에 가서 잠을 자요. 저녁 7시부터 아침 7시까지가 SleepSeconds 동안 흘러요.
         private void Sleep()
         {
-            _grade.Map.SetClock(GameClock.MinorBedtimeMinutes);
+            _grade.Map.SetClock(GameClock.DayEndMinutes);
             if (_grade.Map.Walking)
             {
                 _grade.SetStatus("잘 시간 · 집으로 가는 중");
@@ -232,7 +233,7 @@ namespace NthLife.UI
 
             _sleepElapsed += Mathf.Min(Time.unscaledDeltaTime, TownLoop.MaxStep);
             _grade.Map.SetClock(GameClock.Asleep(_sleepElapsed / SleepSeconds));
-            _grade.SetStatus($"취침 중 · {GameClock.Text(GameClock.Asleep(_sleepElapsed / SleepSeconds))}");
+            _grade.SetStatus($"저녁·취침 · {GameClock.Text(GameClock.Asleep(_sleepElapsed / SleepSeconds))}");
             if (_sleepElapsed >= SleepSeconds)
             {
                 WakeUp();
@@ -367,7 +368,7 @@ namespace NthLife.UI
             string coins = _yearCoins > 0 ? $" · 코인 +{_yearCoins}" : string.Empty;
             _grade.SetStatus(yearOver ? "한 해가 지났어요" + coins : string.Empty);
             _grade.Map.SetNext(null);
-            _delay = 1.8f;
+            _delay = RestSeconds;
             _bedtimeNext = yearOver;
         }
 
@@ -379,7 +380,7 @@ namespace NthLife.UI
             _closet.Earn(_yearCoins);
             _grade.SetCoins(_closet.Coins);
             _grade.Bind(_presenter.Grade(yearDone));
-            _grade.Map.SetAffordable(_session.CanDoAt);
+            _grade.Map.SetAffordable(_loop.CanDo, _loop.IsClosed);
         }
 
         private void OnPlaceTapped(Place place)
@@ -393,7 +394,7 @@ namespace NthLife.UI
             bool queue = !_touring && _loop.SlotLocked;
             if (!(_touring || _loop.Tap(place)))
             {
-                _grade.Map.Bubble("돈이 모자라요");
+                _grade.Map.Bubble(_loop.IsClosed(place) ? "방학이라 학교는 쉬어요" : "돈이 모자라요");
                 return;
             }
 
@@ -546,8 +547,8 @@ namespace NthLife.UI
             _grade.SetStatus(string.Empty);
             ShowOnly(_grade);
             _grade.Map.SetAction("idle");
-            _grade.Map.WalkTo(_destination);
-            _delay = 1.8f;
+            _grade.Map.WalkTo(_loop.Place);
+            _delay = RestSeconds;
         }
 
         private void ShowAdmission()
