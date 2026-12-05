@@ -26,8 +26,8 @@ namespace NthLife.Life
     }
 
     /// <summary>
-    /// 수업 중에 가끔 말풍선을 띄워요 (하루 흐름 구현 계획 R5). 날이 지날 때마다 굴리고, 한 번에 하나만 떠 있어요.
-    /// 수치는 초안이에요.
+    /// 수업 중이나 회사 근무 중에 가끔 말풍선을 띄워요 (하루 흐름 구현 계획 R5, 취업 구현 계획 R5).
+    /// 날이 지날 때마다 굴리고, 한 번에 하나만 떠 있어요. 수치는 초안이에요.
     /// </summary>
     public sealed class BubbleDirector
     {
@@ -47,12 +47,13 @@ namespace NthLife.Life
         public float CooldownLeft { get; private set; }
 
         /// <summary>
-        /// 하루를 굴려요. 수업 중(학교, 방학 아님)이고 떠 있는 것이 없고 확률에 맞으면 새 말풍선을 돌려줘요.
-        /// 아니면 null이고, 이때는 난수를 쓰지 않아요.
+        /// 하루를 굴려요. 수업 중(학교, 방학 아님)이거나 근무 중(회사, 방학과 상관없음)이고 떠 있는 것이 없고
+        /// 확률에 맞으면 새 말풍선을 돌려줘요. 아니면 null이고, 이때는 난수를 쓰지 않아요.
         /// </summary>
         public Bubble Roll(Place place, bool vacation, ChoiceData pick, IRandom random)
         {
-            if (Active != null || CooldownLeft > 0f || vacation || place != Place.School)
+            bool open = place == Place.Work || (place == Place.School && !vacation);
+            if (Active != null || CooldownLeft > 0f || !open)
             {
                 return null;
             }

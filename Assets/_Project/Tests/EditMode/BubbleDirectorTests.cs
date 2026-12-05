@@ -74,6 +74,33 @@ namespace NthLife.Tests
             Assert.That(_director.Active, Is.Null);
         }
 
+        [TestCase(true)]
+        [TestCase(false)]
+        public void RollsAtWorkEvenInVacation(bool vacation)
+        {
+            Bubble bubble = _director.Roll(Place.Work, vacation, null, new FakeRandom(0.0));
+            Assert.That(bubble, Is.Not.Null, "회사에는 방학이 없어요");
+            Assert.That(GaugeTypes.IsAbility(bubble.Gauge), Is.True);
+        }
+
+        [TestCase(Place.Academy, true)]
+        [TestCase(Place.Academy, false)]
+        [TestCase(Place.Home, true)]
+        [TestCase(Place.Home, false)]
+        public void WorkDoesNotOpenOtherPlaces(Place place, bool vacation)
+        {
+            Assert.That(_director.Roll(place, vacation, null, new FakeRandom(0.0)), Is.Null);
+        }
+
+        [Test]
+        public void WorkFollowsTheSameRollAndOneAtATimeRules()
+        {
+            Assert.That(_director.Roll(Place.Work, true, null, Never), Is.Null);
+            Bubble first = _director.Roll(Place.Work, true, null, Always);
+            Assert.That(_director.Roll(Place.Work, true, null, Always), Is.Null);
+            Assert.That(_director.Active, Is.SameAs(first));
+        }
+
         [Test]
         public void NoBubbleDuringVacation()
         {

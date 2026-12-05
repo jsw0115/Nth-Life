@@ -46,7 +46,7 @@ namespace NthLife.Life
         }
 
         /// <summary>
-        /// 지금 수업 중에 떠 있는 말풍선. 없으면 null. 누르면 <see cref="ClaimBubble"/>을 불러요.
+        /// 지금 수업·근무 중에 떠 있는 말풍선. 없으면 null. 누르면 <see cref="ClaimBubble"/>을 불러요.
         /// 수명은 배속과 상관없이 실제 시간으로 줄어요.
         /// </summary>
         public Bubble Bubble => _bubbles.Active;
@@ -154,6 +154,7 @@ namespace NthLife.Life
         /// </summary>
         public bool Tap(Place place)
         {
+            place = Places.InStage(place, _session.Stage);
             if (!CanDo(place))
             {
                 return false;
@@ -176,14 +177,25 @@ namespace NthLife.Life
 
         /// <summary>
         /// 지금 누르면 갈 칸에서 그 장소를 할 수 있는지: 돈이 되고, 방학이 아니면 학교도 열려 있어요 (결정 310·312).
+        /// 취준에서는 학교 버튼이 회사(Work)라서 회사를 가리켜요 (취업 구현 계획 R5).
         /// </summary>
         public bool CanDo(Place place)
         {
-            return _session.CanDoAt(place) && !SchoolClosed(place, TargetSlot());
+            place = Places.InStage(place, _session.Stage);
+            return _session.CanDoAt(place) && !Closed(place, TargetSlot());
         }
 
-        /// <summary>그 장소가 방학이라 쉬는지.</summary>
-        public bool IsClosed(Place place) => SchoolClosed(place, TargetSlot());
+        /// <summary>그 장소가 쉬는지: 방학의 학교, 또는 이 단계에 할 일이 없는 곳 (취준 놀이터).</summary>
+        public bool IsClosed(Place place) => Closed(Places.InStage(place, _session.Stage), TargetSlot());
+
+        /// <summary>이 단계에 그 장소에서 할 보기가 하나도 없어서 닫혔는지 (돈과 상관없이). 집은 늘 열려 있어요.</summary>
+        public bool ClosedForStage(Place place)
+        {
+            place = Places.InStage(place, _session.Stage);
+            return place != Place.Home && !_session.HasAnyAt(place, _session.Stage);
+        }
+
+        private bool Closed(Place place, int slot) => SchoolClosed(place, slot) || ClosedForStage(place);
 
         // 지금 장소를 누르면 적용되는 칸 번호: 진행 중인 칸이 잠겨 있으면 다음 칸, 아니면 지금(칸 사이는 다음) 칸이에요.
         private int TargetSlot() => SlotLocked ? _session.SlotsDone + 1 : _session.SlotsDone;
@@ -299,7 +311,7 @@ namespace NthLife.Life
             DayPassed?.Invoke(passed);
         }
 
-        // 수업 중(학교, 방학 아님)인 날에 말풍선을 굴려요. 칸의 마지막 날은 바로 끝나서 굴리지 않아요.
+        // 수업 중(학교, 방학 아님)이나 근무 중(회사)인 날에 말풍선을 굴려요. 칸의 마지막 날은 바로 끝나서 굴리지 않아요.
         private void RollBubble(int days)
         {
             if (_random != null && DayIndex < days)

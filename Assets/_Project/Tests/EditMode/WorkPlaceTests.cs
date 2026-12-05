@@ -1,0 +1,235 @@
+using System;
+using System.Collections.Generic;
+using NUnit.Framework;
+using NthLife.Core;
+using NthLife.DataModels;
+using NthLife.Gauges;
+using NthLife.Life;
+
+namespace NthLife.Tests
+{
+    /// <summary>
+    /// 취준 해를 시작한 판을 만들어 줘요 (고교만 마치고 진학 안 함, 개발자 진로). 인턴 테스트가 함께 써요.
+    /// 고르는 칸의 보기는 학교 난수로 정해요: 굴림 값이 크면(0.99) 놀기 계열의 맨 뒤 보기인 인턴이 뽑혀요.
+    /// </summary>
+    internal sealed class JobPrepFixture
+    {
+        private sealed class RollRandom : IRandom
+        {
+            public double Roll { get; set; } = 0.5;
+
+            public double NextDouble() => Roll;
+
+            public int Next(int maxExclusive) => 0;
+        }
+
+        private readonly RollRandom _random = new RollRandom();
+
+        public PrototypeRulesData Rules { get; private set; }
+
+        public SchoolLifeSession School { get; private set; }
+
+        public JobSearchSession Job { get; private set; }
+
+        /// <summary>다음 보기 뽑기의 굴림 값. 0.99면 인턴이 보기에 나와요.</summary>
+        public double DrawRoll
+        {
+            get => _random.Roll;
+            set => _random.Roll = value;
+        }
+
+        public static JobPrepFixture Start()
+        {
+            var fixture = new JobPrepFixture { Rules = TestData.Rules() };
+            fixture.School = new SchoolLifeSession(Table(), TestData.Schools(), fixture.Rules, fixture._random);
+            fixture.School.Start(4, "male", TestData.GeneralHigh);
+            for (var i = 0; i < fixture.Rules.years * fixture.Rules.slots_per_year; i++)
+            {
+                fixture.School.Choose(fixture.School.BeginSlot().Affordable[0]);
+            }
+
+            fixture.BeginJobSearch();
+            return fixture;
+        }
+
+        // 고교·대학 보기(모두 같은 효과)에 실제 취준 보기를 더한 표예요 (JobSearchSessionTests와 같은 방식).
+        private static ChoiceTable Table()
+        {
+            ChoiceTable table = TestTables.Uniform(0, new GaugeValues { stamina = 5, mental = 5, health = 5 });
+            var all = new List<ChoiceData>(table.choices);
+            all.AddRange(Array.FindAll(TestData.Choices().choices, choice => choice.stage == "jobprep"));
+            table.choices = all.ToArray();
+            return table;
+        }
+
+        private void BeginJobSearch()
+        {
+            var admission = new AdmissionSession(School, TestData.Schools(), TestData.Universities(),
+                new FakeRandom(0.5, 0.5, 0.5, 0.5, 0.0));
+            admission.ChooseTrack("science");
+            admission.ContinueToPath();
+            admission.SkipCollege();
+            var university = new UniversitySession(School, admission, TestData.Universities(), new FakeRandom());
+            Job = new JobSearchSession(School, admission, university, TestData.Bank(), new FakeRandom());
+            Job.Begin();
+            Job.ChooseCareer(Career.Developer);
+        }
+    }
+
+    /// <summary>
+    /// 취준 마을 장소와 회사 근무 (취업 구현 계획 Task 7, R5): 학교 버튼이 일하는 곳이 되고, 인턴 칸은 날마다 지나요.
+    /// </summary>
+    public sealed class WorkPlaceTests
+    {
+        private JobPrepFixture _fixture;
+        private TownLoop _loop;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _fixture = JobPrepFixture.Start();
+            _loop = new TownLoop(_fixture.School, _fixture.Rules, new FakeRandom());
+        }
+
+        // 고르는 칸에서 인턴을 골라 시작해요 (도착까지).
+        private void StartInternChoice()
+        {
+            _fixture.DrawRoll = 0.99;
+            Assert.That(_loop.Begin(), Is.EqualTo(SlotKind.Choice));
+            ChoiceData intern = _loop.Slot.Affordable.Find(choice => choice.id == JobPrepRules.InternId);
+            Assert.That(intern, Is.Not.Null, "인턴이 보기에 나와요");
+            _loop.StartChosen(intern);
+            _loop.Arrive();
+        }
+
+        // 고르는 칸을 아무 보기로 끝내요.
+        private void FinishChoiceSlot()
+        {
+            _loop.Begin();
+            _loop.StartChosen(_loop.Slot.Affordable[0]);
+            _loop.Arrive();
+            _loop.Speed = 4f;
+            RunToEnd();
+            _loop.Speed = 1f;
+        }
+
+        private void RunToEnd()
+        {
+            for (var i = 0; i < 100000; i++)
+            {
+                if (_loop.Tick(TownLoop.MaxStep))
+                {
+                    return;
+                }
+            }
+
+            Assert.Fail("칸이 끝나지 않았어요");
+        }
+
+        [Test]
+        public void SchoolButtonIsWorkInJobPrep()
+        {
+            Assert.That(_fixture.School.Stage, Is.EqualTo("jobprep"));
+            Assert.That(_loop.Tap(Place.School), Is.True);
+            Assert.That(_loop.Place, Is.EqualTo(Place.Work));
+        }
+
+        [Test]
+        public void SchoolButtonStaysSchoolOutsideJobPrep()
+        {
+            PrototypeRulesData rules = TestData.RulesWithoutStartMoney();
+            var school = new SchoolLifeSession(TestData.Choices(), TestData.Schools(), rules, new FakeRandom());
+            school.Start(2, "male", TestData.GeneralHigh);
+            var loop = new TownLoop(school, rules);
+            Assert.That(loop.Tap(Place.School), Is.True);
+            Assert.That(loop.Place, Is.EqualTo(Place.School));
+        }
+
+        [Test]
+        public void EmptyPlaceIsClosedInJobPrep()
+        {
+            Assert.That(_loop.IsClosed(Place.Playground), Is.True);
+            Assert.That(_loop.ClosedForStage(Place.Playground), Is.True);
+            Assert.That(_loop.CanDo(Place.Playground), Is.False);
+            Assert.That(_loop.Tap(Place.Playground), Is.False);
+            Assert.That(_loop.Place, Is.EqualTo(Place.Home));
+            Assert.That(_loop.IsClosed(Place.Home), Is.False, "집은 늘 열려 있어요");
+        }
+
+        [Test]
+        public void PlaygroundIsOpenOutsideJobPrep()
+        {
+            PrototypeRulesData rules = TestData.RulesWithoutStartMoney();
+            var school = new SchoolLifeSession(TestData.Choices(), TestData.Schools(), rules, new FakeRandom());
+            school.Start(2, "male", TestData.GeneralHigh);
+            var loop = new TownLoop(school, rules);
+            Assert.That(loop.IsClosed(Place.Playground), Is.False);
+            Assert.That(loop.ClosedForStage(Place.Playground), Is.False);
+            Assert.That(loop.CanDo(Place.Playground), Is.True);
+        }
+
+        [Test]
+        public void InternNotClosedInSummer()
+        {
+            FinishChoiceSlot();
+            Assert.That(_fixture.School.IsVacation(_fixture.School.SlotsDone), Is.True, "여름방학 칸이에요");
+            Assert.That(_loop.IsClosed(Place.School), Is.False, "회사는 방학이 없어요");
+            Assert.That(_loop.CanDo(Place.School), Is.True);
+            Assert.That(_loop.Tap(Place.School), Is.True);
+            _loop.Begin();
+            _loop.Arrive();
+            Assert.That(_loop.Place, Is.EqualTo(Place.Work), "방학에도 회사에 있어요");
+            RunToEnd();
+            Assert.That(_fixture.Job.InternDone, Is.True);
+            Assert.That(_loop.CanDo(Place.School), Is.False, "인턴은 한 번만 해요");
+        }
+
+        [Test]
+        public void WorkBubblesAppearInSummerToo()
+        {
+            FinishChoiceSlot();
+            _loop.Tap(Place.School);
+            _loop.Begin();
+            _loop.Arrive();
+            Assert.That(_fixture.School.IsVacation(_fixture.School.SlotsDone), Is.True);
+            _loop.Tick(TownLoop.MaxStep);
+            Assert.That(_loop.Bubble, Is.Not.Null);
+        }
+
+        [Test]
+        public void InternSlotPassesAllDays()
+        {
+            StartInternChoice();
+            Assert.That(_loop.Place, Is.EqualTo(Place.Work));
+            int days = _loop.DaysInSlot;
+            var passed = new List<int>();
+            _loop.DayPassed += passed.Add;
+            for (var tick = 0; tick < days - 1; tick++)
+            {
+                Assert.That(_loop.Tick(TownLoop.MaxStep), Is.False);
+                Assert.That(_fixture.Job.InternDone, Is.False, "칸이 끝나기 전에는 인턴을 한 것이 아니에요");
+            }
+
+            Assert.That(_loop.Tick(TownLoop.MaxStep), Is.True);
+            Assert.That(passed.Count, Is.EqualTo(days));
+            for (var day = 0; day < days; day++)
+            {
+                Assert.That(passed[day], Is.EqualTo(day), "하루도 건너뛰지 않아요");
+            }
+
+            Assert.That(_fixture.Job.InternDone, Is.True);
+        }
+
+        [Test]
+        public void ABigFrameAtFourTimesSpeedStillPassesEveryInternDay()
+        {
+            StartInternChoice();
+            _loop.Speed = 4f;
+            int days = _loop.DaysInSlot;
+            int count = 0;
+            _loop.DayPassed += _ => count++;
+            RunToEnd();
+            Assert.That(count, Is.EqualTo(days));
+        }
+    }
+}

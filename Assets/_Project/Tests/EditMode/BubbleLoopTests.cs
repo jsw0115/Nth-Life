@@ -328,6 +328,26 @@ namespace NthLife.Tests
         }
 
         [Test]
+        public void InternDayRollsBubble()
+        {
+            JobPrepFixture fixture = JobPrepFixture.Start();
+            fixture.DrawRoll = 0.99;
+            _loop = new TownLoop(fixture.School, fixture.Rules, new StubRandom(0.0));
+            Assert.That(_loop.Begin(), Is.EqualTo(SlotKind.Choice));
+            ChoiceData intern = _loop.Slot.Affordable.Find(choice => choice.id == JobPrepRules.InternId);
+            Assert.That(intern, Is.Not.Null);
+            _loop.StartChosen(intern);
+            _loop.Arrive();
+            Assert.That(_loop.Place, Is.EqualTo(Place.Work));
+            _loop.Tick(TownLoop.MaxStep);
+            Assert.That(_loop.Bubble, Is.Not.Null, "인턴을 하는 날도 말풍선이 떠요");
+            GaugeType gauge = _loop.Bubble.Gauge;
+            int before = fixture.School.Gauges.Get(gauge);
+            Assert.That(_loop.ClaimBubble(), Is.True);
+            Assert.That(fixture.School.Gauges.Get(gauge), Is.EqualTo(before + 1));
+        }
+
+        [Test]
         public void LoopWithoutARandomNeverShowsBubbles()
         {
             _loop = new TownLoop(_session, _rules);
