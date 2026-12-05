@@ -138,6 +138,17 @@ namespace NthLife.UI.Tests
         }
 
         [Test]
+        public void JobPrepPassesCheck()
+        {
+            ChoiceTable choices = TestData.Choices();
+            Assert.That(PrototypeDataCheck.ValidateJobPrep(choices), Is.Null);
+            Assert.That(PrototypeDataCheck.Validate(choices, TestData.Schools(), TestData.Rules()), Is.Null);
+            var broken = new ChoiceTable { choices = choices.choices.Where(c => c.id != "choice_job_suit").ToArray() };
+            Assert.That(PrototypeDataCheck.ValidateJobPrep(broken), Does.Contain("choice_job_suit"));
+            Assert.That(PrototypeDataCheck.ValidateJobPrep(null), Is.Not.Null);
+        }
+
+        [Test]
         public void UniversityDataCheckAcceptsTheRealDataAndRejectsMissingJuniorCollege()
         {
             UniversityTable table = TestData.Universities();

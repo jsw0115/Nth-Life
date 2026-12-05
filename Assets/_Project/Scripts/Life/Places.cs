@@ -14,6 +14,12 @@ namespace NthLife.Life
         Academy,
         Playground,
         Outing,
+
+        /// <summary>
+        /// 일하는 곳이에요 (취준 중 인턴, 취업 구현 계획 R5). 마을 버튼이 없고 학교 건물 앞에 서요.
+        /// 맨 뒤에 있어야 버튼 번호(0~5)가 그대로예요.
+        /// </summary>
+        Work,
     }
 
     /// <summary>
@@ -27,17 +33,16 @@ namespace NthLife.Life
         /// <summary>거리에 서 있는 건물 수 (집, 학교, 학원, 놀이터, 놀러가기).</summary>
         public const int Stops = 5;
 
+        /// <summary>마을 아래 버튼 수. <see cref="Place.Work"/>는 버튼이 없어서 세지 않아요.</summary>
+        public const int ButtonCount = 6;
+
         /// <summary>그 선택지를 하는 장소.</summary>
         public static Place Of(ChoiceData choice)
         {
-            if (choice.id == FallbackId || Has(choice, "rest_at_home"))
+            Place? special = SpecialPlace(choice);
+            if (special.HasValue)
             {
-                return Place.Home;
-            }
-
-            if (choice.category == "outing" || Has(choice, "raise_pet"))
-            {
-                return Place.Outing;
+                return special.Value;
             }
 
             switch (choice.category)
@@ -57,6 +62,14 @@ namespace NthLife.Life
             return place == Place.HomeStudy || place == Place.Academy || place == Place.Outing;
         }
 
+        /// <summary>
+        /// 단계에 따라 마을 버튼이 가리키는 장소예요. 취준("jobprep")에서는 학교 버튼이 일하는 곳이 돼요 (R5).
+        /// </summary>
+        public static Place InStage(Place place, string stage)
+        {
+            return stage == "jobprep" && place == Place.School ? Place.Work : place;
+        }
+
         /// <summary>그 장소가 서 있는 거리 건물 번호 (집 둘은 같은 집 앞이에요).</summary>
         public static int StopOf(Place place)
         {
@@ -66,6 +79,7 @@ namespace NthLife.Life
                 case Place.HomeStudy:
                     return 0;
                 case Place.School:
+                case Place.Work:
                     return 1;
                 case Place.Academy:
                     return 2;
@@ -82,6 +96,7 @@ namespace NthLife.Life
             switch (place)
             {
                 case Place.School:
+                case Place.Work:
                 case Place.HomeStudy:
                     return "study";
                 case Place.Playground:
@@ -105,6 +120,7 @@ namespace NthLife.Life
             switch (place)
             {
                 case Place.School:
+                case Place.Work: // 사무실 그림은 나중 (제안). 지금은 학교 그림을 빌려요.
                     return "school";
                 case Place.Academy:
                     return "academy";
@@ -136,6 +152,21 @@ namespace NthLife.Life
             return "cafe";
         }
 
+        private static Place? SpecialPlace(ChoiceData choice)
+        {
+            if (choice.id == FallbackId || Has(choice, "rest_at_home"))
+            {
+                return Place.Home;
+            }
+
+            if (choice.category == "outing" || Has(choice, "raise_pet") || Has(choice, "suit"))
+            {
+                return Place.Outing;
+            }
+
+            return Has(choice, "intern") ? Place.Work : (Place?)null;
+        }
+
         private static Place StudyAt(ChoiceData choice)
         {
             if (Has(choice, "reading"))
@@ -143,7 +174,8 @@ namespace NthLife.Life
                 return Place.School;
             }
 
-            bool home = Has(choice, "workbook") || Has(choice, "certificate") || Has(choice, "prep");
+            bool home = Has(choice, "workbook") || Has(choice, "certificate") || Has(choice, "prep")
+                || (Has(choice, "choice_job_") && Has(choice, "practice"));
             return home ? Place.HomeStudy : Place.Academy;
         }
 

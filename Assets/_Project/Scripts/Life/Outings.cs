@@ -19,18 +19,18 @@ namespace NthLife.Life
         public static List<ChoiceData> Drafts() => Drafts("high");
 
         /// <summary>
-        /// 단계("high" 17~19세, "university" 19~22세)의 놀러가기 선택지 4개. 대학 id는 choice_univ_outing_*이라
-        /// 고교 것과 겹치지 않아요 (대학 4년 설계 4-2).
+        /// 단계("high" 17~19세, "university" 19~22세, "jobprep" 19~60세)의 놀러가기 선택지 4개. 대학 id는
+        /// choice_univ_outing_*, 취준 id는 choice_job_outing_*이라 서로 겹치지 않아요 (대학 4년 설계 4-2, 취업 구현 계획 R8).
+        /// 취준 값은 대학 것과 같아요.
         /// </summary>
         public static List<ChoiceData> Drafts(string stage)
         {
-            bool univ = stage == "university";
             var list = new List<ChoiceData>();
             for (int i = 0; i < s_venues.Length; i++)
             {
                 var data = new ChoiceData
                 {
-                    id = $"choice_{(univ ? "univ" : "high")}_outing_{s_venues[i]}",
+                    id = $"choice_{IdPart(stage)}_outing_{s_venues[i]}",
                     category = "outing",
                     stage = stage,
                     slot = "any",
@@ -40,12 +40,25 @@ namespace NthLife.Life
                 };
                 data.cost.money = s_costs[i];
                 data.effects.mental = s_mental[i];
-                data.conditions.min_age = univ ? 19 : 17;
-                data.conditions.max_age = univ ? 22 : 19;
+                data.conditions.min_age = stage == "high" ? 17 : 19;
+                data.conditions.max_age = stage == "high" ? 19 : stage == "university" ? 22 : 60; // 60은 정년 (결정 147)
                 list.Add(data);
             }
 
             return list;
+        }
+
+        private static string IdPart(string stage)
+        {
+            switch (stage)
+            {
+                case "university":
+                    return "univ";
+                case "jobprep":
+                    return "job";
+                default:
+                    return "high";
+            }
         }
     }
 }

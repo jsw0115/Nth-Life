@@ -255,7 +255,7 @@ namespace NthLife.UI.Tests
             GradeView view = Build<GradeView>();
             AssertFits(view);
             Button[] places = view.Map.GetComponentsInChildren<Button>();
-            Assert.That(places.Length, Is.EqualTo(Enum.GetValues(typeof(Place)).Length));
+            Assert.That(places.Length, Is.EqualTo(Places.ButtonCount));
             foreach (Button place in places)
             {
                 var rect = (RectTransform)place.transform;

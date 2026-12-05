@@ -27,6 +27,7 @@ namespace NthLife.Life
             _townPool = new List<ChoiceData>(table.choices);
             _townPool.AddRange(Outings.Drafts("high"));
             _townPool.AddRange(Outings.Drafts("university"));
+            _townPool.AddRange(Outings.Drafts("jobprep"));
             _rules = rules;
             _random = random;
         }

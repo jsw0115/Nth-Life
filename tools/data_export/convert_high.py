@@ -11,6 +11,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import convert_prototype as base  # noqa: E402
 import university_choices as univ_choices  # noqa: E402
+import jobprep_choices  # noqa: E402
 
 HIGH_AGES = (17, 19)  # 고1~고3 (스토리보드 SB-02)
 # 학교 6종 (결정 316). 입학금은 원, 시작 돈에서 한 번 내요. 상승률은 한 해마다 rate씩 쌓여요 (고1 rate, 고2 2×rate, 고3 3×rate).
@@ -45,11 +46,20 @@ def slug(name):
     return found[name]
 
 
+def choice_id(choice, stage):
+    if stage == 'jobprep':
+        return f"choice_job_{choice['slug']}"
+    if stage == 'university':
+        return f"choice_univ_{choice['slug']}"
+    return f"choice_high_{slug(choice['name'])}"
+
+
 def choice_row(choice, stage='high'):
     univ = stage == 'university'
-    ages = univ_choices.UNIV_AGES if univ else HIGH_AGES
+    job = stage == 'jobprep'
+    ages = jobprep_choices.JOBPREP_AGES if job else univ_choices.UNIV_AGES if univ else HIGH_AGES
     row = {
-        'id': f"choice_univ_{choice['slug']}" if univ else f"choice_high_{slug(choice['name'])}",
+        'id': choice_id(choice, stage),
         'category': choice['cat'],
         'stage': stage,
         'slot': 'any',
@@ -95,6 +105,7 @@ def main():
     os.makedirs(sys.argv[3], exist_ok=True)
     rows = [choice_row(c) for c in high['choices'] if c['name'] not in COLLEGE_ONLY]
     rows += [choice_row(c, 'university') for c in univ_choices.UNIVERSITY_CHOICES]
+    rows += [choice_row(c, 'jobprep') for c in jobprep_choices.JOBPREP_CHOICES]
     base.write_json(sys.argv[3], 'choices.json', {'choices': rows})
     base.write_json(sys.argv[3], 'schools.json', build_schools())
     base.write_json(sys.argv[3], 'prototype_rules.json', build_rules(common))

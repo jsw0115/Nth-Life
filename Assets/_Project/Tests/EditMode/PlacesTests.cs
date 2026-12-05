@@ -40,10 +40,43 @@ namespace NthLife.Tests
         [TestCase("choice_univ_part_time", Place.Playground)]
         [TestCase("choice_univ_campus_job", Place.Playground)]
         [TestCase("choice_univ_exercise", Place.Playground)]
+        [TestCase("choice_job_intern", Place.Work)]
+        [TestCase("choice_job_suit", Place.Outing)]
+        [TestCase("choice_job_certificate", Place.HomeStudy)]
+        [TestCase("choice_job_interview_study", Place.Academy)]
+        [TestCase("choice_job_rest_at_home", Place.Home)]
         public void ChoicesGoToTheirPlace(string id, Place expected)
         {
             ChoiceData choice = System.Array.Find(TestData.Choices().choices, c => c.id == id);
             Assert.That(Places.Of(choice), Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void JobPrepPracticeChoicesStudyAtHomeButHighPracticeStaysAtAcademy()
+        {
+            var practice = new ChoiceData { id = "choice_job_practice_coding", category = "study" };
+            Assert.That(Places.Of(practice), Is.EqualTo(Place.HomeStudy));
+            var hands = System.Array.Find(TestData.Choices().choices, c => c.id == "choice_high_hands_on_practice");
+            Assert.That(Places.Of(hands), Is.EqualTo(Place.Academy));
+        }
+
+        [Test]
+        public void WorkSharesSchoolBuilding()
+        {
+            Assert.That(Places.StopOf(Place.Work), Is.EqualTo(Places.StopOf(Place.School)));
+            Assert.That(Places.SceneOf(Place.Work, null), Is.EqualTo("school"));
+            Assert.That(Places.ActionFor(Place.Work, null), Is.EqualTo("study"));
+            Assert.That(Places.Paid(Place.Work), Is.False);
+            Assert.That(Places.ButtonCount, Is.EqualTo(6));
+            Assert.That((int)Place.Work, Is.EqualTo(Places.ButtonCount));
+        }
+
+        [Test]
+        public void SchoolBecomesWorkInJobPrep()
+        {
+            Assert.That(Places.InStage(Place.School, "jobprep"), Is.EqualTo(Place.Work));
+            Assert.That(Places.InStage(Place.School, "university"), Is.EqualTo(Place.School));
+            Assert.That(Places.InStage(Place.Home, "jobprep"), Is.EqualTo(Place.Home));
         }
 
         [Test]

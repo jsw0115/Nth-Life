@@ -11,6 +11,12 @@ namespace NthLife.UI
     {
         private static readonly string[] s_categories = { "study", "play", "arts" };
         private static readonly string[] s_stages = { "high", "university" };
+        private static readonly string[] s_jobPrepIds =
+        {
+            "choice_job_certificate", "choice_job_rest_at_home", "choice_job_interview_study",
+            "choice_job_suit", "choice_job_intern",
+        };
+
         private const string GeneralHighId = "school_general_high";
 
         /// <summary>
@@ -54,6 +60,28 @@ namespace NthLife.UI
                 if (!table.universities.Any(u => !u.junior && u.grade == grade))
                 {
                     return $"{grade}급 4년제 대학이 없어요.";
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// 취준 고정 보기 5개가 다 있고 단계가 jobprep인지 확인해요 (취업 구현 계획 R6·R7). 계열별 후보 검사에는 넣지 않아요.
+        /// </summary>
+        public static string ValidateJobPrep(ChoiceTable choices)
+        {
+            if (choices?.choices == null)
+            {
+                return "JSON을 읽지 못했어요.";
+            }
+
+            foreach (string id in s_jobPrepIds)
+            {
+                ChoiceData found = Array.Find(choices.choices, c => c.id == id);
+                if (found == null || found.stage != "jobprep")
+                {
+                    return $"취준 선택지 {id}가 없거나 단계가 jobprep이 아니에요.";
                 }
             }
 

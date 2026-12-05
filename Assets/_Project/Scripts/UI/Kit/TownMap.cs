@@ -35,8 +35,8 @@ namespace NthLife.UI
         private const float DateBand = 34f; // 장면 위쪽 날짜 줄이 차지하는 높이 (여백 8 + 줄 26, 시안 단위)
 
         // Place 순서: 집 쉬기, 집 공부, 학교, 학원, 밖 놀기, 놀러가기 (결정 310). 이름은 UiText.TownName이에요.
-        // 건물 앞 보도는 거리 그림에 있어요.
-        private static readonly int s_placeCount = Enum.GetValues(typeof(Place)).Length;
+        // 일하는 곳(Place.Work)은 맨 뒤라 버튼이 없어요 (취업 구현 계획 R5). 건물 앞 보도는 거리 그림에 있어요.
+        private static readonly int s_placeCount = Places.ButtonCount;
         private static readonly string[] s_workTracks = { "developer", "office" };
         private static readonly string[] s_campusTracks = { "engineering", "humanities", "science", "arts" };
 

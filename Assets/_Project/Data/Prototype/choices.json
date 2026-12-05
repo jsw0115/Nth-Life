@@ -633,6 +633,98 @@
         "min_age": 19,
         "max_age": 22
       }
+    },
+    {
+      "id": "choice_job_certificate",
+      "category": "study",
+      "stage": "jobprep",
+      "slot": "any",
+      "title": "자격증 공부",
+      "cost": {
+        "money": 30000
+      },
+      "effects": {
+        "technical": 15,
+        "mental": -6
+      },
+      "tendency": "diligent",
+      "weight": 1,
+      "conditions": {
+        "min_age": 19,
+        "max_age": 60
+      }
+    },
+    {
+      "id": "choice_job_rest_at_home",
+      "category": "play",
+      "stage": "jobprep",
+      "slot": "any",
+      "title": "집에서 쉬기",
+      "cost": {
+        "money": 0
+      },
+      "effects": {
+        "stamina": 15
+      },
+      "tendency": "free",
+      "weight": 1,
+      "conditions": {
+        "min_age": 19,
+        "max_age": 60
+      }
+    },
+    {
+      "id": "choice_job_interview_study",
+      "category": "study",
+      "stage": "jobprep",
+      "slot": "any",
+      "title": "면접 스터디",
+      "cost": {
+        "money": 300000
+      },
+      "effects": {},
+      "tendency": "diligent",
+      "weight": 1,
+      "conditions": {
+        "min_age": 19,
+        "max_age": 60
+      }
+    },
+    {
+      "id": "choice_job_suit",
+      "category": "play",
+      "stage": "jobprep",
+      "slot": "any",
+      "title": "정장 사기",
+      "cost": {
+        "money": 200000
+      },
+      "effects": {},
+      "tendency": "free",
+      "weight": 1,
+      "conditions": {
+        "min_age": 19,
+        "max_age": 60
+      }
+    },
+    {
+      "id": "choice_job_intern",
+      "category": "play",
+      "stage": "jobprep",
+      "slot": "any",
+      "title": "인턴",
+      "cost": {
+        "money": 0
+      },
+      "effects": {
+        "stamina": -10
+      },
+      "tendency": "free",
+      "weight": 1,
+      "conditions": {
+        "min_age": 19,
+        "max_age": 60
+      }
     }
   ]
 }

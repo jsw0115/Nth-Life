@@ -52,6 +52,42 @@ namespace NthLife.Tests
         }
 
         [Test]
+        public void JobPrepChoicesExist()
+        {
+            ChoiceData[] job = TestData.Choices().choices.Where(choice => choice.stage == "jobprep").ToArray();
+            Assert.That(job.Select(choice => choice.id), Is.EquivalentTo(new[]
+            {
+                "choice_job_certificate", "choice_job_rest_at_home", "choice_job_interview_study",
+                "choice_job_suit", "choice_job_intern",
+            }));
+            Assert.That(job.All(choice => choice.id.StartsWith("choice_job_") && choice.weight == 1), Is.True);
+            Assert.That(job.All(choice => choice.conditions.min_age == 19), Is.True);
+            Assert.That(job.All(choice => choice.conditions.max_age == 60), Is.True);
+            Assert.That(Find(job, "choice_job_interview_study").cost.money, Is.EqualTo(300_000));
+            Assert.That(Find(job, "choice_job_suit").cost.money, Is.EqualTo(200_000));
+            Assert.That(Find(job, "choice_job_certificate").cost.money, Is.EqualTo(30_000));
+            Assert.That(Find(job, "choice_job_certificate").effects.technical, Is.EqualTo(15));
+            Assert.That(Find(job, "choice_job_certificate").effects.mental, Is.EqualTo(-6));
+            Assert.That(Find(job, "choice_job_rest_at_home").effects.stamina, Is.EqualTo(15));
+            Assert.That(Find(job, "choice_job_intern").effects.stamina, Is.EqualTo(-10));
+            Assert.That(Find(job, "choice_job_intern").cost.money, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void OutingsExistForJobPrep()
+        {
+            var drafts = NthLife.Life.Outings.Drafts("jobprep");
+            Assert.That(drafts.Count, Is.EqualTo(4));
+            Assert.That(drafts.TrueForAll(d => d.id.StartsWith("choice_job_outing_") && d.stage == "jobprep"), Is.True);
+            Assert.That(drafts.TrueForAll(d => d.conditions.min_age == 19 && d.conditions.max_age == 60), Is.True);
+            var univ = NthLife.Life.Outings.Drafts("university");
+            Assert.That(drafts.ConvertAll(d => d.cost.money), Is.EqualTo(univ.ConvertAll(d => d.cost.money)));
+            Assert.That(drafts.ConvertAll(d => d.effects.mental), Is.EqualTo(univ.ConvertAll(d => d.effects.mental)));
+        }
+
+        private static ChoiceData Find(ChoiceData[] choices, string id) => System.Array.Find(choices, c => c.id == id);
+
+        [Test]
         public void HighSchoolHasNoPartTime()
         {
             ChoiceData[] high = TestData.Choices().choices.Where(choice => choice.stage == "high").ToArray();
