@@ -41,7 +41,7 @@ namespace NthLife.UI
         {
             if (_scene != null)
             {
-                _scene.Show("male_elementary", "female_elementary");
+                _scene.Show("male_high", "female_high");
             }
 
             _male.onClick.RemoveAllListeners();
@@ -67,7 +67,7 @@ namespace NthLife.UI
             // 버튼 이름에 맞게 그 성별의 아이를 보여 줘요. 부품이 없으면 글자예요.
             string gender = letter == "남" ? "male" : "female";
             CharacterRig child = SceneArt.Figure(ui, box.Rect, 76f);
-            child.DressFor(CharacterView.StartLook(gender, gender == "male" ? 0 : 1), gender, "elementary", null, null);
+            child.DressFor(CharacterView.StartLook(gender, gender == "male" ? 0 : 1), gender, "high", null, null);
             if (!child.Dressed)
             {
                 UnityEngine.Object.DestroyImmediate(child.transform.parent.parent.gameObject);

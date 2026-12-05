@@ -71,7 +71,7 @@ Nth-Life/
 │   ├── 인생방치_기획서_v3.md      # 961줄 (기존, 2026-11-29 결정 반영, 13~15차는 결정 154)
 │   ├── 인생방치_개발명세서.md      # 506줄 (기존, 2026-11-29 12-1 예상 기간 추가, 13·14차 결정 반영)
 │   ├── 기능_정리_필수_추가개선.md  # 276줄 (기존)
-│   ├── 결정사항.md                # 652줄 (기존, 결정 1~314)
+│   ├── 결정사항.md                # 652줄 (기존, 결정 1~315)
 │   ├── 프로토타입_명세.md          # 268줄 (기존)
 │   ├── 프로토타입_수치초안.md      # 146줄 (기존)
 │   ├── 맥_개발환경_구성.md         # 265줄 (기존, 병합 `c5abed9`로 들어옴)
@@ -274,9 +274,9 @@ cd tools/prototype_sim && python3 sim.py params_draft_v2.json
 | MISMATCH-032 | [`docs/결정사항.md`](docs/결정사항.md) 결정 297, [`docs/아트_가이드.md`](docs/아트_가이드.md) 7-1 (2D 부품 PNG 49개), 결정 301의 몸 움직임 | 캐릭터가 2D 부품 그림 | 결정 302~304: 캐릭터는 코드로 만든 3D 모델(동물의 숲 느낌)(아트 가이드 7-6). 2D 부품 PNG·`CharacterSet`·`tools/character_parts`는 지우지 않고 남겨 둠(게임에서는 안 씀). 결정 302의 새 코드(`Figure3D*`, `FigureMeshes`, `CharacterStage`, `NthToon.shader`)는 `Assets`에만 있고 `prototype_code/`에는 없음(Unity 화면 코드라 대상 아님). 이 환경에 `dotnet`이 없어 `dotnet test`는 못 돌렸고 Unity Edit Mode 203개만 통과. 실제 기기에서는 확인하지 못함 (2026-12-05 기록) |
 | MISMATCH-033 | [`docs/아트_가이드.md`](docs/아트_가이드.md) 7-5~7-7, MISMATCH-032의 3D 캐릭터 | 캐릭터·마을이 3D(또는 2D 부품) 그림 | 결정 305·306: 코드로 그린 쿼터뷰 도트 그림과 도트 화면 스킨(아트 가이드 7-8, `Scripts/UI/Pixel/`). `Figure3D*`·`CharacterStage`·`FigureMeshes`·`NthToon` 셰이더·`SceneSet`·`RoundedRect64.png`는 지우지 않고 남겼지만 게임은 안 씀. `prototype_code/`에는 도트 코드가 없음(`dotnet`이 없어 동기화·테스트 못 함). Unity Edit Mode 223개 통과, 실제 기기·한글 도트 글꼴은 확인 안 함 (2026-12-05 기록) |
 | MISMATCH-034 | [`docs/마을_방치_화면_설계.md`](docs/마을_방치_화면_설계.md) 4장 "칸 중간에 이동", [`CLAUDE.md`](CLAUDE.md) 7장 `prototype_code/` 동기화 | 장소를 누르면 그 자리에서 이동하고 타이머를 처음부터 셈. `prototype_code/`와 `Assets`가 같음 | 결정 308: 진행 중인 칸은 바꾸지 못하고 다음 칸으로 예약. 설계 문서 4장 표를 고침. `TownLoop`(예약·`GoToBed`·`ClockMinutes`)과 새 `GameClock`, 테스트(`TownLoopTests`, `GameClockTests`)는 `Assets`에만 있음. `dotnet`이 없어 `prototype_code/`에 옮기지도 `dotnet test`를 돌리지도 못함 (2026-12-05 기록) |
-| MISMATCH-035 | [`CLAUDE.md`](CLAUDE.md) 7장 `prototype_code/` 동기화, [`docs/마을_방치_화면_설계.md`](docs/마을_방치_화면_설계.md) 4장 장소 표, `data/prototype/` | 장소 5개(집·학교·놀이터·학원·회사), 선택지 배정은 계열별. 놀러가기 선택지는 없음 | 결정 310·311: 장소 6개(`Place`가 `Home, HomeStudy, School, Academy, Playground, Outing`)로 바뀌고 선택지는 `Places.Of`가 id로 배정. 놀러가기 8개(초안)는 `choices.json`이 아니라 `Life/Outings.cs`에 있음(데이터 파일·`convert_prototype.py`·`verify_prototype.py`와 따로). `dotnet`이 없어 `prototype_code/`는 옛 5개 장소 그대로이고 `dotnet test`도 못 돌림 (2026-12-05 기록) |
+| MISMATCH-035 | [`CLAUDE.md`](CLAUDE.md) 7장 `prototype_code/` 동기화, [`docs/마을_방치_화면_설계.md`](docs/마을_방치_화면_설계.md) 4장 장소 표, `data/prototype/` | 장소 5개(집·학교·놀이터·학원·회사), 선택지 배정은 계열별. 놀러가기 선택지는 없음 | 결정 310·311: 장소 6개(`Place`가 `Home, HomeStudy, School, Academy, Playground, Outing`)로 바뀌고 선택지는 `Places.Of`가 id로 배정. 놀러가기 8개(초안)는 `choices.json`이 아니라 `Life/Outings.cs`에 있음(데이터 파일·`convert_prototype.py`·`verify_prototype.py`와 따로). `dotnet`이 없어 `prototype_code/`는 옛 5개 장소·초·중 27칸(`Enroll` 포함) 그대로이고 `dotnet test`도 못 돌림 (2026-12-05 기록) |
 | MISMATCH-036 | [`docs/게임_흐름.md`](docs/게임_흐름.md) 3-3·4장 ("다음 해로" 버튼으로 나이를 먹음) | 구현: 해마다 3칸이 끝나면 취침 뒤 자동으로 다음 해 (`PrototypeGameController`). 또 "여름방학"은 칸 이름표일 뿐 학교 버튼이 방학에도 열림 | 결정 279·308. 어느 쪽을 정답으로 하지 않고 [`docs/생애_스토리보드.md`](docs/생애_스토리보드.md) 6장 P-01·P-06에 기록 (2026-12-05) |
-| MISMATCH-037 | [`docs/게임_흐름.md`](docs/게임_흐름.md) 3-2, [`docs/프로토타입_명세.md`](docs/프로토타입_명세.md), [`docs/MVP_수치초안_고교_취업.md`](docs/MVP_수치초안_고교_취업.md) 2장, `data/prototype/`, `Life/`·`UI/` 코드, 결정 11·12·36·38·44·45 | 초1~중3 27칸 + 고교 입시(능력치 조건)로 시작 | 결정 314: 고1 입학부터, 학교 직접 선택(조건 없음). 문서·코드·데이터는 아직 안 바꿈. 어느 쪽을 정답으로 하지 않고 [`docs/생애_스토리보드.md`](docs/생애_스토리보드.md) 6장 P-12~P-15·7-2에 기록 (2026-12-05) |
+| MISMATCH-037 | [`docs/게임_흐름.md`](docs/게임_흐름.md) 3-2, [`docs/프로토타입_명세.md`](docs/프로토타입_명세.md), [`docs/MVP_수치초안_고교_취업.md`](docs/MVP_수치초안_고교_취업.md) 2장, `data/prototype/`, `Life/`·`UI/` 코드, 결정 11·12·36·38·44·45 | 초1~중3 27칸 + 고교 입시(능력치 조건)로 시작 | 결정 314·315: 고1 입학부터, 학교 직접 선택(조건 없음). **Unity 코드·데이터는 바꿈(Edit Mode 281개 통과). `data/prototype/`(초·중), `sim.py`·`sim_high.py`·`verify_prototype.py`, `prototype_code/`, 기획서·프로토타입 명세·게임 흐름은 안 바꿈** — 그래서 `data/prototype/`와 Unity `Data/Prototype/`가 서로 다름. 어느 쪽을 정답으로 하지 않고 [`docs/생애_스토리보드.md`](docs/생애_스토리보드.md) 6장 P-12~P-15·7-2에 기록 (2026-12-05) |
 
 ---
 
@@ -587,3 +587,4 @@ cd tools/prototype_sim && python3 sim.py params_draft_v2.json
 | 0.4.22 | 2026-12-05 | Claude Code | `생애_스토리보드.md` 등록, MISMATCH-036 기록 (7-2) |
 | 0.4.23 | 2026-12-05 | Claude Code | 결정 312·313: 여름방학에 학교 쉼, 하루 시계 07~19시, 칸 15초·쉬는 시간 3초, 결정 범위 1~313 |
 | 0.4.24 | 2026-12-05 | Claude Code | 결정 314: 초·중 제거·고1 시작·학교 직접 고르기(C안), 스토리보드 0.3.0, MISMATCH-037, 결정 범위 1~314 |
+| 0.4.25 | 2026-12-05 | Claude Code | 결정 315: 고1 시작을 데이터(`data/prototype_high/`, `convert_high.py`)·세션·화면에 반영, 입학률 통계 테스트 삭제, MISMATCH-035·037 갱신, 결정 범위 1~315 |

@@ -10,18 +10,34 @@ namespace NthLife.Tests
     public sealed class DataLoadTests
     {
         [Test]
-        public void ChoicesHave28RowsSplitByStage()
+        public void HighSchoolDataHasThreeYearsAndHighChoices()
         {
+            PrototypeRulesData rules = TestData.Rules();
+            Assert.That(rules.years, Is.EqualTo(3));
+            Assert.That(rules.elementary_years, Is.EqualTo(0));
+            Assert.That(rules.tendency_stage, Is.EqualTo("high"));
             ChoiceTable table = TestData.Choices();
-            Assert.That(table.choices.Length, Is.EqualTo(28));
-            Assert.That(table.choices.Count(choice => choice.stage == "elementary"), Is.EqualTo(10));
-            Assert.That(table.choices.Count(choice => choice.stage == "middle"), Is.EqualTo(18));
+            Assert.That(table.choices.Length, Is.EqualTo(20));
+            Assert.That(table.choices.All(choice => choice.stage == "high"), Is.True);
+            foreach (string category in new[] { "study", "play", "arts" })
+            {
+                Assert.That(table.choices.Any(choice => choice.category == category), Is.True, category);
+            }
+        }
+
+        [Test]
+        public void PartTimeEarnsMoney()
+        {
+            ChoiceData job = TestData.Choices().choices.First(choice => choice.id == "choice_high_part_time");
+            Assert.That(job.earn_money, Is.EqualTo(412800));
+            Assert.That(job.effects.stamina, Is.EqualTo(-6));
         }
 
         [Test]
         public void SchoolsAndRulesMatchDraft()
         {
             Assert.That(TestData.Schools().schools.Length, Is.EqualTo(5));
+            Assert.That(TestData.Schools().schools[1].start_bonus.math_science, Is.EqualTo(20));
             PrototypeRulesData rules = TestData.Rules();
             Assert.That(rules.start_survival, Is.EqualTo(80));
             Assert.That(rules.warning_threshold, Is.EqualTo(30));
@@ -32,7 +48,7 @@ namespace NthLife.Tests
         [Test]
         public void MissingEffectFieldIsZero()
         {
-            ChoiceData reading = TestData.Choices().choices.First(choice => choice.id == "choice_elem_reading");
+            ChoiceData reading = TestData.Choices().choices.First(choice => choice.id == "choice_high_reading");
             Assert.That(reading.effects.language, Is.EqualTo(6));
             Assert.That(reading.effects.math_science, Is.EqualTo(0));
         }

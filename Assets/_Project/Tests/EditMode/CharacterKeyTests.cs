@@ -35,9 +35,9 @@ namespace NthLife.Tests
         public void SessionKeepsGenderUntilNextStart()
         {
             SchoolLifeSession session = NewSession();
-            session.Start(2, "female");
+            session.Start(2, "female", TestData.GeneralHigh);
             Assert.That(session.Gender, Is.EqualTo("female"));
-            session.Start(2, "male");
+            session.Start(2, "male", TestData.GeneralHigh);
             Assert.That(session.Gender, Is.EqualTo("male"));
         }
 
@@ -45,8 +45,8 @@ namespace NthLife.Tests
         public void SessionGenderIsEmptyWhenNotGiven()
         {
             SchoolLifeSession session = NewSession();
-            session.Start(2, "female");
-            session.Start(2);
+            session.Start(2, "female", TestData.GeneralHigh);
+            session.Start(2, null, TestData.GeneralHigh);
             Assert.That(session.Gender, Is.Null);
         }
     }

@@ -11,7 +11,7 @@ namespace NthLife.UI
     /// </summary>
     public static class UiText
     {
-        private const int FirstAge = 8;
+        private const int FirstAge = 17; // 고1 (결정 314)
         private static readonly string[] s_terms = { "1학기", "여름방학", "2학기" };
 
         /// <summary>하려는 일의 이름 (마을 아래 버튼 6개와 같아요, 결정 310).</summary>
@@ -87,7 +87,7 @@ namespace NthLife.UI
         }
 
         /// <summary>
-        /// 칸 번호를 "14세 · 중2 · 2학기"로 바꿔요. 나이는 초1이 8세예요 (화면 명세 4장 나이 8~16).
+        /// 칸 번호를 "17세 · 고1 · 2학기"로 바꿔요. 나이는 고1이 17세예요 (결정 314).
         /// </summary>
         public static string SlotTime(int slotIndex, PrototypeRulesData rules)
         {
@@ -95,20 +95,19 @@ namespace NthLife.UI
             return $"{YearTime(year, rules)} · {Term(slotIndex, rules)}";
         }
 
-        /// <summary>"14세 · 중2" 모양.</summary>
+        /// <summary>"17세 · 고1" 모양.</summary>
         public static string YearTime(int yearIndex, PrototypeRulesData rules)
         {
             return $"{FirstAge + yearIndex}세 · {Grade(yearIndex, rules)}";
         }
 
-        /// <summary>"초3", "중1" 모양.</summary>
+        /// <summary>"고1", "고3" 모양.</summary>
         public static string Grade(int yearIndex, PrototypeRulesData rules)
         {
-            int elementary = rules.elementary_years;
-            return yearIndex < elementary ? $"초{yearIndex + 1}" : $"중{yearIndex - elementary + 1}";
+            return $"고{yearIndex + 1}";
         }
 
-        /// <summary>"초1 · 1학기" 모양 (선택 기록).</summary>
+        /// <summary>"고1 · 1학기" 모양 (선택 기록).</summary>
         public static string ShortSlot(int slotIndex, PrototypeRulesData rules)
         {
             return $"{Grade(slotIndex / rules.slots_per_year, rules)} · {Term(slotIndex, rules)}";

@@ -1,8 +1,8 @@
 {
   "gauge_min": 0,
   "gauge_max": 100,
-  "years": 9,
-  "elementary_years": 6,
+  "years": 3,
+  "elementary_years": 0,
   "slots_per_year": 3,
   "start_ability": 10,
   "start_survival": 80,
@@ -38,7 +38,7 @@
       "stamina": 15
     }
   },
-  "tendency_stage": "middle",
+  "tendency_stage": "high",
   "tendency_threshold": 3,
   "diligent_abilities": [
     "language",

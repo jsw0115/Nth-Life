@@ -12,7 +12,7 @@ namespace NthLife.DataModels
         public string id;
         /// <summary>계열: study, play, arts.</summary>
         public string category;
-        /// <summary>학교 단계: elementary, middle.</summary>
+        /// <summary>학교 단계: high (결정 314).</summary>
         public string stage;
         /// <summary>나오는 슬롯.</summary>
         public string slot;
@@ -20,6 +20,8 @@ namespace NthLife.DataModels
         public string title;
         /// <summary>드는 돈.</summary>
         public CostData cost = new CostData();
+        /// <summary>벌어 오는 돈(원). 알바 같은 선택지만 있고 없으면 0.</summary>
+        public int earn_money;
         /// <summary>게이지 변화.</summary>
         public GaugeValues effects = new GaugeValues();
         /// <summary>성향 이동: diligent, free, 빈칸.</summary>

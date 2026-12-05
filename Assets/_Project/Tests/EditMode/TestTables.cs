@@ -3,7 +3,7 @@ using NthLife.DataModels;
 namespace NthLife.Tests
 {
     /// <summary>
-    /// 규칙 테스트용 작은 선택지 표예요. 단계마다 계열별로 한 개씩 있어요.
+    /// 규칙 테스트용 작은 선택지 표예요. 고교 단계에 계열별로 한 개씩 있어요.
     /// </summary>
     public static class TestTables
     {
@@ -12,8 +12,8 @@ namespace NthLife.Tests
         /// </summary>
         public static ChoiceTable Uniform(int cost, GaugeValues effects)
         {
-            var table = new ChoiceTable { choices = new ChoiceData[6] };
-            string[] stages = { "elementary", "middle" };
+            var table = new ChoiceTable { choices = new ChoiceData[3] };
+            string[] stages = { "high" };
             string[] categories = { "study", "play", "arts" };
             string[] tendencies = { "diligent", "free", "" };
             int index = 0;

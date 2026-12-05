@@ -1,0 +1,400 @@
+{
+  "choices": [
+    {
+      "id": "choice_high_reading",
+      "category": "study",
+      "stage": "high",
+      "slot": "any",
+      "title": "독서",
+      "cost": {
+        "money": 0
+      },
+      "effects": {
+        "language": 6
+      },
+      "tendency": "diligent",
+      "weight": 1,
+      "conditions": {
+        "min_age": 17,
+        "max_age": 19
+      }
+    },
+    {
+      "id": "choice_high_english_academy",
+      "category": "study",
+      "stage": "high",
+      "slot": "any",
+      "title": "영어 학원",
+      "cost": {
+        "money": 150000
+      },
+      "effects": {
+        "language": 9,
+        "mental": -6
+      },
+      "tendency": "diligent",
+      "weight": 1,
+      "conditions": {
+        "min_age": 17,
+        "max_age": 19
+      }
+    },
+    {
+      "id": "choice_high_science_academy",
+      "category": "study",
+      "stage": "high",
+      "slot": "any",
+      "title": "과학 학원",
+      "cost": {
+        "money": 150000
+      },
+      "effects": {
+        "math_science": 9,
+        "mental": -6
+      },
+      "tendency": "diligent",
+      "weight": 1,
+      "conditions": {
+        "min_age": 17,
+        "max_age": 19
+      }
+    },
+    {
+      "id": "choice_high_workbook",
+      "category": "study",
+      "stage": "high",
+      "slot": "any",
+      "title": "문제집",
+      "cost": {
+        "money": 20000
+      },
+      "effects": {
+        "math_science": 6
+      },
+      "tendency": "diligent",
+      "weight": 1,
+      "conditions": {
+        "min_age": 17,
+        "max_age": 19
+      }
+    },
+    {
+      "id": "choice_high_study_room",
+      "category": "study",
+      "stage": "high",
+      "slot": "any",
+      "title": "독서실",
+      "cost": {
+        "money": 50000
+      },
+      "effects": {
+        "language": 5,
+        "math_science": 5,
+        "mental": -8
+      },
+      "tendency": "diligent",
+      "weight": 1,
+      "conditions": {
+        "min_age": 17,
+        "max_age": 19
+      }
+    },
+    {
+      "id": "choice_high_coding_class",
+      "category": "study",
+      "stage": "high",
+      "slot": "any",
+      "title": "코딩 교실",
+      "cost": {
+        "money": 150000
+      },
+      "effects": {
+        "coding": 10
+      },
+      "tendency": "diligent",
+      "weight": 1,
+      "conditions": {
+        "min_age": 17,
+        "max_age": 19
+      }
+    },
+    {
+      "id": "choice_high_hands_on_practice",
+      "category": "study",
+      "stage": "high",
+      "slot": "any",
+      "title": "실습 체험",
+      "cost": {
+        "money": 50000
+      },
+      "effects": {
+        "technical": 12
+      },
+      "tendency": "diligent",
+      "weight": 2.5,
+      "conditions": {
+        "min_age": 17,
+        "max_age": 19
+      }
+    },
+    {
+      "id": "choice_high_certificate_study",
+      "category": "study",
+      "stage": "high",
+      "slot": "any",
+      "title": "자격증 공부",
+      "cost": {
+        "money": 30000
+      },
+      "effects": {
+        "technical": 15,
+        "mental": -6
+      },
+      "tendency": "diligent",
+      "weight": 2.5,
+      "conditions": {
+        "min_age": 17,
+        "max_age": 19
+      }
+    },
+    {
+      "id": "choice_high_summer_academy_special",
+      "category": "study",
+      "stage": "high",
+      "slot": "any",
+      "title": "여름방학 학원 특강",
+      "cost": {
+        "money": 300000
+      },
+      "effects": {
+        "language": 5,
+        "math_science": 5,
+        "mental": -8
+      },
+      "tendency": "diligent",
+      "weight": 1,
+      "conditions": {
+        "min_age": 17,
+        "max_age": 19
+      }
+    },
+    {
+      "id": "choice_high_contest",
+      "category": "study",
+      "stage": "high",
+      "slot": "any",
+      "title": "대회 출전",
+      "cost": {
+        "money": 50000
+      },
+      "effects": {
+        "highest_ability": 8,
+        "mental": -8
+      },
+      "tendency": "diligent",
+      "weight": 1,
+      "conditions": {
+        "min_age": 17,
+        "max_age": 19
+      }
+    },
+    {
+      "id": "choice_high_play_with_friends",
+      "category": "play",
+      "stage": "high",
+      "slot": "any",
+      "title": "친구랑 놀기",
+      "cost": {
+        "money": 0
+      },
+      "effects": {
+        "mental": 12
+      },
+      "tendency": "free",
+      "weight": 1,
+      "conditions": {
+        "min_age": 17,
+        "max_age": 19
+      }
+    },
+    {
+      "id": "choice_high_rest_at_home",
+      "category": "play",
+      "stage": "high",
+      "slot": "any",
+      "title": "집에서 쉬기",
+      "cost": {
+        "money": 0
+      },
+      "effects": {
+        "stamina": 15
+      },
+      "tendency": "free",
+      "weight": 1,
+      "conditions": {
+        "min_age": 17,
+        "max_age": 19
+      }
+    },
+    {
+      "id": "choice_high_coding_club",
+      "category": "play",
+      "stage": "high",
+      "slot": "any",
+      "title": "코딩 동아리",
+      "cost": {
+        "money": 0
+      },
+      "effects": {
+        "mental": 6,
+        "coding": 3
+      },
+      "tendency": "free",
+      "weight": 1,
+      "conditions": {
+        "min_age": 17,
+        "max_age": 19
+      }
+    },
+    {
+      "id": "choice_high_art_club",
+      "category": "play",
+      "stage": "high",
+      "slot": "any",
+      "title": "미술 동아리",
+      "cost": {
+        "money": 0
+      },
+      "effects": {
+        "mental": 6,
+        "art": 2
+      },
+      "tendency": "free",
+      "weight": 1,
+      "conditions": {
+        "min_age": 17,
+        "max_age": 19
+      }
+    },
+    {
+      "id": "choice_high_sports_club",
+      "category": "play",
+      "stage": "high",
+      "slot": "any",
+      "title": "운동 동아리",
+      "cost": {
+        "money": 0
+      },
+      "effects": {
+        "mental": 6,
+        "sports": 3
+      },
+      "tendency": "free",
+      "weight": 1,
+      "conditions": {
+        "min_age": 17,
+        "max_age": 19
+      }
+    },
+    {
+      "id": "choice_high_part_time",
+      "category": "play",
+      "stage": "high",
+      "slot": "any",
+      "title": "알바",
+      "cost": {
+        "money": 0
+      },
+      "effects": {
+        "stamina": -6
+      },
+      "tendency": "free",
+      "weight": 1,
+      "conditions": {
+        "min_age": 17,
+        "max_age": 19
+      },
+      "earn_money": 412800
+    },
+    {
+      "id": "choice_high_exercise",
+      "category": "arts",
+      "stage": "high",
+      "slot": "any",
+      "title": "운동",
+      "cost": {
+        "money": 0
+      },
+      "effects": {
+        "sports": 8,
+        "health": 6,
+        "stamina": -4
+      },
+      "tendency": "",
+      "weight": 1,
+      "conditions": {
+        "min_age": 17,
+        "max_age": 19
+      }
+    },
+    {
+      "id": "choice_high_art_lesson",
+      "category": "arts",
+      "stage": "high",
+      "slot": "any",
+      "title": "미술 레슨",
+      "cost": {
+        "money": 100000
+      },
+      "effects": {
+        "art": 5
+      },
+      "tendency": "",
+      "weight": 1,
+      "conditions": {
+        "min_age": 17,
+        "max_age": 19
+      }
+    },
+    {
+      "id": "choice_high_draw_with_art_tools",
+      "category": "arts",
+      "stage": "high",
+      "slot": "any",
+      "title": "미술 도구로 그리기",
+      "cost": {
+        "money": 30000
+      },
+      "effects": {
+        "art": 3
+      },
+      "tendency": "",
+      "weight": 1,
+      "conditions": {
+        "min_age": 17,
+        "max_age": 19
+      }
+    },
+    {
+      "id": "choice_high_gym",
+      "category": "arts",
+      "stage": "high",
+      "slot": "any",
+      "title": "헬스장",
+      "cost": {
+        "money": 50000
+      },
+      "effects": {
+        "sports": 10,
+        "health": 4,
+        "stamina": -6
+      },
+      "tendency": "",
+      "weight": 1,
+      "conditions": {
+        "min_age": 17,
+        "max_age": 19
+      }
+    }
+  ]
+}

@@ -7,7 +7,7 @@ using NthLife.Gauges;
 namespace NthLife.Life
 {
     /// <summary>
-    /// 한 판(초1~중3 27칸 + 고교 입시)을 진행해요. 처리 순서는 게임 흐름 4-2와 같아요.
+    /// 한 판(고1~고3 9칸)을 진행해요 (결정 314). 처리 순서는 게임 흐름 4-2와 같아요.
     /// 화면은 값을 읽기만 하고, 값을 바꾸는 것은 공개 메서드만 해요 (기술 설계 4-3).
     /// </summary>
     public sealed class SchoolLifeSession
@@ -56,7 +56,7 @@ namespace NthLife.Life
         /// <summary>조기 종료됐는지.</summary>
         public bool IsEarlyEnded { get; private set; }
 
-        /// <summary>진학한 학교 id (고교 입시 전에는 null).</summary>
+        /// <summary>다니는 학교 id (Start에서 정해요, 시작 전에는 null).</summary>
         public string EnrolledSchoolId { get; private set; }
 
         /// <summary>칸 기록.</summary>
@@ -65,32 +65,46 @@ namespace NthLife.Life
         /// <summary>그해 3칸이 끝났는지.</summary>
         public bool IsYearComplete => SlotsDone > 0 && SlotsDone % _rules.slots_per_year == 0;
 
-        /// <summary>27칸이 모두 끝났는지.</summary>
+        /// <summary>고교 3년(9칸)이 모두 끝났는지.</summary>
         public bool IsSchoolLifeComplete => SlotsDone >= _rules.years * _rules.slots_per_year;
 
-        /// <summary>지금 칸의 학교 단계: elementary, middle.</summary>
-        public string Stage => SlotsDone < _rules.elementary_years * _rules.slots_per_year ? "elementary" : "middle";
+        /// <summary>지금 칸의 학교 단계. 고교만 남아서 늘 "high"예요 (결정 314).</summary>
+        public string Stage => "high";
 
         /// <summary>성별 "male", "female". 주지 않았으면 null.</summary>
         public string Gender { get; private set; }
 
         /// <summary>
-        /// 시작값으로 초기화해요 (게임 흐름 4-1 시작).
+        /// 학교를 골라 시작값으로 초기화해요 (게임 흐름 4-1 시작, 결정 314). 학교는 조건 없이 고르고
+        /// 시작 보너스가 능력치에 더해져요. 알 수 없는 학교면 아무것도 바꾸지 않고 예외를 던져요.
         /// </summary>
-        public void Start(int wealthTier, string gender = null)
+        public void Start(int wealthTier, string gender, string schoolId)
         {
+            SchoolData school = _schoolSystem.Find(schoolId)
+                ?? throw new ArgumentException("알 수 없는 학교예요.", nameof(schoolId));
             WealthTier = wealthTier;
             Gender = gender;
             Gauges = new GaugeSet(_rules.start_ability, _rules.start_survival);
+            ApplyStartBonus(school.start_bonus);
             Tendency = new Tendency();
             _gaugeSystem = new GaugeSystem(_rules.zero_limit);
             Money = _rules.start_money;
             SlotsDone = 0;
             IsEarlyEnded = false;
-            EnrolledSchoolId = null;
+            EnrolledSchoolId = school.id;
             _hospitalPending = false;
             _current = null;
             _history.Clear();
+        }
+
+        private void ApplyStartBonus(GaugeValues bonus)
+        {
+            foreach (GaugeType type in GaugeTypes.Abilities)
+            {
+                Gauges.Add(type, bonus.Get(type));
+            }
+
+            Gauges.Clamp(_rules.gauge_min, _rules.gauge_max);
         }
 
         /// <summary>
@@ -161,7 +175,7 @@ namespace NthLife.Life
 
         private void ApplyChoice(ChoiceData choice)
         {
-            Money -= choice.cost.money;
+            Money += choice.earn_money - choice.cost.money;
             _effects.Apply(Gauges, choice.effects, Tendency);
             if (Stage == _rules.tendency_stage)
             {
@@ -204,28 +218,6 @@ namespace NthLife.Life
             _hospitalPending = false;
             _effects.Apply(Gauges, _rules.hospital, Tendency);
             FinishSlot(HospitalLabel);
-        }
-
-        /// <summary>
-        /// 고교 입시에서 갈 수 있는 학교예요.
-        /// </summary>
-        public List<SchoolData> GetEligibleSchools()
-        {
-            return _schoolSystem.Eligible(Gauges);
-        }
-
-        /// <summary>
-        /// 학교에 진학해요. 갈 수 없는 학교면 예외를 던져요.
-        /// </summary>
-        public void Enroll(string schoolId)
-        {
-            if (!IsSchoolLifeComplete || IsEarlyEnded)
-            {
-                throw new InvalidOperationException("고교 입시 때가 아니에요.");
-            }
-
-            SchoolData school = GetEligibleSchools().Find(candidate => candidate.id == schoolId);
-            EnrolledSchoolId = school?.id ?? throw new ArgumentException("갈 수 없는 학교예요.", nameof(schoolId));
         }
 
         private SlotStart DrawSlot()

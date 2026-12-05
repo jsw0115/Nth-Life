@@ -22,15 +22,16 @@ namespace NthLife.Tests
             }
         }
 
-        [TestCase("choice_mid_rest_at_home", Place.Home)]
-        [TestCase("choice_mid_reading", Place.School)]
-        [TestCase("choice_mid_workbook", Place.HomeStudy)]
-        [TestCase("choice_mid_high_school_prep", Place.HomeStudy)]
-        [TestCase("choice_mid_english_academy", Place.Academy)]
-        [TestCase("choice_mid_gym", Place.Academy)]
-        [TestCase("choice_mid_play_with_friends", Place.Playground)]
-        [TestCase("choice_mid_exercise", Place.Playground)]
-        [TestCase("choice_elem_raise_pet", Place.Outing)]
+        [TestCase("choice_high_rest_at_home", Place.Home)]
+        [TestCase("choice_high_reading", Place.School)]
+        [TestCase("choice_high_workbook", Place.HomeStudy)]
+        [TestCase("choice_high_certificate_study", Place.HomeStudy)]
+        [TestCase("choice_high_summer_academy_special", Place.Academy)]
+        [TestCase("choice_high_english_academy", Place.Academy)]
+        [TestCase("choice_high_gym", Place.Academy)]
+        [TestCase("choice_high_play_with_friends", Place.Playground)]
+        [TestCase("choice_high_exercise", Place.Playground)]
+        [TestCase("choice_high_part_time", Place.Playground)]
         public void ChoicesGoToTheirPlace(string id, Place expected)
         {
             ChoiceData choice = System.Array.Find(TestData.Choices().choices, c => c.id == id);
@@ -38,10 +39,10 @@ namespace NthLife.Tests
         }
 
         [Test]
-        public void OutingDraftsCoverFourVenuesForBothStagesAndStayOutOfTheThreeChoiceDraw()
+        public void OutingDraftsCoverFourVenuesAndStayOutOfTheThreeChoiceDraw()
         {
             var drafts = Outings.Drafts();
-            Assert.That(drafts.Count, Is.EqualTo(8));
+            Assert.That(drafts.Count, Is.EqualTo(4));
             foreach (ChoiceData draft in drafts)
             {
                 Assert.That(Places.Of(draft), Is.EqualTo(Place.Outing));
@@ -51,7 +52,6 @@ namespace NthLife.Tests
 
             Assert.That(Places.VenueOf(drafts[1]), Is.EqualTo("cinema"));
             Assert.That(Places.VenueOf(null), Is.EqualTo("amusement"));
-            Assert.That(drafts[4].cost.money, Is.EqualTo(drafts[0].cost.money * 2), "초등은 돈이 절반이에요");
         }
 
         [TestCase(Place.Home, 0)]

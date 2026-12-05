@@ -16,6 +16,8 @@ namespace NthLife.DataModels
         public GaugeValues requires = new GaugeValues();
         /// <summary>회사 우대 조건 (취업학교, 판정은 졸업 때).</summary>
         public GaugeValues preferred_requires = new GaugeValues();
+        /// <summary>시작 보너스 (결정 314). 고른 학교의 특기 능력치에 더해요. 없으면 0.</summary>
+        public GaugeValues start_bonus = new GaugeValues();
         /// <summary>결과 화면 문구.</summary>
         public string bonus_text;
     }

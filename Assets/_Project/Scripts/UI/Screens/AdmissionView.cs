@@ -4,7 +4,7 @@ using UnityEngine;
 namespace NthLife.UI
 {
     /// <summary>
-    /// SCR-05 고교 입시: 학교 카드 5개. 조건을 못 채운 학교는 흐리게, 부족한 값과 함께 (화면 명세 9장).
+    /// SCR-05 학교 고르기: 학교 카드 5개. 입학 조건은 없고 시작 보너스만 보여 줘요 (결정 314).
     /// </summary>
     public sealed class AdmissionView : ScreenView
     {
@@ -29,7 +29,7 @@ namespace NthLife.UI
         {
             RectTransform column = ScreenColumn(ui);
             _hud = HudBar.Create(ui, column);
-            ScreenParts.Heading(ui, column, "어느 고등학교로 갈까?", "시험은 없어요. 능력치가 조건을 넘으면 갈 수 있어요");
+            ScreenParts.Heading(ui, column, "어느 고등학교로 갈까?", "시험은 없어요. 학교마다 시작 보너스가 달라요");
             _list = ui.ColumnNode(column, "Schools", 10);
             ui.Spacer(column);
         }

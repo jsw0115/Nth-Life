@@ -1,0 +1,69 @@
+{
+  "gauge_min": 0,
+  "gauge_max": 100,
+  "years": 3,
+  "elementary_years": 0,
+  "slots_per_year": 3,
+  "start_ability": 10,
+  "start_survival": 80,
+  "start_money": 0,
+  "decay_per_slot": {
+    "stamina": 3,
+    "mental": 2,
+    "health": 1
+  },
+  "allowance_per_slot": [
+    70000,
+    80000,
+    100000,
+    120000,
+    150000
+  ],
+  "warning_threshold": 30,
+  "forced_rest": {
+    "stamina": 15,
+    "mental": 15,
+    "health": 5
+  },
+  "hospital": {
+    "stamina": 30,
+    "mental": 30,
+    "health": 20
+  },
+  "fallback_choice": {
+    "title": "집에서 쉬기",
+    "category": "play",
+    "tendency": "free",
+    "effects": {
+      "stamina": 15
+    }
+  },
+  "tendency_stage": "high",
+  "tendency_threshold": 3,
+  "diligent_abilities": [
+    "language",
+    "math_science",
+    "coding",
+    "technical"
+  ],
+  "diligent_ability_multiplier": 1.2,
+  "diligent_mental_loss_multiplier": 1.2,
+  "free_ability_multiplier": 0.8,
+  "free_mental_gain_multiplier": 1.2,
+  "talent_category": "arts",
+  "talent_threshold": 4,
+  "talent_abilities": [
+    "art",
+    "sports"
+  ],
+  "talent_ability_multiplier": 1.2,
+  "ability_order": [
+    "language",
+    "math_science",
+    "coding",
+    "art",
+    "technical",
+    "sports"
+  ],
+  "zero_limit": 2
+}

@@ -57,7 +57,8 @@
 | [`../tools/prototype_sim/life_calc.py`](../tools/prototype_sim/life_calc.py), [`params_life_draft_v1.json`](../tools/prototype_sim/params_life_draft_v1.json), [`params_life_draft_v2.json`](../tools/prototype_sim/params_life_draft_v2.json), [`params_life_draft_v3.json`](../tools/prototype_sim/params_life_draft_v3.json), [`params_life_draft_v4.json`](../tools/prototype_sim/params_life_draft_v4.json), [`params_life_draft_v5.json`](../tools/prototype_sim/params_life_draft_v5.json) | 대학 이후 수치 초안의 계산 예 (v5가 최신, 대학 등급별 월급 가산) (연봉, 자산, 대출, 환생석. 무작위 없음, 결정 120) | GAME_BALANCE 보조 도구 |
 | [`../tools/data_export/convert_prototype.py`](../tools/data_export/convert_prototype.py) | 수치 초안 파일 → 게임 데이터 형식 변환 | DATA_DESIGN 보조 도구 |
 | [`../tools/data_export/verify_prototype.py`](../tools/data_export/verify_prototype.py) | 게임 데이터로 `sim.py`와 같은 결과가 나오는지 확인 | DATA_DESIGN 보조 도구 |
-| [`../data/prototype/`](../data/prototype/) | 프로토타입 게임 데이터 (`choices.json`, `schools.json`, `prototype_rules.json`). Unity 프로젝트의 `Assets/_Project/Data/Prototype/`로 내보냄 | DATA_DESIGN |
+| [`../data/prototype/`](../data/prototype/) | 프로토타입 게임 데이터 초·중 27칸용 (`choices.json`, `schools.json`, `prototype_rules.json`). 시뮬레이터가 읽음. 결정 315부터 Unity 폴더와 **같지 않음** |
+| [`../data/prototype_high/`](../data/prototype_high/) | 고교 3년(결정 314) 게임 데이터. `tools/data_export/convert_high.py`가 만들고 Unity의 `Assets/_Project/Data/Prototype/`로 복사함 | DATA_DESIGN |
 | [`../tools/content_gen/make_question_bank.py`](../tools/content_gen/make_question_bank.py), [`interview_questions_source.json`](../tools/content_gen/interview_questions_source.json) | 문제 은행·면접 질문 초안 생성 (결정 171) | CONTENT_DESIGN 보조 도구 |
 | [`../tools/content_gen/build_quiz_bank.py`](../tools/content_gen/build_quiz_bank.py) | 문제 은행 markdown 검사·JSON 변환 (결정 259~261) | CONTENT_DESIGN 보조 도구 |
 | [`../data/quiz_bank/v1/`](../data/quiz_bank/v1/) | 문제 은행 게임용 JSON (스크립트 출력, 508문항) | CONTENT_DESIGN |

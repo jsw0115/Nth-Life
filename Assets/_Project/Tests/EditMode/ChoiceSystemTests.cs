@@ -15,9 +15,9 @@ namespace NthLife.Tests
         public void OptionsAreOnePerCategoryFromCurrentStage()
         {
             var system = new ChoiceSystem(TestData.Choices(), TestData.Rules(), new FakeRandom(0.99, 0.5, 0.1));
-            List<ChoiceData> options = system.DrawOptions("elementary");
+            List<ChoiceData> options = system.DrawOptions("high");
             Assert.That(options.ConvertAll(choice => choice.category), Is.EqualTo(new[] { "study", "play", "arts" }));
-            Assert.That(options.TrueForAll(choice => choice.stage == "elementary"), Is.True);
+            Assert.That(options.TrueForAll(choice => choice.stage == "high"), Is.True);
         }
 
         [Test]
@@ -25,10 +25,19 @@ namespace NthLife.Tests
         {
             ChoiceTable table = TestTables.Uniform(10000, new GaugeValues());
             var system = new ChoiceSystem(table, TestData.Rules(), new FakeRandom());
-            List<ChoiceData> affordable = system.Affordable(system.DrawOptions("middle"), 0);
+            List<ChoiceData> affordable = system.Affordable(system.DrawOptions("high"), 0);
             Assert.That(affordable.Count, Is.EqualTo(1));
             Assert.That(affordable[0].title, Is.EqualTo("집에서 쉬기"));
             Assert.That(affordable[0].effects.stamina, Is.EqualTo(15));
+        }
+
+        [Test]
+        public void OutingsAreAvailableInHighStage()
+        {
+            var system = new ChoiceSystem(TestData.Choices(), TestData.Rules(), new FakeRandom());
+            ChoiceData pick = system.PickForPlace(Place.Outing, "high", 100000);
+            Assert.That(pick.id, Is.Not.EqualTo(Places.FallbackId));
+            Assert.That(pick.category, Is.EqualTo("outing"));
         }
 
         [TestCase(29, true)]

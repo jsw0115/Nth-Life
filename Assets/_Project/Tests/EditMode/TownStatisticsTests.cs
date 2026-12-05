@@ -6,7 +6,7 @@ using NthLife.Life;
 namespace NthLife.Tests
 {
     /// <summary>
-    /// 장소 전략마다의 고교 도달률과 조기 종료율을 출력해요 (마을 방치 화면 설계 8장). 수치 판정은 하지 않아요.
+    /// 장소 전략마다의 고교 3년 조기 종료율을 출력해요 (마을 방치 화면 설계 8장). 수치 판정은 하지 않아요.
     /// </summary>
     [Category("Statistics")]
     public sealed class TownStatisticsTests
@@ -26,29 +26,15 @@ namespace NthLife.Tests
         public void ReportRates(string name, Place[] route)
         {
             PrototypeRulesData rules = TestData.Rules();
-            SchoolTable schools = TestData.Schools();
-            var session = new SchoolLifeSession(TestData.Choices(), schools, rules, new SystemRandom(7));
-            var passed = new int[schools.schools.Length];
+            var session = new SchoolLifeSession(TestData.Choices(), TestData.Schools(), rules, new SystemRandom(7));
             int early = 0;
             for (int i = 0; i < Plays; i++)
             {
                 Play(session, new TownLoop(session, rules), route, i % rules.allowance_per_slot.Length);
                 early += session.IsEarlyEnded ? 1 : 0;
-                if (!session.IsEarlyEnded)
-                {
-                    foreach (SchoolData school in session.GetEligibleSchools())
-                    {
-                        passed[System.Array.FindIndex(schools.schools, s => s.id == school.id)]++;
-                    }
-                }
             }
 
             TestContext.WriteLine($"{name}: 조기 종료 {early * 100.0 / Plays:F1}%");
-            for (int i = 0; i < passed.Length; i++)
-            {
-                TestContext.WriteLine($"{name}: {schools.schools[i].name} {passed[i] * 100.0 / Plays:F1}%");
-            }
-
             Assert.That(session.IsEarlyEnded || session.IsSchoolLifeComplete, Is.True);
         }
 
@@ -56,7 +42,7 @@ namespace NthLife.Tests
         // 위험해서 멈추면 같은 장소를 다시 눌러요 (가장 둔한 플레이어).
         private static void Play(SchoolLifeSession session, TownLoop loop, Place[] route, int tier)
         {
-            session.Start(tier);
+            session.Start(tier, "male", TestData.GeneralHigh);
             int step = 0;
             while (!session.IsSchoolLifeComplete && !session.IsEarlyEnded)
             {

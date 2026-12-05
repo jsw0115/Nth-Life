@@ -36,7 +36,7 @@ namespace NthLife.UI.Tests
             PrototypeRulesData rules = TestData.Rules();
             _session = new SchoolLifeSession(_choices, TestData.Schools(), rules, new FakeRandom());
             _presenter = new PrototypePresenter(_session, rules, TestData.Schools());
-            _session.Start(4, "female");
+            _session.Start(4, "female", TestData.GeneralHigh);
         }
 
         [TearDown]
@@ -100,7 +100,7 @@ namespace NthLife.UI.Tests
         public void StartScreenFits() => AssertFits(Build<StartView>());
 
         [Test]
-        public void TownInMiddleSchoolFits()
+        public void TownAtGraduationFits()
         {
             PlayToEnd();
             GradeView view = Build<GradeView>();
@@ -113,7 +113,6 @@ namespace NthLife.UI.Tests
         public void HighSchoolTourFits()
         {
             PlayToEnd();
-            _session.Enroll("school_general_high");
             GradeView view = Build<GradeView>();
             view.Bind(_presenter.Tour());
             AssertFits(view);
@@ -146,13 +145,12 @@ namespace NthLife.UI.Tests
         }
 
         [Test]
-        public void AdmissionAndFinalFit()
+        public void SchoolPickAndFinalFit()
         {
-            PlayToEnd();
             AdmissionView admission = Build<AdmissionView>();
-            admission.Bind(_presenter.Admission(id => { }));
+            admission.Bind(_presenter.SchoolPick(4, id => { }));
             AssertFits(admission);
-            _session.Enroll("school_general_high");
+            PlayToEnd();
             FinalView final = Build<FinalView>();
             final.Bind(_presenter.Final(3599f));
             AssertFits(final);

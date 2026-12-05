@@ -42,6 +42,8 @@ namespace NthLife.UI
         private bool _bedtimeNext;
         private float _sleepElapsed;
         private float _startedAt;
+        private int _pendingTier;
+        private string _pendingGender;
         private const float RestSeconds = 3f; // 칸이 끝난 뒤 결과를 읽는 시간 (결정 313, 초안)
         private const float SleepSeconds = 4f; // 저녁부터 아침까지(19:00~07:00)가 흐르는 실제 시간 (초안)
         // shortcut: 옷장은 앱을 끄면 사라져요. 세이브(SaveData.account.closet)를 화면에 연결할 때 그 값을 넘겨요.
@@ -148,10 +150,23 @@ namespace NthLife.UI
             _grade.SetCoins(_closet.Coins);
         }
 
+        // 성별을 고르면 집안 형편을 굴리고, 학교를 고르는 화면으로 가요 (결정 314). 인생은 학교를 고른 뒤 시작해요.
         private void StartLife(string gender)
         {
-            int tier = _random.Next(_rules.allowance_per_slot.Length);
-            _session.Start(tier, gender);
+            _pendingTier = _random.Next(_rules.allowance_per_slot.Length);
+            _pendingGender = gender;
+            _admission.Bind(_presenter.SchoolPick(_pendingTier, OnSchoolPicked));
+            ShowOnly(_admission);
+        }
+
+        private void OnSchoolPicked(string schoolId)
+        {
+            Guarded(() => BeginLife(_pendingTier, _pendingGender, schoolId));
+        }
+
+        private void BeginLife(int tier, string gender, string schoolId)
+        {
+            _session.Start(tier, gender, schoolId);
             _loop = new TownLoop(_session, _rules);
             _touring = false;
             _bedtime = false;
@@ -160,7 +175,7 @@ namespace NthLife.UI
             _sleepElapsed = 0f;
             _delay = 0f;
             _startedAt = Time.realtimeSinceStartup;
-            Debug.Log($"[Prototype] 새 인생 시작: 성별 {gender}, 집안 형편 {tier + 1}단계");
+            Debug.Log($"[Prototype] 새 인생 시작: 성별 {gender}, 집안 형편 {tier + 1}단계, 학교 {schoolId}");
             NewLook(gender);
             RefreshTown();
             _grade.Map.Teleport(Place.Home);
@@ -313,7 +328,7 @@ namespace NthLife.UI
 
             if (_session.IsSchoolLifeComplete)
             {
-                ShowAdmission();
+                ShowFinal();
                 return;
             }
 
@@ -549,21 +564,6 @@ namespace NthLife.UI
             _grade.Map.SetAction("idle");
             _grade.Map.WalkTo(_loop.Place);
             _delay = RestSeconds;
-        }
-
-        private void ShowAdmission()
-        {
-            _admission.Bind(_presenter.Admission(OnSchoolPicked));
-            ShowOnly(_admission);
-        }
-
-        private void OnSchoolPicked(string schoolId)
-        {
-            Guarded(() =>
-            {
-                _session.Enroll(schoolId);
-                ShowFinal();
-            });
         }
 
         private void ShowFinal()

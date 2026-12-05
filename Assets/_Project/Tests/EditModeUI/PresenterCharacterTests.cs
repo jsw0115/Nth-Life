@@ -20,7 +20,7 @@ namespace NthLife.UI.Tests
             _rules = TestData.Rules();
             _session = new SchoolLifeSession(TestData.Choices(), TestData.Schools(), _rules, new FakeRandom());
             _presenter = new PrototypePresenter(_session, _rules, TestData.Schools());
-            _session.Start(2, "female");
+            _session.Start(2, "female", TestData.GeneralHigh);
         }
 
         private void PlaySlots(int count)
@@ -44,18 +44,58 @@ namespace NthLife.UI.Tests
         }
 
         [Test]
-        public void NewLifeShowsElementary()
+        public void NewLifeShowsHighSchool()
         {
-            Assert.That(_presenter.Grade(false).CharacterKey, Is.EqualTo("female_elementary"));
+            Assert.That(_presenter.Grade(false).CharacterKey, Is.EqualTo("female_high"));
         }
 
         [Test]
-        public void LastElementaryYearStaysElementaryUntilNextYear()
+        public void CharacterStaysHighSchoolAndFollowsTheSchoolTrack()
         {
-            PlaySlots(_rules.elementary_years * _rules.slots_per_year);
+            _session.Start(2, "female", "school_science_high");
+            PlaySlots(_rules.years * _rules.slots_per_year);
             Assert.That(_session.IsEarlyEnded, Is.False);
-            Assert.That(_presenter.Grade(true).CharacterKey, Is.EqualTo("female_elementary"));
-            Assert.That(_presenter.Grade(false).CharacterKey, Is.EqualTo("female_middle"));
+            GradeScreenData grade = _presenter.Grade(true);
+            Assert.That(grade.CharacterKey, Is.EqualTo("female_high"));
+            Assert.That(grade.Track, Is.EqualTo("science"));
+        }
+
+        [Test]
+        public void GradesAreHighSchoolYears()
+        {
+            Assert.That(UiText.SlotTime(0, _rules), Is.EqualTo("17세 · 고1 · 1학기"));
+            Assert.That(UiText.SlotTime(8, _rules), Is.EqualTo("19세 · 고3 · 2학기"));
+            Assert.That(UiText.ShortSlot(4, _rules), Is.EqualTo("고2 · 여름방학"));
+        }
+
+        [Test]
+        public void SchoolPickCardsShowBonusAndAreAllEligible()
+        {
+            AdmissionScreenData pick = _presenter.SchoolPick(2, id => { });
+            Assert.That(pick.Schools.Count, Is.EqualTo(5));
+            Assert.That(pick.Schools.TrueForAll(card => card.Eligible), Is.True);
+            Assert.That(pick.Schools.Find(card => card.Name == "과학고").Condition, Does.Contain("수리·과학 +20"));
+            Assert.That(pick.Schools.Find(card => card.Name == "일반고").Condition, Is.EqualTo("시작 보너스 없음"));
+        }
+
+        [Test]
+        public void FinalSaysHighSchoolGraduation()
+        {
+            PlaySlots(_rules.years * _rules.slots_per_year);
+            FinalScreenData final = _presenter.Final(10f);
+            Assert.That(final.Headline, Is.EqualTo("고교 졸업!"));
+            Assert.That(final.Title, Is.EqualTo("일반고 졸업"));
+        }
+
+        [Test]
+        public void EarlyEndFinalKeepsEarlyEndText()
+        {
+            _session.Gauges.Set(Gauges.GaugeType.Stamina, 3);
+            _session.Gauges.Set(Gauges.GaugeType.Mental, 2);
+            SlotStart slot = _session.BeginSlot();
+            _session.Choose(slot.Affordable[0]);
+            Assert.That(_session.IsEarlyEnded, Is.True);
+            Assert.That(_presenter.Final(10f).Headline, Is.EqualTo("인생 1막 종료"));
         }
     }
 }

@@ -19,7 +19,7 @@ namespace NthLife.Tests
         {
             _rules = TestData.Rules();
             _session = new SchoolLifeSession(TestData.Choices(), TestData.Schools(), _rules, new FakeRandom());
-            _session.Start(2, "male");
+            _session.Start(2, "male", TestData.GeneralHigh);
             _loop = new TownLoop(_session, _rules);
         }
 
@@ -255,7 +255,7 @@ namespace NthLife.Tests
         [Test]
         public void PlaceWithNothingAffordableIsRefused()
         {
-            _session.Start(0, "male");
+            _session.Start(0, "male", TestData.GeneralHigh);
             Assert.That(_session.Money, Is.EqualTo(0));
             Assert.That(_loop.Tap(Place.Outing), Is.False, "돈이 없으면 놀러가기는 못 가요");
             Assert.That(_loop.Tap(Place.Academy), Is.False);
@@ -278,7 +278,7 @@ namespace NthLife.Tests
         [Test]
         public void NoMoneyPicksFreeChoice()
         {
-            _session.Start(0, "male");
+            _session.Start(0, "male", TestData.GeneralHigh);
             StartPlaceSlot(Place.Academy);
             Assert.That(_loop.Pick.cost.money, Is.LessThanOrEqualTo(_session.Money));
         }
@@ -312,8 +312,8 @@ namespace NthLife.Tests
             Assert.That(_session.History[_session.History.Count - 1].Label, Is.EqualTo("강제 휴식"));
         }
 
-        [TestCase("choice_elem_art_lesson", "draw")]
-        [TestCase("choice_mid_gym", "sports")]
+        [TestCase("choice_high_art_lesson", "draw")]
+        [TestCase("choice_high_gym", "sports")]
         public void AcademyActionFollowsPick(string id, string action)
         {
             ChoiceData pick = System.Array.Find(TestData.Choices().choices, c => c.id == id);

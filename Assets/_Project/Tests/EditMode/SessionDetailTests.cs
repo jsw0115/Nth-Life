@@ -15,7 +15,7 @@ namespace NthLife.Tests
         private static SchoolLifeSession NewSession(ChoiceTable table)
         {
             var session = new SchoolLifeSession(table, TestData.Schools(), TestData.Rules(), new FakeRandom());
-            session.Start(Tier);
+            session.Start(Tier, "male", TestData.GeneralHigh);
             return session;
         }
 
@@ -48,17 +48,25 @@ namespace NthLife.Tests
         public void PlayMovesTendencyDownAndArtsAddsTalent()
         {
             SchoolLifeSession session = NewSession(TestTables.Uniform(0, new GaugeValues()));
-            while (session.Stage == "elementary")
-            {
-                ChooseCategory(session, "arts");
-            }
-
+            ChooseCategory(session, "arts");
             int talent = session.Tendency.TalentCount;
             ChooseCategory(session, "play");
             ChooseCategory(session, "arts");
             Assert.That(session.Tendency.Score, Is.EqualTo(-1));
-            Assert.That(talent, Is.EqualTo(18));
-            Assert.That(session.Tendency.TalentCount, Is.EqualTo(19));
+            Assert.That(talent, Is.EqualTo(1));
+            Assert.That(session.Tendency.TalentCount, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void PartTimeJobAddsMoney()
+        {
+            ChoiceTable table = TestTables.Uniform(0, new GaugeValues { stamina = -6 });
+            table.choices[1].earn_money = 412800;
+            SchoolLifeSession session = NewSession(table);
+            int allowance = TestData.Rules().allowance_per_slot[Tier];
+            ChooseCategory(session, "play");
+            Assert.That(session.Money, Is.EqualTo(allowance + 412800));
+            Assert.That(session.Gauges.Get(GaugeType.Stamina), Is.EqualTo(80 - 3 - 6));
         }
 
         [TestCase(2, 5)]

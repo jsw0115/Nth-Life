@@ -65,13 +65,14 @@ namespace NthLife.UI
         {
             int perYear = _rules.slots_per_year;
             int slot = yearDone ? _session.SlotsDone - 1 : _session.SlotsDone;
-            string stage = StageOf(ClampSlot(slot));
+            string stage = _session.Stage;
             var data = new GradeScreenData
             {
                 Hud = Hud(slot),
                 CharacterKey = CharacterKeys.For(_session.Gender, stage),
                 Gender = _session.Gender,
                 Stage = stage,
+                Track = Places.TrackOf(_session.EnrolledSchoolId),
                 Survival = Lines(s_survival, true),
                 Abilities = Lines(GaugeTypes.Abilities, false),
                 WarningHint = $"하나라도 {_rules.warning_threshold} 미만이면 경고",
@@ -177,17 +178,16 @@ namespace NthLife.UI
         }
 
         /// <summary>
-        /// SCR-05 고교 입시. 못 가는 학교도 부족한 값과 함께 보여 줘요 (화면 명세 9장 제안).
+        /// SCR-05 학교 고르기 (결정 314). 시험은 없고, 학교마다 시작 보너스만 달라요.
+        /// 인생이 시작되기 전이라 집안 형편은 따로 받아요.
         /// </summary>
-        public AdmissionScreenData Admission(Action<string> pick)
+        public AdmissionScreenData SchoolPick(int wealthTier, Action<string> pick)
         {
-            var hud = new HudData { Tier = _session.WealthTier, Money = _session.Money };
-            hud.Time = UiText.YearTime(_rules.years - 1, _rules) + " 끝";
+            var hud = new HudData { Tier = wealthTier, Time = "고교 입학" };
             var data = new AdmissionScreenData { Hud = hud };
-            List<SchoolData> eligible = _session.GetEligibleSchools();
             foreach (SchoolData school in _schools.schools)
             {
-                data.Schools.Add(SchoolCard(school, eligible.Exists(item => item.id == school.id), pick));
+                data.Schools.Add(SchoolCard(school, pick));
             }
 
             return data;
@@ -257,12 +257,6 @@ namespace NthLife.UI
                 Tier = _session.WealthTier,
                 Money = _session.Money,
             };
-        }
-
-        // 화면에 보여 주는 칸의 학교 단계예요. 해가 끝난 직후에는 끝난 해의 단계를 써요.
-        private string StageOf(int slotIndex)
-        {
-            return slotIndex < _rules.elementary_years * _rules.slots_per_year ? "elementary" : "middle";
         }
 
         private int ClampSlot(int slotIndex)
@@ -388,45 +382,39 @@ namespace NthLife.UI
             return _session.Gauges.LowestSurvival() <= 0 ? "쓰러졌어요. 다음 칸은 입원해요" : string.Empty;
         }
 
-        private SchoolCardData SchoolCard(SchoolData school, bool eligible, Action<string> pick)
+        private static SchoolCardData SchoolCard(SchoolData school, Action<string> pick)
         {
-            string condition = Condition(school.requires, out int deficit);
             return new SchoolCardData
             {
                 Name = school.name,
                 Bonus = school.bonus_text,
-                Condition = condition,
-                Eligible = eligible,
-                State = eligible ? "갈 수 있어요" : $"{deficit} 모자라요",
+                Condition = StartBonus(school.start_bonus),
+                Eligible = true,
+                State = "시험 없음",
                 Pick = () => pick(school.id),
             };
         }
 
-        private string Condition(GaugeValues requires, out int deficit)
+        // "수리·과학 +20" 모양. 보너스가 없으면 "시작 보너스 없음".
+        private static string StartBonus(GaugeValues bonus)
         {
-            deficit = 0;
             var parts = new List<string>();
             foreach (GaugeType type in GaugeTypes.Abilities)
             {
-                int need = requires.Get(type);
-                if (need <= 0)
+                if (bonus.Get(type) > 0)
                 {
-                    continue;
+                    parts.Add($"{UiText.GaugeName(type)} {UiText.Signed(bonus.Get(type))}");
                 }
-
-                int have = _session.Gauges.Get(type);
-                parts.Add($"{UiText.GaugeName(type)} {have} / {need}");
-                deficit = Math.Max(deficit, need - have);
             }
 
-            return parts.Count == 0 ? "조건 없음" : string.Join(", ", parts);
+            return parts.Count == 0 ? "시작 보너스 없음" : string.Join(", ", parts);
         }
 
         private void ApplySchool(FinalScreenData data)
         {
             SchoolData school = Array.Find(_schools.schools, item => item.id == _session.EnrolledSchoolId);
-            data.Headline = "중학교 졸업!";
-            data.Title = school != null ? $"{school.name} 진학" : "진학";
+            data.Headline = "고교 졸업!";
+            data.Title = school != null ? $"{school.name} 졸업" : "졸업";
             data.Bonus = school?.bonus_text ?? string.Empty;
             data.Preferred = school != null ? Preferred(school) : string.Empty;
             data.CanTour = school != null;

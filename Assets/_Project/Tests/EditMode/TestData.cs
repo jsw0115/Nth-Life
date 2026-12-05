@@ -15,6 +15,9 @@ namespace NthLife.Tests
     /// </summary>
     public static class TestData
     {
+        /// <summary>시작 보너스가 없는 학교 (일반고).</summary>
+        public const string GeneralHigh = "school_general_high";
+
         /// <summary>선택지.</summary>
         public static ChoiceTable Choices() => Load<ChoiceTable>("choices.json");
 

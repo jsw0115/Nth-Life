@@ -13,7 +13,7 @@ namespace NthLife.Tests
         private static SchoolLifeSession NewSession(ChoiceTable table)
         {
             var session = new SchoolLifeSession(table, TestData.Schools(), TestData.Rules(), new FakeRandom());
-            session.Start(2);
+            session.Start(2, "male", TestData.GeneralHigh);
             return session;
         }
 
@@ -33,16 +33,10 @@ namespace NthLife.Tests
         }
 
         [Test]
-        public void TendencyMovesOnlyInMiddleSchool()
+        public void TendencyMovesFromFirstSlot()
         {
             SchoolLifeSession session = NewSession(TestTables.Uniform(0, new GaugeValues()));
-            ChooseFirstStudy(session);
             Assert.That(session.Tendency.Score, Is.EqualTo(0));
-            while (session.Stage == "elementary")
-            {
-                ChooseFirstStudy(session);
-            }
-
             ChooseFirstStudy(session);
             Assert.That(session.Tendency.Score, Is.EqualTo(1));
         }
@@ -115,7 +109,7 @@ namespace NthLife.Tests
         }
 
         [Test]
-        public void FullRunRecords27Slots()
+        public void SchoolLifeLastsNineSlots()
         {
             SchoolLifeSession session = NewSession(TestTables.Uniform(0, new GaugeValues { stamina = 5, mental = 5 }));
             while (!session.IsSchoolLifeComplete)
@@ -123,10 +117,53 @@ namespace NthLife.Tests
                 ChooseFirstStudy(session);
             }
 
-            Assert.That(session.History.Count, Is.EqualTo(27));
+            Assert.That(session.History.Count, Is.EqualTo(9));
             Assert.That(session.IsEarlyEnded, Is.False);
-            session.Enroll("school_general_high");
-            Assert.That(session.EnrolledSchoolId, Is.EqualTo("school_general_high"));
+            Assert.That(session.Stage, Is.EqualTo("high"));
+        }
+
+        [Test]
+        public void YearCompletesEveryThreeSlots()
+        {
+            SchoolLifeSession session = NewSession(TestTables.Uniform(0, new GaugeValues { stamina = 5, mental = 5 }));
+            for (int slot = 1; slot <= 9; slot++)
+            {
+                ChooseFirstStudy(session);
+                Assert.That(session.IsYearComplete, Is.EqualTo(slot % 3 == 0), $"{slot}칸");
+            }
+        }
+
+        [Test]
+        public void StartAppliesSchoolBonus()
+        {
+            SchoolLifeSession session = NewSession(TestTables.Uniform(0, new GaugeValues()));
+            session.Start(2, "male", "school_science_high");
+            Assert.That(session.EnrolledSchoolId, Is.EqualTo("school_science_high"));
+            Assert.That(session.Gauges.Get(GaugeType.MathScience), Is.EqualTo(30));
+            Assert.That(session.Gauges.Get(GaugeType.Language), Is.EqualTo(10));
+            session.Start(2, "male", TestData.GeneralHigh);
+            Assert.That(session.Gauges.Get(GaugeType.MathScience), Is.EqualTo(10), "일반고는 보너스가 없어요");
+        }
+
+        [Test]
+        public void StartWithUnknownSchoolThrowsAndKeepsState()
+        {
+            SchoolLifeSession session = NewSession(TestTables.Uniform(0, new GaugeValues()));
+            ChooseFirstStudy(session);
+            int done = session.SlotsDone;
+            Assert.Throws<System.ArgumentException>(() => session.Start(2, "male", "school_nowhere"));
+            Assert.Throws<System.ArgumentException>(() => session.Start(2, "male", null));
+            Assert.That(session.SlotsDone, Is.EqualTo(done));
+            Assert.That(session.EnrolledSchoolId, Is.EqualTo(TestData.GeneralHigh));
+        }
+
+        [Test]
+        public void RestartDropsPreviousBonus()
+        {
+            SchoolLifeSession session = NewSession(TestTables.Uniform(0, new GaugeValues()));
+            session.Start(2, "male", "school_science_high");
+            session.Start(2, "male", TestData.GeneralHigh);
+            Assert.That(session.Gauges.Get(GaugeType.MathScience), Is.EqualTo(10));
         }
 
         private static void ChooseFirstStudy(SchoolLifeSession session)

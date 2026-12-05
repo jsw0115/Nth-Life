@@ -132,17 +132,17 @@ namespace NthLife.UI
         public string Name { get; set; } = string.Empty;
         /// <summary>이후 보너스 글자.</summary>
         public string Bonus { get; set; } = string.Empty;
-        /// <summary>조건 글자 ("수리·과학 84 / 80").</summary>
+        /// <summary>시작 보너스 글자 ("수리·과학 +20").</summary>
         public string Condition { get; set; } = string.Empty;
-        /// <summary>상태 글자 ("갈 수 있어요", "18 모자라요").</summary>
+        /// <summary>상태 글자 ("시험 없음").</summary>
         public string State { get; set; } = string.Empty;
-        /// <summary>갈 수 있는지.</summary>
+        /// <summary>고를 수 있는지 (결정 314부터 늘 true).</summary>
         public bool Eligible { get; set; }
         /// <summary>눌렀을 때.</summary>
         public Action Pick { get; set; } = () => { };
     }
 
-    /// <summary>SCR-05 고교 입시.</summary>
+    /// <summary>SCR-05 학교 고르기.</summary>
     public sealed class AdmissionScreenData
     {
         /// <summary>칩 줄.</summary>
@@ -154,7 +154,7 @@ namespace NthLife.UI
     /// <summary>SCR-06 결과.</summary>
     public sealed class FinalScreenData
     {
-        /// <summary>윗줄 ("중학교 졸업!", "인생 1막 종료").</summary>
+        /// <summary>윗줄 ("고교 졸업!", "인생 1막 종료").</summary>
         public string Headline { get; set; } = string.Empty;
         /// <summary>큰 글자 ("과학고 진학", "조기 종료").</summary>
         public string Title { get; set; } = string.Empty;

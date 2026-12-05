@@ -9,7 +9,7 @@ namespace NthLife.UI
     public static class PrototypeDataCheck
     {
         private static readonly string[] s_categories = { "study", "play", "arts" };
-        private static readonly string[] s_stages = { "elementary", "middle" };
+        private static readonly string[] s_stages = { "high" };
         private const string GeneralHighId = "school_general_high";
 
         /// <summary>
