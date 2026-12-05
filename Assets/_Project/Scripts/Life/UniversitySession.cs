@@ -69,6 +69,7 @@ namespace NthLife.Life
     public sealed class UniversitySession
     {
         private const int SlotsPerYear = 3;
+        private const string UniversityStage = "university";
 
         private readonly SchoolLifeSession _school;
         private readonly AdmissionSession _admission;
@@ -113,8 +114,8 @@ namespace NthLife.Life
         /// <summary>지금까지 헤어진 횟수.</summary>
         public int Breakups => _family.Breakups;
 
-        /// <summary>대학을 끝까지 다녔는지. 조기 종료한 판은 아니에요.</summary>
-        public bool IsGraduated => Started && _school.IsSchoolLifeComplete && !_school.IsEarlyEnded;
+        /// <summary>대학을 끝까지 다녔는지. 조기 종료한 판은 아니에요. 취준 해를 더해도 true로 남아요 (취업 구현 계획 R4).</summary>
+        public bool IsGraduated => Started && _school.UniversityComplete && !_school.IsEarlyEnded;
 
         /// <summary>졸업했는데 병역이 남은 남성인지.</summary>
         public bool NeedsMilitary => IsGraduated && IsMale && !MilitaryServed;
@@ -146,9 +147,10 @@ namespace NthLife.Life
         /// </summary>
         public CampusStep NextStep()
         {
-            if (!Started || _school.IsEarlyEnded || _school.IsSchoolLifeComplete || _school.IsSpanRunning)
+            if (!Started || _school.Stage != UniversityStage || _school.IsEarlyEnded || _school.IsSchoolLifeComplete
+                || _school.IsSpanRunning)
             {
-                return CampusStep.None;
+                return CampusStep.None; // 취준 중에는 늘 None이에요 (휴학·등록금 없음, 취업 구현 계획 R4)
             }
 
             int slot = _school.SlotsDone;
@@ -280,11 +282,11 @@ namespace NthLife.Life
         }
 
         /// <summary>
-        /// 가족 이벤트를 한 번 굴리고 멘탈에 반영해요. 대학이 아니거나 조기 종료한 판에서는 굴리지 않아요.
+        /// 가족 이벤트를 한 번 굴리고 멘탈에 반영해요. 대학이 아니거나(취준 중 포함) 조기 종료한 판에서는 굴리지 않아요.
         /// </summary>
         public FamilyEvent RollFamily()
         {
-            if (!Started || !_school.IsUniversityPhase || _school.IsEarlyEnded)
+            if (!Started || _school.Stage != UniversityStage || _school.IsEarlyEnded)
             {
                 return FamilyEvent.None;
             }

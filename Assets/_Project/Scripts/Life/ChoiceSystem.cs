@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using NthLife.Core;
 using NthLife.DataModels;
@@ -17,6 +18,7 @@ namespace NthLife.Life
         private readonly List<ChoiceData> _added = new List<ChoiceData>();
         private readonly PrototypeRulesData _rules;
         private readonly IRandom _random;
+        private Predicate<ChoiceData> _allowed;
 
         /// <summary>
         /// 선택지 데이터, 규칙, 무작위 수를 받아 만들어요.
@@ -33,7 +35,8 @@ namespace NthLife.Life
         }
 
         /// <summary>
-        /// 공부 → 놀기 → 예체능 순서로 지금 단계의 후보에서 가중치에 따라 하나씩 뽑아요.
+        /// 공부 → 놀기 → 예체능 순서로 지금 단계의 후보에서 가중치에 따라 하나씩 뽑아요. 후보가 없는 계열은 건너뛰어요
+        /// (취준 단계에는 예체능 보기가 없어요, 취업 구현 계획 R7).
         /// </summary>
         public List<ChoiceData> DrawOptions(string stage)
         {
@@ -41,11 +44,27 @@ namespace NthLife.Life
             foreach (string category in s_categories)
             {
                 List<ChoiceData> pool = Pool(category, stage);
-                options.Add(WeightedPicker.Pick(pool, choice => choice.weight, _random));
+                if (pool.Count > 0)
+                {
+                    options.Add(WeightedPicker.Pick(pool, choice => choice.weight, _random));
+                }
             }
 
             return options;
         }
+
+        /// <summary>
+        /// 보기를 거를 조건을 정해요. false를 돌려주는 보기는 마을 풀과 계열 풀에 나오지 않아요. null이면 모두 허용해요.
+        /// 대체 보기("집에서 쉬기")는 거르지 않아요.
+        /// </summary>
+        public void SetFilter(Predicate<ChoiceData> allowed) => _allowed = allowed;
+
+        /// <summary>
+        /// 그 단계·장소에 허용된 보기가 돈과 상관없이 하나라도 있는지. 집에서 쉬기(대체 보기)는 세지 않아요.
+        /// </summary>
+        public bool HasAnyAt(Place place, string stage) => TownPool(place, stage, int.MaxValue).Count > 0;
+
+        private bool Allowed(ChoiceData choice) => _allowed == null || _allowed(choice);
 
         /// <summary>
         /// 비용이 가진 돈 이하인 보기만 돌려줘요. 하나도 없으면 "집에서 쉬기"만 돌려줘요.
@@ -104,7 +123,8 @@ namespace NthLife.Life
             var pool = new List<ChoiceData>();
             foreach (ChoiceData choice in AllTown())
             {
-                if (choice.stage == stage && choice.cost.money <= money && Places.Of(choice) == place)
+                bool here = choice.stage == stage && choice.cost.money <= money && Places.Of(choice) == place;
+                if (here && Allowed(choice))
                 {
                     pool.Add(choice);
                 }
@@ -118,7 +138,7 @@ namespace NthLife.Life
             var pool = new List<ChoiceData>();
             foreach (ChoiceData choice in AllTable())
             {
-                if (choice.category == category && choice.stage == stage)
+                if (choice.category == category && choice.stage == stage && Allowed(choice))
                 {
                     pool.Add(choice);
                 }

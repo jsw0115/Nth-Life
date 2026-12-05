@@ -33,6 +33,8 @@ namespace NthLife.Life
         private int _retakeYears;
         private int _universityYears;
         private int _leaveYears;
+        private int _jobPrepYears;
+        private int _technicalAtGraduation = -1;
 
         /// <summary>
         /// 데이터와 무작위 수를 받아 만들어요.
@@ -76,12 +78,19 @@ namespace NthLife.Life
         public bool IsYearComplete => SlotsDone > 0 && SlotsDone % _rules.slots_per_year == 0;
 
         /// <summary>
-        /// 고교 3년(9칸)과 재수 해, 그리고 시작한 대학 해가 모두 끝났는지. 대학을 시작하기 전에는 고교 부분만 봐요.
+        /// 고교 3년(9칸)과 재수 해, 시작한 대학 해, 더한 취준 해가 모두 끝났는지. 대학이나 취준을 시작하기 전에는
+        /// 그 앞부분만 봐요.
         /// </summary>
-        public bool IsSchoolLifeComplete => SlotsDone >= HighSchoolSlots + _universityYears * _rules.slots_per_year;
+        public bool IsSchoolLifeComplete => SlotsDone >= UniversityEndSlot + _jobPrepYears * _rules.slots_per_year;
 
         /// <summary>고교 3년과 재수 해의 칸 수 (대학 칸은 이 뒤에 이어져요).</summary>
         public int HighSchoolSlots => (_rules.years + _retakeYears) * _rules.slots_per_year;
+
+        /// <summary>대학 칸이 끝나는 칸 번호(없으면 고교 끝). 취준 칸은 이 뒤에 이어져요 (취업 구현 계획 R4).</summary>
+        public int UniversityEndSlot => HighSchoolSlots + _universityYears * _rules.slots_per_year;
+
+        /// <summary>대학을 시작했고 그 칸을 모두 끝냈는지. 취준 해를 더해도 true로 남아요 (R4).</summary>
+        public bool UniversityComplete => _universityYears > 0 && SlotsDone >= UniversityEndSlot;
 
         /// <summary>더한 재수 해의 수 (수능·대학 입학 설계 4-5).</summary>
         public int RetakeYears => _retakeYears;
@@ -90,8 +99,17 @@ namespace NthLife.Life
         public bool IsRetakeYear =>
             _retakeYears > 0 && SlotsDone >= _rules.years * _rules.slots_per_year && SlotsDone < HighSchoolSlots;
 
-        /// <summary>지금 칸의 학교 단계. 고교는 "high", 대학을 시작한 뒤는 "university"예요 (결정 314, 대학 4년 설계).</summary>
-        public string Stage => _universityYears > 0 ? "university" : "high";
+        /// <summary>
+        /// 지금 칸의 학교 단계. 고교는 "high", 대학을 시작한 뒤는 "university", 취준 해를 더한 뒤는 "jobprep"이에요
+        /// (결정 314, 대학 4년 설계, 취업 구현 계획 R4).
+        /// </summary>
+        public string Stage => IsJobPrepPhase ? "jobprep" : _universityYears > 0 ? "university" : "high";
+
+        /// <summary>취준 해를 더했는지.</summary>
+        public bool IsJobPrepPhase => _jobPrepYears > 0;
+
+        /// <summary>더한 취준 해의 수. 상한은 없어요 (취업 설계 4-1).</summary>
+        public int JobPrepYears => _jobPrepYears;
 
         /// <summary>대학을 시작했는지.</summary>
         public bool IsUniversityPhase => _universityYears > 0;
@@ -99,8 +117,35 @@ namespace NthLife.Life
         /// <summary>시작한 대학 해의 수 (4년제 4, 전문대 2). 시작 전에는 0이에요.</summary>
         public int UniversityYears => _universityYears;
 
-        /// <summary>휴학한 해의 수. 칸을 쓰지 않고 한 해를 건너뛰어요 (구현 계획 R7).</summary>
+        /// <summary>칸 없이 지난 해의 수(휴학·병역). 나이만 늘어요 (대학 구현 계획 R7, 취업 구현 계획 R20).</summary>
         public int LeaveYears => _leaveYears;
+
+        /// <summary>첫 칸(고1)의 나이 (결정 314).</summary>
+        public const int FirstAge = 17;
+
+        /// <summary>지금 나이. 끝낸 해와 칸 없이 지난 해를 더해요.</summary>
+        public int Age => FirstAge + SlotsDone / _rules.slots_per_year + _leaveYears;
+
+        /// <summary>
+        /// 고3이 끝났을 때(SlotsDone이 years × slots_per_year가 된 순간)의 기술 값. 아직이면 -1이에요.
+        /// 재수 해는 졸업 뒤라 바꾸지 않아요 (취업 구현 계획 R15, 결정 90).
+        /// </summary>
+        public int TechnicalAtGraduation => _technicalAtGraduation;
+
+        /// <summary>
+        /// 칸의 보기를 고르고 끝냈을 때 그 보기로 불러요. 강제 휴식·입원은 부르지 않고 대체 보기는 불러요.
+        /// 칸 기록까지 끝낸 뒤라 SlotsDone은 이미 늘어 있어요.
+        /// </summary>
+        public event Action<ChoiceData> ChoiceCompleted;
+
+        /// <summary>
+        /// 보기를 거를 조건을 정해요. false를 돌려주는 보기는 마을 보기와 계열 보기에 나오지 않아요 (정장·인턴처럼 한 번만
+        /// 하는 보기, 취업 구현 계획 R7). null이면 모두 허용해요. Start가 지워요.
+        /// </summary>
+        public void SetChoiceFilter(Predicate<ChoiceData> allowed) => _choiceSystem.SetFilter(allowed);
+
+        /// <summary>그 장소·단계에 허용된 보기가 있는지. 돈은 보지 않아요.</summary>
+        public bool HasAnyAt(Place place, string stage) => _choiceSystem.HasAnyAt(place, stage);
 
         /// <summary>성별 "male", "female". 주지 않았으면 null.</summary>
         public string Gender { get; private set; }
@@ -138,7 +183,10 @@ namespace NthLife.Life
             _retakeYears = 0;
             _universityYears = 0;
             _leaveYears = 0;
+            _jobPrepYears = 0;
+            _technicalAtGraduation = -1;
             _choiceSystem.ClearAdded();
+            _choiceSystem.SetFilter(null);
             _current = null;
             _plan = null;
             _spanning = false;
@@ -150,7 +198,7 @@ namespace NthLife.Life
         /// </summary>
         public void BeginUniversity(int years)
         {
-            if (!IsSchoolLifeComplete || IsEarlyEnded || _universityYears > 0 || years <= 0)
+            if (!IsSchoolLifeComplete || IsEarlyEnded || _universityYears > 0 || _jobPrepYears > 0 || years <= 0)
             {
                 throw new InvalidOperationException("대학은 고교 생활을 끝낸 판에서 한 번만 시작할 수 있어요.");
             }
@@ -202,12 +250,26 @@ namespace NthLife.Life
         /// </summary>
         public void AddRetakeYear()
         {
-            if (!IsSchoolLifeComplete || IsEarlyEnded || _universityYears > 0)
+            if (!IsSchoolLifeComplete || IsEarlyEnded || _universityYears > 0 || _jobPrepYears > 0)
             {
                 throw new InvalidOperationException("재수는 고교 생활을 끝낸 판에서만 할 수 있어요.");
             }
 
             _retakeYears++;
+        }
+
+        /// <summary>
+        /// 취준 한 해(칸 3개)를 더해요 (취업 구현 계획 R4). 판이 끝난 뒤(고교나 대학) 칸 사이에만 부를 수 있고,
+        /// 조기 종료한 판이거나 한 해짜리 기간이 진행 중이면 못 해요. 해 수 상한은 없어요 (취업 설계 4-1).
+        /// </summary>
+        public void AddJobPrepYear()
+        {
+            if (!IsSchoolLifeComplete || IsEarlyEnded || _spanning || _plan != null)
+            {
+                throw new InvalidOperationException("취준은 학교 생활을 끝낸 판의 칸 사이에만 시작할 수 있어요.");
+            }
+
+            _jobPrepYears++;
         }
 
         /// <summary>
@@ -295,6 +357,10 @@ namespace NthLife.Life
             }
 
             FinishSlot(_planLabel);
+            if (choice != null)
+            {
+                ChoiceCompleted?.Invoke(choice);
+            }
         }
 
         // 아직 쌓지 않은 몫을 마저 더해요. 아무 날도 쌓지 않았으면 전부 더해요.
@@ -534,6 +600,10 @@ namespace NthLife.Life
             _history.Add(new SlotRecord { SlotIndex = SlotsDone, Label = label });
             SlotsDone++;
             _current = null;
+            if (SlotsDone == _rules.years * _rules.slots_per_year)
+            {
+                _technicalAtGraduation = Gauges.Get(GaugeType.Technical);
+            }
         }
 
         private void EnsurePlayable()
