@@ -1,0 +1,199 @@
+using NUnit.Framework;
+using UnityEngine;
+
+namespace NthLife.UI.Tests
+{
+    /// <summary>
+    /// 도트 그리기(결정 305): 캔버스 도형·외곽선, 자세 줄이기, 캐릭터 그림, 쿼터뷰 투영, 장면, 상자 그림.
+    /// </summary>
+    public sealed class PixelArtTests
+    {
+        private static readonly Color32 s_red = new Color32(255, 0, 0, 255);
+
+        private static PixelLook Look()
+        {
+            var look = new PixelLook { Top = "top_tee", TopColor = s_red, Leg = "leg_pants", Shoe = "shoe_sneaker" };
+            look.LegColor = new Color32(0, 0, 255, 255);
+            look.ShoeColor = new Color32(80, 60, 40, 255);
+            look.HairStyle = "hair_short";
+            return look;
+        }
+
+        private static int Opaque(PixelCanvas canvas)
+        {
+            int count = 0;
+            for (int y = 0; y < canvas.Height; y++)
+            {
+                for (int x = 0; x < canvas.Width; x++)
+                {
+                    count += canvas.Get(x, y).a == 255 ? 1 : 0;
+                }
+            }
+
+            return count;
+        }
+
+        [Test]
+        public void ShapesFillWholePixelsWithoutBlending()
+        {
+            var canvas = new PixelCanvas(8, 8);
+            canvas.Rect(1, 1, 3, 2, s_red);
+            Assert.That(Opaque(canvas), Is.EqualTo(6));
+            canvas.Ellipse(5f, 5f, 2f, 2f, s_red);
+            Assert.That(canvas.Get(5, 5).a, Is.EqualTo(255));
+            Assert.That(canvas.Get(0, 7).a, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void OutlineWrapsTheShapeWithOneDarkerPixel()
+        {
+            var canvas = new PixelCanvas(6, 6);
+            canvas.Rect(2, 2, 2, 2, s_red);
+            canvas.Outline(0.5f);
+            Assert.That(Opaque(canvas), Is.EqualTo(4 + 8), "윗·아래·양옆 한 점씩, 대각선 모서리는 없어요");
+            Assert.That(canvas.Get(2, 1).r, Is.EqualTo(128).Within(1));
+        }
+
+        [Test]
+        public void MirroredFlipsLeftAndRightAndTextureIsPointFiltered()
+        {
+            var canvas = new PixelCanvas(4, 2);
+            canvas.Set(0, 0, s_red);
+            Assert.That(canvas.Mirrored().Get(3, 0).r, Is.EqualTo(255));
+            Texture2D texture = canvas.ToTexture("t");
+            Assert.That(texture.filterMode, Is.EqualTo(FilterMode.Point));
+            Assert.That(texture.GetPixel(0, 1).r, Is.EqualTo(1f), "위가 0인 캔버스를 유니티 좌표(아래가 0)로 뒤집어요");
+            Object.DestroyImmediate(texture);
+        }
+
+        [Test]
+        public void PolygonFillsADiamond()
+        {
+            var canvas = new PixelCanvas(16, 8);
+            canvas.Poly(new[] { new Vector2(8, 0), new Vector2(16, 4), new Vector2(8, 8), new Vector2(0, 4) }, s_red);
+            Assert.That(canvas.Get(8, 4).a, Is.EqualTo(255));
+            Assert.That(canvas.Get(0, 0).a, Is.EqualTo(0));
+            Assert.That(Opaque(canvas), Is.InRange(60, 68), "마름모 넓이는 가로×세로의 절반(64)쯤이에요");
+        }
+
+        [TestCase(18f, false, false)]
+        [TestCase(45f, false, false)]
+        [TestCase(-45f, false, true)]
+        [TestCase(-135f, true, true)]
+        [TestCase(135f, true, false)]
+        public void FourFacingsComeFromYaw(float yaw, bool back, bool left)
+        {
+            var pose = new PixelPose(new CharacterPose { Yaw = yaw, Eyes = 1f });
+            Assert.That(pose.Back, Is.EqualTo(back));
+            Assert.That(pose.Left, Is.EqualTo(left));
+        }
+
+        [Test]
+        public void WalkingHasThreeFootStepsAndStandingHasNone()
+        {
+            float cycle = 1f / CharacterPose.WalkCycles;
+            Assert.That(new PixelPose(CharacterPose.For("walk", cycle * 0.25f)).Step, Is.EqualTo(1));
+            Assert.That(new PixelPose(CharacterPose.For("walk", cycle * 0.75f)).Step, Is.EqualTo(2));
+            Assert.That(new PixelPose(CharacterPose.For("walk", 0f)).Step, Is.EqualTo(0));
+            Assert.That(new PixelPose(CharacterPose.For("idle", 0.5f)).Step, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void ActionAndBlinkChangeThePoseKeySoThePictureIsRedrawn()
+        {
+            string idle = new PixelPose(CharacterPose.For("idle", 1f)).Key;
+            Assert.That(new PixelPose(CharacterPose.For("study", 1f)).Key, Is.Not.EqualTo(idle));
+            Assert.That(new PixelPose(CharacterPose.For("idle", 0.07f)).Key, Is.Not.EqualTo(idle));
+            Assert.That(new PixelPose(CharacterPose.For("idle", 1f)).Key, Is.EqualTo(idle));
+        }
+
+        [Test]
+        public void FigureFitsTheCanvasAndLeavesItsCornersEmpty()
+        {
+            PixelCanvas figure = PixelFigure.Draw(Look(), new PixelPose(new CharacterPose { Eyes = 1f }));
+            Assert.That(figure.Width, Is.EqualTo(PixelFigure.Width));
+            Assert.That(figure.Height, Is.EqualTo(PixelFigure.Height));
+            Assert.That(Opaque(figure), Is.GreaterThan(300));
+            Assert.That(figure.Get(0, 0).a, Is.EqualTo(0), "캔버스 모서리는 비어 있어요");
+        }
+
+        [Test]
+        public void FrontAndBackAreDifferentPicturesAndTheSameInputGivesTheSamePicture()
+        {
+            PixelLook look = Look();
+            var frontPose = new PixelPose(new CharacterPose { Yaw = 18f, Eyes = 1f });
+            var backPose = new PixelPose(new CharacterPose { Yaw = -135f, Eyes = 1f });
+            PixelCanvas front = PixelFigure.Draw(look, frontPose);
+            PixelCanvas back = PixelFigure.Draw(look, backPose);
+            PixelCanvas again = PixelFigure.Draw(look, frontPose);
+            int differing = 0;
+            int different = 0;
+            for (int y = 0; y < front.Height; y++)
+            {
+                for (int x = 0; x < front.Width; x++)
+                {
+                    differing += front.Get(x, y).Equals(again.Get(x, y)) ? 0 : 1;
+                    different += front.Get(x, y).Equals(back.Get(x, y)) ? 0 : 1;
+                }
+            }
+
+            Assert.That(differing, Is.EqualTo(0));
+            Assert.That(different, Is.GreaterThan(30));
+        }
+
+        [Test]
+        public void HeadTopIsLowerForChildrenWhoseBodiesAreShorter()
+        {
+            PixelLook child = Look();
+            child.Scale = new Vector3(0.6f, 0.7f, 1.12f);
+            PixelLook adult = Look();
+            Assert.That(PixelFigure.TopFraction(child), Is.LessThan(PixelFigure.TopFraction(adult)));
+            Assert.That(PixelFigure.TopFraction(adult), Is.InRange(0.7f, 0.99f));
+        }
+
+        [Test]
+        public void IsometricProjectionIsTwoToOne()
+        {
+            var origin = new Vector2(80f, 40f);
+            Assert.That(PixelIso.P(origin, 1f, 0f), Is.EqualTo(new Vector2(88f, 44f)));
+            Assert.That(PixelIso.P(origin, 0f, 1f), Is.EqualTo(new Vector2(72f, 44f)));
+            Assert.That(PixelIso.P(origin, 1f, 1f, 10f), Is.EqualTo(new Vector2(80f, 38f)));
+        }
+
+        [Test]
+        public void StreetStopsAreEvenlySpacedAlongTheRoad()
+        {
+            for (int i = 1; i < 5; i++)
+            {
+                Vector2 step = PixelScenes.StreetStand(i) - PixelScenes.StreetStand(i - 1);
+                Assert.That(step.x, Is.GreaterThan(0.1f));
+                Assert.That(step.y, Is.EqualTo(-step.x * 0.5f).Within(0.001f), "길은 가로 2에 세로 1로 내려가요");
+            }
+        }
+
+        [Test]
+        public void EveryRoomHasASpotInsideAndPeopleOnTheFloor()
+        {
+            foreach (string name in new[] { "home", "school", "playground", "academy", "company" })
+            {
+                PixelScenes.Scene scene = PixelScenes.Find(name);
+                Assert.That(scene.spot.x, Is.InRange(0.1f, 0.9f), name);
+                Assert.That(scene.spot.y, Is.InRange(0.1f, 0.6f), name);
+                Assert.That(scene.people.Length, Is.InRange(1, 5), name);
+            }
+
+            Assert.That(PixelScenes.Find("nowhere"), Is.Null);
+            Assert.That(PixelScenes.Find("home"), Is.SameAs(PixelScenes.Find("home")), "한 번 그린 장면을 다시 써요");
+        }
+
+        [Test]
+        public void PanelSpriteHasNotchedCornersAndNineSliceBorder()
+        {
+            Sprite sprite = PixelPanel.Get();
+            Assert.That(sprite.border, Is.EqualTo(new Vector4(3f, 3f, 3f, 3f)));
+            Assert.That(sprite.texture.filterMode, Is.EqualTo(FilterMode.Point));
+            Assert.That(sprite.texture.GetPixel(0, 0).a, Is.EqualTo(0f));
+            Assert.That(sprite.texture.GetPixel(4, 4).a, Is.EqualTo(1f));
+        }
+    }
+}

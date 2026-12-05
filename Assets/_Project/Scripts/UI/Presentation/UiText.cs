@@ -1,6 +1,7 @@
 using System.Globalization;
 using NthLife.DataModels;
 using NthLife.Gauges;
+using NthLife.Life;
 using UnityEngine;
 
 namespace NthLife.UI
@@ -12,6 +13,19 @@ namespace NthLife.UI
     {
         private const int FirstAge = 8;
         private static readonly string[] s_terms = { "1학기", "여름방학", "2학기" };
+
+        /// <summary>장소 이름 (마을 아래 버튼과 같아요).</summary>
+        public static string PlaceName(Place place)
+        {
+            switch (place)
+            {
+                case Place.Home: return "집";
+                case Place.School: return "학교";
+                case Place.Playground: return "놀이터";
+                case Place.Academy: return "학원·체육관";
+                default: return "회사";
+            }
+        }
 
         /// <summary>게이지 이름 (결정 9, 기획서 4-2).</summary>
         public static string GaugeName(GaugeType type)

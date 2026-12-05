@@ -19,14 +19,12 @@ namespace NthLife.UI.Editor
     public static class PrototypeSceneBuilder
     {
         private const string ArtFolder = "Assets/_Project/Art/UI";
-        private const string SpritePath = ArtFolder + "/RoundedRect64.png";
+        private const string SpritePath = ArtFolder + "/PixelPanel.png";
         private const string AssetsPath = ArtFolder + "/UiAssets.asset";
         private const string FontFolder = "Assets/_Project/Fonts";
         private const string SceneFolder = "Assets/_Project/Scenes";
         private const string ScenePath = SceneFolder + "/Main.unity";
         private const string DataFolder = "Assets/_Project/Data/Prototype";
-        private const int SpriteSize = 192;
-        private const int SpriteRadius = 64;
 
         /// <summary>
         /// Main 씬을 만들어 저장하고 빌드 설정 맨 앞에 넣어요.
@@ -118,18 +116,24 @@ namespace NthLife.UI.Editor
             return asset;
         }
 
+        // 도트 모서리 9-slice 스프라이트 (결정 305). 옛 RoundedRect64.png는 지우지 않고 그대로 둬요.
         private static Sprite RoundedSprite()
         {
             if (!File.Exists(SpritePath))
             {
-                File.WriteAllBytes(SpritePath, RoundedPng());
+                Texture2D texture = PixelPanel.Draw().ToTexture("도트 상자");
+                File.WriteAllBytes(SpritePath, texture.EncodeToPNG());
+                UnityEngine.Object.DestroyImmediate(texture);
                 AssetDatabase.ImportAsset(SpritePath);
             }
 
             var importer = (TextureImporter)AssetImporter.GetAtPath(SpritePath);
             importer.textureType = TextureImporterType.Sprite;
             importer.spriteImportMode = SpriteImportMode.Single;
-            importer.spriteBorder = Vector4.one * SpriteRadius;
+            importer.spriteBorder = Vector4.one * PixelPanel.Border;
+            importer.spritePixelsPerUnit = 100f;
+            importer.filterMode = FilterMode.Point;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
             importer.mipmapEnabled = false;
             importer.alphaIsTransparency = true;
             var settings = new TextureImporterSettings();
@@ -138,31 +142,6 @@ namespace NthLife.UI.Editor
             importer.SetTextureSettings(settings);
             importer.SaveAndReimport();
             return AssetDatabase.LoadAssetAtPath<Sprite>(SpritePath);
-        }
-
-        private static byte[] RoundedPng()
-        {
-            var texture = new Texture2D(SpriteSize, SpriteSize, TextureFormat.RGBA32, false);
-            for (int y = 0; y < SpriteSize; y++)
-            {
-                for (int x = 0; x < SpriteSize; x++)
-                {
-                    texture.SetPixel(x, y, new Color(1f, 1f, 1f, Coverage(x, y)));
-                }
-            }
-
-            byte[] png = texture.EncodeToPNG();
-            UnityEngine.Object.DestroyImmediate(texture);
-            return png;
-        }
-
-        private static float Coverage(int x, int y)
-        {
-            var point = new Vector2(x + 0.5f, y + 0.5f);
-            float cx = Mathf.Clamp(point.x, SpriteRadius, SpriteSize - SpriteRadius);
-            float cy = Mathf.Clamp(point.y, SpriteRadius, SpriteSize - SpriteRadius);
-            float distance = Vector2.Distance(point, new Vector2(cx, cy));
-            return Mathf.Clamp01(SpriteRadius - distance + 0.5f);
         }
 
         private static void CreateCamera()

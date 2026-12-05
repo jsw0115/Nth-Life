@@ -29,12 +29,17 @@ namespace NthLife.UI
         [SerializeField] private GameObject[] _stats;
         [SerializeField] private Button _closet;
         [SerializeField] private TextMeshProUGUI _coins;
+        [SerializeField] private Button _skip;
+        [SerializeField] private GameObject _skipBox;
 
         /// <summary>[처음으로]를 눌렀을 때 (고교 생활 보기).</summary>
         public event Action ActionPressed;
 
         /// <summary>[옷장]을 눌렀을 때 (결정 299).</summary>
         public event Action ClosetPressed;
+
+        /// <summary>[잠 건너뛰기]를 눌렀을 때 (결정 309).</summary>
+        public event Action SkipPressed;
 
         /// <summary>마을.</summary>
         public TownMap Map => _map;
@@ -72,6 +77,12 @@ namespace NthLife.UI
             _status.text = text;
         }
 
+        /// <summary>취침 시간 건너뛰기 버튼을 보이거나 감춰요.</summary>
+        public void SetSkip(bool visible)
+        {
+            _skipBox.SetActive(visible);
+        }
+
         /// <summary>옷장 버튼의 코인 수.</summary>
         public void SetCoins(int coins)
         {
@@ -99,6 +110,8 @@ namespace NthLife.UI
         {
             _map.Wire();
             _action.OnClick(() => ActionPressed?.Invoke());
+            _skip.onClick.RemoveAllListeners();
+            _skip.onClick.AddListener(() => SkipPressed?.Invoke());
             _closet.onClick.RemoveAllListeners();
             _closet.onClick.AddListener(() => ClosetPressed?.Invoke());
         }
@@ -163,6 +176,13 @@ namespace NthLife.UI
             TextStyle status = TextStyle.Strong(12, UiTheme.SubInk).Aligned(TextAlignmentOptions.Left);
             _status = ui.Text(row, string.Empty, status);
             UiFactory.Flex(_status, 1f, 0f);
+            ClayBox skip = ui.Box(row, "잠 건너뛰기", BoxStyle.Pill(UiTheme.Surface));
+            ui.Row(skip, 0, 8, 12);
+            UiFactory.Size(skip, -1f, 44f);
+            UiFactory.NoWrap(ui.Text(skip.Rect, "잠 건너뛰기", TextStyle.Strong(12, UiTheme.Ink)));
+            _skip = ui.Pressable(skip);
+            _skipBox = skip.gameObject;
+            _skipBox.SetActive(false);
             ClayBox pill = ui.Box(row, "옷장", BoxStyle.Pill(UiTheme.Money));
             ui.Row(pill, 0, 8, 12);
             UiFactory.Size(pill, -1f, 44f);

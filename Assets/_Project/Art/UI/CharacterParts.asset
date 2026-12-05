@@ -294,3 +294,4 @@ MonoBehaviour:
       torso: 0.98
       head: 0.86
   _outfits: {fileID: 4900000, guid: 58530829509734094b8874e0c64b6671, type: 3}
+  _toon: {fileID: 2100000, guid: a0d275878aeff455e9c8eb4da9a61644, type: 2}

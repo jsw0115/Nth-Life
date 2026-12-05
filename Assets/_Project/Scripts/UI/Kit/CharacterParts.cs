@@ -13,11 +13,15 @@ namespace NthLife.UI
         [SerializeField] private Part[] _parts = new Part[0];
         [SerializeField] private RigData _rig = new RigData();
         [SerializeField] private TextAsset _outfits;
+        [SerializeField] private Material _toon;
 
         [NonSerialized] private Wardrobe _wardrobe;
 
         /// <summary>관절 위치와 단계별 비율.</summary>
         public RigData Rig => _rig;
+
+        /// <summary>3D 캐릭터를 칠하는 툰 재질 (NthLife/Toon 셰이더). 없으면 캐릭터를 못 그려요 (결정 302).</summary>
+        public Material Toon => _toon;
 
         /// <summary>착장 표. outfits.json이 없으면 null이에요.</summary>
         public Wardrobe Wardrobe
@@ -34,8 +38,9 @@ namespace NthLife.UI
         }
 
         /// <summary>에디터에서 값을 채워요.</summary>
-        public void Set(Part[] parts, RigData rig, TextAsset outfits)
+        public void Set(Part[] parts, RigData rig, TextAsset outfits, Material toon)
         {
+            _toon = toon;
             _parts = parts;
             _rig = rig;
             _outfits = outfits;

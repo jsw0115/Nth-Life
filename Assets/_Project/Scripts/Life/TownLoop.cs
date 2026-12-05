@@ -54,6 +54,30 @@ namespace NthLife.Life
         /// <summary>장소 칸에서 흐른 시간(초).</summary>
         public float Elapsed { get; private set; }
 
+        /// <summary>다음 장소 칸에 갈 장소 (결정 308). 진행 중인 칸은 바꾸지 못하고 예약만 받아요. 없으면 null.</summary>
+        public Place? Queued { get; private set; }
+
+        /// <summary>
+        /// 진행 중인 장소 칸이 있어서 장소를 바로 바꿀 수 없는지. 멈춘 칸은 시간이 가지 않아 바꿀 수 있어요.
+        /// </summary>
+        public bool SlotLocked => InPlaceSlot && !Paused;
+
+        /// <summary>지금 하루 시계의 시각 (분, 0시부터). 장소 칸은 도착한 뒤부터 흘러요.</summary>
+        public int ClockMinutes
+        {
+            get
+            {
+                int perYear = _rules.slots_per_year;
+                if (Slot == null && _session.IsYearComplete)
+                {
+                    return GameClock.Awake(perYear, 0f, perYear);
+                }
+
+                float progress = InPlaceSlot && Arrived ? Elapsed / SlotSeconds : 0f;
+                return GameClock.Awake(_session.SlotsDone % perYear, progress, perYear);
+            }
+        }
+
         /// <summary>이번 장소 칸이 강제 휴식인지 (경고 상태로 집).</summary>
         public bool Resting => InPlaceSlot && Place == Place.Home && Slot.ForcedRestAvailable;
 
@@ -66,17 +90,27 @@ namespace NthLife.Life
             Kind = KindOf(Slot);
             Elapsed = 0f;
             Pick = null;
+            ApplyQueued();
             Paused = Kind == SlotKind.Place && Place != Place.Home && Slot.ForcedRestAvailable;
             Draw();
             return Kind;
         }
 
-        /// <summary>사용자가 장소를 눌렀어요. 회사는 잠겨 있어 false예요. 멈춤을 풀어요.</summary>
+        /// <summary>
+        /// 사용자가 장소를 눌렀어요. 회사는 잠겨 있어 false예요. 장소 칸이 진행 중이면 그 칸은 그대로 두고
+        /// 다음 칸으로 예약해요(같은 장소를 다시 누르면 예약을 지워요). 그 밖에는 바로 옮기고 멈춤을 풀어요.
+        /// </summary>
         public bool Tap(Place place)
         {
             if (place == Place.Company)
             {
                 return false;
+            }
+
+            if (SlotLocked)
+            {
+                Queued = place == Place || place == Queued ? (Place?)null : place;
+                return true;
             }
 
             Paused = false;
@@ -120,6 +154,27 @@ namespace NthLife.Life
             if (destination != Place)
             {
                 MoveTo(destination);
+            }
+        }
+
+        /// <summary>취침 시간이에요. 집으로 가요. 예약은 지워요.</summary>
+        public void GoToBed()
+        {
+            Queued = null;
+            if (Place != Place.Home)
+            {
+                MoveTo(Place.Home);
+            }
+        }
+
+        // 새 칸이 장소 칸이면 예약한 장소로 가요. 선택·입원 칸이면 예약은 사라져요 (그 칸의 결과가 갈 곳을 정해요).
+        private void ApplyQueued()
+        {
+            Place? next = Queued;
+            Queued = null;
+            if (Kind == SlotKind.Place && next.HasValue && next.Value != Place)
+            {
+                MoveTo(next.Value);
             }
         }
 

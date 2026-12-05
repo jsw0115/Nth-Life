@@ -38,7 +38,11 @@ namespace NthLife.UI
         private Place _destination;
         private Place _tourPlace;
         private bool _locked;
+        private bool _bedtime;
+        private bool _bedtimeNext;
+        private float _sleepElapsed;
         private float _startedAt;
+        private const float SleepSeconds = 4f; // 자는 동안 22:00~07:00이 흐르는 실제 시간 (초안)
         // shortcut: 옷장은 앱을 끄면 사라져요. 세이브(SaveData.account.closet)를 화면에 연결할 때 그 값을 넘겨요.
         private readonly Closet _closet = new Closet(new ClosetData());
         private LifeCoins _coins = new LifeCoins();
@@ -115,6 +119,7 @@ namespace NthLife.UI
             _final.RestartPressed += () => Guarded(ShowOnlyStart);
             _final.TourPressed += () => Guarded(StartTour);
             _grade.ClosetPressed += () => Guarded(OpenCloset);
+            _grade.SkipPressed += () => Guarded(SkipSleep);
             _closetView.Closed += () => Guarded(_closetView.Hide);
             _closetView.Changed += OnOutfitChanged;
         }
@@ -148,6 +153,10 @@ namespace NthLife.UI
             _session.Start(tier, gender);
             _loop = new TownLoop(_session, _rules);
             _touring = false;
+            _bedtime = false;
+            _bedtimeNext = false;
+            _grade.SetSkip(false);
+            _sleepElapsed = 0f;
             _delay = 0f;
             _startedAt = Time.realtimeSinceStartup;
             Debug.Log($"[Prototype] 새 인생 시작: 성별 {gender}, 집안 형편 {tier + 1}단계");
@@ -166,7 +175,11 @@ namespace NthLife.UI
                 return;
             }
 
-            if (_delay > 0f)
+            if (_bedtime)
+            {
+                Sleep();
+            }
+            else if (_delay > 0f)
             {
                 WaitForNextSlot();
             }
@@ -178,15 +191,93 @@ namespace NthLife.UI
             {
                 ShowStatus();
             }
+
+            ShowClock();
+        }
+
+        // 취침 시간(결정 308): 집에 가서 잠을 자요. 밤 10시부터 아침 7시까지가 SleepSeconds 동안 흘러요.
+        private void Sleep()
+        {
+            _grade.Map.SetClock(GameClock.MinorBedtimeMinutes);
+            if (_grade.Map.Walking)
+            {
+                _grade.SetStatus("잘 시간 · 집으로 가는 중");
+                return;
+            }
+
+            if (_sleepElapsed == 0f)
+            {
+                _grade.Map.SetAction("rest");
+                _grade.Map.Bubble("쿨쿨…");
+            }
+
+            _sleepElapsed += Mathf.Min(Time.unscaledDeltaTime, TownLoop.MaxStep);
+            _grade.Map.SetClock(GameClock.Asleep(_sleepElapsed / SleepSeconds));
+            _grade.SetStatus($"취침 중 · {GameClock.Text(GameClock.Asleep(_sleepElapsed / SleepSeconds))}");
+            if (_sleepElapsed >= SleepSeconds)
+            {
+                WakeUp();
+            }
+        }
+
+        // 잠을 건너뛰어요 (결정 309). 자는 동안은 효과가 없어서 바로 아침이 돼요.
+        private void SkipSleep()
+        {
+            if (!_bedtime)
+            {
+                return;
+            }
+
+            if (_grade.Map.Walking || _grade.Map.CurrentScene != "home")
+            {
+                _grade.Map.Teleport(Place.Home);
+                _loop.Arrive();
+            }
+
+            WakeUp();
+        }
+
+        private void WakeUp()
+        {
+            _grade.SetSkip(false);
+            _bedtime = false;
+            _sleepElapsed = 0f;
+            _grade.Map.Bubble(string.Empty);
+            _grade.Map.SetAction("idle");
+            _grade.SetStatus(string.Empty);
+            NextSlot();
+        }
+
+        private void ShowClock()
+        {
+            if (!_bedtime)
+            {
+                _grade.Map.SetClock(_loop.ClockMinutes);
+            }
         }
 
         private void WaitForNextSlot()
         {
             _delay -= Mathf.Min(Time.unscaledDeltaTime, TownLoop.MaxStep);
-            if (_delay <= 0f)
+            if (_delay <= 0f && _bedtimeNext)
+            {
+                GoToBed();
+            }
+            else if (_delay <= 0f)
             {
                 NextSlot();
             }
+        }
+
+        private void GoToBed()
+        {
+            _bedtimeNext = false;
+            _bedtime = true;
+            _grade.SetSkip(true);
+            _sleepElapsed = 0f;
+            _loop.GoToBed();
+            _grade.Map.SetAction("idle");
+            _grade.Map.WalkTo(Place.Home);
         }
 
         private bool PopupOpen() =>
@@ -213,6 +304,7 @@ namespace NthLife.UI
         {
             _presenter.Snapshot();
             RefreshTown();
+            _grade.Map.SetNext(_loop.Queued);
             if (kind == SlotKind.Hospital)
             {
                 _hospital.Bind(_presenter.HospitalRecovery());
@@ -232,6 +324,8 @@ namespace NthLife.UI
         private void BeginPlaceSlot()
         {
             _shownSeconds = -1;
+            int allowance = _rules.allowance_per_slot[_session.WealthTier];
+            _grade.Map.Float($"용돈 +{UiText.Number(allowance)}원");
             if (!_loop.Arrived)
             {
                 if (!_grade.Map.Walking)
@@ -253,7 +347,9 @@ namespace NthLife.UI
             bool yearOver = _session.IsYearComplete && !_session.IsEarlyEnded;
             string coins = _yearCoins > 0 ? $" · 코인 +{_yearCoins}" : string.Empty;
             _grade.SetStatus(yearOver ? "한 해가 지났어요" + coins : string.Empty);
+            _grade.Map.SetNext(null);
             _delay = 1.8f;
+            _bedtimeNext = yearOver;
         }
 
         // 칸이 끝난 직후에는 끝난 해를, 진행 중에는 지금 해를 보여 줘요.
@@ -268,15 +364,27 @@ namespace NthLife.UI
 
         private void OnPlaceTapped(Place place)
         {
-            bool allowed = _touring || _loop.Tap(place);
-            if (!allowed)
+            if (_bedtime || _bedtimeNext)
+            {
+                _grade.Map.Bubble("잘 시간이에요");
+                return;
+            }
+
+            bool queue = !_touring && _loop.SlotLocked;
+            if (!(_touring || _loop.Tap(place)))
             {
                 _grade.Map.Bubble("어른이 되면 갈 수 있어요");
                 return;
             }
 
             _grade.Map.Bubble(string.Empty);
-            if (_touring || !_loop.Arrived)
+            if (queue)
+            {
+                _grade.Map.SetNext(_loop.Queued);
+                _shownSeconds = -1;
+                ShowStatus();
+            }
+            else if (_touring || !_loop.Arrived)
             {
                 _tourPlace = place;
                 if (_touring)
@@ -360,7 +468,8 @@ namespace NthLife.UI
             }
 
             string title = _loop.Resting ? "강제 휴식" : _loop.Pick?.title;
-            return $"{title} 하는 중 · {secondsLeft}초";
+            string next = _loop.Queued.HasValue ? $" · 다음: {UiText.PlaceName(_loop.Queued.Value)}" : string.Empty;
+            return $"{title} 하는 중 · {secondsLeft}초{next}";
         }
 
         private void StartTour()
@@ -368,6 +477,9 @@ namespace NthLife.UI
             _touring = true;
             _grade.Bind(_presenter.Tour());
             _grade.SetStatus("장소를 눌러 고교 생활을 구경해요");
+            _grade.Map.SetClock(-1);
+            _grade.SetSkip(false);
+            _grade.Map.SetNext(null);
             _grade.Map.Teleport(Place.Home);
             ShowOnly(_grade);
         }

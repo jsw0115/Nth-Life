@@ -145,15 +145,77 @@ namespace NthLife.Tests
         }
 
         [Test]
-        public void MovingResetsTimerWithoutNewAllowance()
+        public void TappingAnotherPlaceDuringASlotOnlyQueuesIt()
         {
             StartPlaceSlot(Place.School);
             Wait(4f);
+            float before = _loop.Elapsed;
             int money = _session.Money;
-            _loop.Tap(Place.Playground);
-            Assert.That(_loop.Elapsed, Is.Zero);
-            Assert.That(_loop.Pick, Is.Null);
+            Pick();
+            Assert.That(_loop.SlotLocked, Is.True);
+            Assert.That(_loop.Tap(Place.Playground), Is.True);
+            Assert.That(_loop.Queued, Is.EqualTo(Place.Playground));
+            Assert.That(_loop.Place, Is.EqualTo(Place.School));
+            Assert.That(_loop.Elapsed, Is.EqualTo(before), "진행 중인 칸의 타이머는 그대로예요");
+            Assert.That(_loop.Arrived, Is.True);
             Assert.That(_session.Money, Is.EqualTo(money));
+        }
+
+        private void Pick()
+        {
+            Assert.That(_loop.Pick, Is.Not.Null);
+        }
+
+        [Test]
+        public void QueuedPlaceStartsTheNextPlaceSlotAndTappingAgainClearsIt()
+        {
+            StartPlaceSlot(Place.School);
+            _loop.Tap(Place.Playground);
+            _loop.Tap(Place.Playground);
+            Assert.That(_loop.Queued, Is.Null, "같은 장소를 다시 누르면 예약이 지워져요");
+            _loop.Tap(Place.Academy);
+            Assert.That(Wait(TownLoop.SlotSeconds + 1f), Is.True);
+            Assert.That(_loop.Begin(), Is.EqualTo(SlotKind.Place));
+            Assert.That(_loop.Place, Is.EqualTo(Place.Academy));
+            Assert.That(_loop.Arrived, Is.False, "예약한 장소로 걸어가요");
+            Assert.That(_loop.Queued, Is.Null);
+        }
+
+        [Test]
+        public void TappingTheCurrentPlaceClearsTheQueue()
+        {
+            StartPlaceSlot(Place.School);
+            _loop.Tap(Place.Academy);
+            _loop.Tap(Place.School);
+            Assert.That(_loop.Queued, Is.Null);
+        }
+
+        [Test]
+        public void ClockRunsFromMorningToBedtimeAcrossTheYear()
+        {
+            Assert.That(_loop.Begin(), Is.EqualTo(SlotKind.Choice));
+            Assert.That(_loop.ClockMinutes, Is.EqualTo(GameClock.WakeMinutes));
+            _session.Choose(_loop.Slot.Affordable[0]);
+            _loop.Finish(Place.School);
+            Assert.That(_loop.ClockMinutes, Is.EqualTo(12 * 60));
+            _loop.Begin();
+            _loop.Arrive();
+            Wait(4f);
+            Assert.That(_loop.ClockMinutes, Is.InRange(14 * 60, 15 * 60));
+            Wait(TownLoop.SlotSeconds);
+            FinishPlaceSlot(Place.School);
+            Assert.That(_session.IsYearComplete, Is.True);
+            Assert.That(_loop.ClockMinutes, Is.EqualTo(GameClock.MinorBedtimeMinutes));
+        }
+
+        [Test]
+        public void GoingToBedSendsHomeAndDropsTheQueue()
+        {
+            StartPlaceSlot(Place.School);
+            _loop.Tap(Place.Academy);
+            _loop.GoToBed();
+            Assert.That(_loop.Queued, Is.Null);
+            Assert.That(_loop.Place, Is.EqualTo(Place.Home));
         }
 
         [Test]

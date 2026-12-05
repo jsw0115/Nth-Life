@@ -131,6 +131,17 @@ namespace NthLife.UI
             _close = ui.Pressable(close);
         }
 
+        // 미리 보기 캐릭터가 천천히 좌우로 돌아서 앞·옆모습을 모두 보여 줘요 (3D, 결정 302).
+        private void Update()
+        {
+            if (_preview != null && _preview.Dressed)
+            {
+                CharacterPose pose = CharacterPose.For("idle", Time.unscaledTime);
+                pose.Yaw = 40f * Mathf.Sin(Time.unscaledTime * 0.9f);
+                _preview.Pose(pose);
+            }
+        }
+
         private void Refresh()
         {
             if (_wardrobe == null || _closet == null)

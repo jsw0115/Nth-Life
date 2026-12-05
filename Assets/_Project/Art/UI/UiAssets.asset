@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: NthLife.UI::NthLife.UI.UiAssets
   _titleFont: {fileID: 11400000, guid: bffd58c2f0baf46aabab90521f1b39c0, type: 2}
   _bodyFont: {fileID: 11400000, guid: 80ec28cf935004a5f867f340065c218e, type: 2}
-  _rounded: {fileID: 21300000, guid: 53ffb3cebc2f44dd7b8071115aab27c8, type: 3}
+  _rounded: {fileID: 21300000, guid: c991925d23ccd43c1a03d7888e369c91, type: 3}
   _characters: {fileID: 11400000, guid: a35c8b05814de4da081c0040b850d11f, type: 2}
   _icons: {fileID: 11400000, guid: bb67fb3855d3b4b2d8d812582cb2fce7, type: 2}
   _scenes: {fileID: 11400000, guid: 19c3fa75cb52747688bc799a37f8373e, type: 2}

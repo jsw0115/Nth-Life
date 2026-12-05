@@ -9,7 +9,6 @@ namespace NthLife.UI
     /// </summary>
     public sealed class UiFactory
     {
-        private const float SpriteRadius = 64f;
         private readonly UiAssets _assets;
 
         /// <summary>
@@ -75,9 +74,13 @@ namespace NthLife.UI
         public Image Rounded(RectTransform rect, Color color, float radiusDesign)
         {
             Image image = rect.gameObject.AddComponent<Image>();
-            image.sprite = _assets.Rounded;
+            Sprite sprite = _assets.Rounded != null ? _assets.Rounded : PixelPanel.Get();
+            image.sprite = sprite;
             image.type = Image.Type.Sliced;
-            image.pixelsPerUnitMultiplier = SpriteRadius / Mathf.Max(1f, Px(radiusDesign));
+            // 점 하나는 디자인 1~2.5px: 반지름이 클수록 계단이 굵어요 (작은 칩은 가늘게).
+            float dot = Mathf.Clamp(radiusDesign / 5f, 1f, 2.5f);
+            float border = Mathf.Max(1f, sprite.border.x);
+            image.pixelsPerUnitMultiplier = border / Mathf.Max(1f, Px(dot * border));
             image.color = color;
             image.raycastTarget = false;
             return image;
@@ -89,10 +92,10 @@ namespace NthLife.UI
         /// </summary>
         public ClayBox Box(Transform parent, string name, BoxStyle style)
         {
-            // 진한 글자색을 테두리로 달라고 하면 얇은 옅은 선으로 그려요 (차분한 화면).
-            if (style.Line == UiTheme.Ink)
+            // 도트 화면: 글자색·옅은 선 테두리는 진한 갈색 외곽선(2px 이상)으로 그려요 (결정 305).
+            if (style.Line == UiTheme.Ink || style.Line == UiTheme.Line || style.Line == UiTheme.SoftLine)
             {
-                style = new BoxStyle(style.Fill, UiTheme.Line, style.Radius, 1f, style.Shadow);
+                style = new BoxStyle(style.Fill, UiTheme.Outline, style.Radius, Mathf.Max(2f, style.LineWidth), style.Shadow);
             }
 
             RectTransform rect = Node(parent, name);

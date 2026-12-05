@@ -8,7 +8,7 @@
 | 작성 책임 역할 | Claude Code (조사 보조) |
 | 검토·승인 역할 | 프로젝트 오너 |
 | 상태 | Approved (결정 104) |
-| 버전 | 0.4.12 |
+| 버전 | 0.4.20 |
 | 조사일 | 2026-11-28 (갱신 2026-12-01) |
 | 조사 기준 | `main` 브랜치, 커밋 `85f6a2f` (최초 조사). 병합 커밋 `c5abed9` 기준으로 갱신. 2026-11-29 갱신은 커밋 `1790946`에서 시작한 작업을 마친 뒤의 상태 |
 
@@ -71,7 +71,7 @@ Nth-Life/
 │   ├── 인생방치_기획서_v3.md      # 961줄 (기존, 2026-11-29 결정 반영, 13~15차는 결정 154)
 │   ├── 인생방치_개발명세서.md      # 506줄 (기존, 2026-11-29 12-1 예상 기간 추가, 13·14차 결정 반영)
 │   ├── 기능_정리_필수_추가개선.md  # 276줄 (기존)
-│   ├── 결정사항.md                # 648줄 (기존, 결정 1~301)
+│   ├── 결정사항.md                # 648줄 (기존, 결정 1~309)
 │   ├── 프로토타입_명세.md          # 268줄 (기존)
 │   ├── 프로토타입_수치초안.md      # 146줄 (기존)
 │   ├── 맥_개발환경_구성.md         # 265줄 (기존, 병합 `c5abed9`로 들어옴)
@@ -271,6 +271,9 @@ cd tools/prototype_sim && python3 sim.py params_draft_v2.json
 | MISMATCH-029 | 기획서·[`docs/아트_가이드.md`](docs/아트_가이드.md) 2~5장, [`docs/SPRITE_PIPELINE_STATUS.md`](docs/SPRITE_PIPELINE_STATUS.md), [`docs/START_HERE_CLAUDE.md`](docs/START_HERE_CLAUDE.md) | AI 원화(클레이 스티커, Figma AI·ComfyUI)와 동작 그림 2장 교대 | 결정 297: 부품 조립식 벡터 캐릭터(아트 가이드 7장). 이전 AI 그림·`CharacterSet`·파이프라인 파일은 지우지 않고 남겨 둠. 지울지는 오너가 정함 (2026-12-04 기록) |
 | MISMATCH-030 | [`docs/저장_데이터_설계.md`](docs/저장_데이터_설계.md) 4장 | 옷장 필드 없음 | 코드 `SaveData.account.closet`(코인, 가진 옷, 입은 옷)을 더함(결정 299). 컨트롤러는 아직 메모리에만 들고 있고 세이브 파일에 쓰지 않음 (`shortcut` 주석). 저장 설계 반영과 연결은 다음 작업 (2026-12-04 기록) |
 | MISMATCH-031 | [`CLAUDE.md`](CLAUDE.md) 7장 "한쪽을 고치면 다른 쪽도 같게 맞춘다 (제안)" | `prototype_code/`와 `Assets/_Project/Scripts/`가 같음 | 결정 297~300의 새 코드(`Characters/Wardrobe`·`Appearance`·`Closet`·`LifeCoins`·`CharacterLayers`, `DataModels/OutfitData`, `SaveData` 변경, 테스트)는 `Assets`에만 있음. 이 환경에 `dotnet`이 없어 `dotnet test`를 돌리지 못함 (2026-12-04 기록) |
+| MISMATCH-032 | [`docs/결정사항.md`](docs/결정사항.md) 결정 297, [`docs/아트_가이드.md`](docs/아트_가이드.md) 7-1 (2D 부품 PNG 49개), 결정 301의 몸 움직임 | 캐릭터가 2D 부품 그림 | 결정 302~304: 캐릭터는 코드로 만든 3D 모델(동물의 숲 느낌)(아트 가이드 7-6). 2D 부품 PNG·`CharacterSet`·`tools/character_parts`는 지우지 않고 남겨 둠(게임에서는 안 씀). 결정 302의 새 코드(`Figure3D*`, `FigureMeshes`, `CharacterStage`, `NthToon.shader`)는 `Assets`에만 있고 `prototype_code/`에는 없음(Unity 화면 코드라 대상 아님). 이 환경에 `dotnet`이 없어 `dotnet test`는 못 돌렸고 Unity Edit Mode 203개만 통과. 실제 기기에서는 확인하지 못함 (2026-12-05 기록) |
+| MISMATCH-033 | [`docs/아트_가이드.md`](docs/아트_가이드.md) 7-5~7-7, MISMATCH-032의 3D 캐릭터 | 캐릭터·마을이 3D(또는 2D 부품) 그림 | 결정 305·306: 코드로 그린 쿼터뷰 도트 그림과 도트 화면 스킨(아트 가이드 7-8, `Scripts/UI/Pixel/`). `Figure3D*`·`CharacterStage`·`FigureMeshes`·`NthToon` 셰이더·`SceneSet`·`RoundedRect64.png`는 지우지 않고 남겼지만 게임은 안 씀. `prototype_code/`에는 도트 코드가 없음(`dotnet`이 없어 동기화·테스트 못 함). Unity Edit Mode 223개 통과, 실제 기기·한글 도트 글꼴은 확인 안 함 (2026-12-05 기록) |
+| MISMATCH-034 | [`docs/마을_방치_화면_설계.md`](docs/마을_방치_화면_설계.md) 4장 "칸 중간에 이동", [`CLAUDE.md`](CLAUDE.md) 7장 `prototype_code/` 동기화 | 장소를 누르면 그 자리에서 이동하고 타이머를 처음부터 셈. `prototype_code/`와 `Assets`가 같음 | 결정 308: 진행 중인 칸은 바꾸지 못하고 다음 칸으로 예약. 설계 문서 4장 표를 고침. `TownLoop`(예약·`GoToBed`·`ClockMinutes`)과 새 `GameClock`, 테스트(`TownLoopTests`, `GameClockTests`)는 `Assets`에만 있음. `dotnet`이 없어 `prototype_code/`에 옮기지도 `dotnet test`를 돌리지도 못함 (2026-12-05 기록) |
 
 ---
 
@@ -484,6 +487,25 @@ cd tools/prototype_sim && python3 sim.py params_draft_v2.json
 | MVP 수치 초안 2개, 콘텐츠 목록, 화면 명세, 명세서 5-1-1, 저장 데이터 설계, 화면 시안 기록, INDEX, README, 이 문서 | 결정 반영 |
 | `tools/figma_screens/code.js` | 화면 10개 추가, 4개 개정 (Figma 실행은 확인 필요) |
 
+### 2026-12-05 (38차 결정, 쿼터뷰 도트 그림)
+
+| 파일 | 내용 |
+|---|---|
+| `Assets/_Project/Scripts/UI/Pixel/` (새 폴더 11개 파일), `Editor/PixelPreview.cs` | 도트 캔버스·캐릭터·장면·상자 그림 코드, 미리보기 메뉴 |
+| `Scripts/UI/Kit/CharacterRig.cs`, `CharacterPose.cs`, `TownMap.cs`, `UiFactory.cs`, `UiTheme.cs`, `Editor/PrototypeSceneBuilder.cs` | 도트 방식으로 교체, 정수 확대, 깊이 정렬, 도트 상자·팔레트 |
+| `Assets/_Project/Art/UI/PixelPanel.png`, `Scenes/Main.unity` | 새 상자 그림 에셋, 씬 다시 만듦 |
+| `Tests/EditModeUI/PixelArtTests.cs`(새 16개), `CharacterViewTests.cs`, `TownMapTests.cs` | 도트 방식에 맞게 고침, 결정 307 걸음 테스트 1개 추가. Unity Edit Mode 223개 통과 |
+| `docs/결정사항.md`, `docs/아트_가이드.md`, 이 문서 | 38차 결정 305·306, 아트 가이드 7-8, MISMATCH-033 |
+
+### 2026-12-05 (결정 308, 장소 예약·하루 시계·취침)
+
+| 파일 | 내용 |
+|---|---|
+| `Scripts/Life/GameClock.cs`(새), `Life/TownLoop.cs` | 하루 시계, 장소 예약(`Queued`, `SlotLocked`), `GoToBed`, `ClockMinutes` |
+| `Scripts/UI/PrototypeGameController.cs`, `Kit/TownMap.cs`, `Presentation/UiText.cs` | 예약 처리, 취침 흐름, 시계·밤 그림자, 예약 장소 표시, 용돈 글자 |
+| `Tests/EditMode/TownLoopTests.cs`, `GameClockTests.cs`(새) | 예약·시계 테스트, 옛 "이동하면 타이머 초기화" 테스트 교체. Unity Edit Mode 238개 통과. 결정 309(`TimeOfDay.cs`, 잠 건너뛰기 버튼, 테스트 11개 추가)로 249개 통과 |
+| `docs/결정사항.md`, `docs/마을_방치_화면_설계.md`, 이 문서 | 결정 308, 4장 이동 규칙, MISMATCH-034 |
+
 ---
 
 ## 10. 조사 기록
@@ -541,3 +563,9 @@ cd tools/prototype_sim && python3 sim.py params_draft_v2.json
 | 0.4.11 | 2026-12-02 | Claude Code | 34차 결정 291~294: Git LFS 사용 (2장), 결정 범위 1~294 |
 | 0.4.13 | 2026-12-02 | Claude Code | MISMATCH-028 기록 (7-2, 스프라이트 파이프라인 인수인계 vs 결정 277·283) |
 | 0.4.14 | 2026-12-04 | Claude Code | 36차 결정 297~301: 결정 범위 1~301 (3장 트리), MISMATCH-029~031 기록 (7-2) |
+| 0.4.15 | 2026-12-05 | Claude Code | 37차 결정 302·303: 캐릭터 3D, 결정 범위 1~303, MISMATCH-032 기록 (7-2) |
+| 0.4.16 | 2026-12-05 | Claude Code | 결정 304: 3D 캐릭터를 동물의 숲 느낌으로, 결정 범위 1~304 |
+| 0.4.17 | 2026-12-05 | Claude Code | 38차 결정 305·306: 쿼터뷰 도트 그림, 결정 범위 1~306, MISMATCH-033 기록 (7-2), 9장 변경 파일 |
+| 0.4.18 | 2026-12-05 | Claude Code | 결정 307: 마을 화면 확대·걸음 보완, 결정 범위 1~307 |
+| 0.4.19 | 2026-12-05 | Claude Code | 결정 308: 장소 예약·하루 시계·취침·용돈 표시, 결정 범위 1~308, MISMATCH-034 기록 (7-2) |
+| 0.4.20 | 2026-12-05 | Claude Code | 결정 309: 잠 건너뛰기, 시간대별 장면 빛깔, 결정 범위 1~309 |

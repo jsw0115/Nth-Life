@@ -76,8 +76,9 @@ namespace NthLife.UI.Tests
         [TestCase("company")]
         public void EverySceneIsBuilt(string name)
         {
-            var assets = AssetDatabase.LoadAssetAtPath<UiAssets>("Assets/_Project/Art/UI/UiAssets.asset");
-            Assert.That(assets.Scenes.Find(name).back, Is.Not.Null);
+            PixelScenes.Scene scene = PixelScenes.Find(name);
+            Assert.That(scene.back, Is.Not.Null);
+            Assert.That(scene.back.texture.filterMode, Is.EqualTo(FilterMode.Point));
         }
 
         [TestCase("walk")]
@@ -87,34 +88,74 @@ namespace NthLife.UI.Tests
         [TestCase("draw")]
         [TestCase("rest")]
         [TestCase("tired")]
-        public void EveryActionMovesDifferentlyFromBreathing(string action)
+        public void EveryActionHasItsOwnPose(string action)
         {
-            Vector3 motion = TownMap.Motion(action, 0.4f);
-            Assert.That((motion - TownMap.Motion("idle", 0.4f)).magnitude, Is.GreaterThan(0.05f));
+            Assert.That(Difference(CharacterPose.For(action, 0.4f), CharacterPose.For("idle", 0.4f)), Is.GreaterThan(3f));
         }
 
         [Test]
         public void ChangingActionEasesInsteadOfJumping()
         {
             _map.Step(0.5f);
-            float before = Body().localEulerAngles.z;
+            float before = _map.CurrentPose.Nod;
             _map.SetAction("rest");
             _map.Step(0.001f);
-            Assert.That(Mathf.Abs(Mathf.DeltaAngle(before, Body().localEulerAngles.z)), Is.LessThan(1f));
+            Assert.That(Mathf.Abs(_map.CurrentPose.Nod - before), Is.LessThan(1f));
             _map.Step(1f);
-            float rest = TownMap.Motion("rest", 1.501f).y;
-            Assert.That(Mathf.Abs(Mathf.DeltaAngle(rest, Body().localEulerAngles.z)), Is.LessThan(0.5f));
+            Assert.That(_map.CurrentPose.Nod, Is.EqualTo(10f).Within(0.5f));
+            Assert.That(_map.CurrentPose.Eyes, Is.EqualTo(0.1f).Within(0.01f));
         }
 
         [Test]
-        public void TurnsAroundGraduallyOnTheStreet()
+        public void TurnsAroundGraduallyOnTheStreetAndWalksFacingTheWay()
         {
             _map.Teleport(Place.Company); // 집까지 멀어서 0.35초 안에 도착하지 않아요
             _map.WalkTo(Place.Home);
             _map.Step(0.05f);
-            Assert.That(Body().localScale.x, Is.InRange(-0.99f, 0.99f));
-            _map.Step(0.3f);
-            Assert.That(Body().localScale.x, Is.EqualTo(-1f));
+            Assert.That(_map.Yaw, Is.InRange(-134f, 17f));
+            _map.Step(0.5f);
+            Assert.That(_map.Yaw, Is.EqualTo(-135f));
+            _map.WalkTo(Place.Company);
+            _map.Step(0.5f);
+            Assert.That(_map.Yaw, Is.EqualTo(45f));
+        }
+
+        [Test]
+        public void WalkingAlternatesFeetAndFacesFrontRightGoingDownTheRoad()
+        {
+            _map.WalkTo(Place.Company);
+            var steps = new System.Collections.Generic.HashSet<int>();
+            for (int i = 0; i < 16; i++)
+            {
+                _map.Step(0.05f);
+                steps.Add(_map.Shown2D.Step);
+            }
+
+            Assert.That(steps.Contains(1) && steps.Contains(2), Is.True);
+            Assert.That(_map.Shown2D.Back, Is.False);
+            Assert.That(_map.Shown2D.Left, Is.False);
+        }
+
+        [Test]
+        public void FeetChangeOncePerStrideSoTheyDoNotSlide()
+        {
+            _map.WalkTo(Place.Company);
+            Vector2 last = _map.Position;
+            int footfalls = 0;
+            int previous = 0;
+            float walked = 0f;
+            for (int i = 0; i < 600 && _map.Walking; i++)
+            {
+                _map.Step(1f / 60f);
+                walked += Vector2.Distance(last, _map.Position);
+                last = _map.Position;
+                int step = _map.Shown2D.Step;
+                footfalls += step != 0 && step != previous ? 1 : 0;
+                previous = step != 0 ? step : previous;
+            }
+
+            float artPerFootfall = walked * PixelScenes.Size / Mathf.Max(1, footfalls);
+            Assert.That(artPerFootfall, Is.InRange(6f, 16f), "발이 한 번 바뀔 때 가는 거리(점)");
         }
 
         [Test]
@@ -170,18 +211,17 @@ namespace NthLife.UI.Tests
             return assets.Parts.Wardrobe.Find(id);
         }
 
-        // 캐릭터("캐릭터") 아래 "몸"이 자세를 받는 곳이에요.
-        private RectTransform Body()
+        private static float Difference(CharacterPose a, CharacterPose b)
         {
-            foreach (RectTransform rect in _root.GetComponentsInChildren<RectTransform>(true))
-            {
-                if (rect.name == "몸" && rect.parent.name == "캐릭터")
-                {
-                    return rect;
-                }
-            }
+            float sum = Mathf.Abs(a.Lean - b.Lean) + Mathf.Abs(a.Nod - b.Nod) + Mathf.Abs(a.Bob - b.Bob) * 100f;
+            sum += Mathf.Abs(a.Eyes - b.Eyes) * 10f + Mathf.Abs(a.Twist - b.Twist);
+            return sum + Limbs(a.ArmFront, b.ArmFront) + Limbs(a.ArmBack, b.ArmBack)
+                + Limbs(a.LegFront, b.LegFront) + Limbs(a.LegBack, b.LegBack);
+        }
 
-            throw new AssertionException("캐릭터 몸을 찾지 못했어요");
+        private static float Limbs(CharacterPose.Limb a, CharacterPose.Limb b)
+        {
+            return Mathf.Abs(a.Swing - b.Swing) + Mathf.Abs(a.Bend - b.Bend) + Mathf.Abs(a.Out - b.Out);
         }
     }
 }

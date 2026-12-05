@@ -14,6 +14,7 @@ namespace NthLife.UI.Editor
         private const string Folder = "Assets/_Project/Art/Characters/Parts";
         private const string SetPath = "Assets/_Project/Art/UI/CharacterParts.asset";
         private const string OutfitsPath = "Assets/_Project/Data/Outfits/outfits.json";
+        private const string ToonPath = "Assets/_Project/Art/UI/CharacterToon.mat";
         private const int Scale = 4;
         private const int Pad = 2;
 
@@ -37,11 +38,33 @@ namespace NthLife.UI.Editor
 
             CharacterParts.Part[] parts = Array.ConvertAll(source.parts, part => Draw(source, part));
             set.Set(Array.FindAll(parts, part => part != null), source.rig,
-                AssetDatabase.LoadAssetAtPath<TextAsset>(OutfitsPath));
+                AssetDatabase.LoadAssetAtPath<TextAsset>(OutfitsPath), Toon());
             EditorUtility.SetDirty(set);
             AssetDatabase.SaveAssets();
             Debug.Log($"[Character] 부품 {parts.Length}개를 {Folder}에 그렸어요.");
             return set;
+        }
+
+        // 3D 캐릭터를 칠하는 재질 (결정 302). 셰이더가 바뀌면 다시 연결해요.
+        private static Material Toon()
+        {
+            Shader shader = Shader.Find("NthLife/Toon");
+            var material = AssetDatabase.LoadAssetAtPath<Material>(ToonPath);
+            if (material == null && shader != null)
+            {
+                material = new Material(shader);
+                AssetDatabase.CreateAsset(material, ToonPath);
+            }
+            else if (material != null && shader != null)
+            {
+                // 셰이더 기본값(그림자 색, 외곽선 두께)이 바뀌어도 반영되게 새로 만든 값으로 덮어써요.
+                material.shader = shader;
+                var fresh = new Material(shader);
+                material.CopyPropertiesFromMaterial(fresh);
+                UnityEngine.Object.DestroyImmediate(fresh);
+            }
+
+            return material;
         }
 
         private static CharacterParts.Part Draw(Source source, PartSource part)
