@@ -78,5 +78,28 @@ namespace NthLife.UI
             ui.Spacer(top);
             UiFactory.NoWrap(ui.Text(top, data.Cost, TextStyle.Strong(13, UiTheme.Ink)));
         }
+
+        /// <summary>
+        /// 남는 높이를 채우고 넘치면 세로로 밀어 보는 목록 칸을 만들고, 줄을 담을 내용 칸을 돌려줘요.
+        /// </summary>
+        public static RectTransform ScrollList(UiFactory ui, Transform parent)
+        {
+            RectTransform view = ui.Node(parent, "Scroll");
+            UiFactory.Size(view, -1f, 44f);
+            UiFactory.Flex(view, 1f, 1f);
+            view.gameObject.AddComponent<RectMask2D>();
+            view.gameObject.AddComponent<Image>().color = Color.clear;
+            RectTransform content = ui.ColumnNode(view, "Rows", 4);
+            content.anchorMin = new Vector2(0f, 1f);
+            content.anchorMax = Vector2.one;
+            content.pivot = new Vector2(0.5f, 1f);
+            content.sizeDelta = Vector2.zero;
+            content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            ScrollRect scroll = view.gameObject.AddComponent<ScrollRect>();
+            scroll.horizontal = false;
+            scroll.viewport = view;
+            scroll.content = content;
+            return content;
+        }
     }
 }

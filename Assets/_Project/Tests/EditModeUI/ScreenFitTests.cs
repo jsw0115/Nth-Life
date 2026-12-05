@@ -156,6 +156,46 @@ namespace NthLife.UI.Tests
             AssertFits(final);
         }
 
+        // 졸업 뒤 화면 4개: 가장 긴 내용(S 등급이라 대학 6곳, 가산 줄)으로 넘치지 않는지 봐요.
+        private AdmissionPresenter AfterSchool(int grade)
+        {
+            PlayToEnd();
+            foreach (Gauges.GaugeType type in Gauges.GaugeTypes.Abilities)
+            {
+                _session.Gauges.Set(type, grade);
+            }
+
+            var admission = new AdmissionSession(_session, TestData.Schools(), TestData.Universities(), new FakeRandom(0.5, 0.5, 0.5, 0.5));
+            admission.ChooseTrack("science");
+            _admission = admission;
+            return new AdmissionPresenter(_session, admission, TestData.Rules(), TestData.Schools(), TestData.Universities());
+        }
+
+        private AdmissionSession _admission;
+
+        [Test]
+        public void AfterSchoolScreensFit()
+        {
+            AdmissionPresenter presenter = AfterSchool(80);
+            TrackPickView track = Build<TrackPickView>();
+            track.Bind(presenter.TrackPick(key => { }));
+            AssertFits(track);
+            ExamResultView exam = Build<ExamResultView>();
+            exam.Bind(presenter.ExamResult());
+            AssertFits(exam);
+            _admission.ContinueToPath();
+            PathPickView path = Build<PathPickView>();
+            path.Bind(presenter.PathPick((university, major) => { }, () => { }));
+            path.ShowNotice("S급 대학(가칭) 불합격 (합격률 25%). 다른 곳에 지원하거나 재수할 수 있어요");
+            AssertFits(path);
+            path.ShowUniversities(0);
+            AssertFits(path);
+            _admission.SkipCollege();
+            EnrollResultView result = Build<EnrollResultView>();
+            result.Bind(presenter.EnrollResult());
+            AssertFits(result);
+        }
+
         [Test]
         public void PlaceButtonsShowTheirBuildingAndAreBigEnough()
         {

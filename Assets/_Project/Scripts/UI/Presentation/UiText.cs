@@ -101,10 +101,10 @@ namespace NthLife.UI
             return $"{FirstAge + yearIndex}세 · {Grade(yearIndex, rules)}";
         }
 
-        /// <summary>"고1", "고3" 모양.</summary>
+        /// <summary>"고1", "고3", 재수 해는 "재수" 모양.</summary>
         public static string Grade(int yearIndex, PrototypeRulesData rules)
         {
-            return $"고{yearIndex + 1}";
+            return yearIndex >= rules.years ? "재수" : $"고{yearIndex + 1}";
         }
 
         /// <summary>"고1 · 1학기" 모양 (선택 기록).</summary>

@@ -139,27 +139,7 @@ namespace NthLife.UI
             RectTransform header = ScreenParts.CardHeader(ui, card.Rect, "선택 기록");
             ui.Spacer(header);
             _historyCount = ui.Text(header, string.Empty, TextStyle.Strong(12, UiTheme.Muted));
-            _history = Scroll(ui, card.Rect);
-        }
-
-        private static RectTransform Scroll(UiFactory ui, Transform parent)
-        {
-            RectTransform view = ui.Node(parent, "Scroll");
-            UiFactory.Size(view, -1f, 44f);
-            UiFactory.Flex(view, 1f, 1f);
-            view.gameObject.AddComponent<RectMask2D>();
-            view.gameObject.AddComponent<Image>().color = Color.clear;
-            RectTransform content = ui.ColumnNode(view, "Rows", 4);
-            content.anchorMin = new Vector2(0f, 1f);
-            content.anchorMax = Vector2.one;
-            content.pivot = new Vector2(0.5f, 1f);
-            content.sizeDelta = Vector2.zero;
-            content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-            ScrollRect scroll = view.gameObject.AddComponent<ScrollRect>();
-            scroll.horizontal = false;
-            scroll.viewport = view;
-            scroll.content = content;
-            return content;
+            _history = ScreenParts.ScrollList(ui, card.Rect);
         }
     }
 }

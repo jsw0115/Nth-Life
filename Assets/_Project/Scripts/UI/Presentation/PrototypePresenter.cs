@@ -265,7 +265,7 @@ namespace NthLife.UI
 
         private int ClampSlot(int slotIndex)
         {
-            return Mathf.Clamp(slotIndex, 0, _rules.years * _rules.slots_per_year - 1);
+            return Mathf.Clamp(slotIndex, 0, (_rules.years + _session.RetakeYears) * _rules.slots_per_year - 1);
         }
 
         private int Scaled(GaugeType type, int value)
