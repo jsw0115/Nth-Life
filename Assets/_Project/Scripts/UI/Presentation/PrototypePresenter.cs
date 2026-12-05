@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using NthLife.Characters;
 using NthLife.DataModels;
 using NthLife.Gauges;
 using NthLife.Life;
@@ -58,25 +59,57 @@ namespace NthLife.UI
         }
 
         /// <summary>
-        /// SCR-02 학년. yearDone이면 끝난 해를 보여 주고 버튼은 [다음 해로]예요.
+        /// SCR-02 마을. yearDone이면 방금 끝난 해를 보여 줘요.
         /// </summary>
         public GradeScreenData Grade(bool yearDone)
         {
             int perYear = _rules.slots_per_year;
             int slot = yearDone ? _session.SlotsDone - 1 : _session.SlotsDone;
+            string stage = StageOf(ClampSlot(slot));
             var data = new GradeScreenData
             {
                 Hud = Hud(slot),
+                CharacterKey = CharacterKeys.For(_session.Gender, stage),
+                Gender = _session.Gender,
+                Stage = stage,
                 Survival = Lines(s_survival, true),
                 Abilities = Lines(GaugeTypes.Abilities, false),
                 WarningHint = $"하나라도 {_rules.warning_threshold} 미만이면 경고",
                 Talent = _session.Tendency.TalentCount >= _rules.talent_threshold,
                 SlotsUsed = yearDone ? perYear : _session.SlotsDone % perYear,
                 SlotsPerYear = perYear,
-                ActionLabel = yearDone ? "다음 해로" : "선택하기",
             };
             ApplyTendency(data, ClampSlot(slot) / perYear);
             return data;
+        }
+
+        /// <summary>
+        /// 고교 생활 보기: 입학한 학교의 모습으로 마을을 구경해요. 수치는 바뀌지 않아요.
+        /// </summary>
+        public GradeScreenData Tour()
+        {
+            GradeScreenData data = Grade(true);
+            SchoolData school = Array.Find(_schools.schools, item => item.id == _session.EnrolledSchoolId);
+            data.Hud.Time = (school != null ? school.name : "고교") + " 생활";
+            data.Stage = "high";
+            data.Track = Places.TrackOf(_session.EnrolledSchoolId);
+            data.CharacterKey = CharacterKeys.For(_session.Gender, data.Stage);
+            data.ActionLabel = "처음으로";
+            return data;
+        }
+
+        /// <summary>
+        /// 장소 칸이 끝난 뒤 캐릭터 위에 띄울 글자예요. Snapshot 뒤로 바뀐 값만 담아요.
+        /// </summary>
+        public string FloatText()
+        {
+            var parts = new List<string>();
+            foreach (ChangeLine change in Result(string.Empty, string.Empty).Changes)
+            {
+                parts.Add($"{change.Name} {change.DeltaText}");
+            }
+
+            return string.Join(" · ", parts);
         }
 
         /// <summary>
@@ -224,6 +257,12 @@ namespace NthLife.UI
                 Tier = _session.WealthTier,
                 Money = _session.Money,
             };
+        }
+
+        // 화면에 보여 주는 칸의 학교 단계예요. 해가 끝난 직후에는 끝난 해의 단계를 써요.
+        private string StageOf(int slotIndex)
+        {
+            return slotIndex < _rules.elementary_years * _rules.slots_per_year ? "elementary" : "middle";
         }
 
         private int ClampSlot(int slotIndex)
@@ -390,6 +429,7 @@ namespace NthLife.UI
             data.Title = school != null ? $"{school.name} 진학" : "진학";
             data.Bonus = school?.bonus_text ?? string.Empty;
             data.Preferred = school != null ? Preferred(school) : string.Empty;
+            data.CanTour = school != null;
         }
 
         private static string Preferred(SchoolData school)

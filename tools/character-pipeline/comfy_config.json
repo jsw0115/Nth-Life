@@ -1,0 +1,15 @@
+{
+  "server": "http://127.0.0.1:8188",
+  "workflow": "workflows/character_base_api.json",
+  "img2img_workflow": "workflows/character_img2img_api.json",
+  "nodes": {
+    "checkpoint": {"id": "4", "key": "ckpt_name"},
+    "positive": {"id": "6", "key": "text"},
+    "negative": {"id": "7", "key": "text"},
+    "sampler": {"id": "3", "key": "seed"},
+    "latent": {"id": "5", "keys": ["width", "height", "batch_size"]},
+    "save": {"id": "9", "key": "filename_prefix"},
+    "init_image": {"id": "10", "key": "image"}
+  },
+  "low_memory": {"width": 512, "height": 512, "batch_size": 1, "steps": 20}
+}

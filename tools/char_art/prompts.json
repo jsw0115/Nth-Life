@@ -1,0 +1,54 @@
+{
+  "version": "v2",
+  "note": "기준 원화 = style + identity + anchor + background. 단계 시트 = style + identity + sheet + 단계 설명 3개 + sheet_background. Figma 생성 도구는 참조 이미지를 못 넣어 한 시트에 세 단계를 함께 그려 인물을 맞춘다. 모두 제안.",
+  "style": "A hand-drawn 2D mobile game character illustration in a cute semi-chibi style. Thick, smooth, dark warm-brown outline (hex 3B2F2A) around each whole figure with thinner inner lines. The dark outline touches the background directly: there is no white rim, glow or sticker border around the figure. Two-tone cel shading with one small highlight, light coming from the upper left. Warm, slightly muted colors. Youthful and soft design: round face with chubby cheeks, large round eyes with a white highlight, thin gentle eyebrows, tiny nose, clearly shaped mouth, natural hands and feet, simple fabric folds and seams.",
+  "background": "Single character, full body from the top of the hair to the soles of the shoes, centered, standing, front view turned very slightly to the left, relaxed neutral pose with arms visible. The background is one perfectly flat solid magenta color (hex FF00FF) filling the whole frame, with an empty margin around the figure. No floor, no cast shadow, no text, no watermark, no logos, no emblems. Portrait orientation with a 2:3 aspect ratio.",
+  "identity": {
+    "male": "The same fictional Korean male throughout his life: big round dark-brown eyes with slightly lowered outer corners, soft straight thin eyebrows, dark-brown hair, and a signature lock: one thicker strand of ordinary hair that stands up from the front of the crown and curls round on itself like a soft hook, drawn with the same hair texture and a naturally tapered tip. One deep teal item (hex 1F7A70) is always part of the outfit.",
+    "female": "The same fictional Korean female throughout her life: big round dark-brown eyes with slightly raised outer corners, softly arched thin eyebrows, dark-brown hair, and a signature lock: one thicker strand of ordinary hair that stands up from the front of the crown and curls round on itself like a soft hook, drawn with the same hair texture and a naturally tapered tip. One deep teal item (hex 1F7A70) is always part of the outfit."
+  },
+  "anchor": {
+    "male": "Character reference: a young man about 20 years old, 2.8 heads tall, short fluffy hair, plain cream sweatshirt, dark trousers, white sneakers, deep teal wristband, warm friendly smile.",
+    "female": "Character reference: a young woman about 20 years old, 2.8 heads tall, shoulder-length bob, plain cream sweatshirt, dark trousers, white sneakers, deep teal wristband, warm friendly smile."
+  },
+  "stages": {
+    "elementary": {
+      "male": "an elementary school boy about 10 years old, 2.3 heads tall, bowl-cut hair, hooded short-sleeve top and shorts, sneakers, a slightly oversized school backpack with deep teal straps, lively forward-leaning stance.",
+      "female": "an elementary school girl about 10 years old, 2.3 heads tall, straight bob with one hair clip, sweatshirt and comfortable trousers, sneakers, a slightly oversized school backpack with deep teal straps, one foot stepping forward."
+    },
+    "middle": {
+      "male": "a middle school boy about 15 years old, 2.7 heads tall, shorter sides with bangs, a generic Korean-style school uniform with shirt, knit vest and trousers, deep teal tie, holding a small sub bag, shoulders a little tense.",
+      "female": "a middle school girl about 15 years old, 2.7 heads tall, low tied hair, a generic Korean-style school uniform with shirt, knit vest and pleated skirt, deep teal ribbon, holding a small sub bag."
+    },
+    "high": {
+      "male": "a high school boy about 18 years old, 2.8 heads tall, natural side-parted hair, a generic Korean-style school blazer uniform with trousers, deep teal necktie, one textbook under the arm.",
+      "female": "a high school girl about 18 years old, 2.8 heads tall, long hair half tied up, a generic Korean-style school blazer uniform with skirt, deep teal ribbon tie, one textbook held in both arms."
+    },
+    "university": {
+      "male": "a university student about 22 years old, 3 heads tall, relaxed textured hair, open hoodie over a T-shirt, jeans, sneakers, a deep teal backpack on one shoulder and a closed laptop in one hand.",
+      "female": "a university student about 22 years old, 3 heads tall, medium wavy hair, cardigan over a blouse, wide trousers, sneakers, a deep teal backpack on one shoulder and a closed laptop in one arm."
+    },
+    "worker": {
+      "male": "an office worker about 28 years old, 3 heads tall, neat short hair, light blue shirt with rolled sleeves, slacks, loafers, an employee ID card on a deep teal lanyard with a blank card face, holding a laptop with both hands, a hopeful slightly nervous smile.",
+      "female": "an office worker about 28 years old, 3 heads tall, neat shoulder-length hair, soft blouse, slacks, loafers, an employee ID card on a deep teal lanyard with a blank card face, holding a laptop with both hands, a hopeful slightly nervous smile."
+    },
+    "senior": {
+      "male": "a healthy cheerful retired man about 68 years old, 3 heads tall, gray-white hair that keeps the signature curled lock, reading glasses, gentle laugh lines, a deep teal cardigan, comfortable trousers and walking shoes, standing upright and holding a small potted plant.",
+      "female": "a healthy cheerful retired woman about 68 years old, 3 heads tall, short curled gray-white hair that keeps the signature curled lock, reading glasses, gentle laugh lines, a deep teal cardigan, comfortable trousers and walking shoes, standing upright and holding a small potted plant."
+    }
+  },
+  "sheet": "A character growth sheet that shows this one person three times at three different ages, three separate full-body figures standing side by side from left to right. All three clearly share the same face, eyes, hair color and signature lock. Their feet rest on the same invisible baseline and their heights grow or change naturally with age. A wide empty band of background separates each figure from the next and from the image edges; figures and their belongings never touch or overlap.",
+  "sheet_background": "The background is one perfectly flat solid magenta color (hex FF00FF) filling the whole frame. No floor, no cast shadows, no dividing lines, no text, no labels, no numbers, no watermark, no logos, no emblems. Landscape orientation with a 3:2 aspect ratio.",
+  "sheets": [
+    [
+      "elementary",
+      "middle",
+      "high"
+    ],
+    [
+      "university",
+      "worker",
+      "senior"
+    ]
+  ]
+}

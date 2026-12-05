@@ -1,0 +1,104 @@
+using System;
+
+namespace NthLife.DataModels
+{
+    /// <summary>
+    /// 세이브 한 개예요. 로드맵 2단계에서 읽고 쓰는 필드만 있어요 (기술 설계 2단계 6장, 저장 설계 4장).
+    /// 나머지 필드는 해당 단계에서 더해요. JSON 키와 이름이 같아야 해서 snake_case 필드를 써요 (결정 85, 137).
+    /// 시간은 모두 서버 시간 UTC 밀리초 정수예요.
+    /// </summary>
+    [Serializable]
+    public sealed class SaveData
+    {
+        /// <summary>머리 (저장 설계 4-1).</summary>
+        public SaveHeader header = new SaveHeader();
+        /// <summary>계정 (저장 설계 4-2).</summary>
+        public AccountData account = new AccountData();
+        /// <summary>현재 인생 (저장 설계 4-3).</summary>
+        public LifeData life = new LifeData();
+    }
+
+    /// <summary>세이브 머리 (저장 설계 4-1).</summary>
+    [Serializable]
+    public sealed class SaveHeader
+    {
+        /// <summary>세이브 형식 번호 (1부터).</summary>
+        public int save_version;
+        /// <summary>저장한 앱 버전.</summary>
+        public string app_version = "";
+        /// <summary>마지막으로 받은 서버 시간.</summary>
+        public long last_server_time;
+        /// <summary>진행과 방치 수입을 이미 계산한 마지막 시각.</summary>
+        public long settled_until;
+        /// <summary>오프라인 보상을 보류 중인지.</summary>
+        public bool offline_pending;
+        /// <summary>저장할 때마다 1씩 늘어요.</summary>
+        public long saved_count;
+    }
+
+    /// <summary>계정: 인생이 바뀌어도 남는 것.</summary>
+    [Serializable]
+    public sealed class AccountData
+    {
+        /// <summary>설정.</summary>
+        public SettingsData settings = new SettingsData();
+    }
+
+    /// <summary>설정 (저장 설계 4-2).</summary>
+    [Serializable]
+    public sealed class SettingsData
+    {
+        /// <summary>소리를 켰는지.</summary>
+        public bool sound_on = true;
+        /// <summary>진동을 켰는지.</summary>
+        public bool vibration_on = true;
+        /// <summary>알림을 켰는지.</summary>
+        public bool notification_on = true;
+    }
+
+    /// <summary>현재 인생 (2단계 확인에 필요한 필드만).</summary>
+    [Serializable]
+    public sealed class LifeData
+    {
+        /// <summary>나이.</summary>
+        public int age;
+        /// <summary>1년 진행 게이지가 찬 시간(밀리초). AgeClock.Progress와 같은 값이에요.</summary>
+        public long year_progress_ms;
+        /// <summary>생존 게이지.</summary>
+        public SurvivalData survival = new SurvivalData();
+        /// <summary>돈.</summary>
+        public WalletData wallet = new WalletData();
+        /// <summary>진로 (2단계에서는 실적만).</summary>
+        public CareerData career = new CareerData();
+    }
+
+    /// <summary>생존 게이지 (체력·건강·멘탈).</summary>
+    [Serializable]
+    public sealed class SurvivalData
+    {
+        /// <summary>체력.</summary>
+        public int stamina;
+        /// <summary>건강.</summary>
+        public int health;
+        /// <summary>멘탈.</summary>
+        public int mental;
+    }
+
+    /// <summary>돈. 번 돈과 유료로 산 돈을 나눠요 (명세서 8-4).</summary>
+    [Serializable]
+    public sealed class WalletData
+    {
+        /// <summary>게임 속 소득으로 번 원.</summary>
+        public long money_earned;
+        /// <summary>유료로 산 원.</summary>
+        public long money_purchased;
+    }
+
+    /// <summary>진로 (실적만).</summary>
+    [Serializable]
+    public sealed class CareerData
+    {
+        /// <summary>실적.</summary>
+        public long performance;
+    }
+}

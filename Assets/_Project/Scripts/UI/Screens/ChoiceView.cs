@@ -65,7 +65,7 @@ namespace NthLife.UI
             {
                 GaugeLine line = lines[i];
                 bool warn = line.Warning;
-                _pills[i].SetColors(warn ? UiTheme.DangerSoft : UiTheme.Surface, warn ? UiTheme.Danger : UiTheme.Ink);
+                _pills[i].SetColors(warn ? UiTheme.DangerSoft : UiTheme.Surface, warn ? UiTheme.Danger : UiTheme.Line);
                 _pillTexts[i].text = warn ? $"{line.Name} {line.Value} 경고" : $"{line.Name} {line.Value}";
                 _pillTexts[i].color = warn ? UiTheme.DangerInk : UiTheme.Ink;
             }

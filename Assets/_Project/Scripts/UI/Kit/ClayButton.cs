@@ -51,9 +51,10 @@ namespace NthLife.UI
         {
             _button.interactable = interactable;
             Color fill = _kind == ButtonKind.Primary ? UiTheme.Primary : UiTheme.Surface;
-            _box.SetColors(interactable ? fill : UiTheme.Disabled, interactable ? UiTheme.Ink : UiTheme.DisabledLine);
+            _box.SetColors(interactable ? fill : UiTheme.Disabled, interactable ? UiTheme.Line : UiTheme.DisabledLine);
             _box.SetShadow(interactable);
-            _label.color = interactable ? UiTheme.Ink : UiTheme.DisabledInk;
+            Color ink = _kind == ButtonKind.Primary ? Color.white : UiTheme.Ink;
+            _label.color = interactable ? ink : UiTheme.DisabledInk;
         }
 
         /// <summary>

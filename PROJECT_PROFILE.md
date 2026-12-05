@@ -8,8 +8,8 @@
 | 작성 책임 역할 | Claude Code (조사 보조) |
 | 검토·승인 역할 | 프로젝트 오너 |
 | 상태 | Approved (결정 104) |
-| 버전 | 0.4.2 |
-| 조사일 | 2026-11-28 (갱신 2026-11-30) |
+| 버전 | 0.4.20 |
+| 조사일 | 2026-11-28 (갱신 2026-12-01) |
 | 조사 기준 | `main` 브랜치, 커밋 `85f6a2f` (최초 조사). 병합 커밋 `c5abed9` 기준으로 갱신. 2026-11-29 갱신은 커밋 `1790946`에서 시작한 작업을 마친 뒤의 상태 |
 
 > 저장소에서 직접 확인한 사실과 기존 문서에 적힌 계획을 나눠 적었어요. 확인하지 못한 것은 `확인 필요`로 남겼어요.
@@ -19,8 +19,8 @@
 ## 1. 핵심 요약
 
 - **저장소 루트에 Unity 프로젝트가 있어요** (`Assets/`, `Packages/`, `ProjectSettings/`, 2026-11-30 커밋 `fe32ad7`, 결정 211). 처음 올린 것은 URP 2D 템플릿이라, 2026-11-30에 Claude Code가 Unity CLI로 Built-in 2D 템플릿 프로젝트를 다시 만들어 바꿨어요 (결정 213, 218, 219, MISMATCH-022 해결). 2026-11-29까지는 Unity 파일이 없었어요.
-- 저장소에 있는 것은 **기존 기획·설계 문서 6개**, **Mac 개발 환경 구성 문서 1개**(병합 `c5abed9`로 들어옴), **새 내용 문서 12개**(리스크, 개발 가이드, 게임 흐름, UI/UX 설계, 화면 명세, 기술 설계 로드맵 1단계·2단계, MVP 수치 초안 2개, 콘텐츠 목록, 저장 데이터 설계, 프로토타입 결과 양식), 관리 문서, **Python 스크립트 6개**(시뮬레이터 2개, 계산 예 1개, 데이터 변환·확인 2개, 문제 은행 생성 1개), **프로토타입 게임 데이터 JSON 3개**예요.
-- 문서 기준 진행 단계는 **로드맵 1단계(프로토타입) 코딩을 시작하기 전**이에요. 2026-11-28에 프로젝트를 만들고 Android 실기기 설치를 했어요. 아이폰이 없어 iOS 실기기 설치는 아직이고, Android만으로 0단계를 진행해요 (결정 207, 208). 처음 올린 URP 2D 프로젝트는 Built-in 2D로 다시 만들었고, 프로토타입 로직과 테스트를 `Assets/_Project/`로 복사했어요. Unity 6000.6.11f1 배치 실행에서 Edit Mode 테스트 35개가 통과했어요 (결정 213, 218, 219). 화면(UI)은 아직 없어요. MVP 수치 초안은 고등학교~취업 v3(결정 64, 67, 108~111, 117)과 대학 이후 v4(결정 116, 120, 121~133, 138, 140~152, 195)까지 만들었어요.
+- 저장소에 있는 것은 **기존 기획·설계 문서 6개**, **Mac 개발 환경 구성 문서 1개**(병합 `c5abed9`로 들어옴), **새 내용 문서 14개**(리스크, 개발 가이드, 게임 흐름, UI/UX 설계, 화면 명세, 화면 시안 기록, 기술 설계 로드맵 1단계·2단계, MVP 수치 초안 2개, 콘텐츠 목록, 저장 데이터 설계, 면접·시험 등급 설계, 프로토타입 결과 양식)와 **문제 은행 폴더**(`docs/quiz_bank/`), 관리 문서, **Python 스크립트 7개**(시뮬레이터 2개, 계산 예 1개, 데이터 변환·확인 2개, 문제 은행 생성 1개, 문제 은행 변환 1개), **프로토타입 게임 데이터 JSON 3개**, **문제 은행 JSON 15개**(`data/quiz_bank/v1/`), Figma 화면 시안 플러그인(`tools/figma_screens/`)예요.
+- 문서 기준 진행 단계는 **로드맵 1단계(프로토타입) 코딩을 시작하기 전**이에요. 2026-11-28에 프로젝트를 만들고 Android 실기기 설치를 했어요. 아이폰이 없어 iOS 실기기 설치는 아직이고, Android만으로 0단계를 진행해요 (결정 207, 208). 처음 올린 URP 2D 프로젝트는 Built-in 2D로 다시 만들었고, 프로토타입 로직과 테스트를 `Assets/_Project/`로 복사했어요. Unity 6000.6.11f1 배치 실행에서 Edit Mode 테스트 35개가 통과했어요 (결정 213, 218, 219). 화면(UI)은 아직 없어요. MVP 수치 초안은 고등학교~취업 v4(결정 64, 67, 108~111, 117, 251~269)와 대학 이후 v5(결정 116, 120, 121~133, 138, 140~152, 195, 255~257)까지 만들었어요.
 - Unity 프로젝트는 저장소 루트에 있어요 (`Assets/`, `Packages/`, `ProjectSettings/`, 결정 211). 처음 정한 `NthLife/` 하위 폴더(결정 68)를 바꿨어요.
 
 ---
@@ -37,7 +37,7 @@
 | Unity 프로젝트 위치 | 저장소 루트 | 결정 211 (결정 68을 바꿈) | 결정됨 |
 | 정확한 Unity 버전 | 6000.6.11f1 (Unity 6.6). 6.7 LTS가 나오면 옮김 | 결정 212 (결정 69를 바꿈), `ProjectSettings/ProjectVersion.txt` | 결정됨 |
 | 렌더링 파이프라인 | Built-in 렌더러 2D 템플릿 (URP 2D 쓰지 않음). 처음 올린 URP 2D 프로젝트는 2026-11-30에 다시 만듦. Unity는 6.5부터 Built-in을 deprecated로 표시했지만 6.7 LTS까지 제공해요 | 결정 70, 213, 218, 219 | 결정됨 |
-| Git LFS | 지금은 쓰지 않음. 첫 그래픽·오디오 에셋 커밋 전에 다시 정함 | 결정 71 | 보류 |
+| Git LFS | 사용 (`.gitattributes`) | 결정 71, 291 | 확정 |
 | 화면 방향 | 세로 고정 | 결정 73 | 결정됨 |
 | UI 시스템 | uGUI (Unity UI) | 결정 74 | 결정됨 |
 | 최상위 네임스페이스 | `NthLife` | 결정 75 | 결정됨 |
@@ -69,9 +69,9 @@ Nth-Life/
 ├── Assets/, Packages/, ProjectSettings/   # Unity 프로젝트 (저장소 루트, 결정 211. 2026-11-30 Built-in 2D로 다시 만듦, 결정 219). 코드·테스트·데이터는 Assets/_Project/
 ├── docs/                        # 문서 (한글 파일 이름, 폴더 없이 한곳에 둠)
 │   ├── 인생방치_기획서_v3.md      # 961줄 (기존, 2026-11-29 결정 반영, 13~15차는 결정 154)
-│   ├── 인생방치_개발명세서.md      # 495줄 (기존, 2026-11-29 12-1 예상 기간 추가, 13·14차 결정 반영)
-│   ├── 기능_정리_필수_추가개선.md  # 268줄 (기존)
-│   ├── 결정사항.md                # 487줄 (기존, 결정 1~219)
+│   ├── 인생방치_개발명세서.md      # 506줄 (기존, 2026-11-29 12-1 예상 기간 추가, 13·14차 결정 반영)
+│   ├── 기능_정리_필수_추가개선.md  # 276줄 (기존)
+│   ├── 결정사항.md                # 648줄 (기존, 결정 1~309)
 │   ├── 프로토타입_명세.md          # 268줄 (기존)
 │   ├── 프로토타입_수치초안.md      # 146줄 (기존)
 │   ├── 맥_개발환경_구성.md         # 265줄 (기존, 병합 `c5abed9`로 들어옴)
@@ -81,6 +81,9 @@ Nth-Life/
 │   ├── MVP_수치초안_인생전체.md, 콘텐츠_목록.md,
 │   │   저장_데이터_설계.md                                  # 새 문서 (2026-11-29, 12차 결정 뒤)
 │   ├── 프로토타입_결과.md        # 새 문서, 양식만 (2026-11-29, 결과는 프로토타입 뒤)
+│   ├── 화면_시안_기록.md         # Figma 화면 시안 기록 (2026-12-01)
+│   ├── 면접_시험_등급_설계.md     # 새 문서 (2026-12-01, 28차 결정)
+│   ├── quiz_bank/               # 문제 은행 원본: README.md, v1/*.md 15개 (2026-12-01, 결정 259~261)
 │   ├── 기술설계_로드맵2단계.md    # 새 문서 (2026-11-30, 결정 205). 1단계 문서는 위 기술설계_로드맵1단계.md (이전 이름 프로토타입_기술설계.md, 결정 204)
 │   ├── 세션_답변_정리와_할_일.md  # 작업 기록 (2026-11-29, 다른 세션이 main에 추가, 커밋 `408b64c`)
 │   ├── INDEX.md, WORKFLOW.md, ROLES_AND_RESPONSIBILITIES.md  # 관리 문서
@@ -94,23 +97,28 @@ Nth-Life/
 │   │   ├── sim.py               # 70줄, 초1~중3 (기존)
 │   │   ├── params_draft_v1.json # 선택지 17개 (기존)
 │   │   ├── params_draft_v2.json # 선택지 19개 (기존)
-│   │   ├── sim_high.py          # 258줄, 고교~취업 (2026-11-29)
+│   │   ├── sim_high.py          # 307줄, 고교~취업 (2026-11-29, v4 규칙 2026-12-01)
 │   │   ├── params_high_draft_v1.json  # 고교 선택지 20개 (2026-11-29)
 │   │   ├── params_high_draft_v2.json  # v2, 10차 결정 반영 (2026-11-29)
 │   │   ├── params_high_draft_v3.json  # v3, 11차 결정 반영 (2026-11-29)
-│   │   ├── life_calc.py         # 166줄, 대학 이후 계산 예 (2026-11-29, 무작위 없음)
+│   │   ├── params_high_draft_v4.json  # v4, 28차 결정 반영 (2026-12-01)
+│   │   ├── life_calc.py         # 186줄, 대학 이후 계산 예 (2026-11-29, v5 규칙 2026-12-01, 무작위 없음)
 │   │   ├── params_life_draft_v1.json  # 대학 이후 수치 초안 v1 (2026-11-29)
 │   │   ├── params_life_draft_v2.json  # v2, 13차 결정 반영 (2026-11-29)
 │   │   ├── params_life_draft_v3.json  # v3, 15차 결정 반영 (2026-11-29)
-│   │   └── params_life_draft_v4.json  # v4, v3 + 대표 60세 뒤 계산 예 (2026-11-30, 결정 195)
+│   │   ├── params_life_draft_v4.json  # v4, v3 + 대표 60세 뒤 계산 예 (2026-11-30, 결정 195)
+│   │   └── params_life_draft_v5.json  # v5, 대학 등급별 월급 가산 (2026-12-01, 결정 255)
 │   ├── content_gen/
 │   │   ├── make_question_bank.py  # 문제 은행·면접 질문 초안 생성 (2026-11-29, 결정 171. v2는 2026-11-30, 결정 194)
-│   │   └── interview_questions_source.json  # 면접 질문 30개 원본
+│   │   ├── interview_questions_source.json  # 면접 질문 30개 원본
+│   │   └── build_quiz_bank.py     # 276줄, 문제 은행 검사·JSON 변환 (2026-12-01)
+│   ├── figma_screens/             # Figma 화면 시안 로컬 플러그인 (manifest.json, code.js)
 │   └── data_export/
 │       ├── convert_prototype.py # 145줄, 수치 초안 → 게임 데이터 (2026-11-29)
 │       └── verify_prototype.py  # 152줄, 게임 데이터로 sim.py 결과 재현 (2026-11-29)
 └── data/
     ├── mvp_draft/               # exam_questions.json(180문항), interview_questions.json(30개), 모두 제안
+    ├── quiz_bank/v1/            # 문제 은행 JSON 15개, 508문항 (스크립트 출력)
     └── prototype/               # choices.json(28행), schools.json(5곳), prototype_rules.json
 ```
 
@@ -251,8 +259,21 @@ cd tools/prototype_sim && python3 sim.py params_draft_v2.json
 | MISMATCH-020 **(해결)** | [`PLAN.md`](PLAN.md) 3장 6단계 제목(73줄)과 4장 완료 판정 기준 6번(86줄) | 6단계 제목은 "6단계. 오너 확인 — 완료 (2026-11-29)", 완료 판정 기준 6번은 "6단계 오너 확인이 끝났다. ← 아직" | 같은 문서 안에서 서로 달라요. 어느 쪽이 맞는지는 오너가 정함 (2026-11-29 기록, PLAN.md는 고치지 않음) → 2026-11-29 해결: 결정 181(아직으로 봄)로 6단계 제목을 "진행 중"으로 고침 |
 | MISMATCH-021 **(해결)** | [`AGENTS.md`](AGENTS.md) 17줄, [`docs/WORKFLOW.md`](docs/WORKFLOW.md) 52줄 | 지금 상태를 "새 내용 문서 7개는 Draft"로 적음 | [`docs/INDEX.md`](docs/INDEX.md) 3장의 새 문서는 지금 11개이고 모두 Draft (작업 기록 `세션_답변_정리와_할_일.md` 포함). 결정 104의 "7개"는 결정할 때의 개수라서 불일치로 보지 않음 (2026-11-29 기록, 두 문서는 고치지 않음) → 2026-11-29 해결: 결정 182로 두 문서에서 개수를 빼고 INDEX 3장을 가리킴 |
 | MISMATCH-022 **(해결)** | 올라온 Unity 프로젝트 (`ProjectSettings/`, `Packages/manifest.json`, 2026-11-30 `fe32ad7`) | 템플릿 Universal 2D(URP 17.6.0, `Assets/Settings/UniversalRP.asset`), `defaultScreenOrientation: 4`(자동 회전), `applicationIdentifier` Standalone `com.DefaultCompany.2D-URP`만 있음 | 결정 70(Built-in 2D), 73(세로 고정), 215(`com.sw.nthlife`)와 다름 → 결정 213으로 Built-in 2D로 다시 만들어 올리고, 올라오면 세로 고정과 패키지 이름을 설정해요. 2026-11-30 두 번째 푸시(`1807b6d`, `949b9e9`)는 패키지와 `.gitignore`만 바꿔서 프로젝트는 그대로 URP 2D예요 (결정 217) → 2026-11-30 해결: Claude Code가 Built-in 2D 템플릿(`com.unity.template.2d`)으로 다시 만들어 바꾸고, `defaultScreenOrientation: 0`(세로), `applicationIdentifier` Android·iPhone `com.sw.nthlife`를 설정함. URP 패키지·에셋이 없고, QualitySettings의 `customRenderPipeline` 6곳과 GraphicsSettings의 `m_CustomRenderPipeline`은 모두 비어 있음 (결정 218, 219). 회사 이름(`DefaultCompany`)과 Standalone 식별자는 정한 결정이 없어 템플릿 기본값 그대로예요 |
+| MISMATCH-023 | 기획서 13-4(환생석으로 성별·이름 다시 정하기), 18장(퇴근길 이벤트는 업데이트, 일일 퀘스트·점심 룰렛·인테리어는 MVP 목록에 없음) | 처음 설계 그대로임 | 결정 221(이름은 새 인생마다 무료), 220(네 기능을 MVP에 넣음). 기획서는 오너 요청 없이 고치지 않으므로 결정사항.md와 명세서 5-1-1이 앞섬 (2026-12-01 기록) |
+| MISMATCH-024 | 기획서 4-1(게이지가 차면 생산이 멈춤) | 켜 둔 동안과 꺼 둔 동안을 나누지 않음 | 결정 245: 꺼 둔 동안은 1년 게이지가 가득 차도 8시간까지 생산하고, 켜 둔 동안만 멈춤. 기획서는 오너 요청 없이 고치지 않으므로 결정사항.md와 명세서 5-2가 앞섬 (2026-12-01 기록) |
 
 - 처음 기획서 18장 MVP 범위와 결정 뒤 MVP 범위가 다른 점은 결정사항.md 2장에 이미 정리돼 있어서 불일치로 보지 않았어요. 2026-11-29에 18장도 결정에 맞춰 다시 썼어요 (결정 72). 기준은 결정사항.md와 명세서 5-1-1이에요 ([`DESIGN.md`](DESIGN.md) 2장).
+
+| MISMATCH-025 | 기획서 5-7(답변 선택지 2~4개) | 처음 설계 그대로임 | 결정 248: S등급은 5지선다. 기획서는 오너 요청 없이 고치지 않으므로 결정사항.md와 명세서 5-1-1이 앞섬 (2026-12-01 기록) |
+| MISMATCH-026 **(해결)** | [`CLAUDE.md`](CLAUDE.md) 7장 (실행 명령, "8장 표와 같아야 함", 스크립트 6개) | `sim_high.py params_high_draft_v3.json`과 `life_calc.py params_life_draft_v3.json`·v4의 결과가 수치 초안 8장 표와 같아야 한다고 적음 | 두 수치 초안의 표는 v4(고교)·v5(대학 이후) 결과로 바뀜. 스크립트는 `build_quiz_bank.py`를 더해 7개. `CLAUDE.md`는 오너 요청 없이 고치지 않음 (2026-12-01 기록). **2026-12-02 오너 요청으로 CLAUDE.md 7장을 v4·v5와 `build_quiz_bank.py` 기준으로 고침** |
+| MISMATCH-027 | 기획서 5-4(대학, "대졸 월급 +10%") | 결정 123·124·148까지 반영된 설계 | 결정 255: 대졸 월급은 대학 등급별 가산(S 20%~E 5%). 기획서는 오너 요청 없이 고치지 않으므로 결정사항.md와 명세서 5-1-1이 앞섬 (2026-12-01 기록) |
+| MISMATCH-028 | [`docs/START_HERE_CLAUDE.md`](docs/START_HERE_CLAUDE.md) (인수인계 문서) | 로컬 ComfyUI(SD 1.5급)로 프레임을 만들고 Unity AnimationClip·AnimatorController·Prefab으로 재생 | 결정 277(원화는 Figma AI), 결정 283·[`docs/마을_방치_화면_설계.md`](docs/마을_방치_화면_설계.md) 6·7장(동작마다 2장, `CharacterView`가 번갈아 보여 줌). 파이프라인은 시험 프레임으로만 돌렸고 게임 화면에 연결하지 않음. 어느 쪽으로 갈지는 오너가 정함 (2026-12-02 기록, [`docs/SPRITE_PIPELINE_STATUS.md`](docs/SPRITE_PIPELINE_STATUS.md) 9장) → 2026-12-04 방향 결정: 결정 295(혼합. 게임은 2장 교대·`CharacterView`, 2번 그림만 ComfyUI로 생성). 연결 작업은 아직 안 함 |
+| MISMATCH-029 | 기획서·[`docs/아트_가이드.md`](docs/아트_가이드.md) 2~5장, [`docs/SPRITE_PIPELINE_STATUS.md`](docs/SPRITE_PIPELINE_STATUS.md), [`docs/START_HERE_CLAUDE.md`](docs/START_HERE_CLAUDE.md) | AI 원화(클레이 스티커, Figma AI·ComfyUI)와 동작 그림 2장 교대 | 결정 297: 부품 조립식 벡터 캐릭터(아트 가이드 7장). 이전 AI 그림·`CharacterSet`·파이프라인 파일은 지우지 않고 남겨 둠. 지울지는 오너가 정함 (2026-12-04 기록) |
+| MISMATCH-030 | [`docs/저장_데이터_설계.md`](docs/저장_데이터_설계.md) 4장 | 옷장 필드 없음 | 코드 `SaveData.account.closet`(코인, 가진 옷, 입은 옷)을 더함(결정 299). 컨트롤러는 아직 메모리에만 들고 있고 세이브 파일에 쓰지 않음 (`shortcut` 주석). 저장 설계 반영과 연결은 다음 작업 (2026-12-04 기록) |
+| MISMATCH-031 | [`CLAUDE.md`](CLAUDE.md) 7장 "한쪽을 고치면 다른 쪽도 같게 맞춘다 (제안)" | `prototype_code/`와 `Assets/_Project/Scripts/`가 같음 | 결정 297~300의 새 코드(`Characters/Wardrobe`·`Appearance`·`Closet`·`LifeCoins`·`CharacterLayers`, `DataModels/OutfitData`, `SaveData` 변경, 테스트)는 `Assets`에만 있음. 이 환경에 `dotnet`이 없어 `dotnet test`를 돌리지 못함 (2026-12-04 기록) |
+| MISMATCH-032 | [`docs/결정사항.md`](docs/결정사항.md) 결정 297, [`docs/아트_가이드.md`](docs/아트_가이드.md) 7-1 (2D 부품 PNG 49개), 결정 301의 몸 움직임 | 캐릭터가 2D 부품 그림 | 결정 302~304: 캐릭터는 코드로 만든 3D 모델(동물의 숲 느낌)(아트 가이드 7-6). 2D 부품 PNG·`CharacterSet`·`tools/character_parts`는 지우지 않고 남겨 둠(게임에서는 안 씀). 결정 302의 새 코드(`Figure3D*`, `FigureMeshes`, `CharacterStage`, `NthToon.shader`)는 `Assets`에만 있고 `prototype_code/`에는 없음(Unity 화면 코드라 대상 아님). 이 환경에 `dotnet`이 없어 `dotnet test`는 못 돌렸고 Unity Edit Mode 203개만 통과. 실제 기기에서는 확인하지 못함 (2026-12-05 기록) |
+| MISMATCH-033 | [`docs/아트_가이드.md`](docs/아트_가이드.md) 7-5~7-7, MISMATCH-032의 3D 캐릭터 | 캐릭터·마을이 3D(또는 2D 부품) 그림 | 결정 305·306: 코드로 그린 쿼터뷰 도트 그림과 도트 화면 스킨(아트 가이드 7-8, `Scripts/UI/Pixel/`). `Figure3D*`·`CharacterStage`·`FigureMeshes`·`NthToon` 셰이더·`SceneSet`·`RoundedRect64.png`는 지우지 않고 남겼지만 게임은 안 씀. `prototype_code/`에는 도트 코드가 없음(`dotnet`이 없어 동기화·테스트 못 함). Unity Edit Mode 223개 통과, 실제 기기·한글 도트 글꼴은 확인 안 함 (2026-12-05 기록) |
+| MISMATCH-034 | [`docs/마을_방치_화면_설계.md`](docs/마을_방치_화면_설계.md) 4장 "칸 중간에 이동", [`CLAUDE.md`](CLAUDE.md) 7장 `prototype_code/` 동기화 | 장소를 누르면 그 자리에서 이동하고 타이머를 처음부터 셈. `prototype_code/`와 `Assets`가 같음 | 결정 308: 진행 중인 칸은 바꾸지 못하고 다음 칸으로 예약. 설계 문서 4장 표를 고침. `TownLoop`(예약·`GoToBed`·`ClockMinutes`)과 새 `GameClock`, 테스트(`TownLoopTests`, `GameClockTests`)는 `Assets`에만 있음. `dotnet`이 없어 `prototype_code/`에 옮기지도 `dotnet test`를 돌리지도 못함 (2026-12-05 기록) |
 
 ---
 
@@ -455,6 +476,36 @@ cd tools/prototype_sim && python3 sim.py params_draft_v2.json
 | `docs/결정사항.md` | 25차 218~219, 4장 "로드맵 0단계 전에 정할 것" 메모 |
 | CLAUDE.md, INDEX, 개발 가이드 8장, 세션 할 일, `prototype_code/README.md`, 이 문서 | 결정 범위, MISMATCH-022 해결, Unity 테스트 결과 |
 
+### 2026-12-01 (28차 결정, 면접·시험 등급)
+
+| 파일 | 내용 |
+|---|---|
+| `docs/면접_시험_등급_설계.md`, `docs/quiz_bank/` | 새 설계 문서(오너 승인), 문제 은행 v1 508문항 |
+| `docs/결정사항.md` | 28차 결정 246~269 |
+| `tools/content_gen/build_quiz_bank.py`, `data/quiz_bank/v1/` | 새 변환 스크립트와 JSON |
+| `tools/prototype_sim/sim_high.py`, `life_calc.py`, `params_high_draft_v4.json`, `params_life_draft_v5.json` | 새 규칙과 수치 파일 (옛 파일 출력은 그대로) |
+| MVP 수치 초안 2개, 콘텐츠 목록, 화면 명세, 명세서 5-1-1, 저장 데이터 설계, 화면 시안 기록, INDEX, README, 이 문서 | 결정 반영 |
+| `tools/figma_screens/code.js` | 화면 10개 추가, 4개 개정 (Figma 실행은 확인 필요) |
+
+### 2026-12-05 (38차 결정, 쿼터뷰 도트 그림)
+
+| 파일 | 내용 |
+|---|---|
+| `Assets/_Project/Scripts/UI/Pixel/` (새 폴더 11개 파일), `Editor/PixelPreview.cs` | 도트 캔버스·캐릭터·장면·상자 그림 코드, 미리보기 메뉴 |
+| `Scripts/UI/Kit/CharacterRig.cs`, `CharacterPose.cs`, `TownMap.cs`, `UiFactory.cs`, `UiTheme.cs`, `Editor/PrototypeSceneBuilder.cs` | 도트 방식으로 교체, 정수 확대, 깊이 정렬, 도트 상자·팔레트 |
+| `Assets/_Project/Art/UI/PixelPanel.png`, `Scenes/Main.unity` | 새 상자 그림 에셋, 씬 다시 만듦 |
+| `Tests/EditModeUI/PixelArtTests.cs`(새 16개), `CharacterViewTests.cs`, `TownMapTests.cs` | 도트 방식에 맞게 고침, 결정 307 걸음 테스트 1개 추가. Unity Edit Mode 223개 통과 |
+| `docs/결정사항.md`, `docs/아트_가이드.md`, 이 문서 | 38차 결정 305·306, 아트 가이드 7-8, MISMATCH-033 |
+
+### 2026-12-05 (결정 308, 장소 예약·하루 시계·취침)
+
+| 파일 | 내용 |
+|---|---|
+| `Scripts/Life/GameClock.cs`(새), `Life/TownLoop.cs` | 하루 시계, 장소 예약(`Queued`, `SlotLocked`), `GoToBed`, `ClockMinutes` |
+| `Scripts/UI/PrototypeGameController.cs`, `Kit/TownMap.cs`, `Presentation/UiText.cs` | 예약 처리, 취침 흐름, 시계·밤 그림자, 예약 장소 표시, 용돈 글자 |
+| `Tests/EditMode/TownLoopTests.cs`, `GameClockTests.cs`(새) | 예약·시계 테스트, 옛 "이동하면 타이머 초기화" 테스트 교체. Unity Edit Mode 238개 통과. 결정 309(`TimeOfDay.cs`, 잠 건너뛰기 버튼, 테스트 11개 추가)로 249개 통과 |
+| `docs/결정사항.md`, `docs/마을_방치_화면_설계.md`, 이 문서 | 결정 308, 4장 이동 규칙, MISMATCH-034 |
+
 ---
 
 ## 10. 조사 기록
@@ -500,3 +551,21 @@ cd tools/prototype_sim && python3 sim.py params_draft_v2.json
 | 0.4.0 | 2026-11-30 | Claude Code | 23차 결정: Unity 프로젝트를 저장소 루트에 둠(1장, 2장 표, 3장 트리), MISMATCH-022, OPEN-001·002 갱신, 9장 |
 | 0.4.1 | 2026-11-30 | Claude Code | 24차 결정: MCP for Unity 고정(2장 표, 8장), 두 번째 푸시 뒤에도 URP(1장, MISMATCH-022), 9장 |
 | 0.4.2 | 2026-11-30 | Claude Code | 25차 결정: Built-in 2D 다시 만듦(1장, 2장 표, 3장 트리), 4장 Unity 구성, MISMATCH-022 해결, 9장 |
+| 0.4.3 | 2026-12-01 | Claude Code | 26차 결정: 결정 범위 1~223(3장 트리), MISMATCH-023 기록(7-2) |
+| 0.4.4 | 2026-12-01 | Claude Code | 27차 결정: 결정 범위 1~245(3장 트리), MISMATCH-024 기록(7-2) |
+| 0.4.5 | 2026-12-01 | Claude Code | 28차 결정: 1장 개수, 3장 트리(결정 1~269, 문제 은행, 새 스크립트·수치 파일), MISMATCH-025~027 (7-2), 9장 |
+| 0.4.6 | 2026-12-01 | Claude Code | 29차 결정: 결정 범위 1~270 (3장 트리) |
+| 0.4.7 | 2026-12-01 | Claude Code | 30차 결정: 결정 범위 1~273 (3장 트리) |
+| 0.4.8 | 2026-12-01 | Claude Code | 결정 274: 결정 범위 1~274 (3장 트리) |
+| 0.4.9 | 2026-12-01 | Claude Code | 31차 결정: 결정 범위 1~276 (3장 트리) |
+| 0.4.10 | 2026-12-01 | Claude Code | 결정 277·278: 결정 범위 1~278 (3장 트리) |
+| 0.4.12 | 2026-12-02 | Claude Code | MISMATCH-026 해결: CLAUDE.md 7장 갱신 |
+| 0.4.11 | 2026-12-02 | Claude Code | 34차 결정 291~294: Git LFS 사용 (2장), 결정 범위 1~294 |
+| 0.4.13 | 2026-12-02 | Claude Code | MISMATCH-028 기록 (7-2, 스프라이트 파이프라인 인수인계 vs 결정 277·283) |
+| 0.4.14 | 2026-12-04 | Claude Code | 36차 결정 297~301: 결정 범위 1~301 (3장 트리), MISMATCH-029~031 기록 (7-2) |
+| 0.4.15 | 2026-12-05 | Claude Code | 37차 결정 302·303: 캐릭터 3D, 결정 범위 1~303, MISMATCH-032 기록 (7-2) |
+| 0.4.16 | 2026-12-05 | Claude Code | 결정 304: 3D 캐릭터를 동물의 숲 느낌으로, 결정 범위 1~304 |
+| 0.4.17 | 2026-12-05 | Claude Code | 38차 결정 305·306: 쿼터뷰 도트 그림, 결정 범위 1~306, MISMATCH-033 기록 (7-2), 9장 변경 파일 |
+| 0.4.18 | 2026-12-05 | Claude Code | 결정 307: 마을 화면 확대·걸음 보완, 결정 범위 1~307 |
+| 0.4.19 | 2026-12-05 | Claude Code | 결정 308: 장소 예약·하루 시계·취침·용돈 표시, 결정 범위 1~308, MISMATCH-034 기록 (7-2) |
+| 0.4.20 | 2026-12-05 | Claude Code | 결정 309: 잠 건너뛰기, 시간대별 장면 빛깔, 결정 범위 1~309 |

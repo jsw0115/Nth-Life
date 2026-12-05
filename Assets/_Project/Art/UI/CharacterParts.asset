@@ -1,0 +1,297 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4c15a863241ed4ac59e58cf2fd8f7ee6, type: 3}
+  m_Name: CharacterParts
+  m_EditorClassIdentifier: NthLife.UI::NthLife.UI.CharacterParts
+  _parts:
+  - name: leg_skin
+    sprite: {fileID: 21300000, guid: 2c76119cfceec482c96659c35d7e426a, type: 3}
+    joint: {x: 60, y: 128}
+    pivot: {x: 0.5, y: 0.86190474}
+    size: {x: 13.5, y: 52.5}
+  - name: leg_pants
+    sprite: {fileID: 21300000, guid: 8f9f19c65c8754a718f8aeff2accf1b5, type: 3}
+    joint: {x: 60, y: 128}
+    pivot: {x: 0.5, y: 0.8271028}
+    size: {x: 18, y: 53.5}
+  - name: leg_jeans
+    sprite: {fileID: 21300000, guid: 7261c17551069444b96fa18bbdee7d96, type: 3}
+    joint: {x: 60, y: 128}
+    pivot: {x: 0.5, y: 0.8271028}
+    size: {x: 18, y: 53.5}
+  - name: leg_shorts
+    sprite: {fileID: 21300000, guid: 3dc7dc53923564dc38aae4d112516d36, type: 3}
+    joint: {x: 60, y: 128}
+    pivot: {x: 0.5, y: 0.6636364}
+    size: {x: 18.5, y: 27.5}
+  - name: shoe_sneaker
+    sprite: {fileID: 21300000, guid: 23c135c4a0e37430f877112ad6ebd318, type: 3}
+    joint: {x: 60, y: 170}
+    pivot: {x: 0.36792454, y: 0.7017544}
+    size: {x: 26.5, y: 14.25}
+  - name: shoe_loafer
+    sprite: {fileID: 21300000, guid: f608fb1d6925847f8a12609eb466a8e5, type: 3}
+    joint: {x: 60, y: 170}
+    pivot: {x: 0.375, y: 0.754717}
+    size: {x: 24, y: 13.25}
+  - name: arm_skin
+    sprite: {fileID: 21300000, guid: 62103ebe1b90a4fc19c65286c119451e, type: 3}
+    joint: {x: 60, y: 90}
+    pivot: {x: 0.5, y: 0.89726025}
+    size: {x: 11.5, y: 36.5}
+  - name: hand
+    sprite: {fileID: 21300000, guid: eddde60dbdd7e4328a1611dfcd7597ad, type: 3}
+    joint: {x: 60, y: 90}
+    pivot: {x: 0.5, y: 2.7962964}
+    size: {x: 13.5, y: 13.5}
+  - name: sleeve_long
+    sprite: {fileID: 21300000, guid: 2e41937e8b8a4481194fbff6adc739d9, type: 3}
+    joint: {x: 60, y: 90}
+    pivot: {x: 0.5, y: 0.86259544}
+    size: {x: 15.5, y: 32.75}
+  - name: sleeve_short
+    sprite: {fileID: 21300000, guid: 6c73befbc85be4648a04ee8d274fcf38, type: 3}
+    joint: {x: 60, y: 90}
+    pivot: {x: 0.5, y: 0.76623374}
+    size: {x: 16.5, y: 19.25}
+  - name: sleeve_outer
+    sprite: {fileID: 21300000, guid: 5b3502963fbb04ed493890efb0d64338, type: 3}
+    joint: {x: 60, y: 90}
+    pivot: {x: 0.5, y: 0.8686131}
+    size: {x: 17.5, y: 34.25}
+  - name: neck
+    sprite: {fileID: 21300000, guid: fb74c2e2f2706426d99b0ce28f3727ae, type: 3}
+    joint: {x: 60, y: 128}
+    pivot: {x: 0.5, y: -2.0945945}
+    size: {x: 12.5, y: 18.5}
+  - name: top_tee
+    sprite: {fileID: 21300000, guid: a37aa24bc30a94adbabe17865c085155, type: 3}
+    joint: {x: 60, y: 128}
+    pivot: {x: 0.5, y: 0.08585858}
+    size: {x: 43, y: 49.5}
+  - name: top_hoodie
+    sprite: {fileID: 21300000, guid: d55ba096750964b9f8ddbd538a0a2afb, type: 3}
+    joint: {x: 60, y: 128}
+    pivot: {x: 0.5, y: 0.08056872}
+    size: {x: 43, y: 52.75}
+  - name: hoodie_strings
+    sprite: {fileID: 21300000, guid: 7f4b5cdcfe9aa440591f2e2a5e4b1546, type: 3}
+    joint: {x: 60, y: 128}
+    pivot: {x: 0.5, y: -1.3432835}
+    size: {x: 12.5, y: 16.75}
+  - name: top_shirt
+    sprite: {fileID: 21300000, guid: 71360395000b041e88cb045ba7f2175d, type: 3}
+    joint: {x: 60, y: 128}
+    pivot: {x: 0.5, y: 0.085}
+    size: {x: 43, y: 50}
+  - name: top_knit
+    sprite: {fileID: 21300000, guid: 7ba0393c567f54f1c8c0fc29222d20cd, type: 3}
+    joint: {x: 60, y: 128}
+    pivot: {x: 0.5, y: 0.08585858}
+    size: {x: 43, y: 49.5}
+  - name: hips_pants
+    sprite: {fileID: 21300000, guid: 258ea4285f26345bca0cbf5cfccbcade, type: 3}
+    joint: {x: 60, y: 128}
+    pivot: {x: 0.5, y: 0.5}
+    size: {x: 41, y: 18.5}
+  - name: hips_skirt
+    sprite: {fileID: 21300000, guid: bfada5b882e9f4ea88646fffcd7932b6, type: 3}
+    joint: {x: 60, y: 128}
+    pivot: {x: 0.5, y: 0.7007299}
+    size: {x: 56.5, y: 34.25}
+  - name: outer_vest
+    sprite: {fileID: 21300000, guid: 2464ed5cc577a41cc8bfc2f3a757eabe, type: 3}
+    joint: {x: 60, y: 128}
+    pivot: {x: 0.5, y: 0.09550562}
+    size: {x: 41.5, y: 44.5}
+  - name: outer_blazer
+    sprite: {fileID: 21300000, guid: ecebb369263e1437fa34241696d398b3, type: 3}
+    joint: {x: 60, y: 128}
+    pivot: {x: 0.5, y: 0.10194175}
+    size: {x: 44.5, y: 51.5}
+  - name: outer_coat
+    sprite: {fileID: 21300000, guid: 34a41aee3b61b4c71a74ff746b1d2df4, type: 3}
+    joint: {x: 60, y: 128}
+    pivot: {x: 0.5, y: 0.4032258}
+    size: {x: 48.5, y: 77.5}
+  - name: outer_cardigan
+    sprite: {fileID: 21300000, guid: 9f0b047964f5d4a03b77e38d3ed67774, type: 3}
+    joint: {x: 60, y: 128}
+    pivot: {x: 0.5, y: 0.10194175}
+    size: {x: 44.5, y: 51.5}
+  - name: outer_apron
+    sprite: {fileID: 21300000, guid: ff51debb70bcf485a9df5aad3a243f3c, type: 3}
+    joint: {x: 60, y: 128}
+    pivot: {x: 0.5, y: 0.33695653}
+    size: {x: 36.5, y: 69}
+  - name: accent_tie
+    sprite: {fileID: 21300000, guid: 80d124c09c2e849ec9dd7da496dced24, type: 3}
+    joint: {x: 60, y: 128}
+    pivot: {x: 0.5, y: -0.43220338}
+    size: {x: 9.5, y: 29.5}
+  - name: accent_ribbon
+    sprite: {fileID: 21300000, guid: 6a6574e59303f4cffaaf202f9c030829, type: 3}
+    joint: {x: 60, y: 128}
+    pivot: {x: 0.5, y: -1.7121212}
+    size: {x: 21.5, y: 16.5}
+  - name: head
+    sprite: {fileID: 21300000, guid: 570231930159e468696f03b5bef6d726, type: 3}
+    joint: {x: 60, y: 82}
+    pivot: {x: 0.5, y: -0.013043478}
+    size: {x: 67, y: 57.5}
+  - name: face
+    sprite: {fileID: 21300000, guid: 9ed88f9f71b4146db896144c3294da7c, type: 3}
+    joint: {x: 60, y: 82}
+    pivot: {x: 0.5, y: -1.3428571}
+    size: {x: 42, y: 8.75}
+  - name: face_tired
+    sprite: {fileID: 21300000, guid: 42a335a8caa334f778c0bb930ffb4980, type: 3}
+    joint: {x: 60, y: 82}
+    pivot: {x: 0.5, y: -1.2777778}
+    size: {x: 42, y: 9}
+  - name: eyes
+    sprite: {fileID: 21300000, guid: f6433c1ebd60f45ffa9ee529a2e470b6, type: 3}
+    joint: {x: 60, y: 57}
+    pivot: {x: 0.5, y: 0.5}
+    size: {x: 29.5, y: 9.5}
+  - name: brows
+    sprite: {fileID: 21300000, guid: f1474cfc1e50a4be688dac70f88938f5, type: 3}
+    joint: {x: 60, y: 82}
+    pivot: {x: 0.5, y: -7.470588}
+    size: {x: 32, y: 4.25}
+  - name: hair_short
+    sprite: {fileID: 21300000, guid: 4c9120a8f183b4b6a9a7587b0b6a45ca, type: 3}
+    joint: {x: 60, y: 82}
+    pivot: {x: 0.5, y: -0.7133333}
+    size: {x: 63, y: 37.5}
+  - name: hair_side
+    sprite: {fileID: 21300000, guid: 2e31b612fcf4e4852933c1604c9d34c7, type: 3}
+    joint: {x: 60, y: 82}
+    pivot: {x: 0.5, y: -0.7133333}
+    size: {x: 63, y: 37.5}
+  - name: hair_bob
+    sprite: {fileID: 21300000, guid: ed9ab73d21a194aafaed659c3822c62d, type: 3}
+    joint: {x: 60, y: 82}
+    pivot: {x: 0.5, y: -0.12719299}
+    size: {x: 63.5, y: 57}
+  - name: hair_long
+    sprite: {fileID: 21300000, guid: d949bba15dce54e33aab49a0905ef39d, type: 3}
+    joint: {x: 60, y: 82}
+    pivot: {x: 0.5, y: 0.113793105}
+    size: {x: 65, y: 72.5}
+  - name: hair_senior
+    sprite: {fileID: 21300000, guid: ea7aed2457e84442080780ef89d8b1df, type: 3}
+    joint: {x: 60, y: 82}
+    pivot: {x: 0.5, y: -0.5769231}
+    size: {x: 62, y: 32.5}
+  - name: hair_curly
+    sprite: {fileID: 21300000, guid: a71cdf78d5e174c74af2a388294030de, type: 3}
+    joint: {x: 60, y: 82}
+    pivot: {x: 0.5, y: -0.6011236}
+    size: {x: 73.5, y: 44.5}
+  - name: hairback_round
+    sprite: {fileID: 21300000, guid: 4185405b2acb84ce69f82423ffd7c72b, type: 3}
+    joint: {x: 60, y: 82}
+    pivot: {x: 0.5, y: -0.14673913}
+    size: {x: 68.5, y: 46}
+  - name: hairback_long
+    sprite: {fileID: 21300000, guid: b4670b25694e74a108211bb336a331c1, type: 3}
+    joint: {x: 60, y: 82}
+    pivot: {x: 0.5, y: 0.36549708}
+    size: {x: 70, y: 85.5}
+  - name: hairback_pony
+    sprite: {fileID: 21300000, guid: 8a8aef2a442294ae2912365855b8dbee, type: 3}
+    joint: {x: 60, y: 82}
+    pivot: {x: -1.1666666, y: 0.08450704}
+    size: {x: 19.5, y: 53.25}
+  - name: hairback_bun
+    sprite: {fileID: 21300000, guid: a6941a9a94da043d3ac6a2036538ab14, type: 3}
+    joint: {x: 60, y: 82}
+    pivot: {x: 0.5, y: -2.621951}
+    size: {x: 20.5, y: 20.5}
+  - name: glasses
+    sprite: {fileID: 21300000, guid: 9bb0b2791d0dd438e90b7e6fff1c1f80, type: 3}
+    joint: {x: 60, y: 82}
+    pivot: {x: 0.5, y: -1.3518518}
+    size: {x: 37.5, y: 13.5}
+  - name: beret
+    sprite: {fileID: 21300000, guid: 105039695b4e448bb914fcd46d482eb9, type: 3}
+    joint: {x: 60, y: 82}
+    pivot: {x: 0.48230088, y: -1.815534}
+    size: {x: 56.5, y: 25.75}
+  - name: stethoscope
+    sprite: {fileID: 21300000, guid: d4f7018891fa24f7eac36e068c73db8f, type: 3}
+    joint: {x: 60, y: 128}
+    pivot: {x: 0.45132744, y: -0.3488372}
+    size: {x: 28.25, y: 32.25}
+  - name: badge
+    sprite: {fileID: 21300000, guid: 0a83b6841393741738347b46c17e5db5, type: 3}
+    joint: {x: 60, y: 128}
+    pivot: {x: 0.5, y: -0.32824427}
+    size: {x: 18.5, y: 32.75}
+  - name: backpack
+    sprite: {fileID: 21300000, guid: 8819771cf81134906a54e0bd15e995c4, type: 3}
+    joint: {x: 60, y: 128}
+    pivot: {x: 0.5, y: 0.12068965}
+    size: {x: 54.5, y: 43.5}
+  - name: backpack_straps
+    sprite: {fileID: 21300000, guid: 8455524dca420489ab9d3a73f49c966d, type: 3}
+    joint: {x: 60, y: 128}
+    pivot: {x: 0.5, y: -0.2536232}
+    size: {x: 33, y: 34.5}
+  - name: laptop
+    sprite: {fileID: 21300000, guid: 43f999f98d568435292d0ec88521f98b, type: 3}
+    joint: {x: 60, y: 90}
+    pivot: {x: 0.5, y: 1.8333334}
+    size: {x: 32.5, y: 22.5}
+  - name: book
+    sprite: {fileID: 21300000, guid: 42c4dfd860c8a4775ad387aaa235303b, type: 3}
+    joint: {x: 60, y: 90}
+    pivot: {x: 0.5638298, y: 1.5526316}
+    size: {x: 23.5, y: 28.5}
+  _rig:
+    width: 120
+    height: 180
+    ankle: 170
+    hip: 128
+    hip_dx: 8
+    shoulder: 90
+    shoulder_dx: 16.5
+    neck: 82
+    arm_rest: 5
+    stages:
+    - name: elementary
+      legs: 0.62
+      torso: 0.82
+      head: 1
+    - name: middle
+      legs: 0.78
+      torso: 0.9
+      head: 0.95
+    - name: high
+      legs: 0.88
+      torso: 0.95
+      head: 0.9
+    - name: university
+      legs: 1
+      torso: 1
+      head: 0.86
+    - name: worker
+      legs: 1
+      torso: 1
+      head: 0.86
+    - name: senior
+      legs: 0.94
+      torso: 0.98
+      head: 0.86
+  _outfits: {fileID: 4900000, guid: 58530829509734094b8874e0c64b6671, type: 3}
+  _toon: {fileID: 2100000, guid: a0d275878aeff455e9c8eb4da9a61644, type: 2}

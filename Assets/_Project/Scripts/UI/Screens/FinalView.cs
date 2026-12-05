@@ -17,6 +17,7 @@ namespace NthLife.UI
         [SerializeField] private TextMeshProUGUI _title;
         [SerializeField] private TextMeshProUGUI _bonus;
         [SerializeField] private TextMeshProUGUI _preferred;
+        [SerializeField] private TextMeshProUGUI _coins;
         [SerializeField] private TextMeshProUGUI _tier;
         [SerializeField] private TextMeshProUGUI _playTime;
         [SerializeField] private TextMeshProUGUI[] _gaugeNames;
@@ -24,9 +25,13 @@ namespace NthLife.UI
         [SerializeField] private TextMeshProUGUI _historyCount;
         [SerializeField] private RectTransform _history;
         [SerializeField] private ClayButton _restart;
+        [SerializeField] private ClayButton _tour;
 
         /// <summary>[다시 하기]를 눌렀을 때.</summary>
         public event Action RestartPressed;
+
+        /// <summary>[고교 생활 보기]를 눌렀을 때.</summary>
+        public event Action TourPressed;
 
         /// <summary>
         /// 값을 보여 줘요.
@@ -47,6 +52,14 @@ namespace NthLife.UI
             }
 
             ShowHistory(data.History);
+            _tour.gameObject.SetActive(data.CanTour);
+        }
+
+        /// <summary>이번 인생에서 받은 코인 ("엔딩 코인 +50 · 모은 코인 120"). 빈 글자면 감춰요.</summary>
+        public void ShowCoins(string text)
+        {
+            _coins.text = text;
+            _coins.gameObject.SetActive(!string.IsNullOrEmpty(text));
         }
 
         /// <inheritdoc />
@@ -56,13 +69,15 @@ namespace NthLife.UI
             BuildTop(ui, column);
             BuildGrid(ui, column);
             BuildHistory(ui, column);
-            _restart = ui.ActionButton(column, "다시 하기", ButtonKind.Primary);
+            _tour = ui.ActionButton(column, "고교 생활 보기", ButtonKind.Primary, "school");
+            _restart = ui.ActionButton(column, "다시 하기", ButtonKind.Secondary, "replay");
         }
 
         /// <inheritdoc />
         protected override void Wire()
         {
             _restart.OnClick(() => RestartPressed?.Invoke());
+            _tour.OnClick(() => TourPressed?.Invoke());
         }
 
         private void ShowHistory(List<KeyValuePair<string, string>> history)
@@ -86,6 +101,7 @@ namespace NthLife.UI
             _title = ui.Text(card.Rect, string.Empty, TextStyle.Heading(30).Aligned(s_center));
             _bonus = ui.Text(card.Rect, string.Empty, TextStyle.Body(12, UiTheme.SubInk).Aligned(s_center));
             _preferred = ui.Text(card.Rect, string.Empty, TextStyle.Strong(12, UiTheme.Good).Aligned(s_center));
+            _coins = ui.Text(card.Rect, string.Empty, TextStyle.Strong(12, UiTheme.Primary).Aligned(s_center));
             RectTransform chips = ui.Centered(card.Rect, 6);
             _tier = ui.Chip(chips, string.Empty, UiTheme.Wealth);
             _playTime = ui.Chip(chips, string.Empty, UiTheme.Surface);
@@ -129,7 +145,7 @@ namespace NthLife.UI
         private static RectTransform Scroll(UiFactory ui, Transform parent)
         {
             RectTransform view = ui.Node(parent, "Scroll");
-            UiFactory.Size(view, -1f, 60f);
+            UiFactory.Size(view, -1f, 44f);
             UiFactory.Flex(view, 1f, 1f);
             view.gameObject.AddComponent<RectMask2D>();
             view.gameObject.AddComponent<Image>().color = Color.clear;

@@ -45,7 +45,7 @@ namespace NthLife.UI
             ui.Spacer(column);
             _body = ui.ColumnNode(column, "Body", 0);
             ui.Spacer(column);
-            _confirm = ui.ActionButton(column, "확인", ButtonKind.Primary);
+            _confirm = ui.ActionButton(column, "확인", ButtonKind.Primary, "check");
         }
 
         /// <inheritdoc />

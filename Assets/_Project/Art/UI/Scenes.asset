@@ -1,0 +1,123 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 99455dcca73e74b78a468134d7ba68d0, type: 3}
+  m_Name: Scenes
+  m_EditorClassIdentifier: NthLife.UI::NthLife.UI.SceneSet
+  _scenes:
+  - name: street
+    back: {fileID: 21300000, guid: 84c62f30b3728492c9171f5aa931c4d3, type: 3}
+    front: {fileID: 21300000, guid: 7b273128049e04b1f93d1873e23193eb, type: 3}
+    spot: {x: 0.5, y: 0.15555556}
+    height: 0.21666667
+    people:
+    - who: female_worker
+      spot: {x: 0.055555556, y: 0.18888889}
+      height: 0.19444445
+      speed: 0.072222225
+    - who: male_senior
+      spot: {x: 0.8888889, y: 0.17777778}
+      height: 0.18888889
+      speed: -0.03888889
+    - who: female_university
+      spot: {x: 0.5, y: 0.13333334}
+      height: 0.21111111
+      speed: -0.094444446
+    - who: male_middle
+      spot: {x: 0.25, y: 0.14444445}
+      height: 0.18333334
+      speed: 0.11111111
+    - who: female_elementary
+      spot: {x: 0.6944444, y: 0.19444445}
+      height: 0.14444445
+      speed: 0.055555556
+  - name: home
+    back: {fileID: 21300000, guid: f6539ef9581fe4029afcafaa74970a7c, type: 3}
+    front: {fileID: 21300000, guid: d485ea0ea9d7e4f46a3bdc8b05b96a8e, type: 3}
+    spot: {x: 0.5277778, y: 0.10555556}
+    height: 0.41666666
+    people:
+    - who: male_senior
+      spot: {x: 0.2611111, y: 0.23333333}
+      height: 0.31111112
+      speed: 0
+    - who: female_worker
+      spot: {x: 0.7277778, y: 0.19444445}
+      height: 0.35
+      speed: 0
+  - name: school
+    back: {fileID: 21300000, guid: f7386efddf7af484ba8af63159cf6e84, type: 3}
+    front: {fileID: 21300000, guid: b7f4bef65383041b1bda8e8c7402c71d, type: 3}
+    spot: {x: 0.5, y: 0.06666667}
+    height: 0.41666666
+    people:
+    - who: peer
+      spot: {x: 0.19444445, y: 0.22777778}
+      height: 0.23333333
+      speed: 0
+    - who: peer2
+      spot: {x: 0.8111111, y: 0.22777778}
+      height: 0.23333333
+      speed: 0
+    - who: female_worker
+      spot: {x: 0.7277778, y: 0.3}
+      height: 0.2888889
+      speed: 0
+  - name: academy
+    back: {fileID: 21300000, guid: 2441a372f0d81476c8786c4fd2c2a92a, type: 3}
+    front: {fileID: 21300000, guid: 09894e539b17142e1b49cd719a8f52a1, type: 3}
+    spot: {x: 0.46666667, y: 0.08888889}
+    height: 0.41666666
+    people:
+    - who: peer
+      spot: {x: 0.23888889, y: 0.25555557}
+      height: 0.26666668
+      speed: 0
+    - who: male_university
+      spot: {x: 0.64444447, y: 0.2611111}
+      height: 0.31111112
+      speed: 0
+  - name: playground
+    back: {fileID: 21300000, guid: f950e8029cc0e4094bd02ac3313f6b81, type: 3}
+    front: {fileID: 21300000, guid: d91aa757b8b3c4c62b42c3f89f9c81a3, type: 3}
+    spot: {x: 0.5, y: 0.083333336}
+    height: 0.3888889
+    people:
+    - who: peer
+      spot: {x: 0.26666668, y: 0.21666667}
+      height: 0.22777778
+      speed: 0.083333336
+    - who: female_elementary
+      spot: {x: 0.74444443, y: 0.23333333}
+      height: 0.2
+      speed: -0.06111111
+    - who: male_senior
+      spot: {x: 0.8888889, y: 0.17777778}
+      height: 0.25555557
+      speed: 0
+  - name: company
+    back: {fileID: 21300000, guid: 0b97d6ff209fe40c7ad536ce73cd02d3, type: 3}
+    front: {fileID: 21300000, guid: 5864c79c911854281a77e9ad6e708e21, type: 3}
+    spot: {x: 0.41666666, y: 0.055555556}
+    height: 0.44444445
+    people:
+    - who: female_worker
+      spot: {x: 0.21111111, y: 0.18888889}
+      height: 0.31111112
+      speed: 0
+    - who: male_worker
+      spot: {x: 0.82222223, y: 0.18888889}
+      height: 0.31111112
+      speed: 0
+    - who: female_university
+      spot: {x: 0.5277778, y: 0.25555557}
+      height: 0.25555557
+      speed: 0.06666667

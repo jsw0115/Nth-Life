@@ -27,7 +27,7 @@ namespace NthLife.UI
             ClayBox chip = ui.Box(row, "뱃지 안내", BoxStyle.Outline(UiTheme.Hex(0xFFF3C4), UiTheme.Ink, 12));
             ui.Row(chip, 0, 8, 12);
             ui.Text(chip.Rect, "조기 종료 엔딩 뱃지를 받았어요", TextStyle.Strong(12, UiTheme.Ink));
-            _confirm = ui.ActionButton(modal, "결과 보기", ButtonKind.Primary);
+            _confirm = ui.ActionButton(modal, "결과 보기", ButtonKind.Primary, "check");
         }
 
         /// <inheritdoc />

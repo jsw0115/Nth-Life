@@ -9,7 +9,6 @@ namespace NthLife.UI
     /// </summary>
     public sealed class UiFactory
     {
-        private const float SpriteRadius = 64f;
         private readonly UiAssets _assets;
 
         /// <summary>
@@ -18,6 +17,28 @@ namespace NthLife.UI
         public UiFactory(UiAssets assets)
         {
             _assets = assets;
+        }
+
+        /// <summary>캐릭터 그림 목록.</summary>
+        public CharacterSet Characters => _assets.Characters;
+
+        /// <summary>캐릭터 부품과 착장 표. 없으면 null.</summary>
+        public CharacterParts Parts => _assets.Parts;
+
+        /// <summary>거리와 실내 장면 목록. 없으면 null.</summary>
+        public SceneSet Scenes => _assets.Scenes;
+
+        /// <summary>이름에 맞는 버튼 그림. 없으면 null.</summary>
+        public Sprite Icon(string name) => _assets.Icons != null ? _assets.Icons.Find(name) : null;
+
+        /// <summary>그림을 비율 그대로 보여 주는 칸을 만들어요.</summary>
+        public Image Picture(Transform parent, string name, Sprite sprite)
+        {
+            Image image = Node(parent, name).gameObject.AddComponent<Image>();
+            image.sprite = sprite;
+            image.preserveAspect = true;
+            image.raycastTarget = false;
+            return image;
         }
 
         /// <summary>시안 단위를 기준 해상도 픽셀로 바꿔요.</summary>
@@ -53,9 +74,13 @@ namespace NthLife.UI
         public Image Rounded(RectTransform rect, Color color, float radiusDesign)
         {
             Image image = rect.gameObject.AddComponent<Image>();
-            image.sprite = _assets.Rounded;
+            Sprite sprite = _assets.Rounded != null ? _assets.Rounded : PixelPanel.Get();
+            image.sprite = sprite;
             image.type = Image.Type.Sliced;
-            image.pixelsPerUnitMultiplier = SpriteRadius / Mathf.Max(1f, Px(radiusDesign));
+            // 점 하나는 디자인 1~2.5px: 반지름이 클수록 계단이 굵어요 (작은 칩은 가늘게).
+            float dot = Mathf.Clamp(radiusDesign / 5f, 1f, 2.5f);
+            float border = Mathf.Max(1f, sprite.border.x);
+            image.pixelsPerUnitMultiplier = border / Mathf.Max(1f, Px(dot * border));
             image.color = color;
             image.raycastTarget = false;
             return image;
@@ -67,6 +92,12 @@ namespace NthLife.UI
         /// </summary>
         public ClayBox Box(Transform parent, string name, BoxStyle style)
         {
+            // 도트 화면: 글자색·옅은 선 테두리는 진한 갈색 외곽선(2px 이상)으로 그려요 (결정 305).
+            if (style.Line == UiTheme.Ink || style.Line == UiTheme.Line || style.Line == UiTheme.SoftLine)
+            {
+                style = new BoxStyle(style.Fill, UiTheme.Outline, style.Radius, Mathf.Max(2f, style.LineWidth), style.Shadow);
+            }
+
             RectTransform rect = Node(parent, name);
             RectTransform outer = Layer(rect, "Line", 0f);
             Image line = Rounded(outer, style.Line, style.Radius);
@@ -256,11 +287,16 @@ namespace NthLife.UI
         /// <summary>
         /// 시안 Button 모양의 행동 버튼을 만들어요 (높이 52).
         /// </summary>
-        public ClayButton ActionButton(Transform parent, string label, ButtonKind kind)
+        public ClayButton ActionButton(Transform parent, string label, ButtonKind kind, string icon = null)
         {
             ClayBox box = Box(parent, "Button", new BoxStyle(UiTheme.Primary, UiTheme.Ink, 16, 2, 4));
             Size(box, -1f, 52f);
-            Row(box, 0, 0, 0).childAlignment = TextAnchor.MiddleCenter;
+            Row(box, 8, 0, 0).childAlignment = TextAnchor.MiddleCenter;
+            if (icon != null)
+            {
+                Size(Picture(box.Rect, "아이콘", Icon(icon)), 32f, 28f);
+            }
+
             TextStyle style = TextStyle.Heading(20).Aligned(TextAlignmentOptions.Center);
             TextMeshProUGUI text = Text(box.Rect, label, style);
             ClayButton button = box.gameObject.AddComponent<ClayButton>();
@@ -322,7 +358,7 @@ namespace NthLife.UI
         private static Shadow AddShadow(GameObject go, float lengthDesign)
         {
             Shadow shadow = go.AddComponent<Shadow>();
-            shadow.effectColor = UiTheme.Ink;
+            shadow.effectColor = UiTheme.Shade;
             shadow.effectDistance = new Vector2(0f, -Px(lengthDesign));
             return shadow;
         }

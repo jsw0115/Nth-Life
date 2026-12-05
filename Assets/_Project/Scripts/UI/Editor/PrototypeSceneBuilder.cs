@@ -19,14 +19,12 @@ namespace NthLife.UI.Editor
     public static class PrototypeSceneBuilder
     {
         private const string ArtFolder = "Assets/_Project/Art/UI";
-        private const string SpritePath = ArtFolder + "/RoundedRect64.png";
+        private const string SpritePath = ArtFolder + "/PixelPanel.png";
         private const string AssetsPath = ArtFolder + "/UiAssets.asset";
         private const string FontFolder = "Assets/_Project/Fonts";
         private const string SceneFolder = "Assets/_Project/Scenes";
         private const string ScenePath = SceneFolder + "/Main.unity";
         private const string DataFolder = "Assets/_Project/Data/Prototype";
-        private const int SpriteSize = 192;
-        private const int SpriteRadius = 64;
 
         /// <summary>
         /// Main 씬을 만들어 저장하고 빌드 설정 맨 앞에 넣어요.
@@ -73,6 +71,10 @@ namespace NthLife.UI.Editor
             }
 
             assets.Set(title, body, RoundedSprite());
+            assets.SetCharacters(CharacterAssets.BuildSet());
+            assets.SetIcons(IconAssets.BuildSet());
+            assets.SetScenes(SceneAssets.BuildSet());
+            assets.SetParts(CharacterPartAssets.BuildSet());
             EditorUtility.SetDirty(assets);
             return assets;
         }
@@ -114,18 +116,24 @@ namespace NthLife.UI.Editor
             return asset;
         }
 
+        // 도트 모서리 9-slice 스프라이트 (결정 305). 옛 RoundedRect64.png는 지우지 않고 그대로 둬요.
         private static Sprite RoundedSprite()
         {
             if (!File.Exists(SpritePath))
             {
-                File.WriteAllBytes(SpritePath, RoundedPng());
+                Texture2D texture = PixelPanel.Draw().ToTexture("도트 상자");
+                File.WriteAllBytes(SpritePath, texture.EncodeToPNG());
+                UnityEngine.Object.DestroyImmediate(texture);
                 AssetDatabase.ImportAsset(SpritePath);
             }
 
             var importer = (TextureImporter)AssetImporter.GetAtPath(SpritePath);
             importer.textureType = TextureImporterType.Sprite;
             importer.spriteImportMode = SpriteImportMode.Single;
-            importer.spriteBorder = Vector4.one * SpriteRadius;
+            importer.spriteBorder = Vector4.one * PixelPanel.Border;
+            importer.spritePixelsPerUnit = 100f;
+            importer.filterMode = FilterMode.Point;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
             importer.mipmapEnabled = false;
             importer.alphaIsTransparency = true;
             var settings = new TextureImporterSettings();
@@ -134,31 +142,6 @@ namespace NthLife.UI.Editor
             importer.SetTextureSettings(settings);
             importer.SaveAndReimport();
             return AssetDatabase.LoadAssetAtPath<Sprite>(SpritePath);
-        }
-
-        private static byte[] RoundedPng()
-        {
-            var texture = new Texture2D(SpriteSize, SpriteSize, TextureFormat.RGBA32, false);
-            for (int y = 0; y < SpriteSize; y++)
-            {
-                for (int x = 0; x < SpriteSize; x++)
-                {
-                    texture.SetPixel(x, y, new Color(1f, 1f, 1f, Coverage(x, y)));
-                }
-            }
-
-            byte[] png = texture.EncodeToPNG();
-            UnityEngine.Object.DestroyImmediate(texture);
-            return png;
-        }
-
-        private static float Coverage(int x, int y)
-        {
-            var point = new Vector2(x + 0.5f, y + 0.5f);
-            float cx = Mathf.Clamp(point.x, SpriteRadius, SpriteSize - SpriteRadius);
-            float cy = Mathf.Clamp(point.y, SpriteRadius, SpriteSize - SpriteRadius);
-            float distance = Vector2.Distance(point, new Vector2(cx, cy));
-            return Mathf.Clamp01(SpriteRadius - distance + 0.5f);
         }
 
         private static void CreateCamera()
@@ -200,13 +183,13 @@ namespace NthLife.UI.Editor
             return controller;
         }
 
-        // 기준 해상도 1080×1920 (결정 96). Match 값은 실기기에서 정해요 (UI/UX 설계 TBD-002). 지금은 폭 기준 0.
+        // 기준 해상도 1080×1920 (결정 96). Expand: 캔버스가 360×640(디자인)보다 작아지지 않아 짧은 화면에서도
+        // 세로가 넘치지 않아요. 긴 화면은 남는 높이를 마을·여백이 쓰고, 넓은 화면은 가로로 늘어나요.
         private static void ConfigureScaler(CanvasScaler scaler)
         {
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1080f, 1920f);
-            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-            scaler.matchWidthOrHeight = 0f;
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
         }
 
         private static RectTransform Child(Transform parent, string name)
@@ -234,6 +217,7 @@ namespace NthLife.UI.Editor
             so.FindProperty("_final").objectReferenceValue = View<FinalView>(safeArea, "SCR-06 결과");
             so.FindProperty("_hospital").objectReferenceValue = View<HospitalPopup>(safeArea, "POP-01 입원 안내");
             so.FindProperty("_earlyEnd").objectReferenceValue = View<EarlyEndPopup>(safeArea, "POP-02 조기 종료");
+            so.FindProperty("_closetView").objectReferenceValue = View<ClosetView>(safeArea, "SCR-07 옷장");
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 

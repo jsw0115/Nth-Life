@@ -1,0 +1,96 @@
+{
+  "character": "male_elementary",
+  "animation": "walk",
+  "fps": 8,
+  "loop": true,
+  "cell": {
+    "w": 512,
+    "h": 768
+  },
+  "padding": 0,
+  "columns": 3,
+  "rows": 2,
+  "frames": [
+    {
+      "index": 0,
+      "file": "frame_0001.png",
+      "x": 0,
+      "y": 0,
+      "bbox": [
+        144,
+        215,
+        368,
+        753
+      ],
+      "baseline": 753
+    },
+    {
+      "index": 1,
+      "file": "frame_0002.png",
+      "x": 512,
+      "y": 0,
+      "bbox": [
+        140,
+        226,
+        361,
+        756
+      ],
+      "baseline": 756
+    },
+    {
+      "index": 2,
+      "file": "frame_0003.png",
+      "x": 1024,
+      "y": 0,
+      "bbox": [
+        132,
+        232,
+        358,
+        757
+      ],
+      "baseline": 757
+    },
+    {
+      "index": 3,
+      "file": "frame_0004.png",
+      "x": 0,
+      "y": 768,
+      "bbox": [
+        144,
+        215,
+        368,
+        753
+      ],
+      "baseline": 753
+    },
+    {
+      "index": 4,
+      "file": "frame_0005.png",
+      "x": 512,
+      "y": 768,
+      "bbox": [
+        145,
+        226,
+        376,
+        752
+      ],
+      "baseline": 752
+    },
+    {
+      "index": 5,
+      "file": "frame_0006.png",
+      "x": 1024,
+      "y": 768,
+      "bbox": [
+        146,
+        232,
+        380,
+        751
+      ],
+      "baseline": 751
+    }
+  ],
+  "warnings": [
+    "바닥 기준선이 751~757px로 흔들려요"
+  ]
+}

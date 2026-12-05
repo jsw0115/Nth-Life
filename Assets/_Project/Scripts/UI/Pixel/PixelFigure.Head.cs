@@ -1,0 +1,259 @@
+using UnityEngine;
+
+namespace NthLife.UI
+{
+    // 머리: 얼굴(눈·눈썹·볼·입·안경)과 머리카락·베레모 (결정 305).
+    // 앞모습은 얼굴이 오른쪽으로 한 점 쏠린 3/4 모습이에요. 뒷모습은 머리카락만 보여요.
+    public sealed partial class PixelFigure
+    {
+        private static readonly Color32 s_ink = new Color32(0x2B, 0x1F, 0x1D, 255);
+        private static readonly Color32 s_mouth = new Color32(0x8C, 0x4A, 0x44, 255);
+
+        private int EyeY => Mathf.RoundToInt(_cy + _ry * 0.15f);
+        private int EyeGap => Mathf.RoundToInt(_rx * 0.3f);
+        private int EyeLeft => Cx - EyeGap + 1;
+        private int EyeRight => Cx + EyeGap + 1;
+
+        private void Head()
+        {
+            _c.Ellipse(Cx, _cy, _rx, _ry, Dark(_look.Skin));
+            _c.Ellipse(Cx - 1f, _cy - 0.6f, _rx - 1.2f, _ry - 0.6f, _look.Skin);
+            if (!_pose.Back)
+            {
+                Face();
+            }
+        }
+
+        // ---- 얼굴 ----------------------------------------------------------------------------
+
+        private void Face()
+        {
+            int y = EyeY;
+            Color32 blush = PixelCanvas.Mix(_look.Skin, new Color32(0xF0, 0x7C, 0x7C, 255), 0.45f);
+            if (_look.Glasses)
+            {
+                Glasses(y);
+            }
+
+            foreach (int x in new[] { EyeLeft, EyeRight })
+            {
+                Eye(x, y);
+                _c.Rect(x, y - 3 + (_pose.Tired ? 1 : 0), 2, 1, _look.Brow);
+                _c.Rect(x - 1, y + 4, 2, 1, blush);
+            }
+
+            Mouth(y + 6);
+        }
+
+        // 눈: 세로 두 점 반짜리 까만 점 + 하이라이트 한 점. 졸리면 반쯤, 감으면 가로줄이에요.
+        private void Eye(int x, int y)
+        {
+            switch (Mathf.Max(_pose.Eyes, _pose.Tired ? 1 : 0))
+            {
+                case 2:
+                    _c.Rect(x, y + 2, 2, 1, s_ink);
+                    break;
+                case 1:
+                    _c.Rect(x, y + 1, 2, 2, s_ink);
+                    break;
+                default:
+                    _c.Rect(x, y, 2, 3, s_ink);
+                    _c.Set(x, y, s_white);
+                    break;
+            }
+
+            if (_pose.Tired)
+            {
+                _c.Set(x, y + 3, Dark(_look.Skin));
+            }
+        }
+
+        private void Mouth(int y)
+        {
+            int x = Cx + 1;
+            if (_pose.Tired)
+            {
+                _c.Rect(x, y, 3, 1, s_mouth);
+                return;
+            }
+
+            _c.Set(x, y, s_mouth);
+            _c.Set(x + 2, y, s_mouth);
+            _c.Set(x + 1, y + 1, s_mouth);
+        }
+
+        // 안경: 눈보다 한 칸 큰 밝은 알 + 가는 테. 눈은 알 위에 그려서 선글라스처럼 까맣게 보이지 않아요.
+        private void Glasses(int y)
+        {
+            Color32 c = _look.GlassesColor;
+            Color32 lens = Light(_look.Skin);
+            foreach (int x in new[] { EyeLeft, EyeRight })
+            {
+                _c.Rect(x - 1, y - 1, 5, 5, lens);
+                Frame(x - 1, y - 1, 5, 5, c);
+            }
+
+            _c.Rect(EyeLeft + 4, y, EyeRight - EyeLeft - 5, 1, c);
+        }
+
+        private void Frame(int x, int y, int w, int h, Color32 c)
+        {
+            _c.Rect(x, y, w, 1, c);
+            _c.Rect(x, y + h - 1, w, 1, c);
+            _c.Rect(x, y, 1, h, c);
+            _c.Rect(x + w - 1, y, 1, h, c);
+        }
+
+        // ---- 머리카락 ------------------------------------------------------------------------
+
+        // 몸 뒤에 깔리는 머리카락(앞모습). 뒷모습에서는 몸 앞으로 늘어져서 HairFront에서 그려요.
+        private void HairBehind()
+        {
+            if (!_pose.Back)
+            {
+                HairTail();
+            }
+        }
+
+        private void HairFront()
+        {
+            if (_pose.Back)
+            {
+                HairTail();
+            }
+
+            if (_look.HairStyle != null)
+            {
+                HairCap();
+            }
+
+            if (_look.Beret)
+            {
+                _c.Ellipse(Cx + 1, _cy - _ry * 0.75f, _rx * 0.85f, 3f, _look.BeretColor);
+                _c.Set(Cx + 1, Mathf.RoundToInt(_cy - _ry * 0.75f) - 3, Dark(_look.BeretColor));
+            }
+        }
+
+        private void HairCap()
+        {
+            Color32 hair = _look.Hair;
+            float grow = _look.HairStyle == "hair_curly" ? 1.3f : 0.7f;
+            for (int y = 0; y < Height; y++)
+            {
+                for (int x = 0; x < Width; x++)
+                {
+                    float dx = (x + 0.5f - Cx) / (_rx + grow);
+                    float dy = (y + 0.5f - _cy) / (_ry + grow);
+                    float ny = (y + 0.5f - _cy) / _ry;
+                    if (dx * dx + dy * dy <= 1f && ny < Limit(dx * (_rx + grow) / _rx) && Fluff(x, y, dx, dy))
+                    {
+                        _c.Set(x, y, HairTone(dx, ny, hair));
+                    }
+                }
+            }
+        }
+
+        // 곱슬은 가장자리를 들쭉날쭉하게 깎아요.
+        private bool Fluff(int x, int y, float dx, float dy)
+        {
+            bool edge = dx * dx + dy * dy > 0.82f;
+            return !(edge && _look.HairStyle == "hair_curly" && ((x + y / 2) & 1) == 1);
+        }
+
+        // 머리카락이 어디까지 내려오는지 (-1은 정수리, +1은 턱). 앞모습은 앞머리선, 뒷모습은 목덜미예요.
+        private float Limit(float dx)
+        {
+            float ad = Mathf.Abs(dx);
+            if (_pose.Back)
+            {
+                return BackLimit();
+            }
+
+            switch (_look.HairStyle)
+            {
+                case "hair_side":
+                    return ad > 0.85f ? 0.2f : -0.4f + dx * 0.35f;
+                case "hair_bob":
+                    return ad > 0.72f ? 0.75f : -0.3f;
+                case "hair_long":
+                    return ad > 0.75f ? 0.95f : -0.3f;
+                case "hair_senior":
+                    return ad > 0.7f ? 0.05f : -0.85f;
+                case "hair_curly":
+                    return ad > 0.8f ? 0.3f : -0.2f;
+                default:
+                    return ad > 0.85f ? 0.15f : -0.3f;
+            }
+        }
+
+        private float BackLimit()
+        {
+            switch (_look.HairStyle)
+            {
+                case "hair_bob":
+                    return 0.85f;
+                case "hair_long":
+                    return 0.95f;
+                case "hair_senior":
+                    return 0.3f;
+                case "hair_curly":
+                    return 0.6f;
+                default:
+                    return 0.45f;
+            }
+        }
+
+        // 오른쪽은 어둡게, 왼쪽 위에는 윤기 한 줄.
+        private static Color32 HairTone(float dx, float ny, Color32 c)
+        {
+            if (dx > 0.45f)
+            {
+                return Dark(c);
+            }
+
+            return ny > -0.8f && ny < -0.6f && dx > -0.6f && dx < 0.1f ? Light(c) : c;
+        }
+
+        // 뒤로 묶거나 늘어진 머리: 둥근 뒷머리, 긴 머리, 말총, 올림머리.
+        private void HairTail()
+        {
+            Color32 c = _look.HairBack;
+            int top = Mathf.RoundToInt(_cy);
+            switch (_look.HairBackStyle)
+            {
+                case "hairback_round":
+                    _c.Ellipse(Cx, _cy + _ry * 0.15f, _rx + 0.8f, _ry + 0.6f, c);
+                    break;
+                case "hairback_long":
+                    Long(top, c);
+                    break;
+                case "hairback_pony":
+                    Pony(top, c);
+                    break;
+                case "hairback_bun":
+                    _c.Ellipse(Cx, _cy - _ry - 1f, 3.5f, 3f, c);
+                    break;
+            }
+        }
+
+        private void Long(int top, Color32 c)
+        {
+            int w = Mathf.RoundToInt(_rx * 2f);
+            int h = _neckY + Dip + 7 - top;
+            _c.Rect(Cx - w / 2, top, w, h, c);
+            _c.Rect(Cx - w / 2 + w - 2, top, 2, h, Dark(c));
+            _c.Set(Cx - w / 2, top + h - 1, default);
+            _c.Set(Cx - w / 2 + w - 1, top + h - 1, default);
+        }
+
+        // 앞에서는 오른쪽 뒤로 말총이 삐져나오고, 뒤에서는 정수리 가운데에서 늘어져요.
+        private void Pony(int top, Color32 c)
+        {
+            int x = _pose.Back ? Cx - 2 : Cx + Mathf.RoundToInt(_rx) - 1;
+            int tieY = _pose.Back ? Mathf.RoundToInt(_cy - _ry * 0.5f) : top - 2;
+            _c.Ellipse(x + 1.5f, tieY, 2.5f, 2.5f, c);
+            _c.Rect(x, tieY, 4, 10, c);
+            _c.Rect(x + 2, tieY, 2, 10, Dark(c));
+        }
+    }
+}

@@ -71,12 +71,16 @@ namespace NthLife.Life
         /// <summary>지금 칸의 학교 단계: elementary, middle.</summary>
         public string Stage => SlotsDone < _rules.elementary_years * _rules.slots_per_year ? "elementary" : "middle";
 
+        /// <summary>성별 "male", "female". 주지 않았으면 null.</summary>
+        public string Gender { get; private set; }
+
         /// <summary>
         /// 시작값으로 초기화해요 (게임 흐름 4-1 시작).
         /// </summary>
-        public void Start(int wealthTier)
+        public void Start(int wealthTier, string gender = null)
         {
             WealthTier = wealthTier;
+            Gender = gender;
             Gauges = new GaugeSet(_rules.start_ability, _rules.start_survival);
             Tendency = new Tendency();
             _gaugeSystem = new GaugeSystem(_rules.zero_limit);
@@ -116,6 +120,35 @@ namespace NthLife.Life
                 throw new ArgumentException("고를 수 없는 보기예요.", nameof(choice));
             }
 
+            ApplyChoice(choice);
+        }
+
+        /// <summary>
+        /// 이번 칸에 그 장소에서 할 선택지를 뽑아요. 값은 바꾸지 않아요.
+        /// </summary>
+        public ChoiceData PickForPlace(Place place)
+        {
+            EnsureChoosing();
+            return _choiceSystem.PickForPlace(place, Stage, Money);
+        }
+
+        /// <summary>
+        /// 장소에서 뽑은 선택지를 고른 것과 똑같이 적용해요 (마을 방치 화면 설계 4장).
+        /// </summary>
+        public void ChooseAtPlace(Place place, ChoiceData pick)
+        {
+            EnsureChoosing();
+            bool here = pick != null && (pick.id == Places.FallbackId || Places.Of(pick) == place);
+            if (!here || pick.cost.money > Money)
+            {
+                throw new ArgumentException("이 장소에서 할 수 없는 보기예요.", nameof(pick));
+            }
+
+            ApplyChoice(pick);
+        }
+
+        private void ApplyChoice(ChoiceData choice)
+        {
             Money -= choice.cost.money;
             _effects.Apply(Gauges, choice.effects, Tendency);
             if (Stage == _rules.tendency_stage)

@@ -49,7 +49,7 @@ namespace NthLife.UI
             }
 
             Warning(ui, modal, "한 번 더 쓰러지면 인생 1막이 끝나요");
-            _confirm = ui.ActionButton(modal, "확인", ButtonKind.Primary);
+            _confirm = ui.ActionButton(modal, "확인", ButtonKind.Primary, "check");
         }
 
         /// <inheritdoc />

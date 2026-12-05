@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b3cdad9bf00f44dd4b309036cc578c5e, type: 3}
+  m_Name: Icons
+  m_EditorClassIdentifier: NthLife.UI::NthLife.UI.CharacterSet
+  _entries:
+  - _key: home
+    _sprite: {fileID: 21300000, guid: 6a3860d8d9a124d85a50765bc2de4ea0, type: 3}
+  - _key: school
+    _sprite: {fileID: 21300000, guid: 2e977cc6b545043208bbc8a518083ae9, type: 3}
+  - _key: playground
+    _sprite: {fileID: 21300000, guid: 0f49801f7dfe24f4d883b7dab8e10dcb, type: 3}
+  - _key: academy
+    _sprite: {fileID: 21300000, guid: 739a047a6c5c9441882d54ba5dbed1b8, type: 3}
+  - _key: company
+    _sprite: {fileID: 21300000, guid: 7616da1873cd3420a8edaf9b844992a4, type: 3}
+  - _key: lock
+    _sprite: {fileID: 21300000, guid: 97b0c67e5dc5a431caa374aef405d629, type: 3}
+  - _key: replay
+    _sprite: {fileID: 21300000, guid: c6ef4776a5f504c79a8ca4477aa31069, type: 3}
+  - _key: check
+    _sprite: {fileID: 21300000, guid: 46fddb1dbaa024b018fcbf0c7a65531d, type: 3}

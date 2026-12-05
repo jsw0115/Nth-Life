@@ -1,0 +1,42 @@
+{
+  "character": "male_elementary",
+  "animation": "walk_gen",
+  "fps": 4,
+  "loop": true,
+  "cell": {
+    "w": 512,
+    "h": 768
+  },
+  "padding": 0,
+  "columns": 2,
+  "rows": 1,
+  "frames": [
+    {
+      "index": 0,
+      "file": "frame_0001.png",
+      "x": 0,
+      "y": 0,
+      "bbox": [
+        144,
+        215,
+        368,
+        753
+      ],
+      "baseline": 753
+    },
+    {
+      "index": 1,
+      "file": "frame_0002.png",
+      "x": 512,
+      "y": 0,
+      "bbox": [
+        149,
+        215,
+        368,
+        753
+      ],
+      "baseline": 753
+    }
+  ],
+  "warnings": []
+}

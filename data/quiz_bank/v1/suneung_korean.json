@@ -1,0 +1,367 @@
+{
+ "bank": "suneung_korean",
+ "field": "korean",
+ "version": 1,
+ "questions": [
+  {
+   "id": "SN-KOR-E-01",
+   "difficulty": "easy",
+   "text": "아침에 풀잎에 맺히는 작은 물방울을 뜻하는 낱말은?",
+   "options": [
+    "이슬",
+    "서리",
+    "안개",
+    "우박"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "SN-KOR-E-02",
+   "difficulty": "easy",
+   "text": "'절약'의 반대말을 잡아요.",
+   "options": [
+    "낭비",
+    "저축",
+    "검소",
+    "절제"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "SN-KOR-E-03",
+   "difficulty": "easy",
+   "text": "'기쁨'과 뜻이 가장 비슷한 낱말은?",
+   "options": [
+    "환희",
+    "분노",
+    "근심",
+    "후회"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "SN-KOR-E-04",
+   "difficulty": "easy",
+   "text": "맞춤법이 바른 낱말은?",
+   "options": [
+    "설거지",
+    "설겆이",
+    "설걷이",
+    "설겆기"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "SN-KOR-E-05",
+   "difficulty": "easy",
+   "text": "속담의 빈칸을 채워요. '소 잃고 ___ 고친다'",
+   "options": [
+    "외양간",
+    "대문",
+    "지붕",
+    "울타리"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "SN-KOR-E-06",
+   "difficulty": "easy",
+   "text": "돌 하나로 새 두 마리를 잡듯, 한 번에 두 이익을 얻는다는 뜻의 말은?",
+   "options": [
+    "일석이조",
+    "십중팔구",
+    "작심삼일",
+    "삼삼오오"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "SN-KOR-E-07",
+   "difficulty": "easy",
+   "text": "바른 말을 골라요. '오늘이 몇 월 ___이에요?'",
+   "options": [
+    "며칠",
+    "몇일",
+    "몇 일",
+    "며질"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "SN-KOR-E-08",
+   "difficulty": "easy",
+   "text": "'나이'의 높임말은?",
+   "options": [
+    "연세",
+    "연령",
+    "햇수",
+    "또래"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "SN-KOR-E-09",
+   "difficulty": "easy",
+   "text": "'낮말은 새가 듣고 밤말은 ___가 듣는다'의 빈칸은?",
+   "options": [
+    "쥐",
+    "개",
+    "소",
+    "고양이"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "SN-KOR-E-10",
+   "difficulty": "easy",
+   "text": "'배가 고파요'의 '배'와 같은 뜻의 '배'가 쓰인 것은?",
+   "options": [
+    "배가 아파요",
+    "배를 탔어요",
+    "배를 깎아요",
+    "두 배가 돼요"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "SN-KOR-N-01",
+   "difficulty": "normal",
+   "text": "바른 말을 골라요. '약을 먹었더니 열이 ___ 내렸어요.'",
+   "options": [
+    "금세",
+    "금새",
+    "금쎄",
+    "금쌔"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "SN-KOR-N-02",
+   "difficulty": "normal",
+   "text": "다음 중 바르게 쓴 낱말은?",
+   "options": [
+    "희한하다",
+    "희안하다",
+    "히한하다",
+    "히안하다"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "SN-KOR-N-03",
+   "difficulty": "normal",
+   "text": "'모르는 사이에 조금씩 조금씩'을 뜻하는 순우리말은?",
+   "options": [
+    "시나브로",
+    "느닷없이",
+    "부리나케",
+    "이따금"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "SN-KOR-N-04",
+   "difficulty": "normal",
+   "text": "처지를 바꾸어 생각해 본다는 뜻의 사자성어는?",
+   "options": [
+    "역지사지",
+    "이심전심",
+    "동병상련",
+    "자업자득"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "SN-KOR-N-05",
+   "difficulty": "normal",
+   "text": "'풍선이 팽창해요'의 '팽창'과 뜻이 반대인 낱말은?",
+   "options": [
+    "수축",
+    "확장",
+    "증가",
+    "폭발"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "SN-KOR-N-06",
+   "difficulty": "normal",
+   "text": "'간과하다'의 뜻으로 알맞은 것은?",
+   "options": [
+    "대충 보아 넘김",
+    "꼼꼼히 살핌",
+    "몰래 훔쳐봄",
+    "거듭 확인함"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "SN-KOR-N-07",
+   "difficulty": "normal",
+   "text": "김 100장을 한 묶음으로 세는 단위는?",
+   "options": [
+    "톳",
+    "쾌",
+    "손",
+    "접"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "SN-KOR-N-08",
+   "difficulty": "normal",
+   "text": "'기여하다'와 바꿔 쓰기에 가장 알맞은 말은?",
+   "options": [
+    "이바지하다",
+    "기대하다",
+    "의지하다",
+    "간섭하다"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "SN-KOR-N-09",
+   "difficulty": "normal",
+   "text": "속담 '등잔 밑이 어둡다'가 뜻하는 것은?",
+   "options": [
+    "가까운 일 모름",
+    "밤길은 위험함",
+    "기름을 아낌",
+    "남을 잘 속임"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "SN-KOR-N-10",
+   "difficulty": "normal",
+   "text": "빈칸에 알맞은 말은? '두 의견의 ___이 좀처럼 좁혀지지 않아요.'",
+   "options": [
+    "간극",
+    "간주",
+    "간섭",
+    "간청"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "SN-KOR-H-01",
+   "difficulty": "hard",
+   "text": "햇빛이나 달빛에 비치어 반짝이는 잔물결을 이르는 말은?",
+   "options": [
+    "윤슬",
+    "너울",
+    "여울",
+    "이랑"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "SN-KOR-H-02",
+   "difficulty": "hard",
+   "text": "칼을 빠뜨린 자리를 배에 새겨 찾으려 한 이야기에서 나온 말은?",
+   "options": [
+    "각주구검",
+    "수주대토",
+    "조삼모사",
+    "새옹지마"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "SN-KOR-H-03",
+   "difficulty": "hard",
+   "text": "빈칸에 알맞은 말은? '남의 잘못도 잘 살피면 내게는 ___이 돼요.'",
+   "options": [
+    "타산지석",
+    "금상첨화",
+    "아전인수",
+    "설상가상"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "SN-KOR-H-04",
+   "difficulty": "hard",
+   "text": "'지록위마'가 가리키는 행동에 가장 가까운 것은?",
+   "options": [
+    "우겨서 속이기",
+    "은혜를 갚기",
+    "때를 기다리기",
+    "분수를 지키기"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "SN-KOR-H-05",
+   "difficulty": "hard",
+   "text": "'데면데면하다'와 뜻이 반대에 가장 가까운 말은?",
+   "options": [
+    "살갑다",
+    "서먹하다",
+    "무심하다",
+    "덤덤하다"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "SN-KOR-H-06",
+   "difficulty": "hard",
+   "text": "바른 말을 골라요. '그는 옳은 말을 ___ 않고 해요.'",
+   "options": [
+    "서슴지",
+    "서슴치",
+    "서슴찌",
+    "서슴히"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "SN-KOR-H-07",
+   "difficulty": "hard",
+   "text": "관용 표현 '변죽을 울리다'의 뜻은?",
+   "options": [
+    "에둘러 말하기",
+    "크게 화내기",
+    "정곡을 찌르기",
+    "자랑을 늘어놓기"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "SN-KOR-H-08",
+   "difficulty": "hard",
+   "text": "'미쁘다'와 뜻이 가장 가까운 말은?",
+   "options": [
+    "믿음직하다",
+    "아름답다",
+    "가엾다",
+    "못마땅하다"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "SN-KOR-H-09",
+   "difficulty": "hard",
+   "text": "맞춤법에 맞게 쓴 낱말을 잡아요.",
+   "options": [
+    "뒤치다꺼리",
+    "뒤치닥거리",
+    "뒤치닥꺼리",
+    "뒤치다거리"
+   ],
+   "answer_index": 0
+  },
+  {
+   "id": "SN-KOR-H-10",
+   "difficulty": "hard",
+   "text": "'입에는 꿀, 배 속에는 칼'이라는 뜻의 사자성어는?",
+   "options": [
+    "구밀복검",
+    "감탄고토",
+    "와신상담",
+    "고진감래"
+   ],
+   "answer_index": 0
+  }
+ ]
+}

@@ -12,6 +12,10 @@ namespace NthLife.UI
         [SerializeField] private TMP_FontAsset _titleFont;
         [SerializeField] private TMP_FontAsset _bodyFont;
         [SerializeField] private Sprite _rounded;
+        [SerializeField] private CharacterSet _characters;
+        [SerializeField] private CharacterSet _icons;
+        [SerializeField] private SceneSet _scenes;
+        [SerializeField] private CharacterParts _parts;
 
         /// <summary>제목·버튼 글꼴 (Jua).</summary>
         public TMP_FontAsset TitleFont => _titleFont;
@@ -21,6 +25,50 @@ namespace NthLife.UI
 
         /// <summary>둥근 사각형 9-slice 스프라이트 (모서리 반지름 64px).</summary>
         public Sprite Rounded => _rounded;
+
+        /// <summary>캐릭터 그림 목록. 없으면 장면에 도형 자리를 보여 줘요.</summary>
+        public CharacterSet Characters => _characters;
+
+        /// <summary>
+        /// 에디터에서 캐릭터 그림 목록을 연결해요.
+        /// </summary>
+        public void SetCharacters(CharacterSet characters)
+        {
+            _characters = characters;
+        }
+
+        /// <summary>버튼 그림 목록 (home, school, check 등).</summary>
+        public CharacterSet Icons => _icons;
+
+        /// <summary>
+        /// 에디터에서 버튼 그림 목록을 연결해요.
+        /// </summary>
+        public void SetIcons(CharacterSet icons)
+        {
+            _icons = icons;
+        }
+
+        /// <summary>거리와 실내 장면 목록.</summary>
+        public SceneSet Scenes => _scenes;
+
+        /// <summary>
+        /// 에디터에서 장면 목록을 연결해요.
+        /// </summary>
+        public void SetScenes(SceneSet scenes)
+        {
+            _scenes = scenes;
+        }
+
+        /// <summary>캐릭터 부품과 착장 표 (결정 297). 없으면 도형 자리를 보여 줘요.</summary>
+        public CharacterParts Parts => _parts;
+
+        /// <summary>
+        /// 에디터에서 캐릭터 부품을 연결해요.
+        /// </summary>
+        public void SetParts(CharacterParts parts)
+        {
+            _parts = parts;
+        }
 
         /// <summary>
         /// 에디터에서 값을 채워요.

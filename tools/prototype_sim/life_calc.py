@@ -1,5 +1,7 @@
 # MVP 수치 초안 인생 전체 계산 예 (결정 116, 120). 무작위 없음, 결과가 매번 같아요.
-# 사용법: python3 -I life_calc.py params_life_draft_v4.json   (v1~v3: params_life_draft_v1.json, _v2.json, _v3.json)
+# 사용법: python3 -I life_calc.py params_life_draft_v5.json   (v1~v4: params_life_draft_v1.json ~ _v4.json)
+# v5는 대졸 +10%를 대학 등급별 가산(28차 결정 255)으로 바꿨어요. v4까지 파일에는 university_bonus 키가 없어서
+# 예전 결과가 그대로 나와요.
 # v4는 v3에 대표가 60세 뒤에도 일하는 계산 예(결정 161, 195)를 더했어요. v3까지 파일에는 'ceo' 키가 없어서
 # 예전 결과가 그대로 나와요.
 # v3는 15차 결정(148, 150, 151, 147)의 대졸 +10%, 장학금, 경로별 상환 비율, 연금을 더했어요.
@@ -23,10 +25,17 @@ def edu_rule(edu):
     return P.get('education', {}).get(edu, {})
 
 
-def monthly_pay(company, years, edu=None, ranks=None):
+def pay_bonus(company, edu, univ=None):
+    # v5: 대졸 가산은 대학 등급에 따라요 (결정 255). 대학 등급을 안 주면 회사와 같은 등급으로 계산해요
+    if edu == 'university' and 'university_bonus' in P:
+        return P['university_bonus'][univ or company]
+    return edu_rule(edu).get('pay_bonus', 0)
+
+
+def monthly_pay(company, years, edu=None, ranks=None, univ=None):
     # 승진 누락 없이 직급마다 정한 햇수를 채우면 바로 승진한다고 가정해요. ranks가 없으면 회사원 직급표
     e, ranks = edu_rule(edu), ranks or P['ranks']
-    pay = base_monthly() * P['company_multiplier'][company] * (1 + e.get('pay_bonus', 0))
+    pay = base_monthly() * P['company_multiplier'][company] * (1 + pay_bonus(company, edu, univ))
     left, delay = years, e.get('first_promo_delay', 0)
     for name, mult, stay in ranks:
         stay, delay = (stay + delay if stay else 0), 0
@@ -141,10 +150,21 @@ def print_pension():
         print(f'  연금 [{company}급, {label}]: 정년 직전 월급 {last:,}원 → {pn["start_age"]}세부터 월 {round(last * pn["rate"]):,}원')
 
 
+def print_salary_table():
+    # v5: 회사 등급 × 대학 등급 신입 월급. 마지막 칸은 전문대·고졸·검정고시
+    if 'university_bonus' not in P:
+        return
+    print('신입 월급, 회사 × 대학 등급 (원):')
+    for company in P['company_multiplier']:
+        cells = [f"{g} {monthly_pay(company, 0, 'university', univ=g)[0]:,}" for g in P['university_bonus']]
+        print(f'  {company}사: ' + ' / '.join(cells) + f' / 가산 없음 {monthly_pay(company, 0)[0]:,}')
+
+
 def main():
     f = P['fire']
     print(f'신입 월급 하한(E급): {base_monthly():,}원')
     print('회사 등급별 신입 월급:', ', '.join(f'{g} {monthly_pay(g, 0)[0]:,}원' for g in P['company_multiplier']))
+    print_salary_table()
     print('C급 직급별 월급:', ', '.join('{1} {0:,}원'.format(*monthly_pay('C', y)) for y in (0, 4, 8, 14, 20)))
     if 'education' in P:
         print('C급 대졸 직급별 월급:', ', '.join('{1} {0:,}원'.format(*monthly_pay('C', y, 'university'))
@@ -155,6 +175,10 @@ def main():
     else:
         print(f'학자금 대출 원금: {loan_principal(True):,}원')
     print(f'파이어족 조건: {f["max_age"]}세 이하 / 투자의 신: 자산 {P["investment_god_assets"]:,}원')
+    print_results()
+
+
+def print_results():
     for profile in P['profiles']:
         print_profile(*profile)
     print_pension()

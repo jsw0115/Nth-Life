@@ -56,6 +56,23 @@ namespace NthLife.Life
         }
 
         /// <summary>
+        /// 그 장소의 선택지 중 살 수 있는 것 하나를 가중치에 따라 뽑아요. 없으면 "집에서 쉬기"예요.
+        /// </summary>
+        public ChoiceData PickForPlace(Place place, string stage, int money)
+        {
+            var pool = new List<ChoiceData>();
+            foreach (ChoiceData choice in _table.choices)
+            {
+                if (choice.stage == stage && choice.cost.money <= money && Places.Of(choice) == place)
+                {
+                    pool.Add(choice);
+                }
+            }
+
+            return pool.Count == 0 ? Fallback() : WeightedPicker.Pick(pool, choice => choice.weight, _random);
+        }
+
+        /// <summary>
         /// 생존 게이지 중 가장 낮은 값이 경고 기준 미만이면 강제 휴식을 더해요.
         /// </summary>
         public bool NeedsForcedRest(GaugeSet gauges)
@@ -82,7 +99,7 @@ namespace NthLife.Life
             FallbackChoiceData fallback = _rules.fallback_choice;
             return new ChoiceData
             {
-                id = "choice_fallback_rest",
+                id = Places.FallbackId,
                 category = fallback.category,
                 title = fallback.title,
                 tendency = fallback.tendency,
