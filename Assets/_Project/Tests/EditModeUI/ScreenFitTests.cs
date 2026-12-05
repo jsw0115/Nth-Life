@@ -110,6 +110,20 @@ namespace NthLife.UI.Tests
         }
 
         [Test]
+        public void LongStatusLineFitsBesideTheButtons()
+        {
+            GradeView view = Build<GradeView>();
+            view.Bind(_presenter.Grade(false));
+            const string longest = "방학 · 집에서 쉬는 중 · 61일 남음 · 다음: 학원에서 공부하기";
+            view.SetStatus(longest);
+            AssertFits(view);
+            TMP_Text status = Array.Find(view.GetComponentsInChildren<TMP_Text>(), t => t.text == longest);
+            status.ForceMeshUpdate();
+            Assert.That(status.textInfo.lineCount, Is.LessThanOrEqualTo(2), "길어도 두 줄 안이에요");
+            Assert.That(status.isTextOverflowing, Is.False, "글자를 줄여 칸 안에 들어가요");
+        }
+
+        [Test]
         public void HighSchoolTourFits()
         {
             PlayToEnd();

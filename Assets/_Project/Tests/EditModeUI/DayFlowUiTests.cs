@@ -71,6 +71,13 @@ namespace NthLife.UI.Tests
         }
 
         [Test]
+        public void VacationLineSaysTheSchoolIsOff()
+        {
+            Assert.That(UiText.VacationPhrase("집에서 쉬기 하는 중", true), Is.EqualTo("방학 · 집에서 쉬는 중"));
+            Assert.That(UiText.VacationPhrase("친구랑 놀기 하는 중", false), Is.EqualTo("방학 · 친구랑 놀기 하는 중"));
+        }
+
+        [Test]
         public void BubbleTextsNameTheAbility()
         {
             Assert.That(UiText.BubbleClaim(GaugeType.Language), Is.EqualTo("+1 언어"));

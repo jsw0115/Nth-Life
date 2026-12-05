@@ -339,13 +339,25 @@ namespace NthLife.Life
         }
 
         // 새 칸이 장소 칸이면 예약한 장소로 가요. 선택·입원 칸이면 예약은 사라져요 (그 칸의 결과가 갈 곳을 정해요).
+        // 장소 칸이 방학인데 학교에 있으면 집으로 돌아가요 (결정 312. 칸이 이어져 흘러도 방학을 학교에서 지내지 않게).
         private void ApplyQueued()
         {
             Place? next = Queued;
             Queued = null;
-            if (Kind == SlotKind.Place && next.HasValue && next.Value != Place)
+            if (Kind != SlotKind.Place)
             {
-                MoveTo(next.Value);
+                return;
+            }
+
+            Place target = next ?? Place;
+            if (SchoolClosed(target, _session.SlotsDone))
+            {
+                target = Place.Home;
+            }
+
+            if (target != Place)
+            {
+                MoveTo(target);
             }
         }
 

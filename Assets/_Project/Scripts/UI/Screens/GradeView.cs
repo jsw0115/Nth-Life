@@ -12,6 +12,7 @@ namespace NthLife.UI
     public sealed class GradeView : ScreenView
     {
         private const int DotCount = 3;
+        private const float StatusMinSize = 8f; // 아래 안내 글자의 가장 작은 크기 (시안 단위)
 
         [SerializeField] private HudBar _hud;
         [SerializeField] private TownMap _map;
@@ -203,15 +204,24 @@ namespace NthLife.UI
         {
             RectTransform row = ui.RowNode(column, "안내 줄", 6);
             row.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
-            TextStyle status = TextStyle.Strong(12, UiTheme.SubInk).Aligned(TextAlignmentOptions.Left);
-            _status = ui.Text(row, string.Empty, status);
-            UiFactory.Flex(_status, 1f, 0f);
+            BuildStatusText(ui, row);
             BuildSpeed(ui, row);
             ClayBox pill = ui.Box(row, "옷장", BoxStyle.Pill(UiTheme.Money));
             ui.Row(pill, 0, 8, 12);
             UiFactory.Size(pill, -1f, 44f);
             _coins = UiFactory.NoWrap(ui.Text(pill.Rect, "옷장", TextStyle.Strong(12, UiTheme.Ink)));
             _closet = ui.Pressable(pill);
+        }
+
+        // 안내는 버튼 옆 남는 폭만 써요. 길면(방학·다음 예약) 두 줄까지 글자를 줄여서 버튼을 밀어내지 않아요.
+        private void BuildStatusText(UiFactory ui, Transform row)
+        {
+            TextStyle status = TextStyle.Strong(12, UiTheme.SubInk).Aligned(TextAlignmentOptions.Left);
+            _status = ui.Text(row, string.Empty, status);
+            UiFactory.EqualWidth(_status);
+            _status.enableAutoSizing = true;
+            _status.fontSizeMin = UiFactory.Px(StatusMinSize);
+            _status.fontSizeMax = UiFactory.Px(12f);
         }
 
         // 배속 버튼: "▶▶ 1x" 도트 그림과 글자. 옷장 버튼과 같은 높이 44로 눈에 띄게 둬요.

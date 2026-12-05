@@ -212,6 +212,12 @@ namespace NthLife.UI
             }
         }
 
+        /// <summary>
+        /// 방학 칸(결정 312)의 지금 하는 일 문구. 집이면 "방학 · 집에서 쉬는 중", 다른 곳이면 "방학 · {doing}".
+        /// </summary>
+        public static string VacationPhrase(string doing, bool atHome) =>
+            atHome ? "방학 · 집에서 쉬는 중" : "방학 · " + doing;
+
         /// <summary>"입원 중 · 12일 남음 · 다음: 밖에서 놀기" 모양.</summary>
         public static string During(string doing, int daysLeft, string next)
         {

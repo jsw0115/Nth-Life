@@ -265,10 +265,18 @@ namespace NthLife.UI
                 return "걸어가는 중";
             }
 
+            string next = _loop.Queued.HasValue ? UiText.PlaceName(_loop.Queued.Value) : null;
+            return UiText.During(DoingNow(), _loop.DaysInSlot - _loop.DayIndex, next);
+        }
+
+        // 지금 하는 일. 장소 칸이 방학이면 "방학 · 집에서 쉬는 중"처럼 방학임을 알려요 (결정 312).
+        private string DoingNow()
+        {
             string title = _runningTitle ?? _loop.Pick?.title;
             string category = _resultCategory ?? (_loop.Resting ? "rest" : null);
-            string next = _loop.Queued.HasValue ? UiText.PlaceName(_loop.Queued.Value) : null;
-            return UiText.During(UiText.DoingPhrase(title, category), _loop.DaysInSlot - _loop.DayIndex, next);
+            string doing = UiText.DoingPhrase(title, category);
+            bool vacation = category == null && _session.IsVacation(_session.SlotsDone);
+            return vacation ? UiText.VacationPhrase(doing, _loop.Place == Place.Home) : doing;
         }
     }
 }
