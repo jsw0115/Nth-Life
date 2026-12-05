@@ -73,7 +73,7 @@ namespace NthLife.Life
         private readonly SchoolLifeSession _school;
         private readonly AdmissionSession _admission;
         private readonly UniversityTable _table;
-        private readonly IRandom _random; // 가족 이벤트(구현 계획 Task 6)가 써요.
+        private readonly FamilyEventDirector _family;
         private int _offerSlot = -1;
         private int _billSlot = -1;
 
@@ -85,7 +85,7 @@ namespace NthLife.Life
             _school = school;
             _admission = admission;
             _table = table;
-            _random = random;
+            _family = new FamilyEventDirector(random, UniversityRules.MeetChance, UniversityRules.BreakupChance);
         }
 
         /// <summary>시작했는지.</summary>
@@ -105,6 +105,12 @@ namespace NthLife.Life
 
         /// <summary>병역을 마쳤는지.</summary>
         public bool MilitaryServed { get; private set; }
+
+        /// <summary>지금 연애 중인지.</summary>
+        public bool Dating => _family.Dating;
+
+        /// <summary>지금까지 헤어진 횟수.</summary>
+        public int Breakups => _family.Breakups;
 
         /// <summary>대학을 끝까지 다녔는지. 조기 종료한 판은 아니에요.</summary>
         public bool IsGraduated => Started && _school.IsSchoolLifeComplete && !_school.IsEarlyEnded;
@@ -260,6 +266,29 @@ namespace NthLife.Life
 
             ApplyLeave(LeaveKind.Military);
             _school.AddLeaveYear();
+        }
+
+        /// <summary>
+        /// 가족 이벤트를 한 번 굴리고 멘탈에 반영해요. 대학이 아니거나 조기 종료한 판에서는 굴리지 않아요.
+        /// </summary>
+        public FamilyEvent RollFamily()
+        {
+            if (!Started || !_school.IsUniversityPhase || _school.IsEarlyEnded)
+            {
+                return FamilyEvent.None;
+            }
+
+            FamilyEvent result = _family.Roll();
+            if (result == FamilyEvent.MetPartner)
+            {
+                _school.AddGauge(GaugeType.Mental, UniversityRules.MetPartnerMental);
+            }
+            else if (result == FamilyEvent.BrokeUp)
+            {
+                _school.AddGauge(GaugeType.Mental, UniversityRules.BreakupMental);
+            }
+
+            return result;
         }
 
         private void RequireStep(CampusStep expected)

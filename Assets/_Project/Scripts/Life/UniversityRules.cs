@@ -57,6 +57,18 @@ namespace NthLife.Life
         /// <summary>알바 1년 휴학의 체력 변화. 제안값.</summary>
         public const int PartTimeYearStamina = -15;
 
+        /// <summary>한 해(칸 3개 단위)에 연애를 시작할 확률. 제안값 (TBD-008, 오너 확인 필요).</summary>
+        public const double MeetChance = 0.10;
+
+        /// <summary>연애 중 이별할 확률. 제안값 (TBD-008, 오너 확인 필요).</summary>
+        public const double BreakupChance = 0.10;
+
+        /// <summary>연애를 시작하면 멘탈 +10. 제안값.</summary>
+        public const int MetPartnerMental = 10;
+
+        /// <summary>이별하면 멘탈 −15. 제안값 (결정 33의 이별 값 재사용).</summary>
+        public const int BreakupMental = -15;
+
         private const string Grades = "SABCDE";
 
         // 형편 0~4단계 국가장학금(연, 원). 학기당 절반이에요.
