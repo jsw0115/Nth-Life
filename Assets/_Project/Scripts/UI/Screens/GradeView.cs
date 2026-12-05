@@ -31,7 +31,9 @@ namespace NthLife.UI
         [SerializeField] private TextMeshProUGUI _coins;
         [SerializeField] private Button _speed;
         [SerializeField] private TextMeshProUGUI _speedLabel;
-        [SerializeField] private GameObject _speedBox;
+        [SerializeField] private ClayBox _speedBox;
+        [SerializeField] private Image _speedIcon;
+        private bool _speedOn;
 
         /// <summary>배속 버튼 오브젝트 이름 (테스트·씬 확인용).</summary>
         public const string SpeedName = "배속";
@@ -77,10 +79,7 @@ namespace NthLife.UI
                 stat.SetActive(!tour);
             }
 
-            if (_speedBox != null)
-            {
-                _speedBox.SetActive(!tour);
-            }
+            _speedBox.gameObject.SetActive(!tour);
 
             _map.SetTour(tour);
         }
@@ -91,17 +90,25 @@ namespace NthLife.UI
             _status.text = text;
         }
 
-        /// <summary>배속 버튼 글자 ("2x").</summary>
-        public void SetSpeed(string label)
+        /// <summary>
+        /// 배속 버튼을 그 배속(1·2·4)으로 보여요. 글자는 "2x", 1x보다 빠르면 강조색이에요 (2x 노랑, 4x 주색).
+        /// </summary>
+        public void SetSpeed(int speed)
         {
-            if (_speedLabel != null)
-            {
-                _speedLabel.text = label;
-            }
+            _speedLabel.text = GameSpeed.Label(speed);
+            _speedOn = speed > 1;
+            Color fill = speed >= 4 ? UiTheme.Primary : _speedOn ? UiTheme.Money : UiTheme.Surface;
+            Color ink = speed >= 4 ? Color.white : UiTheme.Ink;
+            _speedBox.SetColors(fill, UiTheme.Outline);
+            _speedLabel.color = ink;
+            _speedIcon.color = ink;
         }
 
         /// <summary>지금 배속 버튼 글자.</summary>
-        public string SpeedLabel => _speedLabel != null ? _speedLabel.text : string.Empty;
+        public string SpeedLabel => _speedLabel.text;
+
+        /// <summary>배속 버튼이 강조색인지 (1x보다 빠를 때).</summary>
+        public bool SpeedHighlighted => _speedOn;
 
         /// <summary>옷장 버튼의 코인 수.</summary>
         public void SetCoins(int coins)
@@ -130,12 +137,9 @@ namespace NthLife.UI
         {
             _map.Wire();
             _action.OnClick(() => ActionPressed?.Invoke());
-            // shortcut: 하루 흐름 전에 만든 씬에는 배속 버튼이 없어요. 씬을 다시 만들면(Task 5b) 생겨요.
-            if (_speed != null)
-            {
-                _speed.onClick.RemoveAllListeners();
-                _speed.onClick.AddListener(() => SpeedPressed?.Invoke());
-            }
+            _speedIcon.sprite = PixelIcons.FastForward(); // 코드로 그린 그림은 씬에 저장되지 않아서 실행할 때 끼워요
+            _speed.onClick.RemoveAllListeners();
+            _speed.onClick.AddListener(() => SpeedPressed?.Invoke());
 
             _closet.onClick.RemoveAllListeners();
             _closet.onClick.AddListener(() => ClosetPressed?.Invoke());
@@ -202,17 +206,26 @@ namespace NthLife.UI
             TextStyle status = TextStyle.Strong(12, UiTheme.SubInk).Aligned(TextAlignmentOptions.Left);
             _status = ui.Text(row, string.Empty, status);
             UiFactory.Flex(_status, 1f, 0f);
-            ClayBox speed = ui.Box(row, SpeedName, BoxStyle.Pill(UiTheme.Surface));
-            ui.Row(speed, 0, 8, 12);
-            UiFactory.Size(speed, -1f, 44f);
-            _speedLabel = UiFactory.NoWrap(ui.Text(speed.Rect, GameSpeed.Label(1), TextStyle.Strong(12, UiTheme.Ink)));
-            _speed = ui.Pressable(speed);
-            _speedBox = speed.gameObject;
+            BuildSpeed(ui, row);
             ClayBox pill = ui.Box(row, "옷장", BoxStyle.Pill(UiTheme.Money));
             ui.Row(pill, 0, 8, 12);
             UiFactory.Size(pill, -1f, 44f);
             _coins = UiFactory.NoWrap(ui.Text(pill.Rect, "옷장", TextStyle.Strong(12, UiTheme.Ink)));
             _closet = ui.Pressable(pill);
+        }
+
+        // 배속 버튼: "▶▶ 1x" 도트 그림과 글자. 옷장 버튼과 같은 높이 44로 눈에 띄게 둬요.
+        private void BuildSpeed(UiFactory ui, Transform row)
+        {
+            ClayBox speed = ui.Box(row, SpeedName, BoxStyle.Pill(UiTheme.Surface));
+            ui.Row(speed, 4, 8, 12).childAlignment = TextAnchor.MiddleCenter;
+            UiFactory.Size(speed, -1f, 44f);
+            _speedIcon = ui.Picture(speed.Rect, "그림", PixelIcons.FastForward());
+            UiFactory.Size(_speedIcon, 18f, 14f);
+            _speedLabel = UiFactory.NoWrap(ui.Text(speed.Rect, GameSpeed.Label(1), TextStyle.Strong(14, UiTheme.Ink)));
+            _speed = ui.Pressable(speed);
+            _speedBox = speed;
+            SetSpeed(1);
         }
 
         private static GaugeBar[] Bars(UiFactory ui, Transform card, int count)

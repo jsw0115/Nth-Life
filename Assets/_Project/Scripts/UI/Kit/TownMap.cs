@@ -30,6 +30,9 @@ namespace NthLife.UI
         private const float FigureHeight = 44f / PixelScenes.Size;
         private const float WalkDownYaw = 45f; // 길을 따라 오른쪽 아래(앞오른쪽)로 갈 때
         private const float WalkUpYaw = -135f; // 왼쪽 위(뒤왼쪽)로 갈 때
+        private const float TapAboveHead = 18f; // 말풍선 아래 끝이 머리보다 위인 높이 (시안 단위, "나" 표시 위)
+        private const float TapMargin = 3f; // 말풍선과 장면 틀 사이 여백 (시안 단위)
+        private const float DateBand = 34f; // 장면 위쪽 날짜 줄이 차지하는 높이 (여백 8 + 줄 26, 시안 단위)
 
         // Place 순서: 집 쉬기, 집 공부, 학교, 학원, 밖 놀기, 놀러가기 (결정 310). 이름은 UiText.TownName이에요.
         // 건물 앞 보도는 거리 그림에 있어요.
@@ -58,9 +61,7 @@ namespace NthLife.UI
         [SerializeField] private TextMeshProUGUI _bubble;
         [SerializeField] private TextMeshProUGUI _float;
         [SerializeField] private TextMeshProUGUI _clock;
-        [SerializeField] private RectTransform _tapBubble;
-        [SerializeField] private TextMeshProUGUI _tapLabel;
-        [SerializeField] private Button _tapButton;
+        [SerializeField] private TapBubble _tap;
 
         private PixelScenes.Scene _scene;
         private Appearance _look = new Appearance();
@@ -177,12 +178,7 @@ namespace NthLife.UI
                 _places[i].onClick.AddListener(() => Tapped?.Invoke(place));
             }
 
-            // shortcut: 하루 흐름 전에 만든 씬에는 말풍선 버튼이 없어요. 씬을 다시 만들면(Task 5b) 생겨요.
-            if (_tapButton != null)
-            {
-                _tapButton.onClick.RemoveAllListeners();
-                _tapButton.onClick.AddListener(() => BubbleTapped?.Invoke());
-            }
+            _tap.Wire(() => BubbleTapped?.Invoke());
         }
 
         /// <summary>고교 생활 보기에서는 돈과 상관없이 어디든 갈 수 있고, 다음 항목 안내도 없어요.</summary>
@@ -338,6 +334,7 @@ namespace NthLife.UI
             _fadeLeft = Mathf.Max(0f, _fadeLeft - seconds);
             _blend = Mathf.Min(1f, _blend + seconds / BlendSeconds);
             _yaw = Mathf.MoveTowards(_yaw, YawTarget, TurnSpeed * seconds);
+            _tap.Step(seconds);
             if (_arrivalPending)
             {
                 _walkTime += seconds;
@@ -448,32 +445,20 @@ namespace NthLife.UI
         public bool DateShown => _clock.transform.parent.parent.gameObject.activeSelf;
 
         /// <summary>
-        /// 수업 중 말풍선 버튼을 머리 위에 보여요. 비우면 감춰요 (하루 흐름 ★3). 누르면 <see cref="BubbleTapped"/>.
+        /// 수업 중 말풍선을 머리 위에 보여요 (하루 흐름 ★3). label은 이름표 띠 글자("언어!"), remaining은 남은
+        /// 수명(초, 1초 이하이면 깜빡여요)이에요. 비우면 감춰요(누른 뒤 사라지는 중이면 끝까지). 누르면
+        /// <see cref="BubbleTapped"/>.
         /// </summary>
-        public void SetTapBubble(string label)
+        public void SetTapBubble(string label, float remaining = float.MaxValue)
         {
-            if (_tapBubble == null)
-            {
-                return;
-            }
-
-            bool shown = !string.IsNullOrEmpty(label);
-            if (_tapBubble.gameObject.activeSelf != shown)
-            {
-                _tapBubble.gameObject.SetActive(shown);
-            }
-
-            if (shown && _tapLabel.text != label)
-            {
-                _tapLabel.text = label;
-            }
+            _tap.Show(label, remaining);
         }
 
-        /// <summary>말풍선 버튼이 보이는지.</summary>
-        public bool TapBubbleShown => _tapBubble != null && _tapBubble.gameObject.activeSelf;
+        /// <summary>말풍선이 보이는지 (누른 뒤 사라지는 중도 보여요).</summary>
+        public bool TapBubbleShown => _tap.Shown;
 
-        /// <summary>말풍선 버튼 글자.</summary>
-        public string TapBubbleLabel => _tapLabel != null ? _tapLabel.text : string.Empty;
+        /// <summary>말풍선 이름표 글자.</summary>
+        public string TapBubbleLabel => _tap.Label;
 
         // 지나가는 사람은 장면과 자리마다 정해진 생김새라 장면을 다시 열어도 같은 사람이에요.
         private void DressPasserby(int index, string key, string scene)
@@ -656,7 +641,7 @@ namespace NthLife.UI
             _fadeBack = Layer(ui, content, "앞 장면");
             _bubble = Label(ui, content, "말풍선", UiTheme.Ink);
             _float = Label(ui, content, "효과 글자", UiTheme.Good);
-            BuildTapBubble(ui, content);
+            _tap = TapBubble.Create(ui, content);
             BuildClock(ui, frame.Fill.rectTransform);
             FitContent();
         }
@@ -676,30 +661,42 @@ namespace NthLife.UI
             LayoutRebuilder.ForceRebuildLayoutImmediate(row);
         }
 
-        // 수업 중 말풍선: 머리 위에 뜨는 둥근 흰 버튼이에요. 그림은 Task 5b에서 다듬어요.
-        private void BuildTapBubble(UiFactory ui, RectTransform content)
-        {
-            ClayBox box = ui.Box(content, TapBubbleName, BoxStyle.Pill(Color.white));
-            ui.Row(box, 0, 3, 10).childAlignment = TextAnchor.MiddleCenter;
-            _tapBubble = box.Rect;
-            _tapBubble.pivot = new Vector2(0.5f, 0f);
-            _tapBubble.sizeDelta = new Vector2(UiFactory.Px(72f), UiFactory.Px(26f));
-            _tapLabel = UiFactory.NoWrap(ui.Text(box.Rect, string.Empty, TextStyle.Strong(11, UiTheme.Ink)));
-            _tapButton = ui.Pressable(box);
-            box.gameObject.SetActive(false);
-        }
-
-        // 말풍선 버튼은 캐릭터 머리("나" 표시) 위에 따라다녀요.
+        // 말풍선은 캐릭터 머리 위 "나" 표시 바로 위에 따라다니고, 장면 틀(보이는 곳) 밖으로 나가지 않아요.
         private void PlaceTapBubble()
         {
-            if (_tapBubble == null)
+            if (!_tap.Shown)
             {
                 return;
             }
 
-            float x = (_walker.anchorMin.x + _walker.anchorMax.x) / 2f;
-            _tapBubble.anchorMin = _tapBubble.anchorMax = new Vector2(x, _walker.anchorMax.y);
-            _tapBubble.anchoredPosition = new Vector2(0f, UiFactory.Px(18f));
+            Rect seen = VisibleArea();
+            var rect = (RectTransform)_tap.transform;
+            Vector2 size = rect.sizeDelta;
+            float margin = UiFactory.Px(TapMargin);
+            Vector2 head = HeadTop();
+            float x = TapBubble.KeepInside(head.x, size.x / 2f + margin, seen.xMin, seen.xMax);
+            float top = seen.yMax - (DateShown ? UiFactory.Px(DateBand) : 0f); // 왼쪽 위 날짜 줄과 겹치지 않게
+            float y = Mathf.Max(seen.yMin, Mathf.Min(head.y, top - size.y - margin));
+            rect.anchoredPosition = new Vector2(x, y);
+        }
+
+        // "나" 표시 위쪽 (그림 칸 가운데를 0으로 한 위치).
+        private Vector2 HeadTop()
+        {
+            Vector2 area = _content.rect.size;
+            float x = (_walker.anchorMin.x + _walker.anchorMax.x) / 2f - 0.5f;
+            float head = Mathf.Lerp(_walker.anchorMin.y, _walker.anchorMax.y, _me.anchorMin.y) - 0.5f;
+            return new Vector2(x * area.x, head * area.y + UiFactory.Px(TapAboveHead));
+        }
+
+        // 장면 틀 안에 실제로 보이는 곳 (그림 칸 좌표). 그림은 틀보다 커서 바깥은 잘려요.
+        private Rect VisibleArea()
+        {
+            var corners = new Vector3[4];
+            _frameFill.GetWorldCorners(corners);
+            Vector3 low = _content.InverseTransformPoint(corners[0]);
+            Vector3 high = _content.InverseTransformPoint(corners[2]);
+            return Rect.MinMaxRect(low.x, low.y, high.x, high.y);
         }
 
         // 장면 그림은 점 하나가 화면 픽셀 정수 칸이 되는 크기로만 키워요 (그래야 도트가 고르게 또렷해요).

@@ -115,6 +115,7 @@ namespace NthLife.UI.Tests
             Button button = map.GetComponentsInChildren<Button>(true).First(b => b.name == TownMap.TapBubbleName);
             button.onClick.Invoke();
             Assert.That(taps, Is.EqualTo(1));
+            map.Step(1f); // 누르면 짧게 커졌다 사라져요
             map.SetTapBubble(null);
             Assert.That(map.TapBubbleShown, Is.False);
         }
@@ -149,7 +150,7 @@ namespace NthLife.UI.Tests
             string[] texts = view.GetComponentsInChildren<TMP_Text>(true).Select(text => text.text).ToArray();
             Assert.That(texts, Does.Not.Contain("잠 건너뛰기"));
             Assert.That(view.SpeedLabel, Is.EqualTo("1x"));
-            view.SetSpeed("4x");
+            view.SetSpeed(4);
             Assert.That(view.SpeedLabel, Is.EqualTo("4x"));
         }
 

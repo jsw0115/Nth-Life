@@ -67,7 +67,7 @@ namespace NthLife.UI
         {
             var loop = new TownLoop(_session, _rules, new SystemRandom(Environment.TickCount)) { Speed = _speed };
             loop.DayPassed += _ => _dayPassed = true;
-            _grade.SetSpeed(GameSpeed.Label(_speed));
+            _grade.SetSpeed(_speed);
             return loop;
         }
 
@@ -83,7 +83,13 @@ namespace NthLife.UI
 
             _grade.Map.SetDate(DateLine());
             Bubble bubble = _span == null ? _loop.Bubble : null;
-            _grade.Map.SetTapBubble(bubble != null ? UiText.BubbleLabel(bubble.Gauge) : null);
+            if (bubble == null)
+            {
+                _grade.Map.SetTapBubble(null);
+                return;
+            }
+
+            _grade.Map.SetTapBubble(UiText.BubbleLabel(bubble.Gauge), bubble.Remaining);
         }
 
         private string DateLine()
@@ -123,7 +129,7 @@ namespace NthLife.UI
                 _span.Speed = _speed;
             }
 
-            _grade.SetSpeed(GameSpeed.Label(_speed));
+            _grade.SetSpeed(_speed);
         }
 
         // 한 해짜리 기간(휴학·병역·어학연수·워킹홀리데이·유학)을 마을에서 하루씩 흘려요. 끝나면 after를 불러요.
