@@ -1,0 +1,166 @@
+using System.Linq;
+using NUnit.Framework;
+using NthLife.DataModels;
+using NthLife.Gauges;
+using NthLife.Life;
+using NthLife.Tests;
+
+namespace NthLife.UI.Tests
+{
+    /// <summary>
+    /// 졸업 뒤 화면(진로 성향, 수능 결과, 갈 길 고르기, 입학 결과)에 보여 줄 값을 만들어요 (수능·대학 입학 설계 4장).
+    /// </summary>
+    public sealed class PresenterAdmissionTests
+    {
+        private SchoolLifeSession _school;
+        private AdmissionSession _admission;
+        private AdmissionPresenter _presenter;
+        private PrototypeRulesData _rules;
+
+        private void Setup(string schoolId, params double[] afterExam)
+        {
+            _rules = TestData.Rules();
+            var effects = new GaugeValues { stamina = 5, mental = 5, health = 5 };
+            _school = new SchoolLifeSession(TestTables.Uniform(0, effects), TestData.Schools(), _rules, new FakeRandom());
+            _school.Start(2, "male", schoolId);
+            while (!_school.IsSchoolLifeComplete)
+            {
+                _school.Choose(_school.BeginSlot().Affordable[0]);
+            }
+
+            foreach (GaugeType type in GaugeTypes.Abilities)
+            {
+                _school.Gauges.Set(type, 30);
+            }
+
+            double[] values = new[] { 0.5, 0.5, 0.5, 0.5 }.Concat(afterExam).ToArray();
+            _admission = new AdmissionSession(_school, TestData.Schools(), TestData.Universities(), new FakeRandom(values));
+            _presenter = new AdmissionPresenter(_school, _admission, _rules, TestData.Schools(), TestData.Universities());
+        }
+
+        [Test]
+        public void TrackPickMarksTheDefaultTrackAsRecommended()
+        {
+            Setup(TestData.GeneralHigh);
+            _school.Gauges.Set(GaugeType.Language, 90);
+            TrackPickScreenData data = _presenter.TrackPick(key => { });
+            Assert.That(data.Tracks.Select(t => t.Name), Is.EqualTo(new[] { "이과", "문과", "예체능" }));
+            Assert.That(data.Tracks.Single(t => t.Recommended).Key, Is.EqualTo("humanities"));
+        }
+
+        [Test]
+        public void ExamResultShowsFairPlayNoticeAndFourAreas()
+        {
+            Setup(TestData.GeneralHigh);
+            _admission.ChooseTrack("science");
+            ExamResultScreenData data = _presenter.ExamResult();
+            Assert.That(data.Notice, Is.EqualTo("이 시험은 실력으로만 결정됩니다. 유료 아이템과 광고 보상은 적용되지 않습니다."));
+            Assert.That(data.Areas.Select(a => a.Name), Is.EqualTo(new[] { "국어", "수학", "영어", "탐구" }));
+            Assert.That(data.Grade, Is.EqualTo(_admission.Exam.Grade));
+        }
+
+        [Test]
+        public void PathPickListsFourMajorsWithGradeAndOdds()
+        {
+            Setup("school_science_high");
+            _admission.ChooseTrack("science");
+            _admission.ContinueToPath();
+            PathPickScreenData data = _presenter.PathPick((university, major) => { }, () => { });
+            Assert.That(data.Majors.Select(m => m.Name), Is.EqualTo(new[] { "공대", "자연과학", "인문·사회", "예체능" }));
+            MajorCardData engineering = data.Majors[0];
+            Assert.That(engineering.BonusText, Does.Contain("가산 +3%p"));
+            Assert.That(data.Majors[2].BonusText, Is.Empty);
+            Assert.That(engineering.Universities.Count, Is.GreaterThan(0));
+            Assert.That(engineering.Universities.All(u => u.OddsText.StartsWith("합격률 ")), Is.True);
+        }
+
+        [Test]
+        public void PathPickAlwaysShowsJuniorCollegeOdds()
+        {
+            Setup(TestData.GeneralHigh);
+            _admission.ChooseTrack("science");
+            _admission.ContinueToPath();
+            PathPickScreenData data = _presenter.PathPick((university, major) => { }, () => { });
+            Assert.That(data.JuniorText, Does.Contain("85%"));
+        }
+
+        [Test]
+        public void EnrollResultTexts()
+        {
+            Setup(TestData.GeneralHigh, 0.0);
+            _admission.ChooseTrack("science");
+            _admission.ContinueToPath();
+            ApplyResult result = _admission.Apply("univ_b", "major_engineering");
+            EnrollResultScreenData admitted = _presenter.EnrollResult();
+            Assert.That(admitted.Headline, Is.EqualTo("합격!"));
+            Assert.That(admitted.Title, Does.Contain("B급 대학(가칭)").And.Contain("공대"));
+            Assert.That(result.Admitted, Is.True);
+        }
+
+        [Test]
+        public void RejectedNoticeAndSkippedResult()
+        {
+            Setup(TestData.GeneralHigh, 0.99);
+            _admission.ChooseTrack("science");
+            _admission.ContinueToPath();
+            ApplyResult rejected = _admission.Apply("univ_b", "major_engineering");
+            Assert.That(_presenter.RejectedNotice(rejected), Does.Contain("불합격").And.Contain("B급 대학(가칭)"));
+            _admission.SkipCollege();
+            EnrollResultScreenData skipped = _presenter.EnrollResult();
+            Assert.That(skipped.Headline, Is.EqualTo("진학 안 함"));
+        }
+
+        [Test]
+        public void RetakeYearIsLabeledInTimeTexts()
+        {
+            Setup(TestData.GeneralHigh);
+            Assert.That(UiText.Grade(3, _rules), Is.EqualTo("재수"));
+            Assert.That(UiText.SlotTime(9, _rules), Does.Contain("재수"));
+            _school.AddRetakeYear();
+            var screens = new PrototypePresenter(_school, _rules, TestData.Schools());
+            ChoiceScreenData choice = screens.Choice(_school.BeginSlot(), pick => { }, () => { });
+            Assert.That(choice.Hud.Time, Does.Contain("재수"));
+        }
+
+        [Test]
+        public void EnrollSummaryNamesTheEnrollmentOrSkip()
+        {
+            Setup(TestData.GeneralHigh, 0.0);
+            _admission.ChooseTrack("science");
+            _admission.ContinueToPath();
+            _admission.Apply("univ_b", "major_engineering");
+            Assert.That(_presenter.EnrollSummary(), Is.EqualTo("입학: B급 대학(가칭) 공대"));
+            Setup(TestData.GeneralHigh);
+            _admission.ChooseTrack("science");
+            _admission.ContinueToPath();
+            _admission.SkipCollege();
+            Assert.That(_presenter.EnrollSummary(), Is.EqualTo("진학 안 함"));
+        }
+
+        [Test]
+        public void UniversityDataCheckAcceptsTheRealDataAndRejectsMissingJuniorCollege()
+        {
+            UniversityTable table = TestData.Universities();
+            Assert.That(PrototypeDataCheck.ValidateUniversities(table), Is.Null);
+            var broken = new UniversityTable
+            {
+                universities = table.universities.Where(u => !u.junior).ToArray(), majors = table.majors,
+            };
+            Assert.That(PrototypeDataCheck.ValidateUniversities(broken), Does.Contain("전문대"));
+            Assert.That(PrototypeDataCheck.ValidateUniversities(null), Is.Not.Null);
+        }
+
+        [Test]
+        public void RejectedJuniorCollegeIsClosedOnThePathScreen()
+        {
+            Setup(TestData.GeneralHigh, 0.99);
+            _admission.ChooseTrack("science");
+            _admission.ContinueToPath();
+            Assert.That(_presenter.PathPick((university, major) => { }, () => { }).JuniorOpen, Is.True);
+            _admission.ApplyJuniorCollege();
+            PathPickScreenData data = _presenter.PathPick((university, major) => { }, () => { });
+            Assert.That(data.JuniorOpen, Is.False);
+            Assert.That(data.JuniorText, Does.Contain("불합격"));
+        }
+    }
+}

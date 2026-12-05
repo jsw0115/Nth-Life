@@ -126,7 +126,14 @@ namespace NthLife.UI
                 GameObject child = container.GetChild(i).gameObject;
                 child.SetActive(false);
                 child.transform.SetParent(null, false);
-                Destroy(child);
+                if (Application.isPlaying)
+                {
+                    Destroy(child);
+                }
+                else
+                {
+                    DestroyImmediate(child); // 편집 모드 테스트에서는 Destroy를 못 써요
+                }
             }
         }
     }

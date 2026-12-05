@@ -17,6 +17,7 @@ namespace NthLife.UI
         [SerializeField] private TextMeshProUGUI _title;
         [SerializeField] private TextMeshProUGUI _bonus;
         [SerializeField] private TextMeshProUGUI _preferred;
+        [SerializeField] private TextMeshProUGUI _enrollment;
         [SerializeField] private TextMeshProUGUI _coins;
         [SerializeField] private TextMeshProUGUI _tier;
         [SerializeField] private TextMeshProUGUI _playTime;
@@ -43,6 +44,8 @@ namespace NthLife.UI
             _bonus.text = data.Bonus;
             _preferred.text = data.Preferred;
             _preferred.gameObject.SetActive(!string.IsNullOrEmpty(data.Preferred));
+            _enrollment.text = data.Enrollment;
+            _enrollment.gameObject.SetActive(!string.IsNullOrEmpty(data.Enrollment));
             _tier.text = UiText.Tier(data.Tier);
             _playTime.text = data.PlayTime;
             for (int i = 0; i < _gaugeNames.Length && i < data.Gauges.Count; i++)
@@ -101,6 +104,7 @@ namespace NthLife.UI
             _title = ui.Text(card.Rect, string.Empty, TextStyle.Heading(30).Aligned(s_center));
             _bonus = ui.Text(card.Rect, string.Empty, TextStyle.Body(12, UiTheme.SubInk).Aligned(s_center));
             _preferred = ui.Text(card.Rect, string.Empty, TextStyle.Strong(12, UiTheme.Good).Aligned(s_center));
+            _enrollment = ui.Text(card.Rect, string.Empty, TextStyle.Strong(13, UiTheme.Ink).Aligned(s_center));
             _coins = ui.Text(card.Rect, string.Empty, TextStyle.Strong(12, UiTheme.Primary).Aligned(s_center));
             RectTransform chips = ui.Centered(card.Rect, 6);
             _tier = ui.Chip(chips, string.Empty, UiTheme.Wealth);
@@ -139,27 +143,7 @@ namespace NthLife.UI
             RectTransform header = ScreenParts.CardHeader(ui, card.Rect, "선택 기록");
             ui.Spacer(header);
             _historyCount = ui.Text(header, string.Empty, TextStyle.Strong(12, UiTheme.Muted));
-            _history = Scroll(ui, card.Rect);
-        }
-
-        private static RectTransform Scroll(UiFactory ui, Transform parent)
-        {
-            RectTransform view = ui.Node(parent, "Scroll");
-            UiFactory.Size(view, -1f, 44f);
-            UiFactory.Flex(view, 1f, 1f);
-            view.gameObject.AddComponent<RectMask2D>();
-            view.gameObject.AddComponent<Image>().color = Color.clear;
-            RectTransform content = ui.ColumnNode(view, "Rows", 4);
-            content.anchorMin = new Vector2(0f, 1f);
-            content.anchorMax = Vector2.one;
-            content.pivot = new Vector2(0.5f, 1f);
-            content.sizeDelta = Vector2.zero;
-            content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-            ScrollRect scroll = view.gameObject.AddComponent<ScrollRect>();
-            scroll.horizontal = false;
-            scroll.viewport = view;
-            scroll.content = content;
-            return content;
+            _history = ScreenParts.ScrollList(ui, card.Rect);
         }
     }
 }

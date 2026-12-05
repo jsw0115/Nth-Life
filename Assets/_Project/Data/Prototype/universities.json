@@ -1,0 +1,17 @@
+{
+  "universities": [
+    { "id": "univ_s", "name": "S급 대학(가칭)", "grade": "S", "junior": false },
+    { "id": "univ_a", "name": "A급 대학(가칭)", "grade": "A", "junior": false },
+    { "id": "univ_b", "name": "B급 대학(가칭)", "grade": "B", "junior": false },
+    { "id": "univ_c", "name": "C급 대학(가칭)", "grade": "C", "junior": false },
+    { "id": "univ_d", "name": "D급 대학(가칭)", "grade": "D", "junior": false },
+    { "id": "univ_e", "name": "E급 대학(가칭)", "grade": "E", "junior": false },
+    { "id": "univ_junior", "name": "전문대(가칭)", "grade": "E", "junior": true }
+  ],
+  "majors": [
+    { "id": "major_engineering", "name": "공대", "track": "science" },
+    { "id": "major_natural_science", "name": "자연과학", "track": "science" },
+    { "id": "major_humanities", "name": "인문·사회", "track": "humanities" },
+    { "id": "major_arts", "name": "예체능", "track": "arts" }
+  ]
+}

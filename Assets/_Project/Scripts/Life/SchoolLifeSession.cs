@@ -24,6 +24,7 @@ namespace NthLife.Life
         private GaugeSystem _gaugeSystem;
         private SlotStart _current;
         private bool _hospitalPending;
+        private int _retakeYears;
 
         /// <summary>
         /// 데이터와 무작위 수를 받아 만들어요.
@@ -66,8 +67,14 @@ namespace NthLife.Life
         /// <summary>그해 3칸이 끝났는지.</summary>
         public bool IsYearComplete => SlotsDone > 0 && SlotsDone % _rules.slots_per_year == 0;
 
-        /// <summary>고교 3년(9칸)이 모두 끝났는지.</summary>
-        public bool IsSchoolLifeComplete => SlotsDone >= _rules.years * _rules.slots_per_year;
+        /// <summary>고교 3년(9칸)과 재수 해가 모두 끝났는지.</summary>
+        public bool IsSchoolLifeComplete => SlotsDone >= (_rules.years + _retakeYears) * _rules.slots_per_year;
+
+        /// <summary>더한 재수 해의 수 (수능·대학 입학 설계 4-5).</summary>
+        public int RetakeYears => _retakeYears;
+
+        /// <summary>지금 칸이 재수 해에 속하는지. 재수 해에는 학교 상승률이 붙지 않아요.</summary>
+        public bool IsRetakeYear => _retakeYears > 0 && SlotsDone >= _rules.years * _rules.slots_per_year;
 
         /// <summary>지금 칸의 학교 단계. 고교만 남아서 늘 "high"예요 (결정 314).</summary>
         public string Stage => "high";
@@ -99,8 +106,22 @@ namespace NthLife.Life
             IsEarlyEnded = false;
             EnrolledSchoolId = school.id;
             _hospitalPending = false;
+            _retakeYears = 0;
             _current = null;
             _history.Clear();
+        }
+
+        /// <summary>
+        /// 재수 한 해(칸 3개)를 더해요. 판이 끝난 뒤에만 부를 수 있고, 조기 종료한 판에서는 못 해요 (결정 126).
+        /// </summary>
+        public void AddRetakeYear()
+        {
+            if (!IsSchoolLifeComplete || IsEarlyEnded)
+            {
+                throw new InvalidOperationException("재수는 고교 생활을 끝낸 판에서만 할 수 있어요.");
+            }
+
+            _retakeYears++;
         }
 
         /// <summary>
@@ -174,7 +195,11 @@ namespace NthLife.Life
             Money += choice.earn_money - choice.cost.money;
             int[] before = SchoolGrowth.Snapshot(Gauges);
             _effects.Apply(Gauges, choice.effects, Tendency);
-            _growth.Apply(Gauges, before, SlotsDone / _rules.slots_per_year);
+            if (!IsRetakeYear)
+            {
+                _growth.Apply(Gauges, before, SlotsDone / _rules.slots_per_year);
+            }
+
             if (Stage == _rules.tendency_stage)
             {
                 Tendency.Move(choice.tendency);

@@ -162,6 +162,8 @@ namespace NthLife.UI
         public string Bonus { get; set; } = string.Empty;
         /// <summary>회사 우대 안내 (없으면 빈 글자).</summary>
         public string Preferred { get; set; } = string.Empty;
+        /// <summary>입학 줄 ("입학: B급 대학(가칭) 공대"). 조기 종료면 빈 글자.</summary>
+        public string Enrollment { get; set; } = string.Empty;
         /// <summary>형편 0~4.</summary>
         public int Tier { get; set; }
         /// <summary>플레이 시간 글자.</summary>

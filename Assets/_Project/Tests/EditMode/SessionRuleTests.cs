@@ -197,6 +197,77 @@ namespace NthLife.Tests
             Assert.That(session.Money, Is.EqualTo(2000000));
         }
 
+        [Test]
+        public void AddRetakeYearExtendsNineSlotsToTwelve()
+        {
+            SchoolLifeSession session = NewSession(TestTables.Uniform(0, new GaugeValues { stamina = 5, mental = 5 }));
+            while (!session.IsSchoolLifeComplete)
+            {
+                ChooseFirstStudy(session);
+            }
+
+            session.AddRetakeYear();
+            Assert.That(session.IsSchoolLifeComplete, Is.False);
+            Assert.That(session.RetakeYears, Is.EqualTo(1));
+            for (int slot = 0; slot < 3; slot++)
+            {
+                Assert.That(session.IsRetakeYear, Is.True);
+                ChooseFirstStudy(session);
+            }
+
+            Assert.That(session.IsSchoolLifeComplete, Is.True);
+            Assert.That(session.History.Count, Is.EqualTo(12));
+        }
+
+        [Test]
+        public void AddRetakeYearBeforeCompleteOrAfterEarlyEndThrows()
+        {
+            SchoolLifeSession session = NewSession(TestTables.Uniform(0, new GaugeValues()));
+            Assert.Throws<System.InvalidOperationException>(() => session.AddRetakeYear());
+            session.Gauges.Set(GaugeType.Stamina, 3);
+            session.Gauges.Set(GaugeType.Mental, 2);
+            ChooseFirstStudy(session);
+            Assert.That(session.IsEarlyEnded, Is.True);
+            Assert.Throws<System.InvalidOperationException>(() => session.AddRetakeYear());
+        }
+
+        [Test]
+        public void RetakeYearDoesNotApplySchoolGrowth()
+        {
+            var effects = new GaugeValues { math_science = 4, stamina = 5, mental = 5, health = 5 };
+            SchoolLifeSession session = NewSession(TestTables.Uniform(0, effects));
+            session.Start(2, "male", "school_science_high");
+            while (!session.IsSchoolLifeComplete)
+            {
+                ChooseArts(session);
+            }
+
+            // 기본 4×9=36, 상승률 합 = 4×3×(0.02+0.04+0.06) = 1.44 → 정수 1
+            Assert.That(session.Gauges.Get(GaugeType.MathScience), Is.EqualTo(10 + 36 + 1));
+            session.AddRetakeYear();
+            for (int slot = 0; slot < 3; slot++)
+            {
+                ChooseArts(session);
+            }
+
+            Assert.That(session.Gauges.Get(GaugeType.MathScience), Is.EqualTo(10 + 36 + 1 + 12), "재수 해에는 상승률이 없어요");
+        }
+
+        [Test]
+        public void StartResetsRetakeYears()
+        {
+            SchoolLifeSession session = NewSession(TestTables.Uniform(0, new GaugeValues { stamina = 5, mental = 5 }));
+            while (!session.IsSchoolLifeComplete)
+            {
+                ChooseFirstStudy(session);
+            }
+
+            session.AddRetakeYear();
+            session.Start(2, "male", TestData.GeneralHigh);
+            Assert.That(session.RetakeYears, Is.EqualTo(0));
+            Assert.That(session.IsRetakeYear, Is.False);
+        }
+
         // 예체능 계열은 성향을 움직이지 않아서 배율 없이 효과 그대로 들어가요.
         private static void ChooseArts(SchoolLifeSession session)
         {

@@ -1,0 +1,113 @@
+using System;
+using System.Collections.Generic;
+
+namespace NthLife.UI
+{
+    /// <summary>진로 성향 카드 하나.</summary>
+    public sealed class TrackCardData
+    {
+        /// <summary>성향 키 (science, humanities, arts).</summary>
+        public string Key { get; set; } = string.Empty;
+        /// <summary>이름 ("이과").</summary>
+        public string Name { get; set; } = string.Empty;
+        /// <summary>한 줄 설명.</summary>
+        public string Description { get; set; } = string.Empty;
+        /// <summary>가장 높은 능력치로 정한 추천인지.</summary>
+        public bool Recommended { get; set; }
+        /// <summary>눌렀을 때.</summary>
+        public Action Pick { get; set; } = () => { };
+    }
+
+    /// <summary>진로 성향 고르기 (수능 선택과목 자리).</summary>
+    public sealed class TrackPickScreenData
+    {
+        /// <summary>칩 줄.</summary>
+        public HudData Hud { get; set; } = new HudData();
+        /// <summary>카드 3개.</summary>
+        public List<TrackCardData> Tracks { get; set; } = new List<TrackCardData>();
+    }
+
+    /// <summary>수능 영역 한 줄.</summary>
+    public sealed class ExamAreaLine
+    {
+        /// <summary>영역 이름.</summary>
+        public string Name { get; set; } = string.Empty;
+        /// <summary>영역 점수.</summary>
+        public int Score { get; set; }
+        /// <summary>점수 계산 비중 글자 ("비중 ×1.5").</summary>
+        public string Weight { get; set; } = string.Empty;
+    }
+
+    /// <summary>수능 결과 (화면 명세 SCR-12).</summary>
+    public sealed class ExamResultScreenData
+    {
+        /// <summary>칩 줄.</summary>
+        public HudData Hud { get; set; } = new HudData();
+        /// <summary>정정당당 문구.</summary>
+        public string Notice { get; set; } = string.Empty;
+        /// <summary>고른 진로 성향 이름.</summary>
+        public string TrackName { get; set; } = string.Empty;
+        /// <summary>영역 4개.</summary>
+        public List<ExamAreaLine> Areas { get; set; } = new List<ExamAreaLine>();
+        /// <summary>수능 점수 글자.</summary>
+        public string ScoreText { get; set; } = string.Empty;
+        /// <summary>수능 등급 ("B").</summary>
+        public string Grade { get; set; } = string.Empty;
+    }
+
+    /// <summary>지원 가능한 대학 한 줄.</summary>
+    public sealed class UniversityRowData
+    {
+        /// <summary>대학 이름.</summary>
+        public string Name { get; set; } = string.Empty;
+        /// <summary>등급 글자 ("B급").</summary>
+        public string GradeText { get; set; } = string.Empty;
+        /// <summary>합격률 글자 ("합격률 63%").</summary>
+        public string OddsText { get; set; } = string.Empty;
+        /// <summary>눌렀을 때 (지원).</summary>
+        public Action Pick { get; set; } = () => { };
+    }
+
+    /// <summary>전공 카드 하나.</summary>
+    public sealed class MajorCardData
+    {
+        /// <summary>전공 이름.</summary>
+        public string Name { get; set; } = string.Empty;
+        /// <summary>이 전공으로 지원할 때의 등급 글자 ("B급").</summary>
+        public string GradeText { get; set; } = string.Empty;
+        /// <summary>대입 가산 글자 ("과학고 가산 +3%p"). 없으면 빈 글자.</summary>
+        public string BonusText { get; set; } = string.Empty;
+        /// <summary>지원할 수 있는 대학.</summary>
+        public List<UniversityRowData> Universities { get; set; } = new List<UniversityRowData>();
+    }
+
+    /// <summary>전공·대학 고르기 (화면 명세 SCR-13·30).</summary>
+    public sealed class PathPickScreenData
+    {
+        /// <summary>칩 줄.</summary>
+        public HudData Hud { get; set; } = new HudData();
+        /// <summary>내 수능 등급 안내 ("내 수능 등급 B · 점수 41.2").</summary>
+        public string GradeText { get; set; } = string.Empty;
+        /// <summary>전공 4개.</summary>
+        public List<MajorCardData> Majors { get; set; } = new List<MajorCardData>();
+        /// <summary>전문대 안내 ("전문대(가칭) · 합격률 85%").</summary>
+        public string JuniorText { get; set; } = string.Empty;
+        /// <summary>전문대에 아직 지원할 수 있는지. 떨어지면 재수 전까지 닫혀요.</summary>
+        public bool JuniorOpen { get; set; } = true;
+        /// <summary>전문대에 지원할 때.</summary>
+        public Action Junior { get; set; } = () => { };
+    }
+
+    /// <summary>입학 결과.</summary>
+    public sealed class EnrollResultScreenData
+    {
+        /// <summary>칩 줄.</summary>
+        public HudData Hud { get; set; } = new HudData();
+        /// <summary>윗줄 ("합격!", "진학 안 함").</summary>
+        public string Headline { get; set; } = string.Empty;
+        /// <summary>큰 글자 (대학과 전공).</summary>
+        public string Title { get; set; } = string.Empty;
+        /// <summary>설명 줄.</summary>
+        public List<string> Lines { get; set; } = new List<string>();
+    }
+}
