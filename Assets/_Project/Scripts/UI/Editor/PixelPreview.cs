@@ -40,13 +40,13 @@ namespace NthLife.UI.Editor
         [MenuItem("NthLife/도트 장면 미리보기 내보내기")]
         public static void ExportScenes()
         {
-            string[] names = { "street", "home", "school", "playground", "academy", "company" };
-            var sheet = new Texture2D(PixelScenes.Size * 3, PixelScenes.Size * 2, TextureFormat.RGBA32, false);
+            string[] names = { "street", "home", "school", "playground", "academy", "amusement", "arcade", "cinema", "cafe" };
+            var sheet = new Texture2D(PixelScenes.Size * 3, PixelScenes.Size * 3, TextureFormat.RGBA32, false);
             for (int i = 0; i < names.Length; i++)
             {
                 Texture2D tex = PixelScenes.Find(names[i]).back.texture;
                 int x = i % 3 * PixelScenes.Size;
-                int y = (1 - i / 3) * PixelScenes.Size;
+                int y = (2 - i / 3) * PixelScenes.Size;
                 sheet.SetPixels(x, y, PixelScenes.Size, PixelScenes.Size, tex.GetPixels());
             }
 

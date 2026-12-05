@@ -31,17 +31,18 @@ namespace NthLife.UI
         private const float WalkDownYaw = 45f; // 길을 따라 오른쪽 아래(앞오른쪽)로 갈 때
         private const float WalkUpYaw = -135f; // 왼쪽 위(뒤왼쪽)로 갈 때
 
-        // Place 순서: 집, 학교, 놀이터, 학원, 회사. 거리 그림(PixelScenes.Street)에서 건물 앞 보도예요.
-        private static readonly string[] s_scenes = { "home", "school", "playground", "academy", "company" };
-        private static readonly string[] s_roles = { "휴식", "공부", "놀기", "예체능", "잠김" };
+        // Place 순서: 집 쉬기, 집 공부, 학교, 학원, 밖 놀기, 놀러가기 (결정 310). 건물 앞 보도는 거리 그림에 있어요.
+        private static readonly string[] s_names = { "집 쉬기", "집 공부", "학교", "학원", "밖 놀기", "놀러가기" };
         private static readonly string[] s_workTracks = { "developer", "office" };
         private static readonly string[] s_campusTracks = { "engineering", "humanities", "science", "arts" };
 
         [SerializeField] private CharacterParts _parts;
         [SerializeField] private Button[] _places;
         [SerializeField] private ClayBox[] _plates;
-        [SerializeField] private TextMeshProUGUI _companyRole;
-        [SerializeField] private GameObject _lock;
+        [SerializeField] private TextMeshProUGUI[] _roles;
+        [SerializeField] private Image[] _pictures;
+        [SerializeField] private TextMeshProUGUI _hint;
+        [SerializeField] private ClayBox _hintBox;
         [SerializeField] private Image _back;
         [SerializeField] private RectTransform[] _people;
         [SerializeField] private CharacterRig[] _crowd;
@@ -79,6 +80,10 @@ namespace NthLife.UI
         private float _blend = 1f;
         private float _yaw = CharacterPose.StandYaw;
         private int _next = -1;
+        private bool _tour;
+        private bool _hintChoosing;
+        private string _venue = "amusement";
+        private bool[] _can = { true, true, true, true, true, true };
 
         /// <summary>장소를 눌렀을 때.</summary>
         public event Action<Place> Tapped;
@@ -92,7 +97,7 @@ namespace NthLife.UI
         /// <summary>지금 보여 주는 동작.</summary>
         public string CurrentAction => _action;
 
-        /// <summary>지금 보이는 장면 이름 (street, home, school, playground, academy, company).</summary>
+        /// <summary>지금 보이는 장면 이름 (street, home, school, academy, playground, amusement, arcade, cinema, cafe).</summary>
         public string CurrentScene { get; private set; }
 
         /// <summary>거리에서의 캐릭터 비율 위치. 도착하면 그 장소의 위치예요.</summary>
@@ -144,7 +149,10 @@ namespace NthLife.UI
         }
 
         /// <summary>거리에서 그 장소 앞에 서는 위치.</summary>
-        public static Vector2 Stand(Place place) => PixelScenes.StreetStand((int)place);
+        public static Vector2 Stand(Place place) => PixelScenes.StreetStand(Places.StopOf(place));
+
+        // 그 장소에 들어가면 보이는 장면. 놀러가기는 뽑힌 곳(놀이공원·오락실·영화관·카페)이에요.
+        private string SceneFor(Place place) => place == Place.Outing ? _venue : Places.SceneOf(place, null);
 
         /// <summary>버튼을 연결해요 (실행 중 한 번).</summary>
         public void Wire()
@@ -152,18 +160,72 @@ namespace NthLife.UI
             for (int i = 0; i < _places.Length; i++)
             {
                 var place = (Place)i;
+                // 건물 그림은 코드로 그린 것이라 씬에 저장되지 않아서 실행할 때 끼워요.
+                _pictures[i].sprite = PixelScenes.StopIcon(Places.StopOf(place));
                 _places[i].onClick.RemoveAllListeners();
                 _places[i].onClick.AddListener(() => Tapped?.Invoke(place));
             }
         }
 
-        /// <summary>고교 생활 보기에서는 회사를 미리 볼 수 있어 자물쇠를 풀어요.</summary>
+        /// <summary>고교 생활 보기에서는 돈과 상관없이 어디든 갈 수 있고, 다음 항목 안내도 없어요.</summary>
         public void SetTour(bool tour)
         {
-            _lock.SetActive(!tour);
-            _companyRole.text = tour ? "미리 보기" : s_roles[(int)Place.Company];
+            _tour = tour;
+            if (tour)
+            {
+                SetHint(string.Empty, false);
+            }
+
+            PaintPlates();
         }
 
+        /// <summary>
+        /// 놀러가기에서 지금 가는 곳(amusement, arcade, cinema, cafe). 이미 그곳 안이면 장면이 바뀌고,
+        /// 거리에서 걸어오는 중이면 도착할 때 그 장면이 열려요.
+        /// </summary>
+        public void SetVenue(string venue)
+        {
+            _venue = venue;
+            if (_place == Place.Outing && CurrentScene != "street" && CurrentScene != venue)
+            {
+                Show(venue);
+            }
+        }
+
+        /// <summary>
+        /// 지금 돈으로 할 수 있는 장소를 알려요. can이 null이면 모두 할 수 있어요.
+        /// 할 수 없는 곳은 흐리게, 설명은 "돈 부족"으로 바뀌어요.
+        /// </summary>
+        public void SetAffordable(Predicate<Place> can)
+        {
+            for (int i = 0; i < _can.Length; i++)
+            {
+                _can[i] = can == null || can((Place)i);
+            }
+
+            PaintPlates();
+        }
+
+        /// <summary>
+        /// 아래 버튼 위의 안내 글자예요. 비우면 감춰요. choosing이면 "골라 주세요"(노랑), 아니면 예약됨(초록)이에요.
+        /// </summary>
+        public void SetHint(string text, bool choosing)
+        {
+            bool shown = !string.IsNullOrEmpty(text) && !_tour;
+            if (_hintBox.gameObject.activeSelf != shown)
+            {
+                _hintBox.gameObject.SetActive(shown);
+            }
+
+            if (!shown || (_hint.text == text && _hintChoosing == choosing))
+            {
+                return;
+            }
+
+            _hint.text = text;
+            _hintChoosing = choosing;
+            _hintBox.SetColors(choosing ? UiTheme.Money : UiTheme.Wealth, UiTheme.Ink);
+        }
         /// <summary>성별·단계·고교 계열에 맞는 모습으로 바꿔요.</summary>
         public void SetLook(string gender, string stage, string track)
         {
@@ -175,7 +237,7 @@ namespace NthLife.UI
             _gender = gender;
             _stage = stage;
             _track = track;
-            Show(CurrentScene ?? s_scenes[(int)_place]);
+            Show(CurrentScene ?? SceneFor(_place));
         }
 
         /// <summary>주인공의 생김새와 옷장(입은 옷)을 바꿔요. 옷장이 null이면 늘 기본 착장이에요.</summary>
@@ -202,13 +264,13 @@ namespace NthLife.UI
             _floatLeft = 0f;
             Bubble(string.Empty);
             _action = "idle";
-            Show(s_scenes[(int)place]);
+            Show(SceneFor(place));
         }
 
         /// <summary>그 장소로 걸어가요. 이미 거기면 다음 Step에서 도착을 알려요.</summary>
         public void WalkTo(Place place)
         {
-            bool moving = place != _place || CurrentScene == "street";
+            bool moving = Places.StopOf(place) != Places.StopOf(_place) || CurrentScene == "street";
             if (!_arrivalPending)
             {
                 _walkTime = 0f;
@@ -217,7 +279,7 @@ namespace NthLife.UI
             _place = place;
             _target = Stand(place);
             _arrivalPending = true;
-            Show(moving ? "street" : s_scenes[(int)place]);
+            Show(moving ? "street" : SceneFor(place));
         }
 
         /// <summary>서 있을 때의 동작을 바꿔요.</summary>
@@ -257,8 +319,8 @@ namespace NthLife.UI
                 if (_position == _target)
                 {
                     _arrivalPending = false;
-                    Show(s_scenes[(int)_place]);
-                    Arrived?.Invoke();
+                    Arrived?.Invoke(); // 받는 쪽이 놀러가기의 가는 곳을 정할 수 있게 장면은 그 뒤에 열어요.
+                    Show(SceneFor(_place));
                 }
             }
 
@@ -311,14 +373,19 @@ namespace NthLife.UI
         }
 
         // 지금 장소는 초록 바탕에 주색 테두리, 예약한 다음 장소는 노란 바탕에 진한 테두리예요 (결정 308).
+        // 돈이 모자라 못 가는 곳은 흐리게 하고 설명을 "돈 부족"으로 바꿔요 (결정 310).
         private void PaintPlates()
         {
             for (int i = 0; i < _plates.Length; i++)
             {
                 bool here = i == (int)_place;
                 bool next = i == _next;
-                Color fill = here ? UiTheme.Wealth : next ? UiTheme.Money : UiTheme.Surface;
-                _plates[i].SetColors(fill, here ? UiTheme.Primary : next ? UiTheme.Ink : UiTheme.Line);
+                bool blocked = !_tour && !_can[i];
+                Color fill = blocked ? UiTheme.Disabled : here ? UiTheme.Wealth : next ? UiTheme.Money : UiTheme.Surface;
+                Color line = blocked ? UiTheme.DisabledLine : here ? UiTheme.Primary : next ? UiTheme.Ink : UiTheme.Line;
+                _plates[i].SetColors(fill, line);
+                _roles[i].text = blocked ? "돈 부족" : Places.Paid((Place)i) ? "유료" : "무료";
+                _roles[i].color = blocked ? UiTheme.DangerInk : Places.Paid((Place)i) ? UiTheme.Primary : UiTheme.Good;
             }
         }
 
@@ -503,7 +570,7 @@ namespace NthLife.UI
         private void BuildStage(UiFactory ui, RectTransform root)
         {
             ClayBox frame = ui.Box(root, "장면", new BoxStyle(UiTheme.Track, UiTheme.Ink, 16, 2, 3));
-            UiFactory.Size(frame, -1f, 200f);
+            UiFactory.Size(frame, -1f, 172f);
             UiFactory.Flex(frame, 1f, 1f);
             frame.Fill.gameObject.AddComponent<RectMask2D>();
             _frameFill = frame.Fill.rectTransform;
@@ -606,46 +673,49 @@ namespace NthLife.UI
             return text;
         }
 
-        // 장소 버튼은 건물 그림, 이름, 하는 일이에요. 지금 장소는 바탕과 테두리로 표시해요.
+        // 장소 버튼은 건물 그림, 이름, 돈이 드는지예요. 지금 장소는 바탕과 테두리로 표시해요.
         private void BuildPlaces(UiFactory ui, RectTransform root)
         {
-            string[] names = { "집", "학교", "놀이터", "학원·체육관", "회사" };
-            _places = new Button[names.Length];
-            _plates = new ClayBox[names.Length];
-            RectTransform dock = ui.RowNode(root, "장소", 4);
-            for (int i = 0; i < names.Length; i++)
+            _hintBox = BuildHint(ui, root);
+            _places = new Button[s_names.Length];
+            _plates = new ClayBox[s_names.Length];
+            _roles = new TextMeshProUGUI[s_names.Length];
+            _pictures = new Image[s_names.Length];
+            RectTransform dock = ui.RowNode(root, "장소", 3);
+            for (int i = 0; i < s_names.Length; i++)
             {
-                ClayBox box = ui.Box(dock, "장소 " + names[i], BoxStyle.Outline(UiTheme.Surface, UiTheme.Line, 12));
+                ClayBox box = ui.Box(dock, "장소 " + s_names[i], BoxStyle.Outline(UiTheme.Surface, UiTheme.Line, 12));
                 UiFactory.EqualWidth(box);
-                UiFactory.Size(box, -1f, 68f);
+                UiFactory.Size(box, -1f, 76f);
                 ui.Column(box, 0, 4, 1).childAlignment = TextAnchor.MiddleCenter;
-                Image picture = ui.Picture(box.Rect, "그림", ui.Icon(s_scenes[i]));
-                UiFactory.Size(picture, -1f, 30f);
-                string label = i == (int)Place.Academy ? "학원" : names[i];
-                Centered(ui, box.Rect, label, TextStyle.Strong(11, UiTheme.Ink));
-                TextMeshProUGUI role = Centered(ui, box.Rect, s_roles[i], TextStyle.Body(9, UiTheme.SubInk));
+                Image picture = ui.Picture(box.Rect, "그림", PixelScenes.StopIcon(Places.StopOf((Place)i)));
+                UiFactory.Size(picture, -1f, 34f);
+                _pictures[i] = picture;
+                Centered(ui, box.Rect, s_names[i], TextStyle.Strong(11, UiTheme.Ink));
+                _roles[i] = Centered(ui, box.Rect, "무료", TextStyle.Strong(9, UiTheme.Good));
                 _places[i] = ui.Pressable(box);
                 _plates[i] = box;
-                if (i == (int)Place.Company)
-                {
-                    _companyRole = role;
-                    _lock = Lock(ui, picture);
-                }
             }
+
+            PaintPlates();
+        }
+
+        // 아래 버튼 바로 위에 "다음 항목을 골라 주세요" 같은 안내가 뜨는 줄이에요.
+        private ClayBox BuildHint(UiFactory ui, RectTransform root)
+        {
+            RectTransform row = ui.RowNode(root, "안내", 0);
+            UiFactory.Size(row, -1f, 26f);
+            ClayBox pill = ui.Box(row, "바탕", BoxStyle.Outline(UiTheme.Money, UiTheme.Ink, 14));
+            UiFactory.Flex(pill, 1f, 0f);
+            ui.Row(pill, 0, 3, 10).childAlignment = TextAnchor.MiddleCenter;
+            _hint = UiFactory.NoWrap(ui.Text(pill.Rect, string.Empty, TextStyle.Strong(12, UiTheme.Ink)));
+            pill.gameObject.SetActive(false);
+            return pill;
         }
 
         private static TextMeshProUGUI Centered(UiFactory ui, Transform parent, string text, TextStyle style)
         {
             return UiFactory.NoWrap(ui.Text(parent, text, style.Aligned(TextAlignmentOptions.Center)));
-        }
-
-        private static GameObject Lock(UiFactory ui, Image building)
-        {
-            Image mark = ui.Picture(building.transform, "자물쇠", ui.Icon("lock"));
-            RectTransform rect = mark.rectTransform;
-            rect.anchorMin = rect.anchorMax = new Vector2(0.75f, 0f);
-            rect.sizeDelta = new Vector2(UiFactory.Px(20f), UiFactory.Px(18f));
-            return mark.gameObject;
         }
     }
 }

@@ -13,6 +13,7 @@ namespace NthLife.Life
         private static readonly string[] s_categories = { "study", "play", "arts" };
 
         private readonly ChoiceTable _table;
+        private readonly List<ChoiceData> _townPool;
         private readonly PrototypeRulesData _rules;
         private readonly IRandom _random;
 
@@ -22,6 +23,8 @@ namespace NthLife.Life
         public ChoiceSystem(ChoiceTable table, PrototypeRulesData rules, IRandom random)
         {
             _table = table;
+            _townPool = new List<ChoiceData>(table.choices);
+            _townPool.AddRange(Outings.Drafts());
             _rules = rules;
             _random = random;
         }
@@ -60,16 +63,16 @@ namespace NthLife.Life
         /// </summary>
         public ChoiceData PickForPlace(Place place, string stage, int money)
         {
-            var pool = new List<ChoiceData>();
-            foreach (ChoiceData choice in _table.choices)
-            {
-                if (choice.stage == stage && choice.cost.money <= money && Places.Of(choice) == place)
-                {
-                    pool.Add(choice);
-                }
-            }
-
+            List<ChoiceData> pool = TownPool(place, stage, money);
             return pool.Count == 0 ? Fallback() : WeightedPicker.Pick(pool, choice => choice.weight, _random);
+        }
+
+        /// <summary>
+        /// 그 장소에서 지금 돈으로 할 수 있는 일이 있는지. 집에서 쉬기와 돈이 안 드는 곳은 늘 true예요.
+        /// </summary>
+        public bool CanDoAt(Place place, string stage, int money)
+        {
+            return place == Place.Home || TownPool(place, stage, money).Count > 0;
         }
 
         /// <summary>
@@ -78,6 +81,20 @@ namespace NthLife.Life
         public bool NeedsForcedRest(GaugeSet gauges)
         {
             return gauges.LowestSurvival() < _rules.warning_threshold;
+        }
+
+        private List<ChoiceData> TownPool(Place place, string stage, int money)
+        {
+            var pool = new List<ChoiceData>();
+            foreach (ChoiceData choice in _townPool)
+            {
+                if (choice.stage == stage && choice.cost.money <= money && Places.Of(choice) == place)
+                {
+                    pool.Add(choice);
+                }
+            }
+
+            return pool;
         }
 
         private List<ChoiceData> Pool(string category, string stage)

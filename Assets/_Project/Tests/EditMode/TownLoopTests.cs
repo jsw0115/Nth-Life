@@ -105,7 +105,6 @@ namespace NthLife.Tests
 
         [TestCase(Place.School, "study")]
         [TestCase(Place.Playground, "play")]
-        [TestCase(Place.Academy, "arts")]
         public void PlaceDecidesCategory(Place place, string category)
         {
             StartPlaceSlot(place);
@@ -219,12 +218,15 @@ namespace NthLife.Tests
         }
 
         [Test]
-        public void CompanyIsLocked()
+        public void PlaceWithNothingAffordableIsRefused()
         {
-            StartPlaceSlot(Place.Academy);
-            Assert.That(_loop.Tap(Place.Company), Is.False);
-            Assert.That(_loop.Place, Is.EqualTo(Place.Academy));
-            Assert.That(_loop.Arrived, Is.True);
+            _session.Start(0, "male");
+            Assert.That(_session.Money, Is.EqualTo(0));
+            Assert.That(_loop.Tap(Place.Outing), Is.False, "돈이 없으면 놀러가기는 못 가요");
+            Assert.That(_loop.Tap(Place.Academy), Is.False);
+            Assert.That(_loop.Tap(Place.HomeStudy), Is.False);
+            Assert.That(_loop.Tap(Place.Home), Is.True, "집에서 쉬기는 늘 할 수 있어요");
+            Assert.That(_loop.Tap(Place.Playground), Is.True, "돈 안 드는 놀기는 할 수 있어요");
         }
 
         [Test]
@@ -235,7 +237,7 @@ namespace NthLife.Tests
             Assert.That(_session.SlotsDone, Is.EqualTo(1));
             _loop.Begin();
             _loop.Arrive();
-            Assert.That(_loop.Pick.category, Is.EqualTo("arts"));
+            Assert.That(Places.Of(_loop.Pick), Is.EqualTo(Place.Academy));
         }
 
         [Test]

@@ -193,6 +193,25 @@ namespace NthLife.UI
             }
 
             ShowClock();
+            ShowHint();
+        }
+
+        // 아래 버튼 위 안내: 다음에 할 일을 고르라고 하고, 예약한 뒤에는 무엇이 예약됐는지 알려 줘요 (결정 310).
+        private void ShowHint()
+        {
+            if (_bedtime || _bedtimeNext)
+            {
+                _grade.Map.SetHint("잘 시간이에요 · 푹 자고 일어나서 골라요", false);
+            }
+            else if (_loop.Queued.HasValue)
+            {
+                string next = UiText.PlaceName(_loop.Queued.Value);
+                _grade.Map.SetHint($"다음은 {next} · 다시 누르면 취소", false);
+            }
+            else
+            {
+                _grade.Map.SetHint("다음에 할 일을 아래에서 골라 주세요", true);
+            }
         }
 
         // 취침 시간(결정 308): 집에 가서 잠을 자요. 밤 10시부터 아침 7시까지가 SleepSeconds 동안 흘러요.
@@ -360,6 +379,7 @@ namespace NthLife.UI
             _closet.Earn(_yearCoins);
             _grade.SetCoins(_closet.Coins);
             _grade.Bind(_presenter.Grade(yearDone));
+            _grade.Map.SetAffordable(_session.CanDoAt);
         }
 
         private void OnPlaceTapped(Place place)
@@ -373,7 +393,7 @@ namespace NthLife.UI
             bool queue = !_touring && _loop.SlotLocked;
             if (!(_touring || _loop.Tap(place)))
             {
-                _grade.Map.Bubble("어른이 되면 갈 수 있어요");
+                _grade.Map.Bubble("돈이 모자라요");
                 return;
             }
 
@@ -389,7 +409,7 @@ namespace NthLife.UI
                 _tourPlace = place;
                 if (_touring)
                 {
-                    LookForTour(place);
+                    LookForTour();
                 }
 
                 _grade.Map.SetAction("idle");
@@ -401,22 +421,19 @@ namespace NthLife.UI
             }
         }
 
-        // 회사는 어른이 된 모습으로, 나머지는 입학한 학교의 모습으로 보여 줘요.
-        private void LookForTour(Place place)
+        // 고교 생활 보기는 입학한 학교의 모습으로 보여 줘요.
+        private void LookForTour()
         {
             GradeScreenData tour = _presenter.Tour();
-            bool office = place == Place.Company;
-            _grade.Map.SetLook(tour.Gender, office ? "worker" : tour.Stage, office ? null : tour.Track);
+            _grade.Map.SetLook(tour.Gender, tour.Stage, tour.Track);
         }
 
         private void OnArrived()
         {
             if (_touring)
             {
-                bool office = _tourPlace == Place.Company;
-                string action = _tourPlace == Place.Academy ? "idle" : Places.ActionFor(_tourPlace, null);
-                _grade.Map.SetAction(office ? "study" : action);
-                _grade.SetStatus(office ? "회사에서 업무 중 (미리 보기)" : "장소를 눌러 고교 생활을 구경해요");
+                _grade.Map.SetAction(Places.ActionFor(_tourPlace, null));
+                _grade.SetStatus("장소를 눌러 고교 생활을 구경해요");
                 return;
             }
 
@@ -430,6 +447,11 @@ namespace NthLife.UI
             if (_loop.Slot == null || _loop.Kind != SlotKind.Place)
             {
                 return;
+            }
+
+            if (_loop.Place == Place.Outing)
+            {
+                _grade.Map.SetVenue(Places.VenueOf(_loop.Pick));
             }
 
             string action = _loop.Paused ? "tired" : Places.ActionFor(_loop.Place, _loop.Pick);

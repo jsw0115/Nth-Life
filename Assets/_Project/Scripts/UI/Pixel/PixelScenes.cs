@@ -36,7 +36,7 @@ namespace NthLife.UI
             public Person[] people;
         }
 
-        /// <summary>그 이름의 장면(street, home, school, playground, academy, company). 모르는 이름이면 null이에요.</summary>
+        /// <summary>그 이름의 장면(street, home, school, playground, academy, company, amusement, arcade, cinema, cafe). 모르는 이름이면 null이에요.</summary>
         public static Scene Find(string name)
         {
             if (name == null)
@@ -68,6 +68,10 @@ namespace NthLife.UI
                 case "playground": return Playground();
                 case "academy": return Academy();
                 case "company": return Company();
+                case "amusement": return Amusement();
+                case "arcade": return Arcade();
+                case "cinema": return Cinema();
+                case "cafe": return Cafe();
                 default: return null;
             }
         }

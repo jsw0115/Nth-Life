@@ -58,14 +58,14 @@ namespace NthLife.UI.Tests
         public void ShowsTheStreetWhileWalkingAndTheRoomOnArrival()
         {
             Assert.That(_map.CurrentScene, Is.EqualTo("home"));
-            _map.WalkTo(Place.Company);
+            _map.WalkTo(Place.Outing);
             Assert.That(_map.CurrentScene, Is.EqualTo("street"));
             for (int i = 0; i < 40; i++)
             {
                 _map.Step(0.25f);
             }
 
-            Assert.That(_map.CurrentScene, Is.EqualTo("company"));
+            Assert.That(_map.CurrentScene, Is.EqualTo("amusement"));
         }
 
         [TestCase("street")]
@@ -74,6 +74,10 @@ namespace NthLife.UI.Tests
         [TestCase("playground")]
         [TestCase("academy")]
         [TestCase("company")]
+        [TestCase("amusement")]
+        [TestCase("arcade")]
+        [TestCase("cinema")]
+        [TestCase("cafe")]
         public void EverySceneIsBuilt(string name)
         {
             PixelScenes.Scene scene = PixelScenes.Find(name);
@@ -109,13 +113,13 @@ namespace NthLife.UI.Tests
         [Test]
         public void TurnsAroundGraduallyOnTheStreetAndWalksFacingTheWay()
         {
-            _map.Teleport(Place.Company); // 집까지 멀어서 0.35초 안에 도착하지 않아요
+            _map.Teleport(Place.Outing); // 집까지 멀어서 0.35초 안에 도착하지 않아요
             _map.WalkTo(Place.Home);
             _map.Step(0.05f);
             Assert.That(_map.Yaw, Is.InRange(-134f, 17f));
             _map.Step(0.5f);
             Assert.That(_map.Yaw, Is.EqualTo(-135f));
-            _map.WalkTo(Place.Company);
+            _map.WalkTo(Place.Outing);
             _map.Step(0.5f);
             Assert.That(_map.Yaw, Is.EqualTo(45f));
         }
@@ -123,7 +127,7 @@ namespace NthLife.UI.Tests
         [Test]
         public void WalkingAlternatesFeetAndFacesFrontRightGoingDownTheRoad()
         {
-            _map.WalkTo(Place.Company);
+            _map.WalkTo(Place.Outing);
             var steps = new System.Collections.Generic.HashSet<int>();
             for (int i = 0; i < 16; i++)
             {
@@ -139,7 +143,7 @@ namespace NthLife.UI.Tests
         [Test]
         public void FeetChangeOncePerStrideSoTheyDoNotSlide()
         {
-            _map.WalkTo(Place.Company);
+            _map.WalkTo(Place.Outing);
             Vector2 last = _map.Position;
             int footfalls = 0;
             int previous = 0;
@@ -161,7 +165,7 @@ namespace NthLife.UI.Tests
         [Test]
         public void StartsWalkingSlowly()
         {
-            _map.WalkTo(Place.Company);
+            _map.WalkTo(Place.Outing);
             Vector2 start = _map.Position;
             _map.Step(0.05f);
             float first = Vector2.Distance(start, _map.Position);
@@ -197,7 +201,7 @@ namespace NthLife.UI.Tests
         [Test]
         public void OldSceneFadesOutInsteadOfCutting()
         {
-            _map.WalkTo(Place.Company);
+            _map.WalkTo(Place.Outing);
             Assert.That(_map.SceneFade, Is.EqualTo(1f));
             _map.Step(0.1f);
             Assert.That(_map.SceneFade, Is.InRange(0.1f, 0.9f));

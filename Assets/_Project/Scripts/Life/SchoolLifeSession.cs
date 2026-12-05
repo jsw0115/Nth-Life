@@ -132,6 +132,9 @@ namespace NthLife.Life
             return _choiceSystem.PickForPlace(place, Stage, Money);
         }
 
+        /// <summary>그 장소에서 지금 가진 돈으로 할 수 있는 일이 있는지 (결정 310).</summary>
+        public bool CanDoAt(Place place) => _choiceSystem.CanDoAt(place, Stage, Money);
+
         /// <summary>
         /// 장소에서 뽑은 선택지를 고른 것과 똑같이 적용해요 (마을 방치 화면 설계 4장).
         /// </summary>

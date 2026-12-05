@@ -97,12 +97,12 @@ namespace NthLife.Life
         }
 
         /// <summary>
-        /// 사용자가 장소를 눌렀어요. 회사는 잠겨 있어 false예요. 장소 칸이 진행 중이면 그 칸은 그대로 두고
+        /// 사용자가 장소를 눌렀어요. 돈이 모자라 할 수 있는 일이 없는 곳은 false예요(결정 310). 장소 칸이 진행 중이면 그 칸은 그대로 두고
         /// 다음 칸으로 예약해요(같은 장소를 다시 누르면 예약을 지워요). 그 밖에는 바로 옮기고 멈춤을 풀어요.
         /// </summary>
         public bool Tap(Place place)
         {
-            if (place == Place.Company)
+            if (!_session.CanDoAt(place))
             {
                 return false;
             }
