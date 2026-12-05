@@ -62,3 +62,9 @@ ExportedObj/
 .DS_Store
 __pycache__/
 .claude/
+
+# ---- TextMesh Pro 폰트 아틀라스 (2026-12-05 추가) ----
+# Unity가 실행할 때마다 동적 글리프 캐시를 바꿔서 커밋할 때마다 수천 줄이 달라져요.
+# 이미 커밋된 SDF 3개는 .gitignore로 추적이 끊기지 않아요. 새로 만드는 SDF 아틀라스에만 적용돼요.
+*SDF.asset
+*SDF.asset.meta
