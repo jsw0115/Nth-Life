@@ -171,7 +171,7 @@ namespace NthLife.UI.Tests
             var served = 0;
             GraduationScreenData male = _presenter.Graduation(() => served++, () => { });
             Assert.That(male.NeedsMilitary, Is.True);
-            Assert.That(male.MilitaryText, Is.EqualTo("병역을 먼저 다녀와야 해요"));
+            Assert.That(male.MilitaryText, Is.EqualTo("입사 전에 병역을 다녀와야 해요"));
             Assert.That(male.ServeLabel, Is.EqualTo("병역 가기"));
             Assert.That(male.FinishLabel, Is.EqualTo("졸업하기"));
             male.Serve();

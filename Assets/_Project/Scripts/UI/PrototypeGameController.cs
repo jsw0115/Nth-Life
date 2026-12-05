@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Linq;
 using NthLife.Characters;
 using NthLife.Core;
 using NthLife.DataModels;
@@ -99,11 +100,12 @@ namespace NthLife.UI
 
         private ScreenView[] Views()
         {
-            return new ScreenView[]
+            var school = new ScreenView[]
             {
                 _start, _grade, _choice, _result, _hospital, _earlyEnd, _admission, _trackPick, _examResult, _pathPick,
                 _enrollResult, _leavePick, _termBill, _familyEvent, _graduation, _final, _closetView,
             };
+            return school.Concat(JobViews()).ToArray();
         }
 
         private bool LoadData()
@@ -113,7 +115,7 @@ namespace NthLife.UI
             _rules = JsonUtility.FromJson<PrototypeRulesData>(_rulesJson.text);
             _universities = JsonUtility.FromJson<UniversityTable>(_universitiesJson.text);
             string error = PrototypeDataCheck.Validate(choices, schools, _rules)
-                ?? PrototypeDataCheck.ValidateUniversities(_universities);
+                ?? PrototypeDataCheck.ValidateUniversities(_universities) ?? LoadQuizBank();
             if (error != null)
             {
                 Debug.LogError("[Prototype] 데이터 오류: " + error);
@@ -196,6 +198,7 @@ namespace NthLife.UI
             _admissionPresenter = new AdmissionPresenter(_session, _admissionSession, _rules, _schools, _universities);
             _university = new UniversitySession(_session, _admissionSession, _universities, _random);
             _universityPresenter = new UniversityPresenter(_session, _university, _rules);
+            NewJob();
             _loop = NewLoop();
             ClearSpan();
             _touring = false;
@@ -249,16 +252,19 @@ namespace NthLife.UI
                 return;
             }
 
+            // 취업을 시작한 판은 취준 해가 끝나도 학교를 끝낸 화면으로 가지 않아요 (취업 구현 계획 Task 9).
+            if (ShowJobStep() || ShowCampusStep())
+            {
+                return;
+            }
+
             if (_session.IsSchoolLifeComplete)
             {
                 ShowSchoolLifeEnd();
                 return;
             }
 
-            if (!ShowCampusStep())
-            {
-                StartSlot(_loop.Begin());
-            }
+            StartSlot(_loop.Begin());
         }
 
         // 대학 한 해·학기가 시작될 때 처리할 일(휴학 제안, 등록금)이 있으면 그 화면을 띄우고 true예요.
@@ -348,7 +354,8 @@ namespace NthLife.UI
 
         private void ShowGraduation()
         {
-            _graduation.Bind(_universityPresenter.Graduation(() => Guarded(OnServeMilitary), () => Guarded(ShowFinal)));
+            _graduation.Bind(_universityPresenter.Graduation(
+                () => Guarded(OnServeMilitary), () => Guarded(StartJobSearch)));
             ShowOnly(_graduation);
         }
 
@@ -588,12 +595,12 @@ namespace NthLife.UI
             ShowOnly(_enrollResult);
         }
 
-        // 입학했으면 대학 4년(전문대 2년)을 마을에서 이어가고, 진학하지 않았으면 바로 결과로 가요.
+        // 입학했으면 대학 4년(전문대 2년)을 마을에서 이어가고, 진학하지 않았으면 취업(SCR-35)으로 가요.
         private void OnEnrollNext()
         {
             if (_admissionSession.SkippedCollege)
             {
-                ShowFinal();
+                StartJobSearch();
                 return;
             }
 
@@ -619,6 +626,7 @@ namespace NthLife.UI
             Debug.Log($"[Prototype] 한 판 끝: {result}, {_session.SlotsDone}칸, 플레이 {seconds:F1}초 (결정 46, 102)");
             FinalScreenData summary = _presenter.Final(seconds);
             summary.Enrollment = EnrollmentLine();
+            MarkHired(summary);
             _final.Bind(summary);
             int bonus = _coins.ForEnding();
             _closet.Earn(bonus);

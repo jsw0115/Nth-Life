@@ -92,7 +92,7 @@ namespace NthLife.UI
             var data = new GraduationScreenData
             {
                 Hud = Hud("졸업"), Title = "대학 졸업!", NeedsMilitary = _campus.NeedsMilitary,
-                MilitaryText = "병역을 먼저 다녀와야 해요", ServeLabel = "병역 가기", FinishLabel = "졸업하기",
+                MilitaryText = "입사 전에 병역을 다녀와야 해요", ServeLabel = "병역 가기", FinishLabel = "졸업하기",
                 CanFinish = true, Serve = serve, Finish = finish,
             };
             data.Lines.Add($"대학 {_campus.University.name}");

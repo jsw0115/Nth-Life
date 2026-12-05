@@ -1,0 +1,233 @@
+using NthLife.DataModels;
+using NthLife.Life;
+using UnityEngine;
+
+namespace NthLife.UI
+{
+    /// <summary>
+    /// 취업 흐름을 화면에 이어요 (취업 구현 계획 Task 9). 진로 고르기(SCR-35) → 취준 해 칸 3개(마을, 날짜가 하루씩)
+    /// → 지원 시즌(SCR-36, 문항, 결과) → POP-20 병역 365일(미필) → 입사(SCR-37) → 최종 화면이에요.
+    /// 지원 시즌·문항·결과 화면은 사건이라 떠 있는 동안 마을이 안 보여 날짜가 흐르지 않아요 (R1).
+    /// </summary>
+    public sealed partial class PrototypeGameController
+    {
+        [SerializeField] private TextAsset _examDeveloperJson;
+        [SerializeField] private TextAsset _jobDeveloperJson;
+        [SerializeField] private TextAsset _jobOfficeJson;
+        [SerializeField] private TextAsset _companyInterviewJson;
+        [SerializeField] private TextAsset _styleInterviewJson;
+        [SerializeField] private CareerPickView _careerPick;
+        [SerializeField] private CompanyPickView _companyPick;
+        [SerializeField] private QuizView _quiz;
+        [SerializeField] private ApplyResultView _applyResult;
+        [SerializeField] private HireView _hire;
+
+        private QuizBank _quizBank;
+        private JobSearchSession _job;
+        private JobPresenter _jobPresenter;
+        private InterviewSession _quizRun; // 지금 풀고 있는 문항 묶음 (코딩 테스트 또는 면접)
+
+        private ScreenView[] JobViews() => new ScreenView[] { _careerPick, _companyPick, _quiz, _applyResult, _hire };
+
+        // 문제 은행 5개를 읽어요. 오류가 있으면 그 문구를, 정상이면 null을 돌려줘요.
+        private string LoadQuizBank()
+        {
+            _quizBank = new QuizBank(
+                Bank(_examDeveloperJson), Bank(_jobDeveloperJson), Bank(_jobOfficeJson),
+                Bank(_companyInterviewJson), Bank(_styleInterviewJson));
+            return _quizBank.Validate();
+        }
+
+        private static QuizBankData Bank(TextAsset json) => JsonUtility.FromJson<QuizBankData>(json.text);
+
+        // 새 판마다 취업 세션을 새로 만들어요. 고교 세션은 판마다 같은 것을 다시 쓰므로, 이전 세션을 먼저 떼어 내요
+        // (Detach가 공유 보기 거르기를 비우니 Begin 전에).
+        private void NewJob()
+        {
+            _job?.Detach();
+            _job = new JobSearchSession(_session, _admissionSession, _university, _quizBank, _random);
+            _jobPresenter = new JobPresenter(_session, _job, _rules);
+            _quizRun = null;
+        }
+
+        // 칸을 시작하기 전에 취업 쪽 화면이 있으면 띄우고 true예요.
+        private bool ShowJobStep()
+        {
+            switch (JobFlow.BeforeSlot(_job))
+            {
+                case JobStep.PickCareer:
+                    ShowCareerPick();
+                    return true;
+                case JobStep.OpenSeason:
+                    ShowSeason();
+                    return true;
+                case JobStep.CompanyPick:
+                    ShowCompanyPick();
+                    return true;
+                case JobStep.Join:
+                    ShowJoin();
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        // 대학 졸업 화면 [졸업하기]나 진학 안 함에서 취업을 시작해요 (R3).
+        private void StartJobSearch()
+        {
+            _job.Begin();
+            Debug.Log($"[Prototype] 취업 시작: 학력 {_job.Education}");
+            ShowCareerPick();
+        }
+
+        private void ShowCareerPick()
+        {
+            _careerPick.Bind(_jobPresenter.CareerPick(
+                career => Guarded(() => OnCareerPicked(career)), () => Guarded(OnJobMilitary)));
+            ShowOnly(_careerPick);
+        }
+
+        // 진로를 고르면 취준 해(칸 3개)를 마을에서 하루씩 지나요.
+        private void OnCareerPicked(Career career)
+        {
+            _job.ChooseCareer(career);
+            Debug.Log($"[Prototype] 진로 {career}, 취준 {_job.PrepYears}년차");
+            _grade.SetStatus(string.Empty);
+            ShowOnly(_grade);
+            NextSlot();
+        }
+
+        // 해 시작 병역: 마을에서 3월 1일부터 2월 28일까지 하루씩 지나고 다시 진로 고르기로 와요 (R2).
+        private void OnJobMilitary()
+        {
+            StartSpan(_job.StartMilitary(), LeaveKind.Military, ShowCareerPick);
+        }
+
+        // 그 해 칸 3개가 끝났어요. 지원 시즌은 날짜가 흐르지 않는 사건이에요 (R1).
+        private void ShowSeason()
+        {
+            _job.OpenSeason();
+            ShowCompanyPick();
+        }
+
+        private void ShowCompanyPick()
+        {
+            _companyPick.Bind(_jobPresenter.CompanyPick(
+                grade => Guarded(() => OnCompanyApply(grade)), () => Guarded(OnNextYear)));
+            ShowOnly(_companyPick);
+        }
+
+        // [다음 해로]: 시즌을 끝내고 다음 해의 진로 고르기로 가요.
+        private void OnNextYear()
+        {
+            _job.EndSeason();
+            ShowCareerPick();
+        }
+
+        // 개발자는 코딩 테스트부터, 회사원은 곧바로 면접이에요.
+        private void OnCompanyApply(string grade)
+        {
+            JobApplication app = _job.Apply(grade);
+            bool coding = app.CodingTest != null;
+            ShowQuiz(coding ? app.CodingTest : app.Interview,
+                coding ? JobPresenter.CodingTitle : JobPresenter.InterviewTitle(app.Company));
+        }
+
+        private void ShowQuiz(InterviewSession run, string title)
+        {
+            _quizRun = run;
+            _quiz.Bind(_jobPresenter.Quiz(run, title, index => Guarded(() => OnQuizAnswered(title, index))));
+            ShowOnly(_quiz);
+        }
+
+        private void OnQuizAnswered(string title, int index)
+        {
+            _quizRun.Answer(index);
+            if (!_quizRun.Done)
+            {
+                ShowQuiz(_quizRun, title);
+            }
+            else if (_quizRun == _job.Current.CodingTest)
+            {
+                ShowCodingResult();
+            }
+            else
+            {
+                ShowInterviewResult(_job.Decide());
+            }
+        }
+
+        private void ShowCodingResult()
+        {
+            _job.FinishCodingTest();
+            _applyResult.Bind(_jobPresenter.CodingResult(
+                () => Guarded(StartInterviewQuiz), () => Guarded(OnWithdraw)));
+            ShowOnly(_applyResult);
+        }
+
+        private void StartInterviewQuiz()
+        {
+            _job.StartInterview();
+            ShowQuiz(_job.Current.Interview, JobPresenter.InterviewTitle(_job.Current.Company));
+        }
+
+        private void OnWithdraw()
+        {
+            _job.Withdraw();
+            ShowCompanyPick();
+        }
+
+        private void ShowInterviewResult(HireResult result)
+        {
+            Debug.Log($"[Prototype] 면접 결과: {result.CompanyGrade} {(result.Hired ? "합격" : "불합격")}");
+            _applyResult.Bind(_jobPresenter.InterviewResult(
+                result, () => Guarded(result.Hired ? (System.Action)ShowJoin : ShowCompanyPick)));
+            ShowOnly(_applyResult);
+        }
+
+        // 합격 뒤: 병역이 남았으면 POP-20 → 병역 365일 → 다시 여기, 아니면 입사 확정 → SCR-37.
+        private void ShowJoin()
+        {
+            if (_jobPresenter.MilitaryBeforeHire)
+            {
+                _afterPopup = OnHireMilitary;
+                _familyEvent.Bind(_jobPresenter.MilitaryRequired());
+                _familyEvent.Show();
+                return;
+            }
+
+            if (_job.Phase == JobPhase.Hired)
+            {
+                _job.ConfirmHire();
+            }
+
+            ShowHire();
+        }
+
+        private void OnHireMilitary()
+        {
+            StartSpan(_job.StartMilitary(), LeaveKind.Military, ShowJoin);
+        }
+
+        private void ShowHire()
+        {
+            _hire.Bind(_jobPresenter.Hire(() => Guarded(ShowFinal)));
+            ShowOnly(_hire);
+        }
+
+        // 입사한 판의 최종 화면 머리글·제목과 요약 줄 (R19).
+        private void MarkHired(FinalScreenData summary)
+        {
+            if (_job?.Hire == null)
+            {
+                return;
+            }
+
+            (string headline, string title) = _jobPresenter.FinalTitle();
+            summary.Headline = headline;
+            summary.Title = title;
+            string hire = _jobPresenter.HireSummary();
+            summary.Enrollment = string.IsNullOrEmpty(summary.Enrollment) ? hire : summary.Enrollment + "\n" + hire;
+        }
+    }
+}

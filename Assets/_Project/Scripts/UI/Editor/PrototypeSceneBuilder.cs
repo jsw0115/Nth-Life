@@ -25,6 +25,7 @@ namespace NthLife.UI.Editor
         private const string SceneFolder = "Assets/_Project/Scenes";
         private const string ScenePath = SceneFolder + "/Main.unity";
         private const string DataFolder = "Assets/_Project/Data/Prototype";
+        private const string QuizFolder = "Assets/_Project/Data/QuizBank/v1";
 
         /// <summary>
         /// Main 씬을 만들어 저장하고 빌드 설정 맨 앞에 넣어요.
@@ -206,10 +207,33 @@ namespace NthLife.UI.Editor
         {
             var so = new SerializedObject(controller);
             so.FindProperty("_assets").objectReferenceValue = assets;
+            WireData(so);
+            WireSchoolViews(so, safeArea);
+            WireJobViews(so, safeArea);
+            so.FindProperty("_familyEvent").objectReferenceValue = View<FamilyEventPopup>(safeArea, "POP-19 연애 이별");
+            so.FindProperty("_graduation").objectReferenceValue = View<GraduationView>(safeArea, "SCR-34 대학 졸업");
+            so.FindProperty("_final").objectReferenceValue = View<FinalView>(safeArea, "SCR-06 결과");
+            so.FindProperty("_hospital").objectReferenceValue = View<HospitalPopup>(safeArea, "POP-01 입원 안내");
+            so.FindProperty("_earlyEnd").objectReferenceValue = View<EarlyEndPopup>(safeArea, "POP-02 조기 종료");
+            so.FindProperty("_closetView").objectReferenceValue = View<ClosetView>(safeArea, "SCR-07 옷장");
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void WireData(SerializedObject so)
+        {
             so.FindProperty("_choicesJson").objectReferenceValue = Data("choices.json");
             so.FindProperty("_schoolsJson").objectReferenceValue = Data("schools.json");
             so.FindProperty("_rulesJson").objectReferenceValue = Data("prototype_rules.json");
             so.FindProperty("_universitiesJson").objectReferenceValue = Data("universities.json");
+            so.FindProperty("_examDeveloperJson").objectReferenceValue = Quiz("exam_developer.json");
+            so.FindProperty("_jobDeveloperJson").objectReferenceValue = Quiz("job_developer.json");
+            so.FindProperty("_jobOfficeJson").objectReferenceValue = Quiz("job_office.json");
+            so.FindProperty("_companyInterviewJson").objectReferenceValue = Quiz("company_interview.json");
+            so.FindProperty("_styleInterviewJson").objectReferenceValue = Quiz("style_interview.json");
+        }
+
+        private static void WireSchoolViews(SerializedObject so, RectTransform safeArea)
+        {
             so.FindProperty("_start").objectReferenceValue = View<StartView>(safeArea, "SCR-01 시작");
             so.FindProperty("_grade").objectReferenceValue = View<GradeView>(safeArea, "SCR-02 학년");
             so.FindProperty("_choice").objectReferenceValue = View<ChoiceView>(safeArea, "SCR-03 선택");
@@ -221,13 +245,16 @@ namespace NthLife.UI.Editor
             so.FindProperty("_enrollResult").objectReferenceValue = View<EnrollResultView>(safeArea, "SCR-13 입학 결과");
             so.FindProperty("_leavePick").objectReferenceValue = View<LeavePickView>(safeArea, "SCR-32 휴학 제안");
             so.FindProperty("_termBill").objectReferenceValue = View<TermBillView>(safeArea, "SCR-33 등록금");
-            so.FindProperty("_familyEvent").objectReferenceValue = View<FamilyEventPopup>(safeArea, "POP-19 연애 이별");
-            so.FindProperty("_graduation").objectReferenceValue = View<GraduationView>(safeArea, "SCR-34 대학 졸업");
-            so.FindProperty("_final").objectReferenceValue = View<FinalView>(safeArea, "SCR-06 결과");
-            so.FindProperty("_hospital").objectReferenceValue = View<HospitalPopup>(safeArea, "POP-01 입원 안내");
-            so.FindProperty("_earlyEnd").objectReferenceValue = View<EarlyEndPopup>(safeArea, "POP-02 조기 종료");
-            so.FindProperty("_closetView").objectReferenceValue = View<ClosetView>(safeArea, "SCR-07 옷장");
-            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // 취업 화면 5개 (취업 구현 계획 Task 9). POP-20은 POP-19 팝업을 다시 써요.
+        private static void WireJobViews(SerializedObject so, RectTransform safeArea)
+        {
+            so.FindProperty("_careerPick").objectReferenceValue = View<CareerPickView>(safeArea, "SCR-35 진로 고르기");
+            so.FindProperty("_companyPick").objectReferenceValue = View<CompanyPickView>(safeArea, "SCR-36 회사 지원");
+            so.FindProperty("_quiz").objectReferenceValue = View<QuizView>(safeArea, "SCR-15·14 문항");
+            so.FindProperty("_applyResult").objectReferenceValue = View<ApplyResultView>(safeArea, "지원 결과");
+            so.FindProperty("_hire").objectReferenceValue = View<HireView>(safeArea, "SCR-37 입사");
         }
 
         private static T View<T>(RectTransform parent, string name) where T : ScreenView
@@ -238,6 +265,11 @@ namespace NthLife.UI.Editor
         private static TextAsset Data(string fileName)
         {
             return AssetDatabase.LoadAssetAtPath<TextAsset>($"{DataFolder}/{fileName}");
+        }
+
+        private static TextAsset Quiz(string fileName)
+        {
+            return AssetDatabase.LoadAssetAtPath<TextAsset>($"{QuizFolder}/{fileName}");
         }
 
         private static void AddToBuildSettings()
