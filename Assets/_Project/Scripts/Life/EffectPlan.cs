@@ -22,6 +22,20 @@ namespace NthLife.Life
             Money = money;
         }
 
+        /// <summary>돈만 바뀌는 계획 (병역 한 해 등).</summary>
+        public static EffectPlan Of(int money) => new EffectPlan(new int[Types.Length], money);
+
+        /// <summary>게이지 하나와 돈이 바뀌는 계획 (어학연수 언어 +30 등).</summary>
+        public static EffectPlan Of(GaugeType type, int amount, int money)
+        {
+            var gauges = new int[Types.Length];
+            gauges[(int)type] = amount;
+            return new EffectPlan(gauges, money);
+        }
+
+        /// <summary>게이지를 하나라도 바꾸는지.</summary>
+        public bool ChangesGauges => Array.Exists(_gauges, value => value != 0);
+
         /// <summary>그 게이지의 변화 합.</summary>
         public int Gauge(GaugeType type) => _gauges[(int)type];
 

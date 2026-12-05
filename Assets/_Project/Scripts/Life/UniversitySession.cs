@@ -146,7 +146,7 @@ namespace NthLife.Life
         /// </summary>
         public CampusStep NextStep()
         {
-            if (!Started || _school.IsEarlyEnded || _school.IsSchoolLifeComplete)
+            if (!Started || _school.IsEarlyEnded || _school.IsSchoolLifeComplete || _school.IsSpanRunning)
             {
                 return CampusStep.None;
             }
@@ -230,9 +230,16 @@ namespace NthLife.Life
         }
 
         /// <summary>
-        /// 휴학해요. 휴학 제안 때만 되고 효과는 바로 적용돼요. 칸은 쓰지 않아요 (구현 계획 R7).
+        /// 휴학해요. 휴학 제안 때만 되고, 한 해(365일)를 남김없이 곧바로 지나 끝낸 결과가 돼요. 칸은 쓰지 않아요
+        /// (구현 계획 R7). StartLeave로 시작해 모든 날을 지난 것과 같아요.
         /// </summary>
-        public void TakeLeave(LeaveKind kind)
+        public void TakeLeave(LeaveKind kind) => StartLeave(kind).RunToEnd();
+
+        /// <summary>
+        /// 휴학 한 해를 시작해요 (하루 흐름 R3). 돌려준 진행자가 365일을 하루씩 지나며 효과를 쌓고, 마지막 날이 지나면
+        /// 휴학 횟수·병역·휴학 해를 지금까지와 똑같이 처리해요. 그동안 NextStep은 None이에요.
+        /// </summary>
+        public SpanLoop StartLeave(LeaveKind kind)
         {
             RequireStep(CampusStep.LeaveOffer);
             if (!LeaveOptions().Contains(kind))
@@ -240,10 +247,9 @@ namespace NthLife.Life
                 throw new ArgumentException("지금 고를 수 없는 휴학이에요.", nameof(kind));
             }
 
-            ApplyLeave(kind);
-            LeaveCount++;
-            _school.AddLeaveYear();
+            var span = new SpanLoop(_school, LeavePlan(kind), () => FinishLeave(kind, true));
             _offerSlot = _school.SlotsDone;
+            return span;
         }
 
         /// <summary>
@@ -256,17 +262,21 @@ namespace NthLife.Life
         }
 
         /// <summary>
-        /// 졸업한 뒤 남은 병역을 다녀와요. 남성이고 미필일 때 한 번만 돼요.
+        /// 졸업한 뒤 남은 병역을 다녀와요. 남성이고 미필일 때 한 번만 돼요. StartMilitaryService로 모든 날을 지난 것과 같아요.
         /// </summary>
-        public void ServeMilitary()
+        public void ServeMilitary() => StartMilitaryService().RunToEnd();
+
+        /// <summary>
+        /// 졸업한 뒤 남은 병역 한 해를 시작해요 (하루 흐름 R3). 마지막 날이 지나야 병역을 마친 것이 돼요.
+        /// </summary>
+        public SpanLoop StartMilitaryService()
         {
-            if (!NeedsMilitary)
+            if (!NeedsMilitary || _school.IsSpanRunning)
             {
                 throw new InvalidOperationException("지금은 병역을 갈 수 없어요.");
             }
 
-            ApplyLeave(LeaveKind.Military);
-            _school.AddLeaveYear();
+            return new SpanLoop(_school, LeavePlan(LeaveKind.Military), () => FinishLeave(LeaveKind.Military, false));
         }
 
         /// <summary>
@@ -300,35 +310,36 @@ namespace NthLife.Life
             }
         }
 
-        private void ApplyLeave(LeaveKind kind)
+        // 휴학 한 해 동안 쌓을 게이지·돈 변화 합이에요 (예전에 즉시 적용하던 값과 같아요).
+        private static EffectPlan LeavePlan(LeaveKind kind)
         {
-            switch (kind)
+            return kind switch
             {
-                case LeaveKind.Military:
-                    _school.AddMoney(UniversityRules.MilitaryPay);
-                    _school.RaiseMax(GaugeType.Stamina, UniversityRules.MilitaryStaminaMax);
-                    MilitaryServed = true;
-                    break;
-                case LeaveKind.LanguageStudy:
-                    Language(UniversityRules.LanguageStudyGain, -UniversityRules.LanguageStudyCost);
-                    break;
-                case LeaveKind.WorkingHoliday:
-                    Language(UniversityRules.WorkingHolidayGain, UniversityRules.WorkingHolidayPay);
-                    break;
-                case LeaveKind.StudyAbroad:
-                    Language(UniversityRules.StudyAbroadGain, -UniversityRules.StudyAbroadCost);
-                    break;
-                default:
-                    _school.AddMoney(UniversityRules.PartTimeYearPay);
-                    _school.AddGauge(GaugeType.Stamina, UniversityRules.PartTimeYearStamina);
-                    break;
-            }
+                LeaveKind.Military => EffectPlan.Of(UniversityRules.MilitaryPay),
+                LeaveKind.LanguageStudy => EffectPlan.Of(GaugeType.Language, UniversityRules.LanguageStudyGain,
+                    -UniversityRules.LanguageStudyCost),
+                LeaveKind.WorkingHoliday => EffectPlan.Of(GaugeType.Language, UniversityRules.WorkingHolidayGain,
+                    UniversityRules.WorkingHolidayPay),
+                LeaveKind.StudyAbroad => EffectPlan.Of(GaugeType.Language, UniversityRules.StudyAbroadGain,
+                    -UniversityRules.StudyAbroadCost),
+                _ => EffectPlan.Of(GaugeType.Stamina, UniversityRules.PartTimeYearStamina,
+                    UniversityRules.PartTimeYearPay),
+            };
         }
 
-        private void Language(int gain, int money)
+        // 마지막 날이 지나 세션이 기간을 끝낸 뒤(게이지·돈·휴학 해) 대학 쪽 기록을 처리해요.
+        private void FinishLeave(LeaveKind kind, bool countsAsLeave)
         {
-            _school.AddMoney(money);
-            _school.AddGauge(GaugeType.Language, gain);
+            if (kind == LeaveKind.Military)
+            {
+                _school.RaiseMax(GaugeType.Stamina, UniversityRules.MilitaryStaminaMax);
+                MilitaryServed = true;
+            }
+
+            if (countsAsLeave)
+            {
+                LeaveCount++;
+            }
         }
 
         // 전문대는 전공이 없어서(진로 성향만 있어서) 성향에 맞는 전공으로 전공 공부 보기를 만들어요 (제안).

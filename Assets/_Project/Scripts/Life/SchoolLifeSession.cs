@@ -28,6 +28,7 @@ namespace NthLife.Life
         private string _planLabel;
         private int _accruedDay = -1;
         private int _accrualDays;
+        private bool _spanning;
         private bool _hospitalPending;
         private int _retakeYears;
         private int _universityYears;
@@ -140,6 +141,7 @@ namespace NthLife.Life
             _choiceSystem.ClearAdded();
             _current = null;
             _plan = null;
+            _spanning = false;
             _history.Clear();
         }
 
@@ -231,7 +233,7 @@ namespace NthLife.Life
         }
 
         /// <summary>쌓는 중인 칸이 있는지 (BeginAccrual 뒤 CompleteAccrual 전).</summary>
-        public bool IsAccruing => _plan != null;
+        public bool IsAccruing => _plan != null && !_spanning;
 
         /// <summary>
         /// 칸의 dayIndex번째 날(0부터, totalDays일 중)까지 쌓일 몫만큼 게이지·돈을 더해요. 범위 자르기와 0 판정은
@@ -266,8 +268,7 @@ namespace NthLife.Life
         public void CompleteAccrual()
         {
             EnsureAccruing();
-            int days = Math.Max(1, _accrualDays);
-            Money += _plan.AddDays(Gauges, _accruedDay, days - 1, days);
+            AddRemaining();
             EffectPlan plan = _plan;
             ChoiceData choice = _planChoice;
             _plan = null;
@@ -277,6 +278,71 @@ namespace NthLife.Life
             }
 
             FinishSlot(_planLabel);
+        }
+
+        // 아직 쌓지 않은 몫을 마저 더해요. 아무 날도 쌓지 않았으면 전부 더해요.
+        private void AddRemaining()
+        {
+            int days = Math.Max(1, _accrualDays);
+            Money += _plan.AddDays(Gauges, _accruedDay, days - 1, days);
+        }
+
+        /// <summary>한 해짜리 기간(휴학·병역 등)을 지나는 중인지. 그동안은 칸을 시작할 수 없어요.</summary>
+        public bool IsSpanRunning => _spanning;
+
+        /// <summary>
+        /// 칸 사이에서 한 해짜리 기간(휴학·병역·어학연수·워킹홀리데이·유학)의 날마다 쌓기를 시작해요 (하루 흐름 R3).
+        /// plan은 그 한 해 동안의 게이지·돈 변화 합이에요. 칸을 쓰지 않아요 (대학 구현 계획 R7).
+        /// </summary>
+        public void BeginSpanAccrual(EffectPlan plan)
+        {
+            if (plan == null)
+            {
+                throw new ArgumentNullException(nameof(plan));
+            }
+
+            if (_current != null || _plan != null || IsEarlyEnded)
+            {
+                throw new InvalidOperationException("칸 사이에만 한 해짜리 기간을 시작할 수 있어요.");
+            }
+
+            _plan = plan;
+            _spanning = true;
+            _accruedDay = -1;
+            _accrualDays = 0;
+        }
+
+        /// <summary>기간의 dayIndex번째 날(0부터, totalDays일 중)까지의 몫을 더해요. 날수가 바뀌면 예외예요.</summary>
+        public void AccrueSpanDay(int dayIndex, int totalDays)
+        {
+            EnsureSpanning();
+            AccrueTo(dayIndex, totalDays);
+        }
+
+        /// <summary>
+        /// 남은 몫을 더하고 기간을 끝내요. 게이지가 바뀌는 기간이면 즉시 적용(AddGauge)처럼 범위를 자르고, 휴학 해를 하나 더해요.
+        /// </summary>
+        public void CompleteSpan()
+        {
+            EnsureSpanning();
+            AddRemaining();
+            bool clamp = _plan.ChangesGauges;
+            _plan = null;
+            _spanning = false;
+            if (clamp)
+            {
+                Gauges.Clamp(_rules.gauge_min, _rules.gauge_max);
+            }
+
+            _leaveYears++;
+        }
+
+        private void EnsureSpanning()
+        {
+            if (!_spanning)
+            {
+                throw new InvalidOperationException("지나는 중인 기간이 없어요.");
+            }
         }
 
         /// <summary>지금 칸(한 해 안 번호)의 날수예요.</summary>
@@ -455,7 +521,7 @@ namespace NthLife.Life
 
         private void EnsurePlayable()
         {
-            if (IsEarlyEnded || IsSchoolLifeComplete || _current != null)
+            if (IsEarlyEnded || IsSchoolLifeComplete || _current != null || _spanning)
             {
                 throw new InvalidOperationException("지금은 새 칸을 시작할 수 없어요.");
             }
@@ -476,7 +542,7 @@ namespace NthLife.Life
 
         private void EnsureAccruing()
         {
-            if (_plan == null)
+            if (_plan == null || _spanning)
             {
                 throw new InvalidOperationException("쌓는 중인 칸이 없어요.");
             }
