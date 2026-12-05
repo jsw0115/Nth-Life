@@ -1,4 +1,5 @@
 using System;
+using NthLife.Core;
 using NthLife.DataModels;
 
 namespace NthLife.Life
@@ -27,12 +28,42 @@ namespace NthLife.Life
         private int _choiceYear = -1;
         private bool _accruing;
         private float _speed = 1f;
+        private readonly BubbleDirector _bubbles = new BubbleDirector();
+        private readonly IRandom _random;
 
-        /// <summary>세션과 규칙을 받아 만들어요. 새 인생마다 새로 만들어요.</summary>
+        /// <summary>세션과 규칙을 받아 만들어요. 새 인생마다 새로 만들어요. 난수가 없으면 말풍선이 뜨지 않아요.</summary>
         public TownLoop(SchoolLifeSession session, PrototypeRulesData rules)
+            : this(session, rules, null)
+        {
+        }
+
+        /// <summary>말풍선을 굴릴 난수까지 받아 만들어요 (하루 흐름 구현 계획 R5).</summary>
+        public TownLoop(SchoolLifeSession session, PrototypeRulesData rules, IRandom random)
         {
             _session = session;
             _rules = rules;
+            _random = random;
+        }
+
+        /// <summary>
+        /// 지금 수업 중에 떠 있는 말풍선. 없으면 null. 누르면 <see cref="ClaimBubble"/>을 불러요.
+        /// 수명은 배속과 상관없이 실제 시간으로 줄어요.
+        /// </summary>
+        public Bubble Bubble => _bubbles.Active;
+
+        /// <summary>
+        /// 말풍선을 눌렀어요. 떠 있으면 그 능력치가 1 오르고 true, 없으면 false예요. 칸 기록은 남지 않아요.
+        /// </summary>
+        public bool ClaimBubble()
+        {
+            Bubble bubble = _bubbles.Active;
+            if (bubble == null || !_bubbles.Claim())
+            {
+                return false;
+            }
+
+            _session.ClaimBubble(bubble.Gauge);
+            return true;
         }
 
         /// <summary>지금 있거나 가고 있는 장소.</summary>
@@ -126,6 +157,7 @@ namespace NthLife.Life
             DayIndex = 0;
             _accruing = false;
             Pick = null;
+            _bubbles.Clear();
             ApplyQueued();
             Paused = Kind == SlotKind.Place && Place != Place.Home && Slot.ForcedRestAvailable;
             Draw();
@@ -187,12 +219,20 @@ namespace NthLife.Life
         /// </summary>
         public bool Tick(float seconds)
         {
+            float real = Math.Min(Math.Max(0f, seconds), MaxStep);
+            _bubbles.Tick(real);
             if (!Running || !Arrived || Paused)
             {
                 return false;
             }
 
-            Elapsed += Math.Min(Math.Max(0f, seconds), MaxStep) * Speed;
+            Elapsed += real * Speed;
+            return PassDays();
+        }
+
+        // 쌓인 시간만큼 날을 하루씩 지나요. 마지막 날이 지나 칸을 끝냈으면 true.
+        private bool PassDays()
+        {
             int days = DaysInSlot;
             while (DayIndex < days && Elapsed >= (DayIndex + 1) * GameCalendar.DaySeconds)
             {
@@ -270,7 +310,17 @@ namespace NthLife.Life
             _session.AccrueDay(DayIndex, days);
             int passed = DayIndex;
             DayIndex++;
+            RollBubble(days);
             DayPassed?.Invoke(passed);
+        }
+
+        // 수업 중(학교, 방학 아님)인 날에 말풍선을 굴려요. 칸의 마지막 날은 바로 끝나서 굴리지 않아요.
+        private void RollBubble(int days)
+        {
+            if (_random != null && DayIndex < days)
+            {
+                _bubbles.Roll(Place, _session.IsVacation(_session.SlotsDone), Pick, _random);
+            }
         }
 
         // 장소 칸은 첫날이 지날 때 그 장소의 선택지(위험하면 강제 휴식)로 쌓기를 시작해요.
@@ -331,6 +381,7 @@ namespace NthLife.Life
             Pick = null;
             Elapsed = 0f;
             DayIndex = 0;
+            _bubbles.Clear();
         }
 
         private void Draw()
@@ -349,6 +400,7 @@ namespace NthLife.Life
             Pick = null;
             Elapsed = 0f;
             DayIndex = 0;
+            _bubbles.Clear();
         }
 
         // 그해의 첫 칸(입원이면 다음 칸)이 선택 칸이에요.

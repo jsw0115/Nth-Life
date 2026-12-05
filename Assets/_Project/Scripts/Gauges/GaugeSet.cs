@@ -101,6 +101,9 @@ namespace NthLife.Gauges
             _caps[(int)type] = max;
         }
 
+        /// <summary>그 게이지의 지금 상한이에요 (기본 상한과 올린 상한 중 큰 값).</summary>
+        public int MaxOf(GaugeType type, int defaultMax) => Cap(type, defaultMax);
+
         private int Cap(GaugeType type, int defaultMax) => System.Math.Max(defaultMax, _caps[(int)type]);
     }
 }

@@ -171,6 +171,23 @@ namespace NthLife.Life
             Gauges.Clamp(_rules.gauge_min, _rules.gauge_max);
         }
 
+        /// <summary>
+        /// 말풍선을 눌러 능력치를 1 올려요 (하루 흐름 구현 계획 R5). 상한을 넘지 않고, 칸 기록은 남기지 않아요.
+        /// 칸 도중에 쌓이는 값을 건드리지 않게 그 게이지만 바꾸고 다른 게이지는 자르지 않아요.
+        /// </summary>
+        public void ClaimBubble(GaugeType type)
+        {
+            if (!GaugeTypes.IsAbility(type))
+            {
+                throw new ArgumentException("말풍선은 능력치만 올려요.", nameof(type));
+            }
+
+            if (Gauges.Get(type) < Gauges.MaxOf(type, _rules.gauge_max))
+            {
+                Gauges.Add(type, 1);
+            }
+        }
+
         /// <summary>그 게이지의 상한을 올려요 (병역 뒤 체력 +10).</summary>
         public void RaiseMax(GaugeType type, int amount)
         {
