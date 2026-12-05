@@ -29,7 +29,7 @@ namespace NthLife.UI
         {
             RectTransform column = ScreenColumn(ui);
             _hud = HudBar.Create(ui, column);
-            ScreenParts.Heading(ui, column, "어느 고등학교로 갈까?", "시험은 없어요. 학교마다 시작 보너스가 달라요");
+            ScreenParts.Heading(ui, column, "어느 고등학교로 갈까?", "시험은 없어요. 입학금과 해마다 오르는 능력치가 달라요");
             _list = ui.ColumnNode(column, "Schools", 10);
             ui.Spacer(column);
         }

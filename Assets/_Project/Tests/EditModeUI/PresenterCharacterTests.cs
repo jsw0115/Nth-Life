@@ -69,13 +69,16 @@ namespace NthLife.UI.Tests
         }
 
         [Test]
-        public void SchoolPickCardsShowBonusAndAreAllEligible()
+        public void SchoolPickCardsShowTuitionAndDimTheUnaffordable()
         {
-            AdmissionScreenData pick = _presenter.SchoolPick(2, id => { });
-            Assert.That(pick.Schools.Count, Is.EqualTo(5));
-            Assert.That(pick.Schools.TrueForAll(card => card.Eligible), Is.True);
-            Assert.That(pick.Schools.Find(card => card.Name == "과학고").Condition, Does.Contain("수리·과학 +20"));
-            Assert.That(pick.Schools.Find(card => card.Name == "일반고").Condition, Is.EqualTo("시작 보너스 없음"));
+            AdmissionScreenData pick = _presenter.SchoolPick(1, id => { });
+            Assert.That(pick.Schools.Count, Is.EqualTo(6));
+            var cannot = pick.Schools.FindAll(card => !card.Eligible).ConvertAll(card => card.Name);
+            Assert.That(cannot, Is.EquivalentTo(new[] { "영재고", "예체능고" }), "형편 2단계(150만 원)");
+            Assert.That(pick.Schools.Find(card => card.Name == "영재고").State, Is.EqualTo("돈 부족"));
+            Assert.That(pick.Schools.Find(card => card.Name == "과학고").Condition, Does.Contain("1,500,000"));
+            Assert.That(pick.Schools.Find(card => card.Name == "일반고").Condition, Is.EqualTo("입학금 무료"));
+            Assert.That(pick.Schools.Find(card => card.Name == "과학고").Bonus, Does.Contain("+2%/년"));
         }
 
         [Test]

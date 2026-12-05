@@ -19,6 +19,7 @@ namespace NthLife.Life
         private readonly ChoiceSystem _choiceSystem;
         private readonly SchoolSystem _schoolSystem;
         private readonly EffectApplier _effects;
+        private readonly SchoolGrowth _growth = new SchoolGrowth();
         private readonly List<SlotRecord> _history = new List<SlotRecord>();
         private GaugeSystem _gaugeSystem;
         private SlotStart _current;
@@ -75,36 +76,31 @@ namespace NthLife.Life
         public string Gender { get; private set; }
 
         /// <summary>
-        /// 학교를 골라 시작값으로 초기화해요 (게임 흐름 4-1 시작, 결정 314). 학교는 조건 없이 고르고
-        /// 시작 보너스가 능력치에 더해져요. 알 수 없는 학교면 아무것도 바꾸지 않고 예외를 던져요.
+        /// 학교를 골라 시작값으로 초기화해요 (게임 흐름 4-1 시작, 결정 314·316). 학교는 조건 없이 고르고
+        /// 입학금은 시작 돈에서 내요. 알 수 없는 학교이거나 입학금이 모자라면 아무것도 바꾸지 않고 예외를 던져요.
         /// </summary>
         public void Start(int wealthTier, string gender, string schoolId)
         {
             SchoolData school = _schoolSystem.Find(schoolId)
                 ?? throw new ArgumentException("알 수 없는 학교예요.", nameof(schoolId));
+            if (!SchoolSystem.CanAfford(_rules, school, wealthTier))
+            {
+                throw new ArgumentException("입학금이 모자라 갈 수 없는 학교예요.", nameof(schoolId));
+            }
+
             WealthTier = wealthTier;
             Gender = gender;
             Gauges = new GaugeSet(_rules.start_ability, _rules.start_survival);
-            ApplyStartBonus(school.start_bonus);
+            _growth.Reset(school);
             Tendency = new Tendency();
             _gaugeSystem = new GaugeSystem(_rules.zero_limit);
-            Money = _rules.start_money;
+            Money = SchoolSystem.StartMoney(_rules, wealthTier) - school.tuition;
             SlotsDone = 0;
             IsEarlyEnded = false;
             EnrolledSchoolId = school.id;
             _hospitalPending = false;
             _current = null;
             _history.Clear();
-        }
-
-        private void ApplyStartBonus(GaugeValues bonus)
-        {
-            foreach (GaugeType type in GaugeTypes.Abilities)
-            {
-                Gauges.Add(type, bonus.Get(type));
-            }
-
-            Gauges.Clamp(_rules.gauge_min, _rules.gauge_max);
         }
 
         /// <summary>
@@ -176,7 +172,9 @@ namespace NthLife.Life
         private void ApplyChoice(ChoiceData choice)
         {
             Money += choice.earn_money - choice.cost.money;
+            int[] before = SchoolGrowth.Snapshot(Gauges);
             _effects.Apply(Gauges, choice.effects, Tendency);
+            _growth.Apply(Gauges, before, SlotsDone / _rules.slots_per_year);
             if (Stage == _rules.tendency_stage)
             {
                 Tendency.Move(choice.tendency);

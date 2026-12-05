@@ -5,38 +5,99 @@
       "name": "일반고",
       "requires": {},
       "preferred_requires": {},
-      "start_bonus": {},
-      "bonus_text": "가장 무난한 루트"
+      "tuition": 0,
+      "growth": {
+        "rate": 0.01,
+        "abilities": [
+          "language",
+          "math_science",
+          "coding",
+          "art",
+          "technical",
+          "sports"
+        ]
+      },
+      "college_bonus": {
+        "track": "",
+        "percent": 0
+      },
+      "bonus_text": "모든 능력치 +1%/년"
     },
     {
       "id": "school_science_high",
       "name": "과학고",
       "requires": {},
       "preferred_requires": {},
-      "start_bonus": {
-        "math_science": 20
+      "tuition": 1500000,
+      "growth": {
+        "rate": 0.02,
+        "abilities": [
+          "math_science"
+        ]
       },
-      "bonus_text": "공대·자연과학 보너스"
+      "college_bonus": {
+        "track": "science",
+        "percent": 3
+      },
+      "bonus_text": "수리·과학 +2%/년 · 이과 대입 +3%"
+    },
+    {
+      "id": "school_gifted_high",
+      "name": "영재고",
+      "requires": {},
+      "preferred_requires": {},
+      "tuition": 3000000,
+      "growth": {
+        "rate": 0.02,
+        "abilities": [
+          "language",
+          "math_science",
+          "coding",
+          "technical"
+        ]
+      },
+      "college_bonus": {
+        "track": "science",
+        "percent": 5
+      },
+      "bonus_text": "학습 능력치 +2%/년 · 이과 대입 +5%"
     },
     {
       "id": "school_foreign_language_high",
-      "name": "외고·국제고",
+      "name": "외고",
       "requires": {},
       "preferred_requires": {},
-      "start_bonus": {
-        "language": 20
+      "tuition": 1500000,
+      "growth": {
+        "rate": 0.02,
+        "abilities": [
+          "language"
+        ]
       },
-      "bonus_text": "인문 계열, 해외 이벤트"
+      "college_bonus": {
+        "track": "humanities",
+        "percent": 3
+      },
+      "bonus_text": "언어 +2%/년 · 문과 대입 +3%"
     },
     {
       "id": "school_arts_high",
-      "name": "예술고",
+      "name": "예체능고",
       "requires": {},
       "preferred_requires": {},
-      "start_bonus": {
-        "art": 20
+      "tuition": 2000000,
+      "growth": {
+        "rate": 0.01,
+        "abilities": [
+          "art",
+          "sports"
+        ]
       },
-      "bonus_text": "예체능 계열"
+      "college_bonus": {
+        "track": "arts",
+        "percent": 3
+      },
+      "bonus_text": "미술·운동 +1%/년 · 예체능 대입 +3%"
     },
     {
       "id": "school_vocational_high",
@@ -45,10 +106,18 @@
       "preferred_requires": {
         "technical": 70
       },
-      "start_bonus": {
-        "technical": 20
+      "tuition": 0,
+      "growth": {
+        "rate": 0.02,
+        "abilities": [
+          "technical"
+        ]
       },
-      "bonus_text": "고졸 취업 루트, 대학 진학도 가능"
+      "college_bonus": {
+        "track": "",
+        "percent": 0
+      },
+      "bonus_text": "기술 +2%/년 · 고졸 취업 루트"
     }
   ]
 }

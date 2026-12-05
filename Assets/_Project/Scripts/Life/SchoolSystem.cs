@@ -33,6 +33,19 @@ namespace NthLife.Life
             return Array.Find(_table.schools, school => school.id == id);
         }
 
+        /// <summary>집안 형편 단계(0~4)의 시작 돈이에요. 단계별 값이 없으면 start_money예요.</summary>
+        public static int StartMoney(PrototypeRulesData rules, int wealthTier)
+        {
+            bool has = wealthTier >= 0 && wealthTier < rules.start_money_by_tier.Length;
+            return has ? rules.start_money_by_tier[wealthTier] : rules.start_money;
+        }
+
+        /// <summary>그 형편에서 입학금을 낼 수 있는지.</summary>
+        public static bool CanAfford(PrototypeRulesData rules, SchoolData school, int wealthTier)
+        {
+            return StartMoney(rules, wealthTier) >= school.tuition;
+        }
+
         /// <summary>
         /// 회사 우대 조건이 있는 학교인지 알려 줘요 (결과 화면 안내용).
         /// </summary>

@@ -65,5 +65,12 @@
     "technical",
     "sports"
   ],
-  "zero_limit": 2
+  "zero_limit": 2,
+  "start_money_by_tier": [
+    1000000,
+    1500000,
+    2000000,
+    3000000,
+    4000000
+  ]
 }

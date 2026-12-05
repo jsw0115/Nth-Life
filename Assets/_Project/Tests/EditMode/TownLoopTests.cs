@@ -17,7 +17,7 @@ namespace NthLife.Tests
         [SetUp]
         public void SetUp()
         {
-            _rules = TestData.Rules();
+            _rules = TestData.RulesWithoutStartMoney();
             _session = new SchoolLifeSession(TestData.Choices(), TestData.Schools(), _rules, new FakeRandom());
             _session.Start(2, "male", TestData.GeneralHigh);
             _loop = new TownLoop(_session, _rules);

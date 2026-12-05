@@ -134,36 +134,74 @@ namespace NthLife.Tests
         }
 
         [Test]
-        public void StartAppliesSchoolBonus()
+        public void StartPaysTuitionFromStartMoney()
         {
             SchoolLifeSession session = NewSession(TestTables.Uniform(0, new GaugeValues()));
             session.Start(2, "male", "school_science_high");
             Assert.That(session.EnrolledSchoolId, Is.EqualTo("school_science_high"));
-            Assert.That(session.Gauges.Get(GaugeType.MathScience), Is.EqualTo(30));
-            Assert.That(session.Gauges.Get(GaugeType.Language), Is.EqualTo(10));
+            Assert.That(session.Money, Is.EqualTo(2000000 - 1500000));
             session.Start(2, "male", TestData.GeneralHigh);
-            Assert.That(session.Gauges.Get(GaugeType.MathScience), Is.EqualTo(10), "일반고는 보너스가 없어요");
+            Assert.That(session.Money, Is.EqualTo(2000000), "일반고는 입학금이 없어요");
+            Assert.That(session.Gauges.Get(GaugeType.MathScience), Is.EqualTo(10), "시작 능력치는 모두 같아요");
         }
 
         [Test]
-        public void StartWithUnknownSchoolThrowsAndKeepsState()
+        public void StartWithUnknownOrUnaffordableSchoolThrowsAndKeepsState()
         {
             SchoolLifeSession session = NewSession(TestTables.Uniform(0, new GaugeValues()));
             ChooseFirstStudy(session);
             int done = session.SlotsDone;
             Assert.Throws<System.ArgumentException>(() => session.Start(2, "male", "school_nowhere"));
             Assert.Throws<System.ArgumentException>(() => session.Start(2, "male", null));
+            Assert.Throws<System.ArgumentException>(() => session.Start(0, "male", "school_gifted_high"));
             Assert.That(session.SlotsDone, Is.EqualTo(done));
             Assert.That(session.EnrolledSchoolId, Is.EqualTo(TestData.GeneralHigh));
         }
 
         [Test]
-        public void RestartDropsPreviousBonus()
+        public void ScienceHighGrowthStacksYearByYear()
         {
-            SchoolLifeSession session = NewSession(TestTables.Uniform(0, new GaugeValues()));
+            SchoolLifeSession session = NewSession(TestTables.Uniform(0, new GaugeValues { math_science = 8 }));
             session.Start(2, "male", "school_science_high");
+            for (int slot = 0; slot < 9; slot++)
+            {
+                ChooseArts(session);
+            }
+
+            // 기본 8×9=72, 상승률 합 = 8×3×(0.02+0.04+0.06) = 2.88 → 정수 2
+            Assert.That(session.Gauges.Get(GaugeType.MathScience), Is.EqualTo(10 + 72 + 2));
+            Assert.That(session.Gauges.Get(GaugeType.Language), Is.EqualTo(10), "상승률은 정해진 능력치에만 붙어요");
+        }
+
+        [Test]
+        public void GeneralHighGrowsEveryAbilityBySmallerRate()
+        {
+            SchoolLifeSession session = NewSession(TestTables.Uniform(0, new GaugeValues { math_science = 8 }));
+            for (int slot = 0; slot < 9; slot++)
+            {
+                ChooseArts(session);
+            }
+
+            // 8×3×(0.01+0.02+0.03) = 1.44 → 정수 1
+            Assert.That(session.Gauges.Get(GaugeType.MathScience), Is.EqualTo(10 + 72 + 1));
+        }
+
+        [Test]
+        public void RestartDropsPreviousGrowth()
+        {
+            SchoolLifeSession session = NewSession(TestTables.Uniform(0, new GaugeValues { math_science = 8 }));
+            session.Start(2, "male", "school_science_high");
+            ChooseFirstStudy(session);
             session.Start(2, "male", TestData.GeneralHigh);
             Assert.That(session.Gauges.Get(GaugeType.MathScience), Is.EqualTo(10));
+            Assert.That(session.Money, Is.EqualTo(2000000));
+        }
+
+        // 예체능 계열은 성향을 움직이지 않아서 배율 없이 효과 그대로 들어가요.
+        private static void ChooseArts(SchoolLifeSession session)
+        {
+            SlotStart slot = session.BeginSlot();
+            session.Choose(slot.Affordable.Find(choice => choice.category == "arts"));
         }
 
         private static void ChooseFirstStudy(SchoolLifeSession session)

@@ -22,8 +22,10 @@ namespace NthLife.DataModels
         public int start_ability;
         /// <summary>생존 게이지 시작값.</summary>
         public int start_survival;
-        /// <summary>시작 돈.</summary>
+        /// <summary>시작 돈 (형편 단계별 목록이 없을 때만 써요).</summary>
         public int start_money;
+        /// <summary>집안 형편 1~5단계의 시작 돈(원). 입학금을 여기서 내요 (결정 316).</summary>
+        public int[] start_money_by_tier = new int[0];
         /// <summary>칸마다 자연 감소.</summary>
         public GaugeValues decay_per_slot = new GaugeValues();
         /// <summary>집안 형편 1~5단계의 칸마다 용돈.</summary>

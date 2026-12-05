@@ -14,7 +14,7 @@ namespace NthLife.Tests
 
         private static SchoolLifeSession NewSession(ChoiceTable table)
         {
-            var session = new SchoolLifeSession(table, TestData.Schools(), TestData.Rules(), new FakeRandom());
+            var session = new SchoolLifeSession(table, TestData.Schools(), TestData.RulesWithoutStartMoney(), new FakeRandom());
             session.Start(Tier, "male", TestData.GeneralHigh);
             return session;
         }

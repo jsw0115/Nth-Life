@@ -178,16 +178,20 @@ namespace NthLife.UI
         }
 
         /// <summary>
-        /// SCR-05 학교 고르기 (결정 314). 시험은 없고, 학교마다 시작 보너스만 달라요.
-        /// 인생이 시작되기 전이라 집안 형편은 따로 받아요.
+        /// SCR-05 학교 고르기 (결정 314·316). 시험은 없고, 학교마다 입학금과 해마다 오르는 능력치가 달라요.
+        /// 입학금을 못 내는 학교는 흐리게 보여요. 인생이 시작되기 전이라 집안 형편은 따로 받아요.
         /// </summary>
         public AdmissionScreenData SchoolPick(int wealthTier, Action<string> pick)
         {
-            var hud = new HudData { Tier = wealthTier, Time = "고교 입학" };
+            var hud = new HudData
+            {
+                Tier = wealthTier, Time = "고교 입학", Money = SchoolSystem.StartMoney(_rules, wealthTier),
+            };
             var data = new AdmissionScreenData { Hud = hud };
             foreach (SchoolData school in _schools.schools)
             {
-                data.Schools.Add(SchoolCard(school, pick));
+                bool ok = SchoolSystem.CanAfford(_rules, school, wealthTier);
+                data.Schools.Add(SchoolCard(school, ok, pick));
             }
 
             return data;
@@ -382,32 +386,17 @@ namespace NthLife.UI
             return _session.Gauges.LowestSurvival() <= 0 ? "쓰러졌어요. 다음 칸은 입원해요" : string.Empty;
         }
 
-        private static SchoolCardData SchoolCard(SchoolData school, Action<string> pick)
+        private static SchoolCardData SchoolCard(SchoolData school, bool affordable, Action<string> pick)
         {
             return new SchoolCardData
             {
                 Name = school.name,
                 Bonus = school.bonus_text,
-                Condition = StartBonus(school.start_bonus),
-                Eligible = true,
-                State = "시험 없음",
+                Condition = school.tuition == 0 ? "입학금 무료" : "입학금 " + UiText.Won(school.tuition),
+                Eligible = affordable,
+                State = affordable ? "입학 가능" : "돈 부족",
                 Pick = () => pick(school.id),
             };
-        }
-
-        // "수리·과학 +20" 모양. 보너스가 없으면 "시작 보너스 없음".
-        private static string StartBonus(GaugeValues bonus)
-        {
-            var parts = new List<string>();
-            foreach (GaugeType type in GaugeTypes.Abilities)
-            {
-                if (bonus.Get(type) > 0)
-                {
-                    parts.Add($"{UiText.GaugeName(type)} {UiText.Signed(bonus.Get(type))}");
-                }
-            }
-
-            return parts.Count == 0 ? "시작 보너스 없음" : string.Join(", ", parts);
         }
 
         private void ApplySchool(FinalScreenData data)

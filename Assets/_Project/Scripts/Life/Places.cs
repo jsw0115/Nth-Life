@@ -165,6 +165,7 @@ namespace NthLife.Life
                 case "school_general_high":
                     return "general";
                 case "school_science_high":
+                case "school_gifted_high":
                     return "science";
                 case "school_foreign_language_high":
                     return "foreign";

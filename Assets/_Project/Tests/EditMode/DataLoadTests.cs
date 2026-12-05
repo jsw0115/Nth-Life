@@ -36,13 +36,13 @@ namespace NthLife.Tests
         [Test]
         public void SchoolsAndRulesMatchDraft()
         {
-            Assert.That(TestData.Schools().schools.Length, Is.EqualTo(5));
-            Assert.That(TestData.Schools().schools[1].start_bonus.math_science, Is.EqualTo(20));
+            Assert.That(TestData.Schools().schools.Length, Is.EqualTo(6));
             PrototypeRulesData rules = TestData.Rules();
             Assert.That(rules.start_survival, Is.EqualTo(80));
             Assert.That(rules.warning_threshold, Is.EqualTo(30));
             Assert.That(rules.allowance_per_slot.Length, Is.EqualTo(5));
             Assert.That(rules.zero_limit, Is.EqualTo(2));
+            Assert.That(rules.start_money_by_tier, Is.EqualTo(new[] { 1000000, 1500000, 2000000, 3000000, 4000000 }));
         }
 
         [Test]

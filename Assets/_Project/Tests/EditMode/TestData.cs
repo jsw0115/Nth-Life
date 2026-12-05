@@ -27,6 +27,14 @@ namespace NthLife.Tests
         /// <summary>규칙.</summary>
         public static PrototypeRulesData Rules() => Load<PrototypeRulesData>("prototype_rules.json");
 
+        /// <summary>시작 돈을 0원으로 맞춘 규칙. 돈 계산을 단순하게 보려는 테스트가 써요.</summary>
+        public static PrototypeRulesData RulesWithoutStartMoney()
+        {
+            PrototypeRulesData rules = Rules();
+            rules.start_money_by_tier = new int[rules.start_money_by_tier.Length];
+            return rules;
+        }
+
         /// <summary>착장 (Assets/_Project/Data/Outfits/outfits.json, 결정 297~300).</summary>
         public static OutfitTable Outfits() => Parse<OutfitTable>(File.ReadAllText(OutfitsPath()));
 

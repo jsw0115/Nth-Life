@@ -132,11 +132,11 @@ namespace NthLife.UI
         public string Name { get; set; } = string.Empty;
         /// <summary>이후 보너스 글자.</summary>
         public string Bonus { get; set; } = string.Empty;
-        /// <summary>시작 보너스 글자 ("수리·과학 +20").</summary>
+        /// <summary>입학금 글자 ("입학금 1,500,000원").</summary>
         public string Condition { get; set; } = string.Empty;
-        /// <summary>상태 글자 ("시험 없음").</summary>
+        /// <summary>상태 글자 ("입학 가능", "돈 부족").</summary>
         public string State { get; set; } = string.Empty;
-        /// <summary>고를 수 있는지 (결정 314부터 늘 true).</summary>
+        /// <summary>고를 수 있는지 (입학금을 낼 수 있으면 true, 결정 316).</summary>
         public bool Eligible { get; set; }
         /// <summary>눌렀을 때.</summary>
         public Action Pick { get; set; } = () => { };

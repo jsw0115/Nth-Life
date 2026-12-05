@@ -12,13 +12,25 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import convert_prototype as base  # noqa: E402
 
 HIGH_AGES = (17, 19)  # 고1~고3 (스토리보드 SB-02)
-BONUS = 20  # 학교별 시작 보너스 초안 (결정 314, 스토리보드 TBD-006)
-START_BONUS = {
-    'school_science_high': {'math_science': BONUS},
-    'school_foreign_language_high': {'language': BONUS},
-    'school_arts_high': {'art': BONUS},
-    'school_vocational_high': {'technical': BONUS},
-}
+# 학교 6종 (결정 316). 입학금은 원, 시작 돈에서 한 번 내요. 상승률은 한 해마다 rate씩 쌓여요 (고1 rate, 고2 2×rate, 고3 3×rate).
+# 대학 합격률 가산(college_bonus)은 대학 시스템이 없어서 글자로만 보여요 (확인 필요). 모든 수치는 초안이에요.
+LEARN = ['language', 'math_science', 'coding', 'technical']
+SCHOOLS = [
+    # id, 이름, 입학금(원), 상승률, 상승 능력치, 대학 가산(계열, %), 회사 우대, 안내 글자
+    ('school_general_high', '일반고', 0, 0.01, base.ABILITIES, ('', 0), {}, '모든 능력치 +1%/년'),
+    ('school_science_high', '과학고', 1500000, 0.02, ['math_science'], ('science', 3), {},
+     '수리·과학 +2%/년 · 이과 대입 +3%'),
+    ('school_gifted_high', '영재고', 3000000, 0.02, LEARN, ('science', 5), {},
+     '학습 능력치 +2%/년 · 이과 대입 +5%'),
+    ('school_foreign_language_high', '외고', 1500000, 0.02, ['language'], ('humanities', 3), {},
+     '언어 +2%/년 · 문과 대입 +3%'),
+    ('school_arts_high', '예체능고', 2000000, 0.01, ['art', 'sports'], ('arts', 3), {},
+     '미술·운동 +1%/년 · 예체능 대입 +3%'),
+    ('school_vocational_high', '취업학교', 0, 0.02, ['technical'], ('', 0), {'technical': 70},
+     '기술 +2%/년 · 고졸 취업 루트'),
+]
+# 시작 돈: 집안 형편 1~5단계 (원). 입학금을 못 내는 학교는 못 골라요 (결정 316)
+START_MONEY = [1000000, 1500000, 2000000, 3000000, 4000000]
 # convert_prototype.SLUGS에 없는 고교 선택지 이름 3개
 EXTRA_SLUGS = {'여름방학 학원 특강': 'summer_academy_special', '대회 출전': 'contest', '알바': 'part_time'}
 
@@ -49,17 +61,22 @@ def choice_row(choice):
 
 
 def build_schools():
-    # 입학 조건은 없어요 (C안). 회사 우대 조건은 졸업 판정용으로 그대로 둠 (결정 59·90)
-    keys = ('id', 'name', 'requires', 'preferred_requires', 'start_bonus', 'bonus_text')
+    # 입학 조건(requires)은 없어요 (C안). 회사 우대 조건은 졸업 판정용으로 그대로 둠 (결정 59·90)
     rows = []
-    for sid, name, _requires, preferred, text in base.SCHOOLS:
-        rows.append(dict(zip(keys, (sid, name, {}, preferred, START_BONUS.get(sid, {}), text))))
+    for sid, name, tuition, rate, abilities, college, preferred, text in SCHOOLS:
+        rows.append({
+            'id': sid, 'name': name, 'requires': {}, 'preferred_requires': preferred,
+            'tuition': tuition,
+            'growth': {'rate': rate, 'abilities': list(abilities)},
+            'college_bonus': {'track': college[0], 'percent': college[1]},
+            'bonus_text': text,
+        })
     return {'schools': rows}
 
 
 def build_rules(params):
     rules = base.build_rules(params)
-    rules.update({'years': 3, 'elementary_years': 0, 'tendency_stage': 'high'})
+    rules.update({'years': 3, 'elementary_years': 0, 'tendency_stage': 'high', 'start_money_by_tier': START_MONEY})
     return rules
 
 
