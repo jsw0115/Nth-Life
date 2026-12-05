@@ -16,6 +16,7 @@ namespace NthLife.UI
         [SerializeField] private TextAsset _choicesJson;
         [SerializeField] private TextAsset _schoolsJson;
         [SerializeField] private TextAsset _rulesJson;
+        [SerializeField] private TextAsset _universitiesJson;
         [SerializeField] private UiAssets _assets;
         [SerializeField] private StartView _start;
         [SerializeField] private GradeView _grade;
@@ -24,11 +25,19 @@ namespace NthLife.UI
         [SerializeField] private HospitalPopup _hospital;
         [SerializeField] private EarlyEndPopup _earlyEnd;
         [SerializeField] private AdmissionView _admission;
+        [SerializeField] private TrackPickView _trackPick;
+        [SerializeField] private ExamResultView _examResult;
+        [SerializeField] private PathPickView _pathPick;
+        [SerializeField] private EnrollResultView _enrollResult;
         [SerializeField] private FinalView _final;
         [SerializeField] private ClosetView _closetView;
 
         private SchoolLifeSession _session;
         private PrototypePresenter _presenter;
+        private SchoolTable _schools;
+        private UniversityTable _universities;
+        private AdmissionSession _admissionSession;
+        private AdmissionPresenter _admissionPresenter;
         private PrototypeRulesData _rules;
         private IRandom _random;
         private TownLoop _loop;
@@ -90,7 +99,8 @@ namespace NthLife.UI
         {
             return new ScreenView[]
             {
-                _start, _grade, _choice, _result, _hospital, _earlyEnd, _admission, _final, _closetView,
+                _start, _grade, _choice, _result, _hospital, _earlyEnd, _admission, _trackPick, _examResult, _pathPick,
+                _enrollResult, _final, _closetView,
             };
         }
 
@@ -99,7 +109,9 @@ namespace NthLife.UI
             var choices = JsonUtility.FromJson<ChoiceTable>(_choicesJson.text);
             var schools = JsonUtility.FromJson<SchoolTable>(_schoolsJson.text);
             _rules = JsonUtility.FromJson<PrototypeRulesData>(_rulesJson.text);
-            string error = PrototypeDataCheck.Validate(choices, schools, _rules);
+            _universities = JsonUtility.FromJson<UniversityTable>(_universitiesJson.text);
+            string error = PrototypeDataCheck.Validate(choices, schools, _rules)
+                ?? PrototypeDataCheck.ValidateUniversities(_universities);
             if (error != null)
             {
                 Debug.LogError("[Prototype] 데이터 오류: " + error);
@@ -107,6 +119,7 @@ namespace NthLife.UI
             }
 
             _random = new SystemRandom(Environment.TickCount);
+            _schools = schools;
             _session = new SchoolLifeSession(choices, schools, _rules, _random);
             _presenter = new PrototypePresenter(_session, _rules, schools);
             return true;
@@ -119,12 +132,21 @@ namespace NthLife.UI
             _result.Confirmed += () => Guarded(OnResultConfirmed);
             _hospital.Confirmed += () => Guarded(OnHospitalConfirmed);
             _earlyEnd.Confirmed += () => Guarded(ShowFinal);
+            SubscribeAdmission();
             _final.RestartPressed += () => Guarded(ShowOnlyStart);
             _final.TourPressed += () => Guarded(StartTour);
             _grade.ClosetPressed += () => Guarded(OpenCloset);
             _grade.SkipPressed += () => Guarded(SkipSleep);
             _closetView.Closed += () => Guarded(_closetView.Hide);
             _closetView.Changed += OnOutfitChanged;
+        }
+
+        private void SubscribeAdmission()
+        {
+            _examResult.NextPressed += () => Guarded(ShowPathPick);
+            _pathPick.SkipPressed += () => Guarded(OnSkipCollege);
+            _pathPick.RetakePressed += () => Guarded(OnRetake);
+            _enrollResult.NextPressed += () => Guarded(ShowFinal);
         }
 
         private void OpenCloset()
@@ -167,6 +189,8 @@ namespace NthLife.UI
         private void BeginLife(int tier, string gender, string schoolId)
         {
             _session.Start(tier, gender, schoolId);
+            _admissionSession = new AdmissionSession(_session, _schools, _universities, _random);
+            _admissionPresenter = new AdmissionPresenter(_session, _admissionSession, _rules, _schools, _universities);
             _loop = new TownLoop(_session, _rules);
             _touring = false;
             _bedtime = false;
@@ -328,7 +352,7 @@ namespace NthLife.UI
 
             if (_session.IsSchoolLifeComplete)
             {
-                ShowFinal();
+                ShowTrackPick();
                 return;
             }
 
@@ -566,12 +590,89 @@ namespace NthLife.UI
             _delay = RestSeconds;
         }
 
+        // 고교 3년(또는 재수 한 해)이 끝나면 진로 성향 고르기부터 이어가요 (수능·대학 입학 설계 4-1).
+        private void ShowTrackPick()
+        {
+            if (_admissionSession.Phase == AdmissionPhase.Retake)
+            {
+                _admissionSession.FinishRetake();
+            }
+
+            _trackPick.Bind(_admissionPresenter.TrackPick(key => Guarded(() => OnTrackPicked(key))));
+            ShowOnly(_trackPick);
+        }
+
+        private void OnTrackPicked(string track)
+        {
+            _admissionSession.ChooseTrack(track);
+            _examResult.Bind(_admissionPresenter.ExamResult());
+            ShowOnly(_examResult);
+        }
+
+        private void ShowPathPick()
+        {
+            if (_admissionSession.Phase == AdmissionPhase.ExamResult)
+            {
+                _admissionSession.ContinueToPath();
+            }
+
+            _pathPick.Bind(_admissionPresenter.PathPick(OnApply, OnJunior));
+            ShowOnly(_pathPick);
+        }
+
+        private void OnApply(string universityId, string majorId)
+        {
+            Guarded(() => OnApplied(_admissionSession.Apply(universityId, majorId)));
+        }
+
+        private void OnJunior()
+        {
+            Guarded(() => OnApplied(_admissionSession.ApplyJuniorCollege()));
+        }
+
+        // 합격하면 입학 결과로, 불합격이면 안내를 띄우고 다시 고르게 해요.
+        private void OnApplied(ApplyResult result)
+        {
+            if (result.Admitted)
+            {
+                ShowEnrollResult();
+                return;
+            }
+
+            _pathPick.Bind(_admissionPresenter.PathPick(OnApply, OnJunior));
+            _pathPick.ShowNotice(_admissionPresenter.RejectedNotice(result));
+        }
+
+        private void OnSkipCollege()
+        {
+            _admissionSession.SkipCollege();
+            ShowEnrollResult();
+        }
+
+        private void ShowEnrollResult()
+        {
+            _enrollResult.Bind(_admissionPresenter.EnrollResult());
+            ShowOnly(_enrollResult);
+        }
+
+        // 재수: 한 해(칸 3개)를 마을에서 더 보내고 다시 진로 성향 고르기로 와요 (결정 126).
+        private void OnRetake()
+        {
+            _admissionSession.StartRetake();
+            _grade.SetStatus(string.Empty);
+            _bedtimeNext = false;
+            ShowOnly(_grade);
+            NextSlot();
+        }
+
         private void ShowFinal()
         {
             float seconds = Time.realtimeSinceStartup - _startedAt;
             string result = _session.IsEarlyEnded ? "조기 종료" : _session.EnrolledSchoolId;
             Debug.Log($"[Prototype] 한 판 끝: {result}, {_session.SlotsDone}칸, 플레이 {seconds:F1}초 (결정 46, 102)");
-            _final.Bind(_presenter.Final(seconds));
+            FinalScreenData summary = _presenter.Final(seconds);
+            summary.Enrollment = _session.IsEarlyEnded ? string.Empty : _admissionPresenter.EnrollSummary();
+            _final.Bind(summary);
             int bonus = _coins.ForEnding();
             _closet.Earn(bonus);
             _grade.SetCoins(_closet.Coins);

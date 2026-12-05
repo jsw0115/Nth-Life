@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using NthLife.DataModels;
 
 namespace NthLife.UI
@@ -31,6 +32,32 @@ namespace NthLife.UI
             }
 
             return CheckPools(choices) ?? CheckSchools(schools) ?? CheckRules(rules);
+        }
+
+        /// <summary>
+        /// 대학 데이터를 확인해요: 4년제가 등급마다 하나 이상, 전문대 하나, 전공이 하나 이상이어야 해요.
+        /// </summary>
+        public static string ValidateUniversities(UniversityTable table)
+        {
+            if (table?.universities == null || table.majors == null || table.majors.Length == 0)
+            {
+                return "대학·전공 JSON을 읽지 못했어요.";
+            }
+
+            if (table.universities.Count(u => u.junior) != 1)
+            {
+                return "전문대가 하나여야 해요.";
+            }
+
+            foreach (string grade in NthLife.Life.SuneungRules.Grades)
+            {
+                if (!table.universities.Any(u => !u.junior && u.grade == grade))
+                {
+                    return $"{grade}급 4년제 대학이 없어요.";
+                }
+            }
+
+            return null;
         }
 
         private static string CheckPools(ChoiceTable choices)

@@ -209,11 +209,16 @@ namespace NthLife.UI.Editor
             so.FindProperty("_choicesJson").objectReferenceValue = Data("choices.json");
             so.FindProperty("_schoolsJson").objectReferenceValue = Data("schools.json");
             so.FindProperty("_rulesJson").objectReferenceValue = Data("prototype_rules.json");
+            so.FindProperty("_universitiesJson").objectReferenceValue = Data("universities.json");
             so.FindProperty("_start").objectReferenceValue = View<StartView>(safeArea, "SCR-01 시작");
             so.FindProperty("_grade").objectReferenceValue = View<GradeView>(safeArea, "SCR-02 학년");
             so.FindProperty("_choice").objectReferenceValue = View<ChoiceView>(safeArea, "SCR-03 선택");
             so.FindProperty("_result").objectReferenceValue = View<ResultView>(safeArea, "SCR-04 선택 결과");
             so.FindProperty("_admission").objectReferenceValue = View<AdmissionView>(safeArea, "SCR-05 고교 입시");
+            so.FindProperty("_trackPick").objectReferenceValue = View<TrackPickView>(safeArea, "SCR-13 진로 성향");
+            so.FindProperty("_examResult").objectReferenceValue = View<ExamResultView>(safeArea, "SCR-12 수능 결과");
+            so.FindProperty("_pathPick").objectReferenceValue = View<PathPickView>(safeArea, "SCR-30 대학 지원");
+            so.FindProperty("_enrollResult").objectReferenceValue = View<EnrollResultView>(safeArea, "SCR-13 입학 결과");
             so.FindProperty("_final").objectReferenceValue = View<FinalView>(safeArea, "SCR-06 결과");
             so.FindProperty("_hospital").objectReferenceValue = View<HospitalPopup>(safeArea, "POP-01 입원 안내");
             so.FindProperty("_earlyEnd").objectReferenceValue = View<EarlyEndPopup>(safeArea, "POP-02 조기 종료");

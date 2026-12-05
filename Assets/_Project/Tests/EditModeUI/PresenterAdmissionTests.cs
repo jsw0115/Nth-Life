@@ -121,5 +121,33 @@ namespace NthLife.UI.Tests
             ChoiceScreenData choice = screens.Choice(_school.BeginSlot(), pick => { }, () => { });
             Assert.That(choice.Hud.Time, Does.Contain("재수"));
         }
+
+        [Test]
+        public void EnrollSummaryNamesTheEnrollmentOrSkip()
+        {
+            Setup(TestData.GeneralHigh, 0.0);
+            _admission.ChooseTrack("science");
+            _admission.ContinueToPath();
+            _admission.Apply("univ_b", "major_engineering");
+            Assert.That(_presenter.EnrollSummary(), Is.EqualTo("입학: B급 대학(가칭) 공대"));
+            Setup(TestData.GeneralHigh);
+            _admission.ChooseTrack("science");
+            _admission.ContinueToPath();
+            _admission.SkipCollege();
+            Assert.That(_presenter.EnrollSummary(), Is.EqualTo("진학 안 함"));
+        }
+
+        [Test]
+        public void UniversityDataCheckAcceptsTheRealDataAndRejectsMissingJuniorCollege()
+        {
+            UniversityTable table = TestData.Universities();
+            Assert.That(PrototypeDataCheck.ValidateUniversities(table), Is.Null);
+            var broken = new UniversityTable
+            {
+                universities = table.universities.Where(u => !u.junior).ToArray(), majors = table.majors,
+            };
+            Assert.That(PrototypeDataCheck.ValidateUniversities(broken), Does.Contain("전문대"));
+            Assert.That(PrototypeDataCheck.ValidateUniversities(null), Is.Not.Null);
+        }
     }
 }

@@ -125,6 +125,12 @@ namespace NthLife.UI
             return data;
         }
 
+        /// <summary>최종 요약에 넣을 한 줄 ("입학: B급 대학(가칭) 공대", "진학 안 함").</summary>
+        public string EnrollSummary()
+        {
+            return _admission.SkippedCollege ? "진학 안 함" : "입학: " + EnrollResult().Title;
+        }
+
         /// <summary>불합격 안내 글자.</summary>
         public string RejectedNotice(ApplyResult result)
         {

@@ -17,6 +17,7 @@ namespace NthLife.UI
         [SerializeField] private TextMeshProUGUI _title;
         [SerializeField] private TextMeshProUGUI _bonus;
         [SerializeField] private TextMeshProUGUI _preferred;
+        [SerializeField] private TextMeshProUGUI _enrollment;
         [SerializeField] private TextMeshProUGUI _coins;
         [SerializeField] private TextMeshProUGUI _tier;
         [SerializeField] private TextMeshProUGUI _playTime;
@@ -43,6 +44,8 @@ namespace NthLife.UI
             _bonus.text = data.Bonus;
             _preferred.text = data.Preferred;
             _preferred.gameObject.SetActive(!string.IsNullOrEmpty(data.Preferred));
+            _enrollment.text = data.Enrollment;
+            _enrollment.gameObject.SetActive(!string.IsNullOrEmpty(data.Enrollment));
             _tier.text = UiText.Tier(data.Tier);
             _playTime.text = data.PlayTime;
             for (int i = 0; i < _gaugeNames.Length && i < data.Gauges.Count; i++)
@@ -101,6 +104,7 @@ namespace NthLife.UI
             _title = ui.Text(card.Rect, string.Empty, TextStyle.Heading(30).Aligned(s_center));
             _bonus = ui.Text(card.Rect, string.Empty, TextStyle.Body(12, UiTheme.SubInk).Aligned(s_center));
             _preferred = ui.Text(card.Rect, string.Empty, TextStyle.Strong(12, UiTheme.Good).Aligned(s_center));
+            _enrollment = ui.Text(card.Rect, string.Empty, TextStyle.Strong(13, UiTheme.Ink).Aligned(s_center));
             _coins = ui.Text(card.Rect, string.Empty, TextStyle.Strong(12, UiTheme.Primary).Aligned(s_center));
             RectTransform chips = ui.Centered(card.Rect, 6);
             _tier = ui.Chip(chips, string.Empty, UiTheme.Wealth);
