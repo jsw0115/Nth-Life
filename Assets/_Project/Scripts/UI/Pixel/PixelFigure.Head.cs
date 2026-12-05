@@ -9,7 +9,9 @@ namespace NthLife.UI
         private static readonly Color32 s_ink = new Color32(0x2B, 0x1F, 0x1D, 255);
         private static readonly Color32 s_mouth = new Color32(0x8C, 0x4A, 0x44, 255);
 
-        private int EyeY => Mathf.RoundToInt(_cy + _ry * 0.15f);
+        private static readonly Color32 s_iris = new Color32(0x6B, 0x4A, 0x3E, 255);
+
+        private int EyeY => Mathf.RoundToInt(_cy - _ry * 0.02f);
         private int EyeGap => Mathf.RoundToInt(_rx * 0.3f);
         private int EyeLeft => Cx - EyeGap + 1;
         private int EyeRight => Cx + EyeGap + 1;
@@ -22,6 +24,10 @@ namespace NthLife.UI
             {
                 Face();
             }
+            else
+            {
+                ChinShade();
+            }
         }
 
         // ---- 얼굴 ----------------------------------------------------------------------------
@@ -29,7 +35,7 @@ namespace NthLife.UI
         private void Face()
         {
             int y = EyeY;
-            Color32 blush = PixelCanvas.Mix(_look.Skin, new Color32(0xF0, 0x7C, 0x7C, 255), 0.45f);
+            Color32 blush = PixelCanvas.Mix(_look.Skin, new Color32(0xF0, 0x6C, 0x7C, 255), 0.55f);
             if (_look.Glasses)
             {
                 Glasses(y);
@@ -38,34 +44,50 @@ namespace NthLife.UI
             foreach (int x in new[] { EyeLeft, EyeRight })
             {
                 Eye(x, y);
-                _c.Rect(x, y - 3 + (_pose.Tired ? 1 : 0), 2, 1, _look.Brow);
-                _c.Rect(x - 1, y + 4, 2, 1, blush);
+                _c.Rect(x, y - 3 + (_pose.Tired ? 1 : 0), 3, 1, _look.Brow);
+                _c.Rect(x - 1, y + 4, 3, 1, blush);
             }
 
             Mouth(y + 6);
         }
 
-        // 눈: 세로 두 점 반짜리 까만 점 + 하이라이트 한 점. 졸리면 반쯤, 감으면 가로줄이에요.
+        // 눈: 가로 3×세로 4 큰 눈. 위는 진하고 아래는 밝은 갈색이고, 하이라이트가 두 점이에요.
+        // 졸리면 반쯤 감기고, 감으면 가로줄이에요.
         private void Eye(int x, int y)
         {
             switch (Mathf.Max(_pose.Eyes, _pose.Tired ? 1 : 0))
             {
                 case 2:
-                    _c.Rect(x, y + 2, 2, 1, s_ink);
+                    _c.Rect(x, y + 3, 3, 1, s_ink);
                     break;
                 case 1:
-                    _c.Rect(x, y + 1, 2, 2, s_ink);
+                    _c.Rect(x, y + 2, 3, 2, s_ink);
+                    _c.Set(x, y + 2, s_white);
                     break;
                 default:
-                    _c.Rect(x, y, 2, 3, s_ink);
-                    _c.Set(x, y, s_white);
+                    OpenEye(x, y);
                     break;
             }
 
             if (_pose.Tired)
             {
-                _c.Set(x, y + 3, Dark(_look.Skin));
+                _c.Rect(x, y + 4, 3, 1, Dark(_look.Skin));
             }
+        }
+
+        private void OpenEye(int x, int y)
+        {
+            _c.Rect(x + 1, y, 2, 1, s_ink);
+            _c.Rect(x, y + 1, 3, 2, s_ink);
+            _c.Rect(x, y + 3, 3, 1, s_iris);
+            _c.Set(x, y + 1, s_white);
+            _c.Set(x + 2, y + 3, PixelCanvas.Mix(s_iris, s_white, 0.6f));
+        }
+
+        // 뒤를 볼 때 목덜미 그림자.
+        private void ChinShade()
+        {
+            _c.Rect(Cx - 3, Mathf.RoundToInt(_cy + _ry) - 1, 6, 1, Dark(_look.Skin));
         }
 
         private void Mouth(int y)
@@ -125,6 +147,7 @@ namespace NthLife.UI
             if (_look.HairStyle != null)
             {
                 HairCap();
+                Tuft();
             }
 
             if (_look.Beret)
@@ -172,18 +195,39 @@ namespace NthLife.UI
             switch (_look.HairStyle)
             {
                 case "hair_side":
-                    return ad > 0.85f ? 0.2f : -0.4f + dx * 0.35f;
+                    return ad > 0.85f ? 0.3f : -0.45f + dx * 0.35f + Bang(dx);
                 case "hair_bob":
-                    return ad > 0.72f ? 0.75f : -0.3f;
+                    return ad > 0.72f ? 0.75f : -0.32f + Bang(dx);
                 case "hair_long":
-                    return ad > 0.75f ? 0.95f : -0.3f;
+                    return ad > 0.75f ? 0.95f : -0.32f + Bang(dx);
                 case "hair_senior":
                     return ad > 0.7f ? 0.05f : -0.85f;
                 case "hair_curly":
                     return ad > 0.8f ? 0.3f : -0.2f;
                 default:
-                    return ad > 0.85f ? 0.15f : -0.3f;
+                    return ad > 0.85f ? 0.3f : -0.34f + Bang(dx);
             }
+        }
+
+        // 앞머리 끝이 삐죽삐죽 내려오는 정도 (0~0.2). 가운데가 가장 길어요.
+        private static float Bang(float dx)
+        {
+            float wave = Mathf.Abs(Mathf.Repeat(dx * 2.6f, 1f) - 0.5f) * 2f;
+            return (1f - Mathf.Abs(dx)) * 0.2f * wave;
+        }
+
+        // 정수리에 삐죽 올라온 머리카락 한 가닥 (귀여운 느낌).
+        private void Tuft()
+        {
+            if (_pose.Back || _look.HairStyle == "hair_senior" || _look.Beret)
+            {
+                return;
+            }
+
+            int top = Mathf.RoundToInt(_cy - _ry - 0.7f);
+            _c.Set(Cx + 1, top - 1, _look.Hair);
+            _c.Set(Cx + 2, top - 2, _look.Hair);
+            _c.Set(Cx + 2, top - 1, Dark(_look.Hair));
         }
 
         private float BackLimit()
@@ -211,7 +255,8 @@ namespace NthLife.UI
                 return Dark(c);
             }
 
-            return ny > -0.8f && ny < -0.6f && dx > -0.6f && dx < 0.1f ? Light(c) : c;
+            bool arc = ny > -0.85f && ny < -0.55f && dx > -0.65f && dx < 0.15f;
+            return arc && ny < -0.55f - (dx + 0.65f) * 0.12f ? Light(c) : c;
         }
 
         // 뒤로 묶거나 늘어진 머리: 둥근 뒷머리, 긴 머리, 말총, 올림머리.

@@ -2,14 +2,18 @@ using NthLife.DataModels;
 
 namespace NthLife.Life
 {
-    /// <summary>마을의 장소.</summary>
+    /// <summary>
+    /// 마을에서 고르는 곳이에요 (결정 310). 아래 버튼 순서와 같아요. 집은 쉬기와 공부하기가 따로 있고,
+    /// 둘 다 같은 집에서 해요. 놀러가기는 갈 때마다 놀이공원·오락실·영화관·카페 중 하나예요.
+    /// </summary>
     public enum Place
     {
         Home,
+        HomeStudy,
         School,
-        Playground,
         Academy,
-        Company,
+        Playground,
+        Outing,
     }
 
     /// <summary>
@@ -20,21 +24,56 @@ namespace NthLife.Life
         /// <summary>대체 보기("집에서 쉬기")의 id.</summary>
         public const string FallbackId = "choice_fallback_rest";
 
+        /// <summary>거리에 서 있는 건물 수 (집, 학교, 학원, 놀이터, 놀러가기).</summary>
+        public const int Stops = 5;
+
         /// <summary>그 선택지를 하는 장소.</summary>
         public static Place Of(ChoiceData choice)
         {
-            if (choice.category == "study")
+            if (choice.id == FallbackId || Has(choice, "rest_at_home"))
             {
-                return Place.School;
+                return Place.Home;
             }
 
-            if (choice.category == "arts")
+            if (choice.category == "outing" || Has(choice, "raise_pet"))
             {
-                return Place.Academy;
+                return Place.Outing;
             }
 
-            bool home = Has(choice, "rest_at_home") || Has(choice, "raise_pet") || choice.id == FallbackId;
-            return home ? Place.Home : Place.Playground;
+            switch (choice.category)
+            {
+                case "study":
+                    return StudyAt(choice);
+                case "arts":
+                    return Has(choice, "exercise") ? Place.Playground : Place.Academy;
+                default:
+                    return Place.Playground;
+            }
+        }
+
+        /// <summary>돈이 드는 곳인지 (집에서 공부하기, 학원, 놀러가기). 버튼에 "유료"로 보여 줘요.</summary>
+        public static bool Paid(Place place)
+        {
+            return place == Place.HomeStudy || place == Place.Academy || place == Place.Outing;
+        }
+
+        /// <summary>그 장소가 서 있는 거리 건물 번호 (집 둘은 같은 집 앞이에요).</summary>
+        public static int StopOf(Place place)
+        {
+            switch (place)
+            {
+                case Place.Home:
+                case Place.HomeStudy:
+                    return 0;
+                case Place.School:
+                    return 1;
+                case Place.Academy:
+                    return 2;
+                case Place.Playground:
+                    return 3;
+                default:
+                    return 4;
+            }
         }
 
         /// <summary>장소에서 보여 줄 동작 이름.</summary>
@@ -43,16 +82,79 @@ namespace NthLife.Life
             switch (place)
             {
                 case Place.School:
+                case Place.HomeStudy:
                     return "study";
                 case Place.Playground:
+                case Place.Outing:
                     return "play";
                 case Place.Academy:
-                    return pick != null && (Has(pick, "art") || Has(pick, "draw")) ? "draw" : "sports";
+                    return AcademyAction(pick);
                 case Place.Home:
                     return "rest";
                 default:
                     return "idle";
             }
+        }
+
+        /// <summary>
+        /// 그 장소에 들어갔을 때 보이는 장면 이름. 놀러가기는 뽑힌 선택지가 가는 곳을 정해요
+        /// (놀이공원 amusement, 오락실 arcade, 영화관 cinema, 카페 cafe).
+        /// </summary>
+        public static string SceneOf(Place place, ChoiceData pick)
+        {
+            switch (place)
+            {
+                case Place.School:
+                    return "school";
+                case Place.Academy:
+                    return "academy";
+                case Place.Playground:
+                    return "playground";
+                case Place.Outing:
+                    return VenueOf(pick);
+                default:
+                    return "home";
+            }
+        }
+
+        /// <summary>놀러가기로 뽑은 선택지가 가는 곳의 장면 이름. 뽑기 전이면 놀이공원이에요.</summary>
+        public static string VenueOf(ChoiceData pick)
+        {
+            if (pick == null || pick.id == null)
+            {
+                return "amusement";
+            }
+
+            foreach (string venue in new[] { "amusement", "arcade", "cinema" })
+            {
+                if (pick.id.Contains(venue))
+                {
+                    return venue;
+                }
+            }
+
+            return "cafe";
+        }
+
+        private static Place StudyAt(ChoiceData choice)
+        {
+            if (Has(choice, "reading"))
+            {
+                return Place.School;
+            }
+
+            bool home = Has(choice, "workbook") || Has(choice, "certificate") || Has(choice, "prep");
+            return home ? Place.HomeStudy : Place.Academy;
+        }
+
+        private static string AcademyAction(ChoiceData pick)
+        {
+            if (pick == null || pick.category == "study")
+            {
+                return "study";
+            }
+
+            return Has(pick, "art") || Has(pick, "draw") ? "draw" : "sports";
         }
 
         /// <summary>학교 id의 그림 계열 ("school_science_high" → "science"). 모르면 null.</summary>

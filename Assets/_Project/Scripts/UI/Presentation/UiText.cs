@@ -14,16 +14,17 @@ namespace NthLife.UI
         private const int FirstAge = 8;
         private static readonly string[] s_terms = { "1학기", "여름방학", "2학기" };
 
-        /// <summary>장소 이름 (마을 아래 버튼과 같아요).</summary>
+        /// <summary>하려는 일의 이름 (마을 아래 버튼 6개와 같아요, 결정 310).</summary>
         public static string PlaceName(Place place)
         {
             switch (place)
             {
-                case Place.Home: return "집";
-                case Place.School: return "학교";
-                case Place.Playground: return "놀이터";
-                case Place.Academy: return "학원·체육관";
-                default: return "회사";
+                case Place.Home: return "집에서 쉬기";
+                case Place.HomeStudy: return "집에서 공부하기";
+                case Place.School: return "학교에서 공부하기";
+                case Place.Academy: return "학원에서 공부하기";
+                case Place.Playground: return "밖에서 놀기";
+                default: return "놀러가기";
             }
         }
 

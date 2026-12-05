@@ -2,11 +2,11 @@ using UnityEngine;
 
 namespace NthLife.UI
 {
-    // 거리: 왼쪽 위에서 오른쪽 아래로 내려가는 대각선 길과 그 위쪽의 건물 다섯 곳 (결정 305).
+    // 거리: 왼쪽 위에서 오른쪽 아래로 내려가는 대각선 길과 그 위쪽의 건물 다섯 곳 (결정 305, 310).
     // 길 가운데선은 화면 y = 56 + x/2예요. 사람은 보도(가운데선 위 10점)에서 걸어요.
     public static partial class PixelScenes
     {
-        // 장소(집, 학교, 놀이터, 학원, 회사) 앞 가로 점.
+        // 건물(집, 학교, 학원, 놀이터, 놀이동산 입구) 앞 가로 점.
         private static readonly float[] s_stops = { 28f, 54f, 80f, 106f, 132f };
 
         /// <summary>거리에서 그 장소(0~4) 앞에 서는 위치 (발끝, 그림 안의 비율).</summary>
@@ -29,9 +29,9 @@ namespace NthLife.UI
             Ground(c);
             Cottage(c, 0);
             Schoolhouse(c, 1);
-            Park(c, 2);
-            Institute(c, 3);
-            Tower(c, 4);
+            Institute(c, 2);
+            Park(c, 3);
+            Funhouse(c, 4);
             TreeAt(c, 14f, 112f);
             TreeAt(c, 66f, 134f);
             TreeAt(c, 120f, 148f);
