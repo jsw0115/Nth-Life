@@ -66,7 +66,8 @@ namespace NthLife.UI
             int perYear = _rules.slots_per_year;
             int slot = yearDone ? _session.SlotsDone - 1 : _session.SlotsDone;
             bool campus = _session.IsUniversityPhase;
-            string stage = campus ? "high" : _session.Stage; // 대학 모습 그림은 아직 없어서 고교 모습을 써요 (제안)
+            // 대학·취준 모습 그림은 아직 없어서 고교 모습을 써요 (제안). 고졸 취준도 "jobprep" 그림 키가 없어요.
+            string stage = campus || _session.IsJobPrepPhase ? "high" : _session.Stage;
             var data = new GradeScreenData
             {
                 Hud = Hud(slot),
@@ -74,6 +75,7 @@ namespace NthLife.UI
                 Gender = _session.Gender,
                 Stage = stage,
                 Campus = campus,
+                TownStage = _session.Stage,
                 Track = Places.TrackOf(_session.EnrolledSchoolId),
                 Survival = Lines(s_survival, true),
                 Abilities = Lines(GaugeTypes.Abilities, false),
@@ -95,6 +97,7 @@ namespace NthLife.UI
             SchoolData school = Array.Find(_schools.schools, item => item.id == _session.EnrolledSchoolId);
             data.Hud.Time = (school != null ? school.name : "고교") + " 생활";
             data.Stage = "high";
+            data.TownStage = "high";
             data.Track = Places.TrackOf(_session.EnrolledSchoolId);
             data.CharacterKey = CharacterKeys.For(_session.Gender, data.Stage);
             data.ActionLabel = "처음으로";
@@ -260,15 +263,17 @@ namespace NthLife.UI
             int leaveYears = slotIndex >= _session.HighSchoolSlots ? _session.LeaveYears : 0;
             return new HudData
             {
-                Time = UiText.SlotTime(ClampSlot(slotIndex), _rules, _session.RetakeYears, leaveYears),
+                Time = UiText.SlotTime(ClampSlot(slotIndex), _rules, _session.RetakeYears, leaveYears,
+                    _session.UniversityYears),
                 Tier = _session.WealthTier,
                 Money = _session.Money,
             };
         }
 
+        // 마지막 칸(대학 뒤 덧붙인 취준 해까지)으로 잘라요. 취준 중에도 시계가 멈추지 않아요.
         private int ClampSlot(int slotIndex)
         {
-            int last = _session.HighSchoolSlots + _session.UniversityYears * _rules.slots_per_year - 1;
+            int last = _session.UniversityEndSlot + _session.JobPrepYears * _rules.slots_per_year - 1;
             return Mathf.Clamp(slotIndex, 0, last);
         }
 
@@ -434,8 +439,9 @@ namespace NthLife.UI
             var history = new List<KeyValuePair<string, string>>();
             foreach (SlotRecord record in _session.History)
             {
-                history.Add(new KeyValuePair<string, string>(UiText.ShortSlot(record.SlotIndex, _rules, _session.RetakeYears),
-                    record.Label));
+                int index = record.SlotIndex;
+                string when = UiText.ShortSlot(index, _rules, _session.RetakeYears, _session.UniversityYears);
+                history.Add(new KeyValuePair<string, string>(when, record.Label));
             }
 
             return history;

@@ -420,7 +420,7 @@ namespace NthLife.UI
             _closet.Earn(_yearCoins);
             _grade.SetCoins(_closet.Coins);
             _grade.Bind(_presenter.Grade(yearDone));
-            _grade.Map.SetAffordable(_loop.CanDo, _loop.IsClosed);
+            _grade.Map.SetAffordable(_loop.CanDo, _loop.IsClosed, _loop.ClosedForStage);
         }
 
         private void OnPlaceTapped(Place place)
@@ -434,7 +434,7 @@ namespace NthLife.UI
             bool queue = !_touring && _loop.SlotLocked;
             if (!(_touring || _loop.Tap(place)))
             {
-                _grade.Map.Bubble(_loop.IsClosed(place) ? "방학이라 학교는 쉬어요" : "돈이 모자라요");
+                _grade.Map.Bubble(_loop.IsClosed(place) ? UiText.ClosedTap(!_loop.ClosedForStage(place)) : "돈이 모자라요");
                 return;
             }
 

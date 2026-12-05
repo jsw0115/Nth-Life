@@ -78,7 +78,7 @@ namespace NthLife.UI
             {
                 _dayPassed = false;
                 _grade.Bind(_presenter.Grade(false));
-                _grade.Map.SetAffordable(_loop.CanDo, _loop.IsClosed);
+                _grade.Map.SetAffordable(_loop.CanDo, _loop.IsClosed, _loop.ClosedForStage);
             }
 
             _grade.Map.SetDate(DateLine());
@@ -276,7 +276,7 @@ namespace NthLife.UI
             string category = _resultCategory ?? (_loop.Resting ? "rest" : null);
             string doing = UiText.DoingPhrase(title, category);
             bool vacation = category == null && _session.IsVacation(_session.SlotsDone);
-            return vacation ? UiText.VacationPhrase(doing, _loop.Place == Place.Home) : doing;
+            return vacation ? UiText.VacationPhrase(doing, _loop.Place) : doing;
         }
     }
 }

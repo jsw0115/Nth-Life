@@ -1,0 +1,191 @@
+using System;
+using System.Collections.Generic;
+using NthLife.DataModels;
+using NthLife.Life;
+
+namespace NthLife.UI
+{
+    /// <summary>
+    /// 취업 화면(SCR-35 진로, SCR-36 회사, SCR-15·14 문항, 결과, POP-20, SCR-37 입사)에 보여 줄 값을 만들어요.
+    /// 값을 읽기만 하고 바꾸지 않아요 (취업 설계 4-3~4-7, 구현 계획 Task 8). 문구는 모두 초안이에요.
+    /// 회사의 성향 이름은 어디에도 넣지 않아요 (결정 134).
+    /// </summary>
+    public sealed class JobPresenter
+    {
+        /// <summary>코딩 테스트 문항 머리 글자.</summary>
+        public const string CodingTitle = "코딩 테스트";
+
+        private const string Fence = "```";
+        private const string LockedNotice = "고졸 첫 취업은 지원할 수 없어요 · 경력 3년 이상이면 이직으로 지원해요";
+        private const string AppliedNotice = "다음 해에 다시 지원할 수 있어요";
+
+        private readonly SchoolLifeSession _session;
+        private readonly JobSearchSession _job;
+
+        /// <summary>세션들을 받아 만들어요. 규칙은 칩 줄 시간 글자를 위해 받아 둬요.</summary>
+        public JobPresenter(SchoolLifeSession session, JobSearchSession job, PrototypeRulesData rules)
+        {
+            _session = session;
+            _job = job;
+            Rules = rules;
+        }
+
+        /// <summary>규칙.</summary>
+        public PrototypeRulesData Rules { get; }
+
+        /// <summary>
+        /// 합격했는데 병역이 남아 POP-20을 보여 줘야 하는지. 합격 뒤에는 CanServeMilitaryNow가 false라서 단계와
+        /// 병역 여부로 판단해요 (StartMilitary는 이때 돼요).
+        /// </summary>
+        public bool MilitaryBeforeHire => _job.Phase == JobPhase.Hired && _job.NeedsMilitary;
+
+        /// <summary>면접 문항 머리 글자 ("큰별그룹 면접").</summary>
+        public static string InterviewTitle(Company company) => company.Name + " 면접";
+
+        /// <summary>SCR-35 진로 고르기. 병역은 해 시작의 남성 미필만 갈 수 있어요 (R2).</summary>
+        public CareerPickScreenData CareerPick(Action<Career> pick, Action serve)
+        {
+            var data = new CareerPickScreenData
+            {
+                Hud = Hud("진로"), Title = "어떤 일을 해 볼까요?", CanServe = _job.CanServeMilitaryNow,
+                ServeLabel = "병역 가기", Serve = serve,
+            };
+            data.Options.Add(CareerOption(Career.Developer, "코딩 테스트를 봐요", pick));
+            data.Options.Add(CareerOption(Career.Office, "언어 실력이 중요해요", pick));
+            return data;
+        }
+
+        /// <summary>SCR-36 회사 고르기. 카드마다 이름·종류, 힌트, 표시 합격률, 못 고르는 이유예요.</summary>
+        public CompanyPickScreenData CompanyPick(Action<string> apply, Action nextYear)
+        {
+            var data = new CompanyPickScreenData
+            {
+                Hud = Hud("지원 시즌"), Title = "어느 회사에 지원할까요?", NextLabel = "다음 해로", NextYear = nextYear,
+            };
+            foreach (CompanyOffer offer in _job.Offers())
+            {
+                data.Cards.Add(CompanyCard(offer, apply));
+            }
+
+            return data;
+        }
+
+        /// <summary>지금 문항 (머리 글자 "{title} 2/10"). 끝난 문항 묶음이면 예외예요.</summary>
+        public QuizScreenData Quiz(InterviewSession run, string title, Action<int> answer)
+        {
+            QuizItem item = run.Current;
+            SplitCode(item.Text, out string question, out string code);
+            return new QuizScreenData
+            {
+                Hud = Hud(title), Header = $"{title} {run.Index + 1}/{run.Items.Count}", Question = question,
+                Code = code, Options = new List<string>(item.Options), Notice = AdmissionPresenter.FairPlayNotice,
+                Answer = answer,
+            };
+        }
+
+        /// <summary>코딩 테스트 결과: 점수와 코딩 테스트 전후의 표시 합격률.</summary>
+        public ApplyResultScreenData CodingResult(Action interview, Action other)
+        {
+            JobApplication app = _job.Current;
+            int before = HiringRules.ShownRate(_job.Profile(), app.Company.Grade, null);
+            var data = new ApplyResultScreenData
+            {
+                Hud = Hud("결과"), Headline = app.Company.Name, Title = $"{CodingTitle} {app.CodingScore}점",
+                PrimaryLabel = "면접 보기", Primary = interview, SecondaryLabel = "다른 회사 고르기", Secondary = other,
+            };
+            data.Lines.Add($"합격률 {before}% → {app.ShownRate}%");
+            return data;
+        }
+
+        /// <summary>면접 결과: 합격 여부와 최종 합격률만 보여 줘요 (맞힌 수는 성향 문항이 섞여 보여 주지 않아요).</summary>
+        public ApplyResultScreenData InterviewResult(HireResult result, Action next)
+        {
+            var data = new ApplyResultScreenData
+            {
+                Hud = Hud("결과"), Headline = Companies.Of(result.CompanyGrade).Name,
+                Title = result.Hired ? "합격했어요!" : "아쉽게 떨어졌어요", PrimaryLabel = "다음", Primary = next,
+            };
+            data.Lines.Add($"최종 합격률 {result.FinalRate}%");
+            return data;
+        }
+
+        /// <summary>POP-20 병역 확인 (설계 4-5).</summary>
+        public FamilyPopupData MilitaryRequired()
+        {
+            return new FamilyPopupData
+            {
+                Title = "병역 확인", Message = "병역을 먼저 다녀와야 해요", ButtonLabel = "병역 가기",
+            };
+        }
+
+        /// <summary>SCR-37 입사. 입사 확정(ConfirmHire) 뒤에만 불러요.</summary>
+        public HireScreenData Hire(Action start)
+        {
+            HireRecord hire = _job.Hire;
+            var data = new HireScreenData { Hud = Hud("입사"), Title = "입사!", StartLabel = "출근하기", Start = start };
+            data.Lines.Add(hire.CompanyName);
+            data.Lines.Add($"직급 {hire.Rank}");
+            data.Lines.Add($"월급 {UiText.Number(hire.MonthlyPay)}원");
+            data.Lines.Add($"입사 나이 {hire.AgeAtHire}세");
+            data.Lines.Add($"학자금 대출 잔액 {UiText.Number(hire.LoanBalance)}원");
+            return data;
+        }
+
+        /// <summary>최종 요약에 넣을 한 줄 ("다솜테크 입사 · 사원 · 월급 2,951,916원 · 24세").</summary>
+        public string HireSummary()
+        {
+            HireRecord hire = _job.Hire;
+            return $"{hire.CompanyName} 입사 · {hire.Rank} · 월급 {UiText.Number(hire.MonthlyPay)}원 · {hire.AgeAtHire}세";
+        }
+
+        /// <summary>입사한 판의 SCR-06 머리글과 제목 (R19).</summary>
+        public (string headline, string title) FinalTitle() => ("입사!", $"{_job.Hire.CompanyName} 입사");
+
+        /// <summary>
+        /// 문항 글자에서 첫 코드 블록(```로 감싼 줄)을 떼어 내요. 코드 블록이 없으면 code는 빈 글자예요.
+        /// 코드 앞뒤의 빈 줄만 지우고 들여쓰기는 그대로 둬요.
+        /// </summary>
+        public static void SplitCode(string text, out string question, out string code)
+        {
+            int open = text.IndexOf(Fence, StringComparison.Ordinal);
+            int close = open < 0 ? -1 : text.IndexOf(Fence, open + Fence.Length, StringComparison.Ordinal);
+            if (close < 0)
+            {
+                question = text;
+                code = string.Empty;
+                return;
+            }
+
+            string after = text.Substring(close + Fence.Length).Trim();
+            question = text.Substring(0, open).TrimEnd() + (after.Length > 0 ? "\n" + after : string.Empty);
+            code = text.Substring(open + Fence.Length, close - open - Fence.Length).Trim('\r', '\n');
+        }
+
+        private static CareerOptionData CareerOption(Career career, string note, Action<Career> pick)
+        {
+            return new CareerOptionData
+            {
+                Career = career, Label = $"{UiText.CareerName(career)} · {note}", Pick = () => pick(career),
+            };
+        }
+
+        private static CompanyCardData CompanyCard(CompanyOffer offer, Action<string> apply)
+        {
+            Company company = offer.Company;
+            string grade = company.Grade;
+            return new CompanyCardData
+            {
+                Grade = grade, Line = $"{company.Name} · {company.Kind}", Hint = company.Hint,
+                RateText = $"합격률 {offer.ShownRate}%", Open = offer.State == OfferState.Open,
+                Notice = offer.State == OfferState.LockedHighSchool ? LockedNotice
+                    : offer.State == OfferState.AppliedThisSeason ? AppliedNotice : string.Empty,
+                Apply = () => apply(grade),
+            };
+        }
+
+        private HudData Hud(string time)
+        {
+            return new HudData { Time = time, Tier = _session.WealthTier, Money = _session.Money };
+        }
+    }
+}

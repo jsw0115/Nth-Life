@@ -1,0 +1,539 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using NthLife.Core;
+using NthLife.DataModels;
+using NthLife.Gauges;
+using NthLife.Life;
+using NthLife.Tests;
+using NUnit.Framework;
+using TMPro;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace NthLife.UI.Tests
+{
+    /// <summary>
+    /// 취업 화면(SCR-35 진로, SCR-36 회사, SCR-15·14 문항, 결과, POP-20, SCR-37 입사)에 보여 줄 값이에요
+    /// (취업 구현 계획 Task 8). 문구는 모두 초안이에요.
+    /// </summary>
+    public sealed class PresenterJobTests
+    {
+        private static readonly string[] s_styleWords =
+        {
+            "협업", "도전", "안정", "cooperation", "challenge", "stability",
+        };
+
+        [Test]
+        public void CareerPickShowsMilitaryOnlyWhenAllowed()
+        {
+            JobPlay male = JobPlay.HighSchoolOnly("male");
+            var picked = new List<Career>();
+            var served = 0;
+            CareerPickScreenData data = male.Presenter().CareerPick(picked.Add, () => served++);
+            Assert.That(data.Title, Is.EqualTo("어떤 일을 해 볼까요?"));
+            Assert.That(data.CanServe, Is.True);
+            Assert.That(data.ServeLabel, Is.EqualTo("병역 가기"));
+            Assert.That(data.Options.Select(o => o.Label), Is.EqualTo(new[]
+            {
+                "개발자 · 코딩 테스트를 봐요", "회사원 · 언어 실력이 중요해요",
+            }));
+            data.Options.ForEach(option => option.Pick());
+            data.Serve();
+            Assert.That(picked, Is.EqualTo(new[] { Career.Developer, Career.Office }));
+            Assert.That(served, Is.EqualTo(1));
+            JobPlay female = JobPlay.HighSchoolOnly("female");
+            Assert.That(female.Presenter().CareerPick(c => { }, () => { }).CanServe, Is.False);
+        }
+
+        [Test]
+        public void CompanyCardsHideStyle()
+        {
+            JobPlay play = JobPlay.Graduated("female");
+            play.ReachSeason(Career.Developer);
+            var applied = new List<string>();
+            var next = 0;
+            CompanyPickScreenData data = play.Presenter().CompanyPick(applied.Add, () => next++);
+            IReadOnlyList<CompanyOffer> offers = play.Job.Offers();
+            Assert.That(data.Cards.Count, Is.EqualTo(6));
+            for (var i = 0; i < 6; i++)
+            {
+                Company company = offers[i].Company;
+                Assert.That(data.Cards[i].Line, Is.EqualTo($"{company.Name} · {company.Kind}"));
+                Assert.That(data.Cards[i].Hint, Is.EqualTo(company.Hint));
+                Assert.That(data.Cards[i].RateText, Is.EqualTo($"합격률 {offers[i].ShownRate}%"));
+                Assert.That(data.Cards[i].Open, Is.True);
+                data.Cards[i].Apply();
+            }
+
+            Assert.That(applied, Is.EqualTo(new[] { "S", "A", "B", "C", "D", "E" }));
+            Assert.That(data.NextLabel, Is.EqualTo("다음 해로"));
+            data.NextYear();
+            Assert.That(next, Is.EqualTo(1));
+            AssertNoStyle(AllText(data));
+        }
+
+        [Test]
+        public void HighSchoolLocksAndAppliedCardsSayWhy()
+        {
+            JobPlay play = JobPlay.HighSchoolOnly("female");
+            play.ReachSeason(Career.Developer);
+            JobApplication app = play.Job.Apply("C");
+            play.AnswerAll(app.CodingTest, true);
+            play.Job.FinishCodingTest();
+            play.Job.Withdraw();
+            CompanyPickScreenData data = play.Presenter().CompanyPick(g => { }, () => { });
+            const string locked = "고졸 첫 취업은 지원할 수 없어요 · 경력 3년 이상이면 이직으로 지원해요";
+            Assert.That(data.Cards.Select(c => c.Notice), Is.EqualTo(new[]
+            {
+                locked, locked, string.Empty, "다음 해에 다시 지원할 수 있어요", string.Empty, string.Empty,
+            }));
+            Assert.That(data.Cards.Select(c => c.Open), Is.EqualTo(new[] { false, false, true, false, true, true }));
+            AssertNoStyle(AllText(data));
+        }
+
+        [Test]
+        public void QuizHeaderCountsProgress()
+        {
+            JobPlay play = JobPlay.Graduated("female");
+            play.ReachSeason(Career.Developer);
+            JobApplication app = play.Job.Apply("C");
+            var answers = new List<int>();
+            JobPresenter presenter = play.Presenter();
+            QuizScreenData quiz = presenter.Quiz(app.CodingTest, JobPresenter.CodingTitle, answers.Add);
+            Assert.That(quiz.Header, Is.EqualTo("코딩 테스트 1/10"));
+            Assert.That(quiz.Options.Count, Is.EqualTo(HiringRules.OptionCount("C")));
+            Assert.That(quiz.Options, Is.EqualTo(app.CodingTest.Current.Options));
+            Assert.That(quiz.Notice, Is.EqualTo(AdmissionPresenter.FairPlayNotice));
+            Assert.That(quiz.Question, Does.Not.Contain("```"));
+            Assert.That(quiz.Code, Is.Not.Empty, "코딩 테스트 문항은 코드 블록이 있어요");
+            quiz.Answer(2);
+            Assert.That(answers, Is.EqualTo(new[] { 2 }));
+            app.CodingTest.Answer(0);
+            Assert.That(presenter.Quiz(app.CodingTest, JobPresenter.CodingTitle, i => { }).Header,
+                Is.EqualTo("코딩 테스트 2/10"));
+        }
+
+        [Test]
+        public void InterviewQuizReadsCompanyNameAndStyleItems()
+        {
+            JobPlay play = JobPlay.Graduated("female");
+            play.ReachSeason(Career.Office);
+            JobApplication app = play.Job.Apply("S");
+            JobPresenter presenter = play.Presenter();
+            string title = JobPresenter.InterviewTitle(app.Company);
+            int count = app.Interview.Items.Count;
+            Assert.That(presenter.Quiz(app.Interview, title, i => { }).Header, Is.EqualTo($"큰별그룹 면접 1/{count}"));
+            while (!app.Interview.Done)
+            {
+                QuizScreenData quiz = presenter.Quiz(app.Interview, title, i => { });
+                Assert.That(quiz.Options.Count, Is.EqualTo(HiringRules.OptionCount("S")));
+                AssertNoStyle(new List<string>(quiz.Options) { quiz.Header, quiz.Question, quiz.Code });
+                app.Interview.Answer(0);
+            }
+        }
+
+        [Test]
+        public void CodingSplitsTheCodeBlock()
+        {
+            JobPresenter.SplitCode("값은?\n```\na = 1\nif a < 2:\n    a += 1\n```", out string question, out string code);
+            Assert.That(question, Is.EqualTo("값은?"));
+            Assert.That(code, Is.EqualTo("a = 1\nif a < 2:\n    a += 1"));
+            JobPresenter.SplitCode("그냥 문항", out question, out code);
+            Assert.That(question, Is.EqualTo("그냥 문항"));
+            Assert.That(code, Is.Empty);
+        }
+
+        [Test]
+        public void CodingResultShowsRateChange()
+        {
+            JobPlay play = JobPlay.Graduated("female");
+            play.ReachSeason(Career.Developer);
+            JobApplication app = play.Job.Apply("C");
+            play.AnswerAll(app.CodingTest, true);
+            int before = HiringRules.ShownRate(play.Job.Profile(), "C", null);
+            int score = play.Job.FinishCodingTest();
+            var calls = new List<string>();
+            ApplyResultScreenData data = play.Presenter().CodingResult(() => calls.Add("i"), () => calls.Add("o"));
+            Assert.That(data.Headline, Is.EqualTo("다솜테크"));
+            Assert.That(data.Title, Is.EqualTo($"코딩 테스트 {score}점"));
+            Assert.That(data.Lines, Is.EqualTo(new[] { $"합격률 {before}% → {app.ShownRate}%" }));
+            Assert.That(app.ShownRate, Is.GreaterThan(before));
+            Assert.That(data.PrimaryLabel, Is.EqualTo("면접 보기"));
+            Assert.That(data.SecondaryLabel, Is.EqualTo("다른 회사 고르기"));
+            data.Primary();
+            data.Secondary();
+            Assert.That(calls, Is.EqualTo(new[] { "i", "o" }));
+        }
+
+        [Test]
+        public void InterviewResultShowsOnlyTheFinalRate()
+        {
+            JobPlay play = JobPlay.Graduated("female", 0.999);
+            play.ReachSeason(Career.Office);
+            HireResult failed = play.ApplyAndDecide("C", true);
+            var next = 0;
+            ApplyResultScreenData data = play.Presenter().InterviewResult(failed, () => next++);
+            Assert.That(failed.Hired, Is.False);
+            Assert.That(data.Title, Is.EqualTo("아쉽게 떨어졌어요"));
+            Assert.That(data.Lines, Is.EqualTo(new[] { $"최종 합격률 {failed.FinalRate}%" }));
+            Assert.That(data.PrimaryLabel, Is.EqualTo("다음"));
+            Assert.That(data.SecondaryLabel, Is.Empty);
+            data.Primary();
+            Assert.That(next, Is.EqualTo(1));
+            HireResult hired = play.ApplyAndDecide("E", true);
+            ApplyResultScreenData ok = play.Presenter().InterviewResult(hired, () => { });
+            Assert.That(ok.Title, Is.EqualTo("합격했어요!"));
+            Assert.That(ok.Headline, Is.EqualTo("골목상사"));
+            AssertNoStyle(AllText(ok));
+        }
+
+        [Test]
+        public void MilitaryPopupButton()
+        {
+            Assert.That(new FamilyPopupData().ButtonLabel, Is.EqualTo("확인"));
+            JobPlay male = JobPlay.HighSchoolOnly("male");
+            male.ReachSeason(Career.Office);
+            JobPresenter presenter = male.Presenter();
+            Assert.That(presenter.MilitaryBeforeHire, Is.False, "합격 전에는 POP-20이 없어요");
+            Assert.That(male.ApplyAndDecide("E", true).Hired, Is.True);
+            Assert.That(male.Job.CanServeMilitaryNow, Is.False, "합격 뒤에는 CanServeMilitaryNow가 false예요");
+            Assert.That(presenter.MilitaryBeforeHire, Is.True);
+            FamilyPopupData popup = presenter.MilitaryRequired();
+            Assert.That(popup.Title, Is.EqualTo("병역 확인"));
+            Assert.That(popup.Message, Is.EqualTo("병역을 먼저 다녀와야 해요"));
+            Assert.That(popup.ButtonLabel, Is.EqualTo("병역 가기"));
+            male.Job.StartMilitary().RunToEnd();
+            Assert.That(presenter.MilitaryBeforeHire, Is.False);
+            JobPlay female = JobPlay.HighSchoolOnly("female");
+            female.ReachSeason(Career.Office);
+            female.ApplyAndDecide("E", true);
+            Assert.That(female.Presenter().MilitaryBeforeHire, Is.False);
+        }
+
+        [Test]
+        public void HireLinesMatchRecord()
+        {
+            JobPlay play = JobPlay.Graduated("female");
+            play.ReachSeason(Career.Office);
+            Assert.That(play.ApplyAndDecide("C", true).Hired, Is.True);
+            HireRecord hire = play.Job.ConfirmHire();
+            var started = 0;
+            JobPresenter presenter = play.Presenter();
+            HireScreenData data = presenter.Hire(() => started++);
+            Assert.That(data.Title, Is.EqualTo("입사!"));
+            Assert.That(data.Lines, Is.EqualTo(new[]
+            {
+                hire.CompanyName, "직급 사원", $"월급 {UiText.Number(hire.MonthlyPay)}원", $"입사 나이 {hire.AgeAtHire}세",
+                $"학자금 대출 잔액 {UiText.Number(hire.LoanBalance)}원",
+            }));
+            Assert.That(hire.LoanBalance, Is.GreaterThan(0));
+            Assert.That(data.StartLabel, Is.EqualTo("출근하기"));
+            data.Start();
+            Assert.That(started, Is.EqualTo(1));
+            Assert.That(presenter.HireSummary(), Is.EqualTo(
+                $"다솜테크 입사 · 사원 · 월급 {UiText.Number(hire.MonthlyPay)}원 · {hire.AgeAtHire}세"));
+            Assert.That(presenter.FinalTitle(), Is.EqualTo(("입사!", "다솜테크 입사")));
+        }
+
+        [Test]
+        public void GradeLabelReadsJobPrep()
+        {
+            PrototypeRulesData rules = TestData.Rules();
+            Assert.That(UiText.Grade(7, rules, 0, 4), Is.EqualTo("취업 준비 1년차"));
+            Assert.That(UiText.Grade(8, rules, 0, 4), Is.EqualTo("취업 준비 2년차"));
+            Assert.That(UiText.Grade(6, rules, 0, 4), Is.EqualTo("대학 4학년"));
+            Assert.That(UiText.Grade(3, rules, 0, 0), Is.EqualTo("취업 준비 1년차"));
+            Assert.That(UiText.Grade(3, rules, 1, 0), Is.EqualTo("재수"));
+            Assert.That(UiText.Grade(4, rules, 1, 0), Is.EqualTo("취업 준비 1년차"));
+            Assert.That(UiText.Grade(7, rules, 0), Is.EqualTo("대학 5학년"), "기존 3인자 Grade는 그대로예요");
+            Assert.That(UiText.Grade(3, rules), Is.EqualTo("재수"));
+        }
+
+        [Test]
+        public void TownClockReadsJobPrepYears()
+        {
+            JobPlay play = JobPlay.HighSchoolOnly("female");
+            var town = new PrototypePresenter(play.School, play.Rules, TestData.Schools());
+            play.Job.ChooseCareer(Career.Office);
+            GradeScreenData grade = town.Grade(false);
+            Assert.That(grade.Hud.Time, Is.EqualTo("20세 · 취업 준비 1년차 · 1학기"));
+            Assert.That(grade.CharacterKey, Is.EqualTo("female_high"), "취준 모습 그림이 없어 고교 모습을 써요");
+            Assert.That(grade.TownStage, Is.EqualTo("jobprep"));
+            play.Do(JobPrepRules.RestId);
+            Assert.That(town.Grade(false).Hud.Time, Is.EqualTo("20세 · 취업 준비 1년차 · 여름방학"));
+            play.Do(JobPrepRules.RestId);
+            play.Do(JobPrepRules.RestId);
+            Assert.That(town.Grade(true).Hud.Time, Is.EqualTo("20세 · 취업 준비 1년차 · 2학기"));
+            play.Job.OpenSeason();
+            play.Job.EndSeason();
+            play.Job.ChooseCareer(Career.Office);
+            Assert.That(town.Grade(false).Hud.Time, Is.EqualTo("21세 · 취업 준비 2년차 · 1학기"));
+            Assert.That(town.Final(0f).History.Last().Key, Is.EqualTo("취업 준비 1년차 · 2학기"));
+        }
+
+        [Test]
+        public void MilitaryYearAddsAgeInJobPrep()
+        {
+            JobPlay play = JobPlay.HighSchoolOnly("male");
+            var town = new PrototypePresenter(play.School, play.Rules, TestData.Schools());
+            play.Job.StartMilitary().RunToEnd();
+            play.Job.ChooseCareer(Career.Office);
+            Assert.That(town.Grade(false).Hud.Time, Is.EqualTo("21세 · 취업 준비 1년차 · 1학기"));
+            Assert.That(town.Grade(false).CharacterKey, Is.EqualTo("male_high"));
+        }
+
+        [Test]
+        public void UniversityGraduateClockReadsJobPrep()
+        {
+            JobPlay play = JobPlay.Graduated("female");
+            var town = new PrototypePresenter(play.School, play.Rules, TestData.Schools());
+            play.Job.ChooseCareer(Career.Office);
+            Assert.That(town.Grade(false).Hud.Time, Is.EqualTo("24세 · 취업 준비 1년차 · 1학기"));
+            Assert.That(town.Grade(false).Campus, Is.True);
+            Assert.That(town.Grade(false).TownStage, Is.EqualTo("jobprep"));
+        }
+
+        [Test]
+        public void TownNamesInJobPrep()
+        {
+            Assert.That(UiText.TownName(Place.School, "jobprep"), Is.EqualTo("회사"));
+            Assert.That(UiText.TownName(Place.Academy, "jobprep"), Is.EqualTo("도서관"));
+            Assert.That(UiText.TownName(Place.Work, "jobprep"), Is.EqualTo("회사"));
+            Assert.That(UiText.TownName(Place.Home, "jobprep"), Is.EqualTo("집 쉬기"));
+            Assert.That(UiText.TownName(Place.School, "university"), Is.EqualTo("대학"));
+            Assert.That(UiText.TownName(Place.School, "high"), Is.EqualTo("학교"));
+            Assert.That(UiText.TownName(Place.Academy, "high"), Is.EqualTo("학원"));
+            Assert.That(UiText.PlaceName(Place.Work), Is.EqualTo("회사에서 일하기"));
+            Assert.That(UiText.CareerName(Career.Developer), Is.EqualTo("개발자"));
+            Assert.That(UiText.CareerName(Career.Office), Is.EqualTo("회사원"));
+        }
+
+        [Test]
+        public void ClosedTextsSplitByReason()
+        {
+            Assert.That(UiText.ClosedRole(true), Is.EqualTo("방학"));
+            Assert.That(UiText.ClosedRole(false), Is.EqualTo("쉬어요"));
+            Assert.That(UiText.ClosedTap(true), Is.EqualTo("방학이라 학교는 쉬어요"));
+            Assert.That(UiText.ClosedTap(false), Is.EqualTo("지금은 여기서 할 일이 없어 쉬어요"));
+            Assert.That(UiText.VacationPhrase("인턴 하는 중", Place.Work), Is.EqualTo("인턴 하는 중"), "회사는 방학이 없어요");
+            Assert.That(UiText.VacationPhrase("쉬기 하는 중", Place.Home), Is.EqualTo("방학 · 집에서 쉬는 중"));
+            Assert.That(UiText.VacationPhrase("공부 하는 중", Place.Academy), Is.EqualTo("방학 · 공부 하는 중"));
+        }
+
+        [Test]
+        public void TownButtonsReadJobPrepNamesAndClosedReason()
+        {
+            JobPlay play = JobPlay.HighSchoolOnly("female");
+            play.Job.ChooseCareer(Career.Office);
+            var assets = AssetDatabase.LoadAssetAtPath<UiAssets>("Assets/_Project/Art/UI/UiAssets.asset");
+            var root = new GameObject("root", typeof(RectTransform), typeof(Canvas));
+            try
+            {
+                var go = new GameObject("GradeView", typeof(RectTransform));
+                go.transform.SetParent(root.transform, false);
+                GradeView view = go.AddComponent<GradeView>();
+                view.EnsureBuilt(new UiFactory(assets));
+                view.Bind(new PrototypePresenter(play.School, play.Rules, TestData.Schools()).Grade(false));
+                view.Map.SetAffordable(p => p != Place.Playground, p => p == Place.Playground,
+                    p => p == Place.Playground);
+                List<string> texts = view.Map.GetComponentsInChildren<TMP_Text>().Select(t => t.text).ToList();
+                Assert.That(texts, Does.Contain("회사"));
+                Assert.That(texts, Does.Contain("도서관"));
+                Assert.That(texts, Does.Contain("쉬어요"));
+                Assert.That(texts, Does.Not.Contain("방학"));
+                view.Map.SetAffordable(p => p != Place.School, p => p == Place.School, p => false);
+                texts = view.Map.GetComponentsInChildren<TMP_Text>().Select(t => t.text).ToList();
+                Assert.That(texts, Does.Contain("방학"));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
+        private static List<string> AllText(CompanyPickScreenData data)
+        {
+            var texts = new List<string> { data.Title, data.NextLabel };
+            foreach (CompanyCardData card in data.Cards)
+            {
+                texts.AddRange(new[] { card.Line, card.Hint, card.RateText, card.Notice });
+            }
+
+            return texts;
+        }
+
+        private static List<string> AllText(ApplyResultScreenData data)
+        {
+            var texts = new List<string> { data.Headline, data.Title, data.PrimaryLabel, data.SecondaryLabel };
+            texts.AddRange(data.Lines);
+            return texts;
+        }
+
+        private static void AssertNoStyle(IEnumerable<string> texts)
+        {
+            foreach (string text in texts)
+            {
+                foreach (string word in s_styleWords)
+                {
+                    Assert.That(text ?? string.Empty, Does.Not.Contain(word), "성향 이름은 보이지 않아요 (결정 134)");
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// 취업 화면 테스트가 함께 쓰는 판 진행 도우미예요 (Core의 JobSeasonTests 도우미와 같은 칸 진행).
+    /// </summary>
+    internal sealed class JobPlay
+    {
+        private const int Rich = 100000000;
+
+        public SchoolLifeSession School { get; private set; }
+        public AdmissionSession Admission { get; private set; }
+        public UniversitySession Univ { get; private set; }
+        public JobSearchSession Job { get; private set; }
+        public PrototypeRulesData Rules { get; private set; }
+
+        public JobPresenter Presenter() => new JobPresenter(School, Job, Rules);
+
+        /// <summary>고교(일반고 3년) 뒤 진학 안 함으로 취업을 시작해요.</summary>
+        public static JobPlay HighSchoolOnly(string gender, params double[] rolls)
+        {
+            JobPlay play = FinishHighSchool(gender);
+            play.Admission.SkipCollege();
+            play.Univ = new UniversitySession(play.School, play.Admission, TestData.Universities(), new FakeRandom());
+            play.Begin(rolls);
+            return play;
+        }
+
+        /// <summary>첫 전공·첫 대학으로 4년을 다니고 졸업해 취업을 시작해요. 등록금은 대출로 내요.</summary>
+        public static JobPlay Graduated(string gender, params double[] rolls)
+        {
+            JobPlay play = FinishHighSchool(gender);
+            MajorOption option = play.Admission.MajorOptions()[0];
+            Assert.That(play.Admission.Apply(option.Universities[0].id, option.Major.id).Admitted, Is.True);
+            play.Univ = new UniversitySession(play.School, play.Admission, TestData.Universities(), new FakeRandom());
+            play.Univ.Begin();
+            play.PlaySlots(12);
+            Assert.That(play.Univ.IsGraduated, Is.True);
+            play.Begin(rolls);
+            return play;
+        }
+
+        /// <summary>진로를 고르고 칸 3개를 쉬기로 지나 지원 시즌을 열어요.</summary>
+        public void ReachSeason(Career career)
+        {
+            Job.ChooseCareer(career);
+            for (var i = 0; i < 3; i++)
+            {
+                Do(JobPrepRules.RestId);
+            }
+
+            Job.OpenSeason();
+        }
+
+        /// <summary>칸 하나를 그 보기로 지나요. 입원 칸이면 입원으로 지나요.</summary>
+        public void Do(string id)
+        {
+            if (School.BeginSlot().IsHospital)
+            {
+                School.ConfirmHospital();
+                return;
+            }
+
+            School.AddMoney(Math.Max(0, Rich - School.Money));
+            ChoiceData choice = Array.Find(TestData.Choices().choices, c => c.id == id);
+            School.ChooseAtPlace(Places.Of(choice), choice);
+        }
+
+        /// <summary>모든 문항에 정답(성향은 회사 성향)이나 오답을 골라요.</summary>
+        public void AnswerAll(InterviewSession run, bool right)
+        {
+            string style = Job.Current.Company.Style;
+            while (!run.Done)
+            {
+                QuizItem item = run.Current;
+                int pick = 0;
+                while (Good(item, pick, style) != right)
+                {
+                    pick++;
+                }
+
+                run.Answer(pick);
+            }
+        }
+
+        /// <summary>지원해 (개발자는 코딩 테스트를 거쳐) 면접을 보고 결과를 받아요.</summary>
+        public HireResult ApplyAndDecide(string grade, bool right)
+        {
+            JobApplication app = Job.Apply(grade);
+            if (app.CodingTest != null)
+            {
+                AnswerAll(app.CodingTest, right);
+                Job.FinishCodingTest();
+                Job.StartInterview();
+            }
+
+            AnswerAll(app.Interview, right);
+            return Job.Decide();
+        }
+
+        private static bool Good(QuizItem item, int option, string style) =>
+            item.IsStyle ? item.Styles[option] == style : option == item.AnswerIndex;
+
+        private static JobPlay FinishHighSchool(string gender)
+        {
+            var play = new JobPlay { Rules = TestData.Rules() };
+            play.School = new SchoolLifeSession(Table(), TestData.Schools(), play.Rules, new SystemRandom(7));
+            play.School.Start(4, gender, TestData.GeneralHigh);
+            play.PlaySlots(9);
+            play.Admission = new AdmissionSession(play.School, TestData.Schools(), TestData.Universities(),
+                new FakeRandom(0.5, 0.5, 0.5, 0.5, 0.0));
+            play.Admission.ChooseTrack("science");
+            play.Admission.ContinueToPath();
+            return play;
+        }
+
+        private static ChoiceTable Table()
+        {
+            ChoiceTable table = TestTables.Uniform(0, new GaugeValues { stamina = 5, mental = 5, health = 5 });
+            var all = new List<ChoiceData>(table.choices);
+            all.AddRange(Array.FindAll(TestData.Choices().choices, choice => choice.stage == "jobprep"));
+            table.choices = all.ToArray();
+            return table;
+        }
+
+        private void Begin(double[] rolls)
+        {
+            Job = new JobSearchSession(School, Admission, Univ, TestData.Bank(), new FakeRandom(rolls));
+            Job.Begin();
+        }
+
+        private void PlaySlots(int count)
+        {
+            for (var i = 0; i < count; i++)
+            {
+                DrainCampus();
+                School.Choose(School.BeginSlot().Affordable[0]);
+            }
+        }
+
+        private void DrainCampus()
+        {
+            CampusStep step;
+            while (Univ != null && (step = Univ.NextStep()) != CampusStep.None)
+            {
+                if (step == CampusStep.LeaveOffer)
+                {
+                    Univ.DeclineLeave();
+                }
+                else
+                {
+                    Univ.SettleTerm(true, false);
+                }
+            }
+        }
+    }
+}

@@ -11,7 +11,6 @@ namespace NthLife.UI
     /// </summary>
     public static class UiText
     {
-        private const int FirstAge = 17; // 고1 (결정 314)
         private static readonly string[] s_terms = { "1학기", "여름방학", "2학기" };
 
         /// <summary>하려는 일의 이름 (마을 아래 버튼 6개와 같아요, 결정 310).</summary>
@@ -24,6 +23,7 @@ namespace NthLife.UI
                 case Place.School: return "학교에서 공부하기";
                 case Place.Academy: return "학원에서 공부하기";
                 case Place.Playground: return "밖에서 놀기";
+                case Place.Work: return "회사에서 일하기";
                 default: return "놀러가기";
             }
         }
@@ -31,18 +31,35 @@ namespace NthLife.UI
         /// <summary>
         /// 마을 아래 버튼에 적는 짧은 이름. 대학 단계에서는 학교가 "대학", 학원이 "도서관"이에요 (결정 325).
         /// </summary>
-        public static string TownName(Place place, bool campus)
+        public static string TownName(Place place, bool campus) => TownName(place, campus ? "university" : "high");
+
+        /// <summary>
+        /// 단계("high", "university", "jobprep")에 맞는 마을 버튼 이름. 대학은 학교가 "대학", 학원이 "도서관"(결정 325),
+        /// 취준은 학교 버튼이 "회사", 학원이 "도서관"이에요 (취업 구현 계획 R5).
+        /// </summary>
+        public static string TownName(Place place, string stage)
         {
             switch (place)
             {
                 case Place.Home: return "집 쉬기";
                 case Place.HomeStudy: return "집 공부";
-                case Place.School: return campus ? "대학" : "학교";
-                case Place.Academy: return campus ? "도서관" : "학원";
+                case Place.School: return stage == "jobprep" ? "회사" : stage == "university" ? "대학" : "학교";
+                case Place.Academy: return stage == "high" ? "학원" : "도서관";
                 case Place.Playground: return "밖 놀기";
+                case Place.Work: return "회사";
                 default: return "놀러가기";
             }
         }
+
+        /// <summary>진로 이름: "개발자", "회사원".</summary>
+        public static string CareerName(Career career) => career == Career.Developer ? "개발자" : "회사원";
+
+        /// <summary>쉬는 장소 버튼의 설명: 방학의 학교는 "방학", 이 단계에 할 일이 없는 곳은 "쉬어요".</summary>
+        public static string ClosedRole(bool vacation) => vacation ? "방학" : "쉬어요";
+
+        /// <summary>쉬는 장소를 눌렀을 때 말풍선 글자.</summary>
+        public static string ClosedTap(bool vacation) =>
+            vacation ? "방학이라 학교는 쉬어요" : "지금은 여기서 할 일이 없어 쉬어요";
 
         /// <summary>게이지 이름 (결정 9, 기획서 4-2).</summary>
         public static string GaugeName(GaugeType type)
@@ -105,16 +122,23 @@ namespace NthLife.UI
         /// <summary>
         /// 칸 번호를 "17세 · 고1 · 2학기"로 바꿔요. 나이는 고1이 17세예요 (결정 314).
         /// </summary>
-        public static string SlotTime(int slotIndex, PrototypeRulesData rules, int retakeYears = -1, int leaveYears = 0)
+        /// <remarks>universityYears를 주면(0 이상) 대학 뒤 해를 "취업 준비 N년차"로 읽어요.</remarks>
+        public static string SlotTime(int slotIndex, PrototypeRulesData rules, int retakeYears = -1, int leaveYears = 0,
+            int universityYears = -1)
         {
             int year = slotIndex / rules.slots_per_year;
-            return $"{YearTime(year, rules, retakeYears, leaveYears)} · {Term(slotIndex, rules)}";
+            return $"{YearTime(year, rules, retakeYears, leaveYears, universityYears)} · {Term(slotIndex, rules)}";
         }
 
-        /// <summary>"17세 · 고1" 모양. 휴학한 해(leaveYears)만큼 나이가 늘어요 (대학 4년 설계 4-1).</summary>
-        public static string YearTime(int yearIndex, PrototypeRulesData rules, int retakeYears = -1, int leaveYears = 0)
+        /// <summary>
+        /// "17세 · 고1" 모양. 칸 없이 지난 해(휴학·병역, leaveYears)만큼 나이가 늘어요 (대학 4년 설계 4-1, 취업 R20).
+        /// 나이 계산은 SchoolLifeSession.Age와 같아요.
+        /// </summary>
+        public static string YearTime(int yearIndex, PrototypeRulesData rules, int retakeYears = -1, int leaveYears = 0,
+            int universityYears = -1)
         {
-            return $"{FirstAge + yearIndex + leaveYears}세 · {Grade(yearIndex, rules, retakeYears)}";
+            int age = SchoolLifeSession.FirstAge + yearIndex + leaveYears;
+            return $"{age}세 · {GradeOf(yearIndex, rules, retakeYears, universityYears)}";
         }
 
         /// <summary>
@@ -132,10 +156,31 @@ namespace NthLife.UI
             return retakeYears < 0 || yearIndex < first ? "재수" : $"대학 {yearIndex - first + 1}학년";
         }
 
-        /// <summary>"고1 · 1학기" 모양 (선택 기록).</summary>
-        public static string ShortSlot(int slotIndex, PrototypeRulesData rules, int retakeYears = -1)
+        /// <summary>
+        /// 고교·재수·대학 뒤 해는 "취업 준비 1년차" 모양. 대학을 안 다녔으면 universityYears는 0이에요.
+        /// 그 앞 해는 3인자 Grade와 같아요.
+        /// </summary>
+        public static string Grade(int yearIndex, PrototypeRulesData rules, int retakeYears, int universityYears)
         {
-            return $"{Grade(slotIndex / rules.slots_per_year, rules, retakeYears)} · {Term(slotIndex, rules)}";
+            int prepStart = rules.years + retakeYears + universityYears;
+            return yearIndex >= prepStart
+                ? $"취업 준비 {yearIndex - prepStart + 1}년차"
+                : Grade(yearIndex, rules, retakeYears);
+        }
+
+        /// <summary>"고1 · 1학기" 모양 (선택 기록). universityYears를 주면 취준 해도 읽어요.</summary>
+        public static string ShortSlot(int slotIndex, PrototypeRulesData rules, int retakeYears = -1,
+            int universityYears = -1)
+        {
+            string grade = GradeOf(slotIndex / rules.slots_per_year, rules, retakeYears, universityYears);
+            return $"{grade} · {Term(slotIndex, rules)}";
+        }
+
+        // universityYears나 retakeYears를 모르면(음수) 예전처럼 3인자 Grade로 읽어요.
+        private static string GradeOf(int yearIndex, PrototypeRulesData rules, int retakeYears, int universityYears)
+        {
+            bool known = universityYears >= 0 && retakeYears >= 0;
+            return known ? Grade(yearIndex, rules, retakeYears, universityYears) : Grade(yearIndex, rules, retakeYears);
         }
 
         /// <summary>+3, −3, 0 (빼기는 U+2212).</summary>
@@ -217,6 +262,10 @@ namespace NthLife.UI
         /// </summary>
         public static string VacationPhrase(string doing, bool atHome) =>
             atHome ? "방학 · 집에서 쉬는 중" : "방학 · " + doing;
+
+        /// <summary>방학 칸 문구를 장소로 골라요. 회사(Place.Work)는 방학이 없어 doing 그대로예요 (취업 R5).</summary>
+        public static string VacationPhrase(string doing, Place place) =>
+            place == Place.Work ? doing : VacationPhrase(doing, place == Place.Home);
 
         /// <summary>"입원 중 · 12일 남음 · 다음: 밖에서 놀기" 모양.</summary>
         public static string During(string doing, int daysLeft, string next)

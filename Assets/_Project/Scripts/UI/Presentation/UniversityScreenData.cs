@@ -71,6 +71,8 @@ namespace NthLife.UI
         public string Title { get; set; } = string.Empty;
         /// <summary>한 줄 안내 ("헤어졌어요 · 멘탈 −15").</summary>
         public string Message { get; set; } = string.Empty;
+        /// <summary>버튼 글자. 기본은 "확인", POP-20은 "병역 가기"예요.</summary>
+        public string ButtonLabel { get; set; } = "확인";
     }
 
     /// <summary>졸업 화면.</summary>
@@ -90,6 +92,8 @@ namespace NthLife.UI
         public string ServeLabel { get; set; } = string.Empty;
         /// <summary>[졸업하기] 글자.</summary>
         public string FinishLabel { get; set; } = string.Empty;
+        /// <summary>[졸업하기]를 누를 수 있는지. 병역은 입사 전까지라 병역 전에도 돼요 (취업 구현 계획 R3).</summary>
+        public bool CanFinish { get; set; } = true;
         /// <summary>병역을 갈 때.</summary>
         public Action Serve { get; set; } = () => { };
         /// <summary>졸업하고 다음으로 갈 때.</summary>

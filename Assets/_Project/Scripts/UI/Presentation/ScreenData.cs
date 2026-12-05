@@ -43,6 +43,8 @@ namespace NthLife.UI
         public string Track { get; set; }
         /// <summary>대학 단계인지 (마을 버튼 이름이 "대학", "도서관"으로 바뀌어요).</summary>
         public bool Campus { get; set; }
+        /// <summary>마을 버튼 이름을 고르는 단계 ("high", "university", "jobprep"). 그림 단계(Stage)와 따로예요.</summary>
+        public string TownStage { get; set; } = "high";
         /// <summary>생존 게이지 3개.</summary>
         public List<GaugeLine> Survival { get; set; } = new List<GaugeLine>();
         /// <summary>능력치 게이지 6개.</summary>

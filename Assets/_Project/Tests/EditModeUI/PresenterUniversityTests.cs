@@ -182,6 +182,33 @@ namespace NthLife.UI.Tests
         }
 
         [Test]
+        public void GraduationLetsFinishBeforeMilitary()
+        {
+            Enroll("male");
+            Graduate();
+            GraduationScreenData data = _presenter.Graduation(() => { }, () => { });
+            Assert.That(data.NeedsMilitary, Is.True);
+            Assert.That(data.CanFinish, Is.True, "병역은 입사 전까지라 졸업은 먼저 할 수 있어요 (R3)");
+            var assets = AssetDatabase.LoadAssetAtPath<UiAssets>("Assets/_Project/Art/UI/UiAssets.asset");
+            var root = new GameObject("root", typeof(RectTransform), typeof(Canvas));
+            try
+            {
+                var go = new GameObject("GraduationView", typeof(RectTransform));
+                go.transform.SetParent(root.transform, false);
+                GraduationView view = go.AddComponent<GraduationView>();
+                view.EnsureBuilt(new UiFactory(assets));
+                view.Bind(data);
+                UnityEngine.UI.Button[] buttons = view.GetComponentsInChildren<UnityEngine.UI.Button>();
+                Assert.That(buttons.Length, Is.EqualTo(2), "[병역 가기]와 [졸업하기]");
+                Assert.That(buttons.All(button => button.interactable), Is.True);
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
         public void SummaryMentionsLeaveAndLoan()
         {
             Enroll("female");

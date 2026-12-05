@@ -83,14 +83,17 @@ namespace NthLife.UI
                 };
         }
 
-        /// <summary>졸업 화면. 병역이 남은 남성에게는 [병역 가기]를 먼저 보여 줘요.</summary>
+        /// <summary>
+        /// 졸업 화면. 병역이 남은 남성에게는 [병역 가기]도 보여 줘요. [졸업하기]는 병역 전에도 누를 수 있어요
+        /// (병역은 입사 확정 POP-20에서 막아요, 취업 구현 계획 R3).
+        /// </summary>
         public GraduationScreenData Graduation(Action serve, Action finish)
         {
             var data = new GraduationScreenData
             {
                 Hud = Hud("졸업"), Title = "대학 졸업!", NeedsMilitary = _campus.NeedsMilitary,
                 MilitaryText = "병역을 먼저 다녀와야 해요", ServeLabel = "병역 가기", FinishLabel = "졸업하기",
-                Serve = serve, Finish = finish,
+                CanFinish = true, Serve = serve, Finish = finish,
             };
             data.Lines.Add($"대학 {_campus.University.name}");
             data.Lines.Add($"전공 {_campus.Major.name}");
