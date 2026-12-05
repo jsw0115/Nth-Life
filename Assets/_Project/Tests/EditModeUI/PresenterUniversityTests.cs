@@ -1,0 +1,213 @@
+using System.Collections.Generic;
+using System.Linq;
+using NthLife.DataModels;
+using NthLife.Gauges;
+using NthLife.Life;
+using NthLife.Tests;
+using NUnit.Framework;
+using TMPro;
+using UnityEditor;
+using UnityEngine;
+
+namespace NthLife.UI.Tests
+{
+    /// <summary>
+    /// 대학 화면(휴학 제안, 등록금, 연애 팝업, 졸업)에 보여 줄 값을 만들어요 (대학 4년 설계 4장, 구현 계획 Task 7).
+    /// 문구는 모두 초안이에요.
+    /// </summary>
+    public sealed class PresenterUniversityTests
+    {
+        private SchoolLifeSession _school;
+        private UniversitySession _univ;
+        private UniversityPresenter _presenter;
+        private PrototypeRulesData _rules;
+
+        private void Enroll(string gender)
+        {
+            _rules = TestData.Rules();
+            var effects = new GaugeValues { stamina = 5, mental = 5, health = 5 };
+            _school = new SchoolLifeSession(TestTables.Uniform(0, effects), TestData.Schools(), _rules, new FakeRandom());
+            _school.Start(4, gender, TestData.GeneralHigh);
+            for (var i = 0; i < 9; i++)
+            {
+                _school.Choose(_school.BeginSlot().Affordable[0]);
+            }
+
+            var admission = new AdmissionSession(_school, TestData.Schools(), TestData.Universities(),
+                new FakeRandom(0.5, 0.5, 0.5, 0.5, 0.0));
+            admission.ChooseTrack("science");
+            admission.ContinueToPath();
+            MajorOption option = admission.MajorOptions()[0];
+            admission.Apply(option.Universities[0].id, option.Major.id);
+            _univ = new UniversitySession(_school, admission, TestData.Universities(), new FakeRandom());
+            _univ.Begin();
+            _presenter = new UniversityPresenter(_school, _univ, _rules);
+        }
+
+        private void SetMoney(int money) => _school.AddMoney(money - _school.Money);
+
+        // 대학 12칸을 끝까지 다녀요. 등록금은 대출로 내고, 휴학 제안은 거절해요.
+        private void Graduate()
+        {
+            while (!_school.IsSchoolLifeComplete)
+            {
+                CampusStep step;
+                while ((step = _univ.NextStep()) != CampusStep.None)
+                {
+                    if (step == CampusStep.LeaveOffer)
+                    {
+                        _univ.DeclineLeave();
+                    }
+                    else
+                    {
+                        _univ.SettleTerm(true, false);
+                    }
+                }
+
+                _school.Choose(_school.BeginSlot().Affordable[0]);
+            }
+        }
+
+        [Test]
+        public void LeaveOfferListsOnlyOptions()
+        {
+            Enroll("male");
+            SetMoney(30000000);
+            Assert.That(_presenter.LeaveOffer(kind => { }, () => { }).Options.Count, Is.EqualTo(5));
+            Enroll("female");
+            SetMoney(30000000);
+            Assert.That(_presenter.LeaveOffer(kind => { }, () => { }).Options.Count, Is.EqualTo(4));
+            SetMoney(0);
+            Assert.That(_presenter.LeaveOffer(kind => { }, () => { }).Options.Count, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void LeaveOptionsCallTakeWithTheirKindAndUseTheDraftTexts()
+        {
+            Enroll("male");
+            SetMoney(30000000);
+            var taken = new List<LeaveKind>();
+            var declined = 0;
+            LeaveScreenData data = _presenter.LeaveOffer(taken.Add, () => declined++);
+            data.Options.ForEach(option => option.Pick());
+            data.Decline();
+            Assert.That(taken, Is.EqualTo(_univ.LeaveOptions()));
+            Assert.That(declined, Is.EqualTo(1));
+            Assert.That(data.Title, Is.EqualTo("이번 해를 쉬어갈까요?"));
+            Assert.That(data.DeclineLabel, Is.EqualTo("그대로 다니기"));
+            Assert.That(data.Options.Select(option => option.Label), Is.EqualTo(new[]
+            {
+                "병역 · 체력 최대치 +10 · +1,305만 원",
+                "어학연수 · 언어 +30 · −1,000만 원",
+                "워킹홀리데이 · 언어 +10 · +1,305만 원",
+                "유학 · 언어 +40 · −2,000만 원",
+                "알바 1년 · +300만 원 · 체력 −15",
+            }));
+        }
+
+        [Test]
+        public void TermBillLinesMatchSession()
+        {
+            Enroll("female");
+            TermBill bill = _univ.CurrentBill();
+            SetMoney(0);
+            TermBillScreenData data = _presenter.TermBill((tuition, living) => { });
+            Assert.That(data.Lines.Select(line => line.Name), Is.EqualTo(new[] { "등록금", "국가장학금", "낼 돈" }));
+            Assert.That(data.Lines.Select(line => line.Amount), Is.EqualTo(new[] { bill.Tuition, bill.Scholarship, bill.NetTuition }));
+            Assert.That(data.CashOk, Is.False);
+            Assert.That(data.CashNotice, Is.EqualTo("돈이 모자라 대출로 내요"));
+            Assert.That(data.LoanLabel, Is.EqualTo("등록금 대출로 내기"));
+            Assert.That(data.CashLabel, Is.EqualTo("현금으로 내기"));
+            Assert.That(data.LivingLabel, Is.EqualTo("생활비 대출 200만 원 받기"));
+            SetMoney(30000000);
+            Assert.That(_presenter.TermBill((tuition, living) => { }).CashOk, Is.True);
+        }
+
+        [Test]
+        public void TermBillButtonsPassTheChoicesOn()
+        {
+            Enroll("female");
+            SetMoney(30000000);
+            var calls = new List<string>();
+            TermBillScreenData data = _presenter.TermBill((tuition, living) => calls.Add($"{tuition}/{living}"));
+            data.Settle(true, false);
+            data.Settle(false, true);
+            Assert.That(calls, Is.EqualTo(new[] { "True/False", "False/True" }));
+        }
+
+        [Test]
+        public void FamilyPopupTexts()
+        {
+            Enroll("female");
+            Assert.That(_presenter.FamilyPopup(FamilyEvent.MetPartner).Message, Is.EqualTo("좋아하는 사람이 생겼어요 · 멘탈 +10"));
+            Assert.That(_presenter.FamilyPopup(FamilyEvent.BrokeUp).Message, Is.EqualTo("헤어졌어요 · 멘탈 −15"));
+        }
+
+        [Test]
+        public void GraduationShowsMilitaryOnlyWhenNeeded()
+        {
+            Enroll("male");
+            Graduate();
+            var served = 0;
+            GraduationScreenData male = _presenter.Graduation(() => served++, () => { });
+            Assert.That(male.NeedsMilitary, Is.True);
+            Assert.That(male.MilitaryText, Is.EqualTo("병역을 먼저 다녀와야 해요"));
+            Assert.That(male.ServeLabel, Is.EqualTo("병역 가기"));
+            Assert.That(male.FinishLabel, Is.EqualTo("졸업하기"));
+            male.Serve();
+            Assert.That(served, Is.EqualTo(1));
+            Enroll("female");
+            Graduate();
+            Assert.That(_presenter.Graduation(() => { }, () => { }).NeedsMilitary, Is.False);
+        }
+
+        [Test]
+        public void SummaryMentionsLeaveAndLoan()
+        {
+            Enroll("female");
+            _univ.TakeLeave(LeaveKind.PartTimeYear);
+            Graduate();
+            string summary = _presenter.GraduationSummary();
+            Assert.That(summary, Does.Contain("휴학 1번"));
+            Assert.That(summary, Does.Contain("학자금 대출 " + UiText.Number(_univ.Loan.Borrowed) + "원"));
+            Assert.That(_presenter.Graduation(() => { }, () => { }).Lines, Does.Contain("휴학 1번"));
+        }
+
+        [Test]
+        public void PlaceNamesTurnCampus()
+        {
+            Assert.That(UiText.TownName(Place.School, false), Is.EqualTo("학교"));
+            Assert.That(UiText.TownName(Place.Academy, false), Is.EqualTo("학원"));
+            Assert.That(UiText.TownName(Place.School, true), Is.EqualTo("대학"));
+            Assert.That(UiText.TownName(Place.Academy, true), Is.EqualTo("도서관"));
+            Assert.That(UiText.TownName(Place.Home, true), Is.EqualTo("집 쉬기"));
+            Enroll("female");
+            Assert.That(new PrototypePresenter(_school, _rules, TestData.Schools()).Grade(false).Campus, Is.True);
+        }
+
+        [Test]
+        public void TownButtonsReadCampusNamesInUniversity()
+        {
+            Enroll("female");
+            var assets = AssetDatabase.LoadAssetAtPath<UiAssets>("Assets/_Project/Art/UI/UiAssets.asset");
+            var root = new GameObject("root", typeof(RectTransform), typeof(Canvas));
+            try
+            {
+                var go = new GameObject("GradeView", typeof(RectTransform));
+                go.transform.SetParent(root.transform, false);
+                GradeView view = go.AddComponent<GradeView>();
+                view.EnsureBuilt(new UiFactory(assets));
+                view.Bind(new PrototypePresenter(_school, _rules, TestData.Schools()).Grade(false));
+                List<string> names = view.Map.GetComponentsInChildren<TMP_Text>().Select(text => text.text).ToList();
+                Assert.That(names, Does.Contain("대학"));
+                Assert.That(names, Does.Contain("도서관"));
+                Assert.That(names, Does.Not.Contain("학교"));
+                Assert.That(names, Does.Not.Contain("학원"));
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+    }
+}

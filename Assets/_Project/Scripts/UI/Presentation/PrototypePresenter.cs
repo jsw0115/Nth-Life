@@ -65,13 +65,15 @@ namespace NthLife.UI
         {
             int perYear = _rules.slots_per_year;
             int slot = yearDone ? _session.SlotsDone - 1 : _session.SlotsDone;
-            string stage = _session.Stage;
+            bool campus = _session.IsUniversityPhase;
+            string stage = campus ? "high" : _session.Stage; // 대학 모습 그림은 아직 없어서 고교 모습을 써요 (제안)
             var data = new GradeScreenData
             {
                 Hud = Hud(slot),
                 CharacterKey = CharacterKeys.For(_session.Gender, stage),
                 Gender = _session.Gender,
                 Stage = stage,
+                Campus = campus,
                 Track = Places.TrackOf(_session.EnrolledSchoolId),
                 Survival = Lines(s_survival, true),
                 Abilities = Lines(GaugeTypes.Abilities, false),

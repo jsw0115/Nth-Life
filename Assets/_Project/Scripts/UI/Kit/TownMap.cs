@@ -31,8 +31,9 @@ namespace NthLife.UI
         private const float WalkDownYaw = 45f; // 길을 따라 오른쪽 아래(앞오른쪽)로 갈 때
         private const float WalkUpYaw = -135f; // 왼쪽 위(뒤왼쪽)로 갈 때
 
-        // Place 순서: 집 쉬기, 집 공부, 학교, 학원, 밖 놀기, 놀러가기 (결정 310). 건물 앞 보도는 거리 그림에 있어요.
-        private static readonly string[] s_names = { "집 쉬기", "집 공부", "학교", "학원", "밖 놀기", "놀러가기" };
+        // Place 순서: 집 쉬기, 집 공부, 학교, 학원, 밖 놀기, 놀러가기 (결정 310). 이름은 UiText.TownName이에요.
+        // 건물 앞 보도는 거리 그림에 있어요.
+        private static readonly int s_placeCount = Enum.GetValues(typeof(Place)).Length;
         private static readonly string[] s_workTracks = { "developer", "office" };
         private static readonly string[] s_campusTracks = { "engineering", "humanities", "science", "arts" };
 
@@ -40,6 +41,7 @@ namespace NthLife.UI
         [SerializeField] private Button[] _places;
         [SerializeField] private ClayBox[] _plates;
         [SerializeField] private TextMeshProUGUI[] _roles;
+        [SerializeField] private TextMeshProUGUI[] _names;
         [SerializeField] private Image[] _pictures;
         [SerializeField] private TextMeshProUGUI _hint;
         [SerializeField] private ClayBox _hintBox;
@@ -228,6 +230,15 @@ namespace NthLife.UI
             _hintChoosing = choosing;
             _hintBox.SetColors(choosing ? UiTheme.Money : UiTheme.Wealth, UiTheme.Ink);
         }
+        /// <summary>대학 단계면 학교 버튼이 "대학", 학원 버튼이 "도서관"으로 나와요 (결정 325).</summary>
+        public void SetCampus(bool campus)
+        {
+            for (int i = 0; _names != null && i < _names.Length; i++)
+            {
+                _names[i].text = UiText.TownName((Place)i, campus);
+            }
+        }
+
         /// <summary>성별·단계·고교 계열에 맞는 모습으로 바꿔요.</summary>
         public void SetLook(string gender, string stage, string track)
         {
@@ -679,21 +690,23 @@ namespace NthLife.UI
         private void BuildPlaces(UiFactory ui, RectTransform root)
         {
             _hintBox = BuildHint(ui, root);
-            _places = new Button[s_names.Length];
-            _plates = new ClayBox[s_names.Length];
-            _roles = new TextMeshProUGUI[s_names.Length];
-            _pictures = new Image[s_names.Length];
+            _places = new Button[s_placeCount];
+            _plates = new ClayBox[s_placeCount];
+            _roles = new TextMeshProUGUI[s_placeCount];
+            _names = new TextMeshProUGUI[s_placeCount];
+            _pictures = new Image[s_placeCount];
             RectTransform dock = ui.RowNode(root, "장소", 3);
-            for (int i = 0; i < s_names.Length; i++)
+            for (int i = 0; i < s_placeCount; i++)
             {
-                ClayBox box = ui.Box(dock, "장소 " + s_names[i], BoxStyle.Outline(UiTheme.Surface, UiTheme.Line, 12));
+                string name = UiText.TownName((Place)i, false);
+                ClayBox box = ui.Box(dock, "장소 " + name, BoxStyle.Outline(UiTheme.Surface, UiTheme.Line, 12));
                 UiFactory.EqualWidth(box);
                 UiFactory.Size(box, -1f, 76f);
                 ui.Column(box, 0, 4, 1).childAlignment = TextAnchor.MiddleCenter;
                 Image picture = ui.Picture(box.Rect, "그림", PixelScenes.StopIcon(Places.StopOf((Place)i)));
                 UiFactory.Size(picture, -1f, 34f);
                 _pictures[i] = picture;
-                Centered(ui, box.Rect, s_names[i], TextStyle.Strong(11, UiTheme.Ink));
+                _names[i] = Centered(ui, box.Rect, name, TextStyle.Strong(11, UiTheme.Ink));
                 _roles[i] = Centered(ui, box.Rect, "무료", TextStyle.Strong(9, UiTheme.Good));
                 _places[i] = ui.Pressable(box);
                 _plates[i] = box;

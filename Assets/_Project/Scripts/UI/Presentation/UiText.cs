@@ -28,6 +28,22 @@ namespace NthLife.UI
             }
         }
 
+        /// <summary>
+        /// 마을 아래 버튼에 적는 짧은 이름. 대학 단계에서는 학교가 "대학", 학원이 "도서관"이에요 (결정 325).
+        /// </summary>
+        public static string TownName(Place place, bool campus)
+        {
+            switch (place)
+            {
+                case Place.Home: return "집 쉬기";
+                case Place.HomeStudy: return "집 공부";
+                case Place.School: return campus ? "대학" : "학교";
+                case Place.Academy: return campus ? "도서관" : "학원";
+                case Place.Playground: return "밖 놀기";
+                default: return "놀러가기";
+            }
+        }
+
         /// <summary>게이지 이름 (결정 9, 기획서 4-2).</summary>
         public static string GaugeName(GaugeType type)
         {
