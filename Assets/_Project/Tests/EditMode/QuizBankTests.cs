@@ -1,0 +1,104 @@
+using System.IO;
+using System.Linq;
+using NUnit.Framework;
+using NthLife.DataModels;
+using NthLife.Life;
+
+namespace NthLife.Tests
+{
+    /// <summary>
+    /// 문제 은행 로더 (구현 계획 Task 4, R13). 문제 은행 JSON 5개를 읽고 검사해요.
+    /// </summary>
+    public sealed class QuizBankTests
+    {
+        private static readonly string[] s_files =
+        {
+            "exam_developer", "job_developer", "job_office", "company_interview", "style_interview",
+        };
+
+        [Test]
+        public void LoadsFiveBanks()
+        {
+            QuizBank bank = TestData.Bank();
+            Assert.That(bank.Validate(), Is.Null);
+            Assert.That(bank.Coding("hard").Count, Is.EqualTo(30));
+            Assert.That(bank.Knowledge(Career.Developer, "easy").Count, Is.EqualTo(10));
+            Assert.That(bank.CompanySpecific("S").Count, Is.EqualTo(3));
+            Assert.That(bank.Style(Career.Office).Any(q => q.career == "any"), Is.True);
+        }
+
+        [Test]
+        public void StyleListsOwnCareerAndAnyOnly()
+        {
+            QuizBank bank = TestData.Bank();
+            Assert.That(bank.Style(Career.Developer).All(q => q.career == "developer" || q.career == "any"));
+            Assert.That(bank.Style(Career.Developer).Count, Is.EqualTo(21));
+            Assert.That(bank.Style(Career.Office).Count, Is.EqualTo(20));
+        }
+
+        [Test]
+        public void KnowledgeUsesCareerBank()
+        {
+            QuizBank bank = TestData.Bank();
+            Assert.That(bank.Knowledge(Career.Office, "hard").All(q => q.id.StartsWith("JI-OFF-H")));
+            Assert.That(bank.Knowledge(Career.Developer, "hard").All(q => q.id.StartsWith("JI-DEV-H")));
+        }
+
+        [Test]
+        public void ValidateReportsWrongOptionCount()
+        {
+            QuizBankData broken = TestData.QuizBank("job_developer");
+            broken.questions[0].options = new[] { "가", "나" };
+            QuizBank bank = new QuizBank(
+                TestData.QuizBank("exam_developer"), broken, TestData.QuizBank("job_office"),
+                TestData.QuizBank("company_interview"), TestData.QuizBank("style_interview"));
+            Assert.That(bank.Validate(), Does.Contain(broken.questions[0].id));
+        }
+
+        [Test]
+        public void ValidateReportsTooFewQuestions()
+        {
+            QuizBankData small = TestData.QuizBank("exam_developer");
+            small.questions = small.questions.Take(5).ToArray();
+            QuizBank bank = new QuizBank(
+                small, TestData.QuizBank("job_developer"), TestData.QuizBank("job_office"),
+                TestData.QuizBank("company_interview"), TestData.QuizBank("style_interview"));
+            Assert.That(bank.Validate(), Is.Not.Null);
+        }
+
+        [Test]
+        public void ValidateReportsStyleWithoutCompanyStyle()
+        {
+            QuizBankData style = TestData.QuizBank("style_interview");
+            style.questions[0].answers[0].style = "none";
+            style.questions[0].answers[1].style = "none";
+            style.questions[0].answers[2].style = "none";
+            QuizBank bank = new QuizBank(
+                TestData.QuizBank("exam_developer"), TestData.QuizBank("job_developer"),
+                TestData.QuizBank("job_office"), TestData.QuizBank("company_interview"), style);
+            Assert.That(bank.Validate(), Does.Contain(style.questions[0].id));
+        }
+
+        [Test]
+        public void AssetsMatchSource()
+        {
+            string root = TestData.RepositoryRoot();
+            string source = root == null ? null : Path.Combine(root, "data", "quiz_bank", "v1");
+            if (source == null || !Directory.Exists(source))
+            {
+                Assert.Ignore("저장소의 data/quiz_bank/v1 폴더가 없어요.");
+            }
+
+            foreach (string name in s_files)
+            {
+                byte[] copy = File.ReadAllBytes(AssetPath(root, name));
+                Assert.That(copy, Is.EqualTo(File.ReadAllBytes(Path.Combine(source, name + ".json"))), name);
+            }
+        }
+
+        private static string AssetPath(string root, string name)
+        {
+            return Path.Combine(root, "Assets", "_Project", "Data", "QuizBank", "v1", name + ".json");
+        }
+    }
+}

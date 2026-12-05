@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using NthLife.DataModels;
+using NthLife.Life;
 #if UNITY_5_3_OR_NEWER
 using UnityEngine;
 #else
@@ -40,6 +41,37 @@ namespace NthLife.Tests
 
         /// <summary>착장 (Assets/_Project/Data/Outfits/outfits.json, 결정 297~300).</summary>
         public static OutfitTable Outfits() => Parse<OutfitTable>(File.ReadAllText(OutfitsPath()));
+
+        /// <summary>문제 은행 한 묶음 (Assets/_Project/Data/QuizBank/v1/, 구현 계획 R13).</summary>
+        public static QuizBankData QuizBank(string name)
+        {
+            string path = ProjectDataPath(Path.Combine("QuizBank", "v1"), name + ".json");
+            return Parse<QuizBankData>(File.ReadAllText(path));
+        }
+
+        /// <summary>다섯 묶음을 모두 읽어 만든 문제 은행.</summary>
+        public static QuizBank Bank()
+        {
+            return new QuizBank(
+                QuizBank("exam_developer"), QuizBank("job_developer"), QuizBank("job_office"),
+                QuizBank("company_interview"), QuizBank("style_interview"));
+        }
+
+        /// <summary>저장소(Unity 프로젝트) 루트. 원본 data/ 폴더를 찾을 때 써요.</summary>
+        public static string RepositoryRoot()
+        {
+#if UNITY_5_3_OR_NEWER
+            return Path.GetDirectoryName(Application.dataPath);
+#else
+            var directory = new DirectoryInfo(AppContext.BaseDirectory);
+            while (directory != null && !Directory.Exists(Path.Combine(directory.FullName, "data", "quiz_bank")))
+            {
+                directory = directory.Parent;
+            }
+
+            return directory == null ? null : directory.FullName;
+#endif
+        }
 
         private static T Load<T>(string fileName)
         {
