@@ -1,0 +1,232 @@
+using System;
+using System.Collections.Generic;
+
+namespace NthLife.Life
+{
+    /// <summary>진로예요 (취업 설계 4-1).</summary>
+    public enum Career
+    {
+        Developer,
+        Office,
+    }
+
+    /// <summary>학력이에요 (취업 설계 6-1).</summary>
+    public enum Education
+    {
+        HighSchool,
+        JuniorCollege,
+        University,
+    }
+
+    /// <summary>합격률을 계산할 때 쓰는 지원자의 스펙이에요 (구현 계획 Task 3).</summary>
+    public sealed class HireProfile
+    {
+        public Career Career;
+        public Education Education;
+
+        /// <summary>대학 등급 S~E. 대학을 안 갔거나 전문대면 null이에요.</summary>
+        public string UniversityGrade;
+
+        public bool MajorMatch;
+
+        /// <summary>취업학교 우대 (결정 90, 구현 계획 R15).</summary>
+        public bool VocationalPreferred;
+
+        public int Ability;
+        public int CareerYears;
+        public bool Intern;
+        public int Certificates;
+        public bool InterviewStudy;
+        public bool Suit;
+        public int PracticeLevel;
+    }
+
+    /// <summary>면접 답변을 센 값이에요 (지식 문제 맞음·틀림, 성향 문제 맞음·틀림).</summary>
+    public sealed class AnswerTally
+    {
+        public int KnownRight;
+        public int KnownWrong;
+        public int StyleMatch;
+        public int StyleMiss;
+    }
+
+    /// <summary>
+    /// 합격률과 신입 월급을 계산하는 순수 함수 모음이에요. 값 근거는 고교 초안 6장, 면접 설계 2·3·5장,
+    /// 인생전체 2-4예요. 반올림은 짝수 반올림이라 sim_high.py·life_calc.py의 Python round와 같아요 (구현 계획 R14).
+    /// </summary>
+    public static class HiringRules
+    {
+        /// <summary>취업학교 우대 (결정 90).</summary>
+        public const int VocationalPreferred = 10;
+
+        /// <summary>취업학교 우대를 받는 기술 값 (결정 90).</summary>
+        public const int VocationalTechnicalMin = 70;
+
+        public const int MajorMatchBonus = 5;
+        public const int CareerPerYear = 2;
+        public const int CareerMax = 10;
+        public const int InternCareer = 2;
+        public const int CertificateEach = 3;
+        public const int CertificateMax = 9;
+
+        /// <summary>면접 스터디 보정. 제안값 (TBD-005, 확인 필요).</summary>
+        public const int InterviewStudyBonus = 2;
+
+        /// <summary>정장 보정. 제안값 (TBD-005, 확인 필요).</summary>
+        public const int SuitBonus = 1;
+
+        /// <summary>회사원 연습 한 단계당 보정. 제안값 (TBD-005, 확인 필요).</summary>
+        public const int OfficePracticeBonus = 1;
+
+        /// <summary>개발자 연습 한 단계당 코딩 테스트 점수. 제안값 (TBD-005, 확인 필요).</summary>
+        public const int PracticeCodingScore = 5;
+
+        public const int KnowledgeRight = 4;
+        public const int KnowledgeWrong = -3;
+        public const int StyleMatch = 3;
+        public const int StyleMiss = -2;
+        public const int MinRate = 1;
+        public const int MaxRate = 95;
+        public const int CodingQuestions = 10;
+        public const int CodingPointsEach = 10;
+
+        /// <summary>고졸이 S·A에 지원하려면 필요한 경력 (설계 6-1, 결정 156).</summary>
+        public const int HighSchoolTransferYears = 3;
+
+        /// <summary>한 시즌에 지원할 수 있는 회사 수. 제안값 (TBD-003, 확인 필요).</summary>
+        public const int MaxApplicationsPerSeason = 6;
+
+        /// <summary>2027 최저임금 시급(원), 인생전체 2-4.</summary>
+        public const int MinWageHourly = 10700;
+
+        /// <summary>월 근로시간. 확인 필요: 공식 원문 (인생전체 9장 #9).</summary>
+        public const int MonthlyHours = 209;
+
+        private const string Grades = "SABCDE";
+        private const double AdjustFactor = 0.2;
+        private const int AdjustCenter = 50;
+        private const int NoUniversity = -10;
+
+        private static readonly int[] s_baseRate = { 5, 15, 30, 50, 70, 85 };
+        private static readonly int[] s_universityBonus = { 15, 10, 5, 0, -5, -10 };
+        private static readonly int[] s_options = { 5, 4, 4, 3, 3, 2 };
+        private static readonly int[] s_questions = { 5, 5, 4, 4, 3, 3 };
+        private static readonly double[] s_multiplier = { 2.0, 1.7, 1.4, 1.2, 1.05, 1.0 };
+        private static readonly double[] s_payBonus = { 0.20, 0.15, 0.12, 0.10, 0.07, 0.05 };
+
+        private static readonly string[][] s_knowledge =
+        {
+            new[] { "hard", "hard", "hard", "hard" },
+            new[] { "hard", "hard", "normal", "normal" },
+            new[] { "normal", "normal", "normal" },
+            new[] { "normal", "normal", "easy" },
+            new[] { "easy", "easy" },
+            new[] { "easy", "easy" },
+        };
+
+        /// <summary>회사 등급의 기본 합격률(%).</summary>
+        public static int BaseRate(string grade) => s_baseRate[IndexOf(grade)];
+
+        /// <summary>대학 등급 보정. 대학에 안 갔으면(null) −10이에요.</summary>
+        public static int UniversityBonus(string universityGrade) =>
+            universityGrade == null ? NoUniversity : s_universityBonus[IndexOf(universityGrade)];
+
+        /// <summary>능력치(코딩 점수)를 합격률 보정으로 바꿔요. 50이 0, 5당 1이고 짝수 반올림이에요.</summary>
+        public static int Adjust(int value) => (int)Math.Round((value - AdjustCenter) * AdjustFactor);
+
+        /// <summary>합격률을 1~95로 잘라요.</summary>
+        public static int Clamp(int rate) => Math.Max(MinRate, Math.Min(MaxRate, rate));
+
+        /// <summary>코딩 테스트 점수에 연습 효과를 더해요. 100을 넘지 않아요.</summary>
+        public static int CodingScore(int rawScore, int practiceLevel) =>
+            Math.Min(100, rawScore + PracticeCodingScore * practiceLevel);
+
+        /// <summary>표시 합격률 (회사 고르기 화면). 코딩 테스트 점수가 없으면 개발자도 0을 더해요.</summary>
+        public static int ShownRate(HireProfile p, string companyGrade, int? codingScore)
+        {
+            int rate = BaseRate(companyGrade) + UniversityBonus(p.UniversityGrade);
+            rate += p.VocationalPreferred ? VocationalPreferred : 0;
+            rate += Adjust(p.Ability) + CareerBonus(p) + Math.Min(p.Certificates * CertificateEach, CertificateMax);
+            rate += p.Career == Career.Developer && codingScore.HasValue ? Adjust(codingScore.Value) : 0;
+            rate += p.MajorMatch ? MajorMatchBonus : 0;
+            return Clamp(rate + ExtraBonus(p));
+        }
+
+        /// <summary>최종 합격률 = 표시 합격률 + 지식 문제 + 성향 문제.</summary>
+        public static int FinalRate(int shownRate, AnswerTally tally)
+        {
+            int rate = shownRate + tally.KnownRight * KnowledgeRight + tally.KnownWrong * KnowledgeWrong;
+            return Clamp(rate + tally.StyleMatch * StyleMatch + tally.StyleMiss * StyleMiss);
+        }
+
+        /// <summary>코딩 테스트·면접 보기 수 (결정 263).</summary>
+        public static int OptionCount(string grade) => s_options[IndexOf(grade)];
+
+        /// <summary>면접 문항 수 (결정 251). 성향 문제 1개를 포함해요.</summary>
+        public static int InterviewQuestions(string grade) => s_questions[IndexOf(grade)];
+
+        /// <summary>면접 지식 문제의 난이도 목록. 길이는 면접 문항 수 − 1이에요 (면접 설계 2장).</summary>
+        public static IReadOnlyList<string> KnowledgeDifficulties(string grade) => s_knowledge[IndexOf(grade)];
+
+        /// <summary>회사 특화 문제 난이도 (면접 설계 2장).</summary>
+        public static string CompanyDifficulty(string grade)
+        {
+            int index = IndexOf(grade);
+            return index < 2 ? "hard" : index < 4 ? "normal" : "easy";
+        }
+
+        /// <summary>코딩 테스트 난이도. 회사 난이도와 같아요 (구현 계획 R11, 확인 필요).</summary>
+        public static string CodingDifficulty(string grade) => CompanyDifficulty(grade);
+
+        /// <summary>고졸은 경력이 3년 미만이면 S·A에 지원할 수 없어요 (설계 6-1, 결정 156).</summary>
+        public static bool LockedForFirstJob(Education education, string grade, int careerYears)
+        {
+            return education == Education.HighSchool && IndexOf(grade) < 2 && careerYears < HighSchoolTransferYears;
+        }
+
+        /// <summary>회사 등급의 월급 배율.</summary>
+        public static double CompanyMultiplier(string grade) => s_multiplier[IndexOf(grade)];
+
+        /// <summary>대학 등급별 월급 가산 (결정 255). 전문대·고졸은 0이에요.</summary>
+        public static double UniversityPayBonus(Education education, string universityGrade)
+        {
+            return education == Education.University ? s_payBonus[IndexOf(universityGrade)] : 0;
+        }
+
+        /// <summary>신입 월급(원). life_calc.py와 같은 곱셈 순서예요.</summary>
+        public static int StartingPay(string companyGrade, Education education, string universityGrade)
+        {
+            double bonus = UniversityPayBonus(education, universityGrade);
+            double pay = (double)MinWageHourly * MonthlyHours * CompanyMultiplier(companyGrade) * (1 + bonus);
+            return (int)Math.Round(pay);
+        }
+
+        /// <summary>첫 승진(1→2단계)까지 걸리는 해 (결정 123).</summary>
+        public static int FirstPromotionYears(Education education)
+        {
+            return education == Education.University ? 4 : education == Education.JuniorCollege ? 5 : 6;
+        }
+
+        // 경력 보정: 경력 연수 × 2 + 인턴 2, 최대 10 (구현 계획 R17).
+        private static int CareerBonus(HireProfile p) =>
+            Math.Min(p.CareerYears * CareerPerYear + (p.Intern ? InternCareer : 0), CareerMax);
+
+        // 이 구현에서 새로 더한 보정: 스터디, 정장, 회사원 연습 (제안값).
+        private static int ExtraBonus(HireProfile p)
+        {
+            int bonus = (p.InterviewStudy ? InterviewStudyBonus : 0) + (p.Suit ? SuitBonus : 0);
+            return bonus + (p.Career == Career.Office ? p.PracticeLevel * OfficePracticeBonus : 0);
+        }
+
+        private static int IndexOf(string grade)
+        {
+            int index = grade != null && grade.Length == 1 ? Grades.IndexOf(grade[0]) : -1;
+            if (index < 0)
+            {
+                throw new ArgumentException("등급은 S, A, B, C, D, E 중 하나예요: " + grade, nameof(grade));
+            }
+
+            return index;
+        }
+    }
+}
