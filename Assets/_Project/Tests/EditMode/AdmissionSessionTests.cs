@@ -197,5 +197,57 @@ namespace NthLife.Tests
             Assert.That(admission.Exam, Is.Null);
             Assert.That(school.History.Count, Is.EqualTo(12));
         }
+
+        [Test]
+        public void RejectedUniversityAndMajorCannotBeAppliedAgain()
+        {
+            SchoolLifeSession school = FinishedSchool(TestData.GeneralHigh);
+            SetAbilities(school, 30, 30, 0, 0);
+            AdmissionSession admission = Admission(school, 0.99);
+            admission.ChooseTrack("humanities");
+            admission.ContinueToPath();
+            Assert.That(admission.Apply("univ_b", "major_humanities").Admitted, Is.False);
+            Assert.Throws<System.ArgumentException>(() => admission.Apply("univ_b", "major_humanities"));
+            MajorOption humanities = admission.MajorOptions().Single(o => o.Major.id == "major_humanities");
+            Assert.That(humanities.Universities.Any(u => u.id == "univ_b"), Is.False);
+            Assert.That(humanities.Universities.Any(u => u.id == "univ_c"), Is.True);
+            MajorOption engineering = admission.MajorOptions().Single(o => o.Major.id == "major_engineering");
+            Assert.That(engineering.Universities.Any(u => u.id == "univ_b"), Is.True);
+        }
+
+        [Test]
+        public void RejectedJuniorCollegeCannotBeAppliedAgain()
+        {
+            SchoolLifeSession school = FinishedSchool(TestData.GeneralHigh);
+            AdmissionSession admission = Admission(school, 0.99);
+            admission.ChooseTrack("science");
+            admission.ContinueToPath();
+            Assert.That(admission.JuniorCollegeRejected, Is.False);
+            Assert.That(admission.ApplyJuniorCollege().Admitted, Is.False);
+            Assert.That(admission.JuniorCollegeRejected, Is.True);
+            Assert.Throws<System.InvalidOperationException>(() => admission.ApplyJuniorCollege());
+        }
+
+        [Test]
+        public void RetakeYearClearsRejectedApplications()
+        {
+            SchoolLifeSession school = FinishedSchool(TestData.GeneralHigh);
+            SetAbilities(school, 30, 30, 0, 0);
+            AdmissionSession admission = Admission(school, 0.99, 0.5, 0.5, 0.5, 0.5, 0.0);
+            admission.ChooseTrack("humanities");
+            admission.ContinueToPath();
+            Assert.That(admission.Apply("univ_b", "major_humanities").Admitted, Is.False);
+            admission.StartRetake();
+            while (!school.IsSchoolLifeComplete)
+            {
+                school.Choose(school.BeginSlot().Affordable[0]);
+            }
+
+            SetAbilities(school, 30, 30, 0, 0);
+            admission.FinishRetake();
+            admission.ChooseTrack("humanities");
+            admission.ContinueToPath();
+            Assert.That(admission.Apply("univ_b", "major_humanities").Admitted, Is.True);
+        }
     }
 }

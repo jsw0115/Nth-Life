@@ -92,6 +92,8 @@ namespace NthLife.UI
         public List<MajorCardData> Majors { get; set; } = new List<MajorCardData>();
         /// <summary>전문대 안내 ("전문대(가칭) · 합격률 85%").</summary>
         public string JuniorText { get; set; } = string.Empty;
+        /// <summary>전문대에 아직 지원할 수 있는지. 떨어지면 재수 전까지 닫혀요.</summary>
+        public bool JuniorOpen { get; set; } = true;
         /// <summary>전문대에 지원할 때.</summary>
         public Action Junior { get; set; } = () => { };
     }

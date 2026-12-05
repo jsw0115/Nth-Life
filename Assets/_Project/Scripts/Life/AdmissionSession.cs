@@ -66,6 +66,7 @@ namespace NthLife.Life
         private readonly UniversityTable _table;
         private readonly UniversitySystem _universities;
         private readonly IRandom _random;
+        private readonly HashSet<string> _rejected = new HashSet<string>();
 
         /// <summary>
         /// 끝난(또는 곧 끝날) 고교 세션과 데이터, 무작위 수를 받아 만들어요.
@@ -99,6 +100,9 @@ namespace NthLife.Life
 
         /// <summary>진학 안 함을 골랐는지.</summary>
         public bool SkippedCollege { get; private set; }
+
+        /// <summary>전문대에 떨어졌는지. 재수 전까지 다시 지원할 수 없어요 (화면 명세 11-3, 결정 254).</summary>
+        public bool JuniorCollegeRejected => _rejected.Contains(RejectKey(_universities.JuniorCollege.id, null));
 
         /// <summary>
         /// 가장 높은 능력치로 정한 기본 진로 성향이에요. 언어는 문과, 미술·운동은 예체능, 그 밖은 이과예요 (설계 4-3).
@@ -157,7 +161,7 @@ namespace NthLife.Life
             MajorOption option = MajorOptions().FirstOrDefault(o => o.Major.id == majorId)
                 ?? throw new ArgumentException("알 수 없는 전공이에요.", nameof(majorId));
             UniversityData target = option.Universities.FirstOrDefault(u => u.id == universityId)
-                ?? throw new ArgumentException("지원할 수 없는 대학이에요.", nameof(universityId));
+                ?? throw new ArgumentException("지원할 수 없거나 이미 떨어진 대학이에요.", nameof(universityId));
             int odds = UniversitySystem.Odds(option.Grade, target, option.Bonus, 0);
             return Decide(odds, option.Bonus, target.id, majorId);
         }
@@ -168,6 +172,11 @@ namespace NthLife.Life
         public ApplyResult ApplyJuniorCollege()
         {
             RequirePhase(AdmissionPhase.PickPath);
+            if (JuniorCollegeRejected)
+            {
+                throw new InvalidOperationException("떨어진 전문대에는 재수 전까지 다시 지원할 수 없어요.");
+            }
+
             UniversityData junior = _universities.JuniorCollege;
             int odds = UniversitySystem.Odds(Exam.Grade, junior, 0, 0);
             return Decide(odds, 0, junior.id, null);
@@ -209,6 +218,7 @@ namespace NthLife.Life
 
             Exam = null;
             Track = null;
+            _rejected.Clear();
             Phase = AdmissionPhase.PickTrack;
         }
 
@@ -219,8 +229,8 @@ namespace NthLife.Life
             string grade = arts ? SuneungSystem.GradeOf(score, true) : Exam.Grade;
             return new MajorOption
             {
-                Major = major, Score = score, Grade = grade,
-                Bonus = UniversitySystem.Bonus(school, major), Universities = _universities.Applicable(grade),
+                Major = major, Score = score, Grade = grade, Bonus = UniversitySystem.Bonus(school, major),
+                Universities = _universities.Applicable(grade).Where(u => !_rejected.Contains(RejectKey(u.id, major.id))).ToList(),
             };
         }
 
@@ -234,12 +244,18 @@ namespace NthLife.Life
                 SkippedCollege = false;
                 Phase = AdmissionPhase.Result;
             }
+            else
+            {
+                _rejected.Add(RejectKey(universityId, majorId));
+            }
 
             return new ApplyResult
             {
                 Admitted = admitted, Odds = odds, Bonus = bonus, UniversityId = universityId, MajorId = majorId,
             };
         }
+
+        private static string RejectKey(string universityId, string majorId) => universityId + "|" + majorId;
 
         private void RequirePhase(AdmissionPhase expected)
         {

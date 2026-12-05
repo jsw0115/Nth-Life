@@ -149,5 +149,18 @@ namespace NthLife.UI.Tests
             Assert.That(PrototypeDataCheck.ValidateUniversities(broken), Does.Contain("전문대"));
             Assert.That(PrototypeDataCheck.ValidateUniversities(null), Is.Not.Null);
         }
+
+        [Test]
+        public void RejectedJuniorCollegeIsClosedOnThePathScreen()
+        {
+            Setup(TestData.GeneralHigh, 0.99);
+            _admission.ChooseTrack("science");
+            _admission.ContinueToPath();
+            Assert.That(_presenter.PathPick((university, major) => { }, () => { }).JuniorOpen, Is.True);
+            _admission.ApplyJuniorCollege();
+            PathPickScreenData data = _presenter.PathPick((university, major) => { }, () => { });
+            Assert.That(data.JuniorOpen, Is.False);
+            Assert.That(data.JuniorText, Does.Contain("불합격"));
+        }
     }
 }

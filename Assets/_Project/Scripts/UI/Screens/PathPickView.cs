@@ -35,6 +35,7 @@ namespace NthLife.UI
             _hud.Show(data.Hud);
             _grade.text = data.GradeText;
             _juniorInfo.text = data.JuniorText;
+            _junior.SetInteractable(data.JuniorOpen);
             ShowNotice(string.Empty);
             ShowMajors();
         }

@@ -96,7 +96,10 @@ namespace NthLife.UI
 
             UniversityData college = _universities.JuniorCollege;
             int odds = UniversitySystem.Odds(_admission.Exam.Grade, college, 0, 0);
-            data.JuniorText = $"{college.name} · 합격률 {odds}%";
+            data.JuniorOpen = !_admission.JuniorCollegeRejected;
+            data.JuniorText = data.JuniorOpen
+                ? $"{college.name} · 합격률 {odds}%"
+                : $"{college.name} · 불합격 (재수 뒤 다시 지원)";
             return data;
         }
 
