@@ -105,16 +105,16 @@ namespace NthLife.UI
         /// <summary>
         /// 칸 번호를 "17세 · 고1 · 2학기"로 바꿔요. 나이는 고1이 17세예요 (결정 314).
         /// </summary>
-        public static string SlotTime(int slotIndex, PrototypeRulesData rules, int retakeYears = -1)
+        public static string SlotTime(int slotIndex, PrototypeRulesData rules, int retakeYears = -1, int leaveYears = 0)
         {
             int year = slotIndex / rules.slots_per_year;
-            return $"{YearTime(year, rules, retakeYears)} · {Term(slotIndex, rules)}";
+            return $"{YearTime(year, rules, retakeYears, leaveYears)} · {Term(slotIndex, rules)}";
         }
 
-        /// <summary>"17세 · 고1" 모양.</summary>
-        public static string YearTime(int yearIndex, PrototypeRulesData rules, int retakeYears = -1)
+        /// <summary>"17세 · 고1" 모양. 휴학한 해(leaveYears)만큼 나이가 늘어요 (대학 4년 설계 4-1).</summary>
+        public static string YearTime(int yearIndex, PrototypeRulesData rules, int retakeYears = -1, int leaveYears = 0)
         {
-            return $"{FirstAge + yearIndex}세 · {Grade(yearIndex, rules, retakeYears)}";
+            return $"{FirstAge + yearIndex + leaveYears}세 · {Grade(yearIndex, rules, retakeYears)}";
         }
 
         /// <summary>

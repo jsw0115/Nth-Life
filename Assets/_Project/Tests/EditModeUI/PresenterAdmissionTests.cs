@@ -160,6 +160,7 @@ namespace NthLife.UI.Tests
             Assert.That(UiText.Grade(3, _rules, 0), Is.EqualTo("대학 1학년"));
             Assert.That(UiText.Grade(6, _rules, 0), Is.EqualTo("대학 4학년"));
             Assert.That(UiText.SlotTime(9, _rules, 0), Is.EqualTo("20세 · 대학 1학년 · 1학기"));
+            Assert.That(UiText.SlotTime(9, _rules, 0, 1), Is.EqualTo("21세 · 대학 1학년 · 1학기"), "휴학한 해만큼 나이가 늘어요");
             Assert.That(UiText.ShortSlot(10, _rules, 0), Is.EqualTo("대학 1학년 · 여름방학"));
         }
 

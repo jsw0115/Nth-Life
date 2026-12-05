@@ -136,6 +136,26 @@ namespace NthLife.UI.Tests
         }
 
         [Test]
+        public void LeavePopupShowsTheLeaveAndItsEffect()
+        {
+            Enroll("male");
+            FamilyPopupData data = _presenter.LeavePopup(LeaveKind.LanguageStudy);
+            Assert.That(data.Title, Is.EqualTo("한 해를 쉬었어요"));
+            Assert.That(data.Message, Is.EqualTo("어학연수 · 언어 +30 · −1,000만 원"));
+        }
+
+        [Test]
+        public void TheClockAgesOneYearPerLeave()
+        {
+            Enroll("male");
+            SetMoney(30000000);
+            var town = new PrototypePresenter(_school, _rules, TestData.Schools());
+            Assert.That(town.Grade(false).Hud.Time, Does.StartWith("20세 · 대학 1학년"));
+            _univ.TakeLeave(LeaveKind.LanguageStudy);
+            Assert.That(town.Grade(false).Hud.Time, Does.StartWith("21세 · 대학 1학년"));
+        }
+
+        [Test]
         public void FamilyPopupTexts()
         {
             Enroll("female");

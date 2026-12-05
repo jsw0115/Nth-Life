@@ -257,9 +257,10 @@ namespace NthLife.UI
 
         private HudData Hud(int slotIndex)
         {
+            int leaveYears = slotIndex >= _session.HighSchoolSlots ? _session.LeaveYears : 0;
             return new HudData
             {
-                Time = UiText.SlotTime(ClampSlot(slotIndex), _rules, _session.RetakeYears),
+                Time = UiText.SlotTime(ClampSlot(slotIndex), _rules, _session.RetakeYears, leaveYears),
                 Tier = _session.WealthTier,
                 Money = _session.Money,
             };

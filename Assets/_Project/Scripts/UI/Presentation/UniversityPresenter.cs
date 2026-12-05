@@ -62,6 +62,12 @@ namespace NthLife.UI
             return data;
         }
 
+        /// <summary>휴학을 고른 뒤 보여 줄 안내. 한 해가 지나가고 무엇이 바뀌었는지 한 줄로 알려 줘요.</summary>
+        public FamilyPopupData LeavePopup(LeaveKind kind)
+        {
+            return new FamilyPopupData { Title = "한 해를 쉬었어요", Message = LeaveLabel(kind) };
+        }
+
         /// <summary>연애·이별 팝업 문구.</summary>
         public FamilyPopupData FamilyPopup(FamilyEvent ev)
         {

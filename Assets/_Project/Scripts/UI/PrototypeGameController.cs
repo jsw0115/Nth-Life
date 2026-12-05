@@ -53,6 +53,7 @@ namespace NthLife.UI
         private Place _destination;
         private Place _tourPlace;
         private bool _locked;
+        private Action _afterPopup; // 안내 팝업의 [확인] 뒤에 이어 갈 동작 (휴학 결과 등)
         private bool _bedtime;
         private bool _bedtimeNext;
         private float _sleepElapsed;
@@ -138,7 +139,7 @@ namespace NthLife.UI
             _result.Confirmed += () => Guarded(OnResultConfirmed);
             _hospital.Confirmed += () => Guarded(OnHospitalConfirmed);
             _earlyEnd.Confirmed += () => Guarded(ShowFinal);
-            _familyEvent.Confirmed += () => Guarded(_familyEvent.Hide);
+            _familyEvent.Confirmed += () => Guarded(OnPopupConfirmed);
             SubscribeAdmission();
             _final.RestartPressed += () => Guarded(ShowOnlyStart);
             _final.TourPressed += () => Guarded(StartTour);
@@ -415,10 +416,23 @@ namespace NthLife.UI
             ShowOnly(_leavePick);
         }
 
+        // 휴학은 한 해가 한꺼번에 지나가니, 무엇이 바뀌었는지 안내하고 [확인]을 누르면 이어서 다녀요 (설계 4-3).
         private void OnLeaveTaken(LeaveKind kind)
         {
             _university.TakeLeave(kind);
-            ResumeCampus();
+            RefreshTown();
+            ShowOnly(_grade);
+            _afterPopup = ResumeCampus;
+            _familyEvent.Bind(_universityPresenter.LeavePopup(kind));
+            _familyEvent.Show();
+        }
+
+        private void OnPopupConfirmed()
+        {
+            _familyEvent.Hide();
+            Action next = _afterPopup;
+            _afterPopup = null;
+            next?.Invoke();
         }
 
         private void OnLeaveDeclined()
@@ -502,6 +516,7 @@ namespace NthLife.UI
             _grade.Map.SetNext(null);
             _delay = RestSeconds;
             _bedtimeNext = yearOver;
+            ShowFamilyEvent(_university.RollFamily()); // 칸마다 한 번 (결과 화면을 거치는 칸은 OnResultConfirmed에서)
         }
 
         // 칸이 끝난 직후에는 끝난 해를, 진행 중에는 지금 해를 보여 줘요.
