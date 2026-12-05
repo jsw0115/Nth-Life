@@ -16,16 +16,23 @@ namespace NthLife.Life
         private static readonly int[] s_mental = { 24, 18, 16, 14 };
 
         /// <summary>고교(17~19세) 놀러가기 선택지 4개.</summary>
-        public static List<ChoiceData> Drafts()
+        public static List<ChoiceData> Drafts() => Drafts("high");
+
+        /// <summary>
+        /// 단계("high" 17~19세, "university" 19~22세)의 놀러가기 선택지 4개. 대학 id는 choice_univ_outing_*이라
+        /// 고교 것과 겹치지 않아요 (대학 4년 설계 4-2).
+        /// </summary>
+        public static List<ChoiceData> Drafts(string stage)
         {
+            bool univ = stage == "university";
             var list = new List<ChoiceData>();
             for (int i = 0; i < s_venues.Length; i++)
             {
                 var data = new ChoiceData
                 {
-                    id = $"choice_high_outing_{s_venues[i]}",
+                    id = $"choice_{(univ ? "univ" : "high")}_outing_{s_venues[i]}",
                     category = "outing",
-                    stage = "high",
+                    stage = stage,
                     slot = "any",
                     title = s_titles[i],
                     tendency = "free",
@@ -33,8 +40,8 @@ namespace NthLife.Life
                 };
                 data.cost.money = s_costs[i];
                 data.effects.mental = s_mental[i];
-                data.conditions.min_age = 17;
-                data.conditions.max_age = 19;
+                data.conditions.min_age = univ ? 19 : 17;
+                data.conditions.max_age = univ ? 22 : 19;
                 list.Add(data);
             }
 

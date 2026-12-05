@@ -65,13 +65,15 @@ namespace NthLife.UI
         {
             int perYear = _rules.slots_per_year;
             int slot = yearDone ? _session.SlotsDone - 1 : _session.SlotsDone;
-            string stage = _session.Stage;
+            bool campus = _session.IsUniversityPhase;
+            string stage = campus ? "high" : _session.Stage; // 대학 모습 그림은 아직 없어서 고교 모습을 써요 (제안)
             var data = new GradeScreenData
             {
                 Hud = Hud(slot),
                 CharacterKey = CharacterKeys.For(_session.Gender, stage),
                 Gender = _session.Gender,
                 Stage = stage,
+                Campus = campus,
                 Track = Places.TrackOf(_session.EnrolledSchoolId),
                 Survival = Lines(s_survival, true),
                 Abilities = Lines(GaugeTypes.Abilities, false),
@@ -255,9 +257,10 @@ namespace NthLife.UI
 
         private HudData Hud(int slotIndex)
         {
+            int leaveYears = slotIndex >= _session.HighSchoolSlots ? _session.LeaveYears : 0;
             return new HudData
             {
-                Time = UiText.SlotTime(ClampSlot(slotIndex), _rules),
+                Time = UiText.SlotTime(ClampSlot(slotIndex), _rules, _session.RetakeYears, leaveYears),
                 Tier = _session.WealthTier,
                 Money = _session.Money,
             };
@@ -265,7 +268,8 @@ namespace NthLife.UI
 
         private int ClampSlot(int slotIndex)
         {
-            return Mathf.Clamp(slotIndex, 0, (_rules.years + _session.RetakeYears) * _rules.slots_per_year - 1);
+            int last = _session.HighSchoolSlots + _session.UniversityYears * _rules.slots_per_year - 1;
+            return Mathf.Clamp(slotIndex, 0, last);
         }
 
         private int Scaled(GaugeType type, int value)
@@ -428,7 +432,8 @@ namespace NthLife.UI
             var history = new List<KeyValuePair<string, string>>();
             foreach (SlotRecord record in _session.History)
             {
-                history.Add(new KeyValuePair<string, string>(UiText.ShortSlot(record.SlotIndex, _rules), record.Label));
+                history.Add(new KeyValuePair<string, string>(UiText.ShortSlot(record.SlotIndex, _rules, _session.RetakeYears),
+                    record.Label));
             }
 
             return history;

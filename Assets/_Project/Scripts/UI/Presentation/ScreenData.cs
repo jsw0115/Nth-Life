@@ -41,6 +41,8 @@ namespace NthLife.UI
         public string Stage { get; set; } = string.Empty;
         /// <summary>고교 계열. 없으면 null.</summary>
         public string Track { get; set; }
+        /// <summary>대학 단계인지 (마을 버튼 이름이 "대학", "도서관"으로 바뀌어요).</summary>
+        public bool Campus { get; set; }
         /// <summary>생존 게이지 3개.</summary>
         public List<GaugeLine> Survival { get; set; } = new List<GaugeLine>();
         /// <summary>능력치 게이지 6개.</summary>

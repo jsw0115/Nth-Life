@@ -297,26 +297,6 @@
       }
     },
     {
-      "id": "choice_high_part_time",
-      "category": "play",
-      "stage": "high",
-      "slot": "any",
-      "title": "알바",
-      "cost": {
-        "money": 0
-      },
-      "effects": {
-        "stamina": -6
-      },
-      "tendency": "free",
-      "weight": 1,
-      "conditions": {
-        "min_age": 17,
-        "max_age": 19
-      },
-      "earn_money": 412800
-    },
-    {
       "id": "choice_high_exercise",
       "category": "arts",
       "stage": "high",
@@ -394,6 +374,264 @@
       "conditions": {
         "min_age": 17,
         "max_age": 19
+      }
+    },
+    {
+      "id": "choice_univ_study_room",
+      "category": "study",
+      "stage": "university",
+      "slot": "any",
+      "title": "스터디룸 공부",
+      "cost": {
+        "money": 50000
+      },
+      "effects": {
+        "language": 5,
+        "math_science": 5,
+        "mental": -8
+      },
+      "tendency": "diligent",
+      "weight": 1,
+      "conditions": {
+        "min_age": 19,
+        "max_age": 22
+      }
+    },
+    {
+      "id": "choice_univ_workbook",
+      "category": "study",
+      "stage": "university",
+      "slot": "any",
+      "title": "문제집 풀기",
+      "cost": {
+        "money": 20000
+      },
+      "effects": {
+        "math_science": 6
+      },
+      "tendency": "diligent",
+      "weight": 1,
+      "conditions": {
+        "min_age": 19,
+        "max_age": 22
+      }
+    },
+    {
+      "id": "choice_univ_coding_class",
+      "category": "study",
+      "stage": "university",
+      "slot": "any",
+      "title": "코딩 수업",
+      "cost": {
+        "money": 150000
+      },
+      "effects": {
+        "coding": 10
+      },
+      "tendency": "diligent",
+      "weight": 1,
+      "conditions": {
+        "min_age": 19,
+        "max_age": 22
+      }
+    },
+    {
+      "id": "choice_univ_coding_club",
+      "category": "play",
+      "stage": "university",
+      "slot": "any",
+      "title": "코딩 동아리",
+      "cost": {
+        "money": 0
+      },
+      "effects": {
+        "coding": 3,
+        "mental": 3
+      },
+      "tendency": "free",
+      "weight": 1,
+      "conditions": {
+        "min_age": 19,
+        "max_age": 22
+      }
+    },
+    {
+      "id": "choice_univ_art_club",
+      "category": "play",
+      "stage": "university",
+      "slot": "any",
+      "title": "미술 동아리",
+      "cost": {
+        "money": 0
+      },
+      "effects": {
+        "art": 3,
+        "mental": 3
+      },
+      "tendency": "free",
+      "weight": 1,
+      "conditions": {
+        "min_age": 19,
+        "max_age": 22
+      }
+    },
+    {
+      "id": "choice_univ_sports_club",
+      "category": "play",
+      "stage": "university",
+      "slot": "any",
+      "title": "운동 동아리",
+      "cost": {
+        "money": 0
+      },
+      "effects": {
+        "sports": 3,
+        "mental": 3
+      },
+      "tendency": "free",
+      "weight": 1,
+      "conditions": {
+        "min_age": 19,
+        "max_age": 22
+      }
+    },
+    {
+      "id": "choice_univ_play_with_friends",
+      "category": "play",
+      "stage": "university",
+      "slot": "any",
+      "title": "친구와 놀기",
+      "cost": {
+        "money": 0
+      },
+      "effects": {
+        "mental": 12
+      },
+      "tendency": "free",
+      "weight": 1,
+      "conditions": {
+        "min_age": 19,
+        "max_age": 22
+      }
+    },
+    {
+      "id": "choice_univ_rest_at_home",
+      "category": "play",
+      "stage": "university",
+      "slot": "any",
+      "title": "집에서 쉬기",
+      "cost": {
+        "money": 0
+      },
+      "effects": {
+        "stamina": 15
+      },
+      "tendency": "free",
+      "weight": 1,
+      "conditions": {
+        "min_age": 19,
+        "max_age": 22
+      }
+    },
+    {
+      "id": "choice_univ_part_time",
+      "category": "play",
+      "stage": "university",
+      "slot": "any",
+      "title": "알바",
+      "cost": {
+        "money": 0
+      },
+      "effects": {
+        "stamina": -5
+      },
+      "tendency": "free",
+      "weight": 1,
+      "conditions": {
+        "min_age": 19,
+        "max_age": 22
+      },
+      "earn_money": 1000000
+    },
+    {
+      "id": "choice_univ_campus_job",
+      "category": "play",
+      "stage": "university",
+      "slot": "any",
+      "title": "교내 근로장학",
+      "cost": {
+        "money": 0
+      },
+      "effects": {
+        "stamina": -5
+      },
+      "tendency": "free",
+      "weight": 1,
+      "conditions": {
+        "min_age": 19,
+        "max_age": 22
+      },
+      "earn_money": 1000000
+    },
+    {
+      "id": "choice_univ_exercise",
+      "category": "arts",
+      "stage": "university",
+      "slot": "any",
+      "title": "운동하기",
+      "cost": {
+        "money": 0
+      },
+      "effects": {
+        "sports": 8,
+        "health": 6,
+        "stamina": -4
+      },
+      "tendency": "",
+      "weight": 1,
+      "conditions": {
+        "min_age": 19,
+        "max_age": 22
+      }
+    },
+    {
+      "id": "choice_univ_gym",
+      "category": "arts",
+      "stage": "university",
+      "slot": "any",
+      "title": "헬스장",
+      "cost": {
+        "money": 50000
+      },
+      "effects": {
+        "sports": 10,
+        "health": 4,
+        "stamina": -6
+      },
+      "tendency": "",
+      "weight": 1,
+      "conditions": {
+        "min_age": 19,
+        "max_age": 22
+      }
+    },
+    {
+      "id": "choice_univ_art_lesson",
+      "category": "arts",
+      "stage": "university",
+      "slot": "any",
+      "title": "미술 수업",
+      "cost": {
+        "money": 100000
+      },
+      "effects": {
+        "art": 5
+      },
+      "tendency": "",
+      "weight": 1,
+      "conditions": {
+        "min_age": 19,
+        "max_age": 22
       }
     }
   ]

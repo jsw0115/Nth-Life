@@ -1,0 +1,87 @@
+using TMPro;
+using UnityEngine;
+
+namespace NthLife.UI
+{
+    /// <summary>
+    /// 학기가 시작될 때 등록금을 내는 화면이에요 (대학 4년 설계 4-4). 등록금, 국가장학금, 낼 돈을 보여 주고,
+    /// 대출이나 현금으로 내고, 생활비 대출을 더 받을지 골라요.
+    /// </summary>
+    public sealed class TermBillView : ScreenView
+    {
+        [SerializeField] private HudBar _hud;
+        [SerializeField] private TextMeshProUGUI _title;
+        [SerializeField] private RectTransform _lines;
+        [SerializeField] private TextMeshProUGUI _notice;
+        [SerializeField] private TextMeshProUGUI _livingState;
+        [SerializeField] private ClayButton _living;
+        [SerializeField] private ClayButton _loan;
+        [SerializeField] private ClayButton _cash;
+        private bool _takeLiving;
+
+        /// <summary>
+        /// 값을 보여 줘요. 생활비 대출 토글은 꺼진 채로 시작해요.
+        /// </summary>
+        public void Bind(TermBillScreenData data)
+        {
+            _hud.Show(data.Hud);
+            _title.text = data.Title;
+            Clear(_lines);
+            foreach (BillLine line in data.Lines)
+            {
+                Row(line);
+            }
+
+            _notice.text = data.CashNotice;
+            _notice.gameObject.SetActive(!string.IsNullOrEmpty(data.CashNotice));
+            _takeLiving = false;
+            ShowLiving();
+            _living.SetLabel(data.LivingLabel);
+            _living.OnClick(() =>
+            {
+                _takeLiving = !_takeLiving;
+                ShowLiving();
+            });
+            _loan.SetLabel(data.LoanLabel);
+            _loan.OnClick(() => data.Settle(true, _takeLiving));
+            _cash.SetLabel(data.CashLabel);
+            _cash.SetInteractable(data.CashOk);
+            _cash.OnClick(() => data.Settle(false, _takeLiving));
+        }
+
+        /// <inheritdoc />
+        protected override void Build(UiFactory ui)
+        {
+            RectTransform column = ScreenColumn(ui);
+            _hud = HudBar.Create(ui, column);
+            _title = ui.Text(column, string.Empty, TextStyle.Heading(24));
+            ClayBox card = ui.Card(column, "등록금", 8);
+            ScreenParts.CardHeader(ui, card.Rect, "이번 학기");
+            _lines = ui.ColumnNode(card.Rect, "Lines", 6);
+            _notice = ui.Text(column, string.Empty, TextStyle.Strong(12, UiTheme.DangerInk));
+            _livingState = ui.Text(column, string.Empty, TextStyle.Body(11, UiTheme.Muted));
+            _living = ui.ActionButton(column, string.Empty, ButtonKind.Secondary);
+            ui.Spacer(column);
+            _loan = ui.ActionButton(column, string.Empty, ButtonKind.Primary, "check");
+            _cash = ui.ActionButton(column, string.Empty, ButtonKind.Secondary);
+        }
+
+        /// <inheritdoc />
+        protected override void Wire()
+        {
+        }
+
+        private void ShowLiving()
+        {
+            _livingState.text = _takeLiving ? "지금: 생활비 대출을 받아요" : "지금: 생활비 대출을 받지 않아요";
+        }
+
+        private void Row(BillLine line)
+        {
+            RectTransform row = Ui.RowNode(_lines, line.Name, 6);
+            Ui.Text(row, line.Name, TextStyle.Body(14, UiTheme.SubInk));
+            Ui.Spacer(row);
+            Ui.Text(row, line.Text, TextStyle.Strong(15, UiTheme.Ink));
+        }
+    }
+}

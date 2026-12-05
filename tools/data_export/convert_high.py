@@ -10,6 +10,7 @@ import sys
 # -I로 돌려도 같은 폴더의 convert_prototype을 읽도록 경로를 직접 더함
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import convert_prototype as base  # noqa: E402
+import university_choices as univ_choices  # noqa: E402
 
 HIGH_AGES = (17, 19)  # 고1~고3 (스토리보드 SB-02)
 # 학교 6종 (결정 316). 입학금은 원, 시작 돈에서 한 번 내요. 상승률은 한 해마다 rate씩 쌓여요 (고1 rate, 고2 2×rate, 고3 3×rate).
@@ -33,6 +34,8 @@ SCHOOLS = [
 START_MONEY = [1000000, 1500000, 2000000, 3000000, 4000000]
 # convert_prototype.SLUGS에 없는 고교 선택지 이름 3개
 EXTRA_SLUGS = {'여름방학 학원 특강': 'summer_academy_special', '대회 출전': 'contest', '알바': 'part_time'}
+# 대학에서만 나오는 선택지. 입력 params에는 남아 있지만 고교 데이터로는 내보내지 않아요 (결정 320)
+COLLEGE_ONLY = ('알바',)
 
 
 def slug(name):
@@ -42,18 +45,20 @@ def slug(name):
     return found[name]
 
 
-def choice_row(choice):
+def choice_row(choice, stage='high'):
+    univ = stage == 'university'
+    ages = univ_choices.UNIV_AGES if univ else HIGH_AGES
     row = {
-        'id': f"choice_high_{slug(choice['name'])}",
+        'id': f"choice_univ_{choice['slug']}" if univ else f"choice_high_{slug(choice['name'])}",
         'category': choice['cat'],
-        'stage': 'high',
+        'stage': stage,
         'slot': 'any',
         'title': choice['name'],
         'cost': {'money': choice['cost'] * base.MAN_WON},
         'effects': base.convert_effects(choice['eff']),
         'tendency': base.TENDENCY[choice['cat']],
         'weight': choice.get('weight', 1),
-        'conditions': {'min_age': HIGH_AGES[0], 'max_age': HIGH_AGES[1]},
+        'conditions': {'min_age': ages[0], 'max_age': ages[1]},
     }
     if 'earn' in choice:
         row['earn_money'] = round(choice['earn'] * base.MAN_WON)
@@ -88,7 +93,9 @@ def main():
     with open(sys.argv[2], encoding='utf-8') as f:
         common = json.load(f)
     os.makedirs(sys.argv[3], exist_ok=True)
-    base.write_json(sys.argv[3], 'choices.json', {'choices': [choice_row(c) for c in high['choices']]})
+    rows = [choice_row(c) for c in high['choices'] if c['name'] not in COLLEGE_ONLY]
+    rows += [choice_row(c, 'university') for c in univ_choices.UNIVERSITY_CHOICES]
+    base.write_json(sys.argv[3], 'choices.json', {'choices': rows})
     base.write_json(sys.argv[3], 'schools.json', build_schools())
     base.write_json(sys.argv[3], 'prototype_rules.json', build_rules(common))
 

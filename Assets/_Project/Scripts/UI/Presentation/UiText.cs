@@ -28,6 +28,22 @@ namespace NthLife.UI
             }
         }
 
+        /// <summary>
+        /// 마을 아래 버튼에 적는 짧은 이름. 대학 단계에서는 학교가 "대학", 학원이 "도서관"이에요 (결정 325).
+        /// </summary>
+        public static string TownName(Place place, bool campus)
+        {
+            switch (place)
+            {
+                case Place.Home: return "집 쉬기";
+                case Place.HomeStudy: return "집 공부";
+                case Place.School: return campus ? "대학" : "학교";
+                case Place.Academy: return campus ? "도서관" : "학원";
+                case Place.Playground: return "밖 놀기";
+                default: return "놀러가기";
+            }
+        }
+
         /// <summary>게이지 이름 (결정 9, 기획서 4-2).</summary>
         public static string GaugeName(GaugeType type)
         {
@@ -89,28 +105,37 @@ namespace NthLife.UI
         /// <summary>
         /// 칸 번호를 "17세 · 고1 · 2학기"로 바꿔요. 나이는 고1이 17세예요 (결정 314).
         /// </summary>
-        public static string SlotTime(int slotIndex, PrototypeRulesData rules)
+        public static string SlotTime(int slotIndex, PrototypeRulesData rules, int retakeYears = -1, int leaveYears = 0)
         {
             int year = slotIndex / rules.slots_per_year;
-            return $"{YearTime(year, rules)} · {Term(slotIndex, rules)}";
+            return $"{YearTime(year, rules, retakeYears, leaveYears)} · {Term(slotIndex, rules)}";
         }
 
-        /// <summary>"17세 · 고1" 모양.</summary>
-        public static string YearTime(int yearIndex, PrototypeRulesData rules)
+        /// <summary>"17세 · 고1" 모양. 휴학한 해(leaveYears)만큼 나이가 늘어요 (대학 4년 설계 4-1).</summary>
+        public static string YearTime(int yearIndex, PrototypeRulesData rules, int retakeYears = -1, int leaveYears = 0)
         {
-            return $"{FirstAge + yearIndex}세 · {Grade(yearIndex, rules)}";
+            return $"{FirstAge + yearIndex + leaveYears}세 · {Grade(yearIndex, rules, retakeYears)}";
         }
 
-        /// <summary>"고1", "고3", 재수 해는 "재수" 모양.</summary>
-        public static string Grade(int yearIndex, PrototypeRulesData rules)
+        /// <summary>
+        /// "고1", "고3", 재수 해는 "재수", 그 뒤는 "대학 1학년" 모양. retakeYears를 주지 않으면(-1)
+        /// 고교 뒤는 모두 재수로 읽어요 (대학이 없던 때의 동작).
+        /// </summary>
+        public static string Grade(int yearIndex, PrototypeRulesData rules, int retakeYears = -1)
         {
-            return yearIndex >= rules.years ? "재수" : $"고{yearIndex + 1}";
+            if (yearIndex < rules.years)
+            {
+                return $"고{yearIndex + 1}";
+            }
+
+            int first = rules.years + retakeYears;
+            return retakeYears < 0 || yearIndex < first ? "재수" : $"대학 {yearIndex - first + 1}학년";
         }
 
         /// <summary>"고1 · 1학기" 모양 (선택 기록).</summary>
-        public static string ShortSlot(int slotIndex, PrototypeRulesData rules)
+        public static string ShortSlot(int slotIndex, PrototypeRulesData rules, int retakeYears = -1)
         {
-            return $"{Grade(slotIndex / rules.slots_per_year, rules)} · {Term(slotIndex, rules)}";
+            return $"{Grade(slotIndex / rules.slots_per_year, rules, retakeYears)} · {Term(slotIndex, rules)}";
         }
 
         /// <summary>+3, −3, 0 (빼기는 U+2212).</summary>

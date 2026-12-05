@@ -29,6 +29,10 @@ namespace NthLife.UI
         [SerializeField] private ExamResultView _examResult;
         [SerializeField] private PathPickView _pathPick;
         [SerializeField] private EnrollResultView _enrollResult;
+        [SerializeField] private LeavePickView _leavePick;
+        [SerializeField] private TermBillView _termBill;
+        [SerializeField] private FamilyEventPopup _familyEvent;
+        [SerializeField] private GraduationView _graduation;
         [SerializeField] private FinalView _final;
         [SerializeField] private ClosetView _closetView;
 
@@ -38,6 +42,8 @@ namespace NthLife.UI
         private UniversityTable _universities;
         private AdmissionSession _admissionSession;
         private AdmissionPresenter _admissionPresenter;
+        private UniversitySession _university;
+        private UniversityPresenter _universityPresenter;
         private PrototypeRulesData _rules;
         private IRandom _random;
         private TownLoop _loop;
@@ -47,6 +53,7 @@ namespace NthLife.UI
         private Place _destination;
         private Place _tourPlace;
         private bool _locked;
+        private Action _afterPopup; // 안내 팝업의 [확인] 뒤에 이어 갈 동작 (휴학 결과 등)
         private bool _bedtime;
         private bool _bedtimeNext;
         private float _sleepElapsed;
@@ -100,7 +107,7 @@ namespace NthLife.UI
             return new ScreenView[]
             {
                 _start, _grade, _choice, _result, _hospital, _earlyEnd, _admission, _trackPick, _examResult, _pathPick,
-                _enrollResult, _final, _closetView,
+                _enrollResult, _leavePick, _termBill, _familyEvent, _graduation, _final, _closetView,
             };
         }
 
@@ -132,6 +139,7 @@ namespace NthLife.UI
             _result.Confirmed += () => Guarded(OnResultConfirmed);
             _hospital.Confirmed += () => Guarded(OnHospitalConfirmed);
             _earlyEnd.Confirmed += () => Guarded(ShowFinal);
+            _familyEvent.Confirmed += () => Guarded(OnPopupConfirmed);
             SubscribeAdmission();
             _final.RestartPressed += () => Guarded(ShowOnlyStart);
             _final.TourPressed += () => Guarded(StartTour);
@@ -146,7 +154,7 @@ namespace NthLife.UI
             _examResult.NextPressed += () => Guarded(ShowPathPick);
             _pathPick.SkipPressed += () => Guarded(OnSkipCollege);
             _pathPick.RetakePressed += () => Guarded(OnRetake);
-            _enrollResult.NextPressed += () => Guarded(ShowFinal);
+            _enrollResult.NextPressed += () => Guarded(OnEnrollNext);
         }
 
         private void OpenCloset()
@@ -191,6 +199,8 @@ namespace NthLife.UI
             _session.Start(tier, gender, schoolId);
             _admissionSession = new AdmissionSession(_session, _schools, _universities, _random);
             _admissionPresenter = new AdmissionPresenter(_session, _admissionSession, _rules, _schools, _universities);
+            _university = new UniversitySession(_session, _admissionSession, _universities, _random);
+            _universityPresenter = new UniversityPresenter(_session, _university, _rules);
             _loop = new TownLoop(_session, _rules);
             _touring = false;
             _bedtime = false;
@@ -340,7 +350,8 @@ namespace NthLife.UI
         }
 
         private bool PopupOpen() =>
-            _hospital.gameObject.activeSelf || _earlyEnd.gameObject.activeSelf || _closetView.gameObject.activeSelf;
+            _hospital.gameObject.activeSelf || _earlyEnd.gameObject.activeSelf || _closetView.gameObject.activeSelf
+            || _familyEvent.gameObject.activeSelf;
 
         private void NextSlot()
         {
@@ -352,11 +363,107 @@ namespace NthLife.UI
 
             if (_session.IsSchoolLifeComplete)
             {
-                ShowTrackPick();
+                ShowSchoolLifeEnd();
                 return;
             }
 
-            StartSlot(_loop.Begin());
+            if (!ShowCampusStep())
+            {
+                StartSlot(_loop.Begin());
+            }
+        }
+
+        // 대학 한 해·학기가 시작될 때 처리할 일(휴학 제안, 등록금)이 있으면 그 화면을 띄우고 true예요.
+        private bool ShowCampusStep()
+        {
+            CampusStep step = _university.NextStep();
+            if (step == CampusStep.LeaveOffer)
+            {
+                ShowLeaveOffer();
+            }
+            else if (step == CampusStep.TermBill)
+            {
+                ShowTermBill();
+            }
+
+            return step != CampusStep.None;
+        }
+
+        // 고교(재수 포함)가 끝나면 진로 성향 고르기로, 대학이 끝나면 졸업 화면으로 가요.
+        private void ShowSchoolLifeEnd()
+        {
+            if (_university.Started)
+            {
+                ShowGraduation();
+                return;
+            }
+
+            ShowTrackPick();
+        }
+
+        // 휴학 제안이나 등록금을 처리한 뒤 마을로 돌아와 이어서 칸을 시작해요.
+        private void ResumeCampus()
+        {
+            RefreshTown();
+            ShowOnly(_grade);
+            NextSlot();
+        }
+
+        private void ShowLeaveOffer()
+        {
+            _leavePick.Bind(_universityPresenter.LeaveOffer(
+                kind => Guarded(() => OnLeaveTaken(kind)), () => Guarded(OnLeaveDeclined)));
+            ShowOnly(_leavePick);
+        }
+
+        // 휴학은 한 해가 한꺼번에 지나가니, 무엇이 바뀌었는지 안내하고 [확인]을 누르면 이어서 다녀요 (설계 4-3).
+        private void OnLeaveTaken(LeaveKind kind)
+        {
+            _university.TakeLeave(kind);
+            RefreshTown();
+            ShowOnly(_grade);
+            _afterPopup = ResumeCampus;
+            _familyEvent.Bind(_universityPresenter.LeavePopup(kind));
+            _familyEvent.Show();
+        }
+
+        private void OnPopupConfirmed()
+        {
+            _familyEvent.Hide();
+            Action next = _afterPopup;
+            _afterPopup = null;
+            next?.Invoke();
+        }
+
+        private void OnLeaveDeclined()
+        {
+            _university.DeclineLeave();
+            ResumeCampus();
+        }
+
+        private void ShowTermBill()
+        {
+            _termBill.Bind(_universityPresenter.TermBill(
+                (tuition, living) => Guarded(() => OnTermSettled(tuition, living))));
+            ShowOnly(_termBill);
+        }
+
+        private void OnTermSettled(bool borrowTuition, bool borrowLiving)
+        {
+            _university.SettleTerm(borrowTuition, borrowLiving);
+            ResumeCampus();
+        }
+
+        private void ShowGraduation()
+        {
+            _graduation.Bind(_universityPresenter.Graduation(() => Guarded(OnServeMilitary), () => Guarded(ShowFinal)));
+            ShowOnly(_graduation);
+        }
+
+        private void OnServeMilitary()
+        {
+            _university.ServeMilitary();
+            ShowGraduation();
         }
 
         private void StartSlot(SlotKind kind)
@@ -409,6 +516,7 @@ namespace NthLife.UI
             _grade.Map.SetNext(null);
             _delay = RestSeconds;
             _bedtimeNext = yearOver;
+            ShowFamilyEvent(_university.RollFamily()); // 칸마다 한 번 (결과 화면을 거치는 칸은 OnResultConfirmed에서)
         }
 
         // 칸이 끝난 직후에는 끝난 해를, 진행 중에는 지금 해를 보여 줘요.
@@ -582,12 +690,26 @@ namespace NthLife.UI
         private void OnResultConfirmed()
         {
             _loop.Finish(_destination);
+            FamilyEvent family = _university.RollFamily();
             RefreshTown();
             _grade.SetStatus(string.Empty);
             ShowOnly(_grade);
             _grade.Map.SetAction("idle");
             _grade.Map.WalkTo(_loop.Place);
             _delay = RestSeconds;
+            ShowFamilyEvent(family);
+        }
+
+        // 연애를 시작하거나 헤어지면 팝업을 띄우고, 확인할 때까지 시간이 멈춰요 (대학 4년 설계 4-7).
+        private void ShowFamilyEvent(FamilyEvent family)
+        {
+            if (family == FamilyEvent.None)
+            {
+                return;
+            }
+
+            _familyEvent.Bind(_universityPresenter.FamilyPopup(family));
+            _familyEvent.Show();
         }
 
         // 고교 3년(또는 재수 한 해)이 끝나면 진로 성향 고르기부터 이어가요 (수능·대학 입학 설계 4-1).
@@ -655,6 +777,22 @@ namespace NthLife.UI
             ShowOnly(_enrollResult);
         }
 
+        // 입학했으면 대학 4년(전문대 2년)을 마을에서 이어가고, 진학하지 않았으면 바로 결과로 가요.
+        private void OnEnrollNext()
+        {
+            if (_admissionSession.SkippedCollege)
+            {
+                ShowFinal();
+                return;
+            }
+
+            _university.Begin();
+            _grade.SetStatus(string.Empty);
+            _bedtimeNext = false;
+            ShowOnly(_grade);
+            NextSlot();
+        }
+
         // 재수: 한 해(칸 3개)를 마을에서 더 보내고 다시 진로 성향 고르기로 와요 (결정 126).
         private void OnRetake()
         {
@@ -671,13 +809,25 @@ namespace NthLife.UI
             string result = _session.IsEarlyEnded ? "조기 종료" : _session.EnrolledSchoolId;
             Debug.Log($"[Prototype] 한 판 끝: {result}, {_session.SlotsDone}칸, 플레이 {seconds:F1}초 (결정 46, 102)");
             FinalScreenData summary = _presenter.Final(seconds);
-            summary.Enrollment = _session.IsEarlyEnded ? string.Empty : _admissionPresenter.EnrollSummary();
+            summary.Enrollment = EnrollmentLine();
             _final.Bind(summary);
             int bonus = _coins.ForEnding();
             _closet.Earn(bonus);
             _grade.SetCoins(_closet.Coins);
             _final.ShowCoins(bonus > 0 ? $"엔딩 코인 +{bonus} · 모은 코인 {_closet.Coins}" : string.Empty);
             ShowOnly(_final);
+        }
+
+        // 입학 줄 아래에 대학을 끝까지 다닌 판만 졸업 요약을 이어 붙여요. 조기 종료한 판에는 붙이지 않아요.
+        private string EnrollmentLine()
+        {
+            if (_session.IsEarlyEnded)
+            {
+                return string.Empty;
+            }
+
+            string line = _admissionPresenter.EnrollSummary();
+            return _university.IsGraduated ? line + "\n" + _universityPresenter.GraduationSummary() : line;
         }
 
         private void ShowOnly(ScreenView target)

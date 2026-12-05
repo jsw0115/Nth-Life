@@ -6,6 +6,7 @@ namespace NthLife.Gauges
     public sealed class GaugeSet
     {
         private readonly int[] _values = new int[9];
+        private readonly int[] _caps = new int[9];
 
         /// <summary>
         /// 능력치와 생존 게이지 시작값으로 만들어요.
@@ -82,13 +83,24 @@ namespace NthLife.Gauges
         {
             foreach (GaugeType type in GaugeTypes.Abilities)
             {
-                Set(type, System.Math.Max(min, System.Math.Min(max, Get(type))));
+                Set(type, System.Math.Max(min, System.Math.Min(Cap(type, max), Get(type))));
             }
 
             foreach (GaugeType type in GaugeTypes.Survival)
             {
-                Set(type, System.Math.Min(max, Get(type)));
+                Set(type, System.Math.Min(Cap(type, max), Get(type)));
             }
         }
+
+        /// <summary>
+        /// 그 게이지만 상한을 올려요 (병역 뒤 체력 최대치 +10, 대학 4년 설계 4-4). Clamp가 이 값을 존중하고,
+        /// 기본 상한보다 낮은 값은 무시해요.
+        /// </summary>
+        public void SetMax(GaugeType type, int max)
+        {
+            _caps[(int)type] = max;
+        }
+
+        private int Cap(GaugeType type, int defaultMax) => System.Math.Max(defaultMax, _caps[(int)type]);
     }
 }

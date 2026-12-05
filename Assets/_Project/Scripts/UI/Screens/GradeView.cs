@@ -51,6 +51,7 @@ namespace NthLife.UI
         {
             _hud.Show(data.Hud);
             _map.SetLook(data.Gender, data.Stage, data.Track);
+            _map.SetCampus(data.Campus);
             _warningHint.text = data.WarningHint;
             ShowGauges(_survival, data.Survival);
             ShowAbilities(data.Abilities);

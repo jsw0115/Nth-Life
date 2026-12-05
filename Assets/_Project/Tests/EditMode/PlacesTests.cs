@@ -31,7 +31,15 @@ namespace NthLife.Tests
         [TestCase("choice_high_gym", Place.Academy)]
         [TestCase("choice_high_play_with_friends", Place.Playground)]
         [TestCase("choice_high_exercise", Place.Playground)]
-        [TestCase("choice_high_part_time", Place.Playground)]
+        [TestCase("choice_univ_rest_at_home", Place.Home)]
+        [TestCase("choice_univ_workbook", Place.HomeStudy)]
+        [TestCase("choice_univ_study_room", Place.Academy)]
+        [TestCase("choice_univ_coding_class", Place.Academy)]
+        [TestCase("choice_univ_art_lesson", Place.Academy)]
+        [TestCase("choice_univ_coding_club", Place.Playground)]
+        [TestCase("choice_univ_part_time", Place.Playground)]
+        [TestCase("choice_univ_campus_job", Place.Playground)]
+        [TestCase("choice_univ_exercise", Place.Playground)]
         public void ChoicesGoToTheirPlace(string id, Place expected)
         {
             ChoiceData choice = System.Array.Find(TestData.Choices().choices, c => c.id == id);
@@ -52,6 +60,19 @@ namespace NthLife.Tests
 
             Assert.That(Places.VenueOf(drafts[1]), Is.EqualTo("cinema"));
             Assert.That(Places.VenueOf(null), Is.EqualTo("amusement"));
+        }
+
+        [Test]
+        public void UniversityOutingDraftsKeepVenuesButUseUniversityStage()
+        {
+            var high = Outings.Drafts("high");
+            var univ = Outings.Drafts("university");
+            Assert.That(univ.Count, Is.EqualTo(4));
+            Assert.That(univ.TrueForAll(d => d.stage == "university" && d.conditions.min_age == 19), Is.True);
+            Assert.That(univ.TrueForAll(d => d.conditions.max_age == 22), Is.True);
+            Assert.That(univ.Exists(u => high.Exists(h => h.id == u.id)), Is.False);
+            Assert.That(Places.VenueOf(univ[2]), Is.EqualTo("arcade"));
+            Assert.That(Outings.Drafts().ConvertAll(d => d.id), Is.EqualTo(high.ConvertAll(d => d.id)));
         }
 
         [TestCase(Place.Home, 0)]

@@ -197,6 +197,45 @@ namespace NthLife.UI.Tests
         }
 
         [Test]
+        public void UniversityScreensFit()
+        {
+            _session.Start(0, "male", TestData.GeneralHigh);
+            AfterSchool(80);
+            _admission.ContinueToPath();
+            MajorOption option = _admission.MajorOptions()[0];
+            _admission.Apply(option.Universities[0].id, option.Major.id);
+            var campus = new UniversitySession(_session, _admission, TestData.Universities(), new FakeRandom());
+            campus.Begin();
+            _session.AddMoney(100000000);
+            while (!_session.IsSchoolLifeComplete)
+            {
+                foreach (Gauges.GaugeType type in Gauges.GaugeTypes.Survival)
+                {
+                    _session.Gauges.Set(type, 90);
+                }
+
+                _session.Choose(_session.BeginSlot().Affordable[0]);
+            }
+
+            var presenter = new UniversityPresenter(_session, campus, TestData.Rules());
+            LeavePickView leave = Build<LeavePickView>();
+            leave.Bind(presenter.LeaveOffer(kind => { }, () => { }));
+            AssertFits(leave);
+            _session.AddMoney(-_session.Money);
+            TermBillView bill = Build<TermBillView>();
+            bill.Bind(presenter.TermBill((tuition, living) => { }));
+            AssertFits(bill);
+            FamilyEventPopup family = Build<FamilyEventPopup>();
+            family.Bind(presenter.FamilyPopup(FamilyEvent.MetPartner));
+            var modal = (RectTransform)family.transform.Find("Modal"); // 팝업은 Content 없이 가운데 상자예요
+            LayoutRebuilder.ForceRebuildLayoutImmediate(modal);
+            Assert.That(LayoutUtility.GetPreferredHeight(modal), Is.LessThanOrEqualTo(Height), "팝업 세로 넘침");
+            GraduationView graduation = Build<GraduationView>();
+            graduation.Bind(presenter.Graduation(() => { }, () => { }));
+            AssertFits(graduation);
+        }
+
+        [Test]
         public void PlaceButtonsShowTheirBuildingAndAreBigEnough()
         {
             GradeView view = Build<GradeView>();

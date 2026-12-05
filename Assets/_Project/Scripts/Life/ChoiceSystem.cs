@@ -14,6 +14,7 @@ namespace NthLife.Life
 
         private readonly ChoiceTable _table;
         private readonly List<ChoiceData> _townPool;
+        private readonly List<ChoiceData> _added = new List<ChoiceData>();
         private readonly PrototypeRulesData _rules;
         private readonly IRandom _random;
 
@@ -24,7 +25,8 @@ namespace NthLife.Life
         {
             _table = table;
             _townPool = new List<ChoiceData>(table.choices);
-            _townPool.AddRange(Outings.Drafts());
+            _townPool.AddRange(Outings.Drafts("high"));
+            _townPool.AddRange(Outings.Drafts("university"));
             _rules = rules;
             _random = random;
         }
@@ -83,10 +85,23 @@ namespace NthLife.Life
             return gauges.LowestSurvival() < _rules.warning_threshold;
         }
 
+        /// <summary>
+        /// 판 도중에 보기를 더해요 (입학한 대학·전공에 맞춘 전공 공부 보기, 대학 4년 설계 4-2). 같은 id는 바꿔 끼우고,
+        /// 읽어 온 표는 건드리지 않아요 (여러 판이 같은 표를 써요).
+        /// </summary>
+        public void Add(ChoiceData choice)
+        {
+            _added.RemoveAll(existing => existing.id == choice.id);
+            _added.Add(choice);
+        }
+
+        /// <summary>더한 보기를 모두 지워요 (새 판을 시작할 때).</summary>
+        public void ClearAdded() => _added.Clear();
+
         private List<ChoiceData> TownPool(Place place, string stage, int money)
         {
             var pool = new List<ChoiceData>();
-            foreach (ChoiceData choice in _townPool)
+            foreach (ChoiceData choice in AllTown())
             {
                 if (choice.stage == stage && choice.cost.money <= money && Places.Of(choice) == place)
                 {
@@ -100,7 +115,7 @@ namespace NthLife.Life
         private List<ChoiceData> Pool(string category, string stage)
         {
             var pool = new List<ChoiceData>();
-            foreach (ChoiceData choice in _table.choices)
+            foreach (ChoiceData choice in AllTable())
             {
                 if (choice.category == category && choice.stage == stage)
                 {
@@ -109,6 +124,32 @@ namespace NthLife.Life
             }
 
             return pool;
+        }
+
+        private IEnumerable<ChoiceData> AllTown()
+        {
+            foreach (ChoiceData choice in _townPool)
+            {
+                yield return choice;
+            }
+
+            foreach (ChoiceData choice in _added)
+            {
+                yield return choice;
+            }
+        }
+
+        private IEnumerable<ChoiceData> AllTable()
+        {
+            foreach (ChoiceData choice in _table.choices)
+            {
+                yield return choice;
+            }
+
+            foreach (ChoiceData choice in _added)
+            {
+                yield return choice;
+            }
         }
 
         private ChoiceData Fallback()

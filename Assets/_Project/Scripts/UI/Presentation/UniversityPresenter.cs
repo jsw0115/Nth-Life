@@ -1,0 +1,146 @@
+using System;
+using NthLife.DataModels;
+using NthLife.Life;
+
+namespace NthLife.UI
+{
+    /// <summary>
+    /// 대학 화면(휴학 제안, 등록금, 연애 팝업, 졸업)에 보여 줄 값을 만들어요. 값을 읽기만 하고 바꾸지 않아요
+    /// (대학 4년 설계 4장, 구현 계획 Task 7). 문구는 모두 초안이에요.
+    /// </summary>
+    public sealed class UniversityPresenter
+    {
+        private readonly SchoolLifeSession _session;
+        private readonly UniversitySession _campus;
+
+        /// <summary>
+        /// 세션들을 받아 만들어요. 규칙은 칩 줄 시간 글자를 위해 받아 둬요.
+        /// </summary>
+        public UniversityPresenter(SchoolLifeSession session, UniversitySession campus, PrototypeRulesData rules)
+        {
+            _session = session;
+            _campus = campus;
+            Rules = rules;
+        }
+
+        /// <summary>규칙.</summary>
+        public PrototypeRulesData Rules { get; }
+
+        /// <summary>휴학 제안. 지금 고를 수 있는 선택지만 나와요.</summary>
+        public LeaveScreenData LeaveOffer(Action<LeaveKind> take, Action decline)
+        {
+            var data = new LeaveScreenData
+            {
+                Hud = Hud("휴학"), Title = "이번 해를 쉬어갈까요?", DeclineLabel = "그대로 다니기", Decline = decline,
+            };
+            foreach (LeaveKind kind in _campus.LeaveOptions())
+            {
+                LeaveKind captured = kind;
+                data.Options.Add(new LeaveOptionData
+                {
+                    Kind = kind, Label = LeaveLabel(kind), Pick = () => take(captured),
+                });
+            }
+
+            return data;
+        }
+
+        /// <summary>이번 학기 등록금. 현금이 모자라면 대출로만 낼 수 있어요.</summary>
+        public TermBillScreenData TermBill(Action<bool, bool> settle)
+        {
+            TermBill bill = _campus.CurrentBill();
+            var data = new TermBillScreenData
+            {
+                Hud = Hud("등록금"), Title = "등록금을 낼 시간이에요", CashOk = !bill.MustBorrowTuition,
+                CashNotice = bill.MustBorrowTuition ? "돈이 모자라 대출로 내요" : string.Empty,
+                LoanLabel = "등록금 대출로 내기", CashLabel = "현금으로 내기",
+                LivingLabel = $"생활비 대출 {ManWon(bill.MaxLivingLoan)} 받기", Settle = settle,
+            };
+            data.Lines.Add(Line("등록금", bill.Tuition));
+            data.Lines.Add(Line("국가장학금", bill.Scholarship));
+            data.Lines.Add(Line("낼 돈", bill.NetTuition));
+            return data;
+        }
+
+        /// <summary>휴학을 고른 뒤 보여 줄 안내. 한 해가 지나가고 무엇이 바뀌었는지 한 줄로 알려 줘요.</summary>
+        public FamilyPopupData LeavePopup(LeaveKind kind)
+        {
+            return new FamilyPopupData { Title = "한 해를 쉬었어요", Message = LeaveLabel(kind) };
+        }
+
+        /// <summary>연애·이별 팝업 문구.</summary>
+        public FamilyPopupData FamilyPopup(FamilyEvent ev)
+        {
+            return ev == FamilyEvent.BrokeUp
+                ? new FamilyPopupData
+                {
+                    Title = "이별", Message = $"헤어졌어요 · 멘탈 {UiText.Signed(UniversityRules.BreakupMental)}",
+                }
+                : new FamilyPopupData
+                {
+                    Title = "새로운 인연",
+                    Message = $"좋아하는 사람이 생겼어요 · 멘탈 {UiText.Signed(UniversityRules.MetPartnerMental)}",
+                };
+        }
+
+        /// <summary>졸업 화면. 병역이 남은 남성에게는 [병역 가기]를 먼저 보여 줘요.</summary>
+        public GraduationScreenData Graduation(Action serve, Action finish)
+        {
+            var data = new GraduationScreenData
+            {
+                Hud = Hud("졸업"), Title = "대학 졸업!", NeedsMilitary = _campus.NeedsMilitary,
+                MilitaryText = "병역을 먼저 다녀와야 해요", ServeLabel = "병역 가기", FinishLabel = "졸업하기",
+                Serve = serve, Finish = finish,
+            };
+            data.Lines.Add($"대학 {_campus.University.name}");
+            data.Lines.Add($"전공 {_campus.Major.name}");
+            data.Lines.Add($"휴학 {_campus.LeaveCount}번");
+            data.Lines.Add($"학자금 대출 {UiText.Number(_campus.Loan.Borrowed)}원");
+            data.Lines.Add(_campus.Dating ? "연애 중" : "솔로");
+            return data;
+        }
+
+        /// <summary>최종 요약에 넣을 한 줄 ("대학 … · 전공 … · 휴학 1번 · 학자금 대출 …원 · 솔로").</summary>
+        public string GraduationSummary()
+        {
+            return string.Join(" · ", Graduation(() => { }, () => { }).Lines);
+        }
+
+        private static string LeaveLabel(LeaveKind kind)
+        {
+            switch (kind)
+            {
+                case LeaveKind.Military:
+                    return $"병역 · 체력 최대치 {UiText.Signed(UniversityRules.MilitaryStaminaMax)} · "
+                        + WonChange(UniversityRules.MilitaryPay);
+                case LeaveKind.LanguageStudy:
+                    return $"어학연수 · 언어 {UiText.Signed(UniversityRules.LanguageStudyGain)} · "
+                        + WonChange(-UniversityRules.LanguageStudyCost);
+                case LeaveKind.WorkingHoliday:
+                    return $"워킹홀리데이 · 언어 {UiText.Signed(UniversityRules.WorkingHolidayGain)} · "
+                        + WonChange(UniversityRules.WorkingHolidayPay);
+                case LeaveKind.StudyAbroad:
+                    return $"유학 · 언어 {UiText.Signed(UniversityRules.StudyAbroadGain)} · "
+                        + WonChange(-UniversityRules.StudyAbroadCost);
+                default:
+                    return $"알바 1년 · {WonChange(UniversityRules.PartTimeYearPay)} · "
+                        + $"체력 {UiText.Signed(UniversityRules.PartTimeYearStamina)}";
+            }
+        }
+
+        private static BillLine Line(string name, int amount)
+        {
+            return new BillLine { Name = name, Amount = amount, Text = UiText.Number(amount) + "원" };
+        }
+
+        // 1,305만 원 (만 원 미만은 버려요).
+        private static string ManWon(int won) => UiText.Number(won / 10000) + "만 원";
+
+        private static string WonChange(int won) => (won < 0 ? "−" : "+") + ManWon(Math.Abs(won));
+
+        private HudData Hud(string time)
+        {
+            return new HudData { Time = time, Tier = _session.WealthTier, Money = _session.Money };
+        }
+    }
+}

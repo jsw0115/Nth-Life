@@ -1,0 +1,346 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using NthLife.Core;
+using NthLife.DataModels;
+using NthLife.Gauges;
+
+namespace NthLife.Life
+{
+    /// <summary>지금 화면이 처리할 대학 일이에요.</summary>
+    public enum CampusStep
+    {
+        /// <summary>없음 (바로 칸을 시작해도 돼요).</summary>
+        None,
+        /// <summary>한 해가 시작될 때 휴학을 제안해요.</summary>
+        LeaveOffer,
+        /// <summary>학기 등록금을 내요.</summary>
+        TermBill,
+    }
+
+    /// <summary>휴학으로 하는 일이에요 (대학 4년 설계 4-3).</summary>
+    public enum LeaveKind
+    {
+        /// <summary>병역 (남성만, 한 번).</summary>
+        Military,
+        /// <summary>어학연수.</summary>
+        LanguageStudy,
+        /// <summary>워킹홀리데이.</summary>
+        WorkingHoliday,
+        /// <summary>유학 (제안값, TBD-005).</summary>
+        StudyAbroad,
+        /// <summary>알바 1년.</summary>
+        PartTimeYear,
+    }
+
+    /// <summary>
+    /// 학기 등록금 청구서예요.
+    /// </summary>
+    public sealed class TermBill
+    {
+        /// <summary>
+        /// 값을 받아 만들어요.
+        /// </summary>
+        public TermBill(int tuition, int scholarship, int netTuition, int maxLivingLoan, bool mustBorrowTuition)
+        {
+            Tuition = tuition;
+            Scholarship = scholarship;
+            NetTuition = netTuition;
+            MaxLivingLoan = maxLivingLoan;
+            MustBorrowTuition = mustBorrowTuition;
+        }
+
+        /// <summary>등록금.</summary>
+        public int Tuition { get; }
+        /// <summary>국가장학금.</summary>
+        public int Scholarship { get; }
+        /// <summary>낼 돈 (등록금 − 장학금).</summary>
+        public int NetTuition { get; }
+        /// <summary>받을 수 있는 생활비 대출 상한.</summary>
+        public int MaxLivingLoan { get; }
+        /// <summary>돈이 모자라 등록금 대출로 내야 하는지 (구현 계획 R3).</summary>
+        public bool MustBorrowTuition { get; }
+    }
+
+    /// <summary>
+    /// 입학한 뒤 대학 고유 상태(학기 청구, 휴학, 병역, 학자금)를 들어요. 칸 진행은 SchoolLifeSession이 계속 맡아요
+    /// (구현 계획 R1). 화면은 값을 읽기만 하고, 값을 바꾸는 것은 공개 메서드만 해요.
+    /// </summary>
+    public sealed class UniversitySession
+    {
+        private const int SlotsPerYear = 3;
+
+        private readonly SchoolLifeSession _school;
+        private readonly AdmissionSession _admission;
+        private readonly UniversityTable _table;
+        private readonly FamilyEventDirector _family;
+        private int _offerSlot = -1;
+        private int _billSlot = -1;
+
+        /// <summary>
+        /// 고교 세션, 입학 상태, 대학 데이터, 무작위 수를 받아 만들어요. 무작위 수는 가족 이벤트가 써요 (Task 6).
+        /// </summary>
+        public UniversitySession(SchoolLifeSession school, AdmissionSession admission, UniversityTable table,
+            IRandom random)
+        {
+            _school = school;
+            _admission = admission;
+            _table = table;
+            _family = new FamilyEventDirector(random, UniversityRules.MeetChance, UniversityRules.BreakupChance);
+        }
+
+        /// <summary>시작했는지.</summary>
+        public bool Started { get; private set; }
+
+        /// <summary>입학한 대학.</summary>
+        public UniversityData University { get; private set; }
+
+        /// <summary>입학한 전공. 전문대는 전공이 없어서 고른 진로 성향에 맞는 전공을 써요.</summary>
+        public MajorData Major { get; private set; }
+
+        /// <summary>학자금 대출 장부.</summary>
+        public LoanLedger Loan { get; } = new LoanLedger();
+
+        /// <summary>휴학한 횟수 (병역 뒤 졸업 병역은 세지 않아요).</summary>
+        public int LeaveCount { get; private set; }
+
+        /// <summary>병역을 마쳤는지.</summary>
+        public bool MilitaryServed { get; private set; }
+
+        /// <summary>지금 연애 중인지.</summary>
+        public bool Dating => _family.Dating;
+
+        /// <summary>지금까지 헤어진 횟수.</summary>
+        public int Breakups => _family.Breakups;
+
+        /// <summary>대학을 끝까지 다녔는지. 조기 종료한 판은 아니에요.</summary>
+        public bool IsGraduated => Started && _school.IsSchoolLifeComplete && !_school.IsEarlyEnded;
+
+        /// <summary>졸업했는데 병역이 남은 남성인지.</summary>
+        public bool NeedsMilitary => IsGraduated && IsMale && !MilitaryServed;
+
+        private bool IsMale => _school.Gender == "male";
+
+        /// <summary>
+        /// 입학한 판에서 대학을 시작해요. 진학하지 않았거나 불합격이면 예외예요.
+        /// </summary>
+        public void Begin()
+        {
+            bool enrolled = _admission.Phase == AdmissionPhase.Result && !_admission.SkippedCollege
+                && _admission.EnrolledUniversityId != null;
+            if (!enrolled || Started)
+            {
+                throw new InvalidOperationException("입학한 판에서 한 번만 대학을 시작할 수 있어요.");
+            }
+
+            University = _table.universities.First(u => u.id == _admission.EnrolledUniversityId);
+            Major = FindMajor();
+            _school.BeginUniversity(University.junior ? UniversityRules.JuniorYears : UniversityRules.CollegeYears);
+            _school.AddChoice(UniversityRules.MajorStudy(University, Major));
+            Started = true;
+        }
+
+        /// <summary>
+        /// 지금 처리할 일을 돌려줘요. 한 해의 첫 칸에는 휴학 제안(두 번 쉬었으면 건너뜀), 학기 칸(1·3번째)의 시작에는
+        /// 등록금이 와요. 끝났거나 조기 종료한 판은 늘 None이에요. 값은 바꾸지 않아요.
+        /// </summary>
+        public CampusStep NextStep()
+        {
+            if (!Started || _school.IsEarlyEnded || _school.IsSchoolLifeComplete)
+            {
+                return CampusStep.None;
+            }
+
+            int slot = _school.SlotsDone;
+            int inYear = slot % SlotsPerYear;
+            if (inYear == 0 && _offerSlot != slot && LeaveCount < UniversityRules.MaxLeaves)
+            {
+                return CampusStep.LeaveOffer;
+            }
+
+            bool termStart = inYear == 0 || inYear == 2;
+            return termStart && _billSlot != slot ? CampusStep.TermBill : CampusStep.None;
+        }
+
+        /// <summary>
+        /// 이번 학기 청구서예요.
+        /// </summary>
+        public TermBill CurrentBill()
+        {
+            int scholarship = UniversityRules.ScholarshipPerTerm(_school.WealthTier);
+            int net = Math.Max(0, UniversityRules.TuitionPerTerm - scholarship);
+            return new TermBill(UniversityRules.TuitionPerTerm, scholarship, net, UniversityRules.LivingLoanPerTerm,
+                _school.Money < net);
+        }
+
+        /// <summary>
+        /// 등록금을 내요. 대출로 내거나 현금이 모자라면 낼 돈을 학자금으로 받아요 (돈은 그대로, 구현 계획 R3).
+        /// 생활비 대출을 받으면 돈이 그만큼 늘어요.
+        /// </summary>
+        public void SettleTerm(bool borrowTuition, bool borrowLiving)
+        {
+            if (NextStep() != CampusStep.TermBill)
+            {
+                throw new InvalidOperationException("지금은 등록금을 낼 때가 아니에요.");
+            }
+
+            TermBill bill = CurrentBill();
+            if (borrowTuition || bill.MustBorrowTuition)
+            {
+                Loan.Borrow(bill.NetTuition);
+            }
+            else
+            {
+                _school.AddMoney(-bill.NetTuition);
+            }
+
+            if (borrowLiving)
+            {
+                Loan.Borrow(bill.MaxLivingLoan);
+                _school.AddMoney(bill.MaxLivingLoan);
+            }
+
+            _billSlot = _school.SlotsDone;
+        }
+
+        /// <summary>
+        /// 지금 고를 수 있는 휴학 종류예요. 병역은 남성이고 아직 안 갔을 때만, 어학연수·유학은 돈이 있을 때만 있어요.
+        /// </summary>
+        public IReadOnlyList<LeaveKind> LeaveOptions()
+        {
+            var options = new List<LeaveKind>();
+            if (IsMale && !MilitaryServed)
+            {
+                options.Add(LeaveKind.Military);
+            }
+
+            if (_school.Money >= UniversityRules.LanguageStudyCost)
+            {
+                options.Add(LeaveKind.LanguageStudy);
+            }
+
+            options.Add(LeaveKind.WorkingHoliday);
+            if (_school.Money >= UniversityRules.StudyAbroadCost)
+            {
+                options.Add(LeaveKind.StudyAbroad);
+            }
+
+            options.Add(LeaveKind.PartTimeYear);
+            return options;
+        }
+
+        /// <summary>
+        /// 휴학해요. 휴학 제안 때만 되고 효과는 바로 적용돼요. 칸은 쓰지 않아요 (구현 계획 R7).
+        /// </summary>
+        public void TakeLeave(LeaveKind kind)
+        {
+            RequireStep(CampusStep.LeaveOffer);
+            if (!LeaveOptions().Contains(kind))
+            {
+                throw new ArgumentException("지금 고를 수 없는 휴학이에요.", nameof(kind));
+            }
+
+            ApplyLeave(kind);
+            LeaveCount++;
+            _school.AddLeaveYear();
+            _offerSlot = _school.SlotsDone;
+        }
+
+        /// <summary>
+        /// 휴학 제안을 거절하고 그대로 다녀요.
+        /// </summary>
+        public void DeclineLeave()
+        {
+            RequireStep(CampusStep.LeaveOffer);
+            _offerSlot = _school.SlotsDone;
+        }
+
+        /// <summary>
+        /// 졸업한 뒤 남은 병역을 다녀와요. 남성이고 미필일 때 한 번만 돼요.
+        /// </summary>
+        public void ServeMilitary()
+        {
+            if (!NeedsMilitary)
+            {
+                throw new InvalidOperationException("지금은 병역을 갈 수 없어요.");
+            }
+
+            ApplyLeave(LeaveKind.Military);
+            _school.AddLeaveYear();
+        }
+
+        /// <summary>
+        /// 가족 이벤트를 한 번 굴리고 멘탈에 반영해요. 대학이 아니거나 조기 종료한 판에서는 굴리지 않아요.
+        /// </summary>
+        public FamilyEvent RollFamily()
+        {
+            if (!Started || !_school.IsUniversityPhase || _school.IsEarlyEnded)
+            {
+                return FamilyEvent.None;
+            }
+
+            FamilyEvent result = _family.Roll();
+            if (result == FamilyEvent.MetPartner)
+            {
+                _school.AddGauge(GaugeType.Mental, UniversityRules.MetPartnerMental);
+            }
+            else if (result == FamilyEvent.BrokeUp)
+            {
+                _school.AddGauge(GaugeType.Mental, UniversityRules.BreakupMental);
+            }
+
+            return result;
+        }
+
+        private void RequireStep(CampusStep expected)
+        {
+            if (NextStep() != expected)
+            {
+                throw new InvalidOperationException("지금은 할 수 없는 일이에요.");
+            }
+        }
+
+        private void ApplyLeave(LeaveKind kind)
+        {
+            switch (kind)
+            {
+                case LeaveKind.Military:
+                    _school.AddMoney(UniversityRules.MilitaryPay);
+                    _school.RaiseMax(GaugeType.Stamina, UniversityRules.MilitaryStaminaMax);
+                    MilitaryServed = true;
+                    break;
+                case LeaveKind.LanguageStudy:
+                    Language(UniversityRules.LanguageStudyGain, -UniversityRules.LanguageStudyCost);
+                    break;
+                case LeaveKind.WorkingHoliday:
+                    Language(UniversityRules.WorkingHolidayGain, UniversityRules.WorkingHolidayPay);
+                    break;
+                case LeaveKind.StudyAbroad:
+                    Language(UniversityRules.StudyAbroadGain, -UniversityRules.StudyAbroadCost);
+                    break;
+                default:
+                    _school.AddMoney(UniversityRules.PartTimeYearPay);
+                    _school.AddGauge(GaugeType.Stamina, UniversityRules.PartTimeYearStamina);
+                    break;
+            }
+        }
+
+        private void Language(int gain, int money)
+        {
+            _school.AddMoney(money);
+            _school.AddGauge(GaugeType.Language, gain);
+        }
+
+        // 전문대는 전공이 없어서(진로 성향만 있어서) 성향에 맞는 전공으로 전공 공부 보기를 만들어요 (제안).
+        private MajorData FindMajor()
+        {
+            if (_admission.EnrolledMajorId != null)
+            {
+                return _table.majors.First(m => m.id == _admission.EnrolledMajorId);
+            }
+
+            string track = _admission.Track;
+            return _table.majors.FirstOrDefault(m => m.track == track) ?? _table.majors[0];
+        }
+    }
+}

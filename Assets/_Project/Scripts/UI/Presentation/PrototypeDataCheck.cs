@@ -10,7 +10,7 @@ namespace NthLife.UI
     public static class PrototypeDataCheck
     {
         private static readonly string[] s_categories = { "study", "play", "arts" };
-        private static readonly string[] s_stages = { "high" };
+        private static readonly string[] s_stages = { "high", "university" };
         private const string GeneralHighId = "school_general_high";
 
         /// <summary>
@@ -31,7 +31,7 @@ namespace NthLife.UI
                 }
             }
 
-            return CheckPools(choices) ?? CheckSchools(schools) ?? CheckRules(rules);
+            return CheckPools(choices) ?? CheckDuplicateIds(choices) ?? CheckSchools(schools) ?? CheckRules(rules);
         }
 
         /// <summary>
@@ -75,6 +75,12 @@ namespace NthLife.UI
             }
 
             return null;
+        }
+
+        private static string CheckDuplicateIds(ChoiceTable choices)
+        {
+            string dup = choices.choices.GroupBy(c => c.id).FirstOrDefault(g => g.Count() > 1)?.Key;
+            return dup == null ? null : $"선택지 id {dup}가 겹쳐요.";
         }
 
         private static string CheckSchools(SchoolTable schools)
