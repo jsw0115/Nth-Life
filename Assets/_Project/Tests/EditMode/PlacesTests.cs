@@ -31,7 +31,6 @@ namespace NthLife.Tests
         [TestCase("choice_high_gym", Place.Academy)]
         [TestCase("choice_high_play_with_friends", Place.Playground)]
         [TestCase("choice_high_exercise", Place.Playground)]
-        [TestCase("choice_high_part_time", Place.Playground)]
         public void ChoicesGoToTheirPlace(string id, Place expected)
         {
             ChoiceData choice = System.Array.Find(TestData.Choices().choices, c => c.id == id);

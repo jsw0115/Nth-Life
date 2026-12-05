@@ -17,7 +17,7 @@ namespace NthLife.Tests
             Assert.That(rules.elementary_years, Is.EqualTo(0));
             Assert.That(rules.tendency_stage, Is.EqualTo("high"));
             ChoiceTable table = TestData.Choices();
-            Assert.That(table.choices.Length, Is.EqualTo(20));
+            Assert.That(table.choices.Length, Is.EqualTo(19));
             Assert.That(table.choices.All(choice => choice.stage == "high"), Is.True);
             foreach (string category in new[] { "study", "play", "arts" })
             {
@@ -26,11 +26,11 @@ namespace NthLife.Tests
         }
 
         [Test]
-        public void PartTimeEarnsMoney()
+        public void HighSchoolHasNoPartTime()
         {
-            ChoiceData job = TestData.Choices().choices.First(choice => choice.id == "choice_high_part_time");
-            Assert.That(job.earn_money, Is.EqualTo(412800));
-            Assert.That(job.effects.stamina, Is.EqualTo(-6));
+            ChoiceData[] high = TestData.Choices().choices.Where(choice => choice.stage == "high").ToArray();
+            Assert.That(high.Any(choice => choice.id == "choice_high_part_time"), Is.False);
+            Assert.That(high.Length, Is.EqualTo(19));
         }
 
         [Test]

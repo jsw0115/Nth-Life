@@ -33,6 +33,8 @@ SCHOOLS = [
 START_MONEY = [1000000, 1500000, 2000000, 3000000, 4000000]
 # convert_prototype.SLUGS에 없는 고교 선택지 이름 3개
 EXTRA_SLUGS = {'여름방학 학원 특강': 'summer_academy_special', '대회 출전': 'contest', '알바': 'part_time'}
+# 대학에서만 나오는 선택지. 입력 params에는 남아 있지만 고교 데이터로는 내보내지 않아요 (결정 320)
+COLLEGE_ONLY = ('알바',)
 
 
 def slug(name):
@@ -88,7 +90,7 @@ def main():
     with open(sys.argv[2], encoding='utf-8') as f:
         common = json.load(f)
     os.makedirs(sys.argv[3], exist_ok=True)
-    base.write_json(sys.argv[3], 'choices.json', {'choices': [choice_row(c) for c in high['choices']]})
+    base.write_json(sys.argv[3], 'choices.json', {'choices': [choice_row(c) for c in high['choices'] if c['name'] not in COLLEGE_ONLY]})
     base.write_json(sys.argv[3], 'schools.json', build_schools())
     base.write_json(sys.argv[3], 'prototype_rules.json', build_rules(common))
 

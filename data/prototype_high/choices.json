@@ -297,26 +297,6 @@
       }
     },
     {
-      "id": "choice_high_part_time",
-      "category": "play",
-      "stage": "high",
-      "slot": "any",
-      "title": "알바",
-      "cost": {
-        "money": 0
-      },
-      "effects": {
-        "stamina": -6
-      },
-      "tendency": "free",
-      "weight": 1,
-      "conditions": {
-        "min_age": 17,
-        "max_age": 19
-      },
-      "earn_money": 412800
-    },
-    {
       "id": "choice_high_exercise",
       "category": "arts",
       "stage": "high",
