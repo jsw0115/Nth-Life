@@ -1,4 +1,5 @@
 using System;
+using System.Text;
 using TMPro;
 using UnityEngine;
 
@@ -11,6 +12,7 @@ namespace NthLife.UI
     public sealed class QuizView : ScreenView
     {
         private const string CodeSpacing = "0.6em";
+        private const string WideSpacing = "1.2em"; // 한글은 두 칸 폭이라 줄이 맞아요
 
         [SerializeField] private HudBar _hud;
         [SerializeField] private TextMeshProUGUI _header;
@@ -25,6 +27,7 @@ namespace NthLife.UI
             _header.text = data.Header;
             _notice.text = data.Notice;
             Clear(_body);
+            _body.anchoredPosition = Vector2.zero; // 새 문항은 맨 위부터
             Ui.Text(_body, Plain(data.Question), TextStyle.Heading(17));
             if (!string.IsNullOrEmpty(data.Code))
             {
@@ -38,8 +41,30 @@ namespace NthLife.UI
             }
         }
 
-        /// <summary>코드 글자를 고정폭 간격으로 감싸요. 코드 안의 &lt;는 서식으로 읽지 않아요.</summary>
-        public static string CodeText(string code) => $"<mspace={CodeSpacing}>{Plain(code)}</mspace>";
+        /// <summary>
+        /// 코드 글자를 고정폭 간격으로 감싸요. 한글 조각은 두 칸(1.2em), 나머지는 한 칸(0.6em) 간격이라 한글이 겹치지
+        /// 않고 줄이 맞아요. 조각마다 noparse라서 코드 안의 &lt;는 서식으로 읽지 않아요.
+        /// </summary>
+        public static string CodeText(string code)
+        {
+            var text = new StringBuilder();
+            int start = 0;
+            for (int i = 1; i <= code.Length; i++)
+            {
+                if (i == code.Length || IsWide(code[i]) != IsWide(code[start]))
+                {
+                    string spacing = IsWide(code[start]) ? WideSpacing : CodeSpacing;
+                    text.Append($"<mspace={spacing}>{Plain(code.Substring(start, i - start))}</mspace>");
+                    start = i;
+                }
+            }
+
+            return text.ToString();
+        }
+
+        // 한글 음절·자모.
+        private static bool IsWide(char c) =>
+            (c >= '\uAC00' && c <= '\uD7A3') || (c >= '\u1100' && c <= '\u11FF') || (c >= '\u3130' && c <= '\u318F');
 
         /// <summary>글자를 서식 없이 그대로 보여 주게 감싸요.</summary>
         public static string Plain(string text) => "<noparse>" + text + "</noparse>";

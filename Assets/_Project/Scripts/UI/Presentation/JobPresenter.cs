@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using NthLife.DataModels;
+using NthLife.Gauges;
 using NthLife.Life;
 
 namespace NthLife.UI
@@ -35,9 +36,10 @@ namespace NthLife.UI
 
         /// <summary>
         /// 합격했는데 병역이 남아 POP-20을 보여 줘야 하는지. 합격 뒤에는 CanServeMilitaryNow가 false라서 단계와
-        /// 병역 여부로 판단해요 (StartMilitary는 이때 돼요).
+        /// 병역 여부로 판단해요. StartMilitary와 같은 조건이라 병역(기간)이 진행 중이면 false예요.
         /// </summary>
-        public bool MilitaryBeforeHire => _job.Phase == JobPhase.Hired && _job.NeedsMilitary;
+        public bool MilitaryBeforeHire =>
+            _job.Phase == JobPhase.Hired && _job.NeedsMilitary && !_session.IsSpanRunning;
 
         /// <summary>면접 문항 머리 글자 ("큰별그룹 면접").</summary>
         public static string InterviewTitle(Company company) => company.Name + " 면접";
@@ -51,7 +53,7 @@ namespace NthLife.UI
                 ServeLabel = "병역 가기", Serve = serve,
             };
             data.Options.Add(CareerOption(Career.Developer, "코딩 테스트를 봐요", pick));
-            data.Options.Add(CareerOption(Career.Office, "언어 실력이 중요해요", pick));
+            data.Options.Add(CareerOption(Career.Office, AbilityNote(Career.Office), pick));
             return data;
         }
 
@@ -159,6 +161,13 @@ namespace NthLife.UI
             string after = text.Substring(close + Fence.Length).Trim();
             question = text.Substring(0, open).TrimEnd() + (after.Length > 0 ? "\n" + after : string.Empty);
             code = text.Substring(open + Fence.Length, close - open - Fence.Length).Trim('\r', '\n');
+        }
+
+        // 진로 능력치를 학력으로 읽어요: 고졸은 진로와 상관없이 기술이에요 (설계 4-3, 결정 110).
+        private string AbilityNote(Career career)
+        {
+            GaugeType ability = JobPrepRules.CareerAbility(career, _job.Education);
+            return $"{UiText.GaugeName(ability)} 실력이 중요해요";
         }
 
         private static CareerOptionData CareerOption(Career career, string note, Action<Career> pick)

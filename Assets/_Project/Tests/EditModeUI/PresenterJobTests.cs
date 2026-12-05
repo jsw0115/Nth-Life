@@ -37,7 +37,7 @@ namespace NthLife.UI.Tests
             Assert.That(data.ServeLabel, Is.EqualTo("병역 가기"));
             Assert.That(data.Options.Select(o => o.Label), Is.EqualTo(new[]
             {
-                "개발자 · 코딩 테스트를 봐요", "회사원 · 언어 실력이 중요해요",
+                "개발자 · 코딩 테스트를 봐요", "회사원 · 기술 실력이 중요해요",
             }));
             data.Options.ForEach(option => option.Pick());
             data.Serve();
@@ -45,6 +45,70 @@ namespace NthLife.UI.Tests
             Assert.That(served, Is.EqualTo(1));
             JobPlay female = JobPlay.HighSchoolOnly("female");
             Assert.That(female.Presenter().CareerPick(c => { }, () => { }).CanServe, Is.False);
+        }
+
+        [Test]
+        public void OfficeLineNamesTheRealAbility()
+        {
+            Assert.That(OfficeLabel(JobPlay.HighSchoolOnly("female")), Is.EqualTo("회사원 · 기술 실력이 중요해요"),
+                "고졸은 진로와 상관없이 기술이에요 (결정 110)");
+            Assert.That(OfficeLabel(JobPlay.Graduated("female")), Is.EqualTo("회사원 · 언어 실력이 중요해요"));
+        }
+
+        private static string OfficeLabel(JobPlay play) =>
+            play.Presenter().CareerPick(c => { }, () => { }).Options.First(o => o.Career == Career.Office).Label;
+
+        [Test]
+        public void CodeTextKeepsHangulOutOfNarrowSpacing()
+        {
+            const string code = "s = \"가나\" < 3";
+            string text = QuizView.CodeText(code);
+            Assert.That(text, Is.EqualTo("<mspace=0.6em><noparse>s = \"</noparse></mspace>"
+                + "<mspace=1.2em><noparse>가나</noparse></mspace>"
+                + "<mspace=0.6em><noparse>\" < 3</noparse></mspace>"));
+            const string tags = "</?(mspace|noparse)[^>]*>";
+            string plain = System.Text.RegularExpressions.Regex.Replace(text, tags, string.Empty);
+            Assert.That(plain, Is.EqualTo(code), "조각을 이으면 원래 코드예요");
+            Assert.That(QuizView.CodeText("a\n  b"), Is.EqualTo("<mspace=0.6em><noparse>a\n  b</noparse></mspace>"));
+        }
+
+        [Test]
+        public void QuizScrollsBackToTheTop()
+        {
+            JobPlay play = JobPlay.Graduated("female");
+            play.ReachSeason(Career.Developer);
+            JobApplication app = play.Job.Apply("C");
+            var assets = AssetDatabase.LoadAssetAtPath<UiAssets>("Assets/_Project/Art/UI/UiAssets.asset");
+            var root = new GameObject("root", typeof(RectTransform), typeof(Canvas));
+            try
+            {
+                var go = new GameObject("QuizView", typeof(RectTransform));
+                go.transform.SetParent(root.transform, false);
+                QuizView view = go.AddComponent<QuizView>();
+                view.EnsureBuilt(new UiFactory(assets));
+                RectTransform content = view.GetComponentInChildren<ScrollRect>().content;
+                content.anchoredPosition = new Vector2(0f, 500f);
+                view.Bind(play.Presenter().Quiz(app.CodingTest, JobPresenter.CodingTitle, i => { }));
+                Assert.That(content.anchoredPosition.y, Is.EqualTo(0f), "새 문항은 맨 위부터 보여요");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
+        public void MilitaryPopupNotWhileServing()
+        {
+            JobPlay male = JobPlay.HighSchoolOnly("male");
+            male.ReachSeason(Career.Office);
+            male.ApplyAndDecide("E", true);
+            JobPresenter presenter = male.Presenter();
+            Assert.That(presenter.MilitaryBeforeHire, Is.True);
+            SpanLoop span = male.Job.StartMilitary();
+            Assert.That(presenter.MilitaryBeforeHire, Is.False, "병역 중에는 POP-20을 다시 띄우지 않아요");
+            span.RunToEnd();
+            Assert.That(presenter.MilitaryBeforeHire, Is.False);
         }
 
         [Test]
