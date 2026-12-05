@@ -18,6 +18,9 @@ namespace NthLife.Tests
             _values = new Queue<double>(values);
         }
 
+        /// <summary>아직 쓰지 않은 값의 수.</summary>
+        public int Remaining => _values.Count;
+
         /// <inheritdoc />
         public double NextDouble()
         {

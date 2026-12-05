@@ -26,7 +26,7 @@ namespace NthLife.Life
     /// 졸업(대학, 또는 고교 뒤 진학 안 함) 뒤 취업 고유 상태(진로, 자격증, 연습 레벨, 스터디·정장·인턴, 병역)를 들어요.
     /// 칸 진행은 SchoolLifeSession의 취준 단계가 맡아요 (취업 설계 5장, 구현 계획 R4). 화면은 값을 읽기만 해요.
     /// </summary>
-    public sealed class JobSearchSession
+    public sealed partial class JobSearchSession : IDisposable
     {
         private const string VocationalSchoolId = "school_vocational_high";
 
@@ -36,6 +36,7 @@ namespace NthLife.Life
         private readonly QuizBank _bank;
         private readonly IRandom _random;
         private bool _servedHere;
+        private bool _attached;
 
         /// <summary>
         /// 고교 세션, 입학 상태, 대학 상태(대학에 안 갔으면 시작하지 않은 것이나 null), 문제 은행, 무작위 수를 받아 만들어요.
@@ -118,8 +119,28 @@ namespace NthLife.Life
             SetEducation();
             _school.ChoiceCompleted += OnChoiceCompleted;
             _school.SetChoiceFilter(Allowed);
+            _attached = true;
             Phase = JobPhase.PickCareer;
         }
+
+        /// <summary>
+        /// 고교 세션에서 떼어 내요. 보기 완료 알림을 그만 받고 보기 거르기를 풀어요. 컨트롤러가 같은 고교 세션으로
+        /// 새 판을 시작하기 전에 불러요. 여러 번 불러도 괜찮아요.
+        /// </summary>
+        public void Detach()
+        {
+            if (!_attached)
+            {
+                return;
+            }
+
+            _school.ChoiceCompleted -= OnChoiceCompleted;
+            _school.SetChoiceFilter(null);
+            _attached = false;
+        }
+
+        /// <inheritdoc />
+        public void Dispose() => Detach();
 
         private bool Graduated => UniversityStarted && _university.IsGraduated;
 
@@ -154,7 +175,7 @@ namespace NthLife.Life
 
             if (UniversityStarted)
             {
-                return _university.StartMilitaryService();
+                return _university.StartMilitaryForJobSearch();
             }
 
             return new SpanLoop(_school, EffectPlan.Of(UniversityRules.MilitaryPay), FinishMilitary);
@@ -196,31 +217,6 @@ namespace NthLife.Life
             {
                 _school.AddChoice(JobPrepRules.Practice(i, Career, Education));
             }
-        }
-
-        /// <summary>그 해 칸이 끝났을 때 지원 시즌을 열어요 (Task 6이 회사 지원을 더해요).</summary>
-        public void OpenSeason()
-        {
-            if (!SeasonReady)
-            {
-                throw new InvalidOperationException("아직 지원 시즌이 아니에요.");
-            }
-
-            Phase = JobPhase.Season;
-        }
-
-        /// <summary>
-        /// 지원 시즌을 끝내고 다음 해의 진로 고르기로 가요. 면접 스터디 보정은 한 시즌만이라 지워요 (설계 4-2).
-        /// </summary>
-        public void EndSeason()
-        {
-            if (Phase != JobPhase.Season)
-            {
-                throw new InvalidOperationException("지원 시즌이 아니에요.");
-            }
-
-            InterviewStudyPending = false;
-            Phase = JobPhase.PickCareer;
         }
 
         /// <summary>지금 스펙으로 만든 합격률 계산 입력이에요. 첫 취업이라 경력 연수는 0이에요 (R17).</summary>
