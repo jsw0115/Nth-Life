@@ -8,7 +8,7 @@
 | 작성 책임 역할 | Claude Code (초안) |
 | 검토·승인 역할 | 프로젝트 오너 (게임 디렉터 역할 겸임) |
 | 상태 | Approved (결정 104) |
-| 버전 | 0.1.1 |
+| 버전 | 0.2.0 |
 | 작성일 | 2026-11-28 |
 
 ## 1. 목적
@@ -48,6 +48,7 @@
 | 시스템 규칙 (SYSTEM_DESIGN) | 기획서 4~11장 | 명세서 5장 모듈 목록 |
 | 진행 흐름 (GAME_FLOW) | 기획서 3장 막별 줄거리 (흐름을 한 장에 모은 것: [`docs/게임_흐름.md`](docs/게임_흐름.md)) | 명세서 5-1 LifeStage, 프로토타입 명세 3장 |
 | 화면 원칙·화면 구성 (UI_UX_DESIGN, SCREEN_SPECIFICATION) | [`docs/UI_UX_설계.md`](docs/UI_UX_설계.md), [`docs/화면_명세.md`](docs/화면_명세.md) (프로토타입 범위, 11장은 MVP 화면) | 결정 73, 74, 프로토타입 명세 3장 |
+| 아트 (ART_GUIDE, 캐릭터) | [`docs/아트_가이드.md`](docs/아트_가이드.md) (한국어 원본). 영문 요약은 이 문서 8장 | 결정 275~278, 297~307, [`docs/UI_UX_설계.md`](docs/UI_UX_설계.md) |
 | 콘텐츠 (CONTENT_DESIGN) | 기획서 7장 엔딩, 12장 선택 항목, 13장 아이템·상품 | 프로토타입 명세 6장 선택지 후보 |
 | 수치 (GAME_BALANCE) | 초1~중3: 프로토타입 수치 초안 / 고교~취업: [`docs/MVP_수치초안_고교_취업.md`](docs/MVP_수치초안_고교_취업.md) / 그 밖: 기획서의 예시 수치 | `tools/prototype_sim/`, `data/prototype/`, 결정 34 |
 | 세계관·인물 (WORLD_LORE) | 기획서 3장 | - |
@@ -91,3 +92,108 @@
 |---|---|---|---|
 | 0.1.0 | 2026-11-28 | Claude Code | 최초 작성. 기존 문서 기준 우선순위와 영역별 원본 정리 |
 | 0.1.1 | 2026-11-29 | Claude Code | 기획서 결정 반영(결정 72) 내용으로 3·4장 문장 수정, 3장 표에 새 문서(게임 흐름, UI/UX 설계, 화면 명세, MVP 수치 초안) 추가 |
+| 0.2.0 | 2026-12-05 | Claude Code | 오너 요청으로 아트 가이드 영문 요약을 8장에 추가, 3장 표에 아트 가이드 행 추가 |
+
+---
+
+## 8. Art Guide (English summary)
+
+> - Basis date: 2026-12-05
+> - Source of truth: [`docs/아트_가이드.md`](docs/아트_가이드.md) v0.6.1 (Korean). This chapter is an English summary requested by the project owner. If the two differ, the Korean document and [`docs/결정사항.md`](docs/결정사항.md) win; fix this chapter afterwards.
+> - Only the art direction (decision 275) and the generation tool (decision 276) are settled. **Every other value is a draft** proposed by Claude Code and will be revised after real-device checks.
+> - Scope: characters and the screen skin. Backgrounds, icons, and NPCs beyond the town passers-by are not covered yet.
+
+### 8-1. How the art direction changed
+
+| Date | Decisions | Direction | Status |
+|---|---|---|---|
+| 2026-12-01 | 275, 277, 278 | Clay-sticker semi-chibi illustration, made with Figma AI (`gemini-3.1-flash-image`). No white outline, round and young face | Record only |
+| 2026-12-04 | 297~301 | Part-assembled 2D vector characters with outfits, wardrobe, and coins | Record only (the PNG parts stay in the repo, unused) |
+| 2026-12-05 | 302~304 | Code-built 3D toon characters ("Animal Crossing" feel) | Code remains, the game does not use it |
+| 2026-12-05 | 305~307 | **Code-drawn quarter-view pixel art** | **Current** |
+
+### 8-2. Current method: quarter-view pixel art (decisions 305~307)
+
+| Item | Value (draft) |
+|---|---|
+| Drawing | Points are painted by code, not imported as files. Shapes fill around the point center so nothing blurs. The outline is a 1-point line darkened from the neighboring color (`PixelCanvas.cs`) |
+| Character size | 32×44 points. Front and back images only; the left side is a horizontal flip |
+| Walk cycle | 3 frames (stand, left foot, right foot). Two steps advance 20 points; the frame follows the distance moved. About 48 points per second, snapped to whole points (decision 307) |
+| Eyes | Open, half, closed |
+| Props and arms | Arm poses for studying, drawing, and playing. Props: bag, laptop, book |
+| Projection | Quarter view, 2:1. One tile is 16 points wide and 8 points tall. Top face uses the base color, left face ×0.82, right face ×0.64 (`PixelIso.cs`) |
+| Scenes | One 160×160 point image per scene. Rooms (home, school, academy, office) are 8×8-tile isometric rooms with 40-point walls; the playground is a fenced lawn; the street is a diagonal road with 5 stops spaced 26 points apart |
+| Scaling | Integer multiples only, `k = floor(fit ratio)` (minimum 1), Point filter. The center 128×112 points of rooms and streets are fitted to the slot; empty margins use the scene background color. People on lower tiles are drawn in front (depth sort) |
+
+### 8-3. Colors
+
+| Role | Value | Notes |
+|---|---|---|
+| Screen background | `#F8EEDB` | Pixel UI skin (`UiTheme.cs`) |
+| Text | `#3A2B2B` | |
+| Primary | `#D4553A` | |
+| Card | `#FFFDF6` | |
+| Panel border | `#5A4038` | 9×9-point panel, 3-point stair-step corners (`PixelPanel.cs`) |
+| Panel shadow | RGBA (0.35, 0.25, 0.22, 0.38) | Hard shadow, no blur |
+| Illustration outline | `#3B2F2A` | From the earlier illustration direction (8-1); not confirmed for pixel art |
+| Identity accent | teal `#1F7A70`, one small prop | From the earlier illustration direction; not confirmed for pixel art |
+
+### 8-4. Life stages and body proportions
+
+| Stage key | Who | Legs | Torso | Head |
+|---|---|---|---|---|
+| `elementary` | Elementary school | 0.62 | 0.82 | 1.0 |
+| `middle` | Middle school | 0.78 | 0.90 | 0.95 |
+| `high` | High school | 0.88 | 0.95 | 0.90 |
+| `university`, `worker` | University, early career | 1.0 | 1.0 | 0.86 |
+| `senior` | Senior | 0.94 | 0.98 | 0.86 (white hair, senior hairstyle) |
+
+- Not in the first scope: baby, mid-level manager, executive, job-seeker, and military-service images.
+- Identity traits from the illustration era (a hook-shaped curl on the bangs called "회차 가마", dark-brown hair that turns white or gray in old age, eye corners slightly down for men and slightly up for women) are **unconfirmed for the pixel figures**.
+
+### 8-5. Default outfits (decision 298)
+
+| Stage / track | Outfit | Distinguishing item |
+|---|---|---|
+| Elementary | Play clothes (male and female versions, with skirt) | School bag |
+| Middle, general high school | School uniform (male and female versions, with skirt) | Shirt, tie, jacket |
+| Science / foreign-language / arts / meister high school | School-specific uniform or work wear | Book / none / beret / badge |
+| University: engineering / humanities / natural science / fine arts | Hoodie / knit / lab coat / work apron | Laptop / book / none / beret |
+| University medicine, worker doctor | Doctor's coat | Stethoscope. Medicine is outside the MVP (decision 91), so only the keys `university:medicine` and `worker:doctor` exist |
+| Worker developer (default) / office worker | Hoodie and jeans / suit | Glasses, laptop, ID card / tie, ID card |
+| Senior | Cardigan | - |
+
+### 8-6. Appearance and wardrobe
+
+| Item | Rule (draft) | Basis |
+|---|---|---|
+| Random look per life | 5 skin tones, 5 hair colors, 8 hairstyles. Glasses appear with 20% probability (`Appearance.GlassesChance`). Some outfits allow choosing the top color | Decisions 298, 299 |
+| Outfit data | 30 outfits in `Assets/_Project/Data/Outfits/outfits.json` | Decision 298 |
+| Coin outfits | Mint hoodie and coral knit 80, painter's apron 150, developer set 200, neat suit and researcher coat 250, doctor's coat 300 | Decision 299 |
+| Paid product slots | White suit and campus look exist only as `product` ids, shown as "payment coming (roadmap stage 5)" | Decision 299 |
+| Coins | 10 per year, 50 at an ending (`LifeCoins`) | Decision 300 |
+| Locked stages | A character wears the default outfit of the current stage (an elementary child wears play clothes, not a doctor's coat) | Decision 299 |
+| Town passers-by | Stage, track, and look are chosen from a seed built from the scene and order, so the same scene shows the same people | Korean guide 7-3 |
+
+### 8-7. Prohibited content
+
+Text, logos, real school or company marks, and minors drinking or smoking (analysis document 2-1, [`docs/character-redesign-analysis.md`](docs/character-redesign-analysis.md)).
+
+### 8-8. Files and tools
+
+| Item | Location |
+|---|---|
+| Pixel drawing code | `Assets/_Project/Scripts/UI/Pixel/` (`PixelCanvas.cs`, `PixelFigure*.cs`, `PixelLook.cs`, `PixelPose.cs`, `PixelIso.cs`, `PixelScenes*.cs`) |
+| Character rig and town map | `Scripts/UI/Kit/CharacterRig.cs`, `TownMap.cs` |
+| Panel skin | `PixelPanel.cs`, `UiTheme.cs`, `UiFactory.cs`, `Assets/_Project/Art/UI/PixelPanel.png` |
+| Previews | Unity menu `NthLife/도트 캐릭터 미리보기 내보내기` and `도트 장면 미리보기 내보내기` (output goes to `Temp/`, not committed) |
+| Older illustration assets | `Assets/_Project/Art/Characters/`, `Art/CharacterAnim/`, `tools/char_art/prompts.json`, `tools/character_parts/parts.json` (kept, not used by the game) |
+| Git LFS | In use for art assets (decision 291) |
+
+### 8-9. Not confirmed yet
+
+- Real-device check (portrait 1080×1920, expected scale about 3×).
+- A pixel font for Korean text.
+- The flat room image on the start-screen banner (`SceneArt.Room`) is still the old style.
+- Commercial terms of the image generation model (TBD-001, to be checked before release, decision 292).
+- Range of facial expressions beyond blinking and a tired face (TBD-003).
