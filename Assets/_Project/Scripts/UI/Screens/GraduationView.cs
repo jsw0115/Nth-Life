@@ -4,8 +4,8 @@ using UnityEngine;
 namespace NthLife.UI
 {
     /// <summary>
-    /// 대학 졸업 화면이에요 (대학 4년 설계 4-6). 대학·전공·휴학·학자금 대출·연애를 보여 주고, 병역이 남은 남성은
-    /// [병역 가기]를 먼저 눌러야 [졸업하기]가 열려요.
+    /// 대학 졸업 화면이에요 (대학 4년 설계 4-6). 대학·전공·휴학·학자금 대출·연애를 보여 주고, 병역이 남은 남성에게는
+    /// [병역 가기]도 보여 줘요. [졸업하기]는 병역 전에도 눌러요 (취업 구현 계획 R3).
     /// </summary>
     public sealed class GraduationView : ScreenView
     {
@@ -37,7 +37,7 @@ namespace NthLife.UI
             _serve.SetLabel(data.ServeLabel);
             _serve.OnClick(() => data.Serve());
             _finish.SetLabel(data.FinishLabel);
-            _finish.SetInteractable(!data.NeedsMilitary);
+            _finish.SetInteractable(data.CanFinish);
             _finish.OnClick(() => data.Finish());
         }
 

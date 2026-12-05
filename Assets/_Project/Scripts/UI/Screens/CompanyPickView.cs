@@ -1,0 +1,68 @@
+using System;
+using TMPro;
+using UnityEngine;
+
+namespace NthLife.UI
+{
+    /// <summary>
+    /// SCR-36 회사 고르기: 회사 6곳의 이름·종류, 소개 힌트, 표시 합격률. 성향 이름은 보이지 않아요(결정 134).
+    /// 못 고르는 회사는 흐리게 하고 이유를 적어요 (고졸 첫 취업 S·A, 이번 시즌에 지원함, 결정 93·156).
+    /// </summary>
+    public sealed class CompanyPickView : ScreenView
+    {
+        [SerializeField] private HudBar _hud;
+        [SerializeField] private TextMeshProUGUI _title;
+        [SerializeField] private RectTransform _list;
+        [SerializeField] private ClayButton _next;
+
+        /// <summary>값을 보여 줘요. 버튼 동작은 데이터 안의 Action이에요.</summary>
+        public void Bind(CompanyPickScreenData data)
+        {
+            _hud.Show(data.Hud);
+            _title.text = data.Title;
+            Clear(_list);
+            foreach (CompanyCardData card in data.Cards)
+            {
+                Card(card);
+            }
+
+            _next.SetLabel(data.NextLabel);
+            _next.OnClick(() => data.NextYear());
+        }
+
+        /// <inheritdoc />
+        protected override void Build(UiFactory ui)
+        {
+            RectTransform column = ScreenColumn(ui);
+            _hud = HudBar.Create(ui, column);
+            _title = ui.Text(column, string.Empty, TextStyle.Heading(24));
+            _list = ScreenParts.ScrollList(ui, column);
+            _next = ui.ActionButton(column, string.Empty, ButtonKind.Secondary);
+        }
+
+        /// <inheritdoc />
+        protected override void Wire()
+        {
+        }
+
+        private void Card(CompanyCardData data)
+        {
+            ClayBox card = Ui.Box(_list, data.Grade, BoxStyle.Card(UiTheme.Surface));
+            Ui.Column(card, 2, 10, 12);
+            RectTransform top = Ui.RowNode(card.Rect, "Top", 6);
+            TextMeshProUGUI line = Ui.Text(top, data.Line, TextStyle.Heading(16));
+            UiFactory.Flex(line, 1f, 0f);
+            UiFactory.NoWrap(Ui.Text(top, data.RateText, TextStyle.Strong(13, UiTheme.Primary)));
+            Ui.Text(card.Rect, data.Hint, TextStyle.Body(12, UiTheme.SubInk));
+            if (data.Open)
+            {
+                Action apply = data.Apply;
+                Ui.Pressable(card).onClick.AddListener(() => apply());
+                return;
+            }
+
+            Ui.Text(card.Rect, data.Notice, TextStyle.Strong(11, UiTheme.DangerInk));
+            card.gameObject.AddComponent<CanvasGroup>().alpha = 0.5f;
+        }
+    }
+}

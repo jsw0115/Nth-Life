@@ -5,7 +5,8 @@ using UnityEngine;
 namespace NthLife.UI
 {
     /// <summary>
-    /// 연애를 시작하거나 헤어졌을 때 뜨는 안내 팝업이에요 (대학 4년 설계 4-7, 결정 323).
+    /// 연애를 시작하거나 헤어졌을 때 뜨는 안내 팝업이에요 (대학 4년 설계 4-7, 결정 323). 휴학 안내와
+    /// POP-20 병역 확인(버튼 "병역 가기")도 같은 모양을 써요.
     /// </summary>
     public sealed class FamilyEventPopup : PopupView
     {
@@ -15,7 +16,7 @@ namespace NthLife.UI
         [SerializeField] private TextMeshProUGUI _message;
         [SerializeField] private ClayButton _confirm;
 
-        /// <summary>[확인]을 눌렀을 때.</summary>
+        /// <summary>버튼([확인], POP-20은 [병역 가기])을 눌렀을 때.</summary>
         public event Action Confirmed;
 
         /// <summary>
@@ -25,6 +26,7 @@ namespace NthLife.UI
         {
             _title.text = data.Title;
             _message.text = data.Message;
+            _confirm.SetLabel(data.ButtonLabel);
         }
 
         /// <inheritdoc />

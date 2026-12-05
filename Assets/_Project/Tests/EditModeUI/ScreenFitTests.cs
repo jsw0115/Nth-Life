@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using NthLife.DataModels;
 using NthLife.Life;
 using NthLife.Tests;
@@ -247,6 +248,65 @@ namespace NthLife.UI.Tests
             GraduationView graduation = Build<GraduationView>();
             graduation.Bind(presenter.Graduation(() => { }, () => { }));
             AssertFits(graduation);
+        }
+
+        [Test]
+        public void JobScreensFit()
+        {
+            JobPlay play = JobPlay.HighSchoolOnly("male");
+            JobPresenter presenter = play.Presenter();
+            CareerPickView career = Build<CareerPickView>();
+            career.Bind(presenter.CareerPick(c => { }, () => { }));
+            AssertFits(career);
+            play.ReachSeason(Career.Developer);
+            CompanyPickView companies = Build<CompanyPickView>();
+            companies.Bind(presenter.CompanyPick(g => { }, () => { }));
+            AssertFits(companies);
+            QuizView quiz = Build<QuizView>();
+            quiz.Bind(LongestQuiz(presenter));
+            AssertFits(quiz);
+            JobApplication app = play.Job.Apply("C");
+            play.AnswerAll(app.CodingTest, true);
+            play.Job.FinishCodingTest();
+            ApplyResultView result = Build<ApplyResultView>();
+            result.Bind(presenter.CodingResult(() => { }, () => { }));
+            AssertFits(result);
+            play.Job.StartInterview();
+            play.AnswerAll(app.Interview, true);
+            result.Bind(presenter.InterviewResult(play.Job.Decide(), () => { }));
+            AssertFits(result);
+            AssertPopupFits(presenter.MilitaryRequired());
+            play.Job.StartMilitary().RunToEnd();
+            play.Job.ConfirmHire();
+            HireView hire = Build<HireView>();
+            hire.Bind(presenter.Hire(() => { }));
+            AssertFits(hire);
+        }
+
+        // 가장 긴 코드 문항(이진 탐색 11줄)과 가장 긴 보기 5개예요.
+        private static QuizScreenData LongestQuiz(JobPresenter presenter)
+        {
+            QuizQuestionData longest = TestData.QuizBank("job_developer").questions
+                .Concat(TestData.QuizBank("exam_developer").questions)
+                .OrderByDescending(q => q.text.Length).First();
+            JobPresenter.SplitCode(longest.text, out string question, out string code);
+            const string option = "업무를 나누는 방식을 새로 바꿔 보자고 제안한다";
+            return new QuizScreenData
+            {
+                Header = "꿈틀소프트 면접 5/5", Question = question, Code = code,
+                Options = new List<string> { option, option, option, option, option },
+                Notice = AdmissionPresenter.FairPlayNotice,
+            };
+        }
+
+        private void AssertPopupFits(FamilyPopupData data)
+        {
+            FamilyEventPopup popup = Build<FamilyEventPopup>();
+            popup.Bind(data);
+            var modal = (RectTransform)popup.transform.Find("Modal");
+            LayoutRebuilder.ForceRebuildLayoutImmediate(modal);
+            Assert.That(LayoutUtility.GetPreferredHeight(modal), Is.LessThanOrEqualTo(Height), "팝업 세로 넘침");
+            Assert.That(popup.GetComponentsInChildren<TMP_Text>().Select(t => t.text), Does.Contain(data.ButtonLabel));
         }
 
         [Test]
