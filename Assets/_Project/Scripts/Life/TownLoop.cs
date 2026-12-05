@@ -51,6 +51,9 @@ namespace NthLife.Life
         /// </summary>
         public Bubble Bubble => _bubbles.Active;
 
+        /// <summary>다음 말풍선이 뜰 수 있기까지 남은 쉬는 시간(초, 실제 시간). 멈춘 동안은 줄지 않아요.</summary>
+        public float BubbleCooldown => _bubbles.CooldownLeft;
+
         /// <summary>
         /// 말풍선을 눌렀어요. 떠 있으면 그 능력치가 1 오르고 true, 없으면 false예요. 칸 기록은 남지 않아요.
         /// </summary>
@@ -219,13 +222,13 @@ namespace NthLife.Life
         /// </summary>
         public bool Tick(float seconds)
         {
-            float real = Math.Min(Math.Max(0f, seconds), MaxStep);
-            _bubbles.Tick(real);
             if (!Running || !Arrived || Paused)
             {
                 return false;
             }
 
+            float real = Math.Min(Math.Max(0f, seconds), MaxStep);
+            _bubbles.Tick(real);
             Elapsed += real * Speed;
             return PassDays();
         }

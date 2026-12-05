@@ -13,11 +13,11 @@ namespace NthLife.Tests
     {
         private sealed class StubRandom : IRandom
         {
-            private readonly double _roll;
+            public StubRandom(double roll) => Roll = roll;
 
-            public StubRandom(double roll) => _roll = roll;
+            public double Roll { get; set; }
 
-            public double NextDouble() => _roll;
+            public double NextDouble() => Roll;
 
             public int Next(int maxExclusive) => 0;
         }
@@ -25,6 +25,8 @@ namespace NthLife.Tests
         private PrototypeRulesData _rules;
         private SchoolLifeSession _session;
         private TownLoop _loop;
+        private StubRandom _random;
+        private int _ticks;
 
         [SetUp]
         public void SetUp()
@@ -34,7 +36,11 @@ namespace NthLife.Tests
             _session.Start(2, "male", TestData.GeneralHigh);
         }
 
-        private void NewLoop(double roll) => _loop = new TownLoop(_session, _rules, new StubRandom(roll));
+        private void NewLoop(double roll)
+        {
+            _random = new StubRandom(roll);
+            _loop = new TownLoop(_session, _rules, _random);
+        }
 
         // 고르는 칸과 여름방학 칸을 마치고 2학기 학교 칸을 시작해요 (도착까지).
         private void StartSecondTermAt(Place place)
@@ -76,11 +82,13 @@ namespace NthLife.Tests
         private int CountBubbles(int bubbleDays, out bool onlyAbilities)
         {
             int count = 0;
+            _ticks = 0;
             onlyAbilities = true;
             Bubble last = null;
             for (int i = 0; i < bubbleDays * 8 && _loop.Slot != null; i++)
             {
                 _loop.Tick(TownLoop.MaxStep);
+                _ticks++;
                 if (_loop.Bubble != null && _loop.Bubble != last)
                 {
                     count++;
@@ -156,11 +164,17 @@ namespace NthLife.Tests
         [Test]
         public void BubbleIsClearedWhenTheSlotCompletes()
         {
-            NewLoop(0.0);
+            NewLoop(0.99);
             StartSecondTermAt(Place.School);
-            Run(_loop.SlotLength - 0.5f);
-            Assert.That(_loop.Bubble, Is.Not.Null);
-            Assert.That(Run(1f), Is.True);
+            while (_loop.DayIndex < _loop.DaysInSlot - 2)
+            {
+                _loop.Tick(TownLoop.MaxStep);
+            }
+
+            _random.Roll = 0.0;
+            _loop.Tick(TownLoop.MaxStep);
+            Assert.That(_loop.Bubble, Is.Not.Null, "마지막 날 전날에 떴어요");
+            Assert.That(_loop.Tick(TownLoop.MaxStep), Is.True);
             Assert.That(_loop.Bubble, Is.Null);
         }
 
@@ -209,6 +223,108 @@ namespace NthLife.Tests
             StartSecondTermAt(Place.School);
             Assert.That(Run(_loop.SlotLength + 1f), Is.True);
             return EffectPlan.Snapshot(_session.Gauges);
+        }
+
+        [TestCase(1f)]
+        [TestCase(4f)]
+        public void BubblesNeverComeFasterThanLifeAndCooldownAllow(float speed)
+        {
+            NewLoop(0.0);
+            StartSecondTermAt(Place.School);
+            _loop.Speed = speed;
+            int count = CountBubbles(_loop.DaysInSlot, out _);
+            float realSeconds = _ticks * TownLoop.MaxStep;
+            float spacing = BubbleDirector.LifeSeconds + BubbleDirector.CooldownSeconds;
+            Assert.That(count, Is.GreaterThan(0));
+            Assert.That(count, Is.LessThanOrEqualTo((int)(realSeconds / spacing) + 1));
+        }
+
+        [Test]
+        public void ASecondBubbleWaitsForTheCooldownAfterTheFirstIsTapped()
+        {
+            NewLoop(0.0);
+            StartSecondTermAt(Place.School);
+            _loop.Tick(TownLoop.MaxStep);
+            Assert.That(_loop.ClaimBubble(), Is.True);
+            for (float t = 0f; t < BubbleDirector.CooldownSeconds - 0.5f; t += TownLoop.MaxStep)
+            {
+                _loop.Tick(TownLoop.MaxStep);
+                Assert.That(_loop.Bubble, Is.Null);
+            }
+
+            Run(1f);
+            Assert.That(_loop.Bubble, Is.Not.Null);
+        }
+
+        [Test]
+        public void PausedLoopFreezesTheCooldown()
+        {
+            NewLoop(0.99);
+            StartSecondTermAt(Place.School);
+            while (_loop.DayIndex < _loop.DaysInSlot - 2)
+            {
+                _loop.Tick(TownLoop.MaxStep);
+            }
+
+            _random.Roll = 0.0;
+            _loop.Tick(TownLoop.MaxStep);
+            Assert.That(_loop.ClaimBubble(), Is.True);
+            Assert.That(_loop.Tick(TownLoop.MaxStep), Is.True);
+            float left = _loop.BubbleCooldown;
+            Assert.That(left, Is.GreaterThan(0f));
+            StartPausedVacationSlot();
+            Assert.That(Run(20f), Is.False);
+            Assert.That(_loop.BubbleCooldown, Is.EqualTo(left));
+        }
+
+        // 다음 해 선택 칸을 지나, 위험해서 멈춘 여름방학 칸(놀이터)으로 가요.
+        private void StartPausedVacationSlot()
+        {
+            _loop.Begin();
+            _session.Choose(_loop.Slot.Affordable[0]);
+            _loop.Finish(Place.Playground);
+            _session.Gauges.Set(GaugeType.Stamina, 1);
+            Assert.That(_loop.Begin(), Is.EqualTo(SlotKind.Place));
+            _loop.Arrive();
+            Assert.That(_loop.Paused, Is.True);
+        }
+
+        [Test]
+        public void NoBubbleAtSchoolEvenIfTheSlotIsAVacationSlot()
+        {
+            NewLoop(0.0);
+            _loop.Begin();
+            _session.Choose(_loop.Slot.Affordable[0]);
+            _loop.Finish(Place.Home);
+            Assert.That(_session.IsVacation(_session.SlotsDone), Is.True);
+            _loop.Tap(Place.Home);
+            _loop.Begin();
+            ForcePlace(Place.School);
+            _loop.Arrive();
+            Assert.That(_loop.Place, Is.EqualTo(Place.School));
+            Assert.That(CountBubbles(_loop.DaysInSlot, out _), Is.EqualTo(0));
+        }
+
+        // 화면 규칙으로는 방학에 학교로 갈 수 없어서, 방학 검사만 따로 확인하려고 장소를 강제로 바꿔요.
+        private void ForcePlace(Place place)
+        {
+            typeof(TownLoop).GetProperty(nameof(TownLoop.Place)).SetValue(_loop, place);
+        }
+
+        [Test]
+        public void TappingDuringAGrowthSlotAddsExactlyOneToTheNoTapTotals()
+        {
+            int[] untouched = PlaySchoolSlot(0.0);
+            SetUp();
+            NewLoop(0.0);
+            StartSecondTermAt(Place.School);
+            _loop.Tick(TownLoop.MaxStep);
+            GaugeType gauge = _loop.Bubble.Gauge;
+            Assert.That(_loop.ClaimBubble(), Is.True);
+            Assert.That(Run(_loop.SlotLength + 1f), Is.True);
+            int[] tapped = EffectPlan.Snapshot(_session.Gauges);
+            untouched[(int)gauge] += 1;
+            Assert.That(tapped, Is.EqualTo(untouched));
         }
 
         [Test]

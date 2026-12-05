@@ -23,7 +23,13 @@ namespace NthLife.Tests
                 _index = index;
             }
 
-            public double NextDouble() => _roll;
+            public int Calls { get; private set; }
+
+            public double NextDouble()
+            {
+                Calls++;
+                return _roll;
+            }
 
             public int Next(int maxExclusive) => _index;
         }
@@ -124,6 +130,8 @@ namespace NthLife.Tests
             _director.Roll(Place.School, false, null, Always);
             _director.Clear();
             Assert.That(_director.Active, Is.Null);
+            Assert.That(_director.Roll(Place.School, false, null, Always), Is.Null, "쉬는 시간이에요");
+            _director.Tick(BubbleDirector.CooldownSeconds);
             Assert.That(_director.Roll(Place.School, false, null, Always), Is.Not.Null);
         }
 
@@ -158,6 +166,67 @@ namespace NthLife.Tests
             var effects = new GaugeValues { stamina = 10, mental = 5, language = -3 };
             Bubble bubble = _director.Roll(Place.School, false, PickWith(effects), new StubRandom(0.0, 4));
             Assert.That(bubble.Gauge, Is.EqualTo(GaugeType.Technical));
+        }
+
+        [Test]
+        public void CooldownIsFifteenRealSecondsAndStartsEmpty()
+        {
+            Assert.That(BubbleDirector.CooldownSeconds, Is.EqualTo(15f));
+            Assert.That(_director.CooldownLeft, Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void NoRollDuringCooldownAndNoRandomIsUsed()
+        {
+            _director.Roll(Place.School, false, null, Always);
+            _director.Claim();
+            var random = new StubRandom(0.0);
+            Assert.That(_director.Roll(Place.School, false, null, random), Is.Null);
+            Assert.That(random.Calls, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void RollWorksAgainWhenTheCooldownRunsOut()
+        {
+            _director.Roll(Place.School, false, null, Always);
+            _director.Claim();
+            _director.Tick(14f);
+            Assert.That(_director.Roll(Place.School, false, null, Always), Is.Null);
+            _director.Tick(1f);
+            Assert.That(_director.CooldownLeft, Is.EqualTo(0f));
+            Assert.That(_director.Roll(Place.School, false, null, Always), Is.Not.Null);
+        }
+
+        [Test]
+        public void CooldownStartsWhenABubbleExpires()
+        {
+            _director.Roll(Place.School, false, null, Always);
+            _director.Tick(BubbleDirector.LifeSeconds);
+            Assert.That(_director.Active, Is.Null);
+            Assert.That(_director.CooldownLeft, Is.EqualTo(BubbleDirector.CooldownSeconds));
+            _director.Tick(14f);
+            Assert.That(_director.Roll(Place.School, false, null, Always), Is.Null);
+            _director.Tick(1f);
+            Assert.That(_director.Roll(Place.School, false, null, Always), Is.Not.Null);
+        }
+
+        [Test]
+        public void CooldownStartsWhenABubbleIsClearedButNotWithoutOne()
+        {
+            _director.Clear();
+            Assert.That(_director.CooldownLeft, Is.EqualTo(0f));
+            _director.Roll(Place.School, false, null, Always);
+            _director.Clear();
+            Assert.That(_director.CooldownLeft, Is.EqualTo(BubbleDirector.CooldownSeconds));
+        }
+
+        [Test]
+        public void CooldownDoesNotCountWhileABubbleIsUp()
+        {
+            _director.Roll(Place.School, false, null, Always);
+            _director.Tick(1f);
+            Assert.That(_director.CooldownLeft, Is.EqualTo(0f));
+            Assert.That(_director.Active.Remaining, Is.EqualTo(3f).Within(0.0001f));
         }
 
         [Test]
