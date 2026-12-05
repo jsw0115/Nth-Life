@@ -16,15 +16,17 @@ namespace NthLife.Life
     /// </summary>
     public sealed class TownLoop
     {
-        /// <summary>장소 칸의 길이(초).</summary>
-        public const float SlotSeconds = 15f; // 결정 313 (처음 8초)
-
-        /// <summary>한 번에 흐르는 최대 시간. 앱이 뒤에 있다 돌아온 긴 프레임이 칸을 건너뛰지 않게 해요.</summary>
+        /// <summary>
+        /// 한 번에 흐르는 최대 시간(배속 전). 앱이 뒤에 있다 돌아온 긴 프레임이 칸을 건너뛰지 않게 해요.
+        /// 배속을 곱한 뒤 여러 날이 넘어가면 하루씩 차례로 처리해요.
+        /// </summary>
         public const float MaxStep = 0.25f;
 
         private readonly SchoolLifeSession _session;
         private readonly PrototypeRulesData _rules;
         private int _choiceYear = -1;
+        private bool _accruing;
+        private float _speed = 1f;
 
         /// <summary>세션과 규칙을 받아 만들어요. 새 인생마다 새로 만들어요.</summary>
         public TownLoop(SchoolLifeSession session, PrototypeRulesData rules)
@@ -51,8 +53,34 @@ namespace NthLife.Life
         /// <summary>이번 장소 칸에 적용할 선택지. 강제 휴식이거나 아직이면 null.</summary>
         public ChoiceData Pick { get; private set; }
 
-        /// <summary>장소 칸에서 흐른 시간(초).</summary>
+        /// <summary>칸에서 흐른 시간(초, 배속을 곱한 값).</summary>
         public float Elapsed { get; private set; }
+
+        /// <summary>칸 안의 오늘 (0부터). 지나간 날 수와 같아요.</summary>
+        public int DayIndex { get; private set; }
+
+        /// <summary>지금(칸 사이면 다음) 칸의 날수 (GameCalendar.DaysIn).</summary>
+        public int DaysInSlot => GameCalendar.DaysIn(SlotInYear);
+
+        /// <summary>지금 칸이 지나가는 데 걸리는 시간(초, 배속 1).</summary>
+        public float SlotLength => GameCalendar.SlotSeconds(SlotInYear);
+
+        /// <summary>오늘 날짜 "3월 1일" 모양.</summary>
+        public string DateText => GameCalendar.Text(SlotInYear, Math.Min(DayIndex, DaysInSlot - 1));
+
+        /// <summary>하루가 지날 때마다 그날 번호(칸 안 0부터)로 불려요. 날마다 쌓기를 한 뒤예요.</summary>
+        public event Action<int> DayPassed;
+
+        /// <summary>배속 (1·2·4, 기본 1). 0보다 커야 해요.</summary>
+        public float Speed
+        {
+            get => _speed;
+            set => _speed = value > 0f
+                ? value
+                : throw new ArgumentOutOfRangeException(nameof(value), value, "배속은 0보다 커요");
+        }
+
+        private int SlotInYear => _session.SlotsDone % _rules.slots_per_year;
 
         /// <summary>다음 장소 칸에 갈 장소 (결정 308). 진행 중인 칸은 바꾸지 못하고 예약만 받아요. 없으면 null.</summary>
         public Place? Queued { get; private set; }
@@ -60,9 +88,12 @@ namespace NthLife.Life
         /// <summary>
         /// 진행 중인 장소 칸이 있어서 장소를 바로 바꿀 수 없는지. 멈춘 칸은 시간이 가지 않아 바꿀 수 있어요.
         /// </summary>
-        public bool SlotLocked => InPlaceSlot && !Paused;
+        public bool SlotLocked => Running && !Paused;
 
-        /// <summary>지금 하루 시계의 시각 (분, 0시부터). 장소 칸은 도착한 뒤부터 흘러요.</summary>
+        /// <summary>
+        /// 지금 하루 시계의 시각 (분, 0시부터). 칸 안의 날짜 진행을 옛 하루 시계에 옮겨요.
+        /// shortcut: 화면이 달력으로 바뀌면(하루 흐름 Task 5) 없애요.
+        /// </summary>
         public int ClockMinutes
         {
             get
@@ -73,8 +104,8 @@ namespace NthLife.Life
                     return GameClock.Awake(perYear, 0f, perYear);
                 }
 
-                float progress = InPlaceSlot && Arrived ? Elapsed / SlotSeconds : 0f;
-                return GameClock.Awake(_session.SlotsDone % perYear, progress, perYear);
+                float progress = Running && Arrived ? DayIndex / (float)DaysInSlot : 0f;
+                return GameClock.Awake(SlotInYear, progress, perYear);
             }
         }
 
@@ -83,12 +114,17 @@ namespace NthLife.Life
 
         private bool InPlaceSlot => Slot != null && Kind == SlotKind.Place;
 
+        // 날짜가 흐르는 칸: 장소 칸, 또는 고른 뒤 시작한 선택·강제 휴식·입원 칸.
+        private bool Running => InPlaceSlot || (Slot != null && _accruing);
+
         /// <summary>다음 칸을 시작하고 종류를 돌려줘요.</summary>
         public SlotKind Begin()
         {
             Slot = _session.BeginSlot();
             Kind = KindOf(Slot);
             Elapsed = 0f;
+            DayIndex = 0;
+            _accruing = false;
             Pick = null;
             ApplyQueued();
             Paused = Kind == SlotKind.Place && Place != Place.Home && Slot.ForcedRestAvailable;
@@ -145,22 +181,111 @@ namespace NthLife.Life
             Draw();
         }
 
-        /// <summary>시간을 흘려요. 장소 칸이 끝나 적용했으면 true.</summary>
+        /// <summary>
+        /// 시간을 흘려요. min(seconds, MaxStep) × Speed만큼 흐르고, 넘어간 날을 하루씩 차례로 쌓아요.
+        /// 칸의 마지막 날이 지나 칸을 끝냈으면 true.
+        /// </summary>
         public bool Tick(float seconds)
         {
-            if (!InPlaceSlot || !Arrived || Paused)
+            if (!Running || !Arrived || Paused)
             {
                 return false;
             }
 
-            Elapsed += Math.Min(seconds, MaxStep);
-            if (Elapsed < SlotSeconds)
+            Elapsed += Math.Min(seconds, MaxStep) * Speed;
+            int days = DaysInSlot;
+            while (DayIndex < days && Elapsed >= (DayIndex + 1) * GameCalendar.DaySeconds)
+            {
+                PassDay(days);
+            }
+
+            if (DayIndex < days)
             {
                 return false;
             }
 
             Complete();
             return true;
+        }
+
+        /// <summary>
+        /// 선택 칸에서 고른 보기로 날짜 흐름을 시작해요 (하루 흐름 구현 계획 R2). 그 보기를 하는 장소로 가요.
+        /// 고를 수 없는 보기면 아무것도 바꾸지 않고 예외를 던져요.
+        /// </summary>
+        public void StartChosen(ChoiceData choice)
+        {
+            EnsureKind(SlotKind.Choice);
+            _session.BeginAccrual(choice);
+            RunAt(Places.Of(choice));
+            Pick = choice;
+        }
+
+        /// <summary>선택 칸에서 강제 휴식을 골랐어요. 집에서 날짜가 흘러요.</summary>
+        public void StartForcedRest()
+        {
+            EnsureKind(SlotKind.Choice);
+            _session.BeginForcedRestAccrual();
+            RunAt(Place.Home);
+        }
+
+        /// <summary>입원을 확인했어요. 집에서 날짜가 흘러요.</summary>
+        public void StartHospital()
+        {
+            EnsureKind(SlotKind.Hospital);
+            _session.BeginHospitalAccrual();
+            RunAt(Place.Home);
+        }
+
+        private void EnsureKind(SlotKind kind)
+        {
+            if (Slot == null || Kind != kind || _accruing)
+            {
+                throw new InvalidOperationException("지금 칸에서는 시작할 수 없어요.");
+            }
+        }
+
+        // 방학이라 학교가 쉬면 집으로 가요. 다른 곳이면 걸어가요(도착은 Arrive).
+        private void RunAt(Place place)
+        {
+            if (SchoolClosed(place, _session.SlotsDone))
+            {
+                place = Place.Home;
+            }
+
+            if (place != Place)
+            {
+                MoveTo(place);
+            }
+
+            _accruing = true;
+        }
+
+        private void PassDay(int days)
+        {
+            if (!_accruing)
+            {
+                StartPlaceAccrual();
+            }
+
+            _session.AccrueDay(DayIndex, days);
+            int passed = DayIndex;
+            DayIndex++;
+            DayPassed?.Invoke(passed);
+        }
+
+        // 장소 칸은 첫날이 지날 때 그 장소의 선택지(위험하면 강제 휴식)로 쌓기를 시작해요.
+        private void StartPlaceAccrual()
+        {
+            if (Resting)
+            {
+                _session.BeginForcedRestAccrual();
+            }
+            else
+            {
+                _session.BeginAccrualAt(Place, Pick);
+            }
+
+            _accruing = true;
         }
 
         /// <summary>선택 칸이나 입원 칸을 세션에 적용한 뒤 불러요. destination으로 걸어가요.</summary>
@@ -205,6 +330,7 @@ namespace NthLife.Life
             Arrived = false;
             Pick = null;
             Elapsed = 0f;
+            DayIndex = 0;
         }
 
         private void Draw()
@@ -217,15 +343,8 @@ namespace NthLife.Life
 
         private void Complete()
         {
-            if (Resting)
-            {
-                _session.ChooseForcedRest();
-            }
-            else
-            {
-                _session.ChooseAtPlace(Place, Pick);
-            }
-
+            _session.CompleteAccrual();
+            _accruing = false;
             Slot = null;
             Pick = null;
         }

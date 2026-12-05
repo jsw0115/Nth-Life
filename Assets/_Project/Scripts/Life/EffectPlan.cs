@@ -1,0 +1,88 @@
+using System;
+using NthLife.Gauges;
+
+namespace NthLife.Life
+{
+    /// <summary>
+    /// 한 기간(칸, 휴학·병역 한 해)에 쌓을 게이지·돈 변화의 합이에요. 날마다 몫을 나눠 더하면 마지막 날에 합이
+    /// 정확히 이 값이 돼요 (하루 흐름 구현 계획 ★2). 범위 자르기는 하지 않아요.
+    /// </summary>
+    public sealed class EffectPlan
+    {
+        private static readonly GaugeType[] Types = (GaugeType[])Enum.GetValues(typeof(GaugeType));
+
+        private readonly int[] _gauges = new int[Types.Length];
+
+        /// <summary>돈 변화(원).</summary>
+        public int Money { get; }
+
+        private EffectPlan(int[] gauges, int money)
+        {
+            Array.Copy(gauges, _gauges, _gauges.Length);
+            Money = money;
+        }
+
+        /// <summary>그 게이지의 변화 합.</summary>
+        public int Gauge(GaugeType type) => _gauges[(int)type];
+
+        /// <summary>게이지 9개 값을 GaugeType 순서로 적어 둬요.</summary>
+        public static int[] Snapshot(GaugeSet gauges)
+        {
+            var values = new int[Types.Length];
+            foreach (GaugeType type in Types)
+            {
+                values[(int)type] = gauges.Get(type);
+            }
+
+            return values;
+        }
+
+        /// <summary>적어 둔 값으로 게이지를 되돌려요.</summary>
+        public static void Restore(GaugeSet gauges, int[] values)
+        {
+            foreach (GaugeType type in Types)
+            {
+                gauges.Set(type, values[(int)type]);
+            }
+        }
+
+        /// <summary>before에서 지금 게이지까지의 변화와 돈 변화로 만들어요.</summary>
+        public static EffectPlan Between(int[] before, GaugeSet after, int money)
+        {
+            var deltas = new int[Types.Length];
+            foreach (GaugeType type in Types)
+            {
+                deltas[(int)type] = after.Get(type) - before[(int)type];
+            }
+
+            return new EffectPlan(deltas, money);
+        }
+
+        /// <summary>
+        /// days일 가운데 dayIndex번째 날(0부터)까지 쌓인 몫. total × (dayIndex+1) / days를 정수로 나눠(0 쪽으로 버림)
+        /// 어느 날에도 total을 넘지 않고, 마지막 날에 total이 돼요. dayIndex가 0보다 작으면 0이에요.
+        /// </summary>
+        public static int Cumulative(int total, int dayIndex, int days)
+        {
+            if (days <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(days), days, "날수는 1 이상이에요");
+            }
+
+            int done = Math.Max(0, Math.Min(days, dayIndex + 1));
+            return (int)((long)total * done / days);
+        }
+
+        /// <summary>fromDay 다음 날부터 toDay까지(0부터) 쌓을 몫을 게이지에 더하고 돈 몫을 돌려줘요.</summary>
+        public int AddDays(GaugeSet gauges, int fromDay, int toDay, int days)
+        {
+            foreach (GaugeType type in Types)
+            {
+                int total = _gauges[(int)type];
+                gauges.Add(type, Cumulative(total, toDay, days) - Cumulative(total, fromDay, days));
+            }
+
+            return Cumulative(Money, toDay, days) - Cumulative(Money, fromDay, days);
+        }
+    }
+}

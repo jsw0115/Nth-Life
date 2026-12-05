@@ -23,6 +23,11 @@ namespace NthLife.Life
         private readonly List<SlotRecord> _history = new List<SlotRecord>();
         private GaugeSystem _gaugeSystem;
         private SlotStart _current;
+        private EffectPlan _plan;
+        private ChoiceData _planChoice;
+        private string _planLabel;
+        private int _accruedDay = -1;
+        private int _accrualDays;
         private bool _hospitalPending;
         private int _retakeYears;
         private int _universityYears;
@@ -119,15 +124,22 @@ namespace NthLife.Life
             Tendency = new Tendency();
             _gaugeSystem = new GaugeSystem(_rules.zero_limit);
             Money = SchoolSystem.StartMoney(_rules, wealthTier) - school.tuition;
+            EnrolledSchoolId = school.id;
+            ResetProgress();
+        }
+
+        // 칸 진행과 해 수, 쌓는 중인 칸, 기록을 처음으로 돌려요.
+        private void ResetProgress()
+        {
             SlotsDone = 0;
             IsEarlyEnded = false;
-            EnrolledSchoolId = school.id;
             _hospitalPending = false;
             _retakeYears = 0;
             _universityYears = 0;
             _leaveYears = 0;
             _choiceSystem.ClearAdded();
             _current = null;
+            _plan = null;
             _history.Clear();
         }
 
@@ -196,9 +208,18 @@ namespace NthLife.Life
         }
 
         /// <summary>
-        /// 고른 보기를 적용해요 (게임 흐름 4-2 7번).
+        /// 고른 보기를 칸 전체에 한 번에 적용해요 (게임 흐름 4-2 7번). BeginAccrual·모든 날 AccrueDay·CompleteAccrual과 같아요.
         /// </summary>
         public void Choose(ChoiceData choice)
+        {
+            BeginAccrual(choice);
+            AccrueWholeSlot();
+        }
+
+        /// <summary>
+        /// 고른 보기로 칸의 날마다 쌓기를 시작해요. 효과는 지금 게이지로 한 번 계산해 합만 기억하고 값은 그대로 둬요.
+        /// </summary>
+        public void BeginAccrual(ChoiceData choice)
         {
             EnsureChoosing();
             if (!_current.Affordable.Contains(choice))
@@ -206,7 +227,60 @@ namespace NthLife.Life
                 throw new ArgumentException("고를 수 없는 보기예요.", nameof(choice));
             }
 
-            ApplyChoice(choice);
+            PlanChoice(choice);
+        }
+
+        /// <summary>쌓는 중인 칸이 있는지 (BeginAccrual 뒤 CompleteAccrual 전).</summary>
+        public bool IsAccruing => _plan != null;
+
+        /// <summary>
+        /// 칸의 dayIndex번째 날(0부터, totalDays일 중)까지 쌓일 몫만큼 게이지·돈을 더해요. 범위 자르기와 0 판정은
+        /// CompleteAccrual에서 해요. 이미 쌓은 날은 다시 쌓지 않아요.
+        /// </summary>
+        public void AccrueDay(int dayIndex, int totalDays)
+        {
+            EnsureAccruing();
+            if (dayIndex <= _accruedDay)
+            {
+                return;
+            }
+
+            Money += _plan.AddDays(Gauges, _accruedDay, dayIndex, totalDays);
+            _accruedDay = dayIndex;
+            _accrualDays = totalDays;
+        }
+
+        /// <summary>
+        /// 남은 몫을 마저 더하고 성장 보정·성향·재능·범위 자르기·0 판정·기록을 지금까지와 똑같이 처리해 칸을 끝내요.
+        /// </summary>
+        public void CompleteAccrual()
+        {
+            EnsureAccruing();
+            int days = Math.Max(1, _accrualDays);
+            Money += _plan.AddDays(Gauges, _accruedDay, days - 1, days);
+            EffectPlan plan = _plan;
+            ChoiceData choice = _planChoice;
+            _plan = null;
+            if (choice != null)
+            {
+                FinishChoice(choice, plan);
+            }
+
+            FinishSlot(_planLabel);
+        }
+
+        /// <summary>지금 칸(한 해 안 번호)의 날수예요.</summary>
+        public int DaysInCurrentSlot => GameCalendar.DaysIn(SlotsDone % _rules.slots_per_year);
+
+        private void AccrueWholeSlot()
+        {
+            int days = DaysInCurrentSlot;
+            for (int day = 0; day < days; day++)
+            {
+                AccrueDay(day, days);
+            }
+
+            CompleteAccrual();
         }
 
         /// <summary>
@@ -235,6 +309,13 @@ namespace NthLife.Life
         /// </summary>
         public void ChooseAtPlace(Place place, ChoiceData pick)
         {
+            BeginAccrualAt(place, pick);
+            AccrueWholeSlot();
+        }
+
+        /// <summary>장소에서 뽑은 선택지로 칸의 날마다 쌓기를 시작해요 (ChooseAtPlace의 날마다 판).</summary>
+        public void BeginAccrualAt(Place place, ChoiceData pick)
+        {
             EnsureChoosing();
             bool here = pick != null && (pick.id == Places.FallbackId || Places.Of(pick) == place);
             if (!here || pick.cost.money > Money)
@@ -242,17 +323,33 @@ namespace NthLife.Life
                 throw new ArgumentException("이 장소에서 할 수 없는 보기예요.", nameof(pick));
             }
 
-            ApplyChoice(pick);
+            PlanChoice(pick);
         }
 
-        private void ApplyChoice(ChoiceData choice)
+        private void PlanChoice(ChoiceData choice)
         {
-            Money += choice.earn_money - choice.cost.money;
-            int[] before = SchoolGrowth.Snapshot(Gauges);
+            int[] before = EffectPlan.Snapshot(Gauges);
             _effects.Apply(Gauges, choice.effects, Tendency);
+            SetPlan(before, choice.earn_money - choice.cost.money, choice.title, choice);
+        }
+
+        // 적용해 본 게이지와 before의 차이를 합으로 기억하고 게이지는 before로 되돌려요.
+        private void SetPlan(int[] before, int money, string label, ChoiceData choice)
+        {
+            _plan = EffectPlan.Between(before, Gauges, money);
+            EffectPlan.Restore(Gauges, before);
+            _planLabel = label;
+            _planChoice = choice;
+            _accruedDay = -1;
+            _accrualDays = 0;
+        }
+
+        // 지금까지 ApplyChoice가 효과 뒤에 하던 일이에요. 성장 보정은 이 칸 효과로 오른 만큼(plan)만 봐요.
+        private void FinishChoice(ChoiceData choice, EffectPlan plan)
+        {
             if (SlotsDone < HighSchoolSlots && !IsRetakeYear)
             {
-                _growth.Apply(Gauges, before, SlotsDone / _rules.slots_per_year);
+                _growth.Apply(Gauges, BeforeEffect(plan), SlotsDone / _rules.slots_per_year);
             }
 
             if (Stage == _rules.tendency_stage)
@@ -264,14 +361,31 @@ namespace NthLife.Life
             {
                 Tendency.AddTalent();
             }
+        }
 
-            FinishSlot(choice.title);
+        // 이 칸 효과를 받기 전 능력치 (지금 값에서 이 칸 효과의 합을 뺀 값).
+        private int[] BeforeEffect(EffectPlan plan)
+        {
+            int[] before = SchoolGrowth.Snapshot(Gauges);
+            for (int i = 0; i < before.Length; i++)
+            {
+                before[i] -= plan.Gauge(GaugeTypes.Abilities[i]);
+            }
+
+            return before;
         }
 
         /// <summary>
-        /// 강제 휴식을 적용해요. 돈·성향·재능은 그대로예요.
+        /// 강제 휴식을 칸 전체에 한 번에 적용해요. 돈·성향·재능은 그대로예요.
         /// </summary>
         public void ChooseForcedRest()
+        {
+            BeginForcedRestAccrual();
+            AccrueWholeSlot();
+        }
+
+        /// <summary>강제 휴식으로 칸의 날마다 쌓기를 시작해요.</summary>
+        public void BeginForcedRestAccrual()
         {
             EnsureChoosing();
             if (!_current.ForcedRestAvailable)
@@ -279,23 +393,32 @@ namespace NthLife.Life
                 throw new InvalidOperationException("강제 휴식이 나오지 않은 칸이에요.");
             }
 
+            int[] before = EffectPlan.Snapshot(Gauges);
             _effects.Apply(Gauges, _rules.forced_rest, Tendency);
-            FinishSlot(ForcedRestLabel);
+            SetPlan(before, 0, ForcedRestLabel, null);
         }
 
         /// <summary>
-        /// 입원 회복량을 적용해요 (POP-01 확인).
+        /// 입원 회복량을 칸 전체에 한 번에 적용해요 (POP-01 확인).
         /// </summary>
         public void ConfirmHospital()
         {
-            if (_current == null || !_current.IsHospital)
+            BeginHospitalAccrual();
+            AccrueWholeSlot();
+        }
+
+        /// <summary>입원 회복으로 칸의 날마다 쌓기를 시작해요.</summary>
+        public void BeginHospitalAccrual()
+        {
+            if (_current == null || !_current.IsHospital || _plan != null)
             {
                 throw new InvalidOperationException("입원 칸이 아니에요.");
             }
 
             _hospitalPending = false;
+            int[] before = EffectPlan.Snapshot(Gauges);
             _effects.Apply(Gauges, _rules.hospital, Tendency);
-            FinishSlot(HospitalLabel);
+            SetPlan(before, 0, HospitalLabel, null);
         }
 
         private SlotStart DrawSlot()
@@ -333,6 +456,19 @@ namespace NthLife.Life
             if (_current == null || _current.IsHospital)
             {
                 throw new InvalidOperationException("보기를 고를 칸이 아니에요.");
+            }
+
+            if (_plan != null)
+            {
+                throw new InvalidOperationException("이 칸은 이미 골랐어요.");
+            }
+        }
+
+        private void EnsureAccruing()
+        {
+            if (_plan == null)
+            {
+                throw new InvalidOperationException("쌓는 중인 칸이 없어요.");
             }
         }
     }

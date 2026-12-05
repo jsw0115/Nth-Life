@@ -615,7 +615,7 @@ namespace NthLife.UI
                 return;
             }
 
-            int left = Mathf.CeilToInt(TownLoop.SlotSeconds - _loop.Elapsed);
+            int left = Mathf.CeilToInt(_loop.SlotLength - _loop.Elapsed);
             if (left == _shownSeconds)
             {
                 return;

@@ -73,7 +73,7 @@ namespace NthLife.Tests
                 {
                     _loop.Tap(Place.Home);
                     _loop.Arrive();
-                    Assert.That(Wait(TownLoop.SlotSeconds + 1f), Is.True);
+                    Assert.That(Wait(_loop.SlotLength + 1f), Is.True);
                 }
             }
 
@@ -100,7 +100,7 @@ namespace NthLife.Tests
             Assert.That(_loop.Begin(), Is.EqualTo(SlotKind.Place));
             _loop.Arrive();
             _loop.Tap(place);
-            Assert.That(Wait(TownLoop.SlotSeconds + 1f), Is.True);
+            Assert.That(Wait(_loop.SlotLength + 1f), Is.True);
         }
 
         [TestCase(Place.Playground, "play")]
@@ -119,7 +119,7 @@ namespace NthLife.Tests
             _loop.Begin();
             Assert.That(Wait(20f), Is.False);
             _loop.Arrive();
-            Assert.That(Wait(TownLoop.SlotSeconds - 0.5f), Is.False);
+            Assert.That(Wait(_loop.SlotLength - 0.5f), Is.False);
             Assert.That(Wait(1f), Is.True);
             Assert.That(_session.SlotsDone, Is.EqualTo(2));
         }
@@ -172,7 +172,7 @@ namespace NthLife.Tests
             _loop.Tap(Place.Playground);
             Assert.That(_loop.Queued, Is.Null, "같은 장소를 다시 누르면 예약이 지워져요");
             _loop.Tap(Place.Academy);
-            Assert.That(Wait(TownLoop.SlotSeconds + 1f), Is.True);
+            Assert.That(Wait(_loop.SlotLength + 1f), Is.True);
             Assert.That(_loop.Begin(), Is.EqualTo(SlotKind.Place));
             Assert.That(_loop.Place, Is.EqualTo(Place.Academy));
             Assert.That(_loop.Arrived, Is.False, "예약한 장소로 걸어가요");
@@ -198,9 +198,9 @@ namespace NthLife.Tests
             Assert.That(_loop.ClockMinutes, Is.EqualTo(11 * 60));
             _loop.Begin();
             _loop.Arrive();
-            Wait(TownLoop.SlotSeconds / 2f);
+            Wait(_loop.SlotLength / 2f);
             Assert.That(_loop.ClockMinutes, Is.InRange(12 * 60 + 55, 13 * 60 + 5));
-            Wait(TownLoop.SlotSeconds);
+            Wait(_loop.SlotLength);
             FinishPlaceSlot(Place.School);
             Assert.That(_session.IsYearComplete, Is.True);
             Assert.That(_loop.ClockMinutes, Is.EqualTo(GameClock.DayEndMinutes));
@@ -295,7 +295,7 @@ namespace NthLife.Tests
             Assert.That(Wait(20f), Is.False);
             _loop.Tap(Place.Academy);
             Assert.That(_loop.Paused, Is.False);
-            Assert.That(Wait(TownLoop.SlotSeconds + 1f), Is.True);
+            Assert.That(Wait(_loop.SlotLength + 1f), Is.True);
         }
 
         [Test]
@@ -308,7 +308,7 @@ namespace NthLife.Tests
             _loop.Arrive();
             Assert.That(_loop.Paused, Is.False);
             Assert.That(_loop.Resting, Is.True);
-            Wait(TownLoop.SlotSeconds + 1f);
+            Wait(_loop.SlotLength + 1f);
             Assert.That(_session.History[_session.History.Count - 1].Label, Is.EqualTo("강제 휴식"));
         }
 
