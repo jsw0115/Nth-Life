@@ -80,7 +80,8 @@ namespace NthLife.Life
         /// <summary>
         /// 고교 세션, 입학 상태, 대학 데이터, 무작위 수를 받아 만들어요. 무작위 수는 가족 이벤트가 써요 (Task 6).
         /// </summary>
-        public UniversitySession(SchoolLifeSession school, AdmissionSession admission, UniversityTable table, IRandom random)
+        public UniversitySession(SchoolLifeSession school, AdmissionSession admission, UniversityTable table,
+            IRandom random)
         {
             _school = school;
             _admission = admission;

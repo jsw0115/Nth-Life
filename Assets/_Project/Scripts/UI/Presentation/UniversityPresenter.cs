@@ -36,7 +36,10 @@ namespace NthLife.UI
             foreach (LeaveKind kind in _campus.LeaveOptions())
             {
                 LeaveKind captured = kind;
-                data.Options.Add(new LeaveOptionData { Kind = kind, Label = LeaveLabel(kind), Pick = () => take(captured) });
+                data.Options.Add(new LeaveOptionData
+                {
+                    Kind = kind, Label = LeaveLabel(kind), Pick = () => take(captured),
+                });
             }
 
             return data;
@@ -63,7 +66,10 @@ namespace NthLife.UI
         public FamilyPopupData FamilyPopup(FamilyEvent ev)
         {
             return ev == FamilyEvent.BrokeUp
-                ? new FamilyPopupData { Title = "이별", Message = $"헤어졌어요 · 멘탈 {UiText.Signed(UniversityRules.BreakupMental)}" }
+                ? new FamilyPopupData
+                {
+                    Title = "이별", Message = $"헤어졌어요 · 멘탈 {UiText.Signed(UniversityRules.BreakupMental)}",
+                }
                 : new FamilyPopupData
                 {
                     Title = "새로운 인연",

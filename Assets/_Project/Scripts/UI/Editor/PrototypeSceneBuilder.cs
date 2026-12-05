@@ -219,6 +219,10 @@ namespace NthLife.UI.Editor
             so.FindProperty("_examResult").objectReferenceValue = View<ExamResultView>(safeArea, "SCR-12 수능 결과");
             so.FindProperty("_pathPick").objectReferenceValue = View<PathPickView>(safeArea, "SCR-30 대학 지원");
             so.FindProperty("_enrollResult").objectReferenceValue = View<EnrollResultView>(safeArea, "SCR-13 입학 결과");
+            so.FindProperty("_leavePick").objectReferenceValue = View<LeavePickView>(safeArea, "SCR-32 휴학 제안");
+            so.FindProperty("_termBill").objectReferenceValue = View<TermBillView>(safeArea, "SCR-33 등록금");
+            so.FindProperty("_familyEvent").objectReferenceValue = View<FamilyEventPopup>(safeArea, "POP-19 연애 이별");
+            so.FindProperty("_graduation").objectReferenceValue = View<GraduationView>(safeArea, "SCR-34 대학 졸업");
             so.FindProperty("_final").objectReferenceValue = View<FinalView>(safeArea, "SCR-06 결과");
             so.FindProperty("_hospital").objectReferenceValue = View<HospitalPopup>(safeArea, "POP-01 입원 안내");
             so.FindProperty("_earlyEnd").objectReferenceValue = View<EarlyEndPopup>(safeArea, "POP-02 조기 종료");
