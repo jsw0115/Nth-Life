@@ -24,6 +24,9 @@ namespace NthLife.Tests
         /// <summary>학교.</summary>
         public static SchoolTable Schools() => Load<SchoolTable>("schools.json");
 
+        /// <summary>대학과 전공 (Assets/_Project/Data/Prototype/universities.json, 수능·대학 입학 설계).</summary>
+        public static UniversityTable Universities() => Parse<UniversityTable>(File.ReadAllText(UniversitiesPath()));
+
         /// <summary>규칙.</summary>
         public static PrototypeRulesData Rules() => Load<PrototypeRulesData>("prototype_rules.json");
 
@@ -43,13 +46,17 @@ namespace NthLife.Tests
             return Parse<T>(File.ReadAllText(Path.Combine(DataFolder(), fileName)));
         }
 
-        private static string OutfitsPath()
+        private static string OutfitsPath() => ProjectDataPath("Outfits", "outfits.json");
+
+        private static string UniversitiesPath() => ProjectDataPath("Prototype", "universities.json");
+
+        private static string ProjectDataPath(string folder, string fileName)
         {
 #if UNITY_5_3_OR_NEWER
-            return Path.Combine(Application.dataPath, "_Project", "Data", "Outfits", "outfits.json");
+            return Path.Combine(Application.dataPath, "_Project", "Data", folder, fileName);
 #else
             var directory = new DirectoryInfo(AppContext.BaseDirectory);
-            string relative = Path.Combine("Assets", "_Project", "Data", "Outfits", "outfits.json");
+            string relative = Path.Combine("Assets", "_Project", "Data", folder, fileName);
             while (directory != null && !File.Exists(Path.Combine(directory.FullName, relative)))
             {
                 directory = directory.Parent;

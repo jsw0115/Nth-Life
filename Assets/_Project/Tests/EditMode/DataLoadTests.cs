@@ -46,6 +46,21 @@ namespace NthLife.Tests
         }
 
         [Test]
+        public void UniversitiesHaveSixGradesAndFourMajors()
+        {
+            UniversityTable table = TestData.Universities();
+            Assert.That(table.universities.Length, Is.EqualTo(7));
+            Assert.That(table.universities.Where(u => !u.junior).Select(u => u.grade),
+                Is.EquivalentTo(new[] { "S", "A", "B", "C", "D", "E" }));
+            Assert.That(table.universities.Count(u => u.junior), Is.EqualTo(1));
+            Assert.That(table.majors.Select(m => m.id), Is.EqualTo(new[]
+            {
+                "major_engineering", "major_natural_science", "major_humanities", "major_arts",
+            }));
+            Assert.That(table.majors.Select(m => m.track), Is.EqualTo(new[] { "science", "science", "humanities", "arts" }));
+        }
+
+        [Test]
         public void MissingEffectFieldIsZero()
         {
             ChoiceData reading = TestData.Choices().choices.First(choice => choice.id == "choice_high_reading");
