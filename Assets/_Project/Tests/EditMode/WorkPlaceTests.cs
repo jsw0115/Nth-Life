@@ -9,7 +9,7 @@ using NthLife.Life;
 namespace NthLife.Tests
 {
     /// <summary>
-    /// 취준 해를 시작한 판을 만들어 줘요 (고교만 마치고 진학 안 함, 개발자 진로). 인턴 테스트가 함께 써요.
+    /// 취준 해(진학 안 함, 개발자 진로)나 대학 입학 직후의 판을 만들어 줘요. 인턴·장소 테스트가 함께 써요.
     /// 고르는 칸의 보기는 학교 난수로 정해요: 굴림 값이 크면(0.99) 놀기 계열의 맨 뒤 보기인 인턴이 뽑혀요.
     /// </summary>
     internal sealed class JobPrepFixture
@@ -38,7 +38,41 @@ namespace NthLife.Tests
             set => _random.Roll = value;
         }
 
+        /// <summary>고교를 마치고 진학 안 함으로 취준 해를 시작한 판.</summary>
         public static JobPrepFixture Start()
+        {
+            JobPrepFixture fixture = HighSchool();
+            AdmissionSession admission = fixture.Admit();
+            admission.SkipCollege();
+            UniversityTable table = TestData.Universities();
+            var university = new UniversitySession(fixture.School, admission, table, new FakeRandom());
+            fixture.Job = new JobSearchSession(
+                fixture.School, admission, university, TestData.Bank(), new FakeRandom());
+            fixture.Job.Begin();
+            fixture.Job.ChooseCareer(Career.Developer);
+            return fixture;
+        }
+
+        /// <summary>고교를 마치고 대학(또는 전문대)에 입학해 첫 학기를 앞둔 판 (UniversitySession.Begin까지).</summary>
+        public static JobPrepFixture StartUniversity(bool junior)
+        {
+            JobPrepFixture fixture = HighSchool();
+            AdmissionSession admission = fixture.Admit();
+            if (junior)
+            {
+                Assert.That(admission.ApplyJuniorCollege().Admitted, Is.True);
+            }
+            else
+            {
+                MajorOption option = admission.MajorOptions()[0];
+                Assert.That(admission.Apply(option.Universities[0].id, option.Major.id).Admitted, Is.True);
+            }
+
+            new UniversitySession(fixture.School, admission, TestData.Universities(), new FakeRandom()).Begin();
+            return fixture;
+        }
+
+        private static JobPrepFixture HighSchool()
         {
             var fixture = new JobPrepFixture { Rules = TestData.Rules() };
             fixture.School = new SchoolLifeSession(Table(), TestData.Schools(), fixture.Rules, fixture._random);
@@ -48,8 +82,16 @@ namespace NthLife.Tests
                 fixture.School.Choose(fixture.School.BeginSlot().Affordable[0]);
             }
 
-            fixture.BeginJobSearch();
             return fixture;
+        }
+
+        private AdmissionSession Admit()
+        {
+            var admission = new AdmissionSession(School, TestData.Schools(), TestData.Universities(),
+                new FakeRandom(0.5, 0.5, 0.5, 0.5, 0.0));
+            admission.ChooseTrack("science");
+            admission.ContinueToPath();
+            return admission;
         }
 
         // 고교·대학 보기(모두 같은 효과)에 실제 취준 보기를 더한 표예요 (JobSearchSessionTests와 같은 방식).
@@ -60,19 +102,6 @@ namespace NthLife.Tests
             all.AddRange(Array.FindAll(TestData.Choices().choices, choice => choice.stage == "jobprep"));
             table.choices = all.ToArray();
             return table;
-        }
-
-        private void BeginJobSearch()
-        {
-            var admission = new AdmissionSession(School, TestData.Schools(), TestData.Universities(),
-                new FakeRandom(0.5, 0.5, 0.5, 0.5, 0.0));
-            admission.ChooseTrack("science");
-            admission.ContinueToPath();
-            admission.SkipCollege();
-            var university = new UniversitySession(School, admission, TestData.Universities(), new FakeRandom());
-            Job = new JobSearchSession(School, admission, university, TestData.Bank(), new FakeRandom());
-            Job.Begin();
-            Job.ChooseCareer(Career.Developer);
         }
     }
 
@@ -218,6 +247,64 @@ namespace NthLife.Tests
             }
 
             Assert.That(_fixture.Job.InternDone, Is.True);
+        }
+
+        // 칸이 끝날 때까지 하루씩 흘리며 말풍선이 한 번이라도 떴는지 돌려줘요.
+        private bool RunToEndSeeingBubble()
+        {
+            bool seen = false;
+            for (var i = 0; i < 100000; i++)
+            {
+                bool done = _loop.Tick(TownLoop.MaxStep);
+                seen |= _loop.Bubble != null;
+                if (done)
+                {
+                    return seen;
+                }
+            }
+
+            Assert.Fail("칸이 끝나지 않았어요");
+            return seen;
+        }
+
+        [Test]
+        public void SlotAfterTheInternGoesHomeWithoutBubbles()
+        {
+            StartInternChoice();
+            RunToEnd();
+            Assert.That(_fixture.Job.InternDone, Is.True);
+            Assert.That(_loop.Begin(), Is.EqualTo(SlotKind.Place));
+            Assert.That(_loop.Place, Is.EqualTo(Place.Home), "할 일이 없는 회사에는 있지 않아요");
+            _loop.Arrive();
+            Assert.That(RunToEndSeeingBubble(), Is.False, "회사 밖에서는 말풍선이 없어요");
+        }
+
+        [Test]
+        public void WorkIsNeverEnteredAgainAfterTheIntern()
+        {
+            StartInternChoice();
+            RunToEnd();
+            Assert.That(_loop.Tap(Place.School), Is.False);
+            Assert.That(_loop.Queued, Is.Null);
+            _loop.Begin();
+            Assert.That(_loop.Place, Is.EqualTo(Place.Home));
+            _loop.Arrive();
+            Assert.That(_loop.Tap(Place.School), Is.False, "진행 중에도 예약할 수 없어요");
+            Assert.That(_loop.Queued, Is.Null);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void UniversityKeepsSchoolAndPlaygroundOpen(bool junior)
+        {
+            JobPrepFixture fixture = JobPrepFixture.StartUniversity(junior);
+            Assert.That(fixture.School.Stage, Is.EqualTo("university"));
+            Assert.That(fixture.School.IsVacation(fixture.School.SlotsDone), Is.False);
+            var loop = new TownLoop(fixture.School, fixture.Rules, new FakeRandom());
+            Assert.That(loop.IsClosed(Place.School), Is.False);
+            Assert.That(loop.IsClosed(Place.Playground), Is.False);
+            Assert.That(loop.Tap(Place.School), Is.True);
+            Assert.That(loop.Place, Is.EqualTo(Place.School), "대학에서는 학교 버튼이 학교예요");
         }
 
         [Test]

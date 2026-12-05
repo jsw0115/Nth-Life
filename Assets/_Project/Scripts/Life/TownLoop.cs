@@ -280,11 +280,11 @@ namespace NthLife.Life
             }
         }
 
-        // 방학이라 학교가 쉬면 집으로 가요. 다른 곳이면 걸어가요(도착은 Arrive).
+        // 그 칸에 쉬는 곳이면(방학의 학교, 할 일이 없는 곳) 집으로 가요. 다른 곳이면 걸어가요(도착은 Arrive).
         private void RunAt(Place place)
         {
             Pick = null; // 입원·강제 휴식은 보기가 없어요. 고른 보기는 StartChosen이 곧바로 다시 넣어요.
-            if (SchoolClosed(place, _session.SlotsDone))
+            if (Closed(place, _session.SlotsDone))
             {
                 place = Place.Home;
             }
@@ -339,7 +339,7 @@ namespace NthLife.Life
         public void Finish(Place destination)
         {
             Slot = null;
-            if (SchoolClosed(destination, _session.SlotsDone))
+            if (Closed(destination, _session.SlotsDone))
             {
                 destination = Place.Home;
             }
@@ -351,7 +351,8 @@ namespace NthLife.Life
         }
 
         // 새 칸이 장소 칸이면 예약한 장소로 가요. 선택·입원 칸이면 예약은 사라져요 (그 칸의 결과가 갈 곳을 정해요).
-        // 장소 칸이 방학인데 학교에 있으면 집으로 돌아가요 (결정 312. 칸이 이어져 흘러도 방학을 학교에서 지내지 않게).
+        // 장소 칸이 쉬는 곳이면 집으로 돌아가요: 방학인데 학교에 있거나 (결정 312. 칸이 이어져 흘러도 방학을 학교에서 지내지 않게),
+        // 인턴을 마쳐 할 일이 없어진 회사에 있을 때예요 (취업 구현 계획 R5. 회사에서 날이 흐르는 칸은 인턴 칸뿐).
         private void ApplyQueued()
         {
             Place? next = Queued;
@@ -362,7 +363,7 @@ namespace NthLife.Life
             }
 
             Place target = next ?? Place;
-            if (SchoolClosed(target, _session.SlotsDone))
+            if (Closed(target, _session.SlotsDone))
             {
                 target = Place.Home;
             }
