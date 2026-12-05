@@ -151,6 +151,18 @@ namespace NthLife.UI.Tests
         }
 
         [Test]
+        public void ChoiceDataCheckNeedsUniversityPoolsAndUniqueIds()
+        {
+            ChoiceTable real = TestData.Choices();
+            Assert.That(PrototypeDataCheck.Validate(real, TestData.Schools(), TestData.Rules()), Is.Null);
+            var noUniv = new ChoiceTable { choices = real.choices.Where(c => c.stage != "university").ToArray() };
+            Assert.That(PrototypeDataCheck.Validate(noUniv, TestData.Schools(), TestData.Rules()),
+                Does.Contain("university"));
+            var twice = new ChoiceTable { choices = real.choices.Concat(new[] { real.choices[0] }).ToArray() };
+            Assert.That(PrototypeDataCheck.Validate(twice, TestData.Schools(), TestData.Rules()), Does.Contain("겹쳐"));
+        }
+
+        [Test]
         public void RejectedJuniorCollegeIsClosedOnThePathScreen()
         {
             Setup(TestData.GeneralHigh, 0.99);
