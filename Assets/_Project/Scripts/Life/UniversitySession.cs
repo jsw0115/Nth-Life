@@ -270,10 +270,12 @@ namespace NthLife.Life
 
         /// <summary>
         /// 졸업한 뒤 남은 병역 한 해를 시작해요 (하루 흐름 R3). 마지막 날이 지나야 병역을 마친 것이 돼요.
+        /// 취준 해의 칸 도중(칸 사이 포함)에는 못 가요. 취준 중 병역은 해 시작에서만이에요 (취업 구현 계획 R2).
         /// </summary>
         public SpanLoop StartMilitaryService()
         {
-            if (!NeedsMilitary || _school.IsSpanRunning)
+            bool prepYearRunning = _school.IsJobPrepPhase && !_school.IsSchoolLifeComplete;
+            if (!NeedsMilitary || _school.IsSpanRunning || prepYearRunning)
             {
                 throw new InvalidOperationException("지금은 병역을 갈 수 없어요.");
             }

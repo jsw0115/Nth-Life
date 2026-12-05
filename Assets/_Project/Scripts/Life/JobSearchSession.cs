@@ -1,0 +1,330 @@
+using System;
+using NthLife.Core;
+using NthLife.DataModels;
+using NthLife.Gauges;
+
+namespace NthLife.Life
+{
+    /// <summary>취업 흐름의 단계예요 (취업 설계 4-1).</summary>
+    public enum JobPhase
+    {
+        /// <summary>아직 취업을 시작하지 않았어요.</summary>
+        NotStarted,
+        /// <summary>해 시작: 진로 고르기(SCR-35). 남성 미필이면 병역도 여기서만 골라요 (R2).</summary>
+        PickCareer,
+        /// <summary>취업 준비 해의 칸 3개를 지나는 중.</summary>
+        Preparing,
+        /// <summary>지원 시즌 (그 해 끝, 날짜가 흐르지 않는 사건, R1).</summary>
+        Season,
+        /// <summary>합격해 입사 확정을 기다려요 (미필이면 병역 먼저).</summary>
+        Hired,
+        /// <summary>입사했어요.</summary>
+        Joined,
+    }
+
+    /// <summary>
+    /// 졸업(대학, 또는 고교 뒤 진학 안 함) 뒤 취업 고유 상태(진로, 자격증, 연습 레벨, 스터디·정장·인턴, 병역)를 들어요.
+    /// 칸 진행은 SchoolLifeSession의 취준 단계가 맡아요 (취업 설계 5장, 구현 계획 R4). 화면은 값을 읽기만 해요.
+    /// </summary>
+    public sealed class JobSearchSession
+    {
+        private const string VocationalSchoolId = "school_vocational_high";
+
+        private readonly SchoolLifeSession _school;
+        private readonly AdmissionSession _admission;
+        private readonly UniversitySession _university;
+        private readonly QuizBank _bank;
+        private readonly IRandom _random;
+        private bool _servedHere;
+
+        /// <summary>
+        /// 고교 세션, 입학 상태, 대학 상태(대학에 안 갔으면 시작하지 않은 것이나 null), 문제 은행, 무작위 수를 받아 만들어요.
+        /// 문제 은행과 무작위 수는 지원 시즌(Task 6)이 써요.
+        /// </summary>
+        public JobSearchSession(SchoolLifeSession school, AdmissionSession admission, UniversitySession university,
+            QuizBank bank, IRandom random)
+        {
+            _school = school ?? throw new ArgumentNullException(nameof(school));
+            _admission = admission;
+            _university = university;
+            _bank = bank;
+            _random = random;
+        }
+
+        /// <summary>지금 단계.</summary>
+        public JobPhase Phase { get; private set; } = JobPhase.NotStarted;
+
+        /// <summary>진로를 한 번이라도 골랐는지.</summary>
+        public bool HasCareer { get; private set; }
+
+        /// <summary>고른 진로 (고르기 전에는 기본값).</summary>
+        public Career Career { get; private set; }
+
+        /// <summary>학력 (Begin에서 정해요).</summary>
+        public Education Education { get; private set; }
+
+        /// <summary>대학 등급. 4년제는 그 대학 등급, 전문대는 데이터의 "E", 고졸은 null이에요.</summary>
+        public string UniversityGrade { get; private set; }
+
+        /// <summary>시작한 취업 준비 해의 수.</summary>
+        public int PrepYears { get; private set; }
+
+        /// <summary>다음 자격증까지 모은 자격증 공부 횟수 (0~1, 2가 모이면 자격증 1개, TBD-004).</summary>
+        public int CertificateProgress { get; private set; }
+
+        /// <summary>가진 자격증 수 (최대 3).</summary>
+        public int Certificates { get; private set; }
+
+        /// <summary>진로별 연습 레벨 (0~3). 진로를 바꾸면 0이에요 (설계 4-3).</summary>
+        public int PracticeLevel { get; private set; }
+
+        /// <summary>면접 스터디를 마쳐 다음 지원 시즌에 쓸 보정이 남았는지 (한 시즌만, 설계 4-2).</summary>
+        public bool InterviewStudyPending { get; private set; }
+
+        /// <summary>정장을 샀는지 (영구 +1%p).</summary>
+        public bool HasSuit { get; private set; }
+
+        /// <summary>인턴을 했는지 (한 번만).</summary>
+        public bool InternDone { get; private set; }
+
+        /// <summary>병역을 마쳤는지. 대학 쪽에서 마친 것도 이어받아요 (설계 6-1).</summary>
+        public bool MilitaryServed => _servedHere || (UniversityStarted && _university.MilitaryServed);
+
+        /// <summary>남성이고 병역을 아직 안 마쳤는지.</summary>
+        public bool NeedsMilitary => _school.Gender == "male" && !MilitaryServed;
+
+        /// <summary>
+        /// 지금 병역을 시작할 수 있는지. 취준 중에는 해 시작(진로 고르기)에서만 돼요. 칸 도중에는 false예요 (R2).
+        /// </summary>
+        public bool CanServeMilitaryNow => Phase == JobPhase.PickCareer && NeedsMilitary && !_school.IsSpanRunning;
+
+        /// <summary>그 해 칸 3개가 끝나 지원 시즌을 열 수 있는지. 조기 종료한 판은 아니에요.</summary>
+        public bool SeasonReady =>
+            Phase == JobPhase.Preparing && _school.IsSchoolLifeComplete && !_school.IsEarlyEnded;
+
+        private bool UniversityStarted => _university != null && _university.Started;
+
+        /// <summary>
+        /// 취업을 시작해요. 대학을 졸업했거나 진학 안 함으로 고교(와 재수)를 끝낸 판에서 한 번만 돼요. 조기 종료한 판,
+        /// 대학 도중, 고교 도중은 예외예요.
+        /// </summary>
+        public void Begin()
+        {
+            if (Phase != JobPhase.NotStarted || _school.IsEarlyEnded || !(Graduated || SkippedAfterHighSchool))
+            {
+                throw new InvalidOperationException("학교를 끝낸 판에서 한 번만 취업을 시작할 수 있어요.");
+            }
+
+            SetEducation();
+            _school.ChoiceCompleted += OnChoiceCompleted;
+            _school.SetChoiceFilter(Allowed);
+            Phase = JobPhase.PickCareer;
+        }
+
+        private bool Graduated => UniversityStarted && _university.IsGraduated;
+
+        private bool SkippedAfterHighSchool => !UniversityStarted && _admission != null
+            && _admission.Phase == AdmissionPhase.Result && _admission.SkippedCollege && _school.IsSchoolLifeComplete;
+
+        private void SetEducation()
+        {
+            if (!Graduated)
+            {
+                Education = Education.HighSchool;
+                UniversityGrade = null;
+                return;
+            }
+
+            UniversityData university = _university.University;
+            Education = university.junior ? Education.JuniorCollege : Education.University;
+            UniversityGrade = university.grade;
+        }
+
+        /// <summary>
+        /// 병역 한 해(365일)를 시작해요. 해 시작(진로 고르기)이거나, 합격한 뒤 미필일 때만 돼요. 대학에 다녔으면
+        /// 대학 쪽 병역으로 가서 두 곳의 기록이 같아요. 끝나면 체력 상한 +10, 병역을 마친 것이 돼요 (R2·R20).
+        /// </summary>
+        public SpanLoop StartMilitary()
+        {
+            bool hired = Phase == JobPhase.Hired && NeedsMilitary && !_school.IsSpanRunning;
+            if (!CanServeMilitaryNow && !hired)
+            {
+                throw new InvalidOperationException("지금은 병역을 갈 수 없어요.");
+            }
+
+            if (UniversityStarted)
+            {
+                return _university.StartMilitaryService();
+            }
+
+            return new SpanLoop(_school, EffectPlan.Of(UniversityRules.MilitaryPay), FinishMilitary);
+        }
+
+        private void FinishMilitary()
+        {
+            _school.RaiseMax(GaugeType.Stamina, UniversityRules.MilitaryStaminaMax);
+            _servedHere = true;
+        }
+
+        /// <summary>
+        /// 진로를 고르고 취업 준비 해(칸 3개)를 시작해요. 진로 고르기에서만 돼요. 진로가 바뀌면 연습 레벨이 0이에요.
+        /// </summary>
+        public void ChooseCareer(Career career)
+        {
+            if (Phase != JobPhase.PickCareer || _school.IsSpanRunning)
+            {
+                throw new InvalidOperationException("지금은 진로를 고를 수 없어요.");
+            }
+
+            if (HasCareer && career != Career)
+            {
+                PracticeLevel = 0;
+            }
+
+            Career = career;
+            HasCareer = true;
+            AddCareerChoices();
+            _school.AddJobPrepYear();
+            PrepYears++;
+            Phase = JobPhase.Preparing;
+        }
+
+        private void AddCareerChoices()
+        {
+            _school.AddChoice(JobPrepRules.AbilityStudy(Career, Education));
+            for (var i = 0; i < JobPrepRules.PracticeIds.Count; i++)
+            {
+                _school.AddChoice(JobPrepRules.Practice(i, Career, Education));
+            }
+        }
+
+        /// <summary>그 해 칸이 끝났을 때 지원 시즌을 열어요 (Task 6이 회사 지원을 더해요).</summary>
+        public void OpenSeason()
+        {
+            if (!SeasonReady)
+            {
+                throw new InvalidOperationException("아직 지원 시즌이 아니에요.");
+            }
+
+            Phase = JobPhase.Season;
+        }
+
+        /// <summary>
+        /// 지원 시즌을 끝내고 다음 해의 진로 고르기로 가요. 면접 스터디 보정은 한 시즌만이라 지워요 (설계 4-2).
+        /// </summary>
+        public void EndSeason()
+        {
+            if (Phase != JobPhase.Season)
+            {
+                throw new InvalidOperationException("지원 시즌이 아니에요.");
+            }
+
+            InterviewStudyPending = false;
+            Phase = JobPhase.PickCareer;
+        }
+
+        /// <summary>지금 스펙으로 만든 합격률 계산 입력이에요. 첫 취업이라 경력 연수는 0이에요 (R17).</summary>
+        public HireProfile Profile()
+        {
+            return new HireProfile
+            {
+                Career = Career, Education = Education, UniversityGrade = UniversityGrade, MajorMatch = MajorMatch,
+                VocationalPreferred = VocationalPreferred,
+                Ability = _school.Gauges.Get(JobPrepRules.CareerAbility(Career, Education)),
+                CareerYears = 0, Intern = InternDone, Certificates = Certificates,
+                InterviewStudy = InterviewStudyPending, Suit = HasSuit, PracticeLevel = PracticeLevel,
+            };
+        }
+
+        // 전공 일치는 4년제(전문대 아님)의 공대→개발자, 인문·사회→회사원뿐이에요 (결정 111, R16).
+        private bool MajorMatch
+        {
+            get
+            {
+                if (Education != Education.University)
+                {
+                    return false;
+                }
+
+                string major = _university.Major?.id;
+                return Career == Career.Developer ? major == "major_engineering" : major == "major_humanities";
+            }
+        }
+
+        // 취업학교를 기술 70 이상으로 졸업했는지 (결정 90, R15).
+        private bool VocationalPreferred => _school.EnrolledSchoolId == VocationalSchoolId
+            && _school.TechnicalAtGraduation >= HiringRules.VocationalTechnicalMin;
+
+        // 취준 칸의 보기를 마쳤을 때 준비 상태를 올려요.
+        private void OnChoiceCompleted(ChoiceData choice)
+        {
+            if (!_school.IsJobPrepPhase)
+            {
+                return;
+            }
+
+            if (choice.id == JobPrepRules.CertificateId)
+            {
+                AddCertificateStep();
+            }
+            else if (IsPractice(choice.id))
+            {
+                PracticeLevel = Math.Min(JobPrepRules.MaxPracticeLevel, PracticeLevel + 1);
+            }
+            else
+            {
+                MarkOneTime(choice.id);
+            }
+        }
+
+        private void AddCertificateStep()
+        {
+            if (Certificates >= JobPrepRules.MaxCertificates)
+            {
+                return;
+            }
+
+            CertificateProgress++;
+            if (CertificateProgress >= JobPrepRules.CertificateStepsPerCert)
+            {
+                CertificateProgress = 0;
+                Certificates++;
+            }
+        }
+
+        private void MarkOneTime(string id)
+        {
+            InterviewStudyPending |= id == JobPrepRules.InterviewStudyId;
+            HasSuit |= id == JobPrepRules.SuitId;
+            InternDone |= id == JobPrepRules.InternId;
+        }
+
+        // 보기 거르기 (R7): 진로 전에는 진로 보기, 상한에 닿은 자격증·연습, 대기 중인 스터디, 한 번 한 정장·인턴을 숨겨요.
+        private bool Allowed(ChoiceData choice)
+        {
+            string id = choice.id;
+            if (id == JobPrepRules.AbilityStudyId || IsPractice(id))
+            {
+                return HasCareer && (!IsPractice(id) || PracticeLevel < JobPrepRules.MaxPracticeLevel);
+            }
+
+            return id == JobPrepRules.CertificateId ? Certificates < JobPrepRules.MaxCertificates
+                : id == JobPrepRules.InterviewStudyId ? !InterviewStudyPending
+                : id == JobPrepRules.SuitId ? !HasSuit
+                : id != JobPrepRules.InternId || !InternDone;
+        }
+
+        private static bool IsPractice(string id)
+        {
+            for (var i = 0; i < JobPrepRules.PracticeIds.Count; i++)
+            {
+                if (JobPrepRules.PracticeIds[i] == id)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
+}
