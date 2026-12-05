@@ -85,7 +85,7 @@ namespace NthLife.UI
             _map.SetTour(tour);
         }
 
-        /// <summary>아래 한 줄 안내 ("문제집 하는 중 · 5초").</summary>
+        /// <summary>아래 한 줄 안내 ("문제집 풀기 하는 중 · 37일 남음").</summary>
         public void SetStatus(string text)
         {
             _status.text = text;
@@ -193,7 +193,8 @@ namespace NthLife.UI
             }
         }
 
-        // 아래 안내 한 줄 오른쪽에 배속 버튼과 옷장 버튼을 둬요. 고교 생활 보기에서도 보여서 엔딩 코인을 바로 쓸 수 있어요.
+        // 아래 안내 한 줄 오른쪽에 배속 버튼과 옷장 버튼을 둬요. 옷장은 고교 생활 보기에서도 보여서 엔딩 코인을 바로 쓸 수
+        // 있어요. 배속 버튼은 시간이 흐르지 않는 고교 생활 보기에서는 감춰요(ShowTour).
         private void BuildStatus(UiFactory ui, Transform column)
         {
             RectTransform row = ui.RowNode(column, "안내 줄", 6);

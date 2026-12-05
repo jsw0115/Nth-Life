@@ -196,10 +196,27 @@ namespace NthLife.UI
         }
 
         /// <summary>아래 한 줄 안내 "문제집 풀기 하는 중 · 37일 남음 · 다음: 학원에서 공부하기".</summary>
-        public static string Doing(string title, int daysLeft, string next)
+        public static string Doing(string title, int daysLeft, string next) =>
+            During(DoingPhrase(title, null), daysLeft, next);
+
+        /// <summary>
+        /// 지금 하는 일 문구. 입원은 "입원 중", 강제 휴식(rest)은 "푹 쉬는 중", 그 밖에는 "{title} 하는 중".
+        /// </summary>
+        public static string DoingPhrase(string title, string categoryKey)
+        {
+            switch (categoryKey)
+            {
+                case "hospital": return "입원 중";
+                case "rest": return "푹 쉬는 중";
+                default: return $"{title} 하는 중";
+            }
+        }
+
+        /// <summary>"입원 중 · 12일 남음 · 다음: 밖에서 놀기" 모양.</summary>
+        public static string During(string doing, int daysLeft, string next)
         {
             string queued = string.IsNullOrEmpty(next) ? string.Empty : $" · 다음: {next}";
-            return $"{title} 하는 중 · {daysLeft}일 남음{queued}";
+            return $"{doing} · {daysLeft}일 남음{queued}";
         }
 
         /// <summary>수업 중 말풍선 버튼 글자 "언어!" (하루 흐름 ★3).</summary>

@@ -271,6 +271,7 @@ namespace NthLife.Life
         // 방학이라 학교가 쉬면 집으로 가요. 다른 곳이면 걸어가요(도착은 Arrive).
         private void RunAt(Place place)
         {
+            Pick = null; // 입원·강제 휴식은 보기가 없어요. 고른 보기는 StartChosen이 곧바로 다시 넣어요.
             if (SchoolClosed(place, _session.SlotsDone))
             {
                 place = Place.Home;

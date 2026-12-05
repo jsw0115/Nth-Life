@@ -309,8 +309,10 @@ namespace NthLife.Tests
             Assert.That(_loop.Begin(), Is.EqualTo(SlotKind.Hospital));
             _loop.StartHospital();
             Assert.That(_loop.Place, Is.EqualTo(Place.Home));
+            Assert.That(_loop.Pick, Is.Null, "입원 칸은 보기가 없어서 쉬는 모습이에요");
             Assert.That(_session.SlotsDone, Is.EqualTo(1));
             _loop.Arrive();
+            Assert.That(_loop.Pick, Is.Null);
             while (!_loop.Tick(TownLoop.MaxStep))
             {
             }
@@ -327,8 +329,10 @@ namespace NthLife.Tests
             Assert.That(_loop.Slot.ForcedRestAvailable, Is.True);
             _loop.StartForcedRest();
             Assert.That(_loop.Place, Is.EqualTo(Place.Home));
+            Assert.That(_loop.Pick, Is.Null, "강제 휴식은 보기가 없어서 쉬는 모습이에요");
             Assert.That(_session.SlotsDone, Is.EqualTo(0));
             _loop.Arrive();
+            Assert.That(_loop.Pick, Is.Null);
             while (!_loop.Tick(TownLoop.MaxStep))
             {
             }

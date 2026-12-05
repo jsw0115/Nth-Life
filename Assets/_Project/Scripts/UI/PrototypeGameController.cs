@@ -413,6 +413,8 @@ namespace NthLife.UI
         // 칸이 끝난 직후에는 끝난 해를, 진행 중에는 지금 해를 보여 줘요.
         private void RefreshTown()
         {
+            // 이 화면이 지금 값을 다 보여 주므로, 같은 프레임의 하루 새로고침(ShowDay)이 끝난 해 화면을 덮지 않게 해요.
+            _dayPassed = false;
             bool yearDone = _loop.Slot == null && _session.IsYearComplete;
             _yearCoins = yearDone ? _coins.ForYears(_session.SlotsDone / _rules.slots_per_year) : 0;
             _closet.Earn(_yearCoins);

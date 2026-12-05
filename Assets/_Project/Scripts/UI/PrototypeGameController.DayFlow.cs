@@ -259,9 +259,10 @@ namespace NthLife.UI
                 return "걸어가는 중";
             }
 
-            string title = _runningTitle ?? (_loop.Resting ? "강제 휴식" : _loop.Pick?.title);
+            string title = _runningTitle ?? _loop.Pick?.title;
+            string category = _resultCategory ?? (_loop.Resting ? "rest" : null);
             string next = _loop.Queued.HasValue ? UiText.PlaceName(_loop.Queued.Value) : null;
-            return UiText.Doing(title, _loop.DaysInSlot - _loop.DayIndex, next);
+            return UiText.During(UiText.DoingPhrase(title, category), _loop.DaysInSlot - _loop.DayIndex, next);
         }
     }
 }
