@@ -8,8 +8,8 @@
 | 작성 책임 역할 | Claude Code (조사 보조) |
 | 검토·승인 역할 | 프로젝트 오너 |
 | 상태 | Approved (결정 104) |
-| 버전 | 0.4.33 |
-| 조사일 | 2026-11-28 (갱신 2026-12-01) |
+| 버전 | 0.4.34 |
+| 조사일 | 2026-11-28 (갱신 2026-12-07) |
 | 조사 기준 | `main` 브랜치, 커밋 `85f6a2f` (최초 조사). 병합 커밋 `c5abed9` 기준으로 갱신. 2026-11-29 갱신은 커밋 `1790946`에서 시작한 작업을 마친 뒤의 상태 |
 
 > 저장소에서 직접 확인한 사실과 기존 문서에 적힌 계획을 나눠 적었어요. 확인하지 못한 것은 `확인 필요`로 남겼어요.
@@ -284,6 +284,10 @@ cd tools/prototype_sim && python3 sim.py params_draft_v2.json
 | MISMATCH-041 | `prototype_code/`(.NET 확인용 복사본) | 대학 4년 코드(`UniversitySession`·`FamilyEventDirector`·`UniversityRules`·`SchoolLifeSession` 확장 등)가 없음 | `Assets/_Project/Scripts/`에는 있음. CLAUDE.md 7장의 "한쪽을 고치면 다른 쪽도 같게" 규칙을 이번에는 지키지 않음(수능·대학 입학 때도 같은 상태, MISMATCH-035). `dotnet test`는 옛 코드 기준 (2026-12-05). **취업 코드도 같음(결정 330, R21):** `JobSearchSession`·`JobPrepRules`·`HiringRules`·`Companies`·`QuizBank`·`QuizBankData`·`InterviewSession`·`LoanLedger` 확장·`Place.Work`와 하루 흐름(결정 329) 코드가 `Assets`에만 있고 `prototype_code/`에는 없음 (2026-12-06) |
 | MISMATCH-042 | [`docs/MVP_수치초안_고교_취업.md`](docs/MVP_수치초안_고교_취업.md) 6장 합격률 식, `tools/prototype_sim/sim_high.py`·`params_high_draft_v4.json` | 합격률 항목이 기본·대학·우대·능력치·경력·자격증·코딩 테스트·전공 일치뿐임 | 결정 330: Unity `HiringRules`에는 **면접 스터디·정장·진로별 연습(회사원은 연습 레벨 × 1%p)** 항목이 더 있음(취업_설계 4-2·4-9의 제안값, 근거 자료 없음, TBD-005·009). 시뮬레이터와 고교 초안 6장은 안 바꿈. 어느 쪽을 정답으로 하지 않음. 이 항목 없이 비교하는 테스트(`interview_cases` 9줄)는 따로 있음 (2026-12-06) |
 | MISMATCH-043 | `tools/prototype_sim/sim_high.py`, [`docs/구현계획_취업.md`](docs/구현계획_취업.md) R14("계산 순서도 `sim_high.py`와 같게") | 면접 답 보정을 **자르지 않은** 값에 더한 뒤 합격률을 한 번만 1~95로 자름 | 결정 330: Unity `HiringRules.FinalRate`는 표시 합격률을 **먼저 1~95로 자른 뒤** 답 보정을 더함(화면에 보인 값에서 ±로 이어지게). 양 끝값에서만 다름(예: S·A급 대학 졸업생이 E급 회사에서 오답이 있을 때 sim 95% / Unity 87%, 전문대가 S급 회사에서 오답이 있을 때 sim 10% / Unity 20%). **오너 판단 필요(취업_설계 TBD-011).** 바꾸려면 `HiringRules.FinalRate` 한 줄 (2026-12-06) |
+| MISMATCH-044 | [`docs/화면_명세.md`](docs/화면_명세.md) 2장 "소속 줄", 11-3 수용 기준 (결정 270~274) | 고교·대학 화면에 소속 줄이 있고, 수능 화면에 다니는 고등학교와 계열이 보임 | Unity 빌드: 고교·대학 화면에 소속 줄이 없고, 수능 결과에는 계열("○○ 준비")만 보임. 에디터 Play Mode에서 확인 ([`보고서`](production/qa/playtests/reports/individual/playtest-2026-12-07-tester-004.md) T004-BUG-08, 2026-12-07) |
+| MISMATCH-045 | [`docs/화면_명세.md`](docs/화면_명세.md) 11-13 SCR-36 | 회사 카드 6장에 등급을 보임 | Unity `CompanyPickView`는 등급을 오브젝트 이름으로만 쓰고 화면에 안 보임 (T004-BUG-09, 2026-12-07) |
+| MISMATCH-046 | [`docs/화면_명세.md`](docs/화면_명세.md) 11-3 수용 기준 | 재수는 "인생 초안 2-2의 횟수 한도"를 넘으면 보기가 사라짐 | [`docs/수능_대학_입학_설계.md`](docs/수능_대학_입학_설계.md) 4-5: "횟수 제한은 두지 않되". Unity는 재수 1번 뒤에도 [재수] 버튼이 있음(2번 이상은 눌러 보지 않음). **오너 판단 필요** (2026-12-07) |
+| MISMATCH-047 | [`docs/생애_스토리보드.md`](docs/생애_스토리보드.md) SB-00~SB-06 | SB-02의 07~19시 시계·취침, SB-00의 시작 돈 0원, SB-04~06의 📄(문서에만 있음) 표시 | Unity 빌드: 날짜가 흐름(결정 329), 시작 돈이 형편별 100만~400만 원, 수능·대학·병역·취업 구현됨(결정 317·327·330) (2026-12-07) |
 
 ---
 
@@ -603,3 +607,4 @@ cd tools/prototype_sim && python3 sim.py params_draft_v2.json
 | 0.4.31 | 2026-12-05 | Claude Code | `docs/취업_설계.md` 신설(Draft), 결정 328(취업 준비 해, 면접 스터디·정장·인턴·코딩 테스트 연습, 진로별 연습), 결정 범위 1~328 |
 | 0.4.32 | 2026-12-05 | Claude Code | 결정 329: 하루 흐름(달력 날짜가 매일 올라감, 날마다 쌓기, 말풍선 이벤트 눌러서 +1, 건너뛰기 삭제와 1x/2x/4x 배속, 한 해짜리 기간도 하루씩), 마을_방치_화면_설계의 결정 308·309·312·313 시계·칸 길이 부분에 취소선, 결정 범위 1~329 |
 | 0.4.33 | 2026-12-06 | Claude Code | 결정 330: 취업 구현(진로·취준 해·지원 시즌·코딩 테스트·면접·입사, 병역은 해 시작에서만 하루씩, 졸업 버튼 병역 전 허용), `취업_설계.md` 0.2.0, 화면 명세 0.12.0, 결정 범위 1~330, MISMATCH-041 이어 적기와 MISMATCH-042·043 기록 (7-2), OPEN-007 (7-1) |
+| 0.4.34 | 2026-12-07 | Claude Code | 스토리보드 기반 사용자 테스트(tester-004)에서 찾은 문서·구현 불일치 MISMATCH-044~047 기록 (7-2) |
