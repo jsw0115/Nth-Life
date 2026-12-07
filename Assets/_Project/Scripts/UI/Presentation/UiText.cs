@@ -201,8 +201,10 @@ namespace NthLife.UI
         /// <summary>천 단위 쉼표.</summary>
         public static string Number(int value) => value.ToString("N0", CultureInfo.InvariantCulture);
 
-        /// <summary>"형편 3단계" (형편 0~4를 1~5단계로).</summary>
-        public static string Tier(int tier) => $"형편 {tier + 1}단계";
+        private static readonly string[] s_homes = { "알뜰한 집", "소박한 집", "포근한 집", "여유로운 집", "넉넉한 집" };
+
+        /// <summary>"포근한 집" (형편 0~4의 이름, 결정 331). 번호는 화면에 보이지 않아요.</summary>
+        public static string Tier(int tier) => s_homes[tier];
 
         /// <summary>"12분 34초".</summary>
         public static string PlayTime(float seconds)

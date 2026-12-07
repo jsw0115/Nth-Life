@@ -82,7 +82,7 @@ namespace NthLife.UI
         {
             ClayBox tip = ui.Box(parent, "Tip", BoxStyle.Outline(UiTheme.Surface, UiTheme.SoftLine, 12));
             ui.Row(tip, 0, 8, 12);
-            TextMeshProUGUI text = ui.Text(tip.Rect, "집안 형편(1~5단계)은 시작할 때 무작위로 정해져요",
+            TextMeshProUGUI text = ui.Text(tip.Rect, "어떤 집에서 태어날지는 시작할 때 정해져요",
                 TextStyle.Body(12, UiTheme.SubInk).Aligned(s_center));
             UiFactory.Flex(text, 1f, 0f);
         }

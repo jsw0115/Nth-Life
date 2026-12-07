@@ -69,6 +69,16 @@ namespace NthLife.UI.Tests
         }
 
         [Test]
+        public void FamilyTierShowsAHomeNameInsteadOfANumber()
+        {
+            Assert.That(UiText.Tier(0), Is.EqualTo("알뜰한 집"));
+            Assert.That(UiText.Tier(1), Is.EqualTo("소박한 집"));
+            Assert.That(UiText.Tier(2), Is.EqualTo("포근한 집"));
+            Assert.That(UiText.Tier(3), Is.EqualTo("여유로운 집"));
+            Assert.That(UiText.Tier(4), Is.EqualTo("넉넉한 집"));
+        }
+
+        [Test]
         public void SchoolPickCardsShowTuitionAndDimTheUnaffordable()
         {
             AdmissionScreenData pick = _presenter.SchoolPick(1, id => { });
