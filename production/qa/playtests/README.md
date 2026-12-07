@@ -132,3 +132,19 @@ production/qa/playtests/reports/individual/ 의 보고서들로 통합 보고서
 | 6 | 프로젝트 `CLAUDE.md` 6장은 새 문서를 `docs/INDEX.md`와 `README.md`에 등록하라고 하지만 요청 범위(테스트 환경 구축)와 기존 문서 수정 금지에 따라 등록하지 않았다 | `docs/INDEX.md`에 이 시스템이 안 보임 | 오너가 등록을 요청하면 한다 |
 | 7 | `raw/tester-001~003.md`, `reports/consolidated-report.md`가 빈 파일로 이미 있다 | 없음 | 그대로 두었다. `consolidated-report.md`는 쓰지 않고 `reports/consolidated/`를 쓴다. 필요 없으면 오너가 지운다 |
 | 8 | 세션 길이, 멈춤 판정(10초), 빈도 구간 같은 숫자는 근거 없는 초안이다 | | 첫 테스트 뒤 오너가 조정한다 (제안) |
+
+## 7. 사람 참가자 테스트용 문서 (2026-12-07 추가)
+
+사람이 참가하는 테스트는 아래 문서를 쓴다. 1~5장의 폴더 설명·복사 명령과 다르면 이 장이 앞선다.
+
+| 순서 | 파일 | 쓰는 때 |
+|---|---|---|
+| 1 | [`protocol/playtest-guide.md`](protocol/playtest-guide.md) | 준비부터 종료까지 (진행자) |
+| 2 | [`raw/tester-template.md`](raw/tester-template.md) | `raw/tester-101.md`처럼 복사해 기록 |
+| 3 | [`protocol/observation-guide.md`](protocol/observation-guide.md) | 플레이 중 |
+| 4 | [`protocol/interview-questions.md`](protocol/interview-questions.md) | 플레이 직후 |
+| 5 | [`reports/consolidated-report-template.md`](reports/consolidated-report-template.md) | 여러 명의 결과 통합 (`reports/consolidated/`에 저장). `templates/` 부록 C 대신 쓴다 |
+
+- 개별 보고서는 계속 [`templates/playtest-report-template.md`](templates/playtest-report-template.md)를 쓴다.
+- AI 테스트용 문서: `protocol/moderator-guide.md`, `virtual-tester-profiles.md`, `observation-guide-ai.md`, `interview-questions-ai.md` (뒤의 두 개는 2026-12-07에 이름을 바꿨다).
+- 남은 문제 (확인 필요): `protocol/participant-guide.md` 아래쪽에 AI용 글이 이어 붙어 있고, 그 글이 가리키는 관찰·인터뷰 파일 이름은 이제 `-ai`가 붙는다.

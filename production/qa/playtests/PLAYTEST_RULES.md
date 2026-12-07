@@ -170,6 +170,12 @@ Unity `Assets/`, `Packages/`, `ProjectSettings/`의 씬·프리팹·스크립트
 2. 스킬이 정한 저장 경로(`production/qa/playtests/playtest-[date]-[tester].md`)는 쓰지 않고 `reports/individual/`에 저장한다 (README 3장 2단계).
 3. 이 문서와 오너 지시가 다르면 오너 지시를 따르고, 바뀐 점을 이 문서에 기록한다.
 
+### 11-0. 기록: 오너 지시로 바뀐 규칙
+
+| 날짜 | 바뀐 점 |
+|---|---|
+| 2026-12-07 | 사람 참가자 통합 보고서는 6장의 8종 대신 4종(BUG, UX, GAME DESIGN, POLISH)으로 분류한다. 옮기는 방법은 [`consolidated-report-template.md`](reports/consolidated-report-template.md) 1-2 (제안). 개별 기록·보고서의 분류는 그대로다 |
+
 ### 11-1. 기록: 오너 지시로 규칙과 다르게 한 테스트
 
 | 날짜 | 바뀐 점 | 보고서 |
