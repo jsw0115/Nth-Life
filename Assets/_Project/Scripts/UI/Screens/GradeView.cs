@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using NthLife.Life;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -11,7 +12,7 @@ namespace NthLife.UI
     /// </summary>
     public sealed class GradeView : ScreenView
     {
-        private const int DotCount = NthLife.Life.GameCalendar.SlotsPerYear; // 한 해 칸 수만큼 점 (결정 387)
+        private const int DotCount = GameCalendar.SlotsPerYear; // 한 해 칸 수만큼 점 (결정 387)
         private const float StatusMinSize = 8f; // 아래 안내 글자의 가장 작은 크기 (시안 단위)
 
         [SerializeField] private HudBar _hud;

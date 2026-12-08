@@ -93,9 +93,12 @@ namespace NthLife.Tests
             int money = session.Money;
             SlotStart hospital = session.BeginSlot();
             Assert.That(hospital.IsHospital, Is.True);
-            Assert.That(session.Money, Is.EqualTo(money + TestData.Rules().allowance_per_slot[2]));
+            Assert.That(session.Money, Is.EqualTo(money + session.SlotAllowance));
+            Assert.That(session.SlotAllowance, Is.EqualTo(SlotWeight.Preview(TestData.Rules().allowance_per_slot[2], 1))
+                .Within(1), "용돈은 여름 칸 날수에 비례해요 (결정 390)");
             session.ConfirmHospital();
-            Assert.That(session.Gauges.Get(GaugeType.Stamina), Is.EqualTo(0 - 3 + 30));
+            int decay = session.SlotDecay(GaugeType.Stamina);
+            Assert.That(session.Gauges.Get(GaugeType.Stamina), Is.EqualTo(0 - decay + 30), "입원 회복은 나누지 않아요");
         }
 
         [Test]
@@ -123,7 +126,7 @@ namespace NthLife.Tests
         }
 
         [Test]
-        public void YearCompletesEveryThreeSlots()
+        public void YearCompletesAfterItsLastSlot()
         {
             SchoolLifeSession session = NewSession(TestTables.Uniform(0, new GaugeValues { stamina = 5, mental = 5 }));
             for (int slot = 1; slot <= 3 * GameCalendar.SlotsPerYear; slot++)
@@ -161,14 +164,14 @@ namespace NthLife.Tests
         [Test]
         public void ScienceHighGrowthStacksYearByYear()
         {
-            SchoolLifeSession session = NewSession(TestTables.Uniform(0, new GaugeValues { math_science = 6 }));
+            SchoolLifeSession session = NewSession(TestTables.Uniform(0, new GaugeValues { math_science = 8 }));
             session.Start(2, "male", "school_science_high");
             for (int slot = 0; slot < 3 * GameCalendar.SlotsPerYear; slot++)
             {
                 ChooseArts(session);
             }
 
-            // 기본 6×12=72, 상승률 합 = 6×4×(0.02+0.04+0.06) = 2.88 → 정수 2
+            // 칸 날수 비례로 한 해 8×3=24 (결정 390). 기본 24×3=72, 상승률 합 = 24×(0.02+0.04+0.06) = 2.88 → 정수 2
             Assert.That(session.Gauges.Get(GaugeType.MathScience), Is.EqualTo(10 + 72 + 2));
             Assert.That(session.Gauges.Get(GaugeType.Language), Is.EqualTo(10), "상승률은 정해진 능력치에만 붙어요");
         }
@@ -176,13 +179,13 @@ namespace NthLife.Tests
         [Test]
         public void GeneralHighGrowsEveryAbilityBySmallerRate()
         {
-            SchoolLifeSession session = NewSession(TestTables.Uniform(0, new GaugeValues { math_science = 6 }));
+            SchoolLifeSession session = NewSession(TestTables.Uniform(0, new GaugeValues { math_science = 8 }));
             for (int slot = 0; slot < 3 * GameCalendar.SlotsPerYear; slot++)
             {
                 ChooseArts(session);
             }
 
-            // 6×4×(0.01+0.02+0.03) = 1.44 → 정수 1
+            // 한 해 8×3=24 (결정 390), 24×(0.01+0.02+0.03) = 1.44 → 정수 1
             Assert.That(session.Gauges.Get(GaugeType.MathScience), Is.EqualTo(10 + 72 + 1));
         }
 
@@ -234,7 +237,7 @@ namespace NthLife.Tests
         [Test]
         public void RetakeYearDoesNotApplySchoolGrowth()
         {
-            var effects = new GaugeValues { math_science = 3, stamina = 5, mental = 5, health = 5 };
+            var effects = new GaugeValues { math_science = 4, stamina = 5, mental = 5, health = 5 };
             SchoolLifeSession session = NewSession(TestTables.Uniform(0, effects));
             session.Start(2, "male", "school_science_high");
             while (!session.IsSchoolLifeComplete)
@@ -242,7 +245,7 @@ namespace NthLife.Tests
                 ChooseArts(session);
             }
 
-            // 기본 3×12=36, 상승률 합 = 3×4×(0.02+0.04+0.06) = 1.44 → 정수 1
+            // 한 해 4×3=12 (결정 390). 기본 12×3=36, 상승률 합 = 12×(0.02+0.04+0.06) = 1.44 → 정수 1
             Assert.That(session.Gauges.Get(GaugeType.MathScience), Is.EqualTo(10 + 36 + 1));
             session.AddRetakeYear();
             for (int slot = 0; slot < GameCalendar.SlotsPerYear; slot++)

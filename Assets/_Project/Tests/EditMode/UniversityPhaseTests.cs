@@ -91,8 +91,10 @@ namespace NthLife.Tests
             session.BeginUniversity(4);
             SlotStart slot = session.BeginSlot();
             session.Choose(slot.Affordable[0]);
-            int expected = new EffectApplier(TestData.Rules()).Scaled(GaugeType.MathScience, 50, session.Tendency);
-            Assert.That(session.Gauges.Get(GaugeType.MathScience), Is.EqualTo(10 + expected));
+            int scaled = new EffectApplier(TestData.Rules()).Scaled(GaugeType.MathScience, 50, session.Tendency);
+            // 칸 날수 비례 몫은 앞 칸 나머지에 따라 반올림 값과 1까지 달라요 (결정 390). 상승률이 붙으면 4 이상 커요.
+            int expected = SlotWeight.Preview(scaled, 0);
+            Assert.That(session.Gauges.Get(GaugeType.MathScience) - 10, Is.InRange(expected - 1, expected + 1));
         }
 
         [Test]

@@ -103,6 +103,28 @@ namespace NthLife.Tests
             Assert.That(daily.History[daily.History.Count - 1].Label, Is.EqualTo(oldLabel));
         }
 
+        [Test]
+        public void SummerPlaceSlotAccruesTheWeighedTotalDayByDay()
+        {
+            var session = new SchoolLifeSession(TestTables.Uniform(0, new GaugeValues { art = 10 }), TestData.Schools(),
+                _rules, new FakeRandom());
+            session.Start(2, "male", TestData.GeneralHigh);
+            var loop = new TownLoop(session, _rules);
+            loop.Begin();
+            session.Choose(loop.Slot.Affordable.Find(choice => choice.category == "arts"));
+            loop.Finish(Place.Home);
+            int art = session.Gauges.Get(GaugeType.Art);
+            Assert.That(art, Is.EqualTo(10 + 10), "122일 칸은 10 × 122 × 3 / 365 ≈ 10");
+            loop.Tap(Place.Academy);
+            Assert.That(loop.Begin(), Is.EqualTo(SlotKind.Place));
+            loop.Arrive();
+            while (!loop.TickDay())
+            {
+            }
+
+            Assert.That(session.Gauges.Get(GaugeType.Art) - art, Is.EqualTo(5), "62일 칸은 앞 칸 나머지까지 더해 5 (결정 390)");
+        }
+
         [TestCase(3, 122)]
         [TestCase(-6, 122)]
         [TestCase(0, 62)]

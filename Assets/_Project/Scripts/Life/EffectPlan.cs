@@ -33,6 +33,29 @@ namespace NthLife.Life
             return new EffectPlan(gauges, money);
         }
 
+        /// <summary>Weighed에 줄 나머지 배열의 길이: 게이지 9개(GaugeType 순서) + 돈(끝).</summary>
+        public static int CarrySize => Types.Length + 1;
+
+        /// <summary>
+        /// 칸 하나의 값으로 만든 계획을 그 칸의 날수에 비례해 나눠요 (결정 390). 게이지와 돈마다 SlotWeight.Apply를 쓰고
+        /// 나머지는 carry(길이 CarrySize, 끝은 돈)에 남겨 다음 칸으로 넘겨요.
+        /// </summary>
+        public EffectPlan Weighed(int slotInYear, int[] carry)
+        {
+            if (carry == null || carry.Length != CarrySize)
+            {
+                throw new ArgumentException("나머지 배열은 게이지 수 + 1 길이예요.", nameof(carry));
+            }
+
+            var gauges = new int[Types.Length];
+            for (int i = 0; i < gauges.Length; i++)
+            {
+                gauges[i] = SlotWeight.Apply(_gauges[i], slotInYear, ref carry[i]);
+            }
+
+            return new EffectPlan(gauges, SlotWeight.Apply(Money, slotInYear, ref carry[Types.Length]));
+        }
+
         /// <summary>게이지를 하나라도 바꾸는지.</summary>
         public bool ChangesGauges => Array.Exists(_gauges, value => value != 0);
 

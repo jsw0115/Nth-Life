@@ -25,7 +25,7 @@ namespace NthLife.Tests
         {
             ChoiceTable table = TestTables.Uniform(10000, new GaugeValues());
             var system = new ChoiceSystem(table, TestData.Rules(), new FakeRandom());
-            List<ChoiceData> affordable = system.Affordable(system.DrawOptions("high"), 0);
+            List<ChoiceData> affordable = system.Affordable(system.DrawOptions("high"), 0, 0);
             Assert.That(affordable.Count, Is.EqualTo(1));
             Assert.That(affordable[0].title, Is.EqualTo("집에서 쉬기"));
             Assert.That(affordable[0].effects.stamina, Is.EqualTo(15));
@@ -35,7 +35,7 @@ namespace NthLife.Tests
         public void OutingsAreAvailableInHighStage()
         {
             var system = new ChoiceSystem(TestData.Choices(), TestData.Rules(), new FakeRandom());
-            ChoiceData pick = system.PickForPlace(Place.Outing, "high", 100000);
+            ChoiceData pick = system.PickForPlace(Place.Outing, "high", 100000, 0);
             Assert.That(pick.id, Is.Not.EqualTo(Places.FallbackId));
             Assert.That(pick.category, Is.EqualTo("outing"));
         }

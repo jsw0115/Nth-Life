@@ -21,6 +21,8 @@ namespace NthLife.Life
         private readonly EffectApplier _effects;
         private readonly SchoolGrowth _growth = new SchoolGrowth();
         private readonly List<SlotRecord> _history = new List<SlotRecord>();
+        private readonly int[] _carry = new int[EffectPlan.CarrySize];
+        private readonly int[] _slotDecay = new int[EffectPlan.CarrySize - 1];
         private GaugeSystem _gaugeSystem;
         private SlotStart _current;
         private EffectPlan _plan;
@@ -76,7 +78,7 @@ namespace NthLife.Life
         /// <summary>칸 기록.</summary>
         public IReadOnlyList<SlotRecord> History => _history;
 
-        /// <summary>그해 3칸이 끝났는지.</summary>
+        /// <summary>그해 칸이 모두 끝났는지.</summary>
         public bool IsYearComplete => SlotsDone > 0 && SlotsDone % _rules.slots_per_year == 0;
 
         /// <summary>
@@ -203,6 +205,9 @@ namespace NthLife.Life
             _plan = null;
             _spanning = false;
             _history.Clear();
+            Array.Clear(_carry, 0, _carry.Length);
+            Array.Clear(_slotDecay, 0, _slotDecay.Length);
+            SlotAllowance = 0;
         }
 
         /// <summary>
@@ -303,24 +308,35 @@ namespace NthLife.Life
         }
 
         /// <summary>
-        /// SCR-02에서 [선택하기]를 누를 때 불러요. 용돈·자연 감소를 적용하고 입원 칸인지와 보기를 돌려줘요.
+        /// SCR-02에서 [선택하기]를 누를 때 불러요. 용돈·자연 감소를 칸 날수에 비례해 적용하고(결정 390)
+        /// 입원 칸인지와 보기를 돌려줘요.
         /// </summary>
         public SlotStart BeginSlot()
         {
             EnsurePlayable();
-            if (!_working)
-            {
-                Money += _rules.allowance_per_slot[WealthTier];
-            }
-
+            int allowance = _working ? 0 : _rules.allowance_per_slot[WealthTier];
+            SlotAllowance = SlotWeight.Apply(allowance, SlotInYear, ref _carry[_carry.Length - 1]);
+            Money += SlotAllowance;
+            Array.Clear(_slotDecay, 0, _slotDecay.Length);
             foreach (GaugeType type in GaugeTypes.Survival)
             {
-                Gauges.Add(type, -_rules.decay_per_slot.Get(type));
+                int decay = SlotWeight.Apply(_rules.decay_per_slot.Get(type), SlotInYear, ref _carry[(int)type]);
+                _slotDecay[(int)type] = decay;
+                Gauges.Add(type, -decay);
             }
 
             _current = _hospitalPending ? new SlotStart { IsHospital = true } : DrawSlot();
             return _current;
         }
+
+        /// <summary>지금(또는 막 끝낸) 칸이 받은 용돈(원). 칸 날수에 비례한 값이에요 (결정 390).</summary>
+        public int SlotAllowance { get; private set; }
+
+        /// <summary>지금(또는 막 끝낸) 칸에 줄어든 그 생존 게이지 값. 칸 날수에 비례한 값이에요 (결정 390).</summary>
+        public int SlotDecay(GaugeType type) => _slotDecay[(int)type];
+
+        /// <summary>지금 칸(SlotsDone)이 한 해의 몇 번째 칸인지 (0부터).</summary>
+        public int SlotInYear => SlotsDone % _rules.slots_per_year;
 
         /// <summary>
         /// 고른 보기를 칸 전체에 한 번에 적용해요 (게임 흐름 4-2 7번). BeginAccrual·모든 날 AccrueDay·CompleteAccrual과 같아요.
@@ -463,7 +479,7 @@ namespace NthLife.Life
         }
 
         /// <summary>지금 칸(한 해 안 번호)의 날수예요.</summary>
-        public int DaysInCurrentSlot => GameCalendar.DaysIn(SlotsDone % _rules.slots_per_year);
+        public int DaysInCurrentSlot => GameCalendar.DaysIn(SlotInYear);
 
         private void AccrueWholeSlot()
         {
@@ -482,7 +498,7 @@ namespace NthLife.Life
         public ChoiceData PickForPlace(Place place)
         {
             EnsureChoosing();
-            return _choiceSystem.PickForPlace(place, Stage, Money);
+            return _choiceSystem.PickForPlace(place, Stage, Money, SlotInYear);
         }
 
         /// <summary>
@@ -494,8 +510,17 @@ namespace NthLife.Life
         /// <summary>그 칸(0부터 센 번호)이 여름방학인지. 방학에는 학교가 쉬어요 (결정 312).</summary>
         public bool IsVacation(int slotIndex) => slotIndex % _rules.slots_per_year == VacationSlotInYear;
 
-        /// <summary>그 장소에서 지금 가진 돈으로 할 수 있는 일이 있는지 (결정 310).</summary>
-        public bool CanDoAt(Place place) => _choiceSystem.CanDoAt(place, Stage, Money);
+        /// <summary>그 장소에서 지금 가진 돈으로 지금 칸에 할 수 있는 일이 있는지 (결정 310·390).</summary>
+        public bool CanDoAt(Place place) => CanDoAt(place, SlotsDone);
+
+        /// <summary>
+        /// 그 장소에서 지금 가진 돈으로 slotIndex번째 칸(0부터 센 번호)에 할 수 있는 일이 있는지. 비용은 그 칸의
+        /// 날수에 비례한 값으로 봐요 (결정 310·390).
+        /// </summary>
+        public bool CanDoAt(Place place, int slotIndex)
+        {
+            return _choiceSystem.CanDoAt(place, Stage, Money, slotIndex % _rules.slots_per_year);
+        }
 
         /// <summary>
         /// 장소에서 뽑은 선택지를 고른 것과 똑같이 적용해요 (마을 방치 화면 설계 4장).
@@ -511,7 +536,7 @@ namespace NthLife.Life
         {
             EnsureChoosing();
             bool here = pick != null && (pick.id == Places.FallbackId || Places.Of(pick) == place);
-            if (!here || pick.cost.money > Money)
+            if (!here || !ChoiceSystem.CanPay(pick, Money, SlotInYear))
             {
                 throw new ArgumentException("이 장소에서 할 수 없는 보기예요.", nameof(pick));
             }
@@ -526,10 +551,12 @@ namespace NthLife.Life
             SetPlan(before, choice.earn_money - choice.cost.money, choice.title, choice);
         }
 
-        // 적용해 본 게이지와 before의 차이를 합으로 기억하고 게이지는 before로 되돌려요.
-        private void SetPlan(int[] before, int money, string label, ChoiceData choice)
+        // 적용해 본 게이지와 before의 차이를 합으로 기억하고 게이지는 before로 되돌려요. 보기·강제 휴식은 칸 하나의
+        // 값이라 칸 날수에 비례해 나눠요 (결정 390). 입원 회복은 나누지 않아요 (제안, 달력 개편 Task 2 보고).
+        private void SetPlan(int[] before, int money, string label, ChoiceData choice, bool weigh = true)
         {
-            _plan = EffectPlan.Between(before, Gauges, money);
+            EffectPlan plan = EffectPlan.Between(before, Gauges, money);
+            _plan = weigh ? plan.Weighed(SlotInYear, _carry) : plan;
             EffectPlan.Restore(Gauges, before);
             _planLabel = label;
             _planChoice = choice;
@@ -611,7 +638,7 @@ namespace NthLife.Life
             _hospitalPending = false;
             int[] before = EffectPlan.Snapshot(Gauges);
             _effects.Apply(Gauges, _rules.hospital, Tendency);
-            SetPlan(before, 0, HospitalLabel, null);
+            SetPlan(before, 0, HospitalLabel, null, false);
         }
 
         private SlotStart DrawSlot()
@@ -620,7 +647,7 @@ namespace NthLife.Life
             return new SlotStart
             {
                 Options = options,
-                Affordable = _choiceSystem.Affordable(options, Money),
+                Affordable = _choiceSystem.Affordable(options, Money, SlotInYear),
                 ForcedRestAvailable = _choiceSystem.NeedsForcedRest(Gauges),
             };
         }

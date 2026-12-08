@@ -396,8 +396,7 @@ namespace NthLife.UI
         {
             if (!_session.IsWorkPhase) // 직장에서는 용돈이 없고 월급만 들어와요 (직장 뼈대 설계 3-2)
             {
-                int allowance = _rules.allowance_per_slot[_session.WealthTier];
-                _grade.Map.Float($"용돈 +{UiText.Number(allowance)}원");
+                _grade.Map.Float($"용돈 +{UiText.Number(_session.SlotAllowance)}원"); // 칸 날수 비례 (결정 390)
             }
 
             if (!_loop.Arrived)

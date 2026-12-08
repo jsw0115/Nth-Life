@@ -183,7 +183,8 @@ namespace NthLife.Life
         public bool CanDo(Place place)
         {
             place = Places.InStage(place, _session.Stage);
-            return _session.CanDoAt(place) && !Closed(place, TargetSlot());
+            int slot = TargetSlot();
+            return _session.CanDoAt(place, slot) && !Closed(place, slot);
         }
 
         /// <summary>그 장소가 쉬는지: 방학의 학교, 또는 이 단계에 할 일이 없는 곳 (취준 놀이터).</summary>

@@ -273,7 +273,8 @@ namespace NthLife.Tests
         {
             _session.Start(0, "male", TestData.GeneralHigh);
             StartPlaceSlot(Place.Academy);
-            Assert.That(_loop.Pick.cost.money, Is.LessThanOrEqualTo(_session.Money));
+            int cost = SlotWeight.Preview(_loop.Pick.cost.money, _session.SlotInYear); // 칸 날수 비례 (결정 390)
+            Assert.That(cost, Is.LessThanOrEqualTo(_session.Money));
         }
 
         [Test]

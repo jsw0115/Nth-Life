@@ -386,11 +386,6 @@ namespace NthLife.Tests
             int age = _school.Age;
             for (var year = 1; year <= 20; year++)
             {
-                foreach (GaugeType type in GaugeTypes.Survival)
-                {
-                    _school.Gauges.Set(type, 100); // 한 해 4칸 동안 줄어드는 몸·마음을 해마다 채워요
-                }
-
                 ReachSeason(year % 2 == 0 ? Career.Developer : Career.Office);
                 foreach (CompanyOffer offer in _job.Offers().Where(o => o.State == OfferState.Open).ToList())
                 {

@@ -46,8 +46,9 @@ namespace NthLife.Tests
         public void OutingsExistForBothStages()
         {
             var system = new NthLife.Life.ChoiceSystem(TestData.Choices(), TestData.Rules(), new FakeRandom());
-            Assert.That(system.PickForPlace(NthLife.Life.Place.Outing, "high", 10000000).category, Is.EqualTo("outing"));
-            Assert.That(system.PickForPlace(NthLife.Life.Place.Outing, "university", 10000000).category,
+            Assert.That(system.PickForPlace(NthLife.Life.Place.Outing, "high", 10000000, 0).category,
+                Is.EqualTo("outing"));
+            Assert.That(system.PickForPlace(NthLife.Life.Place.Outing, "university", 10000000, 0).category,
                 Is.EqualTo("outing"));
         }
 

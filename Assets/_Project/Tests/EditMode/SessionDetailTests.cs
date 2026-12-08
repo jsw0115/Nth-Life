@@ -24,10 +24,12 @@ namespace NthLife.Tests
         {
             SchoolLifeSession session = NewSession(TestTables.Uniform(30000, new GaugeValues()));
             SlotStart slot = session.BeginSlot();
-            int allowance = TestData.Rules().allowance_per_slot[Tier];
+            // 용돈과 비용은 칸 날수에 비례하고 돈 나머지 하나를 같이 써요 (결정 390).
+            int carry = 0;
+            int allowance = SlotWeight.Apply(TestData.Rules().allowance_per_slot[Tier], 0, ref carry);
             Assert.That(session.Money, Is.EqualTo(allowance));
             session.Choose(slot.Affordable[0]);
-            Assert.That(session.Money, Is.EqualTo(allowance - 30000));
+            Assert.That(session.Money, Is.EqualTo(allowance + SlotWeight.Apply(-30000, 0, ref carry)));
         }
 
         [Test]
@@ -63,9 +65,10 @@ namespace NthLife.Tests
             ChoiceTable table = TestTables.Uniform(0, new GaugeValues { stamina = -6 });
             table.choices[1].earn_money = 412800;
             SchoolLifeSession session = NewSession(table);
-            int allowance = TestData.Rules().allowance_per_slot[Tier];
+            int carry = 0; // 칸 날수 비례 (결정 390)
+            int allowance = SlotWeight.Apply(TestData.Rules().allowance_per_slot[Tier], 0, ref carry);
             ChooseCategory(session, "play");
-            Assert.That(session.Money, Is.EqualTo(allowance + 412800));
+            Assert.That(session.Money, Is.EqualTo(allowance + SlotWeight.Apply(412800, 0, ref carry)));
             Assert.That(session.Gauges.Get(GaugeType.Stamina), Is.EqualTo(80 - 3 - 6));
         }
 

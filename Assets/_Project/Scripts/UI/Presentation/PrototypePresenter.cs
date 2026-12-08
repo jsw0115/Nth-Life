@@ -242,13 +242,19 @@ namespace NthLife.UI
         /// <summary>
         /// 효과 글자를 만들어요. 숫자는 지금 성향·재능 배율을 적용한 값이에요 (결정 97, 113).
         /// </summary>
-        public string EffectText(GaugeValues effects)
+        public string EffectText(GaugeValues effects) => EffectText(effects, -1);
+
+        /// <summary>
+        /// 그 칸(한 해 안 번호)의 효과 글자예요. 배율을 적용한 값을 칸 날수에 비례해 반올림해요 (결정 390).
+        /// slotInYear가 0보다 작으면 나누지 않아요.
+        /// </summary>
+        public string EffectText(GaugeValues effects, int slotInYear)
         {
             var parts = new List<string>();
             if (effects.highest_ability != 0)
             {
                 GaugeType top = _session.Gauges.HighestAbility();
-                string amount = UiText.Signed(Scaled(top, effects.highest_ability));
+                string amount = UiText.Signed(Shown(Scaled(top, effects.highest_ability), slotInYear));
                 parts.Add($"{UiText.GaugeName(top)}(가장 높은 능력치) {amount}");
             }
 
@@ -257,11 +263,16 @@ namespace NthLife.UI
                 int value = effects.Get(type);
                 if (value != 0)
                 {
-                    parts.Add($"{UiText.GaugeName(type)} {UiText.Signed(Scaled(type, value))}");
+                    parts.Add($"{UiText.GaugeName(type)} {UiText.Signed(Shown(Scaled(type, value), slotInYear))}");
                 }
             }
 
             return parts.Count == 0 ? "변화 없음" : string.Join(" · ", parts);
+        }
+
+        private static int Shown(int value, int slotInYear)
+        {
+            return slotInYear < 0 ? value : SlotWeight.Preview(value, slotInYear);
         }
 
         private HudData Hud(int slotIndex)
@@ -352,8 +363,8 @@ namespace NthLife.UI
             {
                 Title = choice.title,
                 CategoryKey = choice.category,
-                Cost = UiText.Won(choice.cost.money),
-                Effect = EffectText(choice.effects),
+                Cost = UiText.Won(SlotWeight.Preview(choice.cost.money, _session.SlotInYear)),
+                Effect = EffectText(choice.effects, _session.SlotInYear),
                 Enabled = enabled,
                 Pick = () => pick(choice),
             };
@@ -366,7 +377,7 @@ namespace NthLife.UI
                 Title = "강제 휴식",
                 CategoryKey = "rest",
                 Cost = UiText.Won(0),
-                Effect = EffectText(_rules.forced_rest),
+                Effect = EffectText(_rules.forced_rest, _session.SlotInYear),
                 Enabled = true,
                 Warning = true,
                 Pick = rest,
@@ -403,12 +414,14 @@ namespace NthLife.UI
             return sign + UiText.Number(Math.Abs(value));
         }
 
+        // 이번 칸에 실제로 받은 용돈과 줄어든 값이에요 (칸 날수 비례, 결정 390).
         private string Footnote()
         {
-            GaugeValues decay = _rules.decay_per_slot;
-            int allowance = _rules.allowance_per_slot[_session.WealthTier];
-            return $"이번 칸 용돈 +{UiText.Number(allowance)}원\n자연 감소 "
-                + $"체력 −{decay.stamina} · 멘탈 −{decay.mental} · 건강 −{decay.health}";
+            int stamina = _session.SlotDecay(GaugeType.Stamina);
+            int mental = _session.SlotDecay(GaugeType.Mental);
+            int health = _session.SlotDecay(GaugeType.Health);
+            return $"이번 칸 용돈 +{UiText.Number(_session.SlotAllowance)}원\n자연 감소 "
+                + $"체력 −{stamina} · 멘탈 −{mental} · 건강 −{health}";
         }
 
         private string Notice()

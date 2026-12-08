@@ -168,14 +168,6 @@ namespace NthLife.Tests
         }
 
         // 지원 시즌을 열고 바로 끝낸 뒤 다음 취준 해의 진로를 골라요.
-        private void Refill()
-        {
-            foreach (GaugeType type in GaugeTypes.Survival)
-            {
-                _school.Gauges.Set(type, 100);
-            }
-        }
-
         private void NextYear(Career career)
         {
             _job.OpenSeason();
@@ -443,7 +435,6 @@ namespace NthLife.Tests
             Do(JobPrepRules.CertificateId);
             Do(JobPrepRules.RestId);
             NextYear(Career.Developer);
-            Refill(); // 한 해가 4칸이라 칸마다 줄어드는 몸·마음이 더 많이 줄어요
             Do(JobPrepRules.CertificateId);
             Do(JobPrepRules.CertificateId);
             Do(JobPrepRules.CertificateId);
