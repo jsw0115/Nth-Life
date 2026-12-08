@@ -1,0 +1,270 @@
+using System;
+using System.Collections.Generic;
+using NUnit.Framework;
+using NthLife.Life;
+
+namespace NthLife.Tests
+{
+    /// <summary>
+    /// 직장 사건 일정과 대기열: 날짜 뽑기, 한 번에 하나씩 띄우기, 놓침, 다음 해 넘기기 (구현계획_직장말풍선 E5·E6·E13).
+    /// </summary>
+    public sealed class WorkEventsTests
+    {
+        // 날 d의 한가운데 값 (int(r × 365) == d). 같은 날을 두 번 뽑으면 둘째는 다음 날(d+1)로 밀려요.
+        private static double At(int day)
+        {
+            return (day + 0.5) / WorkEvents.DaysPerYear;
+        }
+
+        private static WorkEvents One(WorkEventKind kind, int day)
+        {
+            var events = new WorkEvents();
+            int forced = kind == WorkEventKind.ForcedOvertime ? 1 : 0;
+            int deadline = kind == WorkEventKind.DeadlineOvertime ? 1 : 0;
+            int outage = kind == WorkEventKind.ServerOutage ? 1 : 0;
+            events.PlanYear(forced, deadline, outage, new FakeRandom(At(day)));
+            return events;
+        }
+
+        [Test]
+        public void DayOfYearMatchesSlotStarts()
+        {
+            Assert.That(GameCalendar.DayOfYear(0, 0), Is.EqualTo(0));
+            Assert.That(GameCalendar.DayOfYear(1, 0), Is.EqualTo(122));
+            Assert.That(GameCalendar.DayOfYear(2, 0), Is.EqualTo(184));
+            Assert.That(GameCalendar.DayOfYear(2, 180), Is.EqualTo(364));
+        }
+
+        [Test]
+        public void DayOfYearRejectsOutOfRange()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => GameCalendar.DayOfYear(3, 0));
+            Assert.Throws<ArgumentOutOfRangeException>(() => GameCalendar.DayOfYear(1, 62));
+            Assert.Throws<ArgumentOutOfRangeException>(() => GameCalendar.DayOfYear(0, -1));
+        }
+
+        [Test]
+        public void PlanPicksDays()
+        {
+            var events = new WorkEvents();
+            events.PlanYear(1, 1, 1, new FakeRandom(0.0, 0.5, 0.0));
+
+            var shown = new List<(int day, WorkEventKind kind)>();
+            for (int d = 0; d < WorkEvents.DaysPerYear; d++)
+            {
+                events.PassDay(d, true);
+                if (events.Active != null)
+                {
+                    shown.Add((d, events.Claim().Kind));
+                }
+            }
+
+            Assert.That(shown, Is.EqualTo(new List<(int, WorkEventKind)>
+            {
+                (0, WorkEventKind.ForcedOvertime),
+                (1, WorkEventKind.ServerOutage),
+                (182, WorkEventKind.DeadlineOvertime),
+            }));
+        }
+
+        [Test]
+        public void PickingWrapsPastLastDay()
+        {
+            var events = new WorkEvents();
+            events.PlanYear(1, 1, 0, new FakeRandom(At(364), At(364)));
+
+            events.PassDay(0, true);
+            Assert.That(events.Claim().Kind, Is.EqualTo(WorkEventKind.DeadlineOvertime));
+            events.PassDay(363, true);
+            Assert.That(events.Active, Is.Null);
+            events.PassDay(364, true);
+            Assert.That(events.Claim().Kind, Is.EqualTo(WorkEventKind.ForcedOvertime));
+        }
+
+        [Test]
+        public void CountsPerYear()
+        {
+            var events = new WorkEvents();
+            var random = new FakeRandom(At(3), At(90), At(150), At(300), At(20), At(250), At(60), At(200));
+            events.PlanYear(4, 2, 2, random);
+
+            var counts = new Dictionary<WorkEventKind, int>();
+            for (int d = 0; d < WorkEvents.DaysPerYear; d++)
+            {
+                events.PassDay(d, true);
+                while (events.Active != null)
+                {
+                    WorkEventKind kind = events.Claim().Kind;
+                    counts[kind] = counts.TryGetValue(kind, out int n) ? n + 1 : 1;
+                }
+            }
+
+            Assert.That(counts[WorkEventKind.ForcedOvertime], Is.EqualTo(4));
+            Assert.That(counts[WorkEventKind.DeadlineOvertime], Is.EqualTo(2));
+            Assert.That(counts[WorkEventKind.ServerOutage], Is.EqualTo(2));
+            Assert.That(events.Waiting, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void ActivatesOnDay()
+        {
+            WorkEvents events = One(WorkEventKind.DeadlineOvertime, 10);
+
+            events.PassDay(9, true);
+            Assert.That(events.Active, Is.Null);
+            events.PassDay(10, true);
+
+            Assert.That(events.Active.Kind, Is.EqualTo(WorkEventKind.DeadlineOvertime));
+            Assert.That(events.Active.Remaining, Is.EqualTo(8f));
+            Assert.That(events.Waiting, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void DeferredWhileIneligible()
+        {
+            WorkEvents events = One(WorkEventKind.ServerOutage, 10);
+
+            for (int d = 10; d <= 20; d++)
+            {
+                events.PassDay(d, false);
+                Assert.That(events.Active, Is.Null);
+            }
+
+            Assert.That(events.Waiting, Is.EqualTo(1));
+            events.PassDay(21, true);
+            Assert.That(events.Active.Kind, Is.EqualTo(WorkEventKind.ServerOutage));
+        }
+
+        [Test]
+        public void OneAtATime()
+        {
+            var events = new WorkEvents();
+            events.PlanYear(1, 1, 0, new FakeRandom(At(5), At(5)));
+
+            events.PassDay(6, true);
+            Assert.That(events.Active.Kind, Is.EqualTo(WorkEventKind.ForcedOvertime));
+            Assert.That(events.Waiting, Is.EqualTo(1));
+
+            WorkEvent claimed = events.Claim();
+            Assert.That(claimed.Kind, Is.EqualTo(WorkEventKind.ForcedOvertime));
+            Assert.That(events.Active.Kind, Is.EqualTo(WorkEventKind.DeadlineOvertime));
+            Assert.That(events.Active.Remaining, Is.EqualTo(8f));
+            Assert.That(events.Waiting, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void QueueFollowsKindOrderThenDate()
+        {
+            var events = new WorkEvents();
+            events.PlanYear(1, 1, 1, new FakeRandom(At(8), At(2), At(1)));
+
+            events.PassDay(10, true);
+
+            Assert.That(events.Claim().Kind, Is.EqualTo(WorkEventKind.ForcedOvertime));
+            Assert.That(events.Claim().Kind, Is.EqualTo(WorkEventKind.DeadlineOvertime));
+            Assert.That(events.Claim().Kind, Is.EqualTo(WorkEventKind.ServerOutage));
+            Assert.That(events.Claim(), Is.Null);
+        }
+
+        [Test]
+        public void QueuedEventWaitsWhileIneligible()
+        {
+            var events = new WorkEvents();
+            events.PlanYear(1, 1, 0, new FakeRandom(At(5), At(5)));
+            events.PassDay(6, true);
+
+            events.Claim();
+            events.PassDay(6, false);
+
+            Assert.That(events.Active.Kind, Is.EqualTo(WorkEventKind.DeadlineOvertime));
+        }
+
+        [Test]
+        public void TickExpires()
+        {
+            var events = new WorkEvents();
+            events.PlanYear(1, 1, 0, new FakeRandom(At(5), At(5)));
+            events.PassDay(6, true);
+
+            Assert.That(events.Tick(7.9f), Is.Null);
+            Assert.That(events.Active.Kind, Is.EqualTo(WorkEventKind.ForcedOvertime));
+
+            WorkEvent missed = events.Tick(0.2f);
+
+            Assert.That(missed.Kind, Is.EqualTo(WorkEventKind.ForcedOvertime));
+            Assert.That(events.Active.Kind, Is.EqualTo(WorkEventKind.DeadlineOvertime));
+            Assert.That(events.Active.Remaining, Is.EqualTo(8f));
+        }
+
+        [Test]
+        public void TickExpiresLastEventLeavesNoActive()
+        {
+            WorkEvents events = One(WorkEventKind.ServerOutage, 0);
+            events.PassDay(0, true);
+
+            Assert.That(events.Tick(8f).Kind, Is.EqualTo(WorkEventKind.ServerOutage));
+            Assert.That(events.Active, Is.Null);
+            Assert.That(events.Tick(1f), Is.Null);
+        }
+
+        [Test]
+        public void TickOnlyMovesActive()
+        {
+            WorkEvents events = One(WorkEventKind.ForcedOvertime, 3);
+
+            events.PassDay(2, true);
+            Assert.That(events.Tick(5f), Is.Null);
+            Assert.That(events.Active, Is.Null);
+
+            events.PassDay(3, true);
+            events.Tick(2f);
+            events.PassDay(4, true);
+            events.PassDay(6, true);
+
+            Assert.That(events.Active.Remaining, Is.EqualTo(6f).Within(0.001f));
+        }
+
+        [Test]
+        public void PendingCarriesToNextYear()
+        {
+            WorkEvents events = One(WorkEventKind.ForcedOvertime, 364);
+
+            events.PassDay(364, false);
+            Assert.That(events.Active, Is.Null);
+            events.PlanYear(0, 0, 0, new FakeRandom());
+
+            Assert.That(events.Waiting, Is.EqualTo(1));
+            events.PassDay(0, true);
+            Assert.That(events.Active.Kind, Is.EqualTo(WorkEventKind.ForcedOvertime));
+        }
+
+        [Test]
+        public void PlanYearKeepsActiveAndQueue()
+        {
+            var events = new WorkEvents();
+            events.PlanYear(1, 1, 0, new FakeRandom(At(5), At(5)));
+            events.PassDay(6, true);
+            events.Tick(3f);
+
+            events.PlanYear(0, 0, 1, new FakeRandom(At(100)));
+
+            Assert.That(events.Active.Kind, Is.EqualTo(WorkEventKind.ForcedOvertime));
+            Assert.That(events.Active.Remaining, Is.EqualTo(5f).Within(0.001f));
+            Assert.That(events.Waiting, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void ClearEmpties()
+        {
+            var events = new WorkEvents();
+            events.PlanYear(1, 1, 1, new FakeRandom(At(0), At(0), At(0)));
+            events.PassDay(2, true);
+
+            events.Clear();
+
+            Assert.That(events.Active, Is.Null);
+            Assert.That(events.Waiting, Is.EqualTo(0));
+            Assert.That(events.Claim(), Is.Null);
+        }
+    }
+}

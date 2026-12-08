@@ -53,6 +53,18 @@ namespace NthLife.Life
             return ((monthIndex + FirstMonth - 1) % 12 + 1, remaining + 1);
         }
 
+        /// <summary>칸 안의 dayInSlot번째 날(0부터)이 한 해 안에서 몇 번째 날인지(0~364). 앞 칸들의 날수를 더해요.</summary>
+        public static int DayOfYear(int slotInYear, int dayInSlot)
+        {
+            CheckSlot(slotInYear);
+            if (dayInSlot < 0 || dayInSlot >= SlotDays[slotInYear])
+            {
+                throw new ArgumentOutOfRangeException(nameof(dayInSlot), dayInSlot, "칸 안의 날 번호가 범위를 벗어났어요");
+            }
+
+            return SlotStart[slotInYear] + dayInSlot;
+        }
+
         /// <summary>"3월 1일" 모양.</summary>
         public static string Text(int slotInYear, int dayInSlot)
         {

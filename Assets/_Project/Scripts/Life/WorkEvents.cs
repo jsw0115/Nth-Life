@@ -1,0 +1,166 @@
+using System;
+using System.Collections.Generic;
+using NthLife.Core;
+
+namespace NthLife.Life
+{
+    /// <summary>직장에서 말풍선으로 뜨는 사건의 종류예요. 줄 서는 순서도 이 차례예요.</summary>
+    public enum WorkEventKind
+    {
+        /// <summary>강제 야근 (인생 초안 3-4).</summary>
+        ForcedOvertime,
+
+        /// <summary>마감 야근 (인생 초안 3-4).</summary>
+        DeadlineOvertime,
+
+        /// <summary>서버 장애 (인생 초안 3-7, 개발자만).</summary>
+        ServerOutage,
+    }
+
+    /// <summary>지금 말풍선으로 떠 있는 사건 하나예요.</summary>
+    public sealed class WorkEvent
+    {
+        /// <summary>만들어요. 남은 시간은 <see cref="WorkEvents.LifeSeconds"/>로 시작해요.</summary>
+        public WorkEvent(WorkEventKind kind)
+        {
+            Kind = kind;
+            Remaining = WorkEvents.LifeSeconds;
+        }
+
+        /// <summary>사건의 종류.</summary>
+        public WorkEventKind Kind { get; }
+
+        /// <summary>말풍선이 사라질 때까지 남은 시간(초, 실제 시간).</summary>
+        public float Remaining { get; internal set; }
+    }
+
+    /// <summary>
+    /// 한 해 동안 뜰 직장 사건의 날짜를 정하고, 한 번에 하나씩 말풍선으로 띄우는 대기열이에요
+    /// (구현계획_직장말풍선 E5·E6·E13, 결정 349·350).
+    /// 사건은 날짜가 되면 줄을 서고, 뜰 수 있는 칸이면 앞에서부터 하나씩 떠요. 못 뜬 사건은 다음에 뜰 수 있을 때 떠요.
+    /// </summary>
+    public sealed class WorkEvents
+    {
+        /// <summary>말풍선이 떠 있는 시간(초, 실제 시간)이에요. 제안값 (구현계획_직장말풍선 E5).</summary>
+        public const float LifeSeconds = 8f;
+
+        /// <summary>한 해의 날수예요.</summary>
+        public const int DaysPerYear = GameCalendar.DaysInYear;
+
+        // 아직 날짜가 안 된 사건 (날, 종류).
+        private readonly List<(int day, WorkEventKind kind)> _pending = new List<(int day, WorkEventKind kind)>();
+
+        // 날짜는 됐지만 앞 사건이 떠 있거나 뜰 수 없는 칸이라 줄 선 사건.
+        private readonly Queue<WorkEventKind> _queue = new Queue<WorkEventKind>();
+
+        /// <summary>지금 떠 있는 사건이에요. 없으면 null.</summary>
+        public WorkEvent Active { get; private set; }
+
+        /// <summary>기다리는 사건의 수예요. 줄 선 것과 아직 날짜가 안 된 것을 더해요.</summary>
+        public int Waiting => _queue.Count + _pending.Count;
+
+        /// <summary>
+        /// 새 해의 사건 날짜를 정해요. 아직 안 뜬 사건은 새 해 첫 날로 옮기고(E6), 떠 있는 사건과 줄은 그대로예요.
+        /// 날은 <see cref="IRandom.NextDouble"/>로 뽑아요: 날 = (int)(r × 365), 이미 잡힌 날이면 다음 빈 날 (E13).
+        /// 뽑는 차례는 강제 야근, 마감 야근, 서버 장애예요.
+        /// </summary>
+        public void PlanYear(int forced, int deadline, int outage, IRandom random)
+        {
+            if (forced < 0 || deadline < 0 || outage < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(forced), "사건 횟수는 0 이상이어야 해요");
+            }
+
+            for (int i = 0; i < _pending.Count; i++)
+            {
+                _pending[i] = (0, _pending[i].kind);
+            }
+
+            var taken = new HashSet<int>();
+            Plan(WorkEventKind.ForcedOvertime, forced, random, taken);
+            Plan(WorkEventKind.DeadlineOvertime, deadline, random, taken);
+            Plan(WorkEventKind.ServerOutage, outage, random, taken);
+        }
+
+        /// <summary>
+        /// 하루가 지났어요. 뜰 수 있는 칸이면 날짜가 된 사건을 줄에 세우고, 아무것도 안 떠 있으면 맨 앞 사건을 띄워요.
+        /// 뜰 수 없는 칸(여행·입원)이면 아무것도 바꾸지 않아요.
+        /// </summary>
+        public void PassDay(int dayOfYear, bool eligible)
+        {
+            if (!eligible)
+            {
+                return;
+            }
+
+            var due = _pending.FindAll(e => e.day <= dayOfYear);
+            _pending.RemoveAll(e => e.day <= dayOfYear);
+            due.Sort((a, b) => a.kind != b.kind ? a.kind.CompareTo(b.kind) : a.day.CompareTo(b.day));
+            foreach (var entry in due)
+            {
+                _queue.Enqueue(entry.kind);
+            }
+
+            ActivateNext();
+        }
+
+        /// <summary>
+        /// 떠 있는 사건의 남은 시간만 줄여요. 시간이 다 돼 놓친 사건을 돌려주고(없으면 null), 줄 선 다음 사건을 바로 띄워요.
+        /// </summary>
+        public WorkEvent Tick(float seconds)
+        {
+            if (seconds < 0f)
+            {
+                throw new ArgumentOutOfRangeException(nameof(seconds), seconds, "흐른 시간은 0 이상이어야 해요");
+            }
+
+            if (Active == null)
+            {
+                return null;
+            }
+
+            Active.Remaining -= seconds;
+            return Active.Remaining > 0f ? null : Claim();
+        }
+
+        /// <summary>떠 있던 사건을 꺼내 돌려주고(없으면 null), 줄 선 다음 사건을 바로 띄워요.</summary>
+        public WorkEvent Claim()
+        {
+            WorkEvent claimed = Active;
+            Active = null;
+            ActivateNext();
+            return claimed;
+        }
+
+        /// <summary>떠 있는 사건, 줄, 앞으로 올 사건을 모두 비워요 (새 판·사직).</summary>
+        public void Clear()
+        {
+            Active = null;
+            _queue.Clear();
+            _pending.Clear();
+        }
+
+        private void ActivateNext()
+        {
+            if (Active == null && _queue.Count > 0)
+            {
+                Active = new WorkEvent(_queue.Dequeue());
+            }
+        }
+
+        private void Plan(WorkEventKind kind, int count, IRandom random, HashSet<int> taken)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                int day = Math.Min(DaysPerYear - 1, Math.Max(0, (int)(random.NextDouble() * DaysPerYear)));
+                for (int tries = 0; taken.Contains(day) && tries < DaysPerYear; tries++)
+                {
+                    day = (day + 1) % DaysPerYear;
+                }
+
+                taken.Add(day);
+                _pending.Add((day, kind));
+            }
+        }
+    }
+}
