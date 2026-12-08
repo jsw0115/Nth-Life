@@ -1,0 +1,169 @@
+using System;
+using System.Collections.Generic;
+using NthLife.Gauges;
+
+namespace NthLife.Life
+{
+    /// <summary>
+    /// 직장 단계의 워라밸 쪽이에요 (구현계획_직장말풍선 Task 2, 결정 340~343): 강제 야근·마감 야근·서버 장애의 결과,
+    /// 워라밸 포인트, 취미, 칼퇴 문화. 직급·월급·결산은 WorkSession.cs에 있어요.
+    /// </summary>
+    public sealed partial class WorkSession
+    {
+        /// <summary>취미 [운동] 보기 id.</summary>
+        public const string HobbyExerciseId = "choice_work_hobby_exercise";
+
+        /// <summary>취미 [악기] 보기 id.</summary>
+        public const string HobbyInstrumentId = "choice_work_hobby_instrument";
+
+        /// <summary>취미 [독서] 보기 id.</summary>
+        public const string HobbyReadingId = "choice_work_hobby_reading";
+
+        private static readonly string[] s_hobbyIds = { HobbyExerciseId, HobbyInstrumentId, HobbyReadingId };
+        private static readonly IReadOnlyList<string> s_hobbyView = Array.AsReadOnly(s_hobbyIds);
+
+        private readonly List<string> _hobbies = new List<string>();
+
+        /// <summary>취미 보기 id 3개 (운동, 악기, 독서). 고칠 수 없는 목록이에요.</summary>
+        public static IReadOnlyList<string> HobbyIds => s_hobbyView;
+
+        /// <summary>쓸 수 있는 워라밸 포인트. 강제 야근을 거절하면 1점씩 쌓여요.</summary>
+        public int LifePoints { get; private set; }
+
+        /// <summary>지금까지 쌓은 워라밸 포인트 합계. 쓴 점수도 셈해요. 칼퇴 문화 조건이에요.</summary>
+        public int LifePointsEarned { get; private set; }
+
+        /// <summary>칼퇴 문화가 열렸는지.</summary>
+        public bool KaltoeUnlocked { get; private set; }
+
+        /// <summary>칼퇴 문화가 열렸다는 안내를 아직 안 보여 줬는지. <see cref="AckKaltoe"/>로 꺼요.</summary>
+        public bool KaltoeNewsPending { get; private set; }
+
+        /// <summary>연 취미 id들 (열린 차례).</summary>
+        public IReadOnlyCollection<string> Hobbies => _hobbies;
+
+        /// <summary>강제 야근 말풍선을 놓쳤을 때의 대답이에요. 처음은 거절이에요 (구현계획_직장말풍선 E3).</summary>
+        public OvertimeAnswer MissedOvertime { get; set; } = OvertimeAnswer.Decline;
+
+        /// <summary>
+        /// 강제 야근을 받아요. 실적 +3, 멘탈 -8과 야식(게이지마다 합쳐 한 번에), 상사 호감 +2, 택시비를 받아요 (인생 초안 3-4).
+        /// </summary>
+        public void AcceptOvertime(LateSnack snack)
+        {
+            AddPerformance(WorkRules.ForcedAcceptPerformance);
+            WorkRules.ApplySnack(_school, snack, WorkRules.ForcedAcceptMental);
+            BossFavor = Clamp100(BossFavor + WorkRules.ForcedAcceptFavor);
+            Credit(WorkRules.TaxiFare);
+        }
+
+        /// <summary>강제 야근을 거절해요. 상사 호감 -5, 워라밸 포인트 +1이고, 칼퇴 문화가 열릴 수 있어요.</summary>
+        public void DeclineOvertime()
+        {
+            BossFavor = Clamp100(BossFavor + WorkRules.ForcedDeclineFavor);
+            LifePoints++;
+            LifePointsEarned++;
+            CheckKaltoe();
+        }
+
+        /// <summary>놓친 강제 야근을 <see cref="MissedOvertime"/> 대답대로 처리해요. 받기여도 야식은 없어요 (E8).</summary>
+        public void MissOvertime()
+        {
+            if (MissedOvertime == OvertimeAnswer.Accept)
+            {
+                AcceptOvertime(LateSnack.None);
+                return;
+            }
+
+            DeclineOvertime();
+        }
+
+        /// <summary>마감 야근이 끝났어요. 성공 실적 +8·500000원·호감 +3, 실패 실적 -5·평판 -3. 택시비와 야식은 늘 받아요.</summary>
+        public void FinishDeadline(bool success, LateSnack snack)
+        {
+            AddPerformance(success ? WorkRules.DeadlinePassPerformance : WorkRules.DeadlineFailPerformance);
+            if (success)
+            {
+                BossFavor = Clamp100(BossFavor + WorkRules.DeadlinePassFavor);
+                Credit(WorkRules.DeadlineReward);
+            }
+            else
+            {
+                Reputation = Clamp100(Reputation + WorkRules.DeadlineFailReputation);
+            }
+
+            Credit(WorkRules.TaxiFare);
+            WorkRules.ApplySnack(_school, snack);
+        }
+
+        /// <summary>서버 장애를 대응했어요. 실적 +3, 평판 +2 (인생 초안 3-7).</summary>
+        public void HandleOutage()
+        {
+            AddPerformance(WorkRules.OutageFixPerformance);
+            Reputation = Clamp100(Reputation + WorkRules.OutageFixReputation);
+        }
+
+        /// <summary>서버 장애를 놓쳤어요. 실적 -5, 멘탈 -5 (인생 초안 3-7).</summary>
+        public void MissOutage()
+        {
+            AddPerformance(WorkRules.OutageMissPerformance);
+            WorkRules.AddSurvival(_school, GaugeType.Mental, WorkRules.OutageMissMental);
+        }
+
+        /// <summary>워라밸 포인트를 쓸 수 있는지: 1점 이상이고 멘탈이 아직 상한 아래예요 (포인트를 헛되이 쓰지 않게).</summary>
+        public bool CanSpendPoint =>
+            LifePoints >= 1 && _school.Gauges.Get(GaugeType.Mental) < _school.MaxOf(GaugeType.Mental);
+
+        /// <summary>워라밸 포인트 1점으로 멘탈을 +10 올려요. 포인트가 없거나 멘탈이 이미 상한이면 false예요.</summary>
+        public bool SpendPoint()
+        {
+            if (!CanSpendPoint)
+            {
+                return false;
+            }
+
+            LifePoints--;
+            WorkRules.AddSurvival(_school, GaugeType.Mental, WorkRules.PointMental);
+            return true;
+        }
+
+        /// <summary>그 취미를 지금 열 수 있는지: 포인트가 3점 이상이고 아직 안 열었어요. 모르는 id는 false예요.</summary>
+        public bool CanUnlockHobby(string hobbyId)
+        {
+            return Array.IndexOf(s_hobbyIds, hobbyId) >= 0 && !_hobbies.Contains(hobbyId)
+                && LifePoints >= WorkRules.HobbyCost;
+        }
+
+        /// <summary>워라밸 포인트 3점으로 취미를 열어요. 열 수 없으면 false, 모르는 id는 예외예요.</summary>
+        public bool UnlockHobby(string hobbyId)
+        {
+            if (Array.IndexOf(s_hobbyIds, hobbyId) < 0)
+            {
+                throw new ArgumentException("모르는 취미예요: " + hobbyId, nameof(hobbyId));
+            }
+
+            if (!CanUnlockHobby(hobbyId))
+            {
+                return false;
+            }
+
+            LifePoints -= WorkRules.HobbyCost;
+            _hobbies.Add(hobbyId);
+            return true;
+        }
+
+        /// <summary>칼퇴 문화 안내를 보여 줬어요. 안내 표시를 꺼요.</summary>
+        public void AckKaltoe() => KaltoeNewsPending = false;
+
+        // 칼퇴 문화는 조건이 처음 맞는 순간 한 번만 열려요 (E9). 이미 뽑은 올해 일정은 그대로예요.
+        private void CheckKaltoe()
+        {
+            if (!KaltoeUnlocked && WorkRules.KaltoeReady(Level, LifePointsEarned))
+            {
+                KaltoeUnlocked = true;
+                KaltoeNewsPending = true;
+            }
+        }
+
+        private static int Clamp100(int value) => Math.Max(0, Math.Min(100, value));
+    }
+}
