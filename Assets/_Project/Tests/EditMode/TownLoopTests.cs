@@ -373,6 +373,36 @@ namespace NthLife.Tests
         }
 
         [Test]
+        public void WakeSeesTheQueuedPlace()
+        {
+            StartPlaceSlot(Place.Playground);
+            Assert.That(_loop.Tap(Place.Academy), Is.True);
+            Assert.That(Wait(_loop.SlotLength + 1f), Is.True);
+            Place? seen = null;
+            _loop.SleepChanged += asleep => seen = asleep ? seen : _loop.Place;
+            _loop.Begin();
+            Assert.That(seen, Is.EqualTo(Place.Academy), "깰 때 이미 새 칸의 장소예요");
+        }
+
+        [Test]
+        public void WakeSeesTheNewSlotPick()
+        {
+            StartPlaceSlot(Place.Playground);
+            Assert.That(Wait(_loop.SlotLength + 1f), Is.True);
+            ChoiceData seen = null;
+            bool paused = true;
+            _loop.SleepChanged += asleep =>
+            {
+                seen = asleep ? seen : _loop.Pick;
+                paused = _loop.Paused;
+            };
+            _loop.Begin();
+            Assert.That(seen, Is.Not.Null, "깰 때 새 칸의 보기가 있어요");
+            Assert.That(Places.Of(seen), Is.EqualTo(Place.Playground));
+            Assert.That(paused, Is.EqualTo(_loop.Paused));
+        }
+
+        [Test]
         public void ClockFollowsTheDay()
         {
             StartPlaceSlot(Place.Playground);

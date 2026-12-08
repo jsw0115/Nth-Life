@@ -188,37 +188,54 @@ namespace NthLife.Tests
             Assert.That(_loop.Bubble, Is.Not.Null, "깨어 있는 날에 떴어요");
         }
 
+        // 칸의 마지막 날은 늘 밤이라(결정 392) 마지막 깨어 있는 날에 뜬 말풍선은 밤이 되며 사라지고, 칸이 끝날 때도 없어요.
         [Test]
-        public void BubbleIsClearedWhenTheSlotCompletes()
+        public void BubbleIsGoneByTheEndOfTheSlotBecauseTheLastDaysAreNight()
         {
             NewLoop(0.99);
             StartSecondTermAt(Place.School);
-            ShowBubbleOn(LastAwakeDayBefore(_loop.DaysInSlot)); // 칸의 마지막 날은 늘 밤이라 마지막 깨어 있는 날 (결정 392)
+            ShowBubbleOn(LastAwakeDayBefore(_loop.DaysInSlot));
             Assert.That(Run(_loop.SlotLength), Is.True);
             Assert.That(_loop.Bubble, Is.Null);
         }
 
         [Test]
-        public void NoBubbleAtNight()
+        public void BubbleDisappearsWhenNightComes()
         {
-            NewLoop(0.0);
+            NewLoop(0.99);
             StartSecondTermAt(Place.School);
             ShowBubbleOn(LastAwakeDayBefore(30)); // 9월(30일)의 마지막 깨어 있는 날
-            _random.Roll = 0.0;
+            Assert.That(_loop.Bubble.Remaining, Is.GreaterThan(TownLoop.MaxStep), "하루 더 지나도 수명은 남아요");
             _loop.TickDay();
             Assert.That(_loop.Asleep, Is.True);
             Assert.That(_loop.Bubble, Is.Null, "밤이 되면 떠 있던 말풍선은 사라져요");
-            int nights = 1;
-            while (!_loop.TickDay())
+        }
+
+        // 깨어 있는 날에는 굴림이 늘 실패하게 해서 말풍선도 쉬는 시간도 없이 밤을 맞아요. 밤에는 굴림이 늘 0이어도
+        // 말풍선이 없고, 다음 아침에는 곧바로 떠요. 밤을 막는 것이 쉬는 시간이 아니라 잠인지 확인해요.
+        [Test]
+        public void NoBubbleAtNight()
+        {
+            NewLoop(0.99);
+            StartSecondTermAt(Place.School);
+            int night = LastAwakeDayBefore(30) + 1; // 9월 24일
+            while (_loop.DayIndex < night - 1)
             {
-                if (_loop.Asleep)
-                {
-                    nights++;
-                    Assert.That(_loop.Bubble, Is.Null, $"{_loop.DateText}은 밤이라 난수가 늘 0이어도 말풍선이 없어요");
-                }
+                _loop.TickDay();
             }
 
-            Assert.That(nights, Is.EqualTo(4 * GameCalendar.NightDays), "9~12월의 밤");
+            _random.Roll = 0.0;
+            for (int day = night; day < 30; day++)
+            {
+                _loop.TickDay();
+                Assert.That(_loop.Asleep, Is.True, _loop.DateText);
+                Assert.That(_loop.BubbleCooldown, Is.EqualTo(0f), "쉬는 시간이 막는 게 아니에요");
+                Assert.That(_loop.Bubble, Is.Null, $"{_loop.DateText}은 밤이라 난수가 늘 0이어도 말풍선이 없어요");
+            }
+
+            _loop.TickDay();
+            Assert.That(_loop.Asleep, Is.False, "10월 1일 아침");
+            Assert.That(_loop.Bubble, Is.Not.Null, "아침에는 같은 굴림으로 떠요");
         }
 
         [Test]

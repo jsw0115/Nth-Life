@@ -166,10 +166,10 @@ namespace NthLife.Life
             _accruing = false;
             Pick = null;
             _bubbles.Clear();
-            SetAsleep(false);
             ApplyQueued();
             Paused = Kind == SlotKind.Place && Place != Place.Home && Slot.ForcedRestAvailable;
             Draw();
+            SetAsleep(false); // 새 칸의 장소·멈춤·보기를 정한 뒤 깨요 (받는 쪽이 새 장소로 걸어가요)
             return Kind;
         }
 
