@@ -823,6 +823,66 @@
         "max_age": 60
       },
       "earn_money": 500000
+    },
+    {
+      "id": "choice_work_hobby_exercise",
+      "category": "play",
+      "stage": "work",
+      "slot": "any",
+      "title": "운동하기",
+      "cost": {
+        "money": 0
+      },
+      "effects": {
+        "mental": 8,
+        "health": 1
+      },
+      "tendency": "free",
+      "weight": 1,
+      "conditions": {
+        "min_age": 19,
+        "max_age": 60
+      }
+    },
+    {
+      "id": "choice_work_hobby_instrument",
+      "category": "play",
+      "stage": "work",
+      "slot": "any",
+      "title": "악기 연주하기",
+      "cost": {
+        "money": 0
+      },
+      "effects": {
+        "mental": 8,
+        "art": 1
+      },
+      "tendency": "free",
+      "weight": 1,
+      "conditions": {
+        "min_age": 19,
+        "max_age": 60
+      }
+    },
+    {
+      "id": "choice_work_hobby_reading",
+      "category": "play",
+      "stage": "work",
+      "slot": "any",
+      "title": "책 읽기",
+      "cost": {
+        "money": 0
+      },
+      "effects": {
+        "mental": 8,
+        "language": 1
+      },
+      "tendency": "free",
+      "weight": 1,
+      "conditions": {
+        "min_age": 19,
+        "max_age": 60
+      }
     }
   ]
 }

@@ -1,4 +1,4 @@
-# 직장 고정 보기 5개 (직장 뼈대 설계 3-2, 결정 334·338). 모든 값은 제안값이에요(직장_뼈대_설계 3-2).
+# 직장 고정 보기 5개와 취미 3개 (직장 뼈대 설계 3-2, 결정 334·338). 모든 값은 제안값이에요(직장_뼈대_설계 3-2).
 # jobprep_choices.py와 같은 모양: cost·earn은 만 원 단위, eff는 능력치 변화 (convert_high가 원 단위로 바꿈).
 # 실적(+5, -5)은 데이터에 적지 않아요. WorkSession이 끝난 칸의 장소를 보고 더해요 (설계 3-2).
 # [여행]은 Outings 코드가 맡고, 개발자·회사원 차이(공부 종류, 부업)는 WorkSession이 필터로 걸러요.
@@ -19,4 +19,9 @@ WORK_CHOICES = [
     # 제안값(직장_뼈대_설계 3-2): 개발자 부업(외주)은 50만 원을 벌고 코딩 +1, 체력 -5
     {'slug': 'side_job', 'name': '외주 부업', 'cat': 'play', 'cost': 0, 'earn': 50,
      'eff': {'coding': 1, 'stamina': -5}},
+    # 취미 3종: 직장 말풍선의 [놀기]에서 무작위로 하나가 나와요. 멘탈 +8은 결정 342,
+    # 곁들이는 능력치 +1과 무작위 고르기는 제안값 (구현계획_직장말풍선 E11). 장소는 Places가 운동장으로 정해요.
+    {'slug': 'hobby_exercise', 'name': '운동하기', 'cat': 'play', 'cost': 0, 'eff': {'mental': 8, 'health': 1}},
+    {'slug': 'hobby_instrument', 'name': '악기 연주하기', 'cat': 'play', 'cost': 0, 'eff': {'mental': 8, 'art': 1}},
+    {'slug': 'hobby_reading', 'name': '책 읽기', 'cat': 'play', 'cost': 0, 'eff': {'mental': 8, 'language': 1}},
 ]

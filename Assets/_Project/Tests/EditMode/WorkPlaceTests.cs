@@ -297,6 +297,12 @@ namespace NthLife.Tests
         {
             "choice_work_rest_at_home", "choice_work_overtime", "choice_work_study_coding",
             "choice_work_study_language", "choice_work_side_job",
+            "choice_work_hobby_exercise", "choice_work_hobby_instrument", "choice_work_hobby_reading",
+        };
+
+        private static readonly string[] s_hobbyIds =
+        {
+            "choice_work_hobby_exercise", "choice_work_hobby_instrument", "choice_work_hobby_reading",
         };
 
         private static ChoiceData[] WorkChoices() =>
@@ -308,7 +314,7 @@ namespace NthLife.Tests
         public void WorkChoicesLoad()
         {
             ChoiceData[] work = WorkChoices();
-            Assert.That(work.Length, Is.EqualTo(5));
+            Assert.That(work.Length, Is.EqualTo(8));
             var ids = new List<string>();
             foreach (ChoiceData choice in work)
             {
@@ -316,6 +322,40 @@ namespace NthLife.Tests
             }
 
             Assert.That(ids, Is.EquivalentTo(s_workIds));
+        }
+
+        [Test]
+        public void HobbyChoicesLoad()
+        {
+            Assert.That(WorkChoices().Length, Is.EqualTo(8), "뼈대 5개 + 취미 3개");
+            foreach (string id in s_hobbyIds)
+            {
+                Assert.That(WorkChoice(id), Is.Not.Null, id);
+            }
+        }
+
+        [Test]
+        public void HobbyChoiceValues()
+        {
+            foreach (string id in s_hobbyIds)
+            {
+                ChoiceData hobby = WorkChoice(id);
+                Assert.That(hobby.effects.mental, Is.EqualTo(8), id);
+                Assert.That(hobby.cost.money, Is.EqualTo(0), id);
+            }
+
+            Assert.That(WorkChoice("choice_work_hobby_exercise").effects.health, Is.EqualTo(1));
+            Assert.That(WorkChoice("choice_work_hobby_instrument").effects.art, Is.EqualTo(1));
+            Assert.That(WorkChoice("choice_work_hobby_reading").effects.language, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void HobbyChoicePlace()
+        {
+            foreach (string id in s_hobbyIds)
+            {
+                Assert.That(Places.Of(WorkChoice(id)), Is.EqualTo(Place.Playground), id);
+            }
         }
 
         [Test]

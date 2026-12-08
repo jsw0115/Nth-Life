@@ -180,7 +180,9 @@ namespace NthLife.Life
                 return Place.Work;
             }
 
-            return Has(choice, "side_job") ? Place.Academy : (Place?)null; // 직장 부업 (직장 뼈대 설계 3-2)
+            // 직장 부업 (직장 뼈대 설계 3-2), 직장 취미 (구현계획_직장말풍선 E11)
+            return Has(choice, "side_job") ? Place.Academy
+                : Has(choice, "choice_work_hobby_") ? Place.Playground : (Place?)null;
         }
 
         private static Place StudyAt(ChoiceData choice)
