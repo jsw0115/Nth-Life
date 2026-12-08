@@ -43,7 +43,7 @@ namespace NthLife.Tests
             _loop.Arrive();
             int days = 0;
             _loop.DayPassed += _ => days++;
-            while (!_loop.Tick(GameCalendar.DaySeconds))
+            while (!_loop.TickDay())
             {
                 Assert.That(_loop.Place, Is.EqualTo(Place.Home));
                 Assert.That(_loop.Bubble, Is.Null, "방학에는 수업 말풍선이 없어요");
@@ -122,7 +122,7 @@ namespace NthLife.Tests
         private void FinishSlot()
         {
             _loop.Arrive();
-            while (!_loop.Tick(TownLoop.MaxStep))
+            while (!_loop.TickDay())
             {
             }
         }

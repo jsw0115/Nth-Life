@@ -32,7 +32,9 @@ namespace NthLife.UI.Tests
         [TestCase(1, 0, "7월 1일 · 여름방학")]
         [TestCase(1, 61, "8월 31일 · 여름방학")]
         [TestCase(2, 0, "9월 1일 · 2학기")]
-        [TestCase(2, 180, "2월 28일 · 2학기")]
+        [TestCase(2, 121, "12월 31일 · 2학기")]
+        [TestCase(3, 0, "1월 1일 · 겨울방학")]
+        [TestCase(3, 58, "2월 28일 · 겨울방학")]
         [TestCase(0, 999, "6월 30일 · 1학기")]
         [TestCase(1, -3, "7월 1일 · 여름방학")]
         public void SlotDateShowsTheCalendarDayAndTerm(int slot, int day, string expected)

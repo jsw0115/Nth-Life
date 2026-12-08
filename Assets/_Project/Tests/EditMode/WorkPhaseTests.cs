@@ -36,9 +36,9 @@ namespace NthLife.Tests
         private SchoolLifeSession FinishJobPrepYear()
         {
             SchoolLifeSession session = NewSession();
-            PlaySlots(session, 9);
+            PlaySlots(session, 3 * GameCalendar.SlotsPerYear);
             session.AddJobPrepYear();
-            PlaySlots(session, 3);
+            PlaySlots(session, GameCalendar.SlotsPerYear);
             return session;
         }
 
@@ -46,19 +46,19 @@ namespace NthLife.Tests
         public void BeginWorkNeedsFinishedJobPrep()
         {
             SchoolLifeSession plain = NewSession();
-            PlaySlots(plain, 9);
+            PlaySlots(plain, 3 * GameCalendar.SlotsPerYear);
             Assert.Throws<InvalidOperationException>(() => plain.BeginWork());
 
             SchoolLifeSession mid = NewSession();
-            PlaySlots(mid, 9);
+            PlaySlots(mid, 3 * GameCalendar.SlotsPerYear);
             mid.AddJobPrepYear();
-            PlaySlots(mid, 2);
+            PlaySlots(mid, GameCalendar.SlotsPerYear - 1);
             Assert.Throws<InvalidOperationException>(() => mid.BeginWork());
 
             SchoolLifeSession early = NewSession();
-            PlaySlots(early, 9);
+            PlaySlots(early, 3 * GameCalendar.SlotsPerYear);
             early.AddJobPrepYear();
-            PlaySlots(early, 2);
+            PlaySlots(early, GameCalendar.SlotsPerYear - 1);
             early.Gauges.Set(GaugeType.Stamina, -100);
             early.Gauges.Set(GaugeType.Mental, -100);
             PlaySlots(early, 1);

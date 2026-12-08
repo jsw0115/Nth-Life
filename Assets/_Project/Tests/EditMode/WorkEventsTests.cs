@@ -32,13 +32,14 @@ namespace NthLife.Tests
             Assert.That(GameCalendar.DayOfYear(0, 0), Is.EqualTo(0));
             Assert.That(GameCalendar.DayOfYear(1, 0), Is.EqualTo(122));
             Assert.That(GameCalendar.DayOfYear(2, 0), Is.EqualTo(184));
-            Assert.That(GameCalendar.DayOfYear(2, 180), Is.EqualTo(364));
+            Assert.That(GameCalendar.DayOfYear(3, 0), Is.EqualTo(306));
+            Assert.That(GameCalendar.DayOfYear(3, 58), Is.EqualTo(364));
         }
 
         [Test]
         public void DayOfYearRejectsOutOfRange()
         {
-            Assert.Throws<ArgumentOutOfRangeException>(() => GameCalendar.DayOfYear(3, 0));
+            Assert.Throws<ArgumentOutOfRangeException>(() => GameCalendar.DayOfYear(4, 0));
             Assert.Throws<ArgumentOutOfRangeException>(() => GameCalendar.DayOfYear(1, 62));
             Assert.Throws<ArgumentOutOfRangeException>(() => GameCalendar.DayOfYear(0, -1));
         }

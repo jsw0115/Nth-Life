@@ -154,6 +154,11 @@ namespace NthLife.UI
                 return "학년·칸 수가 잘못됐어요.";
             }
 
+            if (rules.slots_per_year != GameCalendar.SlotsPerYear)
+            {
+                return $"한 해 칸 수가 달력({GameCalendar.SlotsPerYear}칸)과 달라요.";
+            }
+
             return rules.allowance_per_slot.Length == 0 ? "형편별 용돈이 없어요." : null;
         }
     }

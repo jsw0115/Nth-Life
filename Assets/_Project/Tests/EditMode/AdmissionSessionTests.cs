@@ -195,7 +195,7 @@ namespace NthLife.Tests
             admission.FinishRetake();
             Assert.That(admission.Phase, Is.EqualTo(AdmissionPhase.PickTrack));
             Assert.That(admission.Exam, Is.Null);
-            Assert.That(school.History.Count, Is.EqualTo(12));
+            Assert.That(school.History.Count, Is.EqualTo(4 * GameCalendar.SlotsPerYear));
         }
 
         [Test]

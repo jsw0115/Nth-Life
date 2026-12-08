@@ -62,7 +62,7 @@ namespace NthLife.Tests
         {
             _school = new SchoolLifeSession(Table(), TestData.Schools(), TestData.Rules(), new SystemRandom(7));
             _school.Start(4, gender, TestData.GeneralHigh);
-            PlaySlots(9);
+            PlaySlots(3 * GameCalendar.SlotsPerYear);
             _admission = new AdmissionSession(_school, TestData.Schools(), TestData.Universities(),
                 new FakeRandom(0.5, 0.5, 0.5, 0.5, 0.0));
             _admission.ChooseTrack("science");
@@ -102,7 +102,7 @@ namespace NthLife.Tests
 
             _univ = new UniversitySession(_school, _admission, TestData.Universities(), new FakeRandom());
             _univ.Begin();
-            PlaySlots(junior ? 6 : 12);
+            PlaySlots((junior ? 2 : 4) * GameCalendar.SlotsPerYear);
             Assert.That(_univ.IsGraduated, Is.True);
             NewJob(rolls);
         }
@@ -113,7 +113,7 @@ namespace NthLife.Tests
         private void ReachSeason(Career career)
         {
             _job.ChooseCareer(career);
-            for (var i = 0; i < 3; i++)
+            for (var i = 0; i < GameCalendar.SlotsPerYear; i++)
             {
                 Do(JobPrepRules.RestId);
             }
@@ -256,8 +256,11 @@ namespace NthLife.Tests
         {
             GraduatedFemale();
             _job.ChooseCareer(Career.Developer);
-            Do(JobPrepRules.RestId);
-            Do(JobPrepRules.RestId);
+            for (var i = 0; i < GameCalendar.SlotsPerYear - 1; i++)
+            {
+                Do(JobPrepRules.RestId);
+            }
+
             _school.BeginSlot();
             _school.AddMoney(Rich);
             ChoiceData practice = JobPrepRules.Practice(0, Career.Developer, Education.University);
@@ -360,8 +363,11 @@ namespace NthLife.Tests
             GraduatedFemale();
             _job.ChooseCareer(Career.Office);
             Do(JobPrepRules.InterviewStudyId);
-            Do(JobPrepRules.RestId);
-            Do(JobPrepRules.RestId);
+            for (var i = 0; i < GameCalendar.SlotsPerYear - 1; i++)
+            {
+                Do(JobPrepRules.RestId);
+            }
+
             _job.OpenSeason();
             _school.Gauges.Set(GaugeType.Language, 50);
             int studied = Offer("C").ShownRate;
@@ -380,6 +386,11 @@ namespace NthLife.Tests
             int age = _school.Age;
             for (var year = 1; year <= 20; year++)
             {
+                foreach (GaugeType type in GaugeTypes.Survival)
+                {
+                    _school.Gauges.Set(type, 100); // 한 해 4칸 동안 줄어드는 몸·마음을 해마다 채워요
+                }
+
                 ReachSeason(year % 2 == 0 ? Career.Developer : Career.Office);
                 foreach (CompanyOffer offer in _job.Offers().Where(o => o.State == OfferState.Open).ToList())
                 {

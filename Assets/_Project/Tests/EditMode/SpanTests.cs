@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using NthLife.DataModels;
 using NthLife.Gauges;
@@ -21,7 +22,7 @@ namespace NthLife.Tests
             _school = new SchoolLifeSession(TestTables.Uniform(0, effects), TestData.Schools(), TestData.Rules(),
                 new FakeRandom());
             _school.Start(4, gender, TestData.GeneralHigh);
-            for (var i = 0; i < 9; i++)
+            for (var i = 0; i < 3 * GameCalendar.SlotsPerYear; i++)
             {
                 _school.Choose(_school.BeginSlot().Affordable[0]);
             }
@@ -48,18 +49,18 @@ namespace NthLife.Tests
             Assert.That(SpanLoop.DaysInSpan, Is.EqualTo(GameCalendar.DaysInYear));
             for (int day = 0; day < SpanLoop.DaysInSpan - 1; day++)
             {
-                Assert.That(span.Tick(GameCalendar.DaySeconds), Is.False);
+                Assert.That(span.TickDay(), Is.False);
                 Assert.That(_school.LeaveYears, Is.EqualTo(0));
                 Assert.That(_univ.LeaveCount, Is.EqualTo(0));
             }
 
             Assert.That(span.DayIndex, Is.EqualTo(SpanLoop.DaysInSpan - 1));
             Assert.That(span.Done, Is.False);
-            Assert.That(span.Tick(GameCalendar.DaySeconds), Is.True);
+            Assert.That(span.TickDay(), Is.True);
             Assert.That(span.Done, Is.True);
             Assert.That(_school.LeaveYears, Is.EqualTo(1));
             Assert.That(_univ.LeaveCount, Is.EqualTo(1));
-            Assert.That(span.Tick(GameCalendar.DaySeconds), Is.False, "끝난 뒤에는 더 지나지 않아요");
+            Assert.That(span.TickDay(), Is.False, "끝난 뒤에는 더 지나지 않아요");
         }
 
         [TestCase(LeaveKind.Military)]
@@ -75,7 +76,7 @@ namespace NthLife.Tests
             oldUniv.TakeLeave(kind);
             Enroll(GenderFor(kind));
             SpanLoop span = _univ.StartLeave(kind);
-            while (!span.Tick(TownLoop.MaxStep))
+            while (!span.TickDay())
             {
             }
 
@@ -105,7 +106,7 @@ namespace NthLife.Tests
         {
             Enroll("female");
             SpanLoop span = _univ.StartLeave(LeaveKind.LanguageStudy);
-            while (!span.Tick(TownLoop.MaxStep))
+            while (!span.TickDay())
             {
             }
 
@@ -120,7 +121,7 @@ namespace NthLife.Tests
             SpanLoop span = _univ.StartLeave(LeaveKind.StudyAbroad);
             for (int day = 0; day < SpanLoop.DaysInSpan / 2; day++)
             {
-                span.Tick(GameCalendar.DaySeconds);
+                span.TickDay();
             }
 
             Assert.That(_school.Money, Is.LessThan(30000000).And.GreaterThan(10000000));
@@ -141,7 +142,7 @@ namespace NthLife.Tests
             SpanLoop span = _univ.StartMilitaryService();
             Assert.That(_univ.MilitaryServed, Is.False);
             Assert.That(_univ.NeedsMilitary, Is.True);
-            while (!span.Tick(TownLoop.MaxStep))
+            while (!span.TickDay())
             {
             }
 
@@ -169,15 +170,15 @@ namespace NthLife.Tests
         }
 
         [Test]
-        public void HugeTicksAtFourTimesSpeedPassEveryDayOnceInOrder()
+        public void HugeTicksAtHighSpeedPassEveryDayOnceInOrder()
         {
             Enroll("female");
             SpanLoop span = _univ.StartLeave(LeaveKind.WorkingHoliday);
             var passed = new List<int>();
             span.DayPassed += day => passed.Add(day);
-            span.Speed = 4f;
+            span.Speed = DayClock.HighSpeed;
             Assert.That(span.Tick(10f), Is.False);
-            Assert.That(passed, Is.EqualTo(new[] { 0, 1, 2, 3 }));
+            Assert.That(passed, Is.EqualTo(Enumerable.Range(0, DayClock.DaysPerHighSpeedTick)));
             int ticks = 0;
             while (!span.Tick(10f))
             {
@@ -199,7 +200,7 @@ namespace NthLife.Tests
             SpanLoop span = _univ.StartLeave(LeaveKind.PartTimeYear);
             var texts = new List<string> { span.DateText };
             span.DayPassed += day => texts.Add(span.DateText);
-            while (!span.Tick(GameCalendar.DaySeconds))
+            while (!span.TickDay())
             {
             }
 
@@ -229,7 +230,7 @@ namespace NthLife.Tests
         {
             Enroll("female");
             SpanLoop span = _univ.StartLeave(LeaveKind.PartTimeYear);
-            span.Tick(GameCalendar.DaySeconds);
+            span.TickDay();
             Assert.That(_school.IsSpanRunning, Is.True);
             Assert.Throws<InvalidOperationException>(() => _school.BeginSlot());
             Assert.Throws<InvalidOperationException>(() => _school.BeginSpanAccrual(EffectPlan.Of(1)));
@@ -239,7 +240,7 @@ namespace NthLife.Tests
             span.RunToEnd();
             Assert.That(_school.IsSpanRunning, Is.False);
             Assert.That(_univ.NextStep(), Is.EqualTo(CampusStep.TermBill));
-            Assert.That(_school.SlotsDone, Is.EqualTo(9), "휴학 한 해는 칸을 쓰지 않아요");
+            Assert.That(_school.SlotsDone, Is.EqualTo(3 * GameCalendar.SlotsPerYear), "휴학 한 해는 칸을 쓰지 않아요");
         }
 
         [Test]

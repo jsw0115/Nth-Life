@@ -11,7 +11,7 @@ namespace NthLife.UI
     /// </summary>
     public static class UiText
     {
-        private static readonly string[] s_terms = { "1학기", "여름방학", "2학기" };
+        private static readonly string[] s_terms = { "1학기", "여름방학", "2학기", "겨울방학" };
 
         /// <summary>하려는 일의 이름 (마을 아래 버튼 6개와 같아요, 결정 310).</summary>
         public static string PlaceName(Place place)
@@ -215,9 +215,9 @@ namespace NthLife.UI
             return known ? Grade(yearIndex, rules, retakeYears, universityYears) : Grade(yearIndex, rules, retakeYears);
         }
 
-        private static readonly string[] s_workTerms = { "상반기", "여름", "하반기" };
+        private static readonly string[] s_workTerms = { "상반기", "여름", "하반기", "겨울" };
 
-        /// <summary>직장 칸 이름: "상반기", "여름", "하반기" (직장 뼈대 구현 계획 W8). 칸 번호는 해 안의 순서예요.</summary>
+        /// <summary>직장 칸 이름: "상반기", "여름", "하반기", "겨울" (직장 뼈대 구현 계획 W8). 칸 번호는 해 안의 순서예요.</summary>
         public static string WorkTerm(int slotInYear) => s_workTerms[slotInYear % s_workTerms.Length];
 
         /// <summary>직장 단계의 칩 줄 시간 글자 "34세 · 과장 · 상반기".</summary>

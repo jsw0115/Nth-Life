@@ -146,7 +146,7 @@ namespace NthLife.Tests
         {
             for (var i = 0; i < 100000; i++)
             {
-                if (_loop.Tick(TownLoop.MaxStep))
+                if (_loop.TickDay())
                 {
                     return;
                 }
@@ -221,7 +221,7 @@ namespace NthLife.Tests
             _loop.Begin();
             _loop.Arrive();
             Assert.That(_fixture.School.IsVacation(_fixture.School.SlotsDone), Is.True);
-            _loop.Tick(TownLoop.MaxStep);
+            _loop.TickDay();
             Assert.That(_loop.Bubble, Is.Not.Null);
         }
 
@@ -235,11 +235,11 @@ namespace NthLife.Tests
             _loop.DayPassed += passed.Add;
             for (var tick = 0; tick < days - 1; tick++)
             {
-                Assert.That(_loop.Tick(TownLoop.MaxStep), Is.False);
+                Assert.That(_loop.TickDay(), Is.False);
                 Assert.That(_fixture.Job.InternDone, Is.False, "칸이 끝나기 전에는 인턴을 한 것이 아니에요");
             }
 
-            Assert.That(_loop.Tick(TownLoop.MaxStep), Is.True);
+            Assert.That(_loop.TickDay(), Is.True);
             Assert.That(passed.Count, Is.EqualTo(days));
             for (var day = 0; day < days; day++)
             {
@@ -255,7 +255,7 @@ namespace NthLife.Tests
             bool seen = false;
             for (var i = 0; i < 100000; i++)
             {
-                bool done = _loop.Tick(TownLoop.MaxStep);
+                bool done = _loop.TickDay();
                 seen |= _loop.Bubble != null;
                 if (done)
                 {

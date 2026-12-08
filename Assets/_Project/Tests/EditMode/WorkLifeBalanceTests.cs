@@ -30,13 +30,13 @@ namespace NthLife.Tests
         {
             var session = new SchoolLifeSession(TestData.Choices(), TestData.Schools(), _rules, new FakeRandom());
             session.Start(4, "male", TestData.GeneralHigh);
-            for (var i = 0; i < 9; i++)
+            for (var i = 0; i < 3 * GameCalendar.SlotsPerYear; i++)
             {
                 session.Choose(session.BeginSlot().Affordable[0]);
             }
 
             session.AddJobPrepYear();
-            for (var i = 0; i < 3; i++)
+            for (var i = 0; i < GameCalendar.SlotsPerYear; i++)
             {
                 session.Choose(session.BeginSlot().Affordable[0]);
             }
@@ -70,7 +70,7 @@ namespace NthLife.Tests
 
         private static void Year(SchoolLifeSession school)
         {
-            for (var i = 0; i < 3; i++)
+            for (var i = 0; i < GameCalendar.SlotsPerYear; i++)
             {
                 Refill(school);
                 school.BeginSlot();
@@ -344,7 +344,7 @@ namespace NthLife.Tests
             Decline(work, 3);
             Assert.That(work.UnlockHobby(WorkSession.HobbyReadingId), Is.True);
             Assert.That(loop.ClosedForStage(Place.Playground), Is.False);
-            for (var i = 0; i < 3; i++)
+            for (var i = 0; i < GameCalendar.SlotsPerYear; i++)
             {
                 Refill(school);
                 school.BeginSlot();

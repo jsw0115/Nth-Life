@@ -68,7 +68,6 @@ namespace NthLife.Life
     /// </summary>
     public sealed class UniversitySession
     {
-        private const int SlotsPerYear = 3;
         private const string UniversityStage = "university";
 
         private readonly SchoolLifeSession _school;
@@ -154,7 +153,7 @@ namespace NthLife.Life
             }
 
             int slot = _school.SlotsDone;
-            int inYear = slot % SlotsPerYear;
+            int inYear = slot % GameCalendar.SlotsPerYear;
             if (inYear == 0 && _offerSlot != slot && LeaveCount < UniversityRules.MaxLeaves)
             {
                 return CampusStep.LeaveOffer;

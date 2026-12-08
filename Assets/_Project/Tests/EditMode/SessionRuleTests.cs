@@ -109,7 +109,7 @@ namespace NthLife.Tests
         }
 
         [Test]
-        public void SchoolLifeLastsNineSlots()
+        public void SchoolLifeLastsThreeYears()
         {
             SchoolLifeSession session = NewSession(TestTables.Uniform(0, new GaugeValues { stamina = 5, mental = 5 }));
             while (!session.IsSchoolLifeComplete)
@@ -117,7 +117,7 @@ namespace NthLife.Tests
                 ChooseFirstStudy(session);
             }
 
-            Assert.That(session.History.Count, Is.EqualTo(9));
+            Assert.That(session.History.Count, Is.EqualTo(3 * GameCalendar.SlotsPerYear));
             Assert.That(session.IsEarlyEnded, Is.False);
             Assert.That(session.Stage, Is.EqualTo("high"));
         }
@@ -126,10 +126,10 @@ namespace NthLife.Tests
         public void YearCompletesEveryThreeSlots()
         {
             SchoolLifeSession session = NewSession(TestTables.Uniform(0, new GaugeValues { stamina = 5, mental = 5 }));
-            for (int slot = 1; slot <= 9; slot++)
+            for (int slot = 1; slot <= 3 * GameCalendar.SlotsPerYear; slot++)
             {
                 ChooseFirstStudy(session);
-                Assert.That(session.IsYearComplete, Is.EqualTo(slot % 3 == 0), $"{slot}칸");
+                Assert.That(session.IsYearComplete, Is.EqualTo(slot % GameCalendar.SlotsPerYear == 0), $"{slot}칸");
             }
         }
 
@@ -161,14 +161,14 @@ namespace NthLife.Tests
         [Test]
         public void ScienceHighGrowthStacksYearByYear()
         {
-            SchoolLifeSession session = NewSession(TestTables.Uniform(0, new GaugeValues { math_science = 8 }));
+            SchoolLifeSession session = NewSession(TestTables.Uniform(0, new GaugeValues { math_science = 6 }));
             session.Start(2, "male", "school_science_high");
-            for (int slot = 0; slot < 9; slot++)
+            for (int slot = 0; slot < 3 * GameCalendar.SlotsPerYear; slot++)
             {
                 ChooseArts(session);
             }
 
-            // 기본 8×9=72, 상승률 합 = 8×3×(0.02+0.04+0.06) = 2.88 → 정수 2
+            // 기본 6×12=72, 상승률 합 = 6×4×(0.02+0.04+0.06) = 2.88 → 정수 2
             Assert.That(session.Gauges.Get(GaugeType.MathScience), Is.EqualTo(10 + 72 + 2));
             Assert.That(session.Gauges.Get(GaugeType.Language), Is.EqualTo(10), "상승률은 정해진 능력치에만 붙어요");
         }
@@ -176,13 +176,13 @@ namespace NthLife.Tests
         [Test]
         public void GeneralHighGrowsEveryAbilityBySmallerRate()
         {
-            SchoolLifeSession session = NewSession(TestTables.Uniform(0, new GaugeValues { math_science = 8 }));
-            for (int slot = 0; slot < 9; slot++)
+            SchoolLifeSession session = NewSession(TestTables.Uniform(0, new GaugeValues { math_science = 6 }));
+            for (int slot = 0; slot < 3 * GameCalendar.SlotsPerYear; slot++)
             {
                 ChooseArts(session);
             }
 
-            // 8×3×(0.01+0.02+0.03) = 1.44 → 정수 1
+            // 6×4×(0.01+0.02+0.03) = 1.44 → 정수 1
             Assert.That(session.Gauges.Get(GaugeType.MathScience), Is.EqualTo(10 + 72 + 1));
         }
 
@@ -198,7 +198,7 @@ namespace NthLife.Tests
         }
 
         [Test]
-        public void AddRetakeYearExtendsNineSlotsToTwelve()
+        public void AddRetakeYearExtendsThreeYearsToFour()
         {
             SchoolLifeSession session = NewSession(TestTables.Uniform(0, new GaugeValues { stamina = 5, mental = 5 }));
             while (!session.IsSchoolLifeComplete)
@@ -209,14 +209,14 @@ namespace NthLife.Tests
             session.AddRetakeYear();
             Assert.That(session.IsSchoolLifeComplete, Is.False);
             Assert.That(session.RetakeYears, Is.EqualTo(1));
-            for (int slot = 0; slot < 3; slot++)
+            for (int slot = 0; slot < GameCalendar.SlotsPerYear; slot++)
             {
                 Assert.That(session.IsRetakeYear, Is.True);
                 ChooseFirstStudy(session);
             }
 
             Assert.That(session.IsSchoolLifeComplete, Is.True);
-            Assert.That(session.History.Count, Is.EqualTo(12));
+            Assert.That(session.History.Count, Is.EqualTo(4 * GameCalendar.SlotsPerYear));
         }
 
         [Test]
@@ -234,7 +234,7 @@ namespace NthLife.Tests
         [Test]
         public void RetakeYearDoesNotApplySchoolGrowth()
         {
-            var effects = new GaugeValues { math_science = 4, stamina = 5, mental = 5, health = 5 };
+            var effects = new GaugeValues { math_science = 3, stamina = 5, mental = 5, health = 5 };
             SchoolLifeSession session = NewSession(TestTables.Uniform(0, effects));
             session.Start(2, "male", "school_science_high");
             while (!session.IsSchoolLifeComplete)
@@ -242,10 +242,10 @@ namespace NthLife.Tests
                 ChooseArts(session);
             }
 
-            // 기본 4×9=36, 상승률 합 = 4×3×(0.02+0.04+0.06) = 1.44 → 정수 1
+            // 기본 3×12=36, 상승률 합 = 3×4×(0.02+0.04+0.06) = 1.44 → 정수 1
             Assert.That(session.Gauges.Get(GaugeType.MathScience), Is.EqualTo(10 + 36 + 1));
             session.AddRetakeYear();
-            for (int slot = 0; slot < 3; slot++)
+            for (int slot = 0; slot < GameCalendar.SlotsPerYear; slot++)
             {
                 ChooseArts(session);
             }

@@ -3,7 +3,7 @@
   "gauge_max": 100,
   "years": 3,
   "elementary_years": 0,
-  "slots_per_year": 3,
+  "slots_per_year": 4,
   "start_ability": 10,
   "start_survival": 80,
   "start_money": 0,

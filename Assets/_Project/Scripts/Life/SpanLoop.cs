@@ -12,8 +12,6 @@ namespace NthLife.Life
         /// <summary>기간의 날수 (한 해).</summary>
         public const int DaysInSpan = GameCalendar.DaysInYear;
 
-        private const int SlotsPerYear = 3;
-
         private readonly SchoolLifeSession _session;
         private readonly Action _onComplete;
         private float _speed = 1f;
@@ -53,7 +51,7 @@ namespace NthLife.Life
         /// <summary>오늘 날짜 "3월 1일" 모양.</summary>
         public string DateText => DateOf(Math.Min(DayIndex, DaysInSpan - 1));
 
-        /// <summary>기간의 dayInSpan번째 날(0부터)의 날짜. 칸 0~2의 날짜를 차례로 이어요.</summary>
+        /// <summary>기간의 dayInSpan번째 날(0부터)의 날짜. 칸 0~3의 날짜를 차례로 이어요.</summary>
         public static string DateOf(int dayInSpan)
         {
             if (dayInSpan < 0 || dayInSpan >= DaysInSpan)
@@ -62,7 +60,7 @@ namespace NthLife.Life
             }
 
             int slot = 0;
-            while (slot < SlotsPerYear - 1 && dayInSpan >= GameCalendar.DaysIn(slot))
+            while (slot < GameCalendar.SlotsPerYear - 1 && dayInSpan >= GameCalendar.DaysIn(slot))
             {
                 dayInSpan -= GameCalendar.DaysIn(slot);
                 slot++;

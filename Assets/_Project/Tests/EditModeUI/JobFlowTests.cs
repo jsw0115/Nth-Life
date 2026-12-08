@@ -28,7 +28,7 @@ namespace NthLife.UI.Tests
         {
             JobPlay play = JobPlay.HighSchoolOnly("female");
             play.Job.ChooseCareer(Career.Office);
-            for (var i = 0; i < 3; i++)
+            for (var i = 0; i < GameCalendar.SlotsPerYear; i++)
             {
                 Assert.That(JobFlow.BeforeSlot(play.Job), Is.EqualTo(JobStep.None), "칸 " + i);
                 play.Do(JobPrepRules.RestId);
@@ -98,7 +98,7 @@ namespace NthLife.UI.Tests
         // 칸 3개 동안은 직장 화면이 없고, 세 번째 칸이 끝나면 결산을 기다려요.
         private static void PlayYearChecking(WorkPlay play, int year)
         {
-            for (var slot = 0; slot < 3; slot++)
+            for (var slot = 0; slot < GameCalendar.SlotsPerYear; slot++)
             {
                 Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.None), $"해 {year} 칸 {slot}");
                 play.Slot(Place.Home);

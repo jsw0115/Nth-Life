@@ -69,7 +69,7 @@ namespace NthLife.Tests
         {
             for (float t = 0f; t < seconds; t += TownLoop.MaxStep)
             {
-                if (_loop.Tick(TownLoop.MaxStep))
+                if (_loop.TickDay())
                 {
                     return true;
                 }
@@ -87,7 +87,7 @@ namespace NthLife.Tests
             Bubble last = null;
             for (int i = 0; i < bubbleDays * 8 && _loop.Slot != null; i++)
             {
-                _loop.Tick(TownLoop.MaxStep);
+                _loop.TickDay();
                 _ticks++;
                 if (_loop.Bubble != null && _loop.Bubble != last)
                 {
@@ -168,13 +168,13 @@ namespace NthLife.Tests
             StartSecondTermAt(Place.School);
             while (_loop.DayIndex < _loop.DaysInSlot - 2)
             {
-                _loop.Tick(TownLoop.MaxStep);
+                _loop.TickDay();
             }
 
             _random.Roll = 0.0;
-            _loop.Tick(TownLoop.MaxStep);
+            _loop.TickDay();
             Assert.That(_loop.Bubble, Is.Not.Null, "마지막 날 전날에 떴어요");
-            Assert.That(_loop.Tick(TownLoop.MaxStep), Is.True);
+            Assert.That(_loop.TickDay(), Is.True);
             Assert.That(_loop.Bubble, Is.Null);
         }
 
@@ -184,9 +184,9 @@ namespace NthLife.Tests
             NewLoop(0.0);
             StartSecondTermAt(Place.School);
             _loop.Speed = 4f;
-            _loop.Tick(TownLoop.MaxStep);
+            _loop.TickDay();
             Assert.That(_loop.Bubble.Remaining, Is.EqualTo(BubbleDirector.LifeSeconds));
-            _loop.Tick(TownLoop.MaxStep);
+            _loop.TickDay();
             float expected = BubbleDirector.LifeSeconds - TownLoop.MaxStep;
             Assert.That(_loop.Bubble.Remaining, Is.EqualTo(expected).Within(0.0001f));
         }
@@ -196,7 +196,7 @@ namespace NthLife.Tests
         {
             NewLoop(0.0);
             StartSecondTermAt(Place.School);
-            _loop.Tick(TownLoop.MaxStep);
+            _loop.TickDay();
             GaugeType gauge = _loop.Bubble.Gauge;
             int before = _session.Gauges.Get(gauge);
             int slots = _session.SlotsDone;
@@ -244,11 +244,11 @@ namespace NthLife.Tests
         {
             NewLoop(0.0);
             StartSecondTermAt(Place.School);
-            _loop.Tick(TownLoop.MaxStep);
+            _loop.TickDay();
             Assert.That(_loop.ClaimBubble(), Is.True);
             for (float t = 0f; t < BubbleDirector.CooldownSeconds - 0.5f; t += TownLoop.MaxStep)
             {
-                _loop.Tick(TownLoop.MaxStep);
+                _loop.TickDay();
                 Assert.That(_loop.Bubble, Is.Null);
             }
 
@@ -263,13 +263,13 @@ namespace NthLife.Tests
             StartSecondTermAt(Place.School);
             while (_loop.DayIndex < _loop.DaysInSlot - 2)
             {
-                _loop.Tick(TownLoop.MaxStep);
+                _loop.TickDay();
             }
 
             _random.Roll = 0.0;
-            _loop.Tick(TownLoop.MaxStep);
+            _loop.TickDay();
             Assert.That(_loop.ClaimBubble(), Is.True);
-            Assert.That(_loop.Tick(TownLoop.MaxStep), Is.True);
+            Assert.That(_loop.TickDay(), Is.True);
             float left = _loop.BubbleCooldown;
             Assert.That(left, Is.GreaterThan(0f));
             StartPausedVacationSlot();
@@ -277,14 +277,11 @@ namespace NthLife.Tests
             Assert.That(_loop.BubbleCooldown, Is.EqualTo(left));
         }
 
-        // 다음 해 선택 칸을 지나, 위험해서 멈춘 여름방학 칸(놀이터)으로 가요.
+        // 2학기 다음 칸(겨울방학)을 몸이 위험한 채로 시작해 멈춘 칸으로 가요.
         private void StartPausedVacationSlot()
         {
-            _loop.Begin();
-            _session.Choose(_loop.Slot.Affordable[0]);
-            _loop.Finish(Place.Playground);
             _session.Gauges.Set(GaugeType.Stamina, 1);
-            Assert.That(_loop.Begin(), Is.EqualTo(SlotKind.Place));
+            Assert.That(_loop.Begin(), Is.EqualTo(SlotKind.Place), "2학기 다음은 겨울방학 칸이에요");
             _loop.Arrive();
             Assert.That(_loop.Paused, Is.True);
         }
@@ -318,7 +315,7 @@ namespace NthLife.Tests
             SetUp();
             NewLoop(0.0);
             StartSecondTermAt(Place.School);
-            _loop.Tick(TownLoop.MaxStep);
+            _loop.TickDay();
             GaugeType gauge = _loop.Bubble.Gauge;
             Assert.That(_loop.ClaimBubble(), Is.True);
             Assert.That(Run(_loop.SlotLength + 1f), Is.True);
@@ -339,7 +336,7 @@ namespace NthLife.Tests
             _loop.StartChosen(intern);
             _loop.Arrive();
             Assert.That(_loop.Place, Is.EqualTo(Place.Work));
-            _loop.Tick(TownLoop.MaxStep);
+            _loop.TickDay();
             Assert.That(_loop.Bubble, Is.Not.Null, "인턴을 하는 날도 말풍선이 떠요");
             GaugeType gauge = _loop.Bubble.Gauge;
             int before = fixture.School.Gauges.Get(gauge);

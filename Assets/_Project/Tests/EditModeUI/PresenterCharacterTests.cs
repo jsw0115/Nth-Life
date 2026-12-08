@@ -64,8 +64,8 @@ namespace NthLife.UI.Tests
         public void GradesAreHighSchoolYears()
         {
             Assert.That(UiText.SlotTime(0, _rules), Is.EqualTo("17세 · 고1 · 1학기"));
-            Assert.That(UiText.SlotTime(8, _rules), Is.EqualTo("19세 · 고3 · 2학기"));
-            Assert.That(UiText.ShortSlot(4, _rules), Is.EqualTo("고2 · 여름방학"));
+            Assert.That(UiText.SlotTime(3 * GameCalendar.SlotsPerYear - 1, _rules), Is.EqualTo("19세 · 고3 · 겨울방학"));
+            Assert.That(UiText.ShortSlot(GameCalendar.SlotsPerYear + 1, _rules), Is.EqualTo("고2 · 여름방학"));
         }
 
         [Test]

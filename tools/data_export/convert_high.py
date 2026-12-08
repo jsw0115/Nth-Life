@@ -94,7 +94,8 @@ def build_schools():
 
 def build_rules(params):
     rules = base.build_rules(params)
-    rules.update({'years': 3, 'elementary_years': 0, 'tendency_stage': 'high', 'start_money_by_tier': START_MONEY})
+    rules.update({'years': 3, 'elementary_years': 0, 'tendency_stage': 'high', 'start_money_by_tier': START_MONEY,
+                  'slots_per_year': 4})  # 한 해 4칸 (결정 385)
     return rules
 
 

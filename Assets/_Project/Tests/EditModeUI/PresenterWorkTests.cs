@@ -133,7 +133,8 @@ namespace NthLife.UI.Tests
         {
             Assert.That(UiText.WorkDate(1, 24), Is.EqualTo("7월 25일 · 여름"));
             Assert.That(UiText.WorkDate(0, 0), Is.EqualTo("3월 1일 · 상반기"));
-            Assert.That(UiText.WorkDate(2, 999), Is.EqualTo("2월 28일 · 하반기"), "날 번호는 칸 안으로 맞춰요");
+            Assert.That(UiText.WorkDate(2, 999), Is.EqualTo("12월 31일 · 하반기"), "날 번호는 칸 안으로 맞춰요");
+            Assert.That(UiText.WorkDate(3, 999), Is.EqualTo("2월 28일 · 겨울"));
             Assert.That(UiText.SlotDate(1, 24), Is.EqualTo("7월 25일 · 여름방학"));
         }
 
@@ -155,12 +156,12 @@ namespace NthLife.UI.Tests
             var presenter = new PrototypePresenter(play.School, play.Rules, TestData.Schools());
             var rows = presenter.Final(0f).History;
             int start = play.School.WorkStartSlot;
-            Assert.That(start, Is.EqualTo(12));
-            Assert.That(rows[start - 1].Key, Is.EqualTo("취업 준비 1년차 · 2학기"), "직장 앞 칸은 그대로예요");
+            Assert.That(start, Is.EqualTo(4 * GameCalendar.SlotsPerYear));
+            Assert.That(rows[start - 1].Key, Is.EqualTo("취업 준비 1년차 · 겨울방학"), "직장 앞 칸은 그대로예요");
             string[] expected =
             {
-                "직장 1년차 · 상반기", "직장 1년차 · 여름", "직장 1년차 · 하반기",
-                "직장 2년차 · 상반기", "직장 2년차 · 여름", "직장 2년차 · 하반기",
+                "직장 1년차 · 상반기", "직장 1년차 · 여름", "직장 1년차 · 하반기", "직장 1년차 · 겨울",
+                "직장 2년차 · 상반기", "직장 2년차 · 여름", "직장 2년차 · 하반기", "직장 2년차 · 겨울",
             };
             for (int i = 0; i < expected.Length; i++)
             {
@@ -172,9 +173,11 @@ namespace NthLife.UI.Tests
         public void ShortSlotWithoutWorkIsUnchanged()
         {
             PrototypeRulesData rules = TestData.Rules();
-            Assert.That(UiText.ShortSlot(10, rules, 0), Is.EqualTo("대학 1학년 · 여름방학"));
-            Assert.That(UiText.ShortSlot(10, rules, 0, 4, -1), Is.EqualTo("대학 1학년 · 여름방학"));
-            Assert.That(UiText.ShortSlot(4, rules, 0, 0, 12), Is.EqualTo("고2 · 여름방학"), "직장 앞 칸은 학교 이름이에요");
+            int perYear = GameCalendar.SlotsPerYear;
+            Assert.That(UiText.ShortSlot(3 * perYear + 1, rules, 0), Is.EqualTo("대학 1학년 · 여름방학"));
+            Assert.That(UiText.ShortSlot(3 * perYear + 1, rules, 0, 4, -1), Is.EqualTo("대학 1학년 · 여름방학"));
+            Assert.That(UiText.ShortSlot(perYear + 1, rules, 0, 0, 4 * perYear), Is.EqualTo("고2 · 여름방학"),
+                "직장 앞 칸은 학교 이름이에요");
         }
 
         [Test]
@@ -257,9 +260,9 @@ namespace NthLife.UI.Tests
             var play = new WorkPlay { Rules = TestData.Rules() };
             play.School = new SchoolLifeSession(TestData.Choices(), TestData.Schools(), play.Rules, new FakeRandom());
             play.School.Start(4, "male", TestData.GeneralHigh);
-            play.PlayRandom(9);
+            play.PlayRandom(3 * GameCalendar.SlotsPerYear);
             play.School.AddJobPrepYear();
-            play.PlayRandom(3);
+            play.PlayRandom(GameCalendar.SlotsPerYear);
             play.Refill();
             var start = new WorkStart
             {
@@ -288,7 +291,7 @@ namespace NthLife.UI.Tests
         /// <summary>한 해(칸 3개)를 집에서 쉬어 지나요.</summary>
         public void Year()
         {
-            for (var i = 0; i < 3; i++)
+            for (var i = 0; i < GameCalendar.SlotsPerYear; i++)
             {
                 Slot(Place.Home);
             }

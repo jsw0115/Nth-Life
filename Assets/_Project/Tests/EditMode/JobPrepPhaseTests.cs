@@ -46,7 +46,7 @@ namespace NthLife.Tests
         private static SchoolLifeSession FinishHighSchool(IRandom random = null)
         {
             SchoolLifeSession session = NewSession(random);
-            PlaySlots(session, 9);
+            PlaySlots(session, 3 * GameCalendar.SlotsPerYear);
             return session;
         }
 
@@ -54,7 +54,7 @@ namespace NthLife.Tests
         {
             SchoolLifeSession session = FinishHighSchool();
             session.BeginUniversity(4);
-            PlaySlots(session, 12);
+            PlaySlots(session, 4 * GameCalendar.SlotsPerYear);
             return session;
         }
 
@@ -67,11 +67,11 @@ namespace NthLife.Tests
         public void AddJobPrepYearNeedsFinishedLife()
         {
             SchoolLifeSession mid = NewSession();
-            PlaySlots(mid, 5);
+            PlaySlots(mid, 2 * GameCalendar.SlotsPerYear - 1);
             Assert.Throws<InvalidOperationException>(() => mid.AddJobPrepYear());
 
             SchoolLifeSession early = NewSession();
-            PlaySlots(early, 8);
+            PlaySlots(early, 3 * GameCalendar.SlotsPerYear - 1);
             early.Gauges.Set(GaugeType.Stamina, -100);
             early.Gauges.Set(GaugeType.Mental, -100);
             PlaySlots(early, 1);
@@ -81,7 +81,7 @@ namespace NthLife.Tests
         }
 
         [Test]
-        public void JobPrepYearAddsThreeSlots()
+        public void JobPrepYearAddsOneYearOfSlots()
         {
             SchoolLifeSession session = GraduateUniversity();
             Assert.That(session.IsSchoolLifeComplete, Is.True);
@@ -90,12 +90,12 @@ namespace NthLife.Tests
             Assert.That(session.IsJobPrepPhase, Is.True);
             Assert.That(session.JobPrepYears, Is.EqualTo(1));
             Assert.That(session.IsSchoolLifeComplete, Is.False);
-            PlaySlots(session, 3);
+            PlaySlots(session, GameCalendar.SlotsPerYear);
             Assert.That(session.IsSchoolLifeComplete, Is.True);
-            Assert.That(session.SlotsDone, Is.EqualTo(24));
+            Assert.That(session.SlotsDone, Is.EqualTo(8 * GameCalendar.SlotsPerYear));
             session.AddJobPrepYear();
             Assert.That(session.IsSchoolLifeComplete, Is.False);
-            PlaySlots(session, 3);
+            PlaySlots(session, GameCalendar.SlotsPerYear);
             Assert.That(session.IsSchoolLifeComplete, Is.True);
         }
 
@@ -117,8 +117,8 @@ namespace NthLife.Tests
             session.AddJobPrepYear();
             Assert.That(session.Stage, Is.EqualTo("jobprep"));
             Assert.That(session.UniversityComplete, Is.False);
-            Assert.That(session.UniversityEndSlot, Is.EqualTo(9));
-            PlaySlots(session, 3);
+            Assert.That(session.UniversityEndSlot, Is.EqualTo(3 * GameCalendar.SlotsPerYear));
+            PlaySlots(session, GameCalendar.SlotsPerYear);
             Assert.That(session.IsSchoolLifeComplete, Is.True);
         }
 
@@ -127,9 +127,9 @@ namespace NthLife.Tests
         {
             SchoolLifeSession session = FinishHighSchool();
             session.BeginUniversity(4);
-            Assert.That(session.UniversityEndSlot, Is.EqualTo(21));
+            Assert.That(session.UniversityEndSlot, Is.EqualTo(7 * GameCalendar.SlotsPerYear));
             Assert.That(session.UniversityComplete, Is.False);
-            PlaySlots(session, 12);
+            PlaySlots(session, 4 * GameCalendar.SlotsPerYear);
             Assert.That(session.UniversityComplete, Is.True);
             session.AddJobPrepYear();
             Assert.That(session.UniversityComplete, Is.True);
@@ -140,7 +140,7 @@ namespace NthLife.Tests
         {
             SchoolLifeSession session = FinishHighSchool();
             session.AddJobPrepYear();
-            PlaySlots(session, 3);
+            PlaySlots(session, GameCalendar.SlotsPerYear);
             Assert.Throws<InvalidOperationException>(() => session.AddRetakeYear());
             Assert.Throws<InvalidOperationException>(() => session.BeginUniversity(4));
         }
@@ -158,7 +158,7 @@ namespace NthLife.Tests
             admission.Apply(option.Universities[0].id, option.Major.id);
             var univ = new UniversitySession(school, admission, TestData.Universities(), random);
             univ.Begin();
-            PlaySlots(school, 12);
+            PlaySlots(school, 4 * GameCalendar.SlotsPerYear);
             Assert.That(univ.IsGraduated, Is.True);
 
             school.AddJobPrepYear();
@@ -175,7 +175,7 @@ namespace NthLife.Tests
             SchoolLifeSession session = FinishHighSchool();
             Assert.That(session.Age, Is.EqualTo(20));
             session.AddJobPrepYear();
-            PlaySlots(session, 3);
+            PlaySlots(session, GameCalendar.SlotsPerYear);
             Assert.That(session.Age, Is.EqualTo(21));
             RunMilitaryYear(session);
             Assert.That(session.LeaveYears, Is.EqualTo(1));
@@ -276,7 +276,7 @@ namespace NthLife.Tests
 
             session.SetChoiceFilter(choice => choice.id != SuitId);
             session.Start(4, "male", TestData.GeneralHigh);
-            PlaySlots(session, 9);
+            PlaySlots(session, 3 * GameCalendar.SlotsPerYear);
             session.AddJobPrepYear();
             session.BeginSlot();
             session.AddMoney(10000000);
@@ -289,14 +289,14 @@ namespace NthLife.Tests
             SchoolLifeSession session = NewSession(null, "school_vocational_high",
                 new GaugeValues { technical = 3, stamina = 5, mental = 5, health = 5 });
             Assert.That(session.TechnicalAtGraduation, Is.EqualTo(-1));
-            PlaySlots(session, 8);
+            PlaySlots(session, 3 * GameCalendar.SlotsPerYear - 1);
             Assert.That(session.TechnicalAtGraduation, Is.EqualTo(-1));
             PlaySlots(session, 1);
             int atGraduation = session.Gauges.Get(GaugeType.Technical);
             Assert.That(session.TechnicalAtGraduation, Is.EqualTo(atGraduation));
 
             session.AddRetakeYear();
-            PlaySlots(session, 3);
+            PlaySlots(session, GameCalendar.SlotsPerYear);
             Assert.That(session.Gauges.Get(GaugeType.Technical), Is.Not.EqualTo(atGraduation));
             Assert.That(session.TechnicalAtGraduation, Is.EqualTo(atGraduation));
         }

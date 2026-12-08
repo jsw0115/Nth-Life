@@ -30,7 +30,7 @@ namespace NthLife.Tests
         private static SchoolLifeSession FinishHighSchool(string schoolId = TestData.GeneralHigh)
         {
             SchoolLifeSession session = NewSession(new GaugeValues { stamina = 5, mental = 5, health = 5 }, schoolId);
-            PlaySlots(session, 9);
+            PlaySlots(session, 3 * GameCalendar.SlotsPerYear);
             return session;
         }
 
@@ -38,7 +38,7 @@ namespace NthLife.Tests
         public void BeginUniversityRequiresFinishedHighSchool()
         {
             SchoolLifeSession session = NewSession(new GaugeValues());
-            PlaySlots(session, 8);
+            PlaySlots(session, 3 * GameCalendar.SlotsPerYear - 1);
             Assert.Throws<InvalidOperationException>(() => session.BeginUniversity(4));
         }
 
@@ -61,32 +61,32 @@ namespace NthLife.Tests
             Assert.That(session.IsUniversityPhase, Is.True);
             Assert.That(session.UniversityYears, Is.EqualTo(4));
             Assert.That(session.IsSchoolLifeComplete, Is.False);
-            PlaySlots(session, 12);
+            PlaySlots(session, 4 * GameCalendar.SlotsPerYear);
             Assert.That(session.IsSchoolLifeComplete, Is.True);
-            Assert.That(session.SlotsDone, Is.EqualTo(21));
+            Assert.That(session.SlotsDone, Is.EqualTo(7 * GameCalendar.SlotsPerYear));
         }
 
         [Test]
-        public void UniversityAfterRetakeHasTwelveSlots()
+        public void UniversityAfterRetakeHasFourYears()
         {
             SchoolLifeSession session = FinishHighSchool();
             session.AddRetakeYear();
-            PlaySlots(session, 3);
+            PlaySlots(session, GameCalendar.SlotsPerYear);
             Assert.That(session.IsSchoolLifeComplete, Is.True);
             session.BeginUniversity(4);
             Assert.That(session.IsRetakeYear, Is.False);
-            PlaySlots(session, 11);
+            PlaySlots(session, 4 * GameCalendar.SlotsPerYear - 1);
             Assert.That(session.IsSchoolLifeComplete, Is.False);
             PlaySlots(session, 1);
             Assert.That(session.IsSchoolLifeComplete, Is.True);
-            Assert.That(session.SlotsDone, Is.EqualTo(24));
+            Assert.That(session.SlotsDone, Is.EqualTo(8 * GameCalendar.SlotsPerYear));
         }
 
         [Test]
         public void UniversitySlotsDoNotGrowAbilities()
         {
             SchoolLifeSession session = NewSession(new GaugeValues { math_science = 50 }, "school_science_high");
-            PlaySlots(session, 9);
+            PlaySlots(session, 3 * GameCalendar.SlotsPerYear);
             session.Gauges.Set(GaugeType.MathScience, 10);
             session.BeginUniversity(4);
             SlotStart slot = session.BeginSlot();
@@ -101,7 +101,7 @@ namespace NthLife.Tests
             SchoolLifeSession session = FinishHighSchool();
             session.BeginUniversity(4);
             Assert.Throws<InvalidOperationException>(() => session.AddRetakeYear());
-            PlaySlots(session, 12);
+            PlaySlots(session, 4 * GameCalendar.SlotsPerYear);
             Assert.Throws<InvalidOperationException>(() => session.AddRetakeYear());
         }
 
@@ -109,7 +109,7 @@ namespace NthLife.Tests
         public void RaiseMaxLetsStaminaPassHundred()
         {
             SchoolLifeSession session = NewSession(new GaugeValues { stamina = 30, mental = 30, health = 30 });
-            PlaySlots(session, 9);
+            PlaySlots(session, 3 * GameCalendar.SlotsPerYear);
             session.BeginUniversity(4);
             session.RaiseMax(GaugeType.Stamina, 10);
             session.Gauges.Set(GaugeType.Stamina, 108);
@@ -122,7 +122,7 @@ namespace NthLife.Tests
         public void AddGaugeClampsAtTheCapAndAtZero()
         {
             SchoolLifeSession session = NewSession(new GaugeValues { stamina = 30, mental = 30, health = 30 });
-            PlaySlots(session, 9);
+            PlaySlots(session, 3 * GameCalendar.SlotsPerYear);
             session.BeginUniversity(4);
             session.Gauges.Set(GaugeType.Language, 80);
             session.AddGauge(GaugeType.Language, 30);
@@ -136,7 +136,7 @@ namespace NthLife.Tests
         public void StaminaStaysCappedAtHundredWithoutRaiseMax()
         {
             SchoolLifeSession session = NewSession(new GaugeValues { stamina = 30, mental = 30, health = 30 });
-            PlaySlots(session, 9);
+            PlaySlots(session, 3 * GameCalendar.SlotsPerYear);
             session.BeginUniversity(4);
             session.Gauges.Set(GaugeType.Stamina, 108);
             PlaySlots(session, 1);

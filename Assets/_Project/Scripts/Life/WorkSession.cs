@@ -115,8 +115,6 @@ namespace NthLife.Life
 
         private const int MaxPerformance = 100;
         private const int MinPerformance = 0;
-        private const int SlotsPerYear = 3;
-
         private readonly SchoolLifeSession _school;
         private readonly WorkStart _start;
         private readonly IRandom _random;
@@ -187,7 +185,7 @@ namespace NthLife.Life
 
         /// <summary>한 해(칸 3개)를 마쳐 결산을 기다리는지.</summary>
         public bool YearEndPending => _attached && !IsRetired && _school.IsYearComplete
-            && (_school.SlotsDone - _startSlot) / SlotsPerYear > TotalYears;
+            && (_school.SlotsDone - _startSlot) / GameCalendar.SlotsPerYear > TotalYears;
 
         /// <summary>
         /// 직장을 시작해요. 세션을 직장 단계로 넘기고, 진로에 맞게 보기를 거르고, 칸 완료를 듣기 시작해요.

@@ -329,12 +329,13 @@ namespace NthLife.UI.Tests
             Assert.That(town.Grade(false).Hud.Time, Is.EqualTo("20세 · 취업 준비 1년차 · 여름방학"));
             play.Do(JobPrepRules.RestId);
             play.Do(JobPrepRules.RestId);
-            Assert.That(town.Grade(true).Hud.Time, Is.EqualTo("20세 · 취업 준비 1년차 · 2학기"));
+            play.Do(JobPrepRules.RestId);
+            Assert.That(town.Grade(true).Hud.Time, Is.EqualTo("20세 · 취업 준비 1년차 · 겨울방학"));
             play.Job.OpenSeason();
             play.Job.EndSeason();
             play.Job.ChooseCareer(Career.Office);
             Assert.That(town.Grade(false).Hud.Time, Is.EqualTo("21세 · 취업 준비 2년차 · 1학기"));
-            Assert.That(town.Final(0f).History.Last().Key, Is.EqualTo("취업 준비 1년차 · 2학기"));
+            Assert.That(town.Final(0f).History.Last().Key, Is.EqualTo("취업 준비 1년차 · 겨울방학"));
         }
 
         [Test]
@@ -480,7 +481,7 @@ namespace NthLife.UI.Tests
             Assert.That(play.Admission.Apply(option.Universities[0].id, option.Major.id).Admitted, Is.True);
             play.Univ = new UniversitySession(play.School, play.Admission, TestData.Universities(), new FakeRandom());
             play.Univ.Begin();
-            play.PlaySlots(12);
+            play.PlaySlots(4 * GameCalendar.SlotsPerYear);
             Assert.That(play.Univ.IsGraduated, Is.True);
             play.Begin(rolls);
             return play;
@@ -490,7 +491,7 @@ namespace NthLife.UI.Tests
         public void ReachSeason(Career career)
         {
             Job.ChooseCareer(career);
-            for (var i = 0; i < 3; i++)
+            for (var i = 0; i < GameCalendar.SlotsPerYear; i++)
             {
                 Do(JobPrepRules.RestId);
             }
@@ -552,7 +553,7 @@ namespace NthLife.UI.Tests
             var play = new JobPlay { Rules = TestData.Rules() };
             play.School = new SchoolLifeSession(Table(), TestData.Schools(), play.Rules, new SystemRandom(7));
             play.School.Start(4, gender, TestData.GeneralHigh);
-            play.PlaySlots(9);
+            play.PlaySlots(3 * GameCalendar.SlotsPerYear);
             play.Admission = new AdmissionSession(play.School, TestData.Schools(), TestData.Universities(),
                 new FakeRandom(0.5, 0.5, 0.5, 0.5, 0.0));
             play.Admission.ChooseTrack("science");

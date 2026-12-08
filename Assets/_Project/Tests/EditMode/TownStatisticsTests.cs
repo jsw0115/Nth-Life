@@ -61,7 +61,7 @@ namespace NthLife.Tests
                     loop.Tap(route[step++ % route.Length]);
                     loop.Arrive();
                     loop.Tap(loop.Place);
-                    while (!loop.Tick(TownLoop.MaxStep))
+                    while (!loop.TickDay())
                     {
                     }
                 }

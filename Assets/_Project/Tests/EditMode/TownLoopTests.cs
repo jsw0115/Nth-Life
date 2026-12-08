@@ -203,6 +203,8 @@ namespace NthLife.Tests
             Wait(_loop.SlotLength);
             Assert.That(_loop.DateText, Is.EqualTo("9월 1일"));
             FinishPlaceSlot(Place.School);
+            Assert.That(_loop.DateText, Is.EqualTo("1월 1일"));
+            FinishPlaceSlot(Place.School);
             Assert.That(_session.IsYearComplete, Is.True);
             Assert.That(_loop.DateText, Is.EqualTo("3월 1일"));
         }

@@ -32,9 +32,9 @@ namespace NthLife.Tests
         {
             var session = new SchoolLifeSession(TestData.Choices(), TestData.Schools(), _rules, new FakeRandom());
             session.Start(4, "male", TestData.GeneralHigh);
-            PlayRandom(session, 9);
+            PlayRandom(session, 3 * GameCalendar.SlotsPerYear);
             session.AddJobPrepYear();
-            PlayRandom(session, 3);
+            PlayRandom(session, GameCalendar.SlotsPerYear);
             return session;
         }
 
@@ -77,7 +77,7 @@ namespace NthLife.Tests
 
         private static void Year(SchoolLifeSession school, Place place)
         {
-            for (var i = 0; i < 3; i++)
+            for (var i = 0; i < GameCalendar.SlotsPerYear; i++)
             {
                 Slot(school, place);
             }
@@ -86,7 +86,7 @@ namespace NthLife.Tests
         private static int PassWholeYear(WorkSession work)
         {
             int total = 0;
-            for (var slot = 0; slot < 3; slot++)
+            for (var slot = 0; slot < GameCalendar.SlotsPerYear; slot++)
             {
                 total += PassSlot(work, slot);
             }
@@ -114,7 +114,7 @@ namespace NthLife.Tests
             Assert.That(loop.Tap(place), Is.True);
             loop.Begin();
             loop.Arrive();
-            for (var i = 0; i < 2000 && !loop.Tick(TownLoop.MaxStep); i++)
+            for (var i = 0; i < 2000 && !loop.TickDay(); i++)
             {
             }
 
@@ -158,7 +158,7 @@ namespace NthLife.Tests
         {
             var (_, work) = Begun(40);
             int paid = 0;
-            for (var slot = 0; slot < 3; slot++)
+            for (var slot = 0; slot < GameCalendar.SlotsPerYear; slot++)
             {
                 for (var d = 0; d < GameCalendar.DaysIn(slot); d++)
                 {

@@ -30,7 +30,7 @@ namespace NthLife.Tests
             var effects = new GaugeValues { stamina = 5, mental = 5, health = 5 };
             school = new SchoolLifeSession(TestTables.Uniform(0, effects), TestData.Schools(), TestData.Rules(), new FakeRandom());
             school.Start(4, "female", TestData.GeneralHigh);
-            for (var i = 0; i < 9; i++)
+            for (var i = 0; i < 3 * GameCalendar.SlotsPerYear; i++)
             {
                 school.Choose(school.BeginSlot().Affordable[0]);
             }

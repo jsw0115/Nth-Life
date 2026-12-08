@@ -68,7 +68,7 @@ namespace NthLife.Tests
         private void FinishHighSchool(string gender, string schoolId, int technicalBeforeLast = -1)
         {
             NewSchool(gender, schoolId);
-            PlaySlots(8);
+            PlaySlots(3 * GameCalendar.SlotsPerYear - 1);
             if (technicalBeforeLast >= 0)
             {
                 _school.Gauges.Set(GaugeType.Technical, technicalBeforeLast);
@@ -99,7 +99,7 @@ namespace NthLife.Tests
         private void Graduated(string gender, int majorIndex = 0, bool junior = false)
         {
             Enroll(gender, majorIndex, junior);
-            PlaySlots(junior ? 6 : 12);
+            PlaySlots((junior ? 2 : 4) * GameCalendar.SlotsPerYear);
             Assert.That(_univ.IsGraduated, Is.True);
             _job = NewJob();
         }
@@ -168,6 +168,14 @@ namespace NthLife.Tests
         }
 
         // 지원 시즌을 열고 바로 끝낸 뒤 다음 취준 해의 진로를 골라요.
+        private void Refill()
+        {
+            foreach (GaugeType type in GaugeTypes.Survival)
+            {
+                _school.Gauges.Set(type, 100);
+            }
+        }
+
         private void NextYear(Career career)
         {
             _job.OpenSeason();
@@ -181,7 +189,7 @@ namespace NthLife.Tests
             var loop = new TownLoop(_school, _rules) { Speed = 4f };
             var slots = new List<List<int>>();
             loop.DayPassed += day => slots[slots.Count - 1].Add(day);
-            for (var i = 0; i < 3; i++)
+            for (var i = 0; i < GameCalendar.SlotsPerYear; i++)
             {
                 slots.Add(new List<int>());
                 StartSlot(loop);
@@ -219,7 +227,7 @@ namespace NthLife.Tests
         public void BeginRequiresFinishedLife()
         {
             NewSchool("male", TestData.GeneralHigh);
-            PlaySlots(5);
+            PlaySlots(2 * GameCalendar.SlotsPerYear - 1);
             _admission = new AdmissionSession(_school, TestData.Schools(), TestData.Universities(), new FakeRandom());
             Assert.Throws<InvalidOperationException>(() => NewJob().Begin());
 
@@ -236,7 +244,7 @@ namespace NthLife.Tests
         public void BeginRefusesEarlyEndedLife()
         {
             NewSchool("male", TestData.GeneralHigh);
-            PlaySlots(8);
+            PlaySlots(3 * GameCalendar.SlotsPerYear - 1);
             _school.Gauges.Set(GaugeType.Stamina, -100);
             _school.Gauges.Set(GaugeType.Mental, -100);
             PlaySlots(1);
@@ -265,7 +273,7 @@ namespace NthLife.Tests
         {
             FinishHighSchool("female", TestData.GeneralHigh);
             _admission.StartRetake();
-            PlaySlots(3);
+            PlaySlots(GameCalendar.SlotsPerYear);
             _admission.FinishRetake();
             _admission.ChooseTrack("science");
             _admission.ContinueToPath();
@@ -326,7 +334,7 @@ namespace NthLife.Tests
 
         private void NextYearAfterSlots(Career career)
         {
-            for (var i = 0; i < 3; i++)
+            for (var i = 0; i < GameCalendar.SlotsPerYear; i++)
             {
                 Do(JobPrepRules.RestId);
             }
@@ -405,7 +413,7 @@ namespace NthLife.Tests
             Assert.That(_job.SeasonReady, Is.False);
             List<List<int>> slots = RunYear();
             var total = 0;
-            for (var slot = 0; slot < 3; slot++)
+            for (var slot = 0; slot < GameCalendar.SlotsPerYear; slot++)
             {
                 int days = GameCalendar.DaysIn(slot);
                 Assert.That(slots[slot].Count, Is.EqualTo(days), $"칸 {slot}");
@@ -433,12 +441,15 @@ namespace NthLife.Tests
             Do(JobPrepRules.CertificateId);
             Assert.That(_job.Certificates, Is.EqualTo(1));
             Do(JobPrepRules.CertificateId);
+            Do(JobPrepRules.RestId);
             NextYear(Career.Developer);
+            Refill(); // 한 해가 4칸이라 칸마다 줄어드는 몸·마음이 더 많이 줄어요
             Do(JobPrepRules.CertificateId);
             Do(JobPrepRules.CertificateId);
             Do(JobPrepRules.CertificateId);
             Assert.That(_job.Certificates, Is.EqualTo(JobPrepRules.MaxCertificates));
             Assert.That(_job.Profile().Certificates, Is.EqualTo(3));
+            Do(JobPrepRules.RestId);
             NextYear(Career.Developer);
             _school.BeginSlot();
             Assert.That(IdsAt(Place.HomeStudy), Does.Not.Contain(JobPrepRules.CertificateId));
@@ -458,6 +469,7 @@ namespace NthLife.Tests
             Do(JobPrepRules.PracticeIds[1]);
             Do(JobPrepRules.PracticeIds[0]);
             Assert.That(_job.PracticeLevel, Is.EqualTo(JobPrepRules.MaxPracticeLevel));
+            Do(JobPrepRules.RestId);
             NextYear(Career.Developer);
             Assert.That(_job.PracticeLevel, Is.EqualTo(3));
             _school.BeginSlot();
@@ -465,15 +477,18 @@ namespace NthLife.Tests
             Assert.That(ids, Does.Not.Contain(JobPrepRules.PracticeIds[0]));
             Assert.That(ids, Does.Not.Contain(JobPrepRules.PracticeIds[1]));
             Complete(JobPrepRules.RestId);
-            NextYearAfterTwo(Career.Office);
+            NextYearAfterRest(Career.Office, GameCalendar.SlotsPerYear - 1);
             Assert.That(_job.PracticeLevel, Is.EqualTo(0));
             Assert.That(_job.Profile().PracticeLevel, Is.EqualTo(0));
         }
 
-        private void NextYearAfterTwo(Career career)
+        private void NextYearAfterRest(Career career, int slots)
         {
-            Do(JobPrepRules.RestId);
-            Do(JobPrepRules.RestId);
+            for (var i = 0; i < slots; i++)
+            {
+                Do(JobPrepRules.RestId);
+            }
+
             NextYear(career);
         }
 
@@ -495,6 +510,7 @@ namespace NthLife.Tests
             Assert.That(_job.HasSuit, Is.True);
             Assert.That(_job.InternDone, Is.True);
             Assert.That(_job.Profile().Suit && _job.Profile().Intern && _job.Profile().InterviewStudy, Is.True);
+            Do(JobPrepRules.RestId);
             NextYear(Career.Office);
             _school.BeginSlot();
             Assert.That(_school.HasAnyAt(Place.Work, "jobprep"), Is.False);
@@ -515,6 +531,7 @@ namespace NthLife.Tests
             Assert.That(_job.CanServeMilitaryNow, Is.False);
             Assert.Throws<InvalidOperationException>(() => _job.StartMilitary());
             Assert.Throws<InvalidOperationException>(() => _univ.StartMilitaryService()); // 칸 사이에도 대학 쪽은 막혀요
+            Do(JobPrepRules.RestId);
             Do(JobPrepRules.RestId);
             Do(JobPrepRules.RestId);
             Assert.That(_job.SeasonReady, Is.True);

@@ -62,7 +62,7 @@ namespace NthLife.UI
         /// <summary>올해 쓴 칸 수.</summary>
         public int SlotsUsed { get; set; }
         /// <summary>1년 칸 수.</summary>
-        public int SlotsPerYear { get; set; } = 3;
+        public int SlotsPerYear { get; set; } = 4;
         /// <summary>아래 버튼 글자. 빈 글자면 버튼을 감춰요 (고교 생활 보기에서만 "처음으로").</summary>
         public string ActionLabel { get; set; } = string.Empty;
     }

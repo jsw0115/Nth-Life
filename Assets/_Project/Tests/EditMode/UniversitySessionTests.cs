@@ -21,7 +21,7 @@ namespace NthLife.Tests
             var effects = new GaugeValues { stamina = 5, mental = 5, health = 5 };
             _school = new SchoolLifeSession(TestTables.Uniform(0, effects), TestData.Schools(), TestData.Rules(), new FakeRandom());
             _school.Start(tier, gender, TestData.GeneralHigh);
-            for (var i = 0; i < 9; i++)
+            for (var i = 0; i < 3 * GameCalendar.SlotsPerYear; i++)
             {
                 _school.Choose(_school.BeginSlot().Affordable[0]);
             }
@@ -84,7 +84,7 @@ namespace NthLife.Tests
             var skipped = new SchoolLifeSession(TestTables.Uniform(0, new GaugeValues()), TestData.Schools(),
                 TestData.Rules(), new FakeRandom());
             skipped.Start(2, "male", TestData.GeneralHigh);
-            for (var i = 0; i < 9; i++)
+            for (var i = 0; i < 3 * GameCalendar.SlotsPerYear; i++)
             {
                 skipped.Choose(skipped.BeginSlot().Affordable[0]);
             }
@@ -216,7 +216,7 @@ namespace NthLife.Tests
             Assert.That(_univ.NeedsMilitary, Is.False);
             Assert.That(_school.LeaveYears, Is.EqualTo(1));
             Assert.That(_univ.LeaveCount, Is.EqualTo(1));
-            Assert.That(_school.SlotsDone, Is.EqualTo(9));
+            Assert.That(_school.SlotsDone, Is.EqualTo(3 * GameCalendar.SlotsPerYear));
             _school.Gauges.Set(GaugeType.Stamina, 109);
             _school.Choose(_school.BeginSlot().Affordable[0]);
             Assert.That(_school.Gauges.Get(GaugeType.Stamina), Is.EqualTo(110));
@@ -275,10 +275,10 @@ namespace NthLife.Tests
         {
             Enroll("female");
             _univ.TakeLeave(LeaveKind.PartTimeYear);
-            PlaySlots(3);
+            PlaySlots(GameCalendar.SlotsPerYear);
             Assert.That(_univ.NextStep(), Is.EqualTo(CampusStep.LeaveOffer));
             _univ.TakeLeave(LeaveKind.PartTimeYear);
-            PlaySlots(3);
+            PlaySlots(GameCalendar.SlotsPerYear);
             Assert.That(_univ.LeaveCount, Is.EqualTo(2));
             Assert.That(_univ.NextStep(), Is.EqualTo(CampusStep.TermBill));
         }
@@ -299,10 +299,10 @@ namespace NthLife.Tests
         public void LeaveBeforeLastYearStillGraduates()
         {
             Enroll("female");
-            int bills = PlaySlots(9);
+            int bills = PlaySlots(3 * GameCalendar.SlotsPerYear);
             Assert.That(_univ.NextStep(), Is.EqualTo(CampusStep.LeaveOffer));
             _univ.TakeLeave(LeaveKind.PartTimeYear);
-            bills += PlaySlots(3);
+            bills += PlaySlots(GameCalendar.SlotsPerYear);
             Assert.That(_univ.IsGraduated, Is.True);
             Assert.That(bills, Is.EqualTo(8));
             Assert.That(_school.UniversityYears, Is.EqualTo(4));
@@ -313,19 +313,19 @@ namespace NthLife.Tests
         public void FourYearCollegeBillsEightTimes()
         {
             Enroll("female");
-            Assert.That(PlaySlots(12), Is.EqualTo(8));
+            Assert.That(PlaySlots(4 * GameCalendar.SlotsPerYear), Is.EqualTo(8));
             Assert.That(_univ.IsGraduated, Is.True);
             Assert.That(_univ.NextStep(), Is.EqualTo(CampusStep.None));
         }
 
         [Test]
-        public void JuniorCollegeGraduatesAfterSixSlots()
+        public void JuniorCollegeGraduatesAfterTwoYears()
         {
             Enroll("female", junior: true);
             Assert.That(_school.UniversityYears, Is.EqualTo(2));
-            Assert.That(PlaySlots(5), Is.EqualTo(3));
+            Assert.That(PlaySlots(2 * GameCalendar.SlotsPerYear - 1), Is.EqualTo(4));
             Assert.That(_univ.IsGraduated, Is.False);
-            Assert.That(PlaySlots(1), Is.EqualTo(1));
+            Assert.That(PlaySlots(1), Is.EqualTo(0), "겨울방학 칸에는 등록금이 없어요");
             Assert.That(_univ.IsGraduated, Is.True);
             Assert.That(_univ.Major, Is.Not.Null);
         }
@@ -334,7 +334,7 @@ namespace NthLife.Tests
         public void NeedsMilitaryUntilServed()
         {
             Enroll("male");
-            PlaySlots(12);
+            PlaySlots(4 * GameCalendar.SlotsPerYear);
             Assert.That(_univ.IsGraduated, Is.True);
             Assert.That(_univ.NeedsMilitary, Is.True);
             _univ.ServeMilitary();
@@ -348,7 +348,7 @@ namespace NthLife.Tests
         public void FemaleNeverNeedsMilitary()
         {
             Enroll("female");
-            PlaySlots(12);
+            PlaySlots(4 * GameCalendar.SlotsPerYear);
             Assert.That(_univ.NeedsMilitary, Is.False);
             Assert.Throws<InvalidOperationException>(() => _univ.ServeMilitary());
         }
@@ -358,7 +358,7 @@ namespace NthLife.Tests
         {
             Enroll("male");
             _univ.TakeLeave(LeaveKind.Military);
-            PlaySlots(12);
+            PlaySlots(4 * GameCalendar.SlotsPerYear);
             Assert.That(_univ.IsGraduated, Is.True);
             Assert.That(_univ.NeedsMilitary, Is.False);
         }

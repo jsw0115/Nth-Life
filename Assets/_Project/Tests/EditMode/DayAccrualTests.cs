@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using NthLife.DataModels;
 using NthLife.Gauges;
@@ -105,7 +106,7 @@ namespace NthLife.Tests
         [TestCase(3, 122)]
         [TestCase(-6, 122)]
         [TestCase(0, 62)]
-        [TestCase(250, 181)]
+        [TestCase(250, 59)]
         [TestCase(-1000000, 62)]
         public void DailySharesAddUpToTheTotalWithoutOvershooting(int total, int days)
         {
@@ -144,12 +145,12 @@ namespace NthLife.Tests
         }
 
         [Test]
-        public void HugeTicksAtFourTimesSpeedPassEveryDayOnceInOrder()
+        public void HugeTicksAtHighSpeedPassEveryDayOnceInOrder()
         {
             StartPlaceSlot(Place.Playground);
             var passed = new List<int>();
             _loop.DayPassed += day => passed.Add(day);
-            _loop.Speed = 4f;
+            _loop.Speed = DayClock.HighSpeed;
             int days = _loop.DaysInSlot;
             int ticks = 0;
             while (!_loop.Tick(10f))
@@ -166,15 +167,15 @@ namespace NthLife.Tests
         }
 
         [Test]
-        public void OneHugeTickAtFourTimesSpeedPassesSeveralDays()
+        public void OneHugeTickAtHighSpeedPassesSeveralDays()
         {
             StartPlaceSlot(Place.Playground);
             var passed = new List<int>();
             _loop.DayPassed += day => passed.Add(day);
-            _loop.Speed = 4f;
+            _loop.Speed = DayClock.HighSpeed;
             Assert.That(_loop.Tick(10f), Is.False);
-            Assert.That(passed, Is.EqualTo(new[] { 0, 1, 2, 3 }));
-            Assert.That(_loop.DayIndex, Is.EqualTo(4));
+            Assert.That(passed, Is.EqualTo(Enumerable.Range(0, DayClock.DaysPerHighSpeedTick)));
+            Assert.That(_loop.DayIndex, Is.EqualTo(DayClock.DaysPerHighSpeedTick));
         }
 
         [Test]
@@ -186,12 +187,12 @@ namespace NthLife.Tests
             Assert.That(_loop.SlotLength, Is.EqualTo(GameCalendar.SlotSeconds(1)));
             for (int day = 0; day < days - 1; day++)
             {
-                Assert.That(_loop.Tick(GameCalendar.DaySeconds), Is.False);
+                Assert.That(_loop.TickDay(), Is.False);
                 Assert.That(_session.SlotsDone, Is.EqualTo(1));
             }
 
             Assert.That(_loop.DayIndex, Is.EqualTo(days - 1));
-            Assert.That(_loop.Tick(GameCalendar.DaySeconds), Is.True);
+            Assert.That(_loop.TickDay(), Is.True);
             Assert.That(_session.SlotsDone, Is.EqualTo(2));
         }
 
@@ -200,7 +201,7 @@ namespace NthLife.Tests
         {
             StartPlaceSlot(Place.Playground);
             Assert.That(_loop.DateText, Is.EqualTo("7월 1일"));
-            _loop.Tick(GameCalendar.DaySeconds);
+            _loop.TickDay();
             Assert.That(_loop.DateText, Is.EqualTo("7월 2일"));
         }
 
@@ -212,7 +213,7 @@ namespace NthLife.Tests
             int[] before = Values(_session.Gauges);
             for (int day = 0; day < _loop.DaysInSlot / 2; day++)
             {
-                _loop.Tick(GameCalendar.DaySeconds);
+                _loop.TickDay();
             }
 
             bool moved = _session.Money != money;
@@ -251,7 +252,7 @@ namespace NthLife.Tests
             _loop.DayPassed += day => passed.Add(day);
             for (int i = 0; i < 100; i++)
             {
-                Assert.That(_loop.Tick(GameCalendar.DaySeconds), Is.False);
+                Assert.That(_loop.TickDay(), Is.False);
             }
 
             Assert.That(passed, Is.Empty);
@@ -272,7 +273,7 @@ namespace NthLife.Tests
             int days = _loop.DaysInSlot;
             Assert.That(days, Is.EqualTo(GameCalendar.DaysIn(0)));
             int ticks = 0;
-            while (!_loop.Tick(GameCalendar.DaySeconds))
+            while (!_loop.TickDay())
             {
                 ticks++;
             }
@@ -293,7 +294,7 @@ namespace NthLife.Tests
             _loop.Begin();
             _loop.StartChosen(_loop.Slot.Affordable[0]);
             _loop.Arrive();
-            while (!_loop.Tick(TownLoop.MaxStep))
+            while (!_loop.TickDay())
             {
             }
 
@@ -313,7 +314,7 @@ namespace NthLife.Tests
             Assert.That(_session.SlotsDone, Is.EqualTo(1));
             _loop.Arrive();
             Assert.That(_loop.Pick, Is.Null);
-            while (!_loop.Tick(TownLoop.MaxStep))
+            while (!_loop.TickDay())
             {
             }
 
@@ -333,7 +334,7 @@ namespace NthLife.Tests
             Assert.That(_session.SlotsDone, Is.EqualTo(0));
             _loop.Arrive();
             Assert.That(_loop.Pick, Is.Null);
-            while (!_loop.Tick(TownLoop.MaxStep))
+            while (!_loop.TickDay())
             {
             }
 
@@ -344,7 +345,7 @@ namespace NthLife.Tests
         public void DateValuesStartOverBetweenSlots()
         {
             StartPlaceSlot(Place.Playground);
-            while (!_loop.Tick(TownLoop.MaxStep))
+            while (!_loop.TickDay())
             {
             }
 
@@ -373,7 +374,7 @@ namespace NthLife.Tests
             StartPlaceSlot(Place.Playground);
             Assert.That(_loop.Pick.id, Is.EqualTo(oldLoop.Pick.id));
             old.ChooseAtPlace(oldLoop.Place, oldLoop.Pick);
-            while (!_loop.Tick(TownLoop.MaxStep))
+            while (!_loop.TickDay())
             {
             }
 
@@ -396,7 +397,7 @@ namespace NthLife.Tests
             StartPlaceSlot(Place.Playground);
             Assert.That(_loop.Tick(-10f), Is.False);
             Assert.That(_loop.Elapsed, Is.EqualTo(0f));
-            _loop.Tick(GameCalendar.DaySeconds);
+            _loop.TickDay();
             Assert.That(_loop.DayIndex, Is.EqualTo(1));
         }
 
