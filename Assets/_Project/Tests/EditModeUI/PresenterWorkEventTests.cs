@@ -1,4 +1,5 @@
 using System.Linq;
+using NthLife.Gauges;
 using NthLife.Life;
 using NUnit.Framework;
 
@@ -111,6 +112,7 @@ namespace NthLife.UI.Tests
         {
             WorkPlay play = WorkPlay.Begin();
             Earn(play, 3);
+            play.School.AddGauge(GaugeType.Mental, -50);
             WorkCardData card = Points(play);
             Assert.That(card.Buttons[0].Enabled, Is.True);
             Assert.That(card.Buttons.Skip(1).Take(3).Select(b => b.Enabled), Is.All.True);
@@ -132,6 +134,18 @@ namespace NthLife.UI.Tests
             Assert.That(card.Buttons.Count, Is.EqualTo(6));
             Assert.That(card.Buttons[4].Label, Is.EqualTo("취미하러 가기"));
             Assert.That(card.Buttons[5].Label, Is.EqualTo("닫기"));
+        }
+
+        // 멘탈이 이미 최대면 [멘탈 +10 (1점)]은 눌리지 않아요. 포인트를 헛되이 쓰지 않게요 (최종 리뷰 Minor 5).
+        [Test]
+        public void LifePointsSpendDisabledAtMaxMental()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            Earn(play, 1);
+            Assert.That(play.School.Gauges.Get(GaugeType.Mental), Is.EqualTo(100));
+            Assert.That(Points(play).Buttons[0].Enabled, Is.False, "멘탈 100");
+            play.School.AddGauge(GaugeType.Mental, -1);
+            Assert.That(Points(play).Buttons[0].Enabled, Is.True, "멘탈 99");
         }
 
         [Test]

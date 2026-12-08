@@ -260,31 +260,48 @@ namespace NthLife.Life
         }
 
         /// <summary>
-        /// 생존 게이지(체력·멘탈·건강)에 더해요. 0 이상이던 값은 0 밑으로 내려가지 않아요. 이미 음수면 그대로 둬요.
-        /// 0이 된 뒤 칸을 마치는 조기 종료 판정은 기존 규칙대로예요.
+        /// 생존 게이지(체력·멘탈·건강) 하나에 amount를 더해요. 내릴 때는 0 밑으로 내려가지 않고(이미 음수면 그 값 밑으로
+        /// 내려가지 않아요), 올릴 때는 그 게이지 상한에서 멈춰요(이미 넘었으면 그 값 위로 오르지 않아요).
+        /// 그 게이지만 바꾸고 다른 게이지는 자르지 않아요 (칸 도중에 쌓이는 값을 건드리지 않게, ClaimBubble과 같아요).
+        /// 범위를 벗어난 값을 자르는 일과 0이 된 뒤의 조기 종료 판정은 칸 끝의 기존 규칙대로예요.
         /// </summary>
         public static void AddSurvival(SchoolLifeSession school, GaugeType type, int amount)
         {
             int before = school.Gauges.Get(type);
-            school.AddGauge(type, Math.Max(Math.Min(before, 0), before + amount) - before);
+            int low = Math.Min(before, 0);
+            int high = Math.Max(before, school.MaxOf(type));
+            school.Gauges.Add(type, Math.Max(low, Math.Min(high, before + amount)) - before);
         }
 
-        /// <summary>야식 효과를 게이지에 더해요. 게이지는 범위 안으로 잘려요 (인생 초안 3-4).</summary>
-        public static void ApplySnack(SchoolLifeSession school, LateSnack snack)
+        /// <summary>
+        /// 야식 효과를 게이지에 더해요 (인생 초안 3-4). mental은 같은 때 멘탈에 더할 다른 변화(강제 야근 받기 −8)예요.
+        /// 게이지마다 합친 값을 AddSurvival 한 번으로 더해서, 0에서 자른 뒤에 야식을 더하지 않아요 (멘탈 3 + 받기·치킨 → 0).
+        /// </summary>
+        public static void ApplySnack(SchoolLifeSession school, LateSnack snack, int mental = 0)
+        {
+            foreach (GaugeType type in GaugeTypes.Survival)
+            {
+                int change = SnackChange(snack, type) + (type == GaugeType.Mental ? mental : 0);
+                if (change != 0)
+                {
+                    AddSurvival(school, type, change);
+                }
+            }
+        }
+
+        /// <summary>야식 하나가 그 생존 게이지에 더하는 값이에요: 치킨 멘탈 +5, 피자 체력 +5, 컵라면 멘탈 +2·체력 +2·건강 −2.</summary>
+        public static int SnackChange(LateSnack snack, GaugeType type)
         {
             switch (snack)
             {
                 case LateSnack.Chicken:
-                    AddSurvival(school, GaugeType.Mental, 5);
-                    break;
+                    return type == GaugeType.Mental ? 5 : 0;
                 case LateSnack.Pizza:
-                    AddSurvival(school, GaugeType.Stamina, 5);
-                    break;
+                    return type == GaugeType.Stamina ? 5 : 0;
                 case LateSnack.CupRamen:
-                    AddSurvival(school, GaugeType.Mental, 2);
-                    AddSurvival(school, GaugeType.Stamina, 2);
-                    AddSurvival(school, GaugeType.Health, -2);
-                    break;
+                    return GaugeTypes.IsAbility(type) ? 0 : type == GaugeType.Health ? -2 : 2;
+                default:
+                    return 0;
             }
         }
 

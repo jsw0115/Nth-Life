@@ -132,12 +132,12 @@ namespace NthLife.UI
             };
         }
 
-        // [멘탈 +10 (1점)], 취미 3개, 연 취미가 있으면 [취미하러 가기].
+        // [멘탈 +10 (1점)](멘탈이 이미 상한이면 닫힘), 취미 3개, 연 취미가 있으면 [취미하러 가기].
         private static List<CardButton> LifeButtons(WorkSession work, Action spend, Action<string> unlock, Action go)
         {
             var buttons = new List<CardButton>
             {
-                Button($"멘탈 {UiText.Signed(WorkRules.PointMental)} (1점)", spend, work.LifePoints >= 1),
+                Button($"멘탈 {UiText.Signed(WorkRules.PointMental)} (1점)", spend, work.CanSpendPoint),
             };
             foreach (string id in WorkSession.HobbyIds)
             {

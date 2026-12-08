@@ -128,6 +128,7 @@ namespace NthLife.Life
         private const int SlotsPerYear = 3;
 
         private static readonly string[] s_hobbyIds = { HobbyExerciseId, HobbyInstrumentId, HobbyReadingId };
+        private static readonly IReadOnlyList<string> s_hobbyView = Array.AsReadOnly(s_hobbyIds);
 
         private readonly SchoolLifeSession _school;
         private readonly WorkStart _start;
@@ -153,8 +154,8 @@ namespace NthLife.Life
             _random = random ?? throw new ArgumentNullException(nameof(random));
         }
 
-        /// <summary>취미 보기 id 3개 (운동, 악기, 독서).</summary>
-        public static IReadOnlyList<string> HobbyIds => s_hobbyIds;
+        /// <summary>취미 보기 id 3개 (운동, 악기, 독서). 고칠 수 없는 목록이에요.</summary>
+        public static IReadOnlyList<string> HobbyIds => s_hobbyView;
 
         /// <summary>직급 단계 (1~5).</summary>
         public int Level { get; private set; } = 1;
@@ -338,12 +339,13 @@ namespace NthLife.Life
             PlanEvents();
         }
 
-        /// <summary>강제 야근을 받아요. 실적 +3, 멘탈 -8 뒤 야식, 상사 호감 +2, 택시비를 받아요 (인생 초안 3-4).</summary>
+        /// <summary>
+        /// 강제 야근을 받아요. 실적 +3, 멘탈 -8과 야식(게이지마다 합쳐 한 번에), 상사 호감 +2, 택시비를 받아요 (인생 초안 3-4).
+        /// </summary>
         public void AcceptOvertime(LateSnack snack)
         {
             AddPerformance(WorkRules.ForcedAcceptPerformance);
-            WorkRules.AddSurvival(_school, GaugeType.Mental, WorkRules.ForcedAcceptMental);
-            WorkRules.ApplySnack(_school, snack);
+            WorkRules.ApplySnack(_school, snack, WorkRules.ForcedAcceptMental);
             BossFavor = Clamp100(BossFavor + WorkRules.ForcedAcceptFavor);
             Credit(WorkRules.TaxiFare);
         }
@@ -401,10 +403,14 @@ namespace NthLife.Life
             WorkRules.AddSurvival(_school, GaugeType.Mental, WorkRules.OutageMissMental);
         }
 
-        /// <summary>워라밸 포인트 1점으로 멘탈을 +10 올려요. 포인트가 없으면 false예요.</summary>
+        /// <summary>워라밸 포인트를 쓸 수 있는지: 1점 이상이고 멘탈이 아직 상한 아래예요 (포인트를 헛되이 쓰지 않게).</summary>
+        public bool CanSpendPoint =>
+            LifePoints >= 1 && _school.Gauges.Get(GaugeType.Mental) < _school.MaxOf(GaugeType.Mental);
+
+        /// <summary>워라밸 포인트 1점으로 멘탈을 +10 올려요. 포인트가 없거나 멘탈이 이미 상한이면 false예요.</summary>
         public bool SpendPoint()
         {
-            if (LifePoints < 1)
+            if (!CanSpendPoint)
             {
                 return false;
             }

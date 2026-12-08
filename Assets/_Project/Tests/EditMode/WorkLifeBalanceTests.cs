@@ -186,6 +186,7 @@ namespace NthLife.Tests
             work.MissedOvertime = OvertimeAnswer.Accept;
             work.MissOvertime();
             Assert.That(work.Performance, Is.EqualTo(43));
+            Assert.That(work.BossFavor, Is.EqualTo(47), "45에서 받기 +2");
             Assert.That(school.Gauges.Get(GaugeType.Mental), Is.EqualTo(42));
             Assert.That(school.Gauges.Get(GaugeType.Stamina), Is.EqualTo(50), "야식 효과 없음");
             Assert.That(school.Money - money, Is.EqualTo(30000));
@@ -255,6 +256,50 @@ namespace NthLife.Tests
             Assert.That(school.Gauges.Get(GaugeType.Mental), Is.EqualTo(0));
         }
 
+        // 멘탈 -8과 야식을 게이지마다 합쳐 한 번에 더해요. 0에서 자른 뒤 야식을 더하지 않아요 (최종 리뷰 Minor 3).
+        [Test]
+        public void SnackNetsWithOvertimeMental()
+        {
+            var (school, work) = Begun(40);
+            SetGauge(school, GaugeType.Mental, 3);
+            work.AcceptOvertime(LateSnack.Chicken);
+            Assert.That(school.Gauges.Get(GaugeType.Mental), Is.EqualTo(0), "3 - 8 + 5 = 0에서 멈춰요");
+            SetGauge(school, GaugeType.Mental, 8);
+            work.AcceptOvertime(LateSnack.Chicken);
+            Assert.That(school.Gauges.Get(GaugeType.Mental), Is.EqualTo(5), "8 - 8 + 5");
+        }
+
+        // 사건 효과는 그 게이지만 자르고, 칸 도중에 범위를 벗어난 다른 게이지는 건드리지 않아요 (최종 리뷰 Minor 4).
+        [Test]
+        public void EventEffectsClampOnlyTouchedGauge()
+        {
+            var (school, work) = Begun(40);
+            SetGauge(school, GaugeType.Mental, 95);
+            school.Gauges.Set(GaugeType.Stamina, 120);
+            school.Gauges.Set(GaugeType.Language, 130);
+            work.DeclineOvertime();
+            Assert.That(work.SpendPoint(), Is.True);
+            Assert.That(school.Gauges.Get(GaugeType.Mental), Is.EqualTo(100), "멘탈은 상한에서 멈춰요");
+            work.AcceptOvertime(LateSnack.Chicken);
+            Assert.That(school.Gauges.Get(GaugeType.Mental), Is.EqualTo(97));
+            Assert.That(school.Gauges.Get(GaugeType.Stamina), Is.EqualTo(120), "다른 생존 게이지는 그대로");
+            Assert.That(school.Gauges.Get(GaugeType.Language), Is.EqualTo(130), "능력치도 그대로");
+        }
+
+        // 멘탈이 이미 최대면 포인트를 쓰지 않아요 (최종 리뷰 Minor 5).
+        [Test]
+        public void SpendRefusedAtMaxMental()
+        {
+            var (school, work) = Begun(40);
+            work.DeclineOvertime();
+            SetGauge(school, GaugeType.Mental, 100);
+            Assert.That(work.CanSpendPoint, Is.False);
+            Assert.That(work.SpendPoint(), Is.False);
+            Assert.That(work.LifePoints, Is.EqualTo(1));
+            SetGauge(school, GaugeType.Mental, 99);
+            Assert.That(work.CanSpendPoint, Is.True);
+        }
+
         [Test]
         public void SpendNeedsPoint()
         {
@@ -287,6 +332,7 @@ namespace NthLife.Tests
             Assert.That(work.LifePoints, Is.EqualTo(3));
             Assert.Throws<ArgumentException>(() => work.UnlockHobby("choice_unknown"));
             Assert.That(WorkSession.HobbyIds.Count, Is.EqualTo(3));
+            Assert.That(WorkSession.HobbyIds, Is.Not.InstanceOf<string[]>(), "고칠 수 없는 목록이에요");
         }
 
         [Test]
@@ -333,7 +379,8 @@ namespace NthLife.Tests
         [Test]
         public void SpentPointsCountToward()
         {
-            var (_, work) = AtLevel3();
+            var (school, work) = AtLevel3();
+            SetGauge(school, GaugeType.Mental, 0); // 멘탈이 최대면 포인트를 쓰지 않아요
             Decline(work, 5);
             for (var i = 0; i < 5; i++)
             {

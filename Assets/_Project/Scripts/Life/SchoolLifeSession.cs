@@ -231,6 +231,9 @@ namespace NthLife.Life
             Gauges.Clamp(_rules.gauge_min, _rules.gauge_max);
         }
 
+        /// <summary>그 게이지의 지금 상한이에요 (기본 상한과 올린 상한 중 큰 값).</summary>
+        public int MaxOf(GaugeType type) => Gauges.MaxOf(type, _rules.gauge_max);
+
         /// <summary>
         /// 말풍선을 눌러 능력치를 1 올려요 (하루 흐름 구현 계획 R5). 상한을 넘지 않고, 칸 기록은 남기지 않아요.
         /// 칸 도중에 쌓이는 값을 건드리지 않게 그 게이지만 바꾸고 다른 게이지는 자르지 않아요.
