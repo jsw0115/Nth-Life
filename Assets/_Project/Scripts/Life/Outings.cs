@@ -25,7 +25,7 @@ namespace NthLife.Life
         /// 단계("high" 17~19세, "university" 19~22세, "jobprep"·"work" 19~60세)의 놀러가기 선택지 4개. 대학 id는
         /// choice_univ_outing_*, 취준 id는 choice_job_outing_*이라 서로 겹치지 않아요 (대학 4년 설계 4-2, 취업 구현 계획 R8).
         /// 취준 값은 대학 것과 같아요. 직장("work", 19~60세)은 id가 choice_work_outing_*이고 멘탈은 모두 +15예요
-        /// (직장 뼈대 설계 3-2, 결정 338. 제안값).
+        /// (직장 뼈대 설계 3-2, 인생 초안 3-5 연차 여행 멘탈 +15. 제안값).
         /// </summary>
         public static List<ChoiceData> Drafts(string stage)
         {

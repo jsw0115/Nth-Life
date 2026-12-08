@@ -464,7 +464,8 @@ namespace NthLife.UI
             foreach (SlotRecord record in _session.History)
             {
                 int index = record.SlotIndex;
-                string when = UiText.ShortSlot(index, _rules, _session.RetakeYears, _session.UniversityYears);
+                string when = UiText.ShortSlot(index, _rules, _session.RetakeYears, _session.UniversityYears,
+                    _session.WorkStartSlot);
                 history.Add(new KeyValuePair<string, string>(when, record.Label));
             }
 

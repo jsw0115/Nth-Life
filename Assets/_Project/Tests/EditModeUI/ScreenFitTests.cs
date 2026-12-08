@@ -171,6 +171,43 @@ namespace NthLife.UI.Tests
             AssertFits(final);
         }
 
+        // 정년 뒤 마무리 화면: 입학·졸업·입사·직장 줄 네 줄이 한꺼번에 붙은 가장 긴 모양이에요 (직장 뼈대 설계 3-7).
+        [Test]
+        public void RetiredFinalWithAllFourLinesFits()
+        {
+            WorkPlay play = WorkPlay.Begin(borrowed: 52000000);
+            play.Year();
+            play.Work.Settle();
+            FinalScreenData data = new PrototypePresenter(play.School, play.Rules, TestData.Schools()).Final(3599f);
+            (data.Headline, data.Title) = play.Presenter().RetiredTitle();
+            data.Enrollment = string.Join("\n", "입학: A급 대학(가칭) 컴퓨터공학",
+                "대학 A급 대학(가칭) · 전공 컴퓨터공학 · 휴학 2번 · 학자금 대출 52,000,000원 · 연애 중",
+                "다솜테크 입사 · 사원 · 월급 2,951,916원 · 24세", play.Presenter().FinalLine());
+            FinalView final = Build<FinalView>();
+            final.Bind(data);
+            AssertFitsAfterShrink(final, data.Enrollment);
+        }
+
+        // 이 화면은 선택 기록·게이지 칸이 줄어들며 맞춰요. 그래서 "가장 작은 크기"만 보고(최소 높이), 줄어든 뒤에도
+        // 칸이 화면 안에 있고 입학 줄 글자가 눌리지 않는지 봐요.
+        private static void AssertFitsAfterShrink(ScreenView view, string enrollment)
+        {
+            var content = (RectTransform)view.transform.Find("Content");
+            for (int i = 0; i < 3; i++)
+            {
+                LayoutRebuilder.ForceRebuildLayoutImmediate(content);
+            }
+
+            Assert.That(LayoutUtility.GetMinHeight(content), Is.LessThanOrEqualTo(Height + 1f), "줄여도 세로 넘침");
+            foreach (RectTransform child in content)
+            {
+                Assert.That(child.rect.yMin + child.anchoredPosition.y, Is.GreaterThanOrEqualTo(-Height - 1f), child.name);
+            }
+
+            TMP_Text text = view.GetComponentsInChildren<TMP_Text>().First(t => t.text == enrollment);
+            Assert.That(text.rectTransform.rect.height, Is.GreaterThanOrEqualTo(text.preferredHeight - 1f), "입학 줄 눌림");
+        }
+
         // 졸업 뒤 화면 4개: 가장 긴 내용(S 등급이라 대학 6곳, 가산 줄)으로 넘치지 않는지 봐요.
         private AdmissionPresenter AfterSchool(int grade)
         {

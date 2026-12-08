@@ -35,6 +35,7 @@ namespace NthLife.Life
         private int _leaveYears;
         private int _jobPrepYears;
         private bool _working;
+        private int _workStartSlot = -1;
         private int _technicalAtGraduation = -1;
 
         /// <summary>
@@ -110,6 +111,9 @@ namespace NthLife.Life
 
         /// <summary>직장을 시작했는지. 직장 단계는 취준 해를 끝낸 뒤에만 열려요 (직장 뼈대 설계 3-8).</summary>
         public bool IsWorkPhase => _working;
+
+        /// <summary>직장을 시작한 칸 번호. 직장 전에는 -1이에요. 선택 기록의 직장 칸 이름을 붙이는 데 써요.</summary>
+        public int WorkStartSlot => _workStartSlot;
 
         /// <summary>취준 해를 더했는지.</summary>
         public bool IsJobPrepPhase => _jobPrepYears > 0;
@@ -191,6 +195,7 @@ namespace NthLife.Life
             _leaveYears = 0;
             _jobPrepYears = 0;
             _working = false;
+            _workStartSlot = -1;
             _technicalAtGraduation = -1;
             _choiceSystem.ClearAdded();
             _choiceSystem.SetFilter(null);
@@ -291,6 +296,7 @@ namespace NthLife.Life
             }
 
             _working = true;
+            _workStartSlot = SlotsDone;
         }
 
         /// <summary>

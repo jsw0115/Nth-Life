@@ -115,7 +115,8 @@ namespace NthLife.UI
             _rules = JsonUtility.FromJson<PrototypeRulesData>(_rulesJson.text);
             _universities = JsonUtility.FromJson<UniversityTable>(_universitiesJson.text);
             string error = PrototypeDataCheck.Validate(choices, schools, _rules)
-                ?? PrototypeDataCheck.ValidateUniversities(_universities) ?? LoadQuizBank();
+                ?? PrototypeDataCheck.ValidateUniversities(_universities) ?? PrototypeDataCheck.ValidateWork(choices)
+                ?? LoadQuizBank();
             if (error != null)
             {
                 Debug.LogError("[Prototype] 데이터 오류: " + error);

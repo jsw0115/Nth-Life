@@ -188,10 +188,19 @@ namespace NthLife.UI
                 : Grade(yearIndex, rules, retakeYears);
         }
 
-        /// <summary>"고1 · 1학기" 모양 (선택 기록). universityYears를 주면 취준 해도 읽어요.</summary>
+        /// <summary>
+        /// "고1 · 1학기" 모양 (선택 기록). universityYears를 주면 취준 해도 읽어요. workStartSlot(직장 시작 칸,
+        /// 없으면 -1)을 주면 그 칸부터는 "직장 1년차 · 상반기" 모양이에요.
+        /// </summary>
         public static string ShortSlot(int slotIndex, PrototypeRulesData rules, int retakeYears = -1,
-            int universityYears = -1)
+            int universityYears = -1, int workStartSlot = -1)
         {
+            if (workStartSlot >= 0 && slotIndex >= workStartSlot)
+            {
+                int year = (slotIndex - workStartSlot) / rules.slots_per_year + 1;
+                return $"직장 {year}년차 · {WorkTerm(slotIndex % rules.slots_per_year)}";
+            }
+
             string grade = GradeOf(slotIndex / rules.slots_per_year, rules, retakeYears, universityYears);
             return $"{grade} · {Term(slotIndex, rules)}";
         }
@@ -251,6 +260,13 @@ namespace NthLife.UI
             return $"{GameCalendar.Text(slotInYear, day)} · {s_terms[slotInYear]}";
         }
 
+        /// <summary>직장 단계의 마을 날짜 줄 "7월 25일 · 여름" (직장 뼈대 설계 3-1). 칸 안 날 번호는 칸 범위 안으로 맞춰요.</summary>
+        public static string WorkDate(int slotInYear, int dayInSlot)
+        {
+            int day = Mathf.Clamp(dayInSlot, 0, GameCalendar.DaysIn(slotInYear) - 1);
+            return $"{GameCalendar.Text(slotInYear, day)} · {WorkTerm(slotInYear)}";
+        }
+
         /// <summary>한 해짜리 기간의 날짜 줄 "9월 1일 · 어학연수 중" (하루 흐름 R3).</summary>
         public static string SpanDate(int dayInSpan, LeaveKind kind)
         {
@@ -297,6 +313,12 @@ namespace NthLife.UI
         /// <summary>방학 칸 문구를 장소로 골라요. 회사(Place.Work)는 방학이 없어 doing 그대로예요 (취업 R5).</summary>
         public static string VacationPhrase(string doing, Place place) =>
             place == Place.Work ? doing : VacationPhrase(doing, place == Place.Home);
+
+        /// <summary>
+        /// 칸의 지금 하는 일 문구. 방학 칸이면 방학 문구를 쓰지만, 직장(working)에는 방학이 없어 doing 그대로예요.
+        /// </summary>
+        public static string SlotPhrase(string doing, Place place, bool vacation, bool working) =>
+            vacation && !working ? VacationPhrase(doing, place) : doing;
 
         /// <summary>"입원 중 · 12일 남음 · 다음: 밖에서 놀기" 모양.</summary>
         public static string During(string doing, int daysLeft, string next)

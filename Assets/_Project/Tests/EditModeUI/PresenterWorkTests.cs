@@ -128,6 +128,55 @@ namespace NthLife.UI.Tests
         }
 
         [Test]
+        public void WorkDateUsesWorkTermsAndSchoolDateIsUnchanged()
+        {
+            Assert.That(UiText.WorkDate(1, 24), Is.EqualTo("7월 25일 · 여름"));
+            Assert.That(UiText.WorkDate(0, 0), Is.EqualTo("3월 1일 · 상반기"));
+            Assert.That(UiText.WorkDate(2, 999), Is.EqualTo("2월 28일 · 하반기"), "날 번호는 칸 안으로 맞춰요");
+            Assert.That(UiText.SlotDate(1, 24), Is.EqualTo("7월 25일 · 여름방학"));
+        }
+
+        [Test]
+        public void WorkPhraseHasNoVacation()
+        {
+            Assert.That(UiText.SlotPhrase("쉬기 하는 중", Place.Home, true, false), Is.EqualTo("방학 · 집에서 쉬는 중"));
+            Assert.That(UiText.SlotPhrase("쉬기 하는 중", Place.Home, true, true), Is.EqualTo("쉬기 하는 중"));
+            Assert.That(UiText.SlotPhrase("공부 하는 중", Place.Academy, true, true), Is.EqualTo("공부 하는 중"));
+            Assert.That(UiText.SlotPhrase("공부 하는 중", Place.Academy, false, false), Is.EqualTo("공부 하는 중"));
+        }
+
+        [Test]
+        public void FinalHistoryLabelsWorkSlotsAsWorkYears()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            play.Year();
+            play.Year();
+            var presenter = new PrototypePresenter(play.School, play.Rules, TestData.Schools());
+            var rows = presenter.Final(0f).History;
+            int start = play.School.WorkStartSlot;
+            Assert.That(start, Is.EqualTo(12));
+            Assert.That(rows[start - 1].Key, Is.EqualTo("취업 준비 1년차 · 2학기"), "직장 앞 칸은 그대로예요");
+            string[] expected =
+            {
+                "직장 1년차 · 상반기", "직장 1년차 · 여름", "직장 1년차 · 하반기",
+                "직장 2년차 · 상반기", "직장 2년차 · 여름", "직장 2년차 · 하반기",
+            };
+            for (int i = 0; i < expected.Length; i++)
+            {
+                Assert.That(rows[start + i].Key, Is.EqualTo(expected[i]), $"{i + 1}번째 직장 칸");
+            }
+        }
+
+        [Test]
+        public void ShortSlotWithoutWorkIsUnchanged()
+        {
+            PrototypeRulesData rules = TestData.Rules();
+            Assert.That(UiText.ShortSlot(10, rules, 0), Is.EqualTo("대학 1학년 · 여름방학"));
+            Assert.That(UiText.ShortSlot(10, rules, 0, 4, -1), Is.EqualTo("대학 1학년 · 여름방학"));
+            Assert.That(UiText.ShortSlot(4, rules, 0, 0, 12), Is.EqualTo("고2 · 여름방학"), "직장 앞 칸은 학교 이름이에요");
+        }
+
+        [Test]
         public void ClosedReasons()
         {
             WorkPresenter office = WorkPlay.Begin().Presenter();

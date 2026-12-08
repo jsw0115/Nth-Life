@@ -18,10 +18,10 @@ namespace NthLife.Life
         /// <summary>월급날이에요 (매달 25일). 제안값.</summary>
         public const int PayDay = 25;
 
-        /// <summary>생활비 비율(%)이에요. 월급의 70%. 초안 3-2.</summary>
+        /// <summary>생활비 비율(%)이에요. 월급의 70%. 결정 335 (스토리보드 P-16·TBD-009).</summary>
         public const int LivingPercent = 70;
 
-        /// <summary>승진 합격선이에요 (점수 70 이상). 초안 3-3.</summary>
+        /// <summary>승진 합격선이에요 (점수 70 이상). 인생 초안 3-2.</summary>
         public const int PassScore = 70;
 
         /// <summary>평판 고정값이에요. 평판 시스템이 생기기 전까지 쓰는 제안값.</summary>
@@ -33,7 +33,7 @@ namespace NthLife.Life
         /// <summary>야근 한 번의 실적 변화예요. 제안값.</summary>
         public const int OvertimePerformance = 5;
 
-        /// <summary>출장 한 번의 실적 변화예요. 제안값.</summary>
+        /// <summary>여행(연차) 한 번의 실적 변화예요. 제안값.</summary>
         public const int TripPerformance = -5;
 
         /// <summary>빚 갚기 기본 비율(%)이에요. 연봉 대비. 제안값.</summary>

@@ -79,6 +79,18 @@ namespace NthLife.Tests
         }
 
         [Test]
+        public void WorkStartSlotIsWhereWorkBegan()
+        {
+            SchoolLifeSession session = FinishJobPrepYear();
+            Assert.That(session.WorkStartSlot, Is.EqualTo(-1), "직장 전에는 -1이에요");
+            int expected = session.SlotsDone;
+            session.BeginWork();
+            Assert.That(session.WorkStartSlot, Is.EqualTo(expected));
+            session.Start(4, "male", TestData.GeneralHigh);
+            Assert.That(session.WorkStartSlot, Is.EqualTo(-1), "새 인생에서는 다시 -1이에요");
+        }
+
+        [Test]
         public void NoAllowanceAtWork()
         {
             SchoolLifeSession session = FinishJobPrepYear();

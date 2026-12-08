@@ -100,7 +100,10 @@ namespace NthLife.UI
                 return UiText.SpanDate(_span.DayIndex, _spanKind);
             }
 
-            return UiText.SlotDate(_session.SlotsDone % _rules.slots_per_year, _loop.DayIndex);
+            int slotInYear = _session.SlotsDone % _rules.slots_per_year;
+            return _session.IsWorkPhase
+                ? UiText.WorkDate(slotInYear, _loop.DayIndex)
+                : UiText.SlotDate(slotInYear, _loop.DayIndex);
         }
 
         private void OnBubbleTapped()
@@ -277,7 +280,7 @@ namespace NthLife.UI
             string category = _resultCategory ?? (_loop.Resting ? "rest" : null);
             string doing = UiText.DoingPhrase(title, category);
             bool vacation = category == null && _session.IsVacation(_session.SlotsDone);
-            return vacation ? UiText.VacationPhrase(doing, _loop.Place) : doing;
+            return UiText.SlotPhrase(doing, _loop.Place, vacation, _session.IsWorkPhase);
         }
     }
 }

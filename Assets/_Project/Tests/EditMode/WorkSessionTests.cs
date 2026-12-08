@@ -455,7 +455,7 @@ namespace NthLife.Tests
             Assert.That(work.IsRetired, Is.True);
             Assert.That(work.Level, Is.EqualTo(WorkRules.TopLevel));
             Assert.That(school.Money, Is.GreaterThan(0));
-            Assert.That(school.Money, Is.LessThanOrEqualTo(int.MaxValue));
+            Assert.That(school.Money, Is.EqualTo(int.MaxValue), "돈이 int 최댓값에서 멈춰요");
         }
     }
 }

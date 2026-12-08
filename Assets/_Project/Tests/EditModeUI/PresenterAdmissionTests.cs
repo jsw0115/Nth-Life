@@ -149,6 +149,29 @@ namespace NthLife.UI.Tests
         }
 
         [Test]
+        public void WorkChoicesPassCheck()
+        {
+            ChoiceTable choices = TestData.Choices();
+            Assert.That(PrototypeDataCheck.ValidateWork(choices), Is.Null);
+            foreach (string id in new[]
+            {
+                WorkSession.RestId, WorkSession.OvertimeId, WorkSession.StudyCodingId,
+                WorkSession.StudyLanguageId, WorkSession.SideJobId,
+            })
+            {
+                var missing = new ChoiceTable { choices = choices.choices.Where(c => c.id != id).ToArray() };
+                Assert.That(PrototypeDataCheck.ValidateWork(missing), Does.Contain(id), id);
+            }
+
+            ChoiceData wrongStage = choices.choices.First(c => c.id == WorkSession.OvertimeId);
+            string stage = wrongStage.stage;
+            wrongStage.stage = "jobprep";
+            Assert.That(PrototypeDataCheck.ValidateWork(choices), Does.Contain(WorkSession.OvertimeId));
+            wrongStage.stage = stage;
+            Assert.That(PrototypeDataCheck.ValidateWork(null), Is.Not.Null);
+        }
+
+        [Test]
         public void UniversityDataCheckAcceptsTheRealDataAndRejectsMissingJuniorCollege()
         {
             UniversityTable table = TestData.Universities();
