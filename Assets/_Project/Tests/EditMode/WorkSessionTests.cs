@@ -433,5 +433,29 @@ namespace NthLife.Tests
             Assert.That(work.Level, Is.GreaterThanOrEqualTo(2));
             Assert.That(school.Money, Is.GreaterThan(0));
         }
+
+        [Test]
+        public void MoneyNeverOverflowsOnBestPath()
+        {
+            WorkStart best = Start(Career.Developer, 4, "S");
+            best.BasePay = 5367120;
+            var (school, work) = Begun(100, best);
+            for (var i = 0; i < 3; i++)
+            {
+                school.AddLeaveYear();
+            }
+
+            for (var year = 0; year < 50 && !work.IsRetired; year++)
+            {
+                Year(school, Place.Work);
+                PassWholeYear(work);
+                work.Settle();
+            }
+
+            Assert.That(work.IsRetired, Is.True);
+            Assert.That(work.Level, Is.EqualTo(WorkRules.TopLevel));
+            Assert.That(school.Money, Is.GreaterThan(0));
+            Assert.That(school.Money, Is.LessThanOrEqualTo(int.MaxValue));
+        }
     }
 }
