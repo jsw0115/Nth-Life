@@ -18,6 +18,9 @@ namespace NthLife.UI
         private const float WallHeight = 40f;
         private static readonly Vector2 s_room = new Vector2(80f, 62f);
         private static readonly Dictionary<string, Scene> s_scenes = new Dictionary<string, Scene>();
+        private static readonly HashSet<string> s_hasSky = new HashSet<string>();
+        private static SkyPhase s_drawing = SkyPhase.Day; // 지금 그리는 그림의 시간대
+        private static bool s_usedSky; // 지금 그리는 그림이 창밖 하늘을 썼는지
 
         /// <summary>장면 속 지나가는 사람. speed가 0이 아니면 거리 위를 걸어요(spot.y는 길 위 줄 어긋남).</summary>
         public sealed class Person
@@ -36,26 +39,68 @@ namespace NthLife.UI
             public Person[] people;
         }
 
-        /// <summary>그 이름의 장면(street, home, school, playground, academy, company, amusement, arcade, cinema, cafe). 모르는 이름이면 null이에요.</summary>
-        public static Scene Find(string name)
+        /// <summary>
+        /// 그 이름의 장면(street, home, school, playground, academy, company, amusement, arcade, cinema, cafe)의 낮 그림이에요.
+        /// 모르는 이름이면 null이에요.
+        /// </summary>
+        public static Scene Find(string name) => Find(name, SkyPhase.Day);
+
+        /// <summary>
+        /// 그 시간대의 장면이에요 (달력 개편 1-4). 창밖 하늘이 있는 장면(집·학교·회사·카페)만 하늘색을 바꾼 그림을 따로
+        /// 그리고, 거리처럼 창밖 하늘이 없는 장면은 낮 그림을 그대로 돌려줘요. 그림은 장면 이름 + 시간대로 기억해요.
+        /// </summary>
+        public static Scene Find(string name, SkyPhase phase)
+        {
+            Scene day = Cached(name, SkyPhase.Day);
+            if (day == null || phase == SkyPhase.Day || !s_hasSky.Contains(name))
+            {
+                return day;
+            }
+
+            return Cached(name, phase);
+        }
+
+        private static Scene Cached(string name, SkyPhase phase)
         {
             if (name == null)
             {
                 return null;
             }
 
-            if (s_scenes.TryGetValue(name, out Scene hit) && hit.back != null)
+            string key = phase == SkyPhase.Day ? name : name + "/" + phase;
+            if (s_scenes.TryGetValue(key, out Scene hit) && hit.back != null)
             {
                 return hit;
             }
 
-            Scene made = Make(name);
+            Scene made = Make(name, phase);
             if (made != null)
             {
-                s_scenes[name] = made;
+                s_scenes[key] = made;
             }
 
             return made;
+        }
+
+        // 그 시간대의 하늘색으로 그려요. 낮으로 그릴 때 창밖 하늘을 쓴 장면을 적어 두어 다른 시간대 그림을 만들지 정해요.
+        private static Scene Make(string name, SkyPhase phase)
+        {
+            s_drawing = phase;
+            s_usedSky = false;
+            try
+            {
+                Scene made = Make(name);
+                if (made != null && s_usedSky)
+                {
+                    s_hasSky.Add(name);
+                }
+
+                return made;
+            }
+            finally
+            {
+                s_drawing = SkyPhase.Day;
+            }
         }
 
         private static Scene Make(string name)
@@ -79,6 +124,24 @@ namespace NthLife.UI
         // ---- 공통 ----------------------------------------------------------------------------
 
         private static Color32 Rgb(int rgb) => PixelCanvas.Rgb(rgb);
+
+        // 창밖 하늘색. 낮은 그림 그대로, 저녁·밤·새벽은 제안값이에요 (달력 개편 1-4).
+        private static Color32 WindowSky() => Sky(0xBFE3F0);
+
+        // 회사 창밖(빌딩 뒤) 하늘색.
+        private static Color32 OfficeSky() => Sky(0xA9D4F5);
+
+        private static Color32 Sky(int day)
+        {
+            s_usedSky = true;
+            switch (s_drawing)
+            {
+                case SkyPhase.Evening: return Rgb(0xF6B98A);
+                case SkyPhase.Night: return Rgb(0x2B3566);
+                case SkyPhase.Dawn: return Rgb(0xF3B7C3);
+                default: return Rgb(day);
+            }
+        }
 
         private static Vector2 Norm(Vector2 px) => new Vector2(px.x / Size, 1f - px.y / Size);
 

@@ -18,8 +18,18 @@ namespace NthLife.UI.Tests
         [Test]
         public void SlotDateNamesWinterBreak()
         {
-            Assert.That(UiText.SlotDate(3, 0), Is.EqualTo("1월 1일 · 겨울방학"));
-            Assert.That(UiText.SlotDate(2, 0), Is.EqualTo("9월 1일 · 2학기"));
+            Assert.That(UiText.SlotDate(3, 0, SkyPhase.Day), Is.EqualTo("1월 1일 · 겨울방학 · 낮"));
+            Assert.That(UiText.SlotDate(2, 0, SkyPhase.Day), Is.EqualTo("9월 1일 · 2학기 · 낮"));
+        }
+
+        // 마을 날짜 줄은 날짜 · 칸 이름 · 시간대예요 (결정 396, 달력 Q7 A). 시:분은 적지 않아요.
+        [Test]
+        public void DateLineWithPhase()
+        {
+            Assert.That(UiText.SlotDate(0, 11, SkyPhase.Evening), Is.EqualTo("3월 12일 · 1학기 · 저녁"));
+            Assert.That(UiText.WorkDate(1, 24, SkyPhase.Night), Is.EqualTo("7월 25일 · 여름 · 밤"));
+            Assert.That(UiText.SpanDate(0, NthLife.Life.LeaveKind.Military, SkyPhase.Dawn),
+                Is.EqualTo("3월 1일 · 병역 중 · 새벽"));
         }
     }
 }

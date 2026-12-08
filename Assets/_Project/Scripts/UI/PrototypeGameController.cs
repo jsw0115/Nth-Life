@@ -557,6 +557,7 @@ namespace NthLife.UI
             _grade.Bind(_presenter.Tour());
             _grade.SetStatus("장소를 눌러 고교 생활을 구경해요");
             _grade.Map.SetDate(null);
+            _grade.Map.SetClock(TimeOfDay.NoonMinutes); // 구경은 늘 낮이에요
             _grade.Map.SetTapBubble(null);
             _grade.Map.SetNext(null);
             _grade.Map.Teleport(Place.Home);

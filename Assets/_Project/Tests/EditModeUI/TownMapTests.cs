@@ -2,6 +2,7 @@ using NthLife.Life;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace NthLife.UI.Tests
 {
@@ -207,6 +208,70 @@ namespace NthLife.UI.Tests
             Assert.That(_map.SceneFade, Is.InRange(0.1f, 0.9f));
             _map.Step(0.5f);
             Assert.That(_map.SceneFade, Is.EqualTo(0f));
+        }
+
+        // 시간대 덮개는 배경·사람·캐릭터·옛 장면 위, 말풍선·탭 말풍선 아래예요. 누름을 막지 않고, 날짜 줄(HUD)은
+        // 덮개가 있는 그림 칸 밖이라 어두워지지 않아요 (달력 개편 1-4).
+        [Test]
+        public void NightCoverOrder()
+        {
+            _map.Step(0.1f);
+            Image cover = Named<Image>(TownMap.CoverName);
+            Transform content = cover.transform.parent;
+            Assert.That(cover.raycastTarget, Is.False);
+            int at = cover.transform.GetSiblingIndex();
+            foreach (Transform child in content)
+            {
+                if (child.name == "사람" || child.name == "캐릭터" || child.name == "뒤" || child.name == "앞 장면")
+                {
+                    Assert.That(child.GetSiblingIndex(), Is.LessThan(at), child.name);
+                }
+            }
+
+            Assert.That(Named<Transform>(TownMap.TapBubbleName).GetSiblingIndex(), Is.GreaterThan(at));
+            Assert.That(Named<Transform>("말풍선").GetSiblingIndex(), Is.GreaterThan(at));
+            Assert.That(Named<Transform>("날짜").IsChildOf(content), Is.False, "날짜 줄은 덮개 밖이에요");
+        }
+
+        [Test]
+        public void ClockDarkensTheSceneAndTheFrame()
+        {
+            Image fill = Named<Transform>(TownMap.CoverName).parent.parent.GetComponent<Image>();
+            _map.SetClock(12 * 60);
+            Assert.That(_map.CoverColor.a, Is.Zero);
+            Color dayFrame = fill.color;
+            _map.SetClock(2 * 60);
+            Assert.That(_map.CoverColor.a, Is.GreaterThanOrEqualTo(0.45f));
+            Assert.That(fill.color.grayscale, Is.LessThan(dayFrame.grayscale), "그림 밖 빈자리도 같이 어두워져요");
+        }
+
+        // 시간대가 바뀌면 창밖 하늘 그림으로 바꾸며 앞 그림을 서서히 지워요. 같은 시간대 안에서는 그림이 그대로예요.
+        [Test]
+        public void PhaseChangeFadesTheWindowSky()
+        {
+            _map.SetClock(8 * 60);
+            _map.Step(1f);
+            _map.SetClock(9 * 60);
+            Assert.That(_map.SceneFade, Is.Zero, "같은 시간대");
+            _map.SetClock(18 * 60);
+            Assert.That(_map.Sky, Is.EqualTo(SkyPhase.Evening));
+            Assert.That(_map.SceneFade, Is.EqualTo(1f));
+            Assert.That(Named<Image>("뒤").sprite, Is.SameAs(PixelScenes.Find("home", SkyPhase.Evening).back));
+            Assert.That(_map.CurrentScene, Is.EqualTo("home"));
+        }
+
+        private T Named<T>(string name) where T : Component
+        {
+            foreach (T item in _root.GetComponentsInChildren<T>(true))
+            {
+                if (item.name == name)
+                {
+                    return item;
+                }
+            }
+
+            Assert.Fail($"{name} not found");
+            return null;
         }
 
         private static NthLife.DataModels.OutfitData Find(string id)

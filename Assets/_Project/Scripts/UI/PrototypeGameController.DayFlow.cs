@@ -77,7 +77,7 @@ namespace NthLife.UI
             return loop;
         }
 
-        // 날짜 줄과 말풍선을 매 프레임, 게이지·돈은 하루가 지났을 때만 새로 보여 줘요.
+        // 날짜 줄·시간대 빛깔·말풍선을 매 프레임, 게이지·돈은 하루가 지났을 때만 새로 보여 줘요.
         private void ShowDay()
         {
             if (_dayPassed)
@@ -87,7 +87,9 @@ namespace NthLife.UI
                 _grade.Map.SetAffordable(_loop, _work);
             }
 
-            _grade.Map.SetDate(DateLine());
+            int clock = ClockNow;
+            _grade.Map.SetClock(clock);
+            _grade.Map.SetDate(DateLine(TimeOfDay.PhaseOf(clock)));
             ShowBubble();
             ShowKaltoeIfPending(); // 다른 화면에 가려 못 띄운 칼퇴 안내를 마을이 보일 때 다시 띄워요
         }
@@ -110,17 +112,21 @@ namespace NthLife.UI
             _grade.Map.SetTapBubble(UiText.BubbleLabel(bubble.Gauge), bubble.Remaining);
         }
 
-        private string DateLine()
+        // 지금 시계(분, 결정 389). 한 해 기간에는 기간의 시계예요 (그동안 칸 시계는 멈춰 있어요).
+        private int ClockNow => _span != null ? _span.ClockMinutes : _loop.ClockMinutes;
+
+        // "3월 12일 · 1학기 · 저녁" (결정 396).
+        private string DateLine(SkyPhase phase)
         {
             if (_span != null)
             {
-                return UiText.SpanDate(_span.DayIndex, _spanKind);
+                return UiText.SpanDate(_span.DayIndex, _spanKind, phase);
             }
 
             int slotInYear = _session.SlotsDone % _rules.slots_per_year;
             return _session.IsWorkPhase
-                ? UiText.WorkDate(slotInYear, _loop.DayIndex)
-                : UiText.SlotDate(slotInYear, _loop.DayIndex);
+                ? UiText.WorkDate(slotInYear, _loop.DayIndex, phase)
+                : UiText.SlotDate(slotInYear, _loop.DayIndex, phase);
         }
 
         private void OnBubbleTapped()

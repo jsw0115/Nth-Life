@@ -57,6 +57,7 @@ namespace NthLife.UI
         [SerializeField] private CharacterRig _rig;
         [SerializeField] private GameObject _placeholder;
         [SerializeField] private Image _fadeBack;
+        [SerializeField] private Image _cover;
         [SerializeField] private RectTransform _me;
         [SerializeField] private TextMeshProUGUI _bubble;
         [SerializeField] private TextMeshProUGUI _float;
@@ -64,6 +65,9 @@ namespace NthLife.UI
         [SerializeField] private TapBubble _tap;
 
         private PixelScenes.Scene _scene;
+        private SkyPhase _phase = SkyPhase.Day; // 지금 시각의 시간대. 창밖 하늘 그림을 고르는 데 써요
+        private Color _frameColor = Color.clear; // 그림 밖 빈자리의 덮기 전 색 (그림 바탕색)
+        private Image _frameImage; // 그림 밖 빈자리를 칠하는 틀 바탕 (프레임마다 칠해서 한 번만 찾아요)
         private Appearance _look = new Appearance();
         private Closet _closet;
         private Place _place = Place.Home;
@@ -109,6 +113,9 @@ namespace NthLife.UI
         /// <summary>말풍선 버튼 오브젝트 이름 (테스트·씬 확인용).</summary>
         public const string TapBubbleName = "말풍선 버튼";
 
+        /// <summary>시간대 덮개 오브젝트 이름 (테스트·씬 확인용).</summary>
+        public const string CoverName = "시간대 덮개";
+
         /// <summary>걷는 중이거나 도착을 아직 알리지 않았어요.</summary>
         public bool Walking => _arrivalPending;
 
@@ -129,6 +136,12 @@ namespace NthLife.UI
 
         /// <summary>지금 모습의 고교 계열 (없으면 null).</summary>
         public string Track => _track;
+
+        /// <summary>지금 시간대 (SetClock).</summary>
+        public SkyPhase Sky => _phase;
+
+        /// <summary>장면 위에 덮은 시간대 색 (알파 0이면 덮지 않음).</summary>
+        public Color CoverColor => _cover.color;
 
         /// <summary>앞 장면이 아직 남아 보이는 정도 (1이면 막 바뀜, 0이면 다 사라짐).</summary>
         public float SceneFade => _fadeLeft / SceneFadeSeconds;
@@ -496,17 +509,7 @@ namespace NthLife.UI
         private void Show(string scene)
         {
             CurrentScene = scene;
-            PixelScenes.Scene next = PixelScenes.Find(scene);
-            if (_back.sprite != null && next != null && next.back != _back.sprite)
-            {
-                // 앞 장면을 위에 그대로 두고 서서히 지워서 새 장면이 비쳐 나오게 해요 (뚝 바뀌지 않게).
-                SetPicture(_fadeBack, _back.sprite);
-                _fadeLeft = SceneFadeSeconds;
-            }
-
-            _scene = next;
-            SetPicture(_back, _scene?.back);
-            TintFrame(_scene);
+            ShowPicture(PixelScenes.Find(scene, _phase));
             for (int i = 0; i < _people.Length; i++)
             {
                 PixelScenes.Person person = _scene != null && i < _scene.people.Length ? _scene.people[i] : null;
@@ -516,6 +519,48 @@ namespace NthLife.UI
             PaintPlates();
             _rig.DressFor(_look, _gender, _stage, _track, _closet);
             Apply();
+        }
+
+        // 장면 그림을 바꿔요. 앞 장면을 위에 그대로 두고 서서히 지워서 새 장면이 비쳐 나오게 해요 (뚝 바뀌지 않게).
+        private void ShowPicture(PixelScenes.Scene next)
+        {
+            if (_back.sprite != null && next != null && next.back != _back.sprite)
+            {
+                SetPicture(_fadeBack, _back.sprite);
+                _fadeLeft = SceneFadeSeconds;
+            }
+
+            _scene = next;
+            SetPicture(_back, _scene?.back);
+            TintFrame(_scene);
+        }
+
+        /// <summary>
+        /// 시계(분)에 맞춰 장면을 물들여요 (결정 309·389). 덮개 색은 부를 때마다 바꾸고, 시간대가 바뀌면 창밖 하늘
+        /// 그림으로 바꿔요(앞 그림은 서서히 사라짐). 덮개는 그림 칸 안에만 있어 날짜 줄·버튼은 어두워지지 않아요.
+        /// </summary>
+        public void SetClock(int minutes)
+        {
+            Color tint = TimeOfDay.Tint(minutes);
+            _cover.color = tint;
+            _cover.enabled = tint.a > 0f;
+            SkyPhase phase = TimeOfDay.PhaseOf(minutes);
+            if (phase != _phase)
+            {
+                _phase = phase;
+                ShowSky();
+            }
+
+            PaintFrame();
+        }
+
+        // 지금 장면을 지금 시간대의 창밖 하늘 그림으로 바꿔요. 창밖 하늘이 없는 장면은 같은 그림이라 그대로예요.
+        private void ShowSky()
+        {
+            if (CurrentScene != null)
+            {
+                ShowPicture(PixelScenes.Find(CurrentScene, _phase));
+            }
         }
 
         // 지금 장소는 초록 바탕에 주색 테두리, 예약한 다음 장소는 노란 바탕에 진한 테두리예요 (결정 308).
@@ -559,7 +604,7 @@ namespace NthLife.UI
             PaintPlates();
         }
 
-        /// <summary>장면 왼쪽 위 날짜 줄 ("3월 1일 · 1학기"). 비우면 감춰요 (하루 흐름 ★1).</summary>
+        /// <summary>장면 왼쪽 위 날짜 줄 ("3월 12일 · 1학기 · 저녁", 결정 396). 비우면 감춰요 (하루 흐름 ★1).</summary>
         public void SetDate(string text)
         {
             bool shown = !string.IsNullOrEmpty(text);
@@ -645,11 +690,30 @@ namespace NthLife.UI
         // 그림 밖 빈자리는 그림 바탕색으로 채워서 그림이 화면 가득 이어져 보이게 해요.
         private void TintFrame(PixelScenes.Scene scene)
         {
-            Image fill = _frameFill != null ? _frameFill.GetComponent<Image>() : null;
-            if (fill != null && scene != null && scene.back != null)
+            if (scene != null && scene.back != null)
             {
-                fill.color = scene.back.texture.GetPixel(1, PixelScenes.Size - 2);
+                _frameColor = scene.back.texture.GetPixel(1, PixelScenes.Size - 2);
+                PaintFrame();
             }
+        }
+
+        // 그림 밖 빈자리에도 덮개 색을 같은 만큼 섞어서 그림과 틀이 따로 놀지 않게 해요 (달력 개편 1-4).
+        private void PaintFrame()
+        {
+            if (_frameImage == null && _frameFill != null)
+            {
+                _frameImage = _frameFill.GetComponent<Image>();
+            }
+
+            if (_frameImage == null || _frameColor.a <= 0f)
+            {
+                return;
+            }
+
+            Color tint = _cover != null ? _cover.color : Color.clear;
+            Color mixed = Color.Lerp(_frameColor, tint, tint.a);
+            mixed.a = _frameColor.a;
+            _frameImage.color = mixed;
         }
 
         private static void SetPicture(Image image, Sprite sprite)
@@ -766,6 +830,20 @@ namespace NthLife.UI
             content.anchorMin = content.anchorMax = content.pivot = new Vector2(0.5f, 0.5f);
             _content = content;
             _back = Layer(ui, content, "뒤");
+            BuildPeople(ui, content);
+            BuildWalker(ui, content);
+            _fadeBack = Layer(ui, content, "앞 장면");
+            _cover = Cover(ui, content);
+            _bubble = Label(ui, content, "말풍선", UiTheme.Ink);
+            _float = Label(ui, content, "효과 글자", UiTheme.Good);
+            _tap = TapBubble.Create(ui, content);
+            BuildClock(ui, frame.Fill.rectTransform);
+            FitContent();
+        }
+
+        // 지나가는 사람 자리 (장면마다 옷을 입혀요).
+        private void BuildPeople(UiFactory ui, RectTransform content)
+        {
             _people = new RectTransform[PeopleSlots];
             _crowd = new CharacterRig[PeopleSlots];
             for (int i = 0; i < PeopleSlots; i++)
@@ -774,14 +852,6 @@ namespace NthLife.UI
                 _people[i].pivot = new Vector2(0.5f, 0f);
                 _crowd[i] = CharacterRig.Create(_parts, _people[i]);
             }
-
-            BuildWalker(ui, content);
-            _fadeBack = Layer(ui, content, "앞 장면");
-            _bubble = Label(ui, content, "말풍선", UiTheme.Ink);
-            _float = Label(ui, content, "효과 글자", UiTheme.Good);
-            _tap = TapBubble.Create(ui, content);
-            BuildClock(ui, frame.Fill.rectTransform);
-            FitContent();
         }
 
         // 장면 왼쪽 위에 날짜 줄("3월 1일 · 1학기")을 둬요 (하루 흐름 ★1, 옛 하루 시계 자리).
@@ -856,6 +926,18 @@ namespace NthLife.UI
             image.preserveAspect = false;
             image.enabled = false;
             return image;
+        }
+
+        // 시간대 덮개: 그림 칸 전체를 덮는 흰 그림(스프라이트 없음)에 시간대 색을 줘요. 누름은 막지 않아요.
+        private static Image Cover(UiFactory ui, RectTransform content)
+        {
+            Image cover = ui.Picture(content, CoverName, null);
+            UiFactory.Stretch(cover.rectTransform, 0f);
+            cover.preserveAspect = false;
+            cover.raycastTarget = false;
+            cover.color = Color.clear;
+            cover.enabled = false;
+            return cover;
         }
 
         private void BuildWalker(UiFactory ui, RectTransform content)

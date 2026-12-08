@@ -269,27 +269,31 @@ namespace NthLife.UI
         }
 
         /// <summary>
-        /// 마을 날짜 줄 "3월 1일 · 1학기" (하루 흐름 ★1). 칸 안 날 번호는 칸 범위 안으로 맞춰요.
+        /// 마을 날짜 줄 "3월 12일 · 1학기 · 저녁" (하루 흐름 ★1, 결정 396). 칸 안 날 번호는 칸 범위 안으로 맞춰요.
         /// </summary>
-        public static string SlotDate(int slotInYear, int dayInSlot)
+        public static string SlotDate(int slotInYear, int dayInSlot, SkyPhase phase)
         {
             int day = Mathf.Clamp(dayInSlot, 0, GameCalendar.DaysIn(slotInYear) - 1);
-            return $"{GameCalendar.Text(slotInYear, day)} · {s_terms[slotInYear]}";
+            return WithPhase($"{GameCalendar.Text(slotInYear, day)} · {s_terms[slotInYear]}", phase);
         }
 
-        /// <summary>직장 단계의 마을 날짜 줄 "7월 25일 · 여름" (직장 뼈대 설계 3-1). 칸 안 날 번호는 칸 범위 안으로 맞춰요.</summary>
-        public static string WorkDate(int slotInYear, int dayInSlot)
+        /// <summary>
+        /// 직장 단계의 마을 날짜 줄 "7월 25일 · 여름 · 밤" (직장 뼈대 설계 3-1, 결정 396). 칸 안 날 번호는 칸 범위 안으로 맞춰요.
+        /// </summary>
+        public static string WorkDate(int slotInYear, int dayInSlot, SkyPhase phase)
         {
             int day = Mathf.Clamp(dayInSlot, 0, GameCalendar.DaysIn(slotInYear) - 1);
-            return $"{GameCalendar.Text(slotInYear, day)} · {WorkTerm(slotInYear)}";
+            return WithPhase($"{GameCalendar.Text(slotInYear, day)} · {WorkTerm(slotInYear)}", phase);
         }
 
-        /// <summary>한 해짜리 기간의 날짜 줄 "9월 1일 · 어학연수 중" (하루 흐름 R3).</summary>
-        public static string SpanDate(int dayInSpan, LeaveKind kind)
+        /// <summary>한 해짜리 기간의 날짜 줄 "9월 1일 · 어학연수 중 · 낮" (하루 흐름 R3, 결정 396).</summary>
+        public static string SpanDate(int dayInSpan, LeaveKind kind, SkyPhase phase)
         {
             int day = Mathf.Clamp(dayInSpan, 0, SpanLoop.DaysInSpan - 1);
-            return $"{SpanLoop.DateOf(day)} · {SpanName(kind)}";
+            return WithPhase($"{SpanLoop.DateOf(day)} · {SpanName(kind)}", phase);
         }
+
+        private static string WithPhase(string date, SkyPhase phase) => $"{date} · {TimeOfDay.PhaseName(phase)}";
 
         /// <summary>한 해짜리 기간 이름: "휴학 중", "병역 중", "어학연수 중", "워킹홀리데이 중", "유학 중".</summary>
         public static string SpanName(LeaveKind kind)

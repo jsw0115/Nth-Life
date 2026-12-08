@@ -28,30 +28,30 @@ namespace NthLife.UI.Tests
             }
         }
 
-        [TestCase(0, 0, "3월 1일 · 1학기")]
-        [TestCase(0, 121, "6월 30일 · 1학기")]
-        [TestCase(1, 0, "7월 1일 · 여름방학")]
-        [TestCase(1, 61, "8월 31일 · 여름방학")]
-        [TestCase(2, 0, "9월 1일 · 2학기")]
-        [TestCase(2, 121, "12월 31일 · 2학기")]
-        [TestCase(3, 0, "1월 1일 · 겨울방학")]
-        [TestCase(3, 58, "2월 28일 · 겨울방학")]
-        [TestCase(0, 999, "6월 30일 · 1학기")]
-        [TestCase(1, -3, "7월 1일 · 여름방학")]
+        [TestCase(0, 0, "3월 1일 · 1학기 · 낮")]
+        [TestCase(0, 121, "6월 30일 · 1학기 · 낮")]
+        [TestCase(1, 0, "7월 1일 · 여름방학 · 낮")]
+        [TestCase(1, 61, "8월 31일 · 여름방학 · 낮")]
+        [TestCase(2, 0, "9월 1일 · 2학기 · 낮")]
+        [TestCase(2, 121, "12월 31일 · 2학기 · 낮")]
+        [TestCase(3, 0, "1월 1일 · 겨울방학 · 낮")]
+        [TestCase(3, 58, "2월 28일 · 겨울방학 · 낮")]
+        [TestCase(0, 999, "6월 30일 · 1학기 · 낮")]
+        [TestCase(1, -3, "7월 1일 · 여름방학 · 낮")]
         public void SlotDateShowsTheCalendarDayAndTerm(int slot, int day, string expected)
         {
-            Assert.That(UiText.SlotDate(slot, day), Is.EqualTo(expected));
+            Assert.That(UiText.SlotDate(slot, day, SkyPhase.Day), Is.EqualTo(expected));
         }
 
-        [TestCase(0, LeaveKind.PartTimeYear, "3월 1일 · 휴학 중")]
-        [TestCase(122, LeaveKind.Military, "7월 1일 · 병역 중")]
-        [TestCase(184, LeaveKind.LanguageStudy, "9월 1일 · 어학연수 중")]
-        [TestCase(200, LeaveKind.WorkingHoliday, "9월 17일 · 워킹홀리데이 중")]
-        [TestCase(364, LeaveKind.StudyAbroad, "2월 28일 · 유학 중")]
-        [TestCase(365, LeaveKind.StudyAbroad, "2월 28일 · 유학 중")]
+        [TestCase(0, LeaveKind.PartTimeYear, "3월 1일 · 휴학 중 · 낮")]
+        [TestCase(122, LeaveKind.Military, "7월 1일 · 병역 중 · 낮")]
+        [TestCase(184, LeaveKind.LanguageStudy, "9월 1일 · 어학연수 중 · 낮")]
+        [TestCase(200, LeaveKind.WorkingHoliday, "9월 17일 · 워킹홀리데이 중 · 낮")]
+        [TestCase(364, LeaveKind.StudyAbroad, "2월 28일 · 유학 중 · 낮")]
+        [TestCase(365, LeaveKind.StudyAbroad, "2월 28일 · 유학 중 · 낮")]
         public void SpanDateShowsTheDayAndWhatTheYearIs(int day, LeaveKind kind, string expected)
         {
-            Assert.That(UiText.SpanDate(day, kind), Is.EqualTo(expected));
+            Assert.That(UiText.SpanDate(day, kind, SkyPhase.Day), Is.EqualTo(expected));
         }
 
         [Test]
@@ -145,7 +145,7 @@ namespace NthLife.UI.Tests
         public void LongestSpanDateFitsOnOneLine()
         {
             TownMap map = BuildMap();
-            const string longest = "12월 31일 · 워킹홀리데이 중";
+            const string longest = "12월 31일 · 워킹홀리데이 중 · 새벽";
             map.SetDate(longest);
             TMP_Text text = map.GetComponentsInChildren<TMP_Text>(true).First(t => t.text == longest);
             Assert.That(text.preferredWidth, Is.LessThanOrEqualTo(text.rectTransform.rect.width + 1f));
@@ -244,20 +244,30 @@ namespace NthLife.UI.Tests
                 TownLoop loop = rig.Loop;
                 ChoiceData pick = loop.Pick;
                 rig.PassDaysUntil(() => loop.Asleep);
-                Assert.That(rig.Map.Walking, Is.False, "걷지 않아요");
-                Assert.That(rig.Map.Position, Is.EqualTo(TownMap.Stand(Place.Home)));
-                Assert.That(rig.Map.Sleeping, Is.True);
-                Assert.That(rig.Map.ShownAction, Is.EqualTo("rest"));
+                AssertAsleepAtHomeWithoutWalking(rig);
                 Assert.That(loop.Place, Is.EqualTo(Place.Academy));
                 Assert.That(loop.Pick, Is.SameAs(pick));
                 rig.PassDaysUntil(() => !loop.Asleep);
-                Assert.That(rig.Map.Walking, Is.False, "걷지 않아요");
-                Assert.That(rig.Map.Position, Is.EqualTo(TownMap.Stand(Place.Academy)));
-                Assert.That(rig.Map.Sleeping, Is.False);
-                Assert.That(rig.Map.ShownAction, Is.EqualTo(Places.ActionFor(Place.Academy, pick)));
-                Assert.That(loop.Pick, Is.SameAs(pick));
-                Assert.That(loop.Arrived, Is.True);
+                AssertAwakeAtAcademyWithoutWalking(rig, pick);
             }
+        }
+
+        private static void AssertAsleepAtHomeWithoutWalking(TownRig rig)
+        {
+            Assert.That(rig.Map.Walking, Is.False, "걷지 않아요");
+            Assert.That(rig.Map.Position, Is.EqualTo(TownMap.Stand(Place.Home)));
+            Assert.That(rig.Map.Sleeping, Is.True);
+            Assert.That(rig.Map.ShownAction, Is.EqualTo("rest"));
+        }
+
+        private static void AssertAwakeAtAcademyWithoutWalking(TownRig rig, ChoiceData pick)
+        {
+            Assert.That(rig.Map.Walking, Is.False, "걷지 않아요");
+            Assert.That(rig.Map.Position, Is.EqualTo(TownMap.Stand(Place.Academy)));
+            Assert.That(rig.Map.Sleeping, Is.False);
+            Assert.That(rig.Map.ShownAction, Is.EqualTo(Places.ActionFor(Place.Academy, pick)));
+            Assert.That(rig.Loop.Pick, Is.SameAs(pick));
+            Assert.That(rig.Loop.Arrived, Is.True);
         }
 
         // 1배속은 그대로 걸어가요 (결정 404).
@@ -294,6 +304,48 @@ namespace NthLife.UI.Tests
                 Assert.That(loop.Kind, Is.EqualTo(SlotKind.Hospital));
                 Assert.That(rig.Map.Walking, Is.False, "걸어 나가지 않아요");
                 Assert.That(rig.Map.Position, Is.EqualTo(TownMap.Stand(Place.Home)));
+            }
+        }
+
+        // 마을 덮개와 날짜 줄은 칸의 시계를 따라가요: 아침은 거의 맑고 "낮", 밤 주에는 어둡고 "밤" (결정 389·396).
+        [Test]
+        public void NightDarkensTheTownAndNamesThePhase()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                TownLoop loop = rig.Loop;
+                rig.Frame(0f);
+                Assert.That(rig.Map.DateText, Does.EndWith(" · 낮"));
+                Assert.That(rig.Map.CoverColor.a, Is.LessThanOrEqualTo(0.1f));
+                rig.PassDaysUntil(() => loop.Asleep);
+                rig.PassDay();
+                rig.PassDay();
+                Assert.That(rig.Map.DateText, Does.EndWith(" · 밤"));
+                Assert.That(rig.Map.Sky, Is.EqualTo(SkyPhase.Night));
+                Assert.That(rig.Map.CoverColor.a, Is.GreaterThanOrEqualTo(0.45f));
+            }
+        }
+
+        // 한 해 기간(휴학·병역 등)에는 기간의 시계를 봐요. 칸 시계는 칸 사이(07:00)에 멈춰 있어요.
+        [Test]
+        public void SpanUsesItsOwnClock()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                rig.PassDaysUntil(() => rig.Loop.Slot == null);
+                var span = new SpanLoop(rig.Session, EffectPlan.Of(0));
+                rig.Call("StartSpan", span, LeaveKind.Military, null);
+                for (int i = 0; i < SpanLoop.DaysInSpan && !span.Asleep; i++)
+                {
+                    span.TickDay();
+                }
+
+                span.TickDay();
+                span.TickDay();
+                rig.Frame(0f);
+                Assert.That(rig.Loop.ClockMinutes, Is.EqualTo(GameCalendar.WakeMinutes), "칸 시계는 아침");
+                Assert.That(rig.Map.DateText, Does.EndWith("병역 중 · 밤"));
+                Assert.That(rig.Map.CoverColor.a, Is.GreaterThanOrEqualTo(0.45f));
             }
         }
 

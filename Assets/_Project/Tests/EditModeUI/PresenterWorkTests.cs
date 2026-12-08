@@ -138,11 +138,12 @@ namespace NthLife.UI.Tests
         [Test]
         public void WorkDateUsesWorkTermsAndSchoolDateIsUnchanged()
         {
-            Assert.That(UiText.WorkDate(1, 24), Is.EqualTo("7월 25일 · 여름"));
-            Assert.That(UiText.WorkDate(0, 0), Is.EqualTo("3월 1일 · 상반기"));
-            Assert.That(UiText.WorkDate(2, 999), Is.EqualTo("12월 31일 · 하반기"), "날 번호는 칸 안으로 맞춰요");
-            Assert.That(UiText.WorkDate(3, 999), Is.EqualTo("2월 28일 · 겨울"));
-            Assert.That(UiText.SlotDate(1, 24), Is.EqualTo("7월 25일 · 여름방학"));
+            Assert.That(UiText.WorkDate(1, 24, SkyPhase.Day), Is.EqualTo("7월 25일 · 여름 · 낮"));
+            Assert.That(UiText.WorkDate(0, 0, SkyPhase.Day), Is.EqualTo("3월 1일 · 상반기 · 낮"));
+            Assert.That(UiText.WorkDate(2, 999, SkyPhase.Night), Is.EqualTo("12월 31일 · 하반기 · 밤"),
+                "날 번호는 칸 안으로 맞춰요");
+            Assert.That(UiText.WorkDate(3, 999, SkyPhase.Dawn), Is.EqualTo("2월 28일 · 겨울 · 새벽"));
+            Assert.That(UiText.SlotDate(1, 24, SkyPhase.Day), Is.EqualTo("7월 25일 · 여름방학 · 낮"));
         }
 
         [Test]

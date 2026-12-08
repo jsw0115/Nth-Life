@@ -124,6 +124,29 @@ namespace NthLife.UI.Tests
             Assert.That(status.isTextOverflowing, Is.False, "글자를 줄여 칸 안에 들어가요");
         }
 
+        // 가장 긴 날짜 줄도 한 줄로 칩 안에 들어가고, 칩은 장면 틀 안에 있어요 (결정 396).
+        [TestCase("12월 31일 · 겨울방학 · 새벽")]
+        [TestCase("12월 31일 · 워킹홀리데이 중 · 새벽")]
+        public void DatePillFits(string longest)
+        {
+            GradeView view = Build<GradeView>();
+            view.Bind(_presenter.Grade(false));
+            view.Map.SetDate(longest);
+            AssertFits(view);
+            TMP_Text text = Array.Find(view.GetComponentsInChildren<TMP_Text>(), t => t.text == longest);
+            Assert.That(text.preferredWidth, Is.LessThanOrEqualTo(text.rectTransform.rect.width + 1f));
+            var pill = (RectTransform)text.transform.parent.parent;
+            var frame = (RectTransform)pill.parent;
+            Assert.That(Right(pill), Is.LessThanOrEqualTo(Right(frame) + 0.5f), "칩이 장면 틀 안이에요");
+        }
+
+        private static float Right(RectTransform rect)
+        {
+            var corners = new Vector3[4];
+            rect.GetWorldCorners(corners);
+            return corners[2].x;
+        }
+
         [Test]
         public void HighSchoolTourFits()
         {

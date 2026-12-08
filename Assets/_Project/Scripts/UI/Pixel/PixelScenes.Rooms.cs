@@ -11,7 +11,7 @@ namespace NthLife.UI
         {
             var c = new PixelCanvas(Size, Size);
             Shell(c, Rgb(0xF7EBD7), Rgb(0xF6E3C8), Rgb(0xEBCFAE), Rgb(0xE2B27A), Rgb(0xD7A56C));
-            Window(c, true, new Vector2(2.6f, 5.4f), new Vector2(14f, 33f), Rgb(0xBFE3F0));
+            Window(c, true, new Vector2(2.6f, 5.4f), new Vector2(14f, 33f), WindowSky());
             Picture(c, false, new Vector2(3.2f, 4.6f), new Vector2(18f, 32f), Rgb(0xF2C14E), Rgb(0xF9E4A0));
             Rug(c, new Rect(3f, 3f, 3.6f, 3.2f), Rgb(0xD9776B), Rgb(0xEE9A8A));
             Bed(c);
@@ -46,8 +46,8 @@ namespace NthLife.UI
             var c = new PixelCanvas(Size, Size);
             Shell(c, Rgb(0xEAF3E2), Rgb(0xE3EFE0), Rgb(0xD2E3D0), Rgb(0xEAD7AC), Rgb(0xDFC999));
             Blackboard(c);
-            Window(c, false, new Vector2(1.6f, 3.6f), new Vector2(14f, 33f), Rgb(0xBFE3F0));
-            Window(c, false, new Vector2(4.4f, 6.4f), new Vector2(14f, 33f), Rgb(0xBFE3F0));
+            Window(c, false, new Vector2(1.6f, 3.6f), new Vector2(14f, 33f), WindowSky());
+            Window(c, false, new Vector2(4.4f, 6.4f), new Vector2(14f, 33f), WindowSky());
             Picture(c, false, new Vector2(7f, 7.8f), new Vector2(22f, 32f), Rgb(0xE07A5F), Rgb(0xFFFFFF));
             Box(c, 0.8f, 3f, 1.2f, 1.8f, 9f, Rgb(0xA9693F));
             for (int row = 0; row < 2; row++)
@@ -196,7 +196,7 @@ namespace NthLife.UI
         private static void Skyline(PixelCanvas c)
         {
             OnWall(c, true, new Vector2(1f, 7f), new Vector2(10f, 35f), Rgb(0xFFF8EC));
-            OnWall(c, true, new Vector2(1.2f, 6.8f), new Vector2(12f, 33f), Rgb(0xA9D4F5));
+            OnWall(c, true, new Vector2(1.2f, 6.8f), new Vector2(12f, 33f), OfficeSky());
             OnWall(c, true, new Vector2(1.6f, 2.6f), new Vector2(12f, 24f), Rgb(0x7FA3C8));
             OnWall(c, true, new Vector2(2.8f, 4.2f), new Vector2(12f, 29f), Rgb(0x6C8DB5));
             OnWall(c, true, new Vector2(4.6f, 6f), new Vector2(12f, 21f), Rgb(0x7FA3C8));

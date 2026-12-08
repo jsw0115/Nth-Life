@@ -186,6 +186,48 @@ namespace NthLife.UI.Tests
             Assert.That(PixelScenes.Find("home"), Is.SameAs(PixelScenes.Find("home")), "한 번 그린 장면을 다시 써요");
         }
 
+        // 창밖 하늘만 시간대 색으로 바뀌고 나머지 점은 그대로예요 (달력 개편 1-4). 회사는 창밖 하늘(0xA9D4F5)이에요.
+        [TestCase("home", 0xBFE3F0)]
+        [TestCase("company", 0xA9D4F5)]
+        public void WindowSkyChanges(string name, int daySky)
+        {
+            Color32[] day = PixelScenes.Find(name).back.texture.GetPixels32();
+            Color32[] night = PixelScenes.Find(name, SkyPhase.Night).back.texture.GetPixels32();
+            Color32 dayColor = PixelCanvas.Rgb(daySky);
+            Color32 nightColor = PixelCanvas.Rgb(0x2B3566);
+            int changed = 0;
+            for (int i = 0; i < day.Length; i++)
+            {
+                if (day[i].Equals(night[i]))
+                {
+                    continue;
+                }
+
+                changed++;
+                Assert.That(day[i], Is.EqualTo(dayColor), "창 밖의 점은 그대로예요");
+                Assert.That(night[i], Is.EqualTo(nightColor));
+            }
+
+            Assert.That(changed, Is.GreaterThan(50), "창 점이 바뀌어요");
+            Assert.That(PixelScenes.Find(name, SkyPhase.Night), Is.SameAs(PixelScenes.Find(name, SkyPhase.Night)));
+        }
+
+        // 거리(하늘 없음)와 창이 없는 장면은 시간대마다 같은 그림이라 따로 만들지 않아요. 놀이공원 회전목마 의자는
+        // 창과 같은 색이어도 바뀌지 않아요.
+        [TestCase("street")]
+        [TestCase("amusement")]
+        [TestCase("arcade")]
+        public void StreetHasNoSkyVariant(string name)
+        {
+            PixelScenes.Scene day = PixelScenes.Find(name);
+            foreach (SkyPhase phase in new[] { SkyPhase.Evening, SkyPhase.Night, SkyPhase.Dawn })
+            {
+                Assert.That(PixelScenes.Find(name, phase), Is.SameAs(day), phase.ToString());
+            }
+
+            Assert.That(PixelScenes.Find(name, SkyPhase.Day), Is.SameAs(day));
+        }
+
         [Test]
         public void PanelSpriteHasNotchedCornersAndNineSliceBorder()
         {

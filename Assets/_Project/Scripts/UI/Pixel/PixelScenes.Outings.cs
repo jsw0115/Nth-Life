@@ -243,7 +243,7 @@ namespace NthLife.UI
         {
             var c = new PixelCanvas(Size, Size);
             Shell(c, Rgb(0xFBEFE0), Rgb(0xF7DCC8), Rgb(0xF0C9B0), Rgb(0xC98F62), Rgb(0xBD8357));
-            Window(c, true, new Vector2(2.4f, 5.2f), new Vector2(14f, 33f), Rgb(0xBFE3F0));
+            Window(c, true, new Vector2(2.4f, 5.2f), new Vector2(14f, 33f), WindowSky());
             Menu(c);
             Counter(c);
             Rug(c, new Rect(2.2f, 3f, 3.6f, 3.2f), Rgb(0xE6B8A2), Rgb(0xF3D3C1));
