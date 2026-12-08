@@ -1,7 +1,30 @@
 using System;
+using NthLife.Gauges;
 
 namespace NthLife.Life
 {
+    /// <summary>야근할 때 고르는 야식이에요 (인생 초안 3-4). 치킨 멘탈 +5, 피자 체력 +5, 컵라면 멘탈 +2·체력 +2·건강 −2.</summary>
+    public enum LateSnack
+    {
+        /// <summary>야식을 안 먹어요.</summary>
+        None,
+        /// <summary>치킨.</summary>
+        Chicken,
+        /// <summary>피자.</summary>
+        Pizza,
+        /// <summary>컵라면.</summary>
+        CupRamen,
+    }
+
+    /// <summary>강제 야근에 대한 대답이에요. 놓쳤을 때의 기본 대답도 이 값이에요 (구현계획_직장말풍선 E3).</summary>
+    public enum OvertimeAnswer
+    {
+        /// <summary>거절해요.</summary>
+        Decline,
+        /// <summary>받아요.</summary>
+        Accept,
+    }
+
     /// <summary>
     /// 직장 단계의 계산 규칙이에요 (직장 뼈대 구현 계획 Task 3, 인생 초안 3-1~3-3, 결정 257).
     /// 모든 수치는 초안이고, 근거 없이 처음 정한 값은 "제안값"으로 적었어요.
@@ -24,11 +47,83 @@ namespace NthLife.Life
         /// <summary>승진 합격선이에요 (점수 70 이상). 인생 초안 3-2.</summary>
         public const int PassScore = 70;
 
-        /// <summary>평판 고정값이에요. 평판 시스템이 생기기 전까지 쓰는 제안값.</summary>
-        public const int FixedReputation = 50;
+        /// <summary>평판 시작값이에요 (0~100). 결정 343.</summary>
+        public const int StartReputation = 50;
 
-        /// <summary>상사 호감 고정값이에요. 상사 호감 시스템이 생기기 전까지 쓰는 제안값.</summary>
-        public const int FixedBossFavor = 50;
+        /// <summary>상사 호감 시작값이에요 (0~100). 결정 343.</summary>
+        public const int StartBossFavor = 50;
+
+        /// <summary>한 해에 뜨는 강제 야근 횟수예요. 인생 초안 3-4.</summary>
+        public const int ForcedPerYear = 4;
+
+        /// <summary>칼퇴 문화가 열린 뒤 한 해 강제 야근 횟수예요. 인생 초안 3-4.</summary>
+        public const int ForcedAfterKaltoe = 2;
+
+        /// <summary>한 해에 뜨는 마감 야근 횟수예요. 인생 초안 3-4.</summary>
+        public const int DeadlinePerYear = 2;
+
+        /// <summary>한 해에 뜨는 서버 장애 횟수예요 (개발자만). 인생 초안 3-7.</summary>
+        public const int OutagePerYear = 2;
+
+        /// <summary>야근 택시비(원)예요. 야근할 때마다 받아요. 인생 초안 3-4.</summary>
+        public const int TaxiFare = 30000;
+
+        /// <summary>마감 야근을 해냈을 때 받는 돈(원)이에요. 인생 초안 3-4.</summary>
+        public const int DeadlineReward = 500000;
+
+        /// <summary>탭 연타 목표 횟수예요. 제안값 (결정 341).</summary>
+        public const int RushGoal = 20;
+
+        /// <summary>탭 연타 제한 시간(초)이에요. 인생 초안 3-4.</summary>
+        public const float RushSeconds = 10f;
+
+        /// <summary>워라밸 1점으로 올리는 멘탈이에요. 결정 342.</summary>
+        public const int PointMental = 10;
+
+        /// <summary>취미 하나를 여는 데 드는 워라밸 점수예요. 결정 342.</summary>
+        public const int HobbyCost = 3;
+
+        /// <summary>칼퇴 문화가 열리는 직급 단계예요. 인생 초안 3-4.</summary>
+        public const int KaltoeLevel = 3;
+
+        /// <summary>칼퇴 문화가 열리는 누적 워라밸 점수예요. 인생 초안 3-4.</summary>
+        public const int KaltoeEarned = 10;
+
+        /// <summary>강제 야근을 받았을 때 실적 변화예요. 인생 초안 3-4.</summary>
+        public const int ForcedAcceptPerformance = 3;
+
+        /// <summary>강제 야근을 받았을 때 멘탈 변화예요. 인생 초안 3-4.</summary>
+        public const int ForcedAcceptMental = -8;
+
+        /// <summary>강제 야근을 받았을 때 상사 호감 변화예요. 제안값 (결정 343).</summary>
+        public const int ForcedAcceptFavor = 2;
+
+        /// <summary>강제 야근을 거절했을 때 상사 호감 변화예요. 인생 초안 3-4.</summary>
+        public const int ForcedDeclineFavor = -5;
+
+        /// <summary>마감 야근 성공 때 실적 변화예요. 인생 초안 3-4.</summary>
+        public const int DeadlinePassPerformance = 8;
+
+        /// <summary>마감 야근 성공 때 상사 호감 변화예요. 제안값 (결정 343).</summary>
+        public const int DeadlinePassFavor = 3;
+
+        /// <summary>마감 야근 실패 때 실적 변화예요. 인생 초안 3-4.</summary>
+        public const int DeadlineFailPerformance = -5;
+
+        /// <summary>마감 야근 실패 때 평판 변화예요. 제안값 (결정 343).</summary>
+        public const int DeadlineFailReputation = -3;
+
+        /// <summary>서버 장애를 대응했을 때 실적 변화예요. 인생 초안 3-7.</summary>
+        public const int OutageFixPerformance = 3;
+
+        /// <summary>서버 장애를 대응했을 때 평판 변화예요. 제안값 (결정 343).</summary>
+        public const int OutageFixReputation = 2;
+
+        /// <summary>서버 장애를 놓쳤을 때 실적 변화예요. 인생 초안 3-7.</summary>
+        public const int OutageMissPerformance = -5;
+
+        /// <summary>서버 장애를 놓쳤을 때 멘탈 변화예요. 인생 초안 3-7.</summary>
+        public const int OutageMissMental = -5;
 
         /// <summary>야근 한 번의 실적 변화예요. 제안값.</summary>
         public const int OvertimePerformance = 5;
@@ -150,6 +245,47 @@ namespace NthLife.Life
         public static int RepayAmount(int pay, int percent)
         {
             return (int)Math.Round((double)pay * MonthsPerYear * percent / 100.0);
+        }
+
+        /// <summary>칼퇴 문화가 열릴 때인지: 직급 3단계 이상이고 누적 워라밸 점수가 10 이상이에요.</summary>
+        public static bool KaltoeReady(int level, int earned)
+        {
+            return level >= KaltoeLevel && earned >= KaltoeEarned;
+        }
+
+        /// <summary>한 해의 강제 야근 횟수예요. 칼퇴 문화가 열렸으면 2번, 아니면 4번.</summary>
+        public static int ForcedCount(bool kaltoe)
+        {
+            return kaltoe ? ForcedAfterKaltoe : ForcedPerYear;
+        }
+
+        /// <summary>
+        /// 생존 게이지(체력·멘탈·건강)에 더해요. 0 이상이던 값은 0 밑으로 내려가지 않아요. 이미 음수면 그대로 둬요.
+        /// 0이 된 뒤 칸을 마치는 조기 종료 판정은 기존 규칙대로예요.
+        /// </summary>
+        public static void AddSurvival(SchoolLifeSession school, GaugeType type, int amount)
+        {
+            int before = school.Gauges.Get(type);
+            school.AddGauge(type, Math.Max(Math.Min(before, 0), before + amount) - before);
+        }
+
+        /// <summary>야식 효과를 게이지에 더해요. 게이지는 범위 안으로 잘려요 (인생 초안 3-4).</summary>
+        public static void ApplySnack(SchoolLifeSession school, LateSnack snack)
+        {
+            switch (snack)
+            {
+                case LateSnack.Chicken:
+                    AddSurvival(school, GaugeType.Mental, 5);
+                    break;
+                case LateSnack.Pizza:
+                    AddSurvival(school, GaugeType.Stamina, 5);
+                    break;
+                case LateSnack.CupRamen:
+                    AddSurvival(school, GaugeType.Mental, 2);
+                    AddSurvival(school, GaugeType.Stamina, 2);
+                    AddSurvival(school, GaugeType.Health, -2);
+                    break;
+            }
         }
 
         private static int ClampLevel(int level)

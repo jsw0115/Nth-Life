@@ -1,5 +1,8 @@
 using System;
 using NUnit.Framework;
+using NthLife.Core;
+using NthLife.DataModels;
+using NthLife.Gauges;
 using NthLife.Life;
 
 namespace NthLife.Tests
@@ -78,6 +81,69 @@ namespace NthLife.Tests
         {
             Assert.AreEqual(24000000, WorkRules.Severance(3000000, 8));
             Assert.AreEqual(2400000, WorkRules.RepayAmount(2000000, 10));
+        }
+
+        [Test]
+        public void WorkLifeConstants()
+        {
+            Assert.AreEqual(50, WorkRules.StartReputation);
+            Assert.AreEqual(50, WorkRules.StartBossFavor);
+            Assert.AreEqual(4, WorkRules.ForcedPerYear);
+            Assert.AreEqual(2, WorkRules.ForcedAfterKaltoe);
+            Assert.AreEqual(2, WorkRules.DeadlinePerYear);
+            Assert.AreEqual(2, WorkRules.OutagePerYear);
+            Assert.AreEqual(30000, WorkRules.TaxiFare);
+            Assert.AreEqual(500000, WorkRules.DeadlineReward);
+            Assert.AreEqual(20, WorkRules.RushGoal);
+            Assert.AreEqual(10f, WorkRules.RushSeconds);
+            Assert.AreEqual(10, WorkRules.PointMental);
+            Assert.AreEqual(3, WorkRules.HobbyCost);
+            Assert.AreEqual(3, WorkRules.KaltoeLevel);
+            Assert.AreEqual(10, WorkRules.KaltoeEarned);
+        }
+
+        [Test]
+        public void KaltoeReadyNeedsLevelAndPoints()
+        {
+            Assert.IsFalse(WorkRules.KaltoeReady(2, 10));
+            Assert.IsFalse(WorkRules.KaltoeReady(3, 9));
+            Assert.IsTrue(WorkRules.KaltoeReady(3, 10));
+            Assert.IsTrue(WorkRules.KaltoeReady(5, 30));
+        }
+
+        [Test]
+        public void ForcedCountDropsAfterKaltoe()
+        {
+            Assert.AreEqual(4, WorkRules.ForcedCount(false));
+            Assert.AreEqual(2, WorkRules.ForcedCount(true));
+        }
+
+        [Test]
+        public void SnackEffects()
+        {
+            Assert.That(SnackDelta(LateSnack.None), Is.EqualTo(new[] { 0, 0, 0 }));
+            Assert.That(SnackDelta(LateSnack.Chicken), Is.EqualTo(new[] { 0, 5, 0 }));
+            Assert.That(SnackDelta(LateSnack.Pizza), Is.EqualTo(new[] { 5, 0, 0 }));
+            Assert.That(SnackDelta(LateSnack.CupRamen), Is.EqualTo(new[] { 2, 2, -2 }));
+        }
+
+        // 체력·멘탈·건강을 50으로 맞추고 야식을 먹었을 때 바뀐 양이에요.
+        private static int[] SnackDelta(LateSnack snack)
+        {
+            var school = new SchoolLifeSession(
+                TestData.Choices(), TestData.Schools(), TestData.Rules(), new FakeRandom());
+            school.Start(4, "male", TestData.GeneralHigh);
+            foreach (GaugeType type in GaugeTypes.Survival)
+            {
+                school.Gauges.Set(type, 50);
+            }
+
+            WorkRules.ApplySnack(school, snack);
+            return new[]
+            {
+                school.Gauges.Get(GaugeType.Stamina) - 50, school.Gauges.Get(GaugeType.Mental) - 50,
+                school.Gauges.Get(GaugeType.Health) - 50,
+            };
         }
     }
 }
