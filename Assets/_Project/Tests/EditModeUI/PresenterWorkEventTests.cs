@@ -1,0 +1,203 @@
+using System.Linq;
+using NthLife.Life;
+using NUnit.Framework;
+
+namespace NthLife.UI.Tests
+{
+    /// <summary>
+    /// 직장 사건 카드·글자예요: 강제 야근, 야식, 마감, 장애, 워라밸 카드와 칼퇴 안내
+    /// (구현계획_직장말풍선 Task 4, 결정 341·351). 문구는 모두 초안이에요.
+    /// </summary>
+    public sealed class PresenterWorkEventTests
+    {
+        private static readonly System.Action s_none = () => { };
+
+        [Test]
+        public void OvertimeCardHasAcceptAndDecline()
+        {
+            WorkCardData card = WorkEventPresenter.Overtime(OvertimeAnswer.Decline, s_none, s_none, s_none);
+            Assert.That(card.Title, Is.EqualTo("야근 요청!"));
+            Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "받기", "거절" }));
+            Assert.That(card.Message, Does.Contain("실적 +3 · 멘탈 −8"));
+            Assert.That(card.Message, Does.Contain("상사 호감 −5 · 워라밸 +1"));
+            Assert.That(card.Footer, Is.EqualTo("놓쳤을 때: 거절"));
+        }
+
+        [Test]
+        public void OvertimeFooterFollowsMissedAnswerAndToggles()
+        {
+            int toggled = 0;
+            WorkCardData card = WorkEventPresenter.Overtime(OvertimeAnswer.Accept, s_none, s_none, () => toggled++);
+            Assert.That(card.Footer, Is.EqualTo("놓쳤을 때: 받기"));
+            card.FooterTap();
+            Assert.That(toggled, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void OvertimeButtonsCallBack()
+        {
+            string log = string.Empty;
+            WorkCardData card = WorkEventPresenter.Overtime(
+                OvertimeAnswer.Decline, () => log += "A", () => log += "D", s_none);
+            card.Buttons[0].Click();
+            card.Buttons[1].Click();
+            Assert.That(log, Is.EqualTo("AD"));
+            Assert.That(card.Buttons.All(b => b.Enabled), Is.True);
+        }
+
+        [Test]
+        public void SnackCardListsThreeSnacksWithEffects()
+        {
+            LateSnack picked = LateSnack.None;
+            WorkCardData card = WorkEventPresenter.Snacks("야식 고르기", snack => picked = snack);
+            Assert.That(card.Title, Is.EqualTo("야식 고르기"));
+            Assert.That(card.Buttons.Count, Is.EqualTo(3));
+            Assert.That(card.Buttons[0].Label, Is.EqualTo("치킨 · 멘탈 +5"));
+            Assert.That(card.Buttons[1].Label, Is.EqualTo("피자 · 체력 +5"));
+            Assert.That(card.Buttons[2].Label, Is.EqualTo("컵라면 · 멘탈 +2 · 체력 +2 · 건강 −2"));
+            card.Buttons[2].Click();
+            Assert.That(picked, Is.EqualTo(LateSnack.CupRamen));
+            card.Buttons[0].Click();
+            Assert.That(picked, Is.EqualTo(LateSnack.Chicken));
+            card.Buttons[1].Click();
+            Assert.That(picked, Is.EqualTo(LateSnack.Pizza));
+            Assert.That(card.Footer, Is.Empty);
+        }
+
+        [Test]
+        public void DeadlineCardStartsOrSkips()
+        {
+            string log = string.Empty;
+            WorkCardData card = WorkEventPresenter.Deadline(() => log += "S", () => log += "K");
+            Assert.That(card.Title, Is.EqualTo("마감 임박!"));
+            Assert.That(card.Message, Does.Contain("20번"));
+            Assert.That(card.Message, Does.Contain("실적 +8 · ₩ 500,000 · 상사 호감 +3"));
+            Assert.That(card.Message, Does.Contain("실적 −5 · 평판 −3"));
+            Assert.That(card.Buttons.Count, Is.EqualTo(2));
+            card.Buttons[0].Click();
+            card.Buttons[1].Click();
+            Assert.That(log, Is.EqualTo("SK"));
+        }
+
+        [Test]
+        public void OutageCardHandles()
+        {
+            bool handled = false;
+            WorkCardData card = WorkEventPresenter.Outage(() => handled = true);
+            Assert.That(card.Title, Is.EqualTo("서버 장애!"));
+            Assert.That(card.Message, Does.Contain("실적 +3 · 평판 +2"));
+            Assert.That(card.Message, Does.Contain("실적 −5 · 멘탈 −5"));
+            Assert.That(card.Buttons.Count, Is.EqualTo(1));
+            card.Buttons[0].Click();
+            Assert.That(handled, Is.True);
+        }
+
+        [Test]
+        public void LifePointsCardWithNoPointsDisablesEverything()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            WorkCardData card = Points(play);
+            Assert.That(card.Buttons.Count, Is.EqualTo(5));
+            Assert.That(card.Buttons[0].Label, Is.EqualTo("멘탈 +10 (1점)"));
+            Assert.That(card.Buttons[0].Enabled, Is.False);
+            Assert.That(card.Buttons.Skip(1).Take(3).Select(b => b.Enabled), Is.All.False);
+            Assert.That(card.Buttons.Any(b => b.Label == "취미하러 가기"), Is.False);
+            Assert.That(card.Buttons.Last().Label, Is.EqualTo("닫기"));
+            Assert.That(card.Buttons.Last().Enabled, Is.True);
+        }
+
+        [Test]
+        public void LifePointsCardWithThreePointsOpensEveryHobby()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            Earn(play, 3);
+            WorkCardData card = Points(play);
+            Assert.That(card.Buttons[0].Enabled, Is.True);
+            Assert.That(card.Buttons.Skip(1).Take(3).Select(b => b.Enabled), Is.All.True);
+            Assert.That(card.Buttons.Skip(1).Take(3).Select(b => b.Label),
+                Is.EqualTo(new[] { "운동 열기 (3점)", "악기 열기 (3점)", "독서 열기 (3점)" }));
+        }
+
+        [Test]
+        public void LifePointsCardShowsOpenedHobbyAndGoButton()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            Earn(play, 3);
+            Assert.That(play.Work.UnlockHobby(WorkSession.HobbyExerciseId), Is.True);
+            Earn(play, 3);
+            WorkCardData card = Points(play);
+            Assert.That(card.Buttons[1].Label, Is.EqualTo("운동 (열림)"));
+            Assert.That(card.Buttons[1].Enabled, Is.False);
+            Assert.That(card.Buttons[2].Enabled, Is.True);
+            Assert.That(card.Buttons.Count, Is.EqualTo(6));
+            Assert.That(card.Buttons[4].Label, Is.EqualTo("취미하러 가기"));
+            Assert.That(card.Buttons[5].Label, Is.EqualTo("닫기"));
+        }
+
+        [Test]
+        public void LifePointsButtonsCallBack()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            Earn(play, 3);
+            string log = string.Empty;
+            WorkCardData card = WorkEventPresenter.LifePoints(
+                play.Work, () => log += "S", id => log += id, () => log += "G", () => log += "C");
+            card.Buttons[0].Click();
+            card.Buttons[2].Click();
+            card.Buttons.Last().Click();
+            Assert.That(log, Is.EqualTo("S" + WorkSession.HobbyInstrumentId + "C"));
+        }
+
+        [Test]
+        public void LifePointsCardTitleShowsPoints()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            Earn(play, 2);
+            Assert.That(Points(play).Message, Does.Contain("2점"));
+        }
+
+        [Test]
+        public void EventLabels()
+        {
+            Assert.That(UiText.WorkEventLabel(WorkEventKind.ForcedOvertime), Is.EqualTo("야근 요청!"));
+            Assert.That(UiText.WorkEventLabel(WorkEventKind.DeadlineOvertime), Is.EqualTo("마감 임박!"));
+            Assert.That(UiText.WorkEventLabel(WorkEventKind.ServerOutage), Is.EqualTo("서버 장애!"));
+        }
+
+        [Test]
+        public void MissedTexts()
+        {
+            Assert.That(UiText.WorkEventMissed(WorkEventKind.ForcedOvertime, OvertimeAnswer.Decline),
+                Is.EqualTo("야근 거절 · 워라밸 +1"));
+            Assert.That(UiText.WorkEventMissed(WorkEventKind.ForcedOvertime, OvertimeAnswer.Accept),
+                Is.EqualTo("야근 받기 · 실적 +3"));
+            Assert.That(UiText.WorkEventMissed(WorkEventKind.DeadlineOvertime, OvertimeAnswer.Decline),
+                Is.EqualTo("마감 놓침"));
+            Assert.That(UiText.WorkEventMissed(WorkEventKind.ServerOutage, OvertimeAnswer.Decline),
+                Is.EqualTo("장애 놓침 · 실적 −5"));
+        }
+
+        [Test]
+        public void KaltoePopupExplainsNextYear()
+        {
+            FamilyPopupData popup = WorkEventPresenter.Kaltoe();
+            Assert.That(popup.Title, Is.EqualTo("칼퇴 문화가 열렸어요"));
+            Assert.That(popup.Message, Does.Contain("다음 해부터"));
+            Assert.That(popup.Message, Does.Contain("2번"));
+            Assert.That(popup.ButtonLabel, Is.EqualTo("확인"));
+        }
+
+        private static WorkCardData Points(WorkPlay play)
+        {
+            return WorkEventPresenter.LifePoints(play.Work, s_none, id => { }, s_none, s_none);
+        }
+
+        private static void Earn(WorkPlay play, int points)
+        {
+            for (int i = 0; i < points; i++)
+            {
+                play.Work.DeclineOvertime();
+            }
+        }
+    }
+}

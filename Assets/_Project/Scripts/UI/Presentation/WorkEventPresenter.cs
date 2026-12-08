@@ -1,0 +1,164 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using NthLife.Life;
+
+namespace NthLife.UI
+{
+    /// <summary>카드의 버튼 하나예요.</summary>
+    public sealed class CardButton
+    {
+        /// <summary>버튼 글자.</summary>
+        public string Label { get; set; } = string.Empty;
+        /// <summary>누를 수 있는지.</summary>
+        public bool Enabled { get; set; } = true;
+        /// <summary>눌렀을 때.</summary>
+        public Action Click { get; set; } = () => { };
+    }
+
+    /// <summary>직장 사건 카드 하나에 보여 줄 값이에요 (버튼은 최대 6개).</summary>
+    public sealed class WorkCardData
+    {
+        /// <summary>카드 버튼 칸 수예요.</summary>
+        public const int MaxButtons = 6;
+
+        /// <summary>제목.</summary>
+        public string Title { get; set; } = string.Empty;
+        /// <summary>안내 글자. 줄바꿈으로 여러 줄이에요.</summary>
+        public string Message { get; set; } = string.Empty;
+        /// <summary>버튼들 (최대 6개).</summary>
+        public List<CardButton> Buttons { get; set; } = new List<CardButton>();
+        /// <summary>맨 아래 작은 줄 ("놓쳤을 때: 거절"). 없으면 빈 글자예요.</summary>
+        public string Footer { get; set; } = string.Empty;
+        /// <summary>맨 아래 줄을 눌렀을 때.</summary>
+        public Action FooterTap { get; set; } = () => { };
+    }
+
+    /// <summary>
+    /// 직장 사건 카드(야근 요청, 야식, 마감, 서버 장애, 워라밸 포인트)와 칼퇴 안내에 보여 줄 값을 만들어요
+    /// (구현계획_직장말풍선 Task 4, 결정 341·351). 문구는 모두 초안이고, 값은 읽기만 해요.
+    /// </summary>
+    public static class WorkEventPresenter
+    {
+        private const string Dot = " · ";
+
+        /// <summary>강제 야근 카드: [받기][거절]과 맨 아래 "놓쳤을 때" 토글.</summary>
+        public static WorkCardData Overtime(OvertimeAnswer missed, Action accept, Action decline, Action toggle)
+        {
+            string take = $"받기: 실적 {UiText.Signed(WorkRules.ForcedAcceptPerformance)}{Dot}"
+                + $"멘탈 {UiText.Signed(WorkRules.ForcedAcceptMental)}{Dot}"
+                + $"상사 호감 {UiText.Signed(WorkRules.ForcedAcceptFavor)}{Dot}택시비 {UiText.Money(WorkRules.TaxiFare)}";
+            string refuse = $"거절: 상사 호감 {UiText.Signed(WorkRules.ForcedDeclineFavor)}{Dot}워라밸 {UiText.Signed(1)}";
+            return new WorkCardData
+            {
+                Title = UiText.WorkEventLabel(WorkEventKind.ForcedOvertime),
+                Message = take + "\n" + refuse,
+                Buttons = new List<CardButton> { Button("받기", accept), Button("거절", decline) },
+                Footer = "놓쳤을 때: " + (missed == OvertimeAnswer.Accept ? "받기" : "거절"),
+                FooterTap = toggle,
+            };
+        }
+
+        /// <summary>야식 카드: 치킨·피자·컵라면 (인생 초안 3-4).</summary>
+        public static WorkCardData Snacks(string title, Action<LateSnack> pick)
+        {
+            return new WorkCardData
+            {
+                Title = title,
+                Message = "야식을 골라요",
+                Buttons = new List<CardButton>
+                {
+                    Button($"치킨{Dot}멘탈 {UiText.Signed(5)}", () => pick(LateSnack.Chicken)),
+                    Button($"피자{Dot}체력 {UiText.Signed(5)}", () => pick(LateSnack.Pizza)),
+                    Button($"컵라면{Dot}멘탈 {UiText.Signed(2)}{Dot}체력 {UiText.Signed(2)}{Dot}건강 {UiText.Signed(-2)}",
+                        () => pick(LateSnack.CupRamen)),
+                },
+            };
+        }
+
+        /// <summary>마감 야근 카드: [도전하기][넘기기].</summary>
+        public static WorkCardData Deadline(Action start, Action skip)
+        {
+            string win = $"성공: 실적 {UiText.Signed(WorkRules.DeadlinePassPerformance)}{Dot}"
+                + $"{UiText.Money(WorkRules.DeadlineReward)}{Dot}상사 호감 {UiText.Signed(WorkRules.DeadlinePassFavor)}";
+            string lose = $"실패: 실적 {UiText.Signed(WorkRules.DeadlineFailPerformance)}{Dot}"
+                + $"평판 {UiText.Signed(WorkRules.DeadlineFailReputation)}";
+            return new WorkCardData
+            {
+                Title = UiText.WorkEventLabel(WorkEventKind.DeadlineOvertime),
+                Message = $"{(int)WorkRules.RushSeconds}초 안에 {WorkRules.RushGoal}번 눌러요\n{win}\n{lose}",
+                Buttons = new List<CardButton> { Button("도전하기", start), Button("넘기기", skip) },
+            };
+        }
+
+        /// <summary>서버 장애 카드: [대응하기].</summary>
+        public static WorkCardData Outage(Action handle)
+        {
+            string fix = $"대응: 실적 {UiText.Signed(WorkRules.OutageFixPerformance)}{Dot}"
+                + $"평판 {UiText.Signed(WorkRules.OutageFixReputation)}";
+            string miss = $"놓치면: 실적 {UiText.Signed(WorkRules.OutageMissPerformance)}{Dot}"
+                + $"멘탈 {UiText.Signed(WorkRules.OutageMissMental)}";
+            return new WorkCardData
+            {
+                Title = UiText.WorkEventLabel(WorkEventKind.ServerOutage),
+                Message = fix + "\n" + miss,
+                Buttons = new List<CardButton> { Button("대응하기", handle) },
+            };
+        }
+
+        /// <summary>
+        /// 워라밸 카드: [멘탈 +10 (1점)], 취미 3개 열기(3점), 연 취미가 있으면 [취미하러 가기], 맨 아래 [닫기] (E4).
+        /// </summary>
+        public static WorkCardData LifePoints(WorkSession work, Action spend, Action<string> unlock, Action go,
+            Action close)
+        {
+            var buttons = new List<CardButton>
+            {
+                Button($"멘탈 {UiText.Signed(WorkRules.PointMental)} (1점)", spend, work.LifePoints >= 1),
+            };
+            foreach (string id in WorkSession.HobbyIds)
+            {
+                buttons.Add(HobbyButton(work, id, unlock));
+            }
+
+            if (work.Hobbies.Count > 0)
+            {
+                buttons.Add(Button("취미하러 가기", go));
+            }
+
+            buttons.Add(Button("닫기", close));
+            return new WorkCardData
+            {
+                Title = "워라밸",
+                Message = $"워라밸 포인트 {work.LifePoints}점",
+                Buttons = buttons,
+            };
+        }
+
+        /// <summary>칼퇴 문화가 열렸다는 안내 팝업 (E9: 다음 해 일정부터 강제 야근이 2번이에요).</summary>
+        public static FamilyPopupData Kaltoe()
+        {
+            return new FamilyPopupData
+            {
+                Title = "칼퇴 문화가 열렸어요",
+                Message = $"다음 해부터 강제 야근이 {WorkRules.ForcedAfterKaltoe}번만 와요",
+            };
+        }
+
+        private static CardButton HobbyButton(WorkSession work, string id, Action<string> unlock)
+        {
+            string name = UiText.HobbyName(id);
+            if (work.Hobbies.Contains(id))
+            {
+                return Button($"{name} (열림)", () => { }, false);
+            }
+
+            return Button($"{name} 열기 ({WorkRules.HobbyCost}점)", () => unlock(id), work.CanUnlockHobby(id));
+        }
+
+        private static CardButton Button(string label, Action click, bool enabled = true)
+        {
+            return new CardButton { Label = label, Click = click, Enabled = enabled };
+        }
+    }
+}

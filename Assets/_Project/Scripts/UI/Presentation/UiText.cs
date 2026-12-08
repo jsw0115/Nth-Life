@@ -333,6 +333,44 @@ namespace NthLife.UI
         /// <summary>말풍선을 눌렀을 때 떠오르는 글자 "+1 언어".</summary>
         public static string BubbleClaim(GaugeType type) => "+1 " + GaugeName(type);
 
+        /// <summary>직장 사건 말풍선에 쓰는 글자 (구현계획_직장말풍선 Task 4).</summary>
+        public static string WorkEventLabel(WorkEventKind kind)
+        {
+            switch (kind)
+            {
+                case WorkEventKind.ForcedOvertime: return "야근 요청!";
+                case WorkEventKind.DeadlineOvertime: return "마감 임박!";
+                default: return "서버 장애!";
+            }
+        }
+
+        /// <summary>사건을 놓쳤을 때 떠오르는 글자. 강제 야근은 놓쳤을 때의 대답대로예요 (E3·E8).</summary>
+        public static string WorkEventMissed(WorkEventKind kind, OvertimeAnswer missed)
+        {
+            switch (kind)
+            {
+                case WorkEventKind.ForcedOvertime:
+                    return missed == OvertimeAnswer.Accept
+                        ? $"야근 받기 · 실적 {Signed(WorkRules.ForcedAcceptPerformance)}"
+                        : $"야근 거절 · 워라밸 {Signed(1)}";
+                case WorkEventKind.DeadlineOvertime:
+                    return "마감 놓침";
+                default:
+                    return $"장애 놓침 · 실적 {Signed(WorkRules.OutageMissPerformance)}";
+            }
+        }
+
+        /// <summary>취미 이름 (카드 버튼에 쓰는 짧은 이름).</summary>
+        public static string HobbyName(string hobbyId)
+        {
+            switch (hobbyId)
+            {
+                case WorkSession.HobbyExerciseId: return "운동";
+                case WorkSession.HobbyInstrumentId: return "악기";
+                default: return "독서";
+            }
+        }
+
         private static string Term(int slotIndex, PrototypeRulesData rules)
         {
             return s_terms[slotIndex % rules.slots_per_year % s_terms.Length];

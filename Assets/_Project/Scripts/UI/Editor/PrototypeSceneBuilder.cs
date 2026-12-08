@@ -258,10 +258,12 @@ namespace NthLife.UI.Editor
             so.FindProperty("_hire").objectReferenceValue = View<HireView>(safeArea, "SCR-37 입사");
         }
 
-        // 직장 화면 (직장 뼈대 구현 계획 Task 5·6). 연말 결산 카드를 컨트롤러의 _yearEnd 칸에 이어요.
+        // 직장 화면 (직장 뼈대 구현 계획 Task 5·6). 연말 결산 카드를 _yearEnd, 사건 카드·탭 연타 팝업을 _workCard·_tapRush 칸에 이어요.
         private static void WireWorkViews(SerializedObject so, RectTransform safeArea)
         {
             so.FindProperty("_yearEnd").objectReferenceValue = View<YearEndView>(safeArea, "직장 연말 결산");
+            so.FindProperty("_workCard").objectReferenceValue = View<WorkCardPopup>(safeArea, "직장 사건 카드");
+            so.FindProperty("_tapRush").objectReferenceValue = View<TapRushPopup>(safeArea, "마감 탭 연타");
         }
 
         private static T View<T>(RectTransform parent, string name) where T : ScreenView

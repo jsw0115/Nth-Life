@@ -11,6 +11,8 @@ namespace NthLife.UI
     public sealed partial class PrototypeGameController
     {
         [SerializeField] private YearEndView _yearEnd;
+        [SerializeField] private WorkCardPopup _workCard;
+        [SerializeField] private TapRushPopup _tapRush;
 
         private WorkSession _work;
         private WorkPresenter _workPresenter;

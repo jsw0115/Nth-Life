@@ -352,6 +352,36 @@ namespace NthLife.UI.Tests
             };
         }
 
+        [Test]
+        public void WorkCardPopupFitsWithSixButtons()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            for (int i = 0; i < 6; i++)
+            {
+                play.Work.DeclineOvertime();
+            }
+
+            play.Work.UnlockHobby(WorkSession.HobbyExerciseId);
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            WorkCardData card = WorkEventPresenter.LifePoints(play.Work, () => { }, id => { }, () => { }, () => { });
+            card.Footer = "놓쳤을 때: 거절";
+            popup.Bind(card);
+            var modal = (RectTransform)popup.transform.Find("Modal");
+            LayoutRebuilder.ForceRebuildLayoutImmediate(modal);
+            Assert.That(LayoutUtility.GetPreferredHeight(modal), Is.LessThanOrEqualTo(Height), "카드 세로 넘침");
+            Assert.That(popup.GetComponentsInChildren<TMP_Text>().Select(t => t.text), Does.Contain("운동 (열림)"));
+        }
+
+        [Test]
+        public void TapRushPopupBuildsAndCounts()
+        {
+            TapRushPopup popup = Build<TapRushPopup>();
+            popup.Begin();
+            var texts = popup.GetComponentsInChildren<TMP_Text>().Select(t => t.text).ToList();
+            Assert.That(texts, Does.Contain("0 / 20"));
+            Assert.That(texts, Does.Contain("10초 남았어요"));
+        }
+
         private void AssertPopupFits(FamilyPopupData data)
         {
             FamilyEventPopup popup = Build<FamilyEventPopup>();
