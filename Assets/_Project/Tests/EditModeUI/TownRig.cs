@@ -23,6 +23,18 @@ namespace NthLife.UI.Tests
         private const int MaxSteps = 400;
         private const float MapStep = 0.1f;
         private const int MaxSeeds = 50;
+        private const string BuilderMethod = "CreateCanvas";
+
+        // 반사로 쓰는 컨트롤러 사설 멤버를 모두 여기에만 적어요 (이름, 메서드인지). Build가 먼저 모두 있는지 보고, 없으면
+        // "PrototypeGameController.<이름> not found"로 실패해요. Get·Set·Call은 이 표에 있는 이름만 받아요.
+        private static readonly (string Name, bool IsMethod)[] s_members =
+        {
+            ("_grade", false), ("_loop", false), ("_session", false), ("_rules", false), ("_presenter", false),
+            ("_work", false), ("_workPresenter", false), ("_speed", false),
+            ("Start", true), ("BeginLife", true), ("OnChoicePicked", true), ("NewLoop", true), ("ShowOnly", true),
+            ("NextSlot", true), ("Advance", true), ("ShowDay", true), ("ShowHint", true), ("TapPlace", true),
+            ("OnResultConfirmed", true), ("OnSpeedPressed", true),
+        };
 
         private GameObject _canvas;
 
@@ -34,12 +46,16 @@ namespace NthLife.UI.Tests
 
         public SchoolLifeSession Session => Get<SchoolLifeSession>("_session");
 
-        /// <summary>컨트롤러와 화면을 만들고 Start까지 불러요 (시작 화면).</summary>
+        public GradeView Grade => Get<GradeView>("_grade");
+
+        /// <summary>컨트롤러와 화면을 만들고 Start까지 불러요 (시작 화면). 반사로 쓸 멤버를 먼저 모두 확인해요.</summary>
         public static TownRig Build()
         {
+            CheckMembers();
             var assets = AssetDatabase.LoadAssetAtPath<UiAssets>("Assets/_Project/Art/UI/UiAssets.asset");
             MethodInfo create = typeof(PrototypeSceneBuilder).GetMethod(
-                "CreateCanvas", BindingFlags.Static | BindingFlags.NonPublic);
+                BuilderMethod, BindingFlags.Static | BindingFlags.NonPublic);
+            Assert.That(create, Is.Not.Null, $"PrototypeSceneBuilder.{BuilderMethod} not found");
             var controller = (PrototypeGameController)create.Invoke(null, new object[] { assets });
             var rig = new TownRig { Controller = controller };
             rig.Controller.BuildViews();
@@ -100,17 +116,60 @@ namespace NthLife.UI.Tests
             return rig;
         }
 
-        public T Get<T>(string field) =>
-            (T)typeof(PrototypeGameController).GetField(field, Private).GetValue(Controller);
-
-        public void Set(string field, object value) =>
-            typeof(PrototypeGameController).GetField(field, Private).SetValue(Controller, value);
-
-        public object Call(string method, params object[] args)
+        /// <summary>표의 멤버가 컨트롤러에 모두 있는지 봐요. 없으면 그 이름을 대며 실패해요.</summary>
+        public static void CheckMembers()
         {
+            foreach ((string name, bool isMethod) in s_members)
+            {
+                string missing = Missing(name, isMethod);
+                Assert.That(missing, Is.Null, missing);
+            }
+        }
+
+        /// <summary>컨트롤러에 그 사설 멤버가 없으면 "PrototypeGameController.<이름> not found", 있으면 null이에요.</summary>
+        public static string Missing(string name, bool isMethod)
+        {
+            bool found = isMethod
+                ? typeof(PrototypeGameController).GetMethods(Private).Any(m => m.Name == name)
+                : typeof(PrototypeGameController).GetField(name, Private) != null;
+            return found ? null : $"PrototypeGameController.{name} not found";
+        }
+
+        public T Get<T>(string field) => (T)Field(field).GetValue(Controller);
+
+        public void Set(string field, object value) => Field(field).SetValue(Controller, value);
+
+        public object Call(string method, params object[] args) => Method(method, args.Length).Invoke(Controller, args);
+
+        private static FieldInfo Field(string name)
+        {
+            Listed(name, false);
+            FieldInfo info = typeof(PrototypeGameController).GetField(name, Private);
+            Assert.That(info, Is.Not.Null, $"PrototypeGameController.{name} not found");
+            return info;
+        }
+
+        private static MethodInfo Method(string name, int argCount)
+        {
+            Listed(name, true);
             MethodInfo info = typeof(PrototypeGameController).GetMethods(Private)
-                .Single(m => m.Name == method && m.GetParameters().Length == args.Length);
-            return info.Invoke(Controller, args);
+                .SingleOrDefault(m => m.Name == name && m.GetParameters().Length == argCount);
+            Assert.That(info, Is.Not.Null, $"PrototypeGameController.{name} not found");
+            return info;
+        }
+
+        private static void Listed(string name, bool isMethod) =>
+            Assert.That(s_members.Contains((name, isMethod)), Is.True, $"TownRig 멤버 표에 {name}이 없어요");
+
+        /// <summary>배속 버튼을 그 배속(1·2·4)이 될 때까지 눌러요.</summary>
+        public void PressSpeedTo(int speed)
+        {
+            for (int i = 0; i < 3 && Get<int>("_speed") != speed; i++)
+            {
+                Call("OnSpeedPressed");
+            }
+
+            Assert.That(Get<int>("_speed"), Is.EqualTo(speed));
         }
 
         /// <summary>한 프레임처럼 시간을 흘리고(Advance) 날짜 줄·말풍선·안내를 그려요. 지도는 걷지 않아요.</summary>

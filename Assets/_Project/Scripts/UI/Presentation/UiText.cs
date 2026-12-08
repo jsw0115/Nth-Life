@@ -16,6 +16,11 @@ namespace NthLife.UI
         /// <summary>밤에 집에서 자는 캐릭터의 말풍선 (결정 388, 제안 문구).</summary>
         public const string Snore = "쿨쿨";
 
+        /// <summary>
+        /// 자는 동안의 상태 줄 앞부분. "자는 중 · N일 남음"으로 써요. 문구는 오너가 고른 것이에요 (결정 403).
+        /// </summary>
+        public const string SleepingPhrase = "자는 중";
+
         /// <summary>밤에 아래 버튼 위 안내. 자는 동안에도 다음 칸 예약은 받아요 (결정 388, 제안 문구).</summary>
         public const string SleepHint = "잘 시간이에요 · 다음 칸 예약은 돼요";
 

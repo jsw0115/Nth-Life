@@ -288,6 +288,11 @@ namespace NthLife.UI
                 return "시간이 멈췄어요. 장소를 눌러 주세요";
             }
 
+            if (NightInSlot)
+            {
+                return UiText.During(UiText.SleepingPhrase, _loop.DaysInSlot - _loop.DayIndex, null); // 결정 403
+            }
+
             if (!_loop.Arrived)
             {
                 return "걸어가는 중";

@@ -282,6 +282,27 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 칸의 마지막 밤 주에 날짜가 된 사건은 다음 칸이 시작되는(깨는) 아침에 바로 떠요. 하루 늦지 않아요 (리뷰 Minor 4).
+        [Test]
+        public void EventDueInFinalNightShowsAtDawn()
+        {
+            int day = GameCalendar.DaysIn(0) - 3;
+            Assert.That(GameCalendar.IsNight(GameCalendar.DayOfYear(0, day)), Is.True);
+            WorkPlay play = WorkPlay.Begin();
+            PlanOneEvent(play, GameCalendar.DayOfYear(0, day));
+            using (TownRig rig = TownRig.AtWork(play))
+            {
+                TownLoop loop = rig.Loop;
+                rig.PassDaysUntil(() => loop.Slot == null);
+                Assert.That(play.Work.Events.Active, Is.Null, "밤이라 아직 안 떠요");
+                rig.Refill();
+                rig.WaitForNextSlot();
+                Assert.That(loop.Asleep, Is.False);
+                Assert.That(loop.DayIndex, Is.EqualTo(0), "새 칸 첫날 아침");
+                Assert.That(play.Work.Events.Active, Is.Not.Null, "깨자마자 떠요");
+            }
+        }
+
         // 25일은 늘 밤이에요. 자는 동안에도 월급 글자가 떠요 (결정 391).
         [Test]
         public void PayAtNight()

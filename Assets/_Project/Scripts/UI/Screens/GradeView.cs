@@ -92,6 +92,9 @@ namespace NthLife.UI
             _status.text = text;
         }
 
+        /// <summary>지금 아래 한 줄 안내 글자.</summary>
+        public string StatusText => _status.text;
+
         /// <summary>
         /// 배속 버튼을 그 배속(1·2·4)으로 보여요. 글자는 "2x", 1x보다 빠르면 강조색이에요 (2x 노랑, 4x 주색).
         /// </summary>

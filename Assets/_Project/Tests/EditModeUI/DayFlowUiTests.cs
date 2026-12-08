@@ -215,6 +215,99 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 자는 동안 상태 줄은 "자는 중 · N일 남음"(오너 선택, 결정 403), 아침이면 칸의 원래 문구로 돌아와요.
+        [Test]
+        public void NightStatusSaysSleeping()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                TownLoop loop = rig.Loop;
+                rig.PassDaysUntil(() => loop.Asleep);
+                Assert.That(rig.Grade.StatusText, Is.EqualTo($"자는 중 · {loop.DaysInSlot - loop.DayIndex}일 남음"));
+                rig.PassDay();
+                Assert.That(rig.Grade.StatusText, Is.EqualTo($"자는 중 · {loop.DaysInSlot - loop.DayIndex}일 남음"));
+                rig.PassDaysUntil(() => !loop.Asleep);
+                Assert.That(rig.Grade.StatusText, Does.Not.StartWith("자는 중"));
+                Assert.That(rig.Grade.StatusText, Does.Contain($"하는 중 · {loop.DaysInSlot - loop.DayIndex}일 남음"));
+            }
+        }
+
+        // 2배속·4배속에서는 밤이 되는 그 틱에 걷지 않고 집에서 자고, 아침에는 칸의 장소에 바로 있어요 (결정 404).
+        // 칸의 장소·보기·도착은 그대로예요.
+        [TestCase(2)]
+        [TestCase(4)]
+        public void FastNightAppearsAtHomeAndBack(int speed)
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                rig.PressSpeedTo(speed);
+                TownLoop loop = rig.Loop;
+                ChoiceData pick = loop.Pick;
+                rig.PassDaysUntil(() => loop.Asleep);
+                Assert.That(rig.Map.Walking, Is.False, "걷지 않아요");
+                Assert.That(rig.Map.Position, Is.EqualTo(TownMap.Stand(Place.Home)));
+                Assert.That(rig.Map.Sleeping, Is.True);
+                Assert.That(rig.Map.ShownAction, Is.EqualTo("rest"));
+                Assert.That(loop.Place, Is.EqualTo(Place.Academy));
+                Assert.That(loop.Pick, Is.SameAs(pick));
+                rig.PassDaysUntil(() => !loop.Asleep);
+                Assert.That(rig.Map.Walking, Is.False, "걷지 않아요");
+                Assert.That(rig.Map.Position, Is.EqualTo(TownMap.Stand(Place.Academy)));
+                Assert.That(rig.Map.Sleeping, Is.False);
+                Assert.That(rig.Map.ShownAction, Is.EqualTo(Places.ActionFor(Place.Academy, pick)));
+                Assert.That(loop.Pick, Is.SameAs(pick));
+                Assert.That(loop.Arrived, Is.True);
+            }
+        }
+
+        // 1배속은 그대로 걸어가요 (결정 404).
+        [Test]
+        public void SlowNightStillWalks()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                rig.PressSpeedTo(1);
+                TownLoop loop = rig.Loop;
+                rig.PassDaysUntil(() => loop.Asleep);
+                Assert.That(rig.Map.Walking, Is.True);
+                Assert.That(rig.Map.Sleeping, Is.False);
+                rig.StepMap();
+                rig.PassDaysUntil(() => !loop.Asleep);
+                Assert.That(rig.Map.Walking, Is.True);
+                Assert.That(rig.Map.Destination, Is.EqualTo(Place.Academy));
+            }
+        }
+
+        // 입원 칸이 시작되며 깨도 입원 안내 뒤에서 앞 칸의 장소로 걸어 나가지 않아요 (리뷰 Minor 2).
+        [Test]
+        public void HospitalWakeStaysHome()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                TownLoop loop = rig.Loop;
+                rig.PassDaysUntil(() => loop.DayIndex == loop.DaysInSlot - 1);
+                rig.Session.Gauges.Set(GaugeType.Health, 0); // 칸이 끝나면 입원
+                rig.PassDaysUntil(() => loop.Slot == null);
+                rig.Call("OnResultConfirmed");
+                rig.StepMap();
+                rig.WaitForNextSlot();
+                Assert.That(loop.Kind, Is.EqualTo(SlotKind.Hospital));
+                Assert.That(rig.Map.Walking, Is.False, "걸어 나가지 않아요");
+                Assert.That(rig.Map.Position, Is.EqualTo(TownMap.Stand(Place.Home)));
+            }
+        }
+
+        // TownRig가 반사로 쓰는 멤버는 한 표에 있고, 없으면 이름을 대요 (리뷰 Minor 1).
+        [Test]
+        public void RigNamesMissingMembers()
+        {
+            TownRig.CheckMembers();
+            Assert.That(TownRig.Missing("_loop", false), Is.Null);
+            Assert.That(TownRig.Missing("Advance", true), Is.Null);
+            Assert.That(TownRig.Missing("_noSuch", false), Is.EqualTo("PrototypeGameController._noSuch not found"));
+            Assert.That(TownRig.Missing("NoSuch", true), Is.EqualTo("PrototypeGameController.NoSuch not found"));
+        }
+
         // 아침이면 칸의 장소(학원)로 걸어가 원래 하던 일을 해요.
         [Test]
         public void MorningWalksBack()

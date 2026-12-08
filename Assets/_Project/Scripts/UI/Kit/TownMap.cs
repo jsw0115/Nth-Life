@@ -365,6 +365,31 @@ namespace NthLife.UI
         }
 
         /// <summary>
+        /// 밤에 빠른 배속(2x·4x)이면 걷지 않고 집에 바로 있어요 (결정 404). 지금 장소 표시는 칸의 장소 그대로예요.
+        /// 도착(<see cref="Arrived"/>)은 알리지 않아요.
+        /// </summary>
+        public void JumpHome()
+        {
+            Jump(Place.Home);
+        }
+
+        /// <summary>아침에 빠른 배속이면 그 장소에 바로 있어요 (결정 404). 도착은 알리지 않아요.</summary>
+        public void JumpTo(Place place)
+        {
+            _here = place;
+            Jump(place);
+        }
+
+        private void Jump(Place place)
+        {
+            _place = place;
+            _position = _target = Stand(place);
+            _arrivalPending = false;
+            ShowSaid();
+            Show(SceneFor(place));
+        }
+
+        /// <summary>
         /// 밤이면 true예요. 집에 닿아 있으면 누운 자세(rest)에 말풍선 "쿨쿨"이고, 걷는 중이면 닿은 뒤에 그래요.
         /// </summary>
         public void SetSleeping(bool asleep)

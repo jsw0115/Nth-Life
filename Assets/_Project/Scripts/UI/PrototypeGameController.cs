@@ -270,9 +270,7 @@ namespace NthLife.UI
                 return;
             }
 
-            SlotKind kind = _loop.Begin(); // 새 칸은 아침이라 깨요(OnSleepChanged). 칸 사이에는 집에서 자요
-            WakeIfStillAsleep();
-            StartSlot(kind);
+            StartSlot(BeginSlotAtDawn()); // 칸 사이에는 집에서 자다가 새 칸 아침에 깨요
         }
 
         // 취업을 시작한 판은 취준 해가 끝나도 학교를 끝낸 화면으로 가지 않아요 (취업 구현 계획 Task 9).
