@@ -372,6 +372,47 @@ namespace NthLife.UI.Tests
             Assert.That(popup.GetComponentsInChildren<TMP_Text>().Select(t => t.text), Does.Contain("운동 (열림)"));
         }
 
+        // 가장 긴 버튼 글자(컵라면)가 한 줄에 들어가야 해요 (구현계획_직장말풍선 Task 5).
+        [Test]
+        public void SnackCardFits()
+        {
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            popup.Bind(WorkEventPresenter.Snacks("마감 실패…", snack => { }));
+            AssertCardFits(popup);
+            Assert.That(popup.GetComponentsInChildren<TMP_Text>().Select(t => t.text),
+                Does.Contain("컵라면 · 멘탈 +2 · 체력 +2 · 건강 −2"));
+        }
+
+        [Test]
+        public void DeadlineCardFits()
+        {
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            popup.Bind(WorkEventPresenter.Deadline(() => { }, () => { }));
+            AssertCardFits(popup);
+        }
+
+        // 카드 상자가 세로로 넘치지 않고, 한 줄 글자가 가로로 잘리지 않고, 버튼 글자가 버튼 한 줄 안에 들어가요.
+        private static void AssertCardFits(WorkCardPopup popup)
+        {
+            var modal = (RectTransform)popup.transform.Find("Modal");
+            for (int i = 0; i < 3; i++)
+            {
+                LayoutRebuilder.ForceRebuildLayoutImmediate(modal);
+            }
+
+            Assert.That(LayoutUtility.GetPreferredHeight(modal), Is.LessThanOrEqualTo(Height), "카드 세로 넘침");
+            var cut = popup.GetComponentsInChildren<TMP_Text>()
+                .Where(t => t.textWrappingMode == TextWrappingModes.NoWrap)
+                .Where(t => t.preferredWidth > t.rectTransform.rect.width + 1f)
+                .Select(t => t.text).ToList();
+            Assert.That(cut, Is.Empty, "가로로 잘린 글자");
+            var wide = popup.GetComponentsInChildren<ClayButton>()
+                .Select(b => b.GetComponentInChildren<TMP_Text>())
+                .Where(t => t.GetPreferredValues(t.text).x > ((RectTransform)t.transform.parent).rect.width + 1f)
+                .Select(t => t.text).ToList();
+            Assert.That(wide, Is.Empty, "버튼 한 줄을 넘는 글자");
+        }
+
         [Test]
         public void TapRushPopupBuildsAndCounts()
         {

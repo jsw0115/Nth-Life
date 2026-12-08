@@ -17,13 +17,14 @@ namespace NthLife.UI
         private WorkSession _work;
         private WorkPresenter _workPresenter;
 
-        private ScreenView[] WorkViews() => new ScreenView[] { _yearEnd };
+        private ScreenView[] WorkViews() => new ScreenView[] { _yearEnd, _workCard, _tapRush };
 
         // 새 판마다 직장을 비워요. 이전 판의 직장 세션은 같은 고교 세션에서 떼어 내요.
         private void ClearWork()
         {
             _work?.Detach();
             _work = null;
+            HideWorkPopups();
             _workPresenter = null;
             _presenter.SetWork(null);
         }
@@ -32,7 +33,7 @@ namespace NthLife.UI
         private void StartWork()
         {
             LoanLedger loan = _university.Started ? _university.Loan : new LoanLedger();
-            _work = new WorkSession(_session, WorkStart.From(_job.Hire), loan);
+            _work = new WorkSession(_session, WorkStart.From(_job.Hire), loan) { MissedOvertime = _missedOvertime };
             WorkFlow.Start(_job, _work);
             _workPresenter = new WorkPresenter(_session, _work, _rules);
             _presenter.SetWork(_work);
@@ -82,9 +83,11 @@ namespace NthLife.UI
             RefreshTown();
             ShowOnly(_grade);
             NextSlot();
+            ShowKaltoeIfPending(); // 승진으로 칼퇴 문화가 열렸을 수 있어요 (구현계획_직장말풍선 E9)
         }
 
         // 하루가 지날 때마다 불려요. 25일이면 월급에서 생활비를 뗀 금액을 "+₩"로 띄워요 (설계 3-3).
+        // 직장 사건 일정도 하루 넘겨요.
         private void OnWorkDay(int dayInSlot)
         {
             if (_work == null)
@@ -92,11 +95,16 @@ namespace NthLife.UI
                 return;
             }
 
-            int net = _work.PassDay(_session.SlotsDone % _rules.slots_per_year, dayInSlot);
+            int slotInYear = _session.SlotsDone % _rules.slots_per_year;
+            int net = _work.PassDay(slotInYear, dayInSlot);
             if (net > 0)
             {
                 _grade.Map.Float("+₩" + UiText.Number(net));
             }
+
+            // 사건은 날마다 차례로 날짜를 넘겨요. 여행·입원 칸이면 줄에서 기다려요 (구현계획_직장말풍선 E1).
+            int day = GameCalendar.DayOfYear(slotInYear, dayInSlot);
+            _work.Events.PassDay(day, WorkFlow.EventsOpen(_loop.Kind, _loop.Place));
         }
 
         // 닫힌 [부업]·[취미]를 눌렀을 때의 이유 (설계 3-2). 직장이 아니거나 이유가 없으면 null이에요.

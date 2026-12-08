@@ -1,0 +1,234 @@
+using System;
+using NthLife.Life;
+
+namespace NthLife.UI
+{
+    /// <summary>
+    /// 직장 사건 말풍선과 워라밸을 마을에 이어요 (구현계획_직장말풍선 Task 5, 결정 340~343·349~353).
+    /// 말풍선(강제 야근·마감 야근·서버 장애)을 누르면 시간이 멈추는 카드가 뜨고, [취미] 버튼은 워라밸 카드를 열어요.
+    /// 사건은 여행·입원 칸에서는 뜨지도 줄지도 않고 기다려요 (E1).
+    /// </summary>
+    public sealed partial class PrototypeGameController
+    {
+        // 강제 야근을 놓쳤을 때의 대답이에요. 새 판·새 직장에도 이어지고, 저장하지 않아요 (E3).
+        private OvertimeAnswer _missedOvertime = OvertimeAnswer.Decline;
+
+        private void SubscribeWork()
+        {
+            _tapRush.Finished += OnRushFinished; // 버튼이 아니라 한 번만 오는 알림이라 Guarded로 막지 않아요
+        }
+
+        // 지금 말풍선으로 보여 줄 사건이에요. 직장이 아니거나 여행·입원 칸이면 null이에요 (E1).
+        private WorkEvent ShownWorkEvent()
+        {
+            if (_work == null || _span != null || !WorkFlow.EventsOpen(_loop.Kind, _loop.Place))
+            {
+                return null;
+            }
+
+            return _work.Events.Active;
+        }
+
+        // 뜬 사건의 남은 시간을 줄여요(실제 시간, E5). 마을이 가려졌거나 팝업이 떠 있으면 멈춰요 (E6).
+        private void TickWorkEvents(float seconds)
+        {
+            if (ShownWorkEvent() == null || !_grade.gameObject.activeSelf || PopupOpen())
+            {
+                return;
+            }
+
+            WorkEvent missed = _work.Events.Tick(seconds);
+            if (missed != null)
+            {
+                OnWorkEventMissed(missed.Kind);
+            }
+        }
+
+        // 놓친 사건: 강제 야근은 놓쳤을 때의 대답대로, 서버 장애는 벌점, 마감 야근은 아무 일도 없어요 (E3·E8).
+        private void OnWorkEventMissed(WorkEventKind kind)
+        {
+            if (kind == WorkEventKind.ForcedOvertime)
+            {
+                _work.MissOvertime();
+            }
+            else if (kind == WorkEventKind.ServerOutage)
+            {
+                _work.MissOutage();
+            }
+
+            _grade.Map.Float(UiText.WorkEventMissed(kind, _work.MissedOvertime));
+            _dayPassed = true;
+            ShowKaltoeIfPending();
+        }
+
+        // 사건 말풍선이 떠 있으면 그것을 보여 주고 true예요. 그동안 능력치 말풍선은 보이지 않아요 (E7).
+        private bool ShowWorkEventBubble()
+        {
+            WorkEvent shown = ShownWorkEvent();
+            if (shown == null)
+            {
+                return false;
+            }
+
+            _grade.Map.SetTapBubble(UiText.WorkEventLabel(shown.Kind), shown.Remaining);
+            return true;
+        }
+
+        // 사건 말풍선을 눌렀으면 꺼내서 카드를 열고 true예요.
+        private bool ClaimWorkEvent()
+        {
+            if (ShownWorkEvent() == null || _touring || PopupOpen())
+            {
+                return false;
+            }
+
+            WorkEvent claimed = _work.Events.Claim();
+            _grade.Map.SetTapBubble(null);
+            OpenWorkEvent(claimed);
+            return true;
+        }
+
+        private void OpenWorkEvent(WorkEvent e)
+        {
+            switch (e.Kind)
+            {
+                case WorkEventKind.ForcedOvertime:
+                    ShowOvertimeCard();
+                    break;
+                case WorkEventKind.DeadlineOvertime:
+                    ShowCard(WorkEventPresenter.Deadline(() => Guarded(OnDeadlineStart), () => Guarded(CloseWorkCard)));
+                    break;
+                default:
+                    ShowCard(WorkEventPresenter.Outage(() => Guarded(OnOutageHandled)));
+                    break;
+            }
+        }
+
+        private void ShowCard(WorkCardData data)
+        {
+            _workCard.Bind(data);
+            _workCard.Show();
+        }
+
+        private void CloseWorkCard()
+        {
+            _workCard.Hide();
+            _dayPassed = true; // 게이지·돈을 바로 새로 보여 줘요
+        }
+
+        private void ShowOvertimeCard()
+        {
+            ShowCard(WorkEventPresenter.Overtime(_missedOvertime,
+                () => Guarded(() => ShowSnacks("야근해요", OnOvertimeSnack)),
+                () => Guarded(OnOvertimeDeclined), () => Guarded(OnMissedToggled)));
+        }
+
+        private void ShowSnacks(string title, Action<LateSnack> pick)
+        {
+            ShowCard(WorkEventPresenter.Snacks(title, snack => Guarded(() => pick(snack))));
+        }
+
+        private void OnOvertimeSnack(LateSnack snack)
+        {
+            _work.AcceptOvertime(snack);
+            CloseWorkCard();
+        }
+
+        private void OnOvertimeDeclined()
+        {
+            _work.DeclineOvertime();
+            CloseWorkCard();
+            ShowKaltoeIfPending();
+        }
+
+        // 카드 아래 "놓쳤을 때" 토글: 거절 ↔ 받기 (E3).
+        private void OnMissedToggled()
+        {
+            _missedOvertime = _missedOvertime == OvertimeAnswer.Accept ? OvertimeAnswer.Decline : OvertimeAnswer.Accept;
+            _work.MissedOvertime = _missedOvertime;
+            ShowOvertimeCard();
+        }
+
+        // [도전하기]: 카드를 닫고 탭 연타를 시작해요. 끝나면 OnRushFinished가 와요.
+        private void OnDeadlineStart()
+        {
+            _workCard.Hide();
+            _tapRush.Begin();
+        }
+
+        // 마감 야근은 성공·실패 모두 야식을 고른 뒤 결과를 받아요 (E8).
+        private void OnRushFinished(bool success)
+        {
+            _tapRush.Hide();
+            if (_work == null)
+            {
+                return;
+            }
+
+            ShowSnacks(success ? "마감 성공!" : "마감 실패…", snack => OnDeadlineSnack(success, snack));
+        }
+
+        private void OnDeadlineSnack(bool success, LateSnack snack)
+        {
+            _work.FinishDeadline(success, snack);
+            CloseWorkCard();
+        }
+
+        private void OnOutageHandled()
+        {
+            _work.HandleOutage();
+            CloseWorkCard();
+        }
+
+        // [취미] 버튼: 워라밸 포인트로 멘탈을 올리거나 취미를 열어요 (E4).
+        private void OpenLifePoints()
+        {
+            ShowCard(WorkEventPresenter.LifePoints(_work, () => Guarded(OnSpendPoint),
+                id => Guarded(() => OnUnlockHobby(id)), () => Guarded(OnGoHobby), () => Guarded(CloseWorkCard)));
+        }
+
+        private void OnSpendPoint()
+        {
+            _work.SpendPoint();
+            OpenLifePoints();
+        }
+
+        private void OnUnlockHobby(string hobbyId)
+        {
+            _work.UnlockHobby(hobbyId);
+            OpenLifePoints();
+        }
+
+        // [취미하러 가기]: 카드를 닫고 놀이터(취미)를 누른 것처럼 가요.
+        private void OnGoHobby()
+        {
+            CloseWorkCard();
+            TapPlace(Place.Playground);
+        }
+
+        // 칼퇴 문화가 막 열렸으면 안내 팝업을 띄워요. [확인]을 누르면 안내를 꺼요 (E9).
+        private void ShowKaltoeIfPending()
+        {
+            if (_work == null || !_work.KaltoeNewsPending || _familyEvent.gameObject.activeSelf)
+            {
+                return;
+            }
+
+            Action after = _afterPopup;
+            _afterPopup = () =>
+            {
+                _work?.AckKaltoe();
+                after?.Invoke();
+            };
+            _familyEvent.Bind(WorkEventPresenter.Kaltoe());
+            _familyEvent.Show();
+        }
+
+        // 새 판·사직에서 열려 있던 사건 카드와 탭 연타를 닫아요.
+        private void HideWorkPopups()
+        {
+            _workCard.Hide();
+            _tapRush.Hide();
+        }
+    }
+}

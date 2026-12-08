@@ -85,6 +85,16 @@ namespace NthLife.UI.Tests
             Assert.That(play.School.HasAnyAt(Place.HomeStudy, "work"), Is.True, "언어 공부는 열려요");
         }
 
+        // 직장 사건은 여행(놀러가기)·입원 칸을 빼고 떠요 (구현계획_직장말풍선 E1, 결정 350).
+        [Test]
+        public void WorkEventEligibility()
+        {
+            Assert.That(WorkFlow.EventsOpen(SlotKind.Hospital, Place.Home), Is.False, "입원");
+            Assert.That(WorkFlow.EventsOpen(SlotKind.Place, Place.Outing), Is.False, "여행");
+            Assert.That(WorkFlow.EventsOpen(SlotKind.Place, Place.Home), Is.True, "집");
+            Assert.That(WorkFlow.EventsOpen(SlotKind.Place, Place.Work), Is.True, "회사");
+        }
+
         // 칸 3개 동안은 직장 화면이 없고, 세 번째 칸이 끝나면 결산을 기다려요.
         private static void PlayYearChecking(WorkPlay play, int year)
         {

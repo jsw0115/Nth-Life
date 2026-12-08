@@ -145,6 +145,7 @@ namespace NthLife.UI
             _grade.SpeedPressed += () => Guarded(OnSpeedPressed);
             _closetView.Closed += () => Guarded(_closetView.Hide);
             _closetView.Changed += OnOutfitChanged;
+            SubscribeWork();
         }
 
         private void SubscribeAdmission()
@@ -243,7 +244,7 @@ namespace NthLife.UI
 
         private bool PopupOpen() =>
             _hospital.gameObject.activeSelf || _earlyEnd.gameObject.activeSelf || _closetView.gameObject.activeSelf
-            || _familyEvent.gameObject.activeSelf;
+            || _familyEvent.gameObject.activeSelf || _workCard.gameObject.activeSelf || _tapRush.gameObject.activeSelf;
 
         private void NextSlot()
         {
@@ -438,7 +439,19 @@ namespace NthLife.UI
             _grade.Map.SetAffordable(_loop.CanDo, _loop.IsClosed, _loop.ClosedForStage);
         }
 
+        // 직장의 [취미] 버튼은 워라밸 카드를 열어요 (구현계획_직장말풍선 E4). 그 밖에는 그 장소로 가요.
         private void OnPlaceTapped(Place place)
+        {
+            if (_work != null && place == Place.Playground && _span == null && !_touring)
+            {
+                OpenLifePoints();
+                return;
+            }
+
+            TapPlace(place);
+        }
+
+        private void TapPlace(Place place)
         {
             if (_span != null)
             {
@@ -461,19 +474,24 @@ namespace NthLife.UI
             }
             else if (_touring || !_loop.Arrived)
             {
-                _tourPlace = place;
-                if (_touring)
-                {
-                    LookForTour();
-                }
-
-                _grade.Map.SetAction("idle");
-                _grade.Map.WalkTo(place);
+                WalkToTapped(place);
             }
             else
             {
                 ShowActivity();
             }
+        }
+
+        private void WalkToTapped(Place place)
+        {
+            _tourPlace = place;
+            if (_touring)
+            {
+                LookForTour();
+            }
+
+            _grade.Map.SetAction("idle");
+            _grade.Map.WalkTo(place);
         }
 
         // 누를 수 없는 버튼의 말풍선: 돈 부족, 방학·쉬는 곳, 직장의 닫힌 [부업]·[취미]는 그 이유예요 (직장 설계 3-2).

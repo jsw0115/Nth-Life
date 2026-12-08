@@ -112,20 +112,7 @@ namespace NthLife.UI
         public static WorkCardData LifePoints(WorkSession work, Action spend, Action<string> unlock, Action go,
             Action close)
         {
-            var buttons = new List<CardButton>
-            {
-                Button($"멘탈 {UiText.Signed(WorkRules.PointMental)} (1점)", spend, work.LifePoints >= 1),
-            };
-            foreach (string id in WorkSession.HobbyIds)
-            {
-                buttons.Add(HobbyButton(work, id, unlock));
-            }
-
-            if (work.Hobbies.Count > 0)
-            {
-                buttons.Add(Button("취미하러 가기", go));
-            }
-
+            List<CardButton> buttons = LifeButtons(work, spend, unlock, go);
             buttons.Add(Button("닫기", close));
             return new WorkCardData
             {
@@ -143,6 +130,26 @@ namespace NthLife.UI
                 Title = "칼퇴 문화가 열렸어요",
                 Message = $"다음 해부터 강제 야근이 {WorkRules.ForcedAfterKaltoe}번만 와요",
             };
+        }
+
+        // [멘탈 +10 (1점)], 취미 3개, 연 취미가 있으면 [취미하러 가기].
+        private static List<CardButton> LifeButtons(WorkSession work, Action spend, Action<string> unlock, Action go)
+        {
+            var buttons = new List<CardButton>
+            {
+                Button($"멘탈 {UiText.Signed(WorkRules.PointMental)} (1점)", spend, work.LifePoints >= 1),
+            };
+            foreach (string id in WorkSession.HobbyIds)
+            {
+                buttons.Add(HobbyButton(work, id, unlock));
+            }
+
+            if (work.Hobbies.Count > 0)
+            {
+                buttons.Add(Button("취미하러 가기", go));
+            }
+
+            return buttons;
         }
 
         private static CardButton HobbyButton(WorkSession work, string id, Action<string> unlock)

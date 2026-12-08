@@ -60,6 +60,8 @@ namespace NthLife.UI
             {
                 ShowStatus();
             }
+
+            TickWorkEvents(seconds); // 직장 사건 말풍선은 배속과 관계없이 실제 시간으로 줄어요 (구현계획_직장말풍선 E5)
         }
 
         // 말풍선을 굴릴 난수는 세션 것과 따로 써요(세션의 난수 순서가 바뀌지 않게). 시드 규칙은 세션과 같아요.
@@ -83,6 +85,17 @@ namespace NthLife.UI
             }
 
             _grade.Map.SetDate(DateLine());
+            ShowBubble();
+        }
+
+        // 직장 사건 말풍선이 떠 있으면 그것을, 아니면 능력치 말풍선을 보여 줘요 (구현계획_직장말풍선 E7).
+        private void ShowBubble()
+        {
+            if (ShowWorkEventBubble())
+            {
+                return;
+            }
+
             Bubble bubble = _span == null ? _loop.Bubble : null;
             if (bubble == null)
             {
@@ -108,6 +121,11 @@ namespace NthLife.UI
 
         private void OnBubbleTapped()
         {
+            if (ClaimWorkEvent())
+            {
+                return;
+            }
+
             Bubble bubble = _loop?.Bubble;
             if (bubble == null || _touring || PopupOpen() || !_loop.ClaimBubble())
             {

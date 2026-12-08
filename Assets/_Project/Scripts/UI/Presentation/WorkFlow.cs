@@ -37,6 +37,12 @@ namespace NthLife.UI
         }
 
         /// <summary>
+        /// 직장 사건 말풍선이 뜰 수 있는 칸인지예요. 여행(놀러가기)·입원 칸에서는 뜨지 않고 줄에서 기다려요
+        /// (구현계획_직장말풍선 E1, 결정 350).
+        /// </summary>
+        public static bool EventsOpen(SlotKind kind, Place place) => kind != SlotKind.Hospital && place != Place.Outing;
+
+        /// <summary>
         /// 취업 세션을 떼어 낸 뒤 직장을 시작해요. 취업 Detach가 보기 거르기를 비우므로 순서가 바뀌면
         /// 직장의 보기 거르기(회사원 부업 닫기 등)가 지워져요.
         /// </summary>

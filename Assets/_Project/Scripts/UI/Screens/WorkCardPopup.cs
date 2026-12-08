@@ -10,6 +10,9 @@ namespace NthLife.UI
     /// </summary>
     public sealed class WorkCardPopup : PopupView
     {
+        // 버튼 글자 크기예요. 가장 긴 야식 버튼("컵라면 · 멘탈 +2 · 체력 +2 · 건강 −2")이 한 줄에 들어가게 기본(20)보다 작아요.
+        private const float ButtonTextSize = 17f;
+
         private static readonly TextAlignmentOptions s_center = TextAlignmentOptions.Center;
 
         [SerializeField] private TextMeshProUGUI _title;
@@ -46,6 +49,7 @@ namespace NthLife.UI
             for (int i = 0; i < _buttons.Length; i++)
             {
                 _buttons[i] = ui.ActionButton(modal, "버튼", ButtonKind.Primary);
+                _buttons[i].GetComponentInChildren<TextMeshProUGUI>().fontSize = UiFactory.Px(ButtonTextSize);
             }
 
             _footer = ui.ActionButton(modal, string.Empty, ButtonKind.Secondary);
