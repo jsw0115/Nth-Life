@@ -141,7 +141,7 @@ namespace NthLife.UI
         public SkyPhase Sky => _phase;
 
         /// <summary>장면 위에 덮은 시간대 색 (알파 0이면 덮지 않음).</summary>
-        public Color CoverColor => _cover.color;
+        public Color CoverColor => _cover != null ? _cover.color : Color.clear;
 
         /// <summary>앞 장면이 아직 남아 보이는 정도 (1이면 막 바뀜, 0이면 다 사라짐).</summary>
         public float SceneFade => _fadeLeft / SceneFadeSeconds;
@@ -537,13 +537,18 @@ namespace NthLife.UI
 
         /// <summary>
         /// 시계(분)에 맞춰 장면을 물들여요 (결정 309·389). 덮개 색은 부를 때마다 바꾸고, 시간대가 바뀌면 창밖 하늘
-        /// 그림으로 바꿔요(앞 그림은 서서히 사라짐). 덮개는 그림 칸 안에만 있어 날짜 줄·버튼은 어두워지지 않아요.
+        /// 그림으로 바로 바꿔요. 덮개는 그림 칸 안에만 있어 날짜 줄·버튼은 어두워지지 않아요. 덮개가 없는 옛 씬이면
+        /// 창밖 하늘만 바꿔요.
         /// </summary>
         public void SetClock(int minutes)
         {
             Color tint = TimeOfDay.Tint(minutes);
-            _cover.color = tint;
-            _cover.enabled = tint.a > 0f;
+            if (_cover != null)
+            {
+                _cover.color = tint;
+                _cover.enabled = tint.a > 0f;
+            }
+
             SkyPhase phase = TimeOfDay.PhaseOf(minutes);
             if (phase != _phase)
             {
@@ -554,12 +559,16 @@ namespace NthLife.UI
             PaintFrame();
         }
 
-        // 지금 장면을 지금 시간대의 창밖 하늘 그림으로 바꿔요. 창밖 하늘이 없는 장면은 같은 그림이라 그대로예요.
+        // 지금 장면을 지금 시간대의 창밖 하늘 그림으로 바꿔요. 앞 장면 층은 사람·캐릭터 위라 그 층으로 페이드하면
+        // 캐릭터가 깜빡여서, 페이드 없이 그림만 바꿔요(덮개 색이 부드럽게 이어 줌). 창밖 하늘이 없는 장면은 그대로예요.
         private void ShowSky()
         {
-            if (CurrentScene != null)
+            PixelScenes.Scene next = PixelScenes.Find(CurrentScene, _phase);
+            if (next != null)
             {
-                ShowPicture(PixelScenes.Find(CurrentScene, _phase));
+                _scene = next;
+                SetPicture(_back, next.back);
+                TintFrame(next);
             }
         }
 

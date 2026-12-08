@@ -124,8 +124,9 @@ namespace NthLife.UI.Tests
             Assert.That(status.isTextOverflowing, Is.False, "글자를 줄여 칸 안에 들어가요");
         }
 
-        // 가장 긴 날짜 줄도 한 줄로 칩 안에 들어가고, 칩은 장면 틀 안에 있어요 (결정 396).
-        [TestCase("12월 31일 · 겨울방학 · 새벽")]
+        // 실제로 나오는 가장 긴 날짜 줄도 한 줄로 칩 안에 들어가고, 칩은 장면 틀 안에 있어요 (결정 396).
+        [TestCase("12월 31일 · 2학기 · 새벽")]
+        [TestCase("8월 31일 · 여름방학 · 새벽")]
         [TestCase("12월 31일 · 워킹홀리데이 중 · 새벽")]
         public void DatePillFits(string longest)
         {

@@ -1,3 +1,4 @@
+using System.Reflection;
 using NthLife.Life;
 using NUnit.Framework;
 using UnityEditor;
@@ -245,19 +246,33 @@ namespace NthLife.UI.Tests
             Assert.That(fill.color.grayscale, Is.LessThan(dayFrame.grayscale), "그림 밖 빈자리도 같이 어두워져요");
         }
 
-        // 시간대가 바뀌면 창밖 하늘 그림으로 바꾸며 앞 그림을 서서히 지워요. 같은 시간대 안에서는 그림이 그대로예요.
+        // 시간대가 바뀌면 창밖 하늘 그림만 바로 바꿔요. 앞 장면 층(사람·캐릭터 위)은 쓰지 않아서 캐릭터가 깜빡이지
+        // 않아요(덮개 색이 이미 부드럽게 바뀜). 거리 ↔ 실내 페이드는 그대로예요.
         [Test]
-        public void PhaseChangeFadesTheWindowSky()
+        public void PhaseChangeSwapsSkyWithoutFade()
         {
             _map.SetClock(8 * 60);
             _map.Step(1f);
-            _map.SetClock(9 * 60);
-            Assert.That(_map.SceneFade, Is.Zero, "같은 시간대");
             _map.SetClock(18 * 60);
+            _map.Step(0f);
             Assert.That(_map.Sky, Is.EqualTo(SkyPhase.Evening));
-            Assert.That(_map.SceneFade, Is.EqualTo(1f));
             Assert.That(Named<Image>("뒤").sprite, Is.SameAs(PixelScenes.Find("home", SkyPhase.Evening).back));
+            Assert.That(_map.SceneFade, Is.Zero, "앞 장면 페이드 없음");
+            Assert.That(Named<Image>("앞 장면").gameObject.activeSelf, Is.False);
+            Assert.That(Named<Transform>("캐릭터").gameObject.activeInHierarchy, Is.True);
             Assert.That(_map.CurrentScene, Is.EqualTo("home"));
+            _map.WalkTo(Place.Outing);
+            Assert.That(_map.SceneFade, Is.EqualTo(1f), "거리로 나갈 때는 그대로 페이드");
+        }
+
+        // 덮개가 없는 옛 씬이어도 시계를 넘길 때 예외가 나지 않아요.
+        [Test]
+        public void ClockWithoutCoverDoesNotThrow()
+        {
+            typeof(TownMap).GetField("_cover", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(_map, null);
+            Assert.DoesNotThrow(() => _map.SetClock(2 * 60));
+            Assert.That(_map.CoverColor, Is.EqualTo(Color.clear));
+            Assert.That(_map.Sky, Is.EqualTo(SkyPhase.Night));
         }
 
         private T Named<T>(string name) where T : Component
