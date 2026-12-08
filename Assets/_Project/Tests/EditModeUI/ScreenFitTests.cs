@@ -413,6 +413,31 @@ namespace NthLife.UI.Tests
             Assert.That(wide, Is.Empty, "버튼 한 줄을 넘는 글자");
         }
 
+        // 카드를 새로 그린 뒤 0.4초(실제 시간) 동안은 버튼을 무시해요. 앞 화면의 빠른 탭이 새 카드로 넘어가지 않게요
+        // (최종 리뷰 Important 2).
+        [Test]
+        public void WorkCardIgnoresTapsRightAfterBind()
+        {
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            float now = 10f;
+            popup.Clock = () => now;
+            int clicks = 0;
+            popup.Bind(WorkEventPresenter.Outage(() => clicks++));
+            Button button = popup.GetComponentsInChildren<ClayButton>()[0].GetComponentInChildren<Button>();
+            Assert.That(popup.InputLocked, Is.True);
+            button.onClick.Invoke();
+            now += 0.39f;
+            button.onClick.Invoke();
+            Assert.That(clicks, Is.EqualTo(0), "0.4초 안의 탭은 무시해요");
+            now += 0.02f;
+            Assert.That(popup.InputLocked, Is.False);
+            button.onClick.Invoke();
+            Assert.That(clicks, Is.EqualTo(1), "0.4초 뒤에는 눌려요");
+            popup.Bind(WorkEventPresenter.Outage(() => clicks++));
+            button.onClick.Invoke();
+            Assert.That(clicks, Is.EqualTo(1), "다시 그리면 또 잠겨요");
+        }
+
         [Test]
         public void TapRushPopupBuildsAndCounts()
         {

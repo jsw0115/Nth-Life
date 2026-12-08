@@ -206,10 +206,12 @@ namespace NthLife.UI
             TapPlace(Place.Playground);
         }
 
-        // 칼퇴 문화가 막 열렸으면 안내 팝업을 띄워요. [확인]을 누르면 안내를 꺼요 (E9).
+        // 칼퇴 문화가 막 열렸으면 안내 팝업을 띄워요. [확인]을 누르면 안내를 꺼요 (E9). 마을이 안 보이거나 다른 팝업이
+        // 떠 있거나 정년퇴직했으면 띄우지 않고 기다려요. 마을이 다시 보이면 ShowDay가 또 불러요.
         private void ShowKaltoeIfPending()
         {
-            if (_work == null || !_work.KaltoeNewsPending || _familyEvent.gameObject.activeSelf)
+            if (_work == null || !_work.KaltoeNewsPending || _work.IsRetired || !_grade.gameObject.activeSelf
+                || PopupOpen())
             {
                 return;
             }

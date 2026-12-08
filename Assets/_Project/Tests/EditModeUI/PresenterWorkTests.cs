@@ -5,6 +5,7 @@ using NthLife.Gauges;
 using NthLife.Life;
 using NthLife.Tests;
 using NUnit.Framework;
+using TMPro;
 
 namespace NthLife.UI.Tests
 {
@@ -181,15 +182,48 @@ namespace NthLife.UI.Tests
         {
             WorkPresenter office = WorkPlay.Begin().Presenter();
             Assert.That(office.ClosedReason(Place.Academy), Is.EqualTo("개발자만 할 수 있어요"));
-            Assert.That(office.ClosedReason(Place.Playground), Is.EqualTo("워라밸 포인트 3으로 열려요"));
-            foreach (Place open in new[] { Place.Home, Place.HomeStudy, Place.Work, Place.Outing })
+            foreach (Place open in new[] { Place.Home, Place.HomeStudy, Place.Work, Place.Outing, Place.Playground })
             {
                 Assert.That(office.ClosedReason(open), Is.Null, open.ToString());
             }
 
             WorkPresenter developer = WorkPlay.Begin(Career.Developer).Presenter();
             Assert.That(developer.ClosedReason(Place.Academy), Is.Null, "개발자는 부업을 할 수 있어요");
-            Assert.That(developer.ClosedReason(Place.Playground), Is.EqualTo("워라밸 포인트 3으로 열려요"));
+            Assert.That(developer.ClosedReason(Place.Playground), Is.Null, "[취미]는 워라밸 카드를 열어요");
+        }
+
+        // 직장의 [취미]는 연 취미가 없어도 워라밸 카드를 여는 버튼이라 닫혀 보이지 않고 "워라밸 N점"이에요 (최종 리뷰 Important 1).
+        [Test]
+        public void WorkTownHobbyButtonLooksOpenWithPoints()
+        {
+            WorkPlay play = WorkPlay.Begin(Career.Developer); // 회사원은 [부업]이 닫혀 "쉬어요"가 따로 보여요
+            play.Work.DeclineOvertime();
+            var loop = new TownLoop(play.School, play.Rules);
+            Assert.That(loop.ClosedForStage(Place.Playground), Is.True, "연 취미가 없어요");
+            var assets = UnityEditor.AssetDatabase.LoadAssetAtPath<UiAssets>("Assets/_Project/Art/UI/UiAssets.asset");
+            var root = new UnityEngine.GameObject(
+                "root", typeof(UnityEngine.RectTransform), typeof(UnityEngine.Canvas));
+            try
+            {
+                var go = new UnityEngine.GameObject("GradeView", typeof(UnityEngine.RectTransform));
+                go.transform.SetParent(root.transform, false);
+                GradeView view = go.AddComponent<GradeView>();
+                view.EnsureBuilt(new UiFactory(assets));
+                view.Bind(new PrototypePresenter(play.School, play.Rules, TestData.Schools()).Grade(false));
+                view.Map.SetAffordable(loop, play.Work);
+                TMP_Text[] texts = view.Map.GetComponentsInChildren<TMP_Text>();
+                Assert.That(texts.Select(t => t.text), Does.Not.Contain("쉬어요"));
+                TMP_Text note = texts.Single(t => t.text == "워라밸 1점");
+                Assert.That(note.color, Is.Not.EqualTo(UiTheme.DangerInk), "닫힌 빨간 글자가 아니에요");
+                view.Map.SetAffordable(loop, null);
+                texts = view.Map.GetComponentsInChildren<TMP_Text>();
+                Assert.That(texts.Select(t => t.text), Does.Contain("쉬어요"), "직장이 아니면 원래대로");
+                Assert.That(texts.Select(t => t.text), Does.Not.Contain("워라밸 1점"));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+            }
         }
 
         [Test]

@@ -61,7 +61,9 @@ namespace NthLife.UI
                 ShowStatus();
             }
 
-            TickWorkEvents(seconds); // 직장 사건 말풍선은 배속과 관계없이 실제 시간으로 줄어요 (구현계획_직장말풍선 E5)
+            // 직장 사건 말풍선은 배속과 관계없이 실제 시간으로 줄어요 (구현계획_직장말풍선 E5). 멈칫하거나 앱으로 돌아온
+            // 프레임에 말풍선이 한꺼번에 사라지지 않게 한 번에 MaxStep까지만 흘려요.
+            TickWorkEvents(Mathf.Min(seconds, TownLoop.MaxStep));
         }
 
         // 말풍선을 굴릴 난수는 세션 것과 따로 써요(세션의 난수 순서가 바뀌지 않게). 시드 규칙은 세션과 같아요.
@@ -81,11 +83,12 @@ namespace NthLife.UI
             {
                 _dayPassed = false;
                 _grade.Bind(_presenter.Grade(false));
-                _grade.Map.SetAffordable(_loop.CanDo, _loop.IsClosed, _loop.ClosedForStage);
+                _grade.Map.SetAffordable(_loop, _work);
             }
 
             _grade.Map.SetDate(DateLine());
             ShowBubble();
+            ShowKaltoeIfPending(); // 다른 화면에 가려 못 띄운 칼퇴 안내를 마을이 보일 때 다시 띄워요
         }
 
         // 직장 사건 말풍선이 떠 있으면 그것을, 아니면 능력치 말풍선을 보여 줘요 (구현계획_직장말풍선 E7).

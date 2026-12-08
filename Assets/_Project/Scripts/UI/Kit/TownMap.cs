@@ -92,6 +92,7 @@ namespace NthLife.UI
         private bool[] _can = { true, true, true, true, true, true };
         private bool[] _closed = new bool[6];
         private bool[] _vacation = new bool[6];
+        private string _hobbyNote; // 직장 [취미] 버튼 설명 ("워라밸 3점"). 직장이 아니면 null
 
         /// <summary>장소를 눌렀을 때.</summary>
         public event Action<Place> Tapped;
@@ -224,6 +225,24 @@ namespace NthLife.UI
             }
 
             PaintPlates();
+        }
+
+        /// <summary>
+        /// 마을 버튼을 그 판정(돈, 쉬는 곳)으로 칠해요. work가 있으면(직장) [취미]는 연 취미가 없어도 워라밸 카드를 여는
+        /// 버튼이라 닫혀 보이지 않고, 설명 칸이 "워라밸 N점"이에요 (구현계획_직장말풍선 E4).
+        /// </summary>
+        public void SetAffordable(TownLoop loop, WorkSession work)
+        {
+            if (work == null)
+            {
+                _hobbyNote = null;
+                SetAffordable(loop.CanDo, loop.IsClosed, loop.ClosedForStage);
+                return;
+            }
+
+            _hobbyNote = UiText.LifePointsNote(work.LifePoints);
+            SetAffordable(p => p == Place.Playground || loop.CanDo(p), p => p != Place.Playground && loop.IsClosed(p),
+                p => p != Place.Playground && loop.ClosedForStage(p));
         }
 
         /// <summary>
@@ -427,9 +446,20 @@ namespace NthLife.UI
                 Color line = blocked ? UiTheme.DisabledLine : here ? UiTheme.Primary : next ? UiTheme.Ink : UiTheme.Line;
                 _plates[i].SetColors(fill, line);
                 bool paid = Places.Paid((Place)i, _townStage);
-                _roles[i].text = blocked ? Blocked(i) : paid ? "유료" : "무료";
+                _roles[i].text = blocked ? Blocked(i) : Role(i, paid);
                 _roles[i].color = blocked ? UiTheme.DangerInk : paid ? UiTheme.Primary : UiTheme.Good;
             }
+        }
+
+        // 직장의 [취미]는 "워라밸 N점", 그 밖에는 "유료"·"무료"예요.
+        private string Role(int i, bool paid)
+        {
+            if (i == (int)Place.Playground && _hobbyNote != null && !_tour)
+            {
+                return _hobbyNote;
+            }
+
+            return paid ? "유료" : "무료";
         }
 
         private string Blocked(int i) => _closed[i] ? UiText.ClosedRole(_vacation[i]) : "돈 부족";

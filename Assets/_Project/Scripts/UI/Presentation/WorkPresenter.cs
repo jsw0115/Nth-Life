@@ -64,16 +64,11 @@ namespace NthLife.UI
         }
 
         /// <summary>
-        /// 닫힌 버튼을 눌렀을 때 보여 줄 이유 (설계 3-2). [부업]은 개발자만, [취미]는 뼈대에서 모두 닫혀요.
-        /// 열린 버튼은 null이에요.
+        /// 닫힌 버튼을 눌렀을 때 보여 줄 이유 (설계 3-2). [부업]은 개발자만 해요. [취미]는 늘 워라밸 카드를 열어서
+        /// 닫히지 않아요 (구현계획_직장말풍선 E4). 열린 버튼은 null이에요.
         /// </summary>
         public string ClosedReason(Place place)
         {
-            if (place == Place.Playground)
-            {
-                return "워라밸 포인트 3으로 열려요";
-            }
-
             return place == Place.Academy && _work.Career == Career.Office ? "개발자만 할 수 있어요" : null;
         }
 

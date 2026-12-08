@@ -77,6 +77,9 @@ namespace NthLife.UI
         /// <summary>쉬는 장소 버튼의 설명: 방학의 학교는 "방학", 이 단계에 할 일이 없는 곳은 "쉬어요".</summary>
         public static string ClosedRole(bool vacation) => vacation ? "방학" : "쉬어요";
 
+        /// <summary>직장 [취미] 버튼의 설명 ("워라밸 3점"). 제안 (구현계획_직장말풍선 최종 리뷰).</summary>
+        public static string LifePointsNote(int points) => $"워라밸 {points}점";
+
         /// <summary>쉬는 장소를 눌렀을 때 말풍선 글자.</summary>
         public static string ClosedTap(bool vacation) =>
             vacation ? "방학이라 학교는 쉬어요" : "지금은 여기서 할 일이 없어 쉬어요";

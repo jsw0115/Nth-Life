@@ -7,7 +7,8 @@ namespace NthLife.UI
 {
     /// <summary>
     /// 마감 야근의 탭 연타 팝업이에요: 큰 서류 버튼을 10초 안에 20번 눌러요
-    /// (구현계획_직장말풍선 Task 4, 결정 341·351). 시간은 <see cref="Time.unscaledDeltaTime"/>으로 흘려요.
+    /// (구현계획_직장말풍선 Task 4, 결정 341·351). 시간은 <see cref="Time.unscaledDeltaTime"/>으로 흘리고, 한 프레임에
+    /// <see cref="TownLoop.MaxStep"/>까지만 흘려요.
     /// </summary>
     public sealed class TapRushPopup : PopupView
     {
@@ -55,7 +56,7 @@ namespace NthLife.UI
                 return;
             }
 
-            _rush.Tick(Time.unscaledDeltaTime);
+            _rush.Tick(Mathf.Min(Time.unscaledDeltaTime, TownLoop.MaxStep)); // 멈칫한 프레임에 실패하지 않게
             Refresh();
             Complete();
         }

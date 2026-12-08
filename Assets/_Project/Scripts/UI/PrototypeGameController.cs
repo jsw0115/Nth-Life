@@ -436,7 +436,7 @@ namespace NthLife.UI
             _closet.Earn(_yearCoins);
             _grade.SetCoins(_closet.Coins);
             _grade.Bind(_presenter.Grade(yearDone));
-            _grade.Map.SetAffordable(_loop.CanDo, _loop.IsClosed, _loop.ClosedForStage);
+            _grade.Map.SetAffordable(_loop, _work); // 직장의 [취미]는 닫혀 보이지 않아요 (구현계획_직장말풍선 E4)
         }
 
         // 직장의 [취미] 버튼은 워라밸 카드를 열어요 (구현계획_직장말풍선 E4). 그 밖에는 그 장소로 가요.
@@ -453,16 +453,9 @@ namespace NthLife.UI
 
         private void TapPlace(Place place)
         {
-            if (_span != null)
-            {
-                _grade.Map.Bubble($"{UiText.SpanName(_spanKind)}이에요");
-                return;
-            }
-
             bool queue = !_touring && _loop.SlotLocked;
-            if (!(_touring || _loop.Tap(place)))
+            if (RefuseTap(place))
             {
-                _grade.Map.Bubble(RefusedText(place));
                 return;
             }
 
@@ -480,6 +473,24 @@ namespace NthLife.UI
             {
                 ShowActivity();
             }
+        }
+
+        // 한 해짜리 기간 중이거나 장소가 받아 주지 않으면 이유를 말풍선으로 보여 주고 true예요. 받아 주면 그 장소를 골라요.
+        private bool RefuseTap(Place place)
+        {
+            if (_span != null)
+            {
+                _grade.Map.Bubble($"{UiText.SpanName(_spanKind)}이에요");
+                return true;
+            }
+
+            if (_touring || _loop.Tap(place))
+            {
+                return false;
+            }
+
+            _grade.Map.Bubble(RefusedText(place));
+            return true;
         }
 
         private void WalkToTapped(Place place)

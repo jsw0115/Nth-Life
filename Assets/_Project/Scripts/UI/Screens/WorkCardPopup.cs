@@ -7,11 +7,15 @@ namespace NthLife.UI
     /// <summary>
     /// 직장 사건 카드 팝업이에요. 제목·안내 글자·버튼 6개(남는 것은 숨김)·맨 아래 작은 줄이에요
     /// (구현계획_직장말풍선 Task 4, 결정 351). 야근 요청·야식·마감·장애·워라밸 카드가 이 팝업 하나를 써요.
+    /// 새로 그린 뒤 잠깐은 버튼을 받지 않아요. 탭 연타나 [받기]를 빠르게 누르던 손가락이 다음 카드(야식)를 고르지 않게요.
     /// </summary>
     public sealed class WorkCardPopup : PopupView
     {
         // 버튼 글자 크기예요. 가장 긴 야식 버튼("컵라면 · 멘탈 +2 · 체력 +2 · 건강 −2")이 한 줄에 들어가게 기본(20)보다 작아요.
         private const float ButtonTextSize = 17f;
+
+        // 새로 그린 뒤 버튼을 받지 않는 시간(초, 실제 시간). 제안값 (구현계획_직장말풍선 최종 리뷰 Important 2).
+        private const float InputLockSeconds = 0.4f;
 
         private static readonly TextAlignmentOptions s_center = TextAlignmentOptions.Center;
 
@@ -20,11 +24,20 @@ namespace NthLife.UI
         [SerializeField] private ClayButton[] _buttons;
         [SerializeField] private ClayButton _footer;
 
+        private float _boundAt = float.NegativeInfinity;
+
+        /// <summary>지금 시각(초)을 주는 시계예요. 기본은 <see cref="Time.unscaledTime"/>이고, 테스트가 바꿔 끼워요.</summary>
+        public Func<float> Clock { get; set; } = () => Time.unscaledTime;
+
+        /// <summary>마지막으로 그리거나 보인 뒤 0.4초가 안 지나 버튼을 무시하는 중인지.</summary>
+        public bool InputLocked => Clock() - _boundAt < InputLockSeconds;
+
         /// <summary>
         /// 값을 보여 줘요. 버튼은 필요한 만큼만 보이고, 맨 아래 줄은 글자가 있을 때만 보여요.
         /// </summary>
         public void Bind(WorkCardData data)
         {
+            _boundAt = Clock();
             _title.text = data.Title;
             _message.text = data.Message;
             for (int i = 0; i < _buttons.Length; i++)
@@ -35,8 +48,7 @@ namespace NthLife.UI
             bool hasFooter = !string.IsNullOrEmpty(data.Footer);
             _footer.gameObject.SetActive(hasFooter);
             _footer.SetLabel(data.Footer);
-            Action tap = data.FooterTap;
-            _footer.OnClick(() => tap?.Invoke());
+            _footer.OnClick(Unlocked(data.FooterTap));
         }
 
         /// <inheritdoc />
@@ -61,7 +73,22 @@ namespace NthLife.UI
         {
         }
 
-        private static void BindButton(ClayButton button, CardButton data)
+        // 보일 때(Show)도 다시 잠가요.
+        private void OnEnable() => _boundAt = Clock();
+
+        // 잠겨 있지 않을 때만 할 일을 불러요.
+        private Action Unlocked(Action action)
+        {
+            return () =>
+            {
+                if (!InputLocked)
+                {
+                    action?.Invoke();
+                }
+            };
+        }
+
+        private void BindButton(ClayButton button, CardButton data)
         {
             button.gameObject.SetActive(data != null);
             if (data == null)
@@ -71,8 +98,7 @@ namespace NthLife.UI
 
             button.SetLabel(data.Label);
             button.SetInteractable(data.Enabled);
-            Action click = data.Click;
-            button.OnClick(() => click?.Invoke());
+            button.OnClick(Unlocked(data.Click));
         }
     }
 }
