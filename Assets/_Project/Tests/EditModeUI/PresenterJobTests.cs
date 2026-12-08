@@ -564,7 +564,8 @@ namespace NthLife.UI.Tests
         {
             ChoiceTable table = TestTables.Uniform(0, new GaugeValues { stamina = 5, mental = 5, health = 5 });
             var all = new List<ChoiceData>(table.choices);
-            all.AddRange(Array.FindAll(TestData.Choices().choices, choice => choice.stage == "jobprep"));
+            all.AddRange(Array.FindAll(
+                TestData.Choices().choices, choice => choice.stage == "jobprep" || choice.stage == "work"));
             table.choices = all.ToArray();
             return table;
         }

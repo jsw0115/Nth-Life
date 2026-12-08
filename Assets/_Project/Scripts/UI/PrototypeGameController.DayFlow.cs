@@ -67,6 +67,7 @@ namespace NthLife.UI
         {
             var loop = new TownLoop(_session, _rules, new SystemRandom(Environment.TickCount)) { Speed = _speed };
             loop.DayPassed += _ => _dayPassed = true;
+            loop.DayPassed += OnWorkDay; // 직장이면 25일마다 월급 (직장 뼈대 설계 3-3)
             _grade.SetSpeed(_speed);
             return loop;
         }

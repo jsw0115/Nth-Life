@@ -63,6 +63,15 @@ namespace NthLife.Life
         }
 
         /// <summary>
+        /// 단계에 맞춰 돈이 드는 곳인지. 직장("work")의 [공부]·[부업]은 돈이 들지 않아서(부업은 돈을 벌어요)
+        /// [여행]만 "유료"예요 (직장 뼈대 설계 3-2). 다른 단계는 <see cref="Paid(Place)"/>와 같아요.
+        /// </summary>
+        public static bool Paid(Place place, string stage)
+        {
+            return stage == "work" ? place == Place.Outing : Paid(place);
+        }
+
+        /// <summary>
         /// 단계에 따라 마을 버튼이 가리키는 장소예요. 취준("jobprep")과 직장("work")에서는 학교 버튼이
         /// 일하는 곳이 돼요 (취업 구현 계획 R5, 직장 뼈대 설계 3-2).
         /// </summary>

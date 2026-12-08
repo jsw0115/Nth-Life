@@ -1,0 +1,54 @@
+using System;
+using NthLife.Life;
+
+namespace NthLife.UI
+{
+    /// <summary>칸을 시작하기 전에 직장 쪽에서 먼저 띄울 화면이에요 (직장 뼈대 구현 계획 Task 6).</summary>
+    public enum WorkStep
+    {
+        /// <summary>직장 화면 없이 칸을 시작해요.</summary>
+        None,
+        /// <summary>한 해(칸 3개)가 끝나 연말 결산 카드를 띄워요 (설계 3-5).</summary>
+        YearEnd,
+        /// <summary>정년퇴직해서 마무리 화면으로 가요 (설계 3-7).</summary>
+        Retire,
+    }
+
+    /// <summary>
+    /// 직장을 시작한 판에서 다음 화면을 골라요. 직장이 시작되면 취업 분기(JobFlow)를 타지 않아요
+    /// (입사 뒤 JobPhase.Joined가 계속 Join을 돌려주기 때문).
+    /// </summary>
+    public static class WorkFlow
+    {
+        /// <summary>직장 세션(없으면 null)으로 다음 화면을 정해요. 정년이 결산보다 먼저예요.</summary>
+        public static WorkStep BeforeSlot(WorkSession work)
+        {
+            if (work == null)
+            {
+                return WorkStep.None;
+            }
+
+            if (work.IsRetired)
+            {
+                return WorkStep.Retire;
+            }
+
+            return work.YearEndPending ? WorkStep.YearEnd : WorkStep.None;
+        }
+
+        /// <summary>
+        /// 취업 세션을 떼어 낸 뒤 직장을 시작해요. 취업 Detach가 보기 거르기를 비우므로 순서가 바뀌면
+        /// 직장의 보기 거르기(회사원 부업 닫기 등)가 지워져요.
+        /// </summary>
+        public static void Start(JobSearchSession job, WorkSession work)
+        {
+            if (work == null)
+            {
+                throw new ArgumentNullException(nameof(work));
+            }
+
+            job?.Detach();
+            work.Begin();
+        }
+    }
+}
