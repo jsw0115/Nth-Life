@@ -7,8 +7,8 @@ using NthLife.Life;
 namespace NthLife.Tests
 {
     /// <summary>
-    /// 방학 칸에는 학교가 쉬어서(결정 312) 학교에 있던 캐릭터도 집으로 돌아가요. 칸이 이어져 흘러도(하루 흐름)
-    /// 방학 62일을 학교에서 지내지 않아요.
+    /// 방학 칸에는 학교가 쉬어서(결정 312·394) 학교에 있던 캐릭터도 집으로 돌아가요. 칸이 이어져 흘러도(하루 흐름)
+    /// 여름방학 62일, 고교의 겨울방학 59일을 학교에서 지내지 않아요.
     /// </summary>
     public sealed class VacationPlaceTests
     {
@@ -49,7 +49,7 @@ namespace NthLife.Tests
                 Assert.That(_loop.Bubble, Is.Null, "방학에는 수업 말풍선이 없어요");
             }
 
-            Assert.That(days, Is.EqualTo(GameCalendar.DaysIn(SchoolLifeSession.VacationSlotInYear)));
+            Assert.That(days, Is.EqualTo(GameCalendar.DaysIn(GameCalendar.SummerSlot)));
         }
 
         [Test]
@@ -101,6 +101,50 @@ namespace NthLife.Tests
             FinishSlot();
             Assert.That(_loop.Begin(), Is.EqualTo(SlotKind.Place));
             Assert.That(_loop.Place, Is.EqualTo(Place.School));
+        }
+
+        [Test]
+        public void WinterClosesHighSchool()
+        {
+            RunSchoolChoice();
+            for (int i = 1; i < GameCalendar.WinterSlot; i++)
+            {
+                _loop.Begin();
+                FinishSlot();
+            }
+
+            Assert.That(_session.SlotInYear, Is.EqualTo(GameCalendar.WinterSlot));
+            Assert.That(_session.IsVacation(_session.SlotsDone), Is.True, "겨울방학 칸이에요");
+            Assert.That(_session.SchoolClosedIn(_session.SlotsDone), Is.True);
+            Assert.That(_loop.IsClosed(Place.School), Is.True);
+            Assert.That(_loop.Tap(Place.School), Is.False, "방학이라 학교는 쉬어요");
+            Assert.That(_loop.Begin(), Is.EqualTo(SlotKind.Place));
+            _loop.Arrive();
+            Assert.That(_loop.IsClosed(Place.School), Is.False, "예약하는 칸은 다음 해 1학기예요");
+            Assert.That(_loop.Tap(Place.School), Is.True);
+            Assert.That(_loop.Queued, Is.EqualTo(Place.School));
+        }
+
+        [Test]
+        public void WinterDaysPassAtHomeWithoutBubbles()
+        {
+            RunSchoolChoice();
+            _loop.Begin();
+            FinishSlot();
+            Assert.That(_loop.Tap(Place.School), Is.True, "2학기는 학교가 열려요");
+            _loop.Begin();
+            FinishSlot();
+            _loop.Begin();
+            _loop.Arrive();
+            int days = 0;
+            _loop.DayPassed += _ => days++;
+            while (!_loop.TickDay())
+            {
+                Assert.That(_loop.Place, Is.EqualTo(Place.Home), "겨울방학에는 학교에서 집으로 가요");
+                Assert.That(_loop.Bubble, Is.Null, "방학에는 수업 말풍선이 없어요");
+            }
+
+            Assert.That(days, Is.EqualTo(GameCalendar.DaysIn(GameCalendar.WinterSlot)));
         }
 
         // 1학기 선택 칸에서 학교에서 하는 보기를 골라 칸 끝까지 흘려요. 캐릭터는 학교에 남아 있어요.

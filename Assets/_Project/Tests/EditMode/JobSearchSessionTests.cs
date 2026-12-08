@@ -175,7 +175,7 @@ namespace NthLife.Tests
             _job.ChooseCareer(career);
         }
 
-        // 취준 칸 3개를 TownLoop(4배속, 큰 Tick)로 끝까지 지나고 칸마다 지나간 날 번호를 돌려줘요.
+        // 취준 한 해 칸 4개를 TownLoop(4배속, 큰 Tick)로 끝까지 지나고 칸마다 지나간 날 번호를 돌려줘요.
         private List<List<int>> RunYear()
         {
             var loop = new TownLoop(_school, _rules) { Speed = 4f };
@@ -422,25 +422,31 @@ namespace NthLife.Tests
         }
 
         [Test]
-        public void CertificateEveryTwoStudies()
+        public void CertificateSplitByDays()
         {
             GraduatedFemale();
             _job.Begin();
             _job.ChooseCareer(Career.Developer);
-            Do(JobPrepRules.CertificateId);
-            Assert.That(_job.CertificateProgress, Is.EqualTo(1));
-            Assert.That(_job.Certificates, Is.EqualTo(0));
-            Do(JobPrepRules.CertificateId);
+            // 자격증 공부 단계는 칸 날수에 비례해 쌓여요(결정 397): 1학기 +1, 여름 +0, 2학기 +1, 겨울 +1.
+            var steps = new List<int>();
+            for (var slot = 0; slot < GameCalendar.SlotsPerYear; slot++)
+            {
+                RefillSurvival(); // 공부만 8칸 이어 해도 입원 칸이 되지 않게요
+                Do(JobPrepRules.CertificateId);
+                steps.Add(_job.Certificates * JobPrepRules.CertificateStepsPerCert + _job.CertificateProgress);
+            }
+
+            Assert.That(steps, Is.EqualTo(new[] { 1, 1, 2, 3 }));
             Assert.That(_job.Certificates, Is.EqualTo(1));
-            Do(JobPrepRules.CertificateId);
-            Do(JobPrepRules.RestId);
             NextYear(Career.Developer);
-            Do(JobPrepRules.CertificateId);
-            Do(JobPrepRules.CertificateId);
-            Do(JobPrepRules.CertificateId);
-            Assert.That(_job.Certificates, Is.EqualTo(JobPrepRules.MaxCertificates));
+            for (var slot = 0; slot < GameCalendar.SlotsPerYear; slot++)
+            {
+                RefillSurvival();
+                Do(JobPrepRules.CertificateId);
+            }
+
+            Assert.That(_job.Certificates, Is.EqualTo(JobPrepRules.MaxCertificates), "두 해 8칸 = 단계 6 = 자격증 3개");
             Assert.That(_job.Profile().Certificates, Is.EqualTo(3));
-            Do(JobPrepRules.RestId);
             NextYear(Career.Developer);
             _school.BeginSlot();
             Assert.That(IdsAt(Place.HomeStudy), Does.Not.Contain(JobPrepRules.CertificateId));
@@ -448,29 +454,58 @@ namespace NthLife.Tests
             Assert.That(_job.Certificates, Is.EqualTo(3));
         }
 
+        private void RefillSurvival()
+        {
+            foreach (GaugeType type in GaugeTypes.Survival)
+            {
+                _school.Gauges.Set(type, 100);
+            }
+        }
+
         [Test]
-        public void PracticeLevelCapsAndResets()
+        public void PracticeSplitByDays()
         {
             GraduatedFemale();
             _job.Begin();
             _job.ChooseCareer(Career.Developer);
             _school.BeginSlot();
             Assert.That(IdsAt(Place.HomeStudy), Does.Contain(JobPrepRules.CertificateId));
-            Complete(JobPrepRules.PracticeIds[0]);
-            Do(JobPrepRules.PracticeIds[1]);
-            Do(JobPrepRules.PracticeIds[0]);
-            Assert.That(_job.PracticeLevel, Is.EqualTo(JobPrepRules.MaxPracticeLevel));
-            Do(JobPrepRules.RestId);
+            var levels = new List<int>();
+            for (var slot = 0; slot < GameCalendar.SlotsPerYear; slot++)
+            {
+                if (slot > 0)
+                {
+                    _school.BeginSlot();
+                }
+
+                Complete(JobPrepRules.PracticeIds[slot % 2]);
+                levels.Add(_job.PracticeLevel);
+            }
+
+            Assert.That(levels, Is.EqualTo(new[] { 1, 1, 2, 3 }), "칸마다 +1·+0·+1·+1 (칸 날수 비례, 결정 397)");
             NextYear(Career.Developer);
-            Assert.That(_job.PracticeLevel, Is.EqualTo(3));
+            Assert.That(_job.PracticeLevel, Is.EqualTo(JobPrepRules.MaxPracticeLevel));
             _school.BeginSlot();
             HashSet<string> ids = IdsAt(Place.HomeStudy);
             Assert.That(ids, Does.Not.Contain(JobPrepRules.PracticeIds[0]));
             Assert.That(ids, Does.Not.Contain(JobPrepRules.PracticeIds[1]));
-            Complete(JobPrepRules.RestId);
+            Complete(JobPrepRules.PracticeIds[0]); // 숨겨져도 들어오면 3을 넘지 않아요
+            Assert.That(_job.PracticeLevel, Is.EqualTo(3));
             NextYearAfterRest(Career.Office, GameCalendar.SlotsPerYear - 1);
-            Assert.That(_job.PracticeLevel, Is.EqualTo(0));
+            Assert.That(_job.PracticeLevel, Is.EqualTo(0), "진로를 바꾸면 0이에요");
             Assert.That(_job.Profile().PracticeLevel, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void OneTimeNotSplit()
+        {
+            GraduatedFemale();
+            _job.Begin();
+            _job.ChooseCareer(Career.Office);
+            Do(JobPrepRules.RestId);
+            Assert.That(_school.SlotInYear, Is.EqualTo(GameCalendar.SummerSlot));
+            Do(JobPrepRules.SuitId);
+            Assert.That(_job.HasSuit, Is.True, "정장은 짧은 여름 칸에 골라도 바로 표시돼요 (한 번만 하는 표시, C7)");
         }
 
         private void NextYearAfterRest(Career career, int slots)

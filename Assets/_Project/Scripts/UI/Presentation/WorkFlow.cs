@@ -8,7 +8,7 @@ namespace NthLife.UI
     {
         /// <summary>직장 화면 없이 칸을 시작해요.</summary>
         None,
-        /// <summary>한 해(칸 3개)가 끝나 연말 결산 카드를 띄워요 (설계 3-5).</summary>
+        /// <summary>한 해(칸 4개)가 끝나 연말 결산 카드를 띄워요 (설계 3-5).</summary>
         YearEnd,
         /// <summary>정년퇴직해서 마무리 화면으로 가요 (설계 3-7).</summary>
         Retire,

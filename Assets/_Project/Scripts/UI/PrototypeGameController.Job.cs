@@ -5,7 +5,7 @@ using UnityEngine;
 namespace NthLife.UI
 {
     /// <summary>
-    /// 취업 흐름을 화면에 이어요 (취업 구현 계획 Task 9). 진로 고르기(SCR-35) → 취준 해 칸 3개(마을, 날짜가 하루씩)
+    /// 취업 흐름을 화면에 이어요 (취업 구현 계획 Task 9). 진로 고르기(SCR-35) → 취준 해 칸 4개(마을, 날짜가 하루씩)
     /// → 지원 시즌(SCR-36, 문항, 결과) → POP-20 병역 365일(미필) → 입사(SCR-37) → 최종 화면이에요.
     /// 지원 시즌·문항·결과 화면은 사건이라 떠 있는 동안 마을이 안 보여 날짜가 흐르지 않아요 (R1).
     /// </summary>
@@ -88,7 +88,7 @@ namespace NthLife.UI
             ShowOnly(_careerPick);
         }
 
-        // 진로를 고르면 취준 해(칸 3개)를 마을에서 하루씩 지나요.
+        // 진로를 고르면 취준 해(칸 4개)를 마을에서 하루씩 지나요.
         private void OnCareerPicked(Career career)
         {
             _job.ChooseCareer(career);
@@ -104,7 +104,7 @@ namespace NthLife.UI
             StartSpan(_job.StartMilitary(), LeaveKind.Military, ShowCareerPick);
         }
 
-        // 그 해 칸 3개가 끝났어요. 지원 시즌은 날짜가 흐르지 않는 사건이에요 (R1).
+        // 그 해 칸 4개가 끝났어요. 지원 시즌은 날짜가 흐르지 않는 사건이에요 (R1).
         private void ShowSeason()
         {
             _job.OpenSeason();

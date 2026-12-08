@@ -487,7 +487,7 @@ namespace NthLife.UI.Tests
             return play;
         }
 
-        /// <summary>진로를 고르고 칸 3개를 쉬기로 지나 지원 시즌을 열어요.</summary>
+        /// <summary>진로를 고르고 한 해 칸 4개를 쉬기로 지나 지원 시즌을 열어요.</summary>
         public void ReachSeason(Career career)
         {
             Job.ChooseCareer(career);

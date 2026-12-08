@@ -74,7 +74,10 @@ namespace NthLife.UI
         /// <summary>진로 이름: "개발자", "회사원".</summary>
         public static string CareerName(Career career) => career == Career.Developer ? "개발자" : "회사원";
 
-        /// <summary>쉬는 장소 버튼의 설명: 방학의 학교는 "방학", 이 단계에 할 일이 없는 곳은 "쉬어요".</summary>
+        /// <summary>
+        /// 쉬는 장소 버튼의 설명: 방학(여름방학, 고교의 겨울방학)의 학교는 "방학", 이 단계에 할 일이 없는 곳은 "쉬어요"
+        /// (결정 312·394).
+        /// </summary>
         public static string ClosedRole(bool vacation) => vacation ? "방학" : "쉬어요";
 
         /// <summary>직장 [취미] 버튼의 설명 ("워라밸 3점"). 제안 (구현계획_직장말풍선 최종 리뷰).</summary>
@@ -308,7 +311,7 @@ namespace NthLife.UI
         }
 
         /// <summary>
-        /// 방학 칸(결정 312)의 지금 하는 일 문구. 집이면 "방학 · 집에서 쉬는 중", 다른 곳이면 "방학 · {doing}".
+        /// 방학 칸(여름방학·겨울방학, 결정 312·387)의 지금 하는 일 문구. 집이면 "방학 · 집에서 쉬는 중", 다른 곳이면 "방학 · {doing}".
         /// </summary>
         public static string VacationPhrase(string doing, bool atHome) =>
             atHome ? "방학 · 집에서 쉬는 중" : "방학 · " + doing;

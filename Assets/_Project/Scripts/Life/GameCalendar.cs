@@ -12,6 +12,12 @@ namespace NthLife.Life
         /// <summary>한 해의 칸 수 (1학기, 여름방학, 2학기, 겨울방학).</summary>
         public const int SlotsPerYear = 4;
 
+        /// <summary>여름방학 칸의 해 안 번호 (결정 312).</summary>
+        public const int SummerSlot = 1;
+
+        /// <summary>겨울방학 칸의 해 안 번호 (결정 387).</summary>
+        public const int WinterSlot = 3;
+
         /// <summary>한 해의 날수.</summary>
         public const int DaysInYear = 365;
 
@@ -36,6 +42,16 @@ namespace NthLife.Life
         {
             CheckSlot(slotInYear);
             return SlotDays[slotInYear];
+        }
+
+        /// <summary>
+        /// 그 칸이 방학(여름방학 1칸, 겨울방학 3칸)인지. 이름표예요: 학교가 쉬는지는 단계마다 달라서
+        /// SchoolLifeSession.SchoolClosedIn이 정해요 (결정 394).
+        /// </summary>
+        public static bool IsVacationSlot(int slotInYear)
+        {
+            CheckSlot(slotInYear);
+            return slotInYear == SummerSlot || slotInYear == WinterSlot;
         }
 
         /// <summary>칸 안의 dayInSlot번째 날(0부터)의 달과 일.</summary>

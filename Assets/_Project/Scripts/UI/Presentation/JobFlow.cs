@@ -9,7 +9,7 @@ namespace NthLife.UI
         None,
         /// <summary>해 시작: 진로 고르기(SCR-35).</summary>
         PickCareer,
-        /// <summary>취준 해 칸 3개가 끝나 지원 시즌을 열어요(SCR-36).</summary>
+        /// <summary>취준 해 칸 4개가 끝나 지원 시즌을 열어요(SCR-36).</summary>
         OpenSeason,
         /// <summary>지원 시즌 중: 회사 고르기(SCR-36)로 돌아가요.</summary>
         CompanyPick,

@@ -95,7 +95,7 @@ namespace NthLife.UI.Tests
             Assert.That(WorkFlow.EventsOpen(SlotKind.Place, Place.Work), Is.True, "회사");
         }
 
-        // 칸 3개 동안은 직장 화면이 없고, 세 번째 칸이 끝나면 결산을 기다려요.
+        // 칸 4개 동안은 직장 화면이 없고, 네 번째(겨울) 칸이 끝나면 결산을 기다려요.
         private static void PlayYearChecking(WorkPlay play, int year)
         {
             for (var slot = 0; slot < GameCalendar.SlotsPerYear; slot++)

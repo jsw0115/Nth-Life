@@ -94,7 +94,7 @@ namespace NthLife.Tests
             }
         }
 
-        // 해마다 1년을 지나 결산해요 (칸 3개).
+        // 해마다 1년을 지나 결산해요 (칸 4개).
         private static YearEndReport Settle(SchoolLifeSession school, WorkSession work)
         {
             Year(school);

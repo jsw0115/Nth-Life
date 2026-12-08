@@ -129,6 +129,13 @@ namespace NthLife.UI.Tests
         }
 
         [Test]
+        public void WorkTimeWinter()
+        {
+            Assert.That(UiText.WorkTime(34, "과장", 3), Is.EqualTo("34세 · 과장 · 겨울"));
+            Assert.That(UiText.WorkTerm(GameCalendar.WinterSlot), Is.EqualTo("겨울"));
+        }
+
+        [Test]
         public void WorkDateUsesWorkTermsAndSchoolDateIsUnchanged()
         {
             Assert.That(UiText.WorkDate(1, 24), Is.EqualTo("7월 25일 · 여름"));
@@ -288,7 +295,7 @@ namespace NthLife.UI.Tests
             School.ChooseAtPlace(place, School.PickForPlace(place));
         }
 
-        /// <summary>한 해(칸 3개)를 집에서 쉬어 지나요.</summary>
+        /// <summary>한 해(칸 4개)를 집에서 쉬어 지나요.</summary>
         public void Year()
         {
             for (var i = 0; i < GameCalendar.SlotsPerYear; i++)

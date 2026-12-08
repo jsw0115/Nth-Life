@@ -204,7 +204,7 @@ namespace NthLife.Tests
             Assert.That(_loop.DateText, Is.EqualTo("9월 1일"));
             FinishPlaceSlot(Place.School);
             Assert.That(_loop.DateText, Is.EqualTo("1월 1일"));
-            FinishPlaceSlot(Place.School);
+            FinishPlaceSlot(Place.Home); // 고교는 겨울방학에 학교가 쉬어요 (결정 394)
             Assert.That(_session.IsYearComplete, Is.True);
             Assert.That(_loop.DateText, Is.EqualTo("3월 1일"));
         }

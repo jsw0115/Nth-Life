@@ -266,7 +266,7 @@ namespace NthLife.Life
         public void AddChoice(ChoiceData choice) => _choiceSystem.Add(choice);
 
         /// <summary>
-        /// 재수 한 해(칸 3개)를 더해요. 판이 끝난 뒤에만 부를 수 있고, 조기 종료한 판에서는 못 해요 (결정 126).
+        /// 재수 한 해(칸 4개)를 더해요. 판이 끝난 뒤에만 부를 수 있고, 조기 종료한 판에서는 못 해요 (결정 126).
         /// </summary>
         public void AddRetakeYear()
         {
@@ -279,7 +279,7 @@ namespace NthLife.Life
         }
 
         /// <summary>
-        /// 취준 한 해(칸 3개)를 더해요 (취업 구현 계획 R4). 판이 끝난 뒤(고교나 대학) 칸 사이에만 부를 수 있고,
+        /// 취준 한 해(칸 4개)를 더해요 (취업 구현 계획 R4). 판이 끝난 뒤(고교나 대학) 칸 사이에만 부를 수 있고,
         /// 조기 종료한 판이거나 한 해짜리 기간이 진행 중이면 못 해요. 해 수 상한은 없어요 (취업 설계 4-1).
         /// </summary>
         public void AddJobPrepYear()
@@ -341,6 +341,12 @@ namespace NthLife.Life
 
         /// <summary>지금 칸(SlotsDone)이 한 해의 몇 번째 칸인지 (0부터).</summary>
         public int SlotInYear => SlotsDone % _rules.slots_per_year;
+
+        /// <summary>
+        /// 막 끝낸 칸이 한 해의 몇 번째 칸인지 (0부터). ChoiceCompleted는 SlotsDone을 올린 뒤에 오므로 그 앞 칸이에요.
+        /// 칸 끝에 세는 값(실적, 취준 연습·자격증)을 칸 날수에 비례해 나눌 때 써요 (결정 397).
+        /// </summary>
+        public int CompletedSlotInYear => (SlotsDone + _rules.slots_per_year - 1) % _rules.slots_per_year;
 
         /// <summary>
         /// 고른 보기를 칸 전체에 한 번에 적용해요 (게임 흐름 4-2 7번). BeginAccrual·모든 날 AccrueDay·CompleteAccrual과 같아요.
@@ -506,13 +512,20 @@ namespace NthLife.Life
         }
 
         /// <summary>
-        /// 한 해의 몇 번째 칸이 여름방학인지 (0부터, 칸 이름표 UiText와 같은 번호). 결정 312.
-        /// shortcut: 코드 상수예요. 규칙 파일로 옮기려면 prototype_rules.json과 convert_prototype.py도 고쳐요.
+        /// 그 칸(0부터 센 번호)이 방학(여름방학·겨울방학)인지. 문구에 쓰는 이름표예요 (결정 312·387).
+        /// 학교가 쉬는지는 SchoolClosedIn으로 봐요.
         /// </summary>
-        public const int VacationSlotInYear = 1;
+        public bool IsVacation(int slotIndex) => GameCalendar.IsVacationSlot(slotIndex % _rules.slots_per_year);
 
-        /// <summary>그 칸(0부터 센 번호)이 여름방학인지. 방학에는 학교가 쉬어요 (결정 312).</summary>
-        public bool IsVacation(int slotIndex) => slotIndex % _rules.slots_per_year == VacationSlotInYear;
+        /// <summary>
+        /// 그 칸(0부터 센 번호)에 학교가 쉬는지. 여름방학은 늘 쉬고, 겨울방학은 고교(와 그 아래)만 쉬어요. 대학은 겨울에
+        /// 캠퍼스를 열어요(계절학기 칸). 단계는 지금 단계로 봐요 (결정 312·394, 달력 개편 C8).
+        /// </summary>
+        public bool SchoolClosedIn(int slotIndex)
+        {
+            int inYear = slotIndex % _rules.slots_per_year;
+            return inYear == GameCalendar.SummerSlot || (inYear == GameCalendar.WinterSlot && Stage != "university");
+        }
 
         /// <summary>그 장소에서 지금 가진 돈으로 지금 칸에 할 수 있는 일이 있는지 (결정 310·390).</summary>
         public bool CanDoAt(Place place) => CanDoAt(place, SlotsDone);

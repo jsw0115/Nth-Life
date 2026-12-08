@@ -109,7 +109,7 @@ namespace NthLife.Tests
 
         private void GraduatedFemale(params double[] rolls) => Graduated("female", 0, false, null, rolls);
 
-        // 진로를 고르고 칸 3개를 쉬기로 지나 지원 시즌을 열어요 (Task 5 도우미와 같은 칸 진행).
+        // 진로를 고르고 한 해 칸 4개를 쉬기로 지나 지원 시즌을 열어요 (Task 5 도우미와 같은 칸 진행).
         private void ReachSeason(Career career)
         {
             _job.ChooseCareer(career);
@@ -256,20 +256,39 @@ namespace NthLife.Tests
         {
             GraduatedFemale();
             _job.ChooseCareer(Career.Developer);
-            for (var i = 0; i < GameCalendar.SlotsPerYear - 1; i++)
-            {
-                Do(JobPrepRules.RestId);
-            }
-
+            // 연습은 칸 날수에 비례해 올라요 (결정 397). 1학기(122일) 연습 한 번이 레벨 +1이에요.
             _school.BeginSlot();
             _school.AddMoney(Rich);
             ChoiceData practice = JobPrepRules.Practice(0, Career.Developer, Education.University);
             _school.ChooseAtPlace(Places.Of(practice), practice);
             Assert.That(_job.PracticeLevel, Is.EqualTo(1));
+            for (var i = 0; i < GameCalendar.SlotsPerYear - 1; i++)
+            {
+                Do(JobPrepRules.RestId);
+            }
+
             _job.OpenSeason();
             JobApplication app = _job.Apply("E");
             AnswerAll(app.CodingTest, false);
             Assert.That(_job.FinishCodingTest(), Is.EqualTo(HiringRules.PracticeCodingScore));
+        }
+
+        [Test]
+        public void JobSeasonAfterFour()
+        {
+            GraduatedFemale();
+            _job.ChooseCareer(Career.Office);
+            for (var i = 0; i < GameCalendar.SlotsPerYear - 1; i++)
+            {
+                Do(JobPrepRules.RestId);
+            }
+
+            Assert.That(_job.SeasonReady, Is.False, "칸 3개로는 지원 시즌이 열리지 않아요");
+            Assert.Throws<InvalidOperationException>(() => _job.OpenSeason());
+            Do(JobPrepRules.RestId);
+            Assert.That(_job.SeasonReady, Is.True, "겨울방학 칸까지 4개를 마치면 지원 시즌이에요");
+            _job.OpenSeason();
+            Assert.That(_job.Phase, Is.EqualTo(JobPhase.Season));
         }
 
         [Test]

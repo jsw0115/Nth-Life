@@ -12,7 +12,7 @@ namespace NthLife.Life
         NotStarted,
         /// <summary>해 시작: 진로 고르기(SCR-35). 남성 미필이면 병역도 여기서만 골라요 (R2).</summary>
         PickCareer,
-        /// <summary>취업 준비 해의 칸 3개를 지나는 중.</summary>
+        /// <summary>취업 준비 해의 칸 4개(1학기·여름방학·2학기·겨울방학)를 지나는 중.</summary>
         Preparing,
         /// <summary>지원 시즌 (그 해 끝, 날짜가 흐르지 않는 사건, R1).</summary>
         Season,
@@ -37,6 +37,8 @@ namespace NthLife.Life
         private readonly IRandom _random;
         private bool _servedHere;
         private bool _attached;
+        private int _practiceCarry;
+        private int _certificateCarry;
 
         /// <summary>
         /// 고교 세션, 입학 상태, 대학 상태(대학에 안 갔으면 시작하지 않은 것이나 null), 문제 은행, 무작위 수를 받아 만들어요.
@@ -70,7 +72,10 @@ namespace NthLife.Life
         /// <summary>시작한 취업 준비 해의 수.</summary>
         public int PrepYears { get; private set; }
 
-        /// <summary>다음 자격증까지 모은 자격증 공부 횟수 (0~1, 2가 모이면 자격증 1개, TBD-004).</summary>
+        /// <summary>
+        /// 다음 자격증까지 모은 자격증 공부 단계 (0~1, 2가 모이면 자격증 1개, TBD-004). 단계는 칸 날수에 비례해
+        /// 쌓여서 한 해 4칸에 3단계예요 (결정 397).
+        /// </summary>
         public int CertificateProgress { get; private set; }
 
         /// <summary>가진 자격증 수 (최대 3).</summary>
@@ -99,7 +104,7 @@ namespace NthLife.Life
         /// </summary>
         public bool CanServeMilitaryNow => Phase == JobPhase.PickCareer && NeedsMilitary && !_school.IsSpanRunning;
 
-        /// <summary>그 해 칸 3개가 끝나 지원 시즌을 열 수 있는지. 조기 종료한 판은 아니에요.</summary>
+        /// <summary>그 해 칸 4개가 끝나 지원 시즌을 열 수 있는지. 조기 종료한 판은 아니에요.</summary>
         public bool SeasonReady =>
             Phase == JobPhase.Preparing && _school.IsSchoolLifeComplete && !_school.IsEarlyEnded;
 
@@ -188,7 +193,7 @@ namespace NthLife.Life
         }
 
         /// <summary>
-        /// 진로를 고르고 취업 준비 해(칸 3개)를 시작해요. 진로 고르기에서만 돼요. 진로가 바뀌면 연습 레벨이 0이에요.
+        /// 진로를 고르고 취업 준비 해(칸 4개)를 시작해요. 진로 고르기에서만 돼요. 진로가 바뀌면 연습 레벨이 0이에요.
         /// </summary>
         public void ChooseCareer(Career career)
         {
@@ -261,30 +266,31 @@ namespace NthLife.Life
 
             if (choice.id == JobPrepRules.CertificateId)
             {
-                AddCertificateStep();
+                AddCertificateSteps(SlotShare(ref _certificateCarry));
             }
             else if (IsPractice(choice.id))
             {
-                PracticeLevel = Math.Min(JobPrepRules.MaxPracticeLevel, PracticeLevel + 1);
+                PracticeLevel = Math.Min(JobPrepRules.MaxPracticeLevel, PracticeLevel + SlotShare(ref _practiceCarry));
             }
             else
             {
-                MarkOneTime(choice.id);
+                MarkOneTime(choice.id); // 한 번만 하는 표시는 나누지 않아요 (달력 개편 C7)
             }
         }
 
-        private void AddCertificateStep()
-        {
-            if (Certificates >= JobPrepRules.MaxCertificates)
-            {
-                return;
-            }
+        // 칸 끝에 세는 +1을 막 끝낸 칸의 날수에 비례해 나눠요 (+1·+0·+1·+1, 한 해 합 3). 나머지는 다음 칸으로 (결정 397).
+        private int SlotShare(ref int carry) => SlotWeight.Apply(1, _school.CompletedSlotInYear, ref carry);
 
-            CertificateProgress++;
-            if (CertificateProgress >= JobPrepRules.CertificateStepsPerCert)
+        private void AddCertificateSteps(int steps)
+        {
+            for (var i = 0; i < steps && Certificates < JobPrepRules.MaxCertificates; i++)
             {
-                CertificateProgress = 0;
-                Certificates++;
+                CertificateProgress++;
+                if (CertificateProgress >= JobPrepRules.CertificateStepsPerCert)
+                {
+                    CertificateProgress = 0;
+                    Certificates++;
+                }
             }
         }
 

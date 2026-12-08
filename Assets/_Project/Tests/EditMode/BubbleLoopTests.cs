@@ -277,10 +277,12 @@ namespace NthLife.Tests
             Assert.That(_loop.BubbleCooldown, Is.EqualTo(left));
         }
 
-        // 2학기 다음 칸(겨울방학)을 몸이 위험한 채로 시작해 멈춘 칸으로 가요.
+        // 2학기 다음 칸(겨울방학)을 몸이 위험한 채로 시작해 멈춘 칸으로 가요. 고교는 겨울방학에 학교가 쉬어서
+        // (결정 394) 집으로 가면 멈추지 않으니 놀이터로 옮겨 둬요.
         private void StartPausedVacationSlot()
         {
             _session.Gauges.Set(GaugeType.Stamina, 1);
+            Assert.That(_loop.Tap(Place.Playground), Is.True);
             Assert.That(_loop.Begin(), Is.EqualTo(SlotKind.Place), "2학기 다음은 겨울방학 칸이에요");
             _loop.Arrive();
             Assert.That(_loop.Paused, Is.True);

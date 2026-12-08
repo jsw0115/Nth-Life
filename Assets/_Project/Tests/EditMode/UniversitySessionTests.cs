@@ -128,6 +128,40 @@ namespace NthLife.Tests
         }
 
         [Test]
+        public void WinterNoTuition()
+        {
+            Enroll();
+            var steps = new CampusStep[GameCalendar.SlotsPerYear];
+            for (var slot = 0; slot < GameCalendar.SlotsPerYear; slot++)
+            {
+                if (_univ.NextStep() == CampusStep.LeaveOffer)
+                {
+                    _univ.DeclineLeave();
+                }
+
+                steps[slot] = _univ.NextStep();
+                PlaySlots(1);
+            }
+
+            Assert.That(steps, Is.EqualTo(new[]
+            {
+                CampusStep.TermBill, CampusStep.None, CampusStep.TermBill, CampusStep.None,
+            }), "학기 칸(0·2칸) 시작에만 청구서가 와요. 겨울방학(3칸)에는 없어요");
+        }
+
+        [Test]
+        public void WinterOpensCampus()
+        {
+            Enroll();
+            int yearStart = _school.SlotsDone;
+            Assert.That(_school.Stage, Is.EqualTo("university"));
+            Assert.That(_school.SchoolClosedIn(yearStart + GameCalendar.SummerSlot), Is.True, "여름방학은 캠퍼스도 쉬어요");
+            Assert.That(_school.SchoolClosedIn(yearStart + GameCalendar.WinterSlot), Is.False, "겨울은 계절학기 칸이에요");
+            Assert.That(_school.SchoolClosedIn(yearStart), Is.False);
+            Assert.That(_school.IsVacation(yearStart + GameCalendar.WinterSlot), Is.True, "이름표는 겨울방학이에요");
+        }
+
+        [Test]
         public void SettlingWithoutABillThrows()
         {
             Enroll();

@@ -47,12 +47,13 @@ namespace NthLife.Life
         public float CooldownLeft { get; private set; }
 
         /// <summary>
-        /// 하루를 굴려요. 수업 중(학교, 방학 아님)이거나 근무 중(회사, 방학과 상관없음)이고 떠 있는 것이 없고
-        /// 확률에 맞으면 새 말풍선을 돌려줘요. 아니면 null이고, 이때는 난수를 쓰지 않아요.
+        /// 하루를 굴려요. 수업 중(학교, 학교가 쉬는 칸이 아님)이거나 근무 중(회사, 방학과 상관없음)이고 떠 있는 것이
+        /// 없고 확률에 맞으면 새 말풍선을 돌려줘요. 아니면 null이고, 이때는 난수를 쓰지 않아요. schoolClosed는
+        /// SchoolLifeSession.SchoolClosedIn 값이에요 (결정 312·394).
         /// </summary>
-        public Bubble Roll(Place place, bool vacation, ChoiceData pick, IRandom random)
+        public Bubble Roll(Place place, bool schoolClosed, ChoiceData pick, IRandom random)
         {
-            bool open = place == Place.Work || (place == Place.School && !vacation);
+            bool open = place == Place.Work || (place == Place.School && !schoolClosed);
             if (Active != null || CooldownLeft > 0f || !open)
             {
                 return null;

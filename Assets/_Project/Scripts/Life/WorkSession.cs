@@ -122,6 +122,7 @@ namespace NthLife.Life
         private int _startSlot;
         private int _yearPay;
         private int _yearLiving;
+        private int _performanceCarry;
 
         /// <summary>세션, 입사 값, 학자금 장부를 받아 만들어요. 사건 날짜는 시간으로 시드한 무작위로 뽑아요.</summary>
         public WorkSession(SchoolLifeSession school, WorkStart start, LoanLedger loan)
@@ -183,7 +184,7 @@ namespace NthLife.Life
         /// <summary>정년퇴직했는지.</summary>
         public bool IsRetired { get; private set; }
 
-        /// <summary>한 해(칸 3개)를 마쳐 결산을 기다리는지.</summary>
+        /// <summary>한 해(칸 4개: 상반기·여름·하반기·겨울)를 마쳐 결산을 기다리는지.</summary>
         public bool YearEndPending => _attached && !IsRetired && _school.IsYearComplete
             && (_school.SlotsDone - _startSlot) / GameCalendar.SlotsPerYear > TotalYears;
 
@@ -321,13 +322,17 @@ namespace NthLife.Life
 
         private int CareerAbilityValue() => _school.Gauges.Get(CareerAbility);
 
-        // [회사]는 실적 +5, [여행]은 -5. 다른 칸은 바꾸지 않아요 (설계 3-4). 0~100으로 잘라요.
+        // [회사]는 실적 +5, [여행]은 -5. 다른 칸은 바꾸지 않아요 (설계 3-4). 끝난 칸의 날수에 비례해 나누고 나머지는
+        // 다음 칸으로 넘겨서 한 해 4칸의 합이 칸 3개였던 때(±15)와 같아요 (결정 397). 0~100으로 잘라요.
         private void OnChoiceCompleted(ChoiceData choice)
         {
             Place place = Places.Of(choice);
             int change = place == Place.Work ? WorkRules.OvertimePerformance
                 : place == Place.Outing ? WorkRules.TripPerformance : 0;
-            AddPerformance(change);
+            if (change != 0)
+            {
+                AddPerformance(SlotWeight.Apply(change, _school.CompletedSlotInYear, ref _performanceCarry));
+            }
         }
 
         // 회사원은 코딩 공부·부업을, 개발자는 언어 공부를 숨겨요 (설계 3-2). 취미 보기는 연 것만 나와요 (E11).

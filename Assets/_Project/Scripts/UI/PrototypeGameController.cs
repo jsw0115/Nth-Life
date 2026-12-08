@@ -657,7 +657,7 @@ namespace NthLife.UI
             NextSlot();
         }
 
-        // 재수: 한 해(칸 3개)를 마을에서 더 보내고 다시 진로 성향 고르기로 와요 (결정 126).
+        // 재수: 한 해(칸 4개)를 마을에서 더 보내고 다시 진로 성향 고르기로 와요 (결정 126).
         private void OnRetake()
         {
             _admissionSession.StartRetake();

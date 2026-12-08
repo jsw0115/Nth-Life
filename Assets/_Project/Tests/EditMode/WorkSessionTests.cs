@@ -178,10 +178,67 @@ namespace NthLife.Tests
             var loop = new TownLoop(school, _rules);
             RunTown(school, loop, Place.School);
             Assert.That(work.Performance, Is.EqualTo(100), "100에서 잘려요");
+            // 여름 칸(62일)의 [여행]은 −5를 칸 날수에 비례해 나눠요: (−5 × 186 + 앞 칸 나머지 5) ÷ 365 → −2 (결정 397).
             RunTown(school, loop, Place.Outing);
-            Assert.That(work.Performance, Is.EqualTo(95));
+            Assert.That(work.Performance, Is.EqualTo(98));
             RunTown(school, loop, Place.Home);
-            Assert.That(work.Performance, Is.EqualTo(95));
+            Assert.That(work.Performance, Is.EqualTo(98));
+        }
+
+        [Test]
+        public void PerformanceSplitByDays()
+        {
+            var (school, work) = Begun(40);
+            var changes = new int[GameCalendar.SlotsPerYear];
+            for (var slot = 0; slot < GameCalendar.SlotsPerYear; slot++)
+            {
+                int before = work.Performance;
+                Slot(school, Place.Work);
+                changes[slot] = work.Performance - before;
+            }
+
+            Assert.That(changes, Is.EqualTo(new[] { 5, 2, 5, 3 }), "칸 날수에 비례해요 (122·62·122·59일)");
+            Assert.That(work.Performance, Is.EqualTo(40 + 3 * WorkRules.OvertimePerformance), "한 해 합계는 +15 그대로");
+        }
+
+        [Test]
+        public void TripSplitByDays()
+        {
+            var (school, work) = Begun(60);
+            SetMoney(school, 100000000);
+            Year(school, Place.Outing);
+            Assert.That(work.Performance, Is.EqualTo(60 + 3 * WorkRules.TripPerformance), "한 해 합계는 −15 그대로");
+        }
+
+        [Test]
+        public void YearEndAfterFourSlots()
+        {
+            var (school, work) = Begun(40);
+            for (var i = 0; i < GameCalendar.SlotsPerYear - 1; i++)
+            {
+                Slot(school, Place.Home);
+            }
+
+            Assert.That(work.YearEndPending, Is.False, "칸 3개로는 해가 끝나지 않아요");
+            Slot(school, Place.Home);
+            Assert.That(work.YearEndPending, Is.True, "겨울 칸까지 4개를 마치면 결산이에요");
+        }
+
+        [Test]
+        public void WorkHasNoWinterVacation()
+        {
+            var (school, work) = Begun(40);
+            for (var i = 0; i < GameCalendar.WinterSlot; i++)
+            {
+                Slot(school, Place.Home);
+            }
+
+            var loop = new TownLoop(school, _rules);
+            Assert.That(school.IsVacation(school.SlotsDone), Is.True, "겨울 칸이에요");
+            Assert.That(loop.IsClosed(Place.School), Is.False, "회사는 방학이 없어요");
+            Assert.That(loop.Tap(Place.School), Is.True);
+            Assert.That(loop.Place, Is.EqualTo(Place.Work));
+            Assert.That(work.YearEndPending, Is.False);
         }
 
         [Test]
