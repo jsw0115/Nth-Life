@@ -205,6 +205,7 @@ namespace NthLife.Life
             if (HasCareer && career != Career)
             {
                 PracticeLevel = 0;
+                _practiceCarry = 0; // 앞 진로의 연습 나머지는 새 진로로 넘기지 않아요
             }
 
             Career = career;

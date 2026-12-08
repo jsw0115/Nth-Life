@@ -497,6 +497,23 @@ namespace NthLife.Tests
         }
 
         [Test]
+        public void PracticeCarryResetsOnCareerChange()
+        {
+            GraduatedFemale();
+            _job.Begin();
+            _job.ChooseCareer(Career.Developer);
+            Do(JobPrepRules.PracticeIds[0]);
+            Do(JobPrepRules.PracticeIds[1]); // 여름 칸 몫(+0)은 나머지로 남아요
+            Do(JobPrepRules.RestId);
+            Do(JobPrepRules.RestId);
+            NextYear(Career.Office);
+            Assert.That(_job.PracticeLevel, Is.EqualTo(0));
+            Do(JobPrepRules.PracticeIds[0]);
+            Do(JobPrepRules.PracticeIds[1]);
+            Assert.That(_job.PracticeLevel, Is.EqualTo(1), "새 진로는 앞 진로의 나머지 없이 처음부터 세요 (+1·+0)");
+        }
+
+        [Test]
         public void OneTimeNotSplit()
         {
             GraduatedFemale();

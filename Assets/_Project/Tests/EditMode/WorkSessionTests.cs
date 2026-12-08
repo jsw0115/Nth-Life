@@ -211,6 +211,25 @@ namespace NthLife.Tests
         }
 
         [Test]
+        public void PerformanceCarryResetsEachYear()
+        {
+            var (school, work) = Begun(40);
+            var deltas = new int[2];
+            for (var year = 0; year < deltas.Length; year++)
+            {
+                int start = work.Performance;
+                Slot(school, Place.Work);
+                Slot(school, Place.Work);
+                Slot(school, Place.Home);
+                Slot(school, Place.Home);
+                deltas[year] = work.Performance - start;
+                work.Settle();
+            }
+
+            Assert.That(deltas[1], Is.EqualTo(deltas[0]), "실적은 해마다 새로 시작해서 앞 해의 나머지를 받지 않아요");
+        }
+
+        [Test]
         public void YearEndAfterFourSlots()
         {
             var (school, work) = Begun(40);
