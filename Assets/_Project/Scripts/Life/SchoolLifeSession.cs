@@ -34,6 +34,8 @@ namespace NthLife.Life
         private int _universityYears;
         private int _leaveYears;
         private int _jobPrepYears;
+        private bool _working;
+        private int _workStartSlot = -1;
         private int _technicalAtGraduation = -1;
 
         /// <summary>
@@ -81,7 +83,8 @@ namespace NthLife.Life
         /// 고교 3년(9칸)과 재수 해, 시작한 대학 해, 더한 취준 해가 모두 끝났는지. 대학이나 취준을 시작하기 전에는
         /// 그 앞부분만 봐요.
         /// </summary>
-        public bool IsSchoolLifeComplete => SlotsDone >= UniversityEndSlot + _jobPrepYears * _rules.slots_per_year;
+        public bool IsSchoolLifeComplete =>
+            !_working && SlotsDone >= UniversityEndSlot + _jobPrepYears * _rules.slots_per_year;
 
         /// <summary>고교 3년과 재수 해의 칸 수 (대학 칸은 이 뒤에 이어져요).</summary>
         public int HighSchoolSlots => (_rules.years + _retakeYears) * _rules.slots_per_year;
@@ -100,10 +103,17 @@ namespace NthLife.Life
             _retakeYears > 0 && SlotsDone >= _rules.years * _rules.slots_per_year && SlotsDone < HighSchoolSlots;
 
         /// <summary>
-        /// 지금 칸의 학교 단계. 고교는 "high", 대학을 시작한 뒤는 "university", 취준 해를 더한 뒤는 "jobprep"이에요
-        /// (결정 314, 대학 4년 설계, 취업 구현 계획 R4).
+        /// 지금 칸의 학교 단계. 고교는 "high", 대학을 시작한 뒤는 "university", 취준 해를 더한 뒤는 "jobprep",
+        /// 직장을 시작한 뒤는 "work"예요 (결정 314·336, 대학 4년 설계, 취업 구현 계획 R4).
         /// </summary>
-        public string Stage => IsJobPrepPhase ? "jobprep" : _universityYears > 0 ? "university" : "high";
+        public string Stage =>
+            _working ? "work" : IsJobPrepPhase ? "jobprep" : _universityYears > 0 ? "university" : "high";
+
+        /// <summary>직장을 시작했는지. 직장 단계는 취준 해를 끝낸 뒤에만 열려요 (직장 뼈대 설계 3-8).</summary>
+        public bool IsWorkPhase => _working;
+
+        /// <summary>직장을 시작한 칸 번호. 직장 전에는 -1이에요. 선택 기록의 직장 칸 이름을 붙이는 데 써요.</summary>
+        public int WorkStartSlot => _workStartSlot;
 
         /// <summary>취준 해를 더했는지.</summary>
         public bool IsJobPrepPhase => _jobPrepYears > 0;
@@ -184,6 +194,8 @@ namespace NthLife.Life
             _universityYears = 0;
             _leaveYears = 0;
             _jobPrepYears = 0;
+            _working = false;
+            _workStartSlot = -1;
             _technicalAtGraduation = -1;
             _choiceSystem.ClearAdded();
             _choiceSystem.SetFilter(null);
@@ -273,12 +285,31 @@ namespace NthLife.Life
         }
 
         /// <summary>
+        /// 직장 단계를 시작해요 (직장 뼈대 설계 3-8, 결정 336·337). 취준 해를 끝낸 판의 칸 사이에만 부를 수 있고,
+        /// 조기 종료한 판이거나 한 해짜리 기간이 진행 중이면 못 해요. 직장에서는 칸이 끝나지 않고 용돈이 없어요.
+        /// </summary>
+        public void BeginWork()
+        {
+            if (!IsJobPrepPhase || !IsSchoolLifeComplete || IsEarlyEnded || _spanning || _plan != null)
+            {
+                throw new InvalidOperationException("직장은 취준 해를 끝낸 판의 칸 사이에만 시작할 수 있어요.");
+            }
+
+            _working = true;
+            _workStartSlot = SlotsDone;
+        }
+
+        /// <summary>
         /// SCR-02에서 [선택하기]를 누를 때 불러요. 용돈·자연 감소를 적용하고 입원 칸인지와 보기를 돌려줘요.
         /// </summary>
         public SlotStart BeginSlot()
         {
             EnsurePlayable();
-            Money += _rules.allowance_per_slot[WealthTier];
+            if (!_working)
+            {
+                Money += _rules.allowance_per_slot[WealthTier];
+            }
+
             foreach (GaugeType type in GaugeTypes.Survival)
             {
                 Gauges.Add(type, -_rules.decay_per_slot.Get(type));

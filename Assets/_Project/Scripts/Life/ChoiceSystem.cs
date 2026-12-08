@@ -30,6 +30,7 @@ namespace NthLife.Life
             _townPool.AddRange(Outings.Drafts("high"));
             _townPool.AddRange(Outings.Drafts("university"));
             _townPool.AddRange(Outings.Drafts("jobprep"));
+            _townPool.AddRange(Outings.Drafts("work"));
             _rules = rules;
             _random = random;
         }

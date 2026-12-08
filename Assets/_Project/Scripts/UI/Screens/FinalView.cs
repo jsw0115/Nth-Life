@@ -46,6 +46,7 @@ namespace NthLife.UI
             _preferred.gameObject.SetActive(!string.IsNullOrEmpty(data.Preferred));
             _enrollment.text = data.Enrollment;
             _enrollment.gameObject.SetActive(!string.IsNullOrEmpty(data.Enrollment));
+            KeepEnrollmentHeight(data.Enrollment);
             _tier.text = UiText.Tier(data.Tier);
             _playTime.text = data.PlayTime;
             for (int i = 0; i < _gaugeNames.Length && i < data.Gauges.Count; i++)
@@ -56,6 +57,27 @@ namespace NthLife.UI
 
             ShowHistory(data.History);
             _tour.gameObject.SetActive(data.CanTour);
+        }
+
+        // 입학·졸업·입사·직장 줄이 여러 줄이면 칸이 모자랄 때 글자끼리 겹치지 않게, 글자 높이는 지켜요.
+        // 모자란 만큼은 게이지 칸과 선택 기록 칸이 줄어들어요 (직장 뼈대 설계 3-7).
+        private void KeepEnrollmentHeight(string text)
+        {
+            float width = ((RectTransform)transform).rect.width;
+            if (width < 1f)
+            {
+                width = 360f * UiTheme.Unit;
+            }
+
+            var keep = _enrollment.GetComponent<LayoutElement>();
+            if (keep == null)
+            {
+                keep = _enrollment.gameObject.AddComponent<LayoutElement>();
+            }
+
+            // 화면 양옆 16, 카드 안쪽 16 (ScreenColumn·BuildTop)
+            float inner = width - 2f * (16f + 16f) * UiTheme.Unit;
+            keep.minHeight = string.IsNullOrEmpty(text) ? -1f : _enrollment.GetPreferredValues(text, inner, 0f).y;
         }
 
         /// <summary>이번 인생에서 받은 코인 ("엔딩 코인 +50 · 모은 코인 120"). 빈 글자면 감춰요.</summary>

@@ -22,6 +22,25 @@ namespace NthLife.Tests
             }
         }
 
+        // 직장 단계의 [공부]·[부업]은 돈이 들지 않아요(부업은 돈을 벌어요). 버튼에 "유료"를 붙이지 않아요.
+        [Test]
+        public void WorkStagePaidPlacesAreOnlyWhereMoneyIsNeeded()
+        {
+            foreach (ChoiceData choice in TestData.Choices().choices)
+            {
+                Place place = Places.Of(choice);
+                if (choice.stage == "work" && !Places.Paid(place, "work"))
+                {
+                    Assert.That(choice.cost.money, Is.EqualTo(0), choice.id + " → " + place);
+                }
+            }
+
+            Assert.That(Places.Paid(Place.Academy, "work"), Is.False, "부업");
+            Assert.That(Places.Paid(Place.HomeStudy, "work"), Is.False, "공부");
+            Assert.That(Places.Paid(Place.Outing, "work"), Is.True, "여행");
+            Assert.That(Places.Paid(Place.Academy, "high"), Is.EqualTo(Places.Paid(Place.Academy)), "다른 단계는 그대로");
+        }
+
         [TestCase("choice_high_rest_at_home", Place.Home)]
         [TestCase("choice_high_reading", Place.School)]
         [TestCase("choice_high_workbook", Place.HomeStudy)]

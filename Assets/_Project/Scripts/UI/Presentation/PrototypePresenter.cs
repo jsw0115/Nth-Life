@@ -33,6 +33,7 @@ namespace NthLife.UI
         private readonly EffectApplier _effects;
         private readonly int[] _before = new int[9];
         private int _moneyBefore;
+        private WorkSession _work;
 
         /// <summary>
         /// 세션, 규칙, 학교 데이터를 받아 만들어요.
@@ -44,6 +45,11 @@ namespace NthLife.UI
             _schools = schools;
             _effects = new EffectApplier(rules);
         }
+
+        /// <summary>
+        /// 직장 세션을 알려 줘요. 직장 단계에서는 칩 줄 시간이 "34세 · 과장 · 상반기"가 돼요. 새 판이면 null로 비워요.
+        /// </summary>
+        public void SetWork(WorkSession work) => _work = work;
 
         /// <summary>
         /// 칸을 시작한 직후(용돈·자연 감소 뒤) 값을 기억해요. 선택 결과의 "전" 값이에요.
@@ -260,11 +266,29 @@ namespace NthLife.UI
 
         private HudData Hud(int slotIndex)
         {
+            if (_work != null && _session.IsWorkPhase)
+            {
+                return WorkHud(slotIndex);
+            }
+
             int leaveYears = slotIndex >= _session.HighSchoolSlots ? _session.LeaveYears : 0;
             return new HudData
             {
                 Time = UiText.SlotTime(ClampSlot(slotIndex), _rules, _session.RetakeYears, leaveYears,
                     _session.UniversityYears),
+                Tier = _session.WealthTier,
+                Money = _session.Money,
+            };
+        }
+
+        // 직장에는 칸 수 제한이 없어서 자르지 않아요. 나이는 SchoolLifeSession.Age와 같은 식이에요 (W8).
+        private HudData WorkHud(int slotIndex)
+        {
+            int perYear = _rules.slots_per_year;
+            int age = SchoolLifeSession.FirstAge + slotIndex / perYear + _session.LeaveYears;
+            return new HudData
+            {
+                Time = UiText.WorkTime(age, _work.RankName, slotIndex % perYear),
                 Tier = _session.WealthTier,
                 Money = _session.Money,
             };
@@ -440,7 +464,8 @@ namespace NthLife.UI
             foreach (SlotRecord record in _session.History)
             {
                 int index = record.SlotIndex;
-                string when = UiText.ShortSlot(index, _rules, _session.RetakeYears, _session.UniversityYears);
+                string when = UiText.ShortSlot(index, _rules, _session.RetakeYears, _session.UniversityYears,
+                    _session.WorkStartSlot);
                 history.Add(new KeyValuePair<string, string>(when, record.Label));
             }
 

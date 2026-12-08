@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using NthLife.DataModels;
+using NthLife.Life;
 
 namespace NthLife.UI
 {
@@ -10,11 +11,18 @@ namespace NthLife.UI
     public static class PrototypeDataCheck
     {
         private static readonly string[] s_categories = { "study", "play", "arts" };
+        // 취준("jobprep")과 직장("work")은 고정 보기라 계열별 후보 검사에서 빼요 (직장 뼈대 설계 3-2).
         private static readonly string[] s_stages = { "high", "university" };
         private static readonly string[] s_jobPrepIds =
         {
             "choice_job_certificate", "choice_job_rest_at_home", "choice_job_interview_study",
             "choice_job_suit", "choice_job_intern",
+        };
+
+        private static readonly string[] s_workIds =
+        {
+            WorkSession.RestId, WorkSession.OvertimeId, WorkSession.StudyCodingId,
+            WorkSession.StudyLanguageId, WorkSession.SideJobId,
         };
 
         private const string GeneralHighId = "school_general_high";
@@ -82,6 +90,28 @@ namespace NthLife.UI
                 if (found == null || found.stage != "jobprep")
                 {
                     return $"취준 선택지 {id}가 없거나 단계가 jobprep이 아니에요.";
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// 직장 고정 보기 5개가 다 있고 단계가 work인지 확인해요 (직장 뼈대 설계 3-2). 계열별 후보 검사에는 넣지 않아요.
+        /// </summary>
+        public static string ValidateWork(ChoiceTable choices)
+        {
+            if (choices?.choices == null)
+            {
+                return "JSON을 읽지 못했어요.";
+            }
+
+            foreach (string id in s_workIds)
+            {
+                ChoiceData found = Array.Find(choices.choices, c => c.id == id);
+                if (found == null || found.stage != "work")
+                {
+                    return $"직장 선택지 {id}가 없거나 단계가 work가 아니에요.";
                 }
             }
 

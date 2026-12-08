@@ -105,7 +105,7 @@ namespace NthLife.UI
                 _start, _grade, _choice, _result, _hospital, _earlyEnd, _admission, _trackPick, _examResult, _pathPick,
                 _enrollResult, _leavePick, _termBill, _familyEvent, _graduation, _final, _closetView,
             };
-            return school.Concat(JobViews()).ToArray();
+            return school.Concat(JobViews()).Concat(WorkViews()).ToArray();
         }
 
         private bool LoadData()
@@ -115,7 +115,8 @@ namespace NthLife.UI
             _rules = JsonUtility.FromJson<PrototypeRulesData>(_rulesJson.text);
             _universities = JsonUtility.FromJson<UniversityTable>(_universitiesJson.text);
             string error = PrototypeDataCheck.Validate(choices, schools, _rules)
-                ?? PrototypeDataCheck.ValidateUniversities(_universities) ?? LoadQuizBank();
+                ?? PrototypeDataCheck.ValidateUniversities(_universities) ?? PrototypeDataCheck.ValidateWork(choices)
+                ?? LoadQuizBank();
             if (error != null)
             {
                 Debug.LogError("[Prototype] 데이터 오류: " + error);
@@ -252,8 +253,7 @@ namespace NthLife.UI
                 return;
             }
 
-            // 취업을 시작한 판은 취준 해가 끝나도 학교를 끝낸 화면으로 가지 않아요 (취업 구현 계획 Task 9).
-            if (ShowJobStep() || ShowCampusStep())
+            if (ShowStageStep())
             {
                 return;
             }
@@ -266,6 +266,10 @@ namespace NthLife.UI
 
             StartSlot(_loop.Begin());
         }
+
+        // 취업을 시작한 판은 취준 해가 끝나도 학교를 끝낸 화면으로 가지 않아요 (취업 구현 계획 Task 9).
+        // 직장이 시작되면 취업 분기를 타지 않아요 (입사 뒤 JobPhase.Joined가 계속 Join이라서, 직장 Task 6).
+        private bool ShowStageStep() => _work != null ? ShowWorkStep() : ShowJobStep() || ShowCampusStep();
 
         // 대학 한 해·학기가 시작될 때 처리할 일(휴학 제안, 등록금)이 있으면 그 화면을 띄우고 true예요.
         private bool ShowCampusStep()
@@ -389,8 +393,12 @@ namespace NthLife.UI
 
         private void BeginPlaceSlot()
         {
-            int allowance = _rules.allowance_per_slot[_session.WealthTier];
-            _grade.Map.Float($"용돈 +{UiText.Number(allowance)}원");
+            if (!_session.IsWorkPhase) // 직장에서는 용돈이 없고 월급만 들어와요 (직장 뼈대 설계 3-2)
+            {
+                int allowance = _rules.allowance_per_slot[_session.WealthTier];
+                _grade.Map.Float($"용돈 +{UiText.Number(allowance)}원");
+            }
+
             if (!_loop.Arrived)
             {
                 if (!_grade.Map.Walking)
@@ -441,7 +449,7 @@ namespace NthLife.UI
             bool queue = !_touring && _loop.SlotLocked;
             if (!(_touring || _loop.Tap(place)))
             {
-                _grade.Map.Bubble(_loop.IsClosed(place) ? UiText.ClosedTap(!_loop.ClosedForStage(place)) : "돈이 모자라요");
+                _grade.Map.Bubble(RefusedText(place));
                 return;
             }
 
@@ -466,6 +474,17 @@ namespace NthLife.UI
             {
                 ShowActivity();
             }
+        }
+
+        // 누를 수 없는 버튼의 말풍선: 돈 부족, 방학·쉬는 곳, 직장의 닫힌 [부업]·[취미]는 그 이유예요 (직장 설계 3-2).
+        private string RefusedText(Place place)
+        {
+            if (!_loop.IsClosed(place))
+            {
+                return "돈이 모자라요";
+            }
+
+            return WorkClosedReason(place) ?? UiText.ClosedTap(!_loop.ClosedForStage(place));
         }
 
         // 고교 생활 보기는 입학한 학교의 모습으로 보여 줘요.
@@ -627,6 +646,7 @@ namespace NthLife.UI
             FinalScreenData summary = _presenter.Final(seconds);
             summary.Enrollment = EnrollmentLine();
             MarkHired(summary);
+            MarkWork(summary);
             _final.Bind(summary);
             int bonus = _coins.ForEnding();
             _closet.Earn(bonus);

@@ -1,0 +1,122 @@
+using NthLife.Life;
+using UnityEngine;
+
+namespace NthLife.UI
+{
+    /// <summary>
+    /// 직장 흐름을 화면에 이어요 (직장 뼈대 구현 계획 Task 6, 설계 3-1). 입사(SCR-37) [첫 출근하기] → 직장 마을(한 해
+    /// 3칸, 25일마다 월급) → 연말 결산 카드 → 다음 해, 60세 결산 뒤에는 마무리 화면(정년퇴직)이에요.
+    /// 결산 카드가 떠 있는 동안은 마을이 안 보여 날짜가 흐르지 않아요.
+    /// </summary>
+    public sealed partial class PrototypeGameController
+    {
+        [SerializeField] private YearEndView _yearEnd;
+
+        private WorkSession _work;
+        private WorkPresenter _workPresenter;
+
+        private ScreenView[] WorkViews() => new ScreenView[] { _yearEnd };
+
+        // 새 판마다 직장을 비워요. 이전 판의 직장 세션은 같은 고교 세션에서 떼어 내요.
+        private void ClearWork()
+        {
+            _work?.Detach();
+            _work = null;
+            _workPresenter = null;
+            _presenter.SetWork(null);
+        }
+
+        // [첫 출근하기]: 취업 세션을 먼저 떼어 낸 뒤 직장을 시작해요 (WorkFlow.Start). 학자금은 대학 장부를 이어 써요.
+        private void StartWork()
+        {
+            LoanLedger loan = _university.Started ? _university.Loan : new LoanLedger();
+            _work = new WorkSession(_session, WorkStart.From(_job.Hire), loan);
+            WorkFlow.Start(_job, _work);
+            _workPresenter = new WorkPresenter(_session, _work, _rules);
+            _presenter.SetWork(_work);
+            Debug.Log($"[Prototype] 첫 출근: {_work.CompanyName} {_work.RankName}, 월급 {_work.MonthlyPay}원");
+            _grade.SetStatus(string.Empty);
+            RefreshTown();
+            ShowOnly(_grade);
+            NextSlot();
+        }
+
+        // 칸을 시작하기 전에 직장 쪽 화면(연말 결산, 정년 마무리)이 있으면 띄우고 true예요.
+        private bool ShowWorkStep()
+        {
+            switch (WorkFlow.BeforeSlot(_work))
+            {
+                case WorkStep.YearEnd:
+                    ShowYearEnd();
+                    return true;
+                case WorkStep.Retire:
+                    ShowFinal();
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        // 카드는 미리 보기 숫자라서 상환 비율을 바꿔 다시 그려도 돈이 바뀌지 않아요 (구현 계획 W7).
+        private void ShowYearEnd()
+        {
+            _yearEnd.Bind(_workPresenter.YearEnd(
+                percent => Guarded(() => OnRepayPicked(percent)), () => Guarded(OnYearEndConfirmed)));
+            ShowOnly(_yearEnd);
+        }
+
+        private void OnRepayPicked(int percent)
+        {
+            _work.SetRepayPercent(percent);
+            ShowYearEnd();
+        }
+
+        // [확인]: 결산을 하고 마을로 돌아가요. 정년이면 다음 칸 대신 마무리 화면으로 가요 (ShowWorkStep).
+        private void OnYearEndConfirmed()
+        {
+            YearEndReport report = _work.Settle();
+            Debug.Log($"[Prototype] 연말 결산: {report.Promotion}, {_work.RankName}, 근속 {_work.TotalYears}년");
+            _grade.SetStatus(string.Empty);
+            RefreshTown();
+            ShowOnly(_grade);
+            NextSlot();
+        }
+
+        // 하루가 지날 때마다 불려요. 25일이면 월급에서 생활비를 뗀 금액을 "+₩"로 띄워요 (설계 3-3).
+        private void OnWorkDay(int dayInSlot)
+        {
+            if (_work == null)
+            {
+                return;
+            }
+
+            int net = _work.PassDay(_session.SlotsDone % _rules.slots_per_year, dayInSlot);
+            if (net > 0)
+            {
+                _grade.Map.Float("+₩" + UiText.Number(net));
+            }
+        }
+
+        // 닫힌 [부업]·[취미]를 눌렀을 때의 이유 (설계 3-2). 직장이 아니거나 이유가 없으면 null이에요.
+        private string WorkClosedReason(Place place) => _workPresenter?.ClosedReason(place);
+
+        // 직장을 시작한 판의 마무리 화면: 정년이면 머리글·제목을 바꾸고, 조기 종료한 판에도 직장 줄을 붙여요 (설계 3-7).
+        private void MarkWork(FinalScreenData summary)
+        {
+            if (_work == null)
+            {
+                return;
+            }
+
+            if (_work.IsRetired)
+            {
+                (string headline, string title) = _workPresenter.RetiredTitle();
+                summary.Headline = headline;
+                summary.Title = title;
+            }
+
+            string line = _workPresenter.FinalLine();
+            summary.Enrollment = string.IsNullOrEmpty(summary.Enrollment) ? line : summary.Enrollment + "\n" + line;
+        }
+    }
+}

@@ -63,11 +63,22 @@ namespace NthLife.Life
         }
 
         /// <summary>
-        /// 단계에 따라 마을 버튼이 가리키는 장소예요. 취준("jobprep")에서는 학교 버튼이 일하는 곳이 돼요 (R5).
+        /// 단계에 맞춰 돈이 드는 곳인지. 직장("work")의 [공부]·[부업]은 돈이 들지 않아서(부업은 돈을 벌어요)
+        /// [여행]만 "유료"예요 (직장 뼈대 설계 3-2). 다른 단계는 <see cref="Paid(Place)"/>와 같아요.
+        /// </summary>
+        public static bool Paid(Place place, string stage)
+        {
+            return stage == "work" ? place == Place.Outing : Paid(place);
+        }
+
+        /// <summary>
+        /// 단계에 따라 마을 버튼이 가리키는 장소예요. 취준("jobprep")과 직장("work")에서는 학교 버튼이
+        /// 일하는 곳이 돼요 (취업 구현 계획 R5, 직장 뼈대 설계 3-2).
         /// </summary>
         public static Place InStage(Place place, string stage)
         {
-            return stage == "jobprep" && place == Place.School ? Place.Work : place;
+            bool atWork = stage == "jobprep" || stage == "work";
+            return atWork && place == Place.School ? Place.Work : place;
         }
 
         /// <summary>그 장소가 서 있는 거리 건물 번호 (집 둘은 같은 집 앞이에요).</summary>
@@ -164,7 +175,12 @@ namespace NthLife.Life
                 return Place.Outing;
             }
 
-            return Has(choice, "intern") ? Place.Work : (Place?)null;
+            if (Has(choice, "intern") || Has(choice, "overtime"))
+            {
+                return Place.Work;
+            }
+
+            return Has(choice, "side_job") ? Place.Academy : (Place?)null; // 직장 부업 (직장 뼈대 설계 3-2)
         }
 
         private static Place StudyAt(ChoiceData choice)
@@ -175,6 +191,7 @@ namespace NthLife.Life
             }
 
             bool home = Has(choice, "workbook") || Has(choice, "certificate") || Has(choice, "prep")
+                || Has(choice, "choice_work_study") // 직장 공부 (직장 뼈대 설계 3-2)
                 || (Has(choice, "choice_job_") && Has(choice, "practice"));
             return home ? Place.HomeStudy : Place.Academy;
         }

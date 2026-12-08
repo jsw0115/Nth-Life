@@ -72,6 +72,7 @@ namespace NthLife.UI
         private bool _arrivalPending;
         private string _gender;
         private string _stage;
+        private string _townStage; // 버튼 이름·"유료" 표시의 단계 (SetStage). _stage는 모습의 단계예요.
         private string _track;
         private string _action = "idle";
         private float _time;
@@ -249,13 +250,20 @@ namespace NthLife.UI
         public void SetCampus(bool campus) => SetStage(campus ? "university" : "high");
 
         /// <summary>
-        /// 단계("high", "university", "jobprep")에 맞는 버튼 이름으로 바꿔요. 취준은 학교 버튼이 "회사"예요 (R5).
+        /// 단계("high", "university", "jobprep", "work")에 맞는 버튼 이름으로 바꿔요. 취준은 학교 버튼이 "회사"예요 (R5).
+        /// 직장은 [부업]·[공부]에 "유료"를 붙이지 않아요 (Places.Paid).
         /// </summary>
         public void SetStage(string stage)
         {
             for (int i = 0; _names != null && i < _names.Length; i++)
             {
                 _names[i].text = UiText.TownName((Place)i, stage);
+            }
+
+            if (stage != _townStage && _plates != null)
+            {
+                _townStage = stage;
+                PaintPlates();
             }
         }
 
@@ -418,8 +426,9 @@ namespace NthLife.UI
                 Color fill = blocked ? UiTheme.Disabled : here ? UiTheme.Wealth : next ? UiTheme.Money : UiTheme.Surface;
                 Color line = blocked ? UiTheme.DisabledLine : here ? UiTheme.Primary : next ? UiTheme.Ink : UiTheme.Line;
                 _plates[i].SetColors(fill, line);
-                _roles[i].text = blocked ? Blocked(i) : Places.Paid((Place)i) ? "유료" : "무료";
-                _roles[i].color = blocked ? UiTheme.DangerInk : Places.Paid((Place)i) ? UiTheme.Primary : UiTheme.Good;
+                bool paid = Places.Paid((Place)i, _townStage);
+                _roles[i].text = blocked ? Blocked(i) : paid ? "유료" : "무료";
+                _roles[i].color = blocked ? UiTheme.DangerInk : paid ? UiTheme.Primary : UiTheme.Good;
             }
         }
 

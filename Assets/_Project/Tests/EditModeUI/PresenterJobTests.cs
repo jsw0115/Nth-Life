@@ -293,7 +293,7 @@ namespace NthLife.UI.Tests
                 $"학자금 대출 잔액 {UiText.Number(hire.LoanBalance)}원",
             }));
             Assert.That(hire.LoanBalance, Is.GreaterThan(0));
-            Assert.That(data.StartLabel, Is.EqualTo("출근하기"));
+            Assert.That(data.StartLabel, Is.EqualTo("첫 출근하기"));
             data.Start();
             Assert.That(started, Is.EqualTo(1));
             Assert.That(presenter.HireSummary(), Is.EqualTo(
@@ -564,7 +564,8 @@ namespace NthLife.UI.Tests
         {
             ChoiceTable table = TestTables.Uniform(0, new GaugeValues { stamina = 5, mental = 5, health = 5 });
             var all = new List<ChoiceData>(table.choices);
-            all.AddRange(Array.FindAll(TestData.Choices().choices, choice => choice.stage == "jobprep"));
+            all.AddRange(Array.FindAll(
+                TestData.Choices().choices, choice => choice.stage == "jobprep" || choice.stage == "work"));
             table.choices = all.ToArray();
             return table;
         }

@@ -40,10 +40,11 @@ namespace NthLife.UI
 
         private static QuizBankData Bank(TextAsset json) => JsonUtility.FromJson<QuizBankData>(json.text);
 
-        // 새 판마다 취업 세션을 새로 만들어요. 고교 세션은 판마다 같은 것을 다시 쓰므로, 이전 세션을 먼저 떼어 내요
-        // (Detach가 공유 보기 거르기를 비우니 Begin 전에).
+        // 새 판마다 취업 세션을 새로 만들어요. 고교 세션은 판마다 같은 것을 다시 쓰므로, 이전 세션(직장·취업)을 먼저
+        // 떼어 내요 (Detach가 공유 보기 거르기를 비우니 Begin 전에).
         private void NewJob()
         {
+            ClearWork();
             _job?.Detach();
             _job = new JobSearchSession(_session, _admissionSession, _university, _quizBank, _random);
             _jobPresenter = new JobPresenter(_session, _job, _rules);
@@ -211,7 +212,7 @@ namespace NthLife.UI
 
         private void ShowHire()
         {
-            _hire.Bind(_jobPresenter.Hire(() => Guarded(ShowFinal)));
+            _hire.Bind(_jobPresenter.Hire(() => Guarded(StartWork)));
             ShowOnly(_hire);
         }
 
@@ -223,9 +224,13 @@ namespace NthLife.UI
                 return;
             }
 
-            (string headline, string title) = _jobPresenter.FinalTitle();
-            summary.Headline = headline;
-            summary.Title = title;
+            if (!_session.IsEarlyEnded) // 직장 중 조기 종료한 판은 "조기 종료" 제목을 그대로 둬요
+            {
+                (string headline, string title) = _jobPresenter.FinalTitle();
+                summary.Headline = headline;
+                summary.Title = title;
+            }
+
             string hire = _jobPresenter.HireSummary();
             summary.Enrollment = string.IsNullOrEmpty(summary.Enrollment) ? hire : summary.Enrollment + "\n" + hire;
         }

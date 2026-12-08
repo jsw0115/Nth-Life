@@ -412,6 +412,11 @@ namespace NthLife.Life
                 return SlotKind.Hospital;
             }
 
+            if (_session.IsWorkPhase)
+            {
+                return SlotKind.Place;
+            }
+
             int year = _session.SlotsDone / _rules.slots_per_year;
             if (year == _choiceYear)
             {

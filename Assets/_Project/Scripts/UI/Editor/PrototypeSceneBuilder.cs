@@ -210,6 +210,7 @@ namespace NthLife.UI.Editor
             WireData(so);
             WireSchoolViews(so, safeArea);
             WireJobViews(so, safeArea);
+            WireWorkViews(so, safeArea);
             so.FindProperty("_familyEvent").objectReferenceValue = View<FamilyEventPopup>(safeArea, "POP-19 연애 이별");
             so.FindProperty("_graduation").objectReferenceValue = View<GraduationView>(safeArea, "SCR-34 대학 졸업");
             so.FindProperty("_final").objectReferenceValue = View<FinalView>(safeArea, "SCR-06 결과");
@@ -255,6 +256,12 @@ namespace NthLife.UI.Editor
             so.FindProperty("_quiz").objectReferenceValue = View<QuizView>(safeArea, "SCR-15·14 문항");
             so.FindProperty("_applyResult").objectReferenceValue = View<ApplyResultView>(safeArea, "지원 결과");
             so.FindProperty("_hire").objectReferenceValue = View<HireView>(safeArea, "SCR-37 입사");
+        }
+
+        // 직장 화면 (직장 뼈대 구현 계획 Task 5·6). 연말 결산 카드를 컨트롤러의 _yearEnd 칸에 이어요.
+        private static void WireWorkViews(SerializedObject so, RectTransform safeArea)
+        {
+            so.FindProperty("_yearEnd").objectReferenceValue = View<YearEndView>(safeArea, "직장 연말 결산");
         }
 
         private static T View<T>(RectTransform parent, string name) where T : ScreenView

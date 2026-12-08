@@ -53,5 +53,48 @@ namespace NthLife.UI.Tests
             play.Job.ConfirmHire();
             Assert.That(JobFlow.BeforeSlot(play.Job), Is.EqualTo(JobStep.Join));
         }
+
+        // 직장이 시작된 판은 칸마다 연말 결산과 정년만 확인해요 (직장 뼈대 구현 계획 Task 6).
+        [Test]
+        public void WorkFlowOrder()
+        {
+            Assert.That(WorkFlow.BeforeSlot(null), Is.EqualTo(WorkStep.None));
+            WorkPlay play = WorkPlay.Begin();
+            for (var year = 0; year < 60 && !play.Work.IsRetired; year++)
+            {
+                PlayYearChecking(play, year);
+                play.Work.Settle();
+            }
+
+            Assert.That(play.Work.IsRetired, Is.True);
+            Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.Retire));
+        }
+
+        // 취업 세션을 먼저 떼어 내야 직장 보기 거르기가 지워지지 않아요 (취업 Detach가 거르기를 null로 비움).
+        [Test]
+        public void StartingWorkKeepsTheWorkFilter()
+        {
+            JobPlay play = JobPlay.HighSchoolOnly("female");
+            play.ReachSeason(Career.Office);
+            Assert.That(play.ApplyAndDecide("E", true).Hired, Is.True);
+            play.Job.ConfirmHire();
+            var work = new WorkSession(play.School, WorkStart.From(play.Job.Hire), new LoanLedger());
+            WorkFlow.Start(play.Job, work);
+            Assert.That(play.School.IsWorkPhase, Is.True);
+            Assert.That(play.School.HasAnyAt(Place.Academy, "work"), Is.False, "회사원은 부업이 닫혀요");
+            Assert.That(play.School.HasAnyAt(Place.HomeStudy, "work"), Is.True, "언어 공부는 열려요");
+        }
+
+        // 칸 3개 동안은 직장 화면이 없고, 세 번째 칸이 끝나면 결산을 기다려요.
+        private static void PlayYearChecking(WorkPlay play, int year)
+        {
+            for (var slot = 0; slot < 3; slot++)
+            {
+                Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.None), $"해 {year} 칸 {slot}");
+                play.Slot(Place.Home);
+            }
+
+            Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.YearEnd), "해 " + year);
+        }
     }
 }
