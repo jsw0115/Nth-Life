@@ -155,6 +155,12 @@ namespace NthLife.Life
         /// <summary>회사 이름.</summary>
         public string CompanyName => _start.CompanyName;
 
+        /// <summary>진로 (개발자, 회사원). 화면이 닫힌 버튼과 직장 학습 줄을 정할 때 읽어요.</summary>
+        public Career Career => _start.Career;
+
+        /// <summary>직장 학습과 실적이 따르는 진로 능력치.</summary>
+        public GaugeType CareerAbility => JobPrepRules.CareerAbility(_start.Career, _start.Education);
+
         /// <summary>학자금 장부.</summary>
         public LoanLedger Loan { get; }
 
@@ -276,8 +282,6 @@ namespace NthLife.Life
             long total = (long)_school.Money + amount;
             _school.AddMoney((int)(Math.Min(total, int.MaxValue) - _school.Money));
         }
-
-        private GaugeType CareerAbility => JobPrepRules.CareerAbility(_start.Career, _start.Education);
 
         private int CareerAbilityValue() => _school.Gauges.Get(CareerAbility);
 

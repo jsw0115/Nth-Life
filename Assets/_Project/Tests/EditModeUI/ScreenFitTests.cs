@@ -283,6 +283,22 @@ namespace NthLife.UI.Tests
             AssertFits(hire);
         }
 
+        [Test]
+        public void YearEndCardFitsWithLoanAndRetirement()
+        {
+            WorkPlay play = WorkPlay.Begin(borrowed: 30000000);
+            play.Year();
+            YearEndScreenData data = play.Presenter().YearEnd(p => { }, () => { });
+            data.Lines[data.Lines.Count - 1] += "\n정년퇴직이에요 · 퇴직금 +123,456,789원";
+            YearEndView view = Build<YearEndView>();
+            view.Bind(data);
+            AssertFits(view);
+            Assert.That(view.GetComponentsInChildren<TMP_Text>().Select(t => t.text), Does.Contain("✓ 10%"));
+            data.ShowRepay = false;
+            view.Bind(data);
+            AssertFits(view);
+        }
+
         // 가장 긴 코드 문항(이진 탐색 11줄)과 가장 긴 보기 5개예요.
         private static QuizScreenData LongestQuiz(JobPresenter presenter)
         {

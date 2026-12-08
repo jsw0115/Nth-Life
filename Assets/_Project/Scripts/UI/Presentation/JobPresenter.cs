@@ -124,7 +124,7 @@ namespace NthLife.UI
         public HireScreenData Hire(Action start)
         {
             HireRecord hire = _job.Hire;
-            var data = new HireScreenData { Hud = Hud("입사"), Title = "입사!", StartLabel = "출근하기", Start = start };
+            var data = new HireScreenData { Hud = Hud("입사"), Title = "입사!", StartLabel = "첫 출근하기", Start = start };
             data.Lines.Add(hire.CompanyName);
             data.Lines.Add($"직급 {hire.Rank}");
             data.Lines.Add($"월급 {UiText.Number(hire.MonthlyPay)}원");

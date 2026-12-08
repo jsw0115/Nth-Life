@@ -39,6 +39,11 @@ namespace NthLife.UI
         /// </summary>
         public static string TownName(Place place, string stage)
         {
+            if (stage == "work")
+            {
+                return WorkTownName(place);
+            }
+
             switch (place)
             {
                 case Place.Home: return "집 쉬기";
@@ -48,6 +53,21 @@ namespace NthLife.UI
                 case Place.Playground: return "밖 놀기";
                 case Place.Work: return "회사";
                 default: return "놀러가기";
+            }
+        }
+
+        // 직장 단계의 버튼 이름 (직장 뼈대 설계 3-2). 장소와 버튼의 짝은 그대로이고 이름만 바뀌어요.
+        private static string WorkTownName(Place place)
+        {
+            switch (place)
+            {
+                case Place.Home: return "집 쉬기";
+                case Place.HomeStudy: return "공부";
+                case Place.School: return "회사";
+                case Place.Work: return "회사";
+                case Place.Academy: return "부업";
+                case Place.Playground: return "취미";
+                default: return "여행";
             }
         }
 
@@ -182,6 +202,15 @@ namespace NthLife.UI
             bool known = universityYears >= 0 && retakeYears >= 0;
             return known ? Grade(yearIndex, rules, retakeYears, universityYears) : Grade(yearIndex, rules, retakeYears);
         }
+
+        private static readonly string[] s_workTerms = { "상반기", "여름", "하반기" };
+
+        /// <summary>직장 칸 이름: "상반기", "여름", "하반기" (직장 뼈대 구현 계획 W8). 칸 번호는 해 안의 순서예요.</summary>
+        public static string WorkTerm(int slotInYear) => s_workTerms[slotInYear % s_workTerms.Length];
+
+        /// <summary>직장 단계의 칩 줄 시간 글자 "34세 · 과장 · 상반기".</summary>
+        public static string WorkTime(int age, string rank, int slotInYear) =>
+            $"{age}세 · {rank} · {WorkTerm(slotInYear)}";
 
         /// <summary>+3, −3, 0 (빼기는 U+2212).</summary>
         public static string Signed(int value)
