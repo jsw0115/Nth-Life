@@ -15,11 +15,13 @@ namespace NthLife.Tests
         private SchoolLifeSession _school;
         private AdmissionSession _admission;
         private UniversitySession _univ;
+        private PrototypeRulesData _rules;
 
-        private void Enroll(string gender = "male", int tier = 4, bool junior = false)
+        private void Enroll(string gender = "male", int tier = 4, bool junior = false, PrototypeRulesData rules = null)
         {
             var effects = new GaugeValues { stamina = 5, mental = 5, health = 5 };
-            _school = new SchoolLifeSession(TestTables.Uniform(0, effects), TestData.Schools(), TestData.Rules(), new FakeRandom());
+            _rules = rules ?? TestData.Rules();
+            _school = new SchoolLifeSession(TestTables.Uniform(0, effects), TestData.Schools(), _rules, new FakeRandom());
             _school.Start(tier, gender, TestData.GeneralHigh);
             for (var i = 0; i < 3 * GameCalendar.SlotsPerYear; i++)
             {
@@ -403,6 +405,198 @@ namespace NthLife.Tests
             Enroll("male");
             _univ.TakeLeave(LeaveKind.Military);
             Assert.That(_univ.LeaveOptions(), Has.No.Member(LeaveKind.Military));
+        }
+
+        // 용돈이 0이라 돈 이월이 0에서 시작해요 (용돈과 비용이 같은 돈 이월을 써요).
+        private static PrototypeRulesData NoAllowanceRules()
+        {
+            PrototypeRulesData rules = TestData.Rules();
+            rules.allowance_per_slot = new int[rules.allowance_per_slot.Length];
+            return rules;
+        }
+
+        private static int WinterShare(int value) =>
+            (int)((long)value * SlotWeight.Numerator(GameCalendar.WinterSlot) / SlotWeight.Denominator);
+
+        // 대학 한 해의 칸 하나를 지나요. 겨울은 계절학기(seasonal)나 집을 골라요. 그 밖의 칸은 첫 보기예요.
+        private int PlayUniversitySlots(int count, bool seasonal)
+        {
+            int bills = 0;
+            for (int i = 0; i < count; i++)
+            {
+                bills += Drain();
+                SetMoney(30000000);
+                bool winter = _school.SlotInYear == GameCalendar.WinterSlot;
+                SlotStart start = _school.BeginSlot();
+                if (!winter)
+                {
+                    _school.Choose(start.Affordable[0]);
+                    continue;
+                }
+
+                Place place = seasonal ? Place.School : Place.Home;
+                ChoiceData pick = _school.PickForPlace(place);
+                Assert.That(pick.id, Is.EqualTo(seasonal ? UniversityRules.SeasonalTermId : Places.FallbackId));
+                _school.ChooseAtPlace(place, pick);
+            }
+
+            return bills;
+        }
+
+        private static void FinishSlot(TownLoop loop)
+        {
+            loop.Arrive();
+            while (!loop.TickDay())
+            {
+            }
+        }
+
+        // 대학 1년차 1학기(선택 칸)~2학기를 지나 겨울방학 칸 앞(칸 사이)에 서요. 2학기 칸은 캠퍼스에서 보내요.
+        private TownLoop LoopBeforeWinter()
+        {
+            var loop = new TownLoop(_school, _rules, new FakeRandom());
+            Drain();
+            Assert.That(loop.Begin(), Is.EqualTo(SlotKind.Choice));
+            loop.StartChosen(loop.Slot.Affordable[0]);
+            FinishSlot(loop);
+            Drain();
+            loop.Begin();
+            loop.Arrive();
+            Assert.That(loop.Tap(Place.School), Is.True, "2학기 캠퍼스를 예약해요");
+            FinishSlot(loop);
+            Drain();
+            loop.Begin();
+            FinishSlot(loop);
+            Assert.That(_school.SlotInYear, Is.EqualTo(GameCalendar.WinterSlot));
+            return loop;
+        }
+
+        [Test]
+        public void SeasonalOnlyInWinter()
+        {
+            Enroll();
+            for (int slot = 0; slot < GameCalendar.SlotsPerYear; slot++)
+            {
+                Drain();
+                SetMoney(30000000);
+                _school.BeginSlot();
+                string campus = _school.PickForPlace(Place.School).id;
+                string expected = slot == GameCalendar.WinterSlot ? "choice_univ_seasonal" : "choice_univ_major_reading";
+                Assert.That(campus, Is.EqualTo(expected), $"{slot}번째 칸 캠퍼스 보기");
+                Assert.That(_school.PickForPlace(Place.Playground).id, Is.Not.EqualTo(Places.FallbackId), "다른 곳은 그대로예요");
+                _school.ChooseAtPlace(Place.Home, _school.PickForPlace(Place.Home));
+            }
+        }
+
+        [Test]
+        public void SeasonalMoneyCheckUsesTheTargetSlot()
+        {
+            Enroll();
+            Drain();
+            SetMoney(800000); // 겨울 칸 올림 몫(848,631원)보다 적어요
+            int winter = _school.SlotsDone + GameCalendar.WinterSlot;
+            Assert.That(_school.CanDoAt(Place.School, _school.SlotsDone), Is.True, "1학기 전공 공부는 돈이 안 들어요");
+            Assert.That(_school.CanDoAt(Place.School, winter), Is.False, "계절학기는 돈이 모자라요");
+            Assert.That(_school.CanDoAt(Place.Home, winter), Is.True);
+            Assert.That(_school.CanDoAt(Place.Playground, winter), Is.True);
+            SetMoney(SlotWeight.Ceiling(UniversityRules.SeasonalCost, GameCalendar.WinterSlot));
+            Assert.That(_school.CanDoAt(Place.School, winter), Is.True);
+        }
+
+        [Test]
+        public void SeasonalChargedByDays()
+        {
+            Enroll(rules: NoAllowanceRules());
+            PlayUniversitySlots(GameCalendar.WinterSlot, seasonal: true);
+            Drain();
+            SetMoney(5000000);
+            Assert.That(_school.SlotInYear, Is.EqualTo(GameCalendar.WinterSlot));
+            _school.BeginSlot();
+            Assert.That(_school.SlotAllowance, Is.EqualTo(0));
+            ChoiceData pick = _school.PickForPlace(Place.School);
+            Assert.That(pick.id, Is.EqualTo(UniversityRules.SeasonalTermId));
+            _school.ChooseAtPlace(Place.School, pick);
+            Assert.That(_school.Money, Is.EqualTo(5000000 - 848630), "1750000 × 177 ÷ 365의 몫 (이월 0에서 시작)");
+            Assert.That(WinterShare(UniversityRules.SeasonalCost), Is.EqualTo(848630));
+        }
+
+        [Test]
+        public void SeasonalTakesNoScholarshipNorLoan()
+        {
+            Enroll(tier: 0);
+            PlayUniversitySlots(GameCalendar.WinterSlot, seasonal: true);
+            Drain();
+            int borrowed = _univ.Loan.Borrowed;
+            SetMoney(30000000);
+            _school.BeginSlot();
+            _school.ChooseAtPlace(Place.School, _school.PickForPlace(Place.School));
+            Assert.That(_univ.Loan.Borrowed, Is.EqualTo(borrowed), "계절학기는 대출을 받지 않아요");
+            Assert.That(_school.Money, Is.LessThan(30000000), "현금에서 나가요");
+            Assert.That(_univ.NextStep(), Is.EqualTo(CampusStep.LeaveOffer), "다음 해 첫 칸에 휴학 제안이 와요");
+        }
+
+        [Test]
+        public void SeasonalNeedsMoney()
+        {
+            Enroll();
+            TownLoop loop = LoopBeforeWinter();
+            SetMoney(800000);
+            Assert.That(loop.CanDo(Place.School), Is.False, "돈이 모자라면 캠퍼스 버튼이 막혀요");
+            Assert.That(loop.IsClosed(Place.School), Is.False, "방학이 아니라 '돈 부족'으로 보여요");
+            Assert.That(loop.CanDo(Place.Home), Is.True);
+            Assert.That(loop.CanDo(Place.Playground), Is.True);
+            SetMoney(30000000);
+            Assert.That(loop.CanDo(Place.School), Is.True);
+        }
+
+        [Test]
+        public void SeasonalBubbles()
+        {
+            Enroll();
+            TownLoop loop = LoopBeforeWinter();
+            SetMoney(30000000);
+            Assert.That(loop.Tap(Place.School), Is.True);
+            Assert.That(loop.Begin(), Is.EqualTo(SlotKind.Place));
+            loop.Arrive();
+            Assert.That(loop.Place, Is.EqualTo(Place.School), "겨울에도 캠퍼스에 있어요");
+            Assert.That(loop.Pick.id, Is.EqualTo(UniversityRules.SeasonalTermId));
+            // 앞 칸의 말풍선 쉬는 시간(실제 시간)이 지나야 하니 며칠 흘려요.
+            int days = 0;
+            while (loop.Bubble == null && days < GameCalendar.DaysIn(GameCalendar.WinterSlot) - 1)
+            {
+                Assert.That(loop.TickDay(), Is.False);
+                days++;
+            }
+
+            Assert.That(loop.Bubble, Is.Not.Null, "계절학기 칸에서 말풍선이 굴러요");
+        }
+
+        [Test]
+        public void SeasonalOptional()
+        {
+            Enroll(rules: NoAllowanceRules());
+            int end = _school.UniversityEndSlot;
+            int bills = PlayUniversitySlots(2 * GameCalendar.SlotsPerYear, seasonal: false);
+            Assert.That(_school.SlotsDone, Is.EqualTo(_school.UniversityEndSlot - 2 * GameCalendar.SlotsPerYear));
+            Assert.That(_univ.NextStep(), Is.EqualTo(CampusStep.LeaveOffer), "집을 골라도 다음 해 휴학 제안이 와요");
+            Assert.That(_univ.IsGraduated, Is.False);
+            bills += PlayUniversitySlots(2 * GameCalendar.SlotsPerYear, seasonal: false);
+            Assert.That(bills, Is.EqualTo(8), "계절학기를 안 들어도 청구는 같아요");
+            Assert.That(_school.UniversityEndSlot, Is.EqualTo(end));
+            Assert.That(_school.SlotsDone, Is.EqualTo(end));
+            Assert.That(_univ.IsGraduated, Is.True);
+        }
+
+        [Test]
+        public void GraduationUnchanged()
+        {
+            Enroll();
+            int end = _school.UniversityEndSlot;
+            int bills = PlayUniversitySlots(4 * GameCalendar.SlotsPerYear, seasonal: true);
+            Assert.That(bills, Is.EqualTo(8), "계절학기는 청구를 더하지 않아요");
+            Assert.That(_school.UniversityEndSlot, Is.EqualTo(end), "졸업 칸이 안 밀려요");
+            Assert.That(_school.SlotsDone, Is.EqualTo(end));
+            Assert.That(_univ.IsGraduated, Is.True);
         }
 
         [Test]

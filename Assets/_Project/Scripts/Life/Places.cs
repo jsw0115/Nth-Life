@@ -187,7 +187,7 @@ namespace NthLife.Life
 
         private static Place StudyAt(ChoiceData choice)
         {
-            if (Has(choice, "reading"))
+            if (Has(choice, "reading") || choice.id == UniversityRules.SeasonalTermId)
             {
                 return Place.School;
             }

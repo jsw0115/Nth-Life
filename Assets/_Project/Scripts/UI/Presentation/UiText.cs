@@ -298,7 +298,7 @@ namespace NthLife.UI
             During(DoingPhrase(title, null), daysLeft, next);
 
         /// <summary>
-        /// 지금 하는 일 문구. 입원은 "입원 중", 강제 휴식(rest)은 "푹 쉬는 중", 그 밖에는 "{title} 하는 중".
+        /// 지금 하는 일 문구. 입원은 "입원 중", 강제 휴식(rest)은 "푹 쉬는 중", 계절학기는 "계절학기 듣는 중", 그 밖에는 "{title} 하는 중".
         /// </summary>
         public static string DoingPhrase(string title, string categoryKey)
         {
@@ -306,7 +306,7 @@ namespace NthLife.UI
             {
                 case "hospital": return "입원 중";
                 case "rest": return "푹 쉬는 중";
-                default: return $"{title} 하는 중";
+                default: return title == UniversityRules.SeasonalTitle ? $"{title} 듣는 중" : $"{title} 하는 중";
             }
         }
 

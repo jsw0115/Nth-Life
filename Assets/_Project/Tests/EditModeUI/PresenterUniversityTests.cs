@@ -69,6 +69,14 @@ namespace NthLife.UI.Tests
         }
 
         [Test]
+        public void SeasonalPhrase()
+        {
+            Assert.That(UiText.DoingPhrase(UniversityRules.SeasonalTitle, null), Is.EqualTo("계절학기 듣는 중"));
+            Assert.That(UiText.SlotPhrase("계절학기 듣는 중", Place.School, true, false), Is.EqualTo("방학 · 계절학기 듣는 중"));
+            Assert.That(UiText.DoingPhrase("전공 공부", null), Is.EqualTo("전공 공부 하는 중"));
+        }
+
+        [Test]
         public void LeaveOfferListsOnlyOptions()
         {
             Enroll("male");

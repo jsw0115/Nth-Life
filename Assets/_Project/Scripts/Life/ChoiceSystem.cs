@@ -18,7 +18,7 @@ namespace NthLife.Life
         private readonly List<ChoiceData> _added = new List<ChoiceData>();
         private readonly PrototypeRulesData _rules;
         private readonly IRandom _random;
-        private Predicate<ChoiceData> _allowed;
+        private Func<ChoiceData, int, bool> _allowed;
 
         /// <summary>
         /// 선택지 데이터, 규칙, 무작위 수를 받아 만들어요.
@@ -39,12 +39,12 @@ namespace NthLife.Life
         /// 공부 → 놀기 → 예체능 순서로 지금 단계의 후보에서 가중치에 따라 하나씩 뽑아요. 후보가 없는 계열은 건너뛰어요
         /// (취준 단계에는 예체능 보기가 없어요, 취업 구현 계획 R7).
         /// </summary>
-        public List<ChoiceData> DrawOptions(string stage)
+        public List<ChoiceData> DrawOptions(string stage, int slotInYear = 0)
         {
             var options = new List<ChoiceData>();
             foreach (string category in s_categories)
             {
-                List<ChoiceData> pool = Pool(category, stage);
+                List<ChoiceData> pool = Pool(category, stage, slotInYear);
                 if (pool.Count > 0)
                 {
                     options.Add(WeightedPicker.Pick(pool, choice => choice.weight, _random));
@@ -58,14 +58,21 @@ namespace NthLife.Life
         /// 보기를 거를 조건을 정해요. false를 돌려주는 보기는 마을 풀과 계열 풀에 나오지 않아요. null이면 모두 허용해요.
         /// 대체 보기("집에서 쉬기")는 거르지 않아요.
         /// </summary>
-        public void SetFilter(Predicate<ChoiceData> allowed) => _allowed = allowed;
+        public void SetFilter(Predicate<ChoiceData> allowed) =>
+            _allowed = allowed == null ? (Func<ChoiceData, int, bool>)null : (choice, slot) => allowed(choice);
 
         /// <summary>
-        /// 그 단계·장소에 허용된 보기가 돈과 상관없이 하나라도 있는지. 집에서 쉬기(대체 보기)는 세지 않아요.
+        /// 칸(한 해 안 번호)에 따라 달라지는 거르기를 정해요 (대학 계절학기, 결정 394). 보기를 뽑는 칸이 아니라 그 보기를
+        /// 하게 될 칸으로 물어서, 다음 칸을 예약할 때도 맞게 걸러요. SetFilter와 같은 자리를 써서 나중에 정한 쪽이 이겨요.
+        /// </summary>
+        public void SetSlotFilter(Func<ChoiceData, int, bool> allowed) => _allowed = allowed;
+
+        /// <summary>
+        /// 그 단계·장소에 허용된 보기가 돈·칸과 상관없이 하나라도 있는지(1학기 칸 기준). 집에서 쉬기(대체 보기)는 세지 않아요.
         /// </summary>
         public bool HasAnyAt(Place place, string stage) => TownPool(place, stage, int.MaxValue, 0).Count > 0;
 
-        private bool Allowed(ChoiceData choice) => _allowed == null || _allowed(choice);
+        private bool Allowed(ChoiceData choice, int slotInYear) => _allowed == null || _allowed(choice, slotInYear);
 
         /// <summary>
         /// 그 칸(한 해 안 번호)의 비례 비용(CanPay, 결정 390)이 가진 돈 이하인 보기만 돌려줘요.
@@ -135,7 +142,7 @@ namespace NthLife.Life
             foreach (ChoiceData choice in AllTown())
             {
                 bool here = choice.stage == stage && CanPay(choice, money, slotInYear) && Places.Of(choice) == place;
-                if (here && Allowed(choice))
+                if (here && Allowed(choice, slotInYear))
                 {
                     pool.Add(choice);
                 }
@@ -144,12 +151,12 @@ namespace NthLife.Life
             return pool;
         }
 
-        private List<ChoiceData> Pool(string category, string stage)
+        private List<ChoiceData> Pool(string category, string stage, int slotInYear)
         {
             var pool = new List<ChoiceData>();
             foreach (ChoiceData choice in AllTable())
             {
-                if (choice.category == category && choice.stage == stage && Allowed(choice))
+                if (choice.category == category && choice.stage == stage && Allowed(choice, slotInYear))
                 {
                     pool.Add(choice);
                 }

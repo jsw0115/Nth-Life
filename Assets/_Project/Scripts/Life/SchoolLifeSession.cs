@@ -156,6 +156,12 @@ namespace NthLife.Life
         /// </summary>
         public void SetChoiceFilter(Predicate<ChoiceData> allowed) => _choiceSystem.SetFilter(allowed);
 
+        /// <summary>
+        /// 칸(한 해 안 번호)에 따라 달라지는 보기 거르기를 정해요 (대학 계절학기, 결정 394). SetChoiceFilter와 같은 자리라
+        /// 나중에 정한 쪽이 이기고, Start가 지워요.
+        /// </summary>
+        public void SetSlotChoiceFilter(Func<ChoiceData, int, bool> allowed) => _choiceSystem.SetSlotFilter(allowed);
+
         /// <summary>그 장소·단계에 허용된 보기가 있는지. 돈은 보지 않아요.</summary>
         public bool HasAnyAt(Place place, string stage) => _choiceSystem.HasAnyAt(place, stage);
 
@@ -661,7 +667,7 @@ namespace NthLife.Life
 
         private SlotStart DrawSlot()
         {
-            List<ChoiceData> options = _choiceSystem.DrawOptions(Stage);
+            List<ChoiceData> options = _choiceSystem.DrawOptions(Stage, SlotInYear);
             return new SlotStart
             {
                 Options = options,

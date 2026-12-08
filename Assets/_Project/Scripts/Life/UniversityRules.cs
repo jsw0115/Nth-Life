@@ -69,6 +69,18 @@ namespace NthLife.Life
         /// <summary>이별하면 멘탈 −15. 제안값 (결정 33의 이별 값 재사용).</summary>
         public const int BreakupMental = -15;
 
+        /// <summary>겨울방학 계절학기 보기의 id (결정 394). 캠퍼스 보기는 겨울에 이것 하나뿐이에요.</summary>
+        public const string SeasonalTermId = "choice_univ_seasonal";
+
+        /// <summary>계절학기 보기의 화면 이름.</summary>
+        public const string SeasonalTitle = "계절학기";
+
+        /// <summary>
+        /// 계절학기 비용(원). 학기 기준 값이고 칸 날수에 비례해 내요 (결정 390). 현금에서 내고 장학금·대출은 없어요.
+        /// 제안값 (결정 398, 오너 확인 Q9 A).
+        /// </summary>
+        public const int SeasonalCost = 1750000;
+
         private const string Grades = "SABCDE";
 
         // 형편 0~4단계 국가장학금(연, 원). 학기당 절반이에요.
@@ -112,6 +124,19 @@ namespace NthLife.Life
             AddMajorAbility(data.effects, major.id, s_majorGain[index]);
             data.conditions.min_age = 19;
             data.conditions.max_age = 22;
+            return data;
+        }
+
+        /// <summary>
+        /// 겨울방학(대학만 캠퍼스가 열려요) 계절학기 보기를 만들어요 (결정 394·398~400). 효과는 전공 공부와 같고(Q11 A)
+        /// 장소는 학교예요. 졸업 칸·학기 청구는 바꾸지 않아요 (Q10 A).
+        /// </summary>
+        public static ChoiceData SeasonalTerm(UniversityData university, MajorData major)
+        {
+            ChoiceData data = MajorStudy(university, major);
+            data.id = SeasonalTermId;
+            data.title = SeasonalTitle;
+            data.cost.money = SeasonalCost;
             return data;
         }
 

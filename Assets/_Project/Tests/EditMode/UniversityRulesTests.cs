@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using NUnit.Framework;
 using NthLife.DataModels;
+using NthLife.Gauges;
 using NthLife.Life;
 
 namespace NthLife.Tests
@@ -71,6 +72,37 @@ namespace NthLife.Tests
             Assert.That(study.category, Is.EqualTo("study"));
             Assert.That(study.stage, Is.EqualTo("university"));
             Assert.That(study.weight, Is.EqualTo(2));
+        }
+
+        [TestCase("S", "major_engineering")]
+        [TestCase("E", "major_arts")]
+        [TestCase("B", "major_humanities")]
+        public void SeasonalMatchesMajorStudy(string grade, string majorId)
+        {
+            ChoiceData study = UniversityRules.MajorStudy(University(grade), Major(majorId));
+            ChoiceData seasonal = UniversityRules.SeasonalTerm(University(grade), Major(majorId));
+            foreach (GaugeType type in Enum.GetValues(typeof(GaugeType)))
+            {
+                Assert.That(seasonal.effects.Get(type), Is.EqualTo(study.effects.Get(type)), type.ToString());
+            }
+
+            Assert.That(seasonal.cost.money, Is.EqualTo(1750000));
+            Assert.That(UniversityRules.SeasonalCost, Is.EqualTo(1750000));
+            Assert.That(seasonal.earn_money, Is.EqualTo(0));
+            Assert.That(seasonal.id, Is.EqualTo("choice_univ_seasonal"));
+            Assert.That(seasonal.id, Is.EqualTo(UniversityRules.SeasonalTermId));
+            Assert.That(seasonal.stage, Is.EqualTo("university"));
+            Assert.That(seasonal.category, Is.EqualTo("study"));
+            Assert.That(Places.Of(seasonal), Is.EqualTo(Place.School), "계절학기는 캠퍼스에서 들어요");
+        }
+
+        [Test]
+        public void SeasonalOfJuniorCollegeStudiesLikeGradeE()
+        {
+            UniversityData junior = TestData.Universities().universities.First(u => u.junior);
+            ChoiceData seasonal = UniversityRules.SeasonalTerm(junior, Major("major_engineering"));
+            Assert.That(seasonal.effects.coding, Is.EqualTo(3));
+            Assert.That(seasonal.effects.mental, Is.EqualTo(-2));
         }
 
         [Test]

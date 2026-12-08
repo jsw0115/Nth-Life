@@ -137,7 +137,24 @@ namespace NthLife.Life
             Major = FindMajor();
             _school.BeginUniversity(University.junior ? UniversityRules.JuniorYears : UniversityRules.CollegeYears);
             _school.AddChoice(UniversityRules.MajorStudy(University, Major));
+            _school.AddChoice(UniversityRules.SeasonalTerm(University, Major));
+            _school.SetSlotChoiceFilter(CampusAllows);
             Started = true;
+        }
+
+        /// <summary>
+        /// 그 칸(한 해 안 번호)에 캠퍼스(학교)가 그 보기를 내놓는지 (결정 394). 겨울방학 칸의 캠퍼스 보기는 계절학기뿐이고,
+        /// 그 밖의 칸에는 계절학기가 안 나와요. 캠퍼스가 아닌 곳(집·학원·놀이터)의 보기는 늘 그대로예요.
+        /// </summary>
+        public bool CampusAllows(ChoiceData choice, int slotInYear)
+        {
+            bool winter = slotInYear == GameCalendar.WinterSlot;
+            if (choice.id == UniversityRules.SeasonalTermId)
+            {
+                return winter;
+            }
+
+            return !(winter && Places.Of(choice) == Place.School);
         }
 
         /// <summary>
