@@ -293,6 +293,81 @@ namespace NthLife.Tests
             Assert.That(_loop.Queued, Is.Null);
         }
 
+        private static readonly string[] s_workIds =
+        {
+            "choice_work_rest_at_home", "choice_work_overtime", "choice_work_study_coding",
+            "choice_work_study_language", "choice_work_side_job",
+        };
+
+        private static ChoiceData[] WorkChoices() =>
+            Array.FindAll(TestData.Choices().choices, choice => choice.stage == "work");
+
+        private static ChoiceData WorkChoice(string id) => Array.Find(WorkChoices(), choice => choice.id == id);
+
+        [Test]
+        public void WorkChoicesLoad()
+        {
+            ChoiceData[] work = WorkChoices();
+            Assert.That(work.Length, Is.EqualTo(5));
+            var ids = new List<string>();
+            foreach (ChoiceData choice in work)
+            {
+                ids.Add(choice.id);
+            }
+
+            Assert.That(ids, Is.EquivalentTo(s_workIds));
+        }
+
+        [Test]
+        public void WorkChoiceValues()
+        {
+            ChoiceData rest = WorkChoice("choice_work_rest_at_home");
+            Assert.That(rest.effects.stamina, Is.EqualTo(15));
+            Assert.That(rest.effects.health, Is.EqualTo(3));
+            ChoiceData overtime = WorkChoice("choice_work_overtime");
+            Assert.That(overtime.effects.mental, Is.EqualTo(-5));
+            Assert.That(overtime.cost.money, Is.EqualTo(0));
+            Assert.That(WorkChoice("choice_work_study_coding").effects.coding, Is.EqualTo(2));
+            Assert.That(WorkChoice("choice_work_study_language").effects.language, Is.EqualTo(2));
+            ChoiceData side = WorkChoice("choice_work_side_job");
+            Assert.That(side.effects.coding, Is.EqualTo(1));
+            Assert.That(side.effects.stamina, Is.EqualTo(-5));
+            Assert.That(side.earn_money, Is.EqualTo(500_000));
+            foreach (ChoiceData choice in WorkChoices())
+            {
+                Assert.That(choice.conditions.min_age, Is.EqualTo(19), choice.id);
+                Assert.That(choice.conditions.max_age, Is.EqualTo(60), choice.id);
+            }
+        }
+
+        [Test]
+        public void WorkChoicePlaces()
+        {
+            Assert.That(Places.Of(WorkChoice("choice_work_rest_at_home")), Is.EqualTo(Place.Home));
+            Assert.That(Places.Of(WorkChoice("choice_work_overtime")), Is.EqualTo(Place.Work));
+            Assert.That(Places.Of(WorkChoice("choice_work_study_coding")), Is.EqualTo(Place.HomeStudy));
+            Assert.That(Places.Of(WorkChoice("choice_work_study_language")), Is.EqualTo(Place.HomeStudy));
+            Assert.That(Places.Of(WorkChoice("choice_work_side_job")), Is.EqualTo(Place.Academy));
+        }
+
+        [Test]
+        public void WorkStageSchoolButtonIsWork()
+        {
+            Assert.That(Places.InStage(Place.School, "work"), Is.EqualTo(Place.Work));
+            Assert.That(Places.InStage(Place.Home, "work"), Is.EqualTo(Place.Home));
+        }
+
+        [Test]
+        public void WorkOutings()
+        {
+            List<ChoiceData> drafts = Outings.Drafts("work");
+            Assert.That(drafts.Count, Is.EqualTo(4));
+            Assert.That(drafts.ConvertAll(d => d.id.StartsWith("choice_work_outing_")), Is.All.True);
+            Assert.That(drafts.ConvertAll(d => d.effects.mental), Is.All.EqualTo(15));
+            Assert.That(drafts.ConvertAll(d => d.cost.money), Is.EqualTo(new List<int> { 50000, 20000, 15000, 10000 }));
+            Assert.That(drafts.ConvertAll(d => Places.Of(d)), Is.All.EqualTo(Place.Outing));
+        }
+
         [TestCase(false)]
         [TestCase(true)]
         public void UniversityKeepsSchoolAndPlaygroundOpen(bool junior)

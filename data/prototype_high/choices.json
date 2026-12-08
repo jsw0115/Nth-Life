@@ -725,6 +725,104 @@
         "min_age": 19,
         "max_age": 60
       }
+    },
+    {
+      "id": "choice_work_rest_at_home",
+      "category": "play",
+      "stage": "work",
+      "slot": "any",
+      "title": "집에서 쉬기",
+      "cost": {
+        "money": 0
+      },
+      "effects": {
+        "stamina": 15,
+        "health": 3
+      },
+      "tendency": "free",
+      "weight": 1,
+      "conditions": {
+        "min_age": 19,
+        "max_age": 60
+      }
+    },
+    {
+      "id": "choice_work_overtime",
+      "category": "play",
+      "stage": "work",
+      "slot": "any",
+      "title": "회사에서 더 일하기",
+      "cost": {
+        "money": 0
+      },
+      "effects": {
+        "mental": -5
+      },
+      "tendency": "free",
+      "weight": 1,
+      "conditions": {
+        "min_age": 19,
+        "max_age": 60
+      }
+    },
+    {
+      "id": "choice_work_study_coding",
+      "category": "study",
+      "stage": "work",
+      "slot": "any",
+      "title": "코딩 공부",
+      "cost": {
+        "money": 0
+      },
+      "effects": {
+        "coding": 2
+      },
+      "tendency": "diligent",
+      "weight": 1,
+      "conditions": {
+        "min_age": 19,
+        "max_age": 60
+      }
+    },
+    {
+      "id": "choice_work_study_language",
+      "category": "study",
+      "stage": "work",
+      "slot": "any",
+      "title": "언어 공부",
+      "cost": {
+        "money": 0
+      },
+      "effects": {
+        "language": 2
+      },
+      "tendency": "diligent",
+      "weight": 1,
+      "conditions": {
+        "min_age": 19,
+        "max_age": 60
+      }
+    },
+    {
+      "id": "choice_work_side_job",
+      "category": "play",
+      "stage": "work",
+      "slot": "any",
+      "title": "외주 부업",
+      "cost": {
+        "money": 0
+      },
+      "effects": {
+        "coding": 1,
+        "stamina": -5
+      },
+      "tendency": "free",
+      "weight": 1,
+      "conditions": {
+        "min_age": 19,
+        "max_age": 60
+      },
+      "earn_money": 500000
     }
   ]
 }

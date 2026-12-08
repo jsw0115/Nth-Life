@@ -10,6 +10,7 @@ namespace NthLife.UI
     public static class PrototypeDataCheck
     {
         private static readonly string[] s_categories = { "study", "play", "arts" };
+        // 취준("jobprep")과 직장("work")은 고정 보기라 계열별 후보 검사에서 빼요 (직장 뼈대 설계 3-2).
         private static readonly string[] s_stages = { "high", "university" };
         private static readonly string[] s_jobPrepIds =
         {

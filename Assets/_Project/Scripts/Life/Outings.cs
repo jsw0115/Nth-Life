@@ -15,13 +15,17 @@ namespace NthLife.Life
         private static readonly int[] s_costs = { 50000, 20000, 15000, 10000 };
         private static readonly int[] s_mental = { 24, 18, 16, 14 };
 
+        /// <summary>직장 여행(연차)의 멘탈 효과. 4곳 모두 같아요 (직장 뼈대 설계 3-2, 제안값).</summary>
+        private const int WorkMental = 15;
+
         /// <summary>고교(17~19세) 놀러가기 선택지 4개.</summary>
         public static List<ChoiceData> Drafts() => Drafts("high");
 
         /// <summary>
-        /// 단계("high" 17~19세, "university" 19~22세, "jobprep" 19~60세)의 놀러가기 선택지 4개. 대학 id는
+        /// 단계("high" 17~19세, "university" 19~22세, "jobprep"·"work" 19~60세)의 놀러가기 선택지 4개. 대학 id는
         /// choice_univ_outing_*, 취준 id는 choice_job_outing_*이라 서로 겹치지 않아요 (대학 4년 설계 4-2, 취업 구현 계획 R8).
-        /// 취준 값은 대학 것과 같아요.
+        /// 취준 값은 대학 것과 같아요. 직장("work", 19~60세)은 id가 choice_work_outing_*이고 멘탈은 모두 +15예요
+        /// (직장 뼈대 설계 3-2, 결정 338. 제안값).
         /// </summary>
         public static List<ChoiceData> Drafts(string stage)
         {
@@ -39,7 +43,7 @@ namespace NthLife.Life
                     weight = 1,
                 };
                 data.cost.money = s_costs[i];
-                data.effects.mental = s_mental[i];
+                data.effects.mental = stage == "work" ? WorkMental : s_mental[i];
                 data.conditions.min_age = stage == "high" ? 17 : 19;
                 data.conditions.max_age = stage == "high" ? 19 : stage == "university" ? 22 : 60; // 60은 정년 (결정 147)
                 list.Add(data);
@@ -56,6 +60,8 @@ namespace NthLife.Life
                     return "univ";
                 case "jobprep":
                     return "job";
+                case "work":
+                    return "work";
                 default:
                     return "high";
             }
