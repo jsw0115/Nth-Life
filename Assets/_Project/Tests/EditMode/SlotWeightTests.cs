@@ -169,11 +169,50 @@ namespace NthLife.Tests
         }
 
         [Test]
+        public void DrainingEffectsAndDecayAddUpOverYears()
+        {
+            // 자연 감소와 보기 효과는 같은 나머지를 써요. 둘 다 게이지 변화(음수)로 넘겨야 서로 지우지 않아요.
+            SchoolLifeSession session = NewSession(new GaugeValues { stamina = -2, mental = -1 });
+            for (int year = 1; year <= 3; year++)
+            {
+                for (int slot = 0; slot < GameCalendar.SlotsPerYear; slot++)
+                {
+                    PlayArts(session);
+                }
+
+                Assert.That(session.Gauges.Get(GaugeType.Stamina), Is.EqualTo(80 - year * (9 + 3 * 2)), $"{year}년");
+                Assert.That(session.Gauges.Get(GaugeType.Mental), Is.EqualTo(80 - year * (6 + 3 * 1)), $"{year}년");
+                Assert.That(session.Gauges.Get(GaugeType.Health), Is.EqualTo(80 - year * 3), $"{year}년");
+            }
+        }
+
+        [Test]
+        public void CeilingIsTheLargestCarriedShare()
+        {
+            Assert.That(SlotWeight.Preview(30000, 0), Is.EqualTo(30082));
+            Assert.That(SlotWeight.Ceiling(30000, 0), Is.EqualTo(30083));
+            Assert.That(SlotWeight.Ceiling(10, 1), Is.EqualTo(6));
+            Assert.That(SlotWeight.Ceiling(0, 3), Is.EqualTo(0));
+            Assert.That(SlotWeight.Ceiling(SlotWeight.Denominator, 1), Is.EqualTo(SlotWeight.Numerator(1)));
+            int carry = 1 - SlotWeight.Denominator; // 앞 칸에서 넘어온 가장 큰 빚
+            Assert.That(-SlotWeight.Apply(-30000, 0, ref carry), Is.EqualTo(SlotWeight.Ceiling(30000, 0)));
+        }
+
+        [Test]
+        public void MoneyEqualToPreviewIsNotEnoughWhenTheChargeCanBeOneMore()
+        {
+            var choice = new ChoiceData { cost = new CostData { money = 30000 } };
+            int preview = SlotWeight.Preview(30000, 0);
+            Assert.That(ChoiceSystem.CanPay(choice, preview, 0), Is.False, "나머지 때문에 Preview + 1원을 낼 수 있어요");
+            Assert.That(ChoiceSystem.CanPay(choice, preview + 1, 0), Is.True);
+        }
+
+        [Test]
         public void WeighedCostDecidesWhatIsAffordable()
         {
             var system = new ChoiceSystem(TestTables.Uniform(100000, new GaugeValues()), TestData.Rules(),
                 new FakeRandom());
-            int money = SlotWeight.Preview(100000, 1);
+            int money = SlotWeight.Ceiling(100000, 1);
             List<ChoiceData> options = system.DrawOptions("high");
             Assert.That(system.Affordable(options, money, 1)[0].id, Is.Not.EqualTo(Places.FallbackId));
             Assert.That(system.Affordable(options, money, 0)[0].id, Is.EqualTo(Places.FallbackId));

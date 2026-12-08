@@ -320,7 +320,8 @@ namespace NthLife.Life
             Array.Clear(_slotDecay, 0, _slotDecay.Length);
             foreach (GaugeType type in GaugeTypes.Survival)
             {
-                int decay = SlotWeight.Apply(_rules.decay_per_slot.Get(type), SlotInYear, ref _carry[(int)type]);
+                // 나머지는 보기 효과와 같은 게이지 변화(감소는 음수)로 넘겨요. 부호가 다르면 서로 지워져요.
+                int decay = -SlotWeight.Apply(-_rules.decay_per_slot.Get(type), SlotInYear, ref _carry[(int)type]);
                 _slotDecay[(int)type] = decay;
                 Gauges.Add(type, -decay);
             }
@@ -329,7 +330,10 @@ namespace NthLife.Life
             return _current;
         }
 
-        /// <summary>지금(또는 막 끝낸) 칸이 받은 용돈(원). 칸 날수에 비례한 값이에요 (결정 390).</summary>
+        /// <summary>
+        /// 지금(또는 막 끝낸) 칸이 받은 용돈(원). 칸 날수에 비례한 값이에요 (결정 390). 돈 나머지는 보기 비용·번 돈과
+        /// 같이 써서 한 칸의 용돈은 따로 나눈 값과 ±1원 다를 수 있지만, 한 해 용돈과 비용을 합친 값은 정확해요.
+        /// </summary>
         public int SlotAllowance { get; private set; }
 
         /// <summary>지금(또는 막 끝낸) 칸에 줄어든 그 생존 게이지 값. 칸 날수에 비례한 값이에요 (결정 390).</summary>

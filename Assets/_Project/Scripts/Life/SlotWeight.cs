@@ -29,7 +29,17 @@ namespace NthLife.Life
             return (int)(total / Denominator);
         }
 
-        /// <summary>화면에 보여 줄 그 칸의 몫이에요. carry 없이 반올림해요 (돈 검사에도 써요).</summary>
+        /// <summary>
+        /// 그 칸 몫의 올림(값 × 분자 / 365를 +무한 쪽으로)이에요. carry는 −364~364라 Apply의 몫은 이 값을 넘지 않아요.
+        /// 비용을 낼 수 있는지 볼 때 써요 (나머지 때문에 Preview보다 1 더 낼 수 있어요).
+        /// </summary>
+        public static int Ceiling(int value, int slotInYear)
+        {
+            long scaled = (long)value * Numerator(slotInYear);
+            return (int)(scaled >= 0 ? (scaled + Denominator - 1) / Denominator : scaled / Denominator);
+        }
+
+        /// <summary>화면에 보여 줄 그 칸의 몫이에요. carry 없이 반올림해요 (돈 검사는 Ceiling).</summary>
         public static int Preview(int value, int slotInYear)
         {
             return (int)Math.Round((double)value * Numerator(slotInYear) / Denominator, MidpointRounding.AwayFromZero);
