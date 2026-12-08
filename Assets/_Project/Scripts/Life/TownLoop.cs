@@ -102,8 +102,32 @@ namespace NthLife.Life
         /// <summary>오늘 날짜 "3월 1일" 모양.</summary>
         public string DateText => GameCalendar.Text(SlotInYear, Math.Min(DayIndex, DaysInSlot - 1));
 
-        /// <summary>하루가 지날 때마다 그날 번호(칸 안 0부터)로 불려요. 날마다 쌓기를 한 뒤예요.</summary>
+        /// <summary>
+        /// 하루가 지날 때마다 그날 번호(칸 안 0부터)로 불려요. 날마다 쌓기를 한 뒤예요. 밤에도 불려서 날짜대로 오는
+        /// 월급·이자는 밤에도 들어와요 (결정 391).
+        /// </summary>
         public event Action<int> DayPassed;
+
+        /// <summary>
+        /// 자는지: 칸의 오늘이 달의 마지막 7일(밤)이에요 (결정 388·392). 밤에는 효과를 쌓지 않고 말풍선도 없어요.
+        /// 칸이 끝나도 다음 칸을 시작할 때(Begin)까지 그대로이고, 그때 깨요. 장소·도착·날 번호는 바꾸지 않아요 (달력 개편 C3).
+        /// </summary>
+        public bool Asleep { get; private set; }
+
+        /// <summary>잠들거나(true) 깰 때(false) 불려요.</summary>
+        public event Action<bool> SleepChanged;
+
+        /// <summary>
+        /// 시계(분, 0~1439). 한 달이 하루 한 바퀴예요 (결정 389). 오늘 지난 비율(Elapsed)까지 넣어요. 칸 사이는 07:00이에요.
+        /// </summary>
+        public int ClockMinutes => Slot == null ? GameCalendar.WakeMinutes : ClockInSlot();
+
+        private int ClockInSlot()
+        {
+            int day = Math.Min(DayIndex, DaysInSlot - 1);
+            float progress = Elapsed / GameCalendar.DaySeconds - day;
+            return GameCalendar.ClockMinutes(GameCalendar.DayOfYear(SlotInYear, day), progress);
+        }
 
         /// <summary>배속 (1·2·4, 기본 1). 0보다 커야 해요.</summary>
         public float Speed
@@ -142,6 +166,7 @@ namespace NthLife.Life
             _accruing = false;
             Pick = null;
             _bubbles.Clear();
+            SetAsleep(false);
             ApplyQueued();
             Paused = Kind == SlotKind.Place && Place != Place.Home && Slot.ForcedRestAvailable;
             Draw();
@@ -300,6 +325,8 @@ namespace NthLife.Life
             _accruing = true;
         }
 
+        // 하루를 지나요. 깨어 있는 날만 쌓고(결정 391), 칸 합계는 깨어 있는 날 수로 나눠 그대로예요. 다음 날이 밤이면
+        // 잠들고(떠 있던 말풍선은 사라짐) 깨어 있는 날이면 말풍선을 굴려요.
         private void PassDay(int days)
         {
             if (!_accruing)
@@ -307,17 +334,45 @@ namespace NthLife.Life
                 StartPlaceAccrual();
             }
 
-            _session.AccrueDay(DayIndex, days);
+            if (!NightOn(DayIndex))
+            {
+                _session.AccrueDay(GameCalendar.AwakeIndex(SlotInYear, DayIndex), GameCalendar.AwakeDaysIn(SlotInYear));
+            }
+
             int passed = DayIndex;
             DayIndex++;
+            if (DayIndex < days)
+            {
+                SetAsleep(NightOn(DayIndex));
+            }
+
             RollBubble(days);
             DayPassed?.Invoke(passed);
         }
 
-        // 수업 중(학교가 쉬지 않는 칸의 학교)이나 근무 중(회사)인 날에 말풍선을 굴려요. 칸의 마지막 날은 바로 끝나서 굴리지 않아요.
+        private bool NightOn(int dayInSlot) => GameCalendar.IsNight(GameCalendar.DayOfYear(SlotInYear, dayInSlot));
+
+        private void SetAsleep(bool asleep)
+        {
+            if (asleep == Asleep)
+            {
+                return;
+            }
+
+            Asleep = asleep;
+            if (asleep)
+            {
+                _bubbles.Clear();
+            }
+
+            SleepChanged?.Invoke(asleep);
+        }
+
+        // 수업 중(학교가 쉬지 않는 칸의 학교)이나 근무 중(회사)인 깨어 있는 날에 말풍선을 굴려요. 칸의 마지막 날은 바로 끝나서
+        // 굴리지 않아요.
         private void RollBubble(int days)
         {
-            if (_random != null && DayIndex < days)
+            if (_random != null && DayIndex < days && !Asleep)
             {
                 _bubbles.Roll(Place, _session.SchoolClosedIn(_session.SlotsDone), Pick, _random);
             }

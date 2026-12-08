@@ -4,7 +4,8 @@ namespace NthLife.Life
 {
     /// <summary>
     /// 휴학·병역·어학연수·워킹홀리데이·유학처럼 한 해짜리 기간을 3월 1일부터 다음 해 2월 28일까지 하루씩 지나요
-    /// (하루 흐름 구현 계획 R3). 시간 흐름 규칙은 TownLoop.Tick과 같고, 효과는 날마다 세션에 쌓여요.
+    /// (하루 흐름 구현 계획 R3). 시간 흐름 규칙은 TownLoop.Tick과 같고, 효과는 깨어 있는 날(한 해 281일)에만 나눠
+    /// 세션에 쌓여요 (결정 391). 날 번호는 해 안 날(0~364)이라 밤(달의 마지막 7일)은 GameCalendar로 봐요.
     /// 만들면 곧바로 세션에서 기간을 시작해요. 칸은 쓰지 않아요.
     /// </summary>
     public sealed class SpanLoop
@@ -36,8 +37,29 @@ namespace NthLife.Life
         /// <summary>마지막 날이 지나 기간이 끝났는지.</summary>
         public bool Done { get; private set; }
 
-        /// <summary>하루가 지날 때마다 그날 번호(0부터)로 불려요. 날마다 쌓기를 한 뒤예요.</summary>
+        /// <summary>하루가 지날 때마다 그날 번호(0부터)로 불려요. 날마다 쌓기를 한 뒤예요. 밤에도 불려요.</summary>
         public event Action<int> DayPassed;
+
+        /// <summary>자는지: 오늘이 달의 마지막 7일(밤)이에요 (결정 388·392). 기간이 끝나도 그대로예요.</summary>
+        public bool Asleep { get; private set; }
+
+        /// <summary>잠들거나(true) 깰 때(false) 불려요.</summary>
+        public event Action<bool> SleepChanged;
+
+        /// <summary>시계(분, 0~1439). 한 달이 하루 한 바퀴예요 (결정 389). 끝난 뒤에는 07:00이에요.</summary>
+        public int ClockMinutes
+        {
+            get
+            {
+                if (Done)
+                {
+                    return GameCalendar.WakeMinutes;
+                }
+
+                int day = Math.Min(DayIndex, DaysInSpan - 1);
+                return GameCalendar.ClockMinutes(day, Elapsed / GameCalendar.DaySeconds - day);
+            }
+        }
 
         /// <summary>배속 (1·2·4, 기본 1). 0보다 커야 해요.</summary>
         public float Speed
@@ -105,11 +127,22 @@ namespace NthLife.Life
             Finish();
         }
 
+        // 깨어 있는 날만 쌓아요. 다음 날이 밤이면 잠들고 아침이면 깨요.
         private void PassDay()
         {
-            _session.AccrueSpanDay(DayIndex, DaysInSpan);
+            if (!GameCalendar.IsNight(DayIndex))
+            {
+                _session.AccrueSpanDay(GameCalendar.AwakeIndexOfYear(DayIndex), GameCalendar.AwakeDaysInYear);
+            }
+
             int passed = DayIndex;
             DayIndex++;
+            if (DayIndex < DaysInSpan && GameCalendar.IsNight(DayIndex) != Asleep)
+            {
+                Asleep = !Asleep;
+                SleepChanged?.Invoke(Asleep);
+            }
+
             DayPassed?.Invoke(passed);
         }
 

@@ -138,6 +138,99 @@ namespace NthLife.Tests
             Assert.That(TestData.Rules().slots_per_year, Is.EqualTo(GameCalendar.SlotsPerYear));
         }
 
+        // 한 해 안에서 month월 day일이 몇 번째 날(0부터)인지.
+        private static int DayOf(int month, int day)
+        {
+            for (int index = 0; index < GameCalendar.DaysInYear; index++)
+            {
+                if (GameCalendar.DateOfYear(index) == (month, day))
+                {
+                    return index;
+                }
+            }
+
+            throw new ArgumentException($"{month}월 {day}일은 없어요");
+        }
+
+        [Test]
+        public void NightIsLastSevenDays()
+        {
+            Assert.That(GameCalendar.NightDays, Is.EqualTo(7));
+            Assert.That(GameCalendar.IsNight(DayOf(3, 25)), Is.True, "31일 달은 25일부터 밤");
+            Assert.That(GameCalendar.IsNight(DayOf(3, 24)), Is.False);
+            Assert.That(GameCalendar.IsNight(DayOf(4, 24)), Is.True, "30일 달은 24일부터 밤");
+            Assert.That(GameCalendar.IsNight(DayOf(4, 23)), Is.False);
+            Assert.That(GameCalendar.IsNight(DayOf(2, 22)), Is.True, "2월은 22일부터 밤");
+            Assert.That(GameCalendar.IsNight(DayOf(2, 21)), Is.False);
+            Assert.That(GameCalendar.IsNight(DayOf(3, 1)), Is.False);
+            Assert.Throws<ArgumentOutOfRangeException>(() => GameCalendar.IsNight(GameCalendar.DaysInYear));
+        }
+
+        [Test]
+        public void ClockEdges()
+        {
+            const int wake = GameCalendar.WakeMinutes;
+            const int bed = GameCalendar.BedMinutes;
+            int first = 0;
+            foreach (int days in MonthDays)
+            {
+                int awake = days - GameCalendar.NightDays;
+                Assert.That(GameCalendar.ClockMinutes(first, 0f), Is.EqualTo(wake), "달 첫날 07:00");
+                Assert.That(GameCalendar.ClockMinutes(first + awake - 1, 1f), Is.EqualTo(bed), "깨어 있는 마지막 날 끝 22:00");
+                Assert.That(GameCalendar.ClockMinutes(first + awake, 0f), Is.EqualTo(bed), "밤 첫날");
+                Assert.That(GameCalendar.ClockMinutes(first + days - 1, 1f), Is.EqualTo(wake), "달 끝");
+                first += days;
+            }
+
+            Assert.That(GameCalendar.WakeMinutes, Is.EqualTo(420));
+            Assert.That(GameCalendar.BedMinutes, Is.EqualTo(1320));
+        }
+
+        [Test]
+        public void ClockMonotonic()
+        {
+            int first = 0;
+            foreach (int days in MonthDays)
+            {
+                int previous = GameCalendar.WakeMinutes;
+                for (int step = 0; step <= days * 4; step++)
+                {
+                    int day = first + Math.Min(step / 4, days - 1);
+                    int minutes = GameCalendar.ClockMinutes(day, StepProgress(step, days));
+                    int unwrapped = minutes < GameCalendar.WakeMinutes || step == days * 4 ? minutes + 1440 : minutes;
+                    Assert.That(unwrapped, Is.GreaterThanOrEqualTo(previous), $"{first}번째 날부터 {step}번째");
+                    previous = unwrapped;
+                }
+
+                Assert.That(previous, Is.EqualTo(GameCalendar.WakeMinutes + 1440), "한 바퀴 돌아 07:00");
+                first += days;
+            }
+        }
+
+        // 하루를 4번에 나눈 걸음의 그날 지난 비율. 달의 마지막 걸음은 마지막 날 끝(1)이에요.
+        private static float StepProgress(int step, int days) => step == days * 4 ? 1f : step % 4 / 4f;
+
+        [TestCase(0, 94)]
+        [TestCase(1, 48)]
+        [TestCase(2, 94)]
+        [TestCase(3, 45)]
+        public void AwakeCounts(int slot, int awake)
+        {
+            Assert.That(GameCalendar.AwakeDaysIn(slot), Is.EqualTo(awake));
+            Assert.That(GameCalendar.AwakeDaysInYear, Is.EqualTo(281));
+            int count = 0;
+            for (int day = 0; day < GameCalendar.DaysIn(slot); day++)
+            {
+                Assert.That(GameCalendar.AwakeIndex(slot, day), Is.EqualTo(count), $"{day}번째 날 앞의 깨어 있는 날");
+                int ofYear = GameCalendar.DayOfYear(slot, day);
+                int ofSlot = GameCalendar.AwakeIndexOfYear(ofYear) - GameCalendar.AwakeIndexOfYear(ofYear - day);
+                Assert.That(ofSlot, Is.EqualTo(count));
+                count += GameCalendar.IsNight(ofYear) ? 0 : 1;
+            }
+
+            Assert.That(count, Is.EqualTo(awake));
+        }
+
         private static (int month, int day) ExpectedDate(int index)
         {
             int monthIndex = 0;

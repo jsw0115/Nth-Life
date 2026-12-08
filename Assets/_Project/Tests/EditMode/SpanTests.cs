@@ -115,6 +115,42 @@ namespace NthLife.Tests
         }
 
         [Test]
+        public void SpanSleeps()
+        {
+            Enroll("female");
+            SpanLoop span = _univ.StartLeave(LeaveKind.LanguageStudy);
+            var changes = new List<bool>();
+            span.SleepChanged += changes.Add;
+            Assert.That(RunCountingMoneyDays(span), Is.EqualTo(GameCalendar.AwakeDaysInYear), "한 해 281일에 나눠 쌓아요");
+            Assert.That(changes.Count(asleep => asleep), Is.EqualTo(12));
+            Assert.That(changes.Count(asleep => !asleep), Is.EqualTo(11), "마지막 아침은 기간 뒤예요");
+            Assert.That(_school.Gauges.Get(GaugeType.Language), Is.EqualTo(40), "합계는 그대로예요");
+            Assert.That(_school.Money, Is.EqualTo(20000000));
+            Assert.That(span.ClockMinutes, Is.EqualTo(GameCalendar.WakeMinutes));
+        }
+
+        // 기간이 끝날 때까지 하루씩 흘리며 돈이 바뀐 날을 세요. 밤에는 돈·언어가 그대로인지 봐요.
+        private int RunCountingMoneyDays(SpanLoop span)
+        {
+            int moneyDays = 0;
+            while (true)
+            {
+                bool night = span.Asleep;
+                int money = _school.Money;
+                int language = _school.Gauges.Get(GaugeType.Language);
+                if (span.TickDay())
+                {
+                    return moneyDays;
+                }
+
+                moneyDays += _school.Money != money ? 1 : 0;
+                Assert.That(night && (_school.Money != money || _school.Gauges.Get(GaugeType.Language) != language),
+                    Is.False, $"{span.DayIndex}번째 날 앞의 밤에는 쌓지 않아요");
+                Assert.That(span.Asleep, Is.EqualTo(GameCalendar.IsNight(span.DayIndex)));
+            }
+        }
+
+        [Test]
         public void EffectsAccrueDuringTheYear()
         {
             Enroll("female");

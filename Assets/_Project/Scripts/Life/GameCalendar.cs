@@ -69,6 +69,13 @@ namespace NthLife.Life
         /// <summary>한 해 안의 dayOfYear번째 날(0~364)의 달과 일.</summary>
         public static (int month, int day) DateOfYear(int dayOfYear)
         {
+            (int monthIndex, int dayInMonth) = MonthOf(dayOfYear);
+            return ((monthIndex + FirstMonth - 1) % 12 + 1, dayInMonth + 1);
+        }
+
+        // 한 해 안의 날(0~364)이 3월부터 센 몇 번째 달(0부터)의 몇 번째 날(0부터)인지.
+        private static (int monthIndex, int dayInMonth) MonthOf(int dayOfYear)
+        {
             if (dayOfYear < 0 || dayOfYear >= DaysInYear)
             {
                 throw new ArgumentOutOfRangeException(nameof(dayOfYear), dayOfYear, "한 해 안의 날 번호가 범위를 벗어났어요");
@@ -82,7 +89,7 @@ namespace NthLife.Life
                 monthIndex++;
             }
 
-            return ((monthIndex + FirstMonth - 1) % 12 + 1, remaining + 1);
+            return (monthIndex, remaining);
         }
 
         /// <summary>칸 안의 dayInSlot번째 날(0부터)이 한 해 안에서 몇 번째 날인지(0~364). 앞 칸들의 날수를 더해요.</summary>
@@ -95,6 +102,84 @@ namespace NthLife.Life
             }
 
             return SlotStart[slotInYear] + dayInSlot;
+        }
+
+        /// <summary>달마다 밤인 마지막 날수 (결정 392, 달력 Q3 A). 값은 초안이에요.</summary>
+        public const int NightDays = 7;
+
+        /// <summary>깨어 있는 날의 시작 시각(분). 07:00.</summary>
+        public const int WakeMinutes = 420;
+
+        /// <summary>잠드는 시각(분). 22:00.</summary>
+        public const int BedMinutes = 1320;
+
+        private const int MinutesPerDay = 1440;
+
+        /// <summary>
+        /// 한 해 안의 dayOfYear번째 날(0~364)이 밤인지: 달의 마지막 NightDays일이에요 (결정 388·392). 밤에는 효과를
+        /// 쌓지 않고 말풍선도 굴리지 않아요. 날짜는 멈추지 않아요.
+        /// </summary>
+        public static bool IsNight(int dayOfYear)
+        {
+            (int monthIndex, int dayInMonth) = MonthOf(dayOfYear);
+            return dayInMonth >= MonthDays[monthIndex] - NightDays;
+        }
+
+        /// <summary>
+        /// 그날 dayProgress(0~1)만큼 지난 때의 시계(분, 0~1439). 한 달이 하루 한 바퀴예요 (결정 389): 깨어 있는 날에
+        /// 07:00 → 22:00, 밤 7일에 22:00 → 다음 날 07:00을 고르게 나눠요. 달 첫날 0에 420, 달 끝에 다시 420이에요.
+        /// </summary>
+        public static int ClockMinutes(int dayOfYear, float dayProgress)
+        {
+            (int monthIndex, int dayInMonth) = MonthOf(dayOfYear);
+            double p = Math.Max(0.0, Math.Min(1.0, dayProgress));
+            int awake = MonthDays[monthIndex] - NightDays;
+            const double dayLength = BedMinutes - WakeMinutes;
+            const double nightLength = MinutesPerDay + WakeMinutes - BedMinutes;
+            double minutes = dayInMonth < awake
+                ? WakeMinutes + dayLength * (dayInMonth + p) / awake
+                : BedMinutes + nightLength * (dayInMonth - awake + p) / NightDays;
+            return (int)Math.Floor(minutes + 1e-9) % MinutesPerDay;
+        }
+
+        /// <summary>칸 하나의 깨어 있는 날수. 0칸 94일, 1칸 48일, 2칸 94일, 3칸 45일.</summary>
+        public static int AwakeDaysIn(int slotInYear)
+        {
+            CheckSlot(slotInYear);
+            return AwakeBefore(SlotStart[slotInYear] + SlotDays[slotInYear]) - AwakeBefore(SlotStart[slotInYear]);
+        }
+
+        /// <summary>한 해의 깨어 있는 날수 (281일).</summary>
+        public static int AwakeDaysInYear => AwakeBefore(DaysInYear);
+
+        /// <summary>칸 안의 dayInSlot번째 날(0부터) 앞에 그 칸의 깨어 있는 날이 며칠 있는지.</summary>
+        public static int AwakeIndex(int slotInYear, int dayInSlot)
+        {
+            int dayOfYear = DayOfYear(slotInYear, dayInSlot);
+            return AwakeBefore(dayOfYear) - AwakeBefore(SlotStart[slotInYear]);
+        }
+
+        /// <summary>한 해 안의 dayOfYear번째 날(0~364) 앞에 깨어 있는 날이 며칠 있는지 (휴학·병역 같은 한 해 기간용).</summary>
+        public static int AwakeIndexOfYear(int dayOfYear)
+        {
+            MonthOf(dayOfYear);
+            return AwakeBefore(dayOfYear);
+        }
+
+        // 한 해의 처음부터 dayOfYear번째 날 앞까지(0~365)의 깨어 있는 날 수.
+        private static int AwakeBefore(int dayOfYear)
+        {
+            int count = 0;
+            int monthIndex = 0;
+            while (dayOfYear > 0)
+            {
+                int days = Math.Min(dayOfYear, MonthDays[monthIndex]);
+                count += Math.Min(days, MonthDays[monthIndex] - NightDays);
+                dayOfYear -= days;
+                monthIndex++;
+            }
+
+            return count;
         }
 
         /// <summary>"3월 1일" 모양.</summary>

@@ -161,21 +161,64 @@ namespace NthLife.Tests
             Assert.That(_loop.Bubble, Is.Null);
         }
 
-        [Test]
-        public void BubbleIsClearedWhenTheSlotCompletes()
+        // 칸 안에서 dayInSlot번째 날 앞의 마지막 깨어 있는 날(0부터).
+        private int LastAwakeDayBefore(int dayInSlot)
         {
-            NewLoop(0.99);
-            StartSecondTermAt(Place.School);
-            while (_loop.DayIndex < _loop.DaysInSlot - 2)
+            int slot = _session.SlotInYear;
+            int day = dayInSlot - 1;
+            while (GameCalendar.IsNight(GameCalendar.DayOfYear(slot, day)))
+            {
+                day--;
+            }
+
+            return day;
+        }
+
+        // 굴림이 늘 실패하게 두고 그 날 전날까지 흘린 뒤, 그 날로 넘어가며 말풍선을 띄워요.
+        private void ShowBubbleOn(int day)
+        {
+            _random.Roll = 0.99;
+            while (_loop.DayIndex < day - 1)
             {
                 _loop.TickDay();
             }
 
             _random.Roll = 0.0;
             _loop.TickDay();
-            Assert.That(_loop.Bubble, Is.Not.Null, "마지막 날 전날에 떴어요");
-            Assert.That(_loop.TickDay(), Is.True);
+            Assert.That(_loop.Bubble, Is.Not.Null, "깨어 있는 날에 떴어요");
+        }
+
+        [Test]
+        public void BubbleIsClearedWhenTheSlotCompletes()
+        {
+            NewLoop(0.99);
+            StartSecondTermAt(Place.School);
+            ShowBubbleOn(LastAwakeDayBefore(_loop.DaysInSlot)); // 칸의 마지막 날은 늘 밤이라 마지막 깨어 있는 날 (결정 392)
+            Assert.That(Run(_loop.SlotLength), Is.True);
             Assert.That(_loop.Bubble, Is.Null);
+        }
+
+        [Test]
+        public void NoBubbleAtNight()
+        {
+            NewLoop(0.0);
+            StartSecondTermAt(Place.School);
+            ShowBubbleOn(LastAwakeDayBefore(30)); // 9월(30일)의 마지막 깨어 있는 날
+            _random.Roll = 0.0;
+            _loop.TickDay();
+            Assert.That(_loop.Asleep, Is.True);
+            Assert.That(_loop.Bubble, Is.Null, "밤이 되면 떠 있던 말풍선은 사라져요");
+            int nights = 1;
+            while (!_loop.TickDay())
+            {
+                if (_loop.Asleep)
+                {
+                    nights++;
+                    Assert.That(_loop.Bubble, Is.Null, $"{_loop.DateText}은 밤이라 난수가 늘 0이어도 말풍선이 없어요");
+                }
+            }
+
+            Assert.That(nights, Is.EqualTo(4 * GameCalendar.NightDays), "9~12월의 밤");
         }
 
         [Test]
@@ -261,15 +304,9 @@ namespace NthLife.Tests
         {
             NewLoop(0.99);
             StartSecondTermAt(Place.School);
-            while (_loop.DayIndex < _loop.DaysInSlot - 2)
-            {
-                _loop.TickDay();
-            }
-
-            _random.Roll = 0.0;
-            _loop.TickDay();
+            ShowBubbleOn(LastAwakeDayBefore(_loop.DaysInSlot));
             Assert.That(_loop.ClaimBubble(), Is.True);
-            Assert.That(_loop.TickDay(), Is.True);
+            Assert.That(Run(_loop.SlotLength), Is.True, "밤 7일을 지나 칸이 끝나요");
             float left = _loop.BubbleCooldown;
             Assert.That(left, Is.GreaterThan(0f));
             StartPausedVacationSlot();

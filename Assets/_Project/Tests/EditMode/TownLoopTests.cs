@@ -306,6 +306,110 @@ namespace NthLife.Tests
             Assert.That(_session.History[_session.History.Count - 1].Label, Is.EqualTo("강제 휴식"));
         }
 
+        [Test]
+        public void NightKeepsSlotTotal()
+        {
+            var old = new SchoolLifeSession(TestData.Choices(), TestData.Schools(), _rules, new FakeRandom());
+            old.Start(2, "male", TestData.GeneralHigh);
+            var oldLoop = new TownLoop(old, _rules);
+            oldLoop.Begin();
+            old.Choose(oldLoop.Slot.Affordable[0]);
+            oldLoop.Finish(Place.School);
+            oldLoop.Tap(Place.Academy);
+            oldLoop.Begin();
+            oldLoop.Arrive();
+            StartPlaceSlot(Place.Academy);
+            Assert.That(_loop.Pick.id, Is.EqualTo(oldLoop.Pick.id));
+            old.ChooseAtPlace(oldLoop.Place, oldLoop.Pick);
+            Assert.That(RunCountingNights(), Is.EqualTo(2 * GameCalendar.NightDays - 1), "7월 밤 7일과 8월 밤 6일");
+            Assert.That(EffectPlan.Snapshot(_session.Gauges), Is.EqualTo(EffectPlan.Snapshot(old.Gauges)));
+            Assert.That(_session.Money, Is.EqualTo(old.Money));
+        }
+
+        // 칸이 끝날 때까지 하루씩 흘리고, 칸을 끝내지 않은 밤에 게이지·돈이 그대로인지 보며 그 밤의 수를 세요.
+        private int RunCountingNights()
+        {
+            int nights = 0;
+            while (true)
+            {
+                bool night = _loop.Asleep;
+                int[] gauges = EffectPlan.Snapshot(_session.Gauges);
+                int money = _session.Money;
+                if (_loop.TickDay())
+                {
+                    return nights;
+                }
+
+                if (night)
+                {
+                    nights++;
+                    Assert.That(EffectPlan.Snapshot(_session.Gauges), Is.EqualTo(gauges), "밤에는 게이지가 그대로예요");
+                    Assert.That(_session.Money, Is.EqualTo(money), "밤에는 돈이 그대로예요");
+                }
+            }
+        }
+
+        [Test]
+        public void SleepChangedFires()
+        {
+            var changes = new System.Collections.Generic.List<bool>();
+            _loop.SleepChanged += changes.Add;
+            Assert.That(_loop.Begin(), Is.EqualTo(SlotKind.Choice));
+            _loop.StartChosen(_loop.Slot.Affordable[0]);
+            _loop.Arrive();
+            Assert.That(_loop.ClockMinutes, Is.EqualTo(GameCalendar.WakeMinutes));
+            while (!_loop.TickDay())
+            {
+                Assert.That(_loop.Asleep, Is.EqualTo(GameCalendar.IsNight(GameCalendar.DayOfYear(0, _loop.DayIndex))));
+            }
+
+            Assert.That(changes, Is.EqualTo(new[] { true, false, true, false, true, false, true }), "1학기 4달");
+            Assert.That(_loop.Asleep, Is.True, "칸 사이에는 아직 자요");
+            Assert.That(_loop.ClockMinutes, Is.EqualTo(GameCalendar.WakeMinutes), "칸 사이는 07:00");
+            _loop.Finish(Place.Home);
+            _loop.Begin();
+            Assert.That(changes[changes.Count - 1], Is.False, "마지막 아침은 다음 칸 시작");
+            Assert.That(_loop.Asleep, Is.False);
+        }
+
+        [Test]
+        public void ClockFollowsTheDay()
+        {
+            StartPlaceSlot(Place.Playground);
+            int day = 0;
+            while (!_loop.Asleep && day < _loop.DaysInSlot)
+            {
+                Assert.That(_loop.ClockMinutes, Is.InRange(GameCalendar.WakeMinutes, GameCalendar.BedMinutes));
+                _loop.TickDay();
+                day++;
+            }
+
+            Assert.That(day, Is.EqualTo(31 - GameCalendar.NightDays), "7월 1~24일 뒤 25일에 잠들어요");
+            Assert.That(_loop.ClockMinutes, Is.GreaterThanOrEqualTo(GameCalendar.BedMinutes));
+        }
+
+        [Test]
+        public void BigTickPassesEveryDay()
+        {
+            StartPlaceSlot(Place.Academy);
+            var passed = new System.Collections.Generic.List<int>();
+            _loop.DayPassed += passed.Add;
+            int sleeps = 0;
+            _loop.SleepChanged += asleep => sleeps += asleep ? 1 : 0;
+            _loop.Speed = 4f;
+            int days = _loop.DaysInSlot;
+            int ticks = 0;
+            while (!_loop.Tick(10f))
+            {
+                ticks++;
+                Assert.That(ticks, Is.LessThan(1000));
+            }
+
+            Assert.That(ticks, Is.GreaterThan(days / 2), "한 번에 하루 넘게 지나지만 두 날을 넘지 않아요");
+            Assert.That(passed, Is.EqualTo(System.Linq.Enumerable.Range(0, days)), "빠진 날 없이 차례로");
+            Assert.That(sleeps, Is.EqualTo(2), "7월·8월에 한 번씩 잠들어요");
+        }
+
         [TestCase("choice_high_art_lesson", "draw")]
         [TestCase("choice_high_gym", "sports")]
         public void AcademyActionFollowsPick(string id, string action)

@@ -21,7 +21,8 @@ namespace NthLife.Tests
         {
             var effects = new GaugeValues { stamina = 5, mental = 5, health = 5 };
             _rules = rules ?? TestData.Rules();
-            _school = new SchoolLifeSession(TestTables.Uniform(0, effects), TestData.Schools(), _rules, new FakeRandom());
+            _school = new SchoolLifeSession(TestTables.Uniform(0, effects), TestData.Schools(), _rules,
+                new FakeRandom());
             _school.Start(tier, gender, TestData.GeneralHigh);
             for (var i = 0; i < 3 * GameCalendar.SlotsPerYear; i++)
             {
@@ -428,19 +429,26 @@ namespace NthLife.Tests
                 SetMoney(30000000);
                 bool winter = _school.SlotInYear == GameCalendar.WinterSlot;
                 SlotStart start = _school.BeginSlot();
-                if (!winter)
+                if (winter)
+                {
+                    PlayWinterSlot(seasonal);
+                }
+                else
                 {
                     _school.Choose(start.Affordable[0]);
-                    continue;
                 }
-
-                Place place = seasonal ? Place.School : Place.Home;
-                ChoiceData pick = _school.PickForPlace(place);
-                Assert.That(pick.id, Is.EqualTo(seasonal ? UniversityRules.SeasonalTermId : Places.FallbackId));
-                _school.ChooseAtPlace(place, pick);
             }
 
             return bills;
+        }
+
+        // 막 시작한 겨울 칸에서 계절학기(seasonal)나 집을 골라요.
+        private void PlayWinterSlot(bool seasonal)
+        {
+            Place place = seasonal ? Place.School : Place.Home;
+            ChoiceData pick = _school.PickForPlace(place);
+            Assert.That(pick.id, Is.EqualTo(seasonal ? UniversityRules.SeasonalTermId : Places.FallbackId));
+            _school.ChooseAtPlace(place, pick);
         }
 
         private static void FinishSlot(TownLoop loop)
@@ -481,9 +489,12 @@ namespace NthLife.Tests
                 SetMoney(30000000);
                 _school.BeginSlot();
                 string campus = _school.PickForPlace(Place.School).id;
-                string expected = slot == GameCalendar.WinterSlot ? "choice_univ_seasonal" : "choice_univ_major_reading";
+                string expected = slot == GameCalendar.WinterSlot
+                    ? "choice_univ_seasonal"
+                    : "choice_univ_major_reading";
                 Assert.That(campus, Is.EqualTo(expected), $"{slot}번째 칸 캠퍼스 보기");
-                Assert.That(_school.PickForPlace(Place.Playground).id, Is.Not.EqualTo(Places.FallbackId), "다른 곳은 그대로예요");
+                Assert.That(_school.PickForPlace(Place.Playground).id, Is.Not.EqualTo(Places.FallbackId),
+                    "다른 곳은 그대로예요");
                 _school.ChooseAtPlace(Place.Home, _school.PickForPlace(Place.Home));
             }
         }
