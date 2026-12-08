@@ -203,6 +203,7 @@ namespace NthLife.UI
             NewJob();
             _loop = NewLoop();
             ClearSpan();
+            ClearNight();
             _touring = false;
             _delay = 0f;
             _startedAt = Time.realtimeSinceStartup;
@@ -220,6 +221,10 @@ namespace NthLife.UI
             if (_span != null)
             {
                 _grade.Map.SetHint($"{UiText.SpanName(_spanKind)}이에요 · 한 해가 지나면 돌아와요", false);
+            }
+            else if (NightInSlot)
+            {
+                _grade.Map.SetHint(UiText.SleepHint, false);
             }
             else if (_loop.Queued.HasValue)
             {
@@ -265,7 +270,9 @@ namespace NthLife.UI
                 return;
             }
 
-            StartSlot(_loop.Begin());
+            SlotKind kind = _loop.Begin(); // 새 칸은 아침이라 깨요(OnSleepChanged). 칸 사이에는 집에서 자요
+            WakeIfStillAsleep();
+            StartSlot(kind);
         }
 
         // 취업을 시작한 판은 취준 해가 끝나도 학교를 끝낸 화면으로 가지 않아요 (취업 구현 계획 Task 9).
@@ -494,6 +501,11 @@ namespace NthLife.UI
 
         private void WalkToTapped(Place place)
         {
+            if (KeepSleepingOnTap())
+            {
+                return;
+            }
+
             _tourPlace = place;
             if (_touring)
             {
@@ -531,6 +543,11 @@ namespace NthLife.UI
                 return;
             }
 
+            if (OnNightArrived())
+            {
+                return;
+            }
+
             _loop.Arrive();
             ShowActivity();
         }
@@ -538,6 +555,7 @@ namespace NthLife.UI
         private void StartTour()
         {
             _touring = true;
+            ClearNight();
             _grade.Bind(_presenter.Tour());
             _grade.SetStatus("장소를 눌러 고교 생활을 구경해요");
             _grade.Map.SetDate(null);

@@ -18,10 +18,11 @@ namespace NthLife.UI
             _tapRush.Finished += OnRushFinished; // 버튼이 아니라 한 번만 오는 알림이라 Guarded로 막지 않아요
         }
 
-        // 지금 말풍선으로 보여 줄 사건이에요. 직장이 아니거나 여행·입원 칸이면 null이에요 (E1).
+        // 지금 말풍선으로 보여 줄 사건이에요. 직장이 아니거나 여행·입원 칸이면 null이에요 (E1). 자는 동안(밤·칸 사이)도
+        // null이라 남은 시간이 멈췄다가 아침에 이어져요 (결정 388, 결정 349와 같은 멈춤).
         private WorkEvent ShownWorkEvent()
         {
-            if (_work == null || _span != null || !WorkFlow.EventsOpen(_loop.Kind, _loop.Place))
+            if (_work == null || _span != null || _loop.Asleep || !WorkFlow.EventsOpen(_loop.Kind, _loop.Place))
             {
                 return null;
             }

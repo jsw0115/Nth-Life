@@ -236,6 +236,83 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 사건 날이 밤이면 뜨지 않고 기다렸다가 아침 첫날에 떠요 (결정 388, 달력 개편 1-3).
+        [Test]
+        public void EventWaitsForMorning()
+        {
+            int night = FirstNightDay();
+            WorkPlay play = WorkPlay.Begin();
+            PlanOneEvent(play, night);
+            using (TownRig rig = TownRig.AtWork(play))
+            {
+                TownLoop loop = rig.Loop;
+                rig.PassDaysUntil(() => loop.DayIndex > night);
+                Assert.That(loop.Asleep, Is.True);
+                Assert.That(play.Work.Events.Active, Is.Null, "밤에는 뜨지 않아요");
+                Assert.That(rig.Map.TapBubbleShown, Is.False);
+                rig.PassDaysUntil(() => !loop.Asleep);
+                Assert.That(play.Work.Events.Active, Is.Not.Null, "아침 첫날에 떠요");
+                Assert.That(rig.Map.TapBubbleShown, Is.True);
+                Assert.That(rig.Map.TapBubbleLabel, Is.EqualTo(UiText.WorkEventLabel(WorkEventKind.ForcedOvertime)));
+            }
+        }
+
+        // 떠 있던 사건은 밤 동안 남은 시간이 멈추고 말풍선이 감춰졌다가, 아침에 이어져요 (결정 349와 같은 멈춤).
+        [Test]
+        public void ShownEventFreezesAtNight()
+        {
+            int night = FirstNightDay();
+            WorkPlay play = WorkPlay.Begin();
+            PlanOneEvent(play, night - 2);
+            using (TownRig rig = TownRig.AtWork(play))
+            {
+                TownLoop loop = rig.Loop;
+                rig.PassDaysUntil(() => play.Work.Events.Active != null);
+                rig.PassDaysUntil(() => loop.Asleep);
+                float left = play.Work.Events.Active.Remaining;
+                Assert.That(left, Is.LessThan(WorkEvents.LifeSeconds));
+                rig.PassDay();
+                rig.PassDay();
+                Assert.That(play.Work.Events.Active.Remaining, Is.EqualTo(left), "밤에는 줄지 않아요");
+                Assert.That(rig.Map.TapBubbleShown, Is.False, "밤에는 감춰요");
+                rig.PassDaysUntil(() => !loop.Asleep);
+                rig.Frame(TownLoop.MaxStep);
+                Assert.That(play.Work.Events.Active.Remaining, Is.LessThan(left), "아침에 이어서 줄어요");
+                Assert.That(rig.Map.TapBubbleShown, Is.True);
+            }
+        }
+
+        // 25일은 늘 밤이에요. 자는 동안에도 월급 글자가 떠요 (결정 391).
+        [Test]
+        public void PayAtNight()
+        {
+            int payDay = Enumerable.Range(0, GameCalendar.DaysIn(0))
+                .First(d => GameCalendar.Date(0, d).day == WorkRules.PayDay);
+            Assert.That(GameCalendar.IsNight(GameCalendar.DayOfYear(0, payDay)), Is.True);
+            WorkPlay play = WorkPlay.Begin();
+            play.Work.Events.Clear();
+            using (TownRig rig = TownRig.AtWork(play))
+            {
+                TownLoop loop = rig.Loop;
+                rig.PassDaysUntil(() => loop.DayIndex > payDay - 1);
+                int before = play.School.Money;
+                rig.PassDay();
+                Assert.That(loop.Asleep, Is.True);
+                Assert.That(play.School.Money, Is.GreaterThan(before));
+                Assert.That(rig.Map.FloatText, Does.StartWith("+₩"));
+            }
+        }
+
+        // 해 안 날로 첫 밤 (3월 25일).
+        private static int FirstNightDay() => Enumerable.Range(0, GameCalendar.DaysInYear).First(GameCalendar.IsNight);
+
+        // 앞으로 올 사건을 비우고 강제 야근 하나를 그날로 잡아요 (날 = (int)(r × 365)).
+        private static void PlanOneEvent(WorkPlay play, int day)
+        {
+            play.Work.Events.Clear();
+            play.Work.Events.PlanYear(1, 0, 0, new FakeRandom((day + 0.5) / GameCalendar.DaysInYear));
+        }
+
         [Test]
         public void RetiredFinal()
         {

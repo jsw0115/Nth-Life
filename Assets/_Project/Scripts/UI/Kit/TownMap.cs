@@ -67,6 +67,9 @@ namespace NthLife.UI
         private Appearance _look = new Appearance();
         private Closet _closet;
         private Place _place = Place.Home;
+        private Place _here = Place.Home; // 아래 버튼에 "지금 장소"로 칠하는 칸의 장소. 밤에 자러 집에 가도 그대로예요
+        private bool _sleeping; // 밤이라 자요. 집에 있으면 누운 자세와 "쿨쿨"이에요 (결정 388)
+        private string _said = string.Empty; // Bubble로 받은 말풍선 글자
         private Vector2 _target = Stand(Place.Home);
         private Vector2 _position = Stand(Place.Home);
         private bool _arrivalPending;
@@ -133,7 +136,25 @@ namespace NthLife.UI
         /// <summary>주인공이 입은 착장 이름. 부품 에셋이 없으면 null이에요.</summary>
         public string OutfitId => _rig != null && _rig.Dressed ? _rig.OutfitId : null;
 
-        private string Shown => _arrivalPending && CurrentScene == "street" ? "walk" : _action;
+        /// <summary>지금 그려지는 동작 (걸으면 walk, 집에서 자면 rest, 아니면 <see cref="CurrentAction"/>).</summary>
+        public string ShownAction => Shown;
+
+        /// <summary>걸어가는(걸어간) 곳. 밤에는 칸의 장소가 아니라 집이에요.</summary>
+        public Place Destination => _place;
+
+        /// <summary>집에서 자고 있는지: 밤이고(SetSleeping), 집에 닿아 서 있어요.</summary>
+        public bool Sleeping => _sleeping && !_arrivalPending && _place == Place.Home;
+
+        /// <summary>머리 위 말풍선 글자. 감춰져 있으면 빈 글자예요.</summary>
+        public string BubbleText => _bubble.transform.parent.parent.gameObject.activeSelf ? _bubble.text : string.Empty;
+
+        /// <summary>떠오르는 글자 (사라졌으면 빈 글자).</summary>
+        public string FloatText => _floatLeft > 0f ? _float.text : string.Empty;
+
+        /// <summary>아래 버튼 위 안내 글자.</summary>
+        public string HintText => _hint.text;
+
+        private string Shown => _arrivalPending && CurrentScene == "street" ? "walk" : Sleeping ? "rest" : _action;
 
         // 거리에서 걸을 때는 길을 따라 가는 쪽(오른쪽 아래 45° 또는 왼쪽 위 −135°), 서 있을 때는 보는 사람 쪽이에요.
         private float YawTarget =>
@@ -318,7 +339,8 @@ namespace NthLife.UI
         /// <summary>새 인생을 시작할 때 그 장소 안에 세워요.</summary>
         public void Teleport(Place place)
         {
-            _place = place;
+            _place = _here = place;
+            _sleeping = false;
             _position = _target = Stand(place);
             _arrivalPending = false;
             _floatLeft = 0f;
@@ -330,6 +352,30 @@ namespace NthLife.UI
         /// <summary>그 장소로 걸어가요. 이미 거기면 다음 Step에서 도착을 알려요.</summary>
         public void WalkTo(Place place)
         {
+            _here = place;
+            Walk(place);
+        }
+
+        /// <summary>
+        /// 밤에 자러 집으로 걸어가요 (결정 388). 아래 버튼의 지금 장소 표시는 칸의 장소 그대로예요(밤에도 칸은 그대로).
+        /// </summary>
+        public void WalkHome()
+        {
+            Walk(Place.Home);
+        }
+
+        /// <summary>
+        /// 밤이면 true예요. 집에 닿아 있으면 누운 자세(rest)에 말풍선 "쿨쿨"이고, 걷는 중이면 닿은 뒤에 그래요.
+        /// </summary>
+        public void SetSleeping(bool asleep)
+        {
+            _sleeping = asleep;
+            ShowSaid();
+            Apply();
+        }
+
+        private void Walk(Place place)
+        {
             bool moving = Places.StopOf(place) != Places.StopOf(_place) || CurrentScene == "street";
             if (!_arrivalPending)
             {
@@ -339,6 +385,7 @@ namespace NthLife.UI
             _place = place;
             _target = Stand(place);
             _arrivalPending = true;
+            ShowSaid();
             Show(moving ? "street" : SceneFor(place));
         }
 
@@ -352,7 +399,14 @@ namespace NthLife.UI
         /// <summary>머리 위 말풍선. 빈 글자면 감춰요.</summary>
         public void Bubble(string text)
         {
-            SetLabel(_bubble, text);
+            _said = text ?? string.Empty;
+            ShowSaid();
+        }
+
+        // 자는 동안 할 말이 없으면 "쿨쿨"이에요.
+        private void ShowSaid()
+        {
+            SetLabel(_bubble, Sleeping && _said.Length == 0 ? UiText.Snore : _said);
         }
 
         /// <summary>머리 위로 떠올랐다 사라지는 글자.</summary>
@@ -373,19 +427,25 @@ namespace NthLife.UI
             _tap.Step(seconds);
             if (_arrivalPending)
             {
-                _walkTime += seconds;
-                Vector2 before = _position;
-                _position = Vector2.MoveTowards(_position, _target, WalkPace() * seconds);
-                _walkDistance += Vector2.Distance(before, _position);
-                if (_position == _target)
-                {
-                    _arrivalPending = false;
-                    Arrived?.Invoke(); // 받는 쪽이 놀러가기의 가는 곳을 정할 수 있게 장면은 그 뒤에 열어요.
-                    Show(SceneFor(_place));
-                }
+                StepWalk(seconds);
             }
 
             Apply();
+        }
+
+        private void StepWalk(float seconds)
+        {
+            _walkTime += seconds;
+            Vector2 before = _position;
+            _position = Vector2.MoveTowards(_position, _target, WalkPace() * seconds);
+            _walkDistance += Vector2.Distance(before, _position);
+            if (_position == _target)
+            {
+                _arrivalPending = false;
+                Arrived?.Invoke(); // 받는 쪽이 놀러가기의 가는 곳을 정할 수 있게 장면은 그 뒤에 열어요.
+                ShowSaid();
+                Show(SceneFor(_place));
+            }
         }
 
         // 출발할 때는 천천히 빨라지고 도착할 때는 천천히 멈춰요. 최저 35%라 반드시 도착해요.
@@ -439,7 +499,7 @@ namespace NthLife.UI
         {
             for (int i = 0; i < _plates.Length; i++)
             {
-                bool here = i == ButtonOf(_place);
+                bool here = i == ButtonOf(_here);
                 bool next = i == _next;
                 bool blocked = !_tour && !_can[i];
                 Color fill = blocked ? UiTheme.Disabled : here ? UiTheme.Wealth : next ? UiTheme.Money : UiTheme.Surface;

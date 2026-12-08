@@ -13,6 +13,12 @@ namespace NthLife.UI
     {
         private static readonly string[] s_terms = { "1학기", "여름방학", "2학기", "겨울방학" };
 
+        /// <summary>밤에 집에서 자는 캐릭터의 말풍선 (결정 388, 제안 문구).</summary>
+        public const string Snore = "쿨쿨";
+
+        /// <summary>밤에 아래 버튼 위 안내. 자는 동안에도 다음 칸 예약은 받아요 (결정 388, 제안 문구).</summary>
+        public const string SleepHint = "잘 시간이에요 · 다음 칸 예약은 돼요";
+
         /// <summary>하려는 일의 이름 (마을 아래 버튼 6개와 같아요, 결정 310).</summary>
         public static string PlaceName(Place place)
         {

@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Reflection;
+using NthLife.DataModels;
 using NthLife.Gauges;
 using NthLife.Life;
 using NthLife.Tests;
@@ -173,6 +174,152 @@ namespace NthLife.UI.Tests
             Button button = view.GetComponentsInChildren<Button>(true).First(b => b.name == GradeView.SpeedName);
             button.onClick.Invoke();
             Assert.That(pressed, Is.EqualTo(1));
+        }
+
+        // 밤(달의 마지막 7일)이 되면 지도는 집으로 걸어가고, 걷는 동안에도 날짜는 흘러요 (결정 388, 달력 개편 C3).
+        [Test]
+        public void NightWalksHome()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                TownLoop loop = rig.Loop;
+                rig.PassDaysUntil(() => loop.Asleep);
+                Assert.That(rig.Map.Walking, Is.True);
+                Assert.That(rig.Map.Destination, Is.EqualTo(Place.Home));
+                Assert.That(rig.Map.TapBubbleShown, Is.False, "밤에는 말풍선이 없어요");
+                int day = loop.DayIndex;
+                rig.Map.Step(0.1f);
+                rig.PassDay();
+                Assert.That(rig.Map.Walking, Is.True, "아직 걷는 중");
+                Assert.That(loop.DayIndex, Is.EqualTo(day + 1), "걷는 동안에도 날짜가 흘러요");
+            }
+        }
+
+        // 집에 닿으면 누운 자세에 "쿨쿨". 칸의 장소·보기·도착은 그대로예요.
+        [Test]
+        public void NightArrivalKeepsSlot()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                TownLoop loop = rig.Loop;
+                ChoiceData pick = loop.Pick;
+                rig.PassDaysUntil(() => loop.Asleep);
+                rig.StepMap();
+                Assert.That(rig.Map.Position, Is.EqualTo(TownMap.Stand(Place.Home)));
+                Assert.That(rig.Map.Sleeping, Is.True);
+                Assert.That(rig.Map.ShownAction, Is.EqualTo("rest"));
+                Assert.That(rig.Map.BubbleText, Is.EqualTo(UiText.Snore));
+                Assert.That(loop.Place, Is.EqualTo(Place.Academy));
+                Assert.That(loop.Pick, Is.SameAs(pick));
+                Assert.That(loop.Arrived, Is.True);
+            }
+        }
+
+        // 아침이면 칸의 장소(학원)로 걸어가 원래 하던 일을 해요.
+        [Test]
+        public void MorningWalksBack()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                TownLoop loop = rig.Loop;
+                ChoiceData pick = loop.Pick;
+                rig.PassDaysUntil(() => loop.Asleep);
+                rig.StepMap();
+                rig.PassDaysUntil(() => !loop.Asleep);
+                Assert.That(rig.Map.Walking, Is.True);
+                Assert.That(rig.Map.Destination, Is.EqualTo(Place.Academy));
+                Assert.That(rig.Map.Sleeping, Is.False);
+                Assert.That(rig.Map.BubbleText, Is.Empty);
+                rig.StepMap();
+                Assert.That(rig.Map.Position, Is.EqualTo(TownMap.Stand(Place.Academy)));
+                Assert.That(rig.Map.ShownAction, Is.EqualTo(Places.ActionFor(Place.Academy, pick)));
+                Assert.That(loop.Pick, Is.SameAs(pick));
+            }
+        }
+
+        // 집에 닿기 전에 아침이 오면(4배속) 순간 이동 없이 돌아서 칸의 장소로 걸어가요 (Task 6에서 정한 규칙).
+        [Test]
+        public void MorningBeforeHomeTurnsBack()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                TownLoop loop = rig.Loop;
+                rig.PassDaysUntil(() => loop.Asleep);
+                rig.Map.Step(0.1f);
+                Assert.That(rig.Map.Destination, Is.EqualTo(Place.Home), "집으로 가던 중");
+                Vector2 halfway = rig.Map.Position;
+                rig.PassDaysUntil(() => !loop.Asleep);
+                Assert.That(rig.Map.Position, Is.EqualTo(halfway), "순간 이동하지 않아요");
+                Assert.That(rig.Map.Destination, Is.EqualTo(Place.Academy));
+                rig.StepMap();
+                Assert.That(rig.Map.Position, Is.EqualTo(TownMap.Stand(Place.Academy)));
+                Assert.That(rig.Map.Sleeping, Is.False);
+            }
+        }
+
+        // 칸은 늘 밤에 끝나요. 칸 사이에는 집에서 자고, 새 칸이 시작되면(아침) 예약한 새 장소로 걸어 나가요.
+        [Test]
+        public void NewSlotAtDawnWalksOut()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                TownLoop loop = rig.Loop;
+                rig.PassDaysUntil(() => loop.Asleep);
+                rig.Call("TapPlace", Place.Playground);
+                Assert.That(loop.Queued, Is.EqualTo(Place.Playground));
+                rig.PassDaysUntil(() => loop.Slot == null);
+                rig.Call("OnResultConfirmed"); // 첫 칸은 고른 칸이라 결과 화면을 거쳐요
+                rig.StepMap();
+                Assert.That(rig.Map.Sleeping, Is.True, "칸 사이에는 집에서 자요");
+                rig.Refill();
+                rig.WaitForNextSlot();
+                Assert.That(loop.Place, Is.EqualTo(Place.Playground));
+                Assert.That(rig.Map.Walking, Is.True);
+                Assert.That(rig.Map.Destination, Is.EqualTo(Place.Playground));
+                Assert.That(rig.Map.Sleeping, Is.False);
+                rig.StepMap();
+                Assert.That(rig.Map.Position, Is.EqualTo(TownMap.Stand(Place.Playground)));
+            }
+        }
+
+        // 칸 사이(쉬는 3초)에 장소를 누르면 그 장소가 바로 다음 칸이 되지만, 걸어 나가지 않고 자다가 새 칸에 나가요.
+        [Test]
+        public void TapBetweenSlotsKeepsSleeping()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                TownLoop loop = rig.Loop;
+                rig.PassDaysUntil(() => loop.Slot == null);
+                rig.Call("OnResultConfirmed");
+                rig.StepMap();
+                rig.Call("TapPlace", Place.Playground);
+                rig.Map.Step(0.1f);
+                Assert.That(rig.Map.Walking, Is.False);
+                Assert.That(rig.Map.Sleeping, Is.True, "칸 사이에 눌러도 자는 채로예요");
+                rig.Refill();
+                rig.WaitForNextSlot();
+                Assert.That(loop.Place, Is.EqualTo(Place.Playground));
+                Assert.That(rig.Map.Destination, Is.EqualTo(Place.Playground));
+                Assert.That(rig.Map.Sleeping, Is.False);
+            }
+        }
+
+        // 밤에 장소를 누르면 다음 칸 예약이 되고(지금 칸은 그대로), 안내 줄은 잘 시간이라고 해요.
+        [Test]
+        public void TapAtNightQueues()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                TownLoop loop = rig.Loop;
+                rig.PassDaysUntil(() => loop.Asleep);
+                rig.StepMap();
+                rig.Call("TapPlace", Place.Playground);
+                rig.Frame(0f);
+                Assert.That(loop.Queued, Is.EqualTo(Place.Playground));
+                Assert.That(loop.Place, Is.EqualTo(Place.Academy));
+                Assert.That(rig.Map.Sleeping, Is.True, "자는 채로 예약만 해요");
+                Assert.That(rig.Map.HintText, Is.EqualTo(UiText.SleepHint));
+            }
         }
 
         private static UiFactory Factory()

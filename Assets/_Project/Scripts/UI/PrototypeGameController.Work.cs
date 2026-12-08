@@ -103,8 +103,9 @@ namespace NthLife.UI
             }
 
             // 사건은 날마다 차례로 날짜를 넘겨요. 여행·입원 칸이면 줄에서 기다려요 (구현계획_직장말풍선 E1).
+            // 밤에도 기다렸다가 아침 첫날에 떠요 (결정 388, 달력 개편 1-3).
             int day = GameCalendar.DayOfYear(slotInYear, dayInSlot);
-            _work.Events.PassDay(day, WorkFlow.EventsOpen(_loop.Kind, _loop.Place));
+            _work.Events.PassDay(day, WorkFlow.EventsOpen(_loop.Kind, _loop.Place) && !_loop.Asleep);
         }
 
         // 닫힌 [부업]·[취미]를 눌렀을 때의 이유 (설계 3-2). 직장이 아니거나 이유가 없으면 null이에요.
