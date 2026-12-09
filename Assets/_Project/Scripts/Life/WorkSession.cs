@@ -64,6 +64,15 @@ namespace NthLife.Life
         /// <summary>승진 심사 결과.</summary>
         public PromotionOutcome Promotion { get; set; }
 
+        /// <summary>승진 점수 (0~100, 소수 첫째 자리). 심사가 없는 해는 0 (구현계획_승진시험 P4).</summary>
+        public double Score { get; set; }
+
+        /// <summary>특급승진으로 올랐는지 (결정 149, P5).</summary>
+        public bool Special { get; set; }
+
+        /// <summary>이번 결산에 독기(실적 × 1.2)를 썼는지 (결정 361).</summary>
+        public bool Grit { get; set; }
+
         /// <summary>결산 뒤 직급 이름 (승진하면 새 직급).</summary>
         public string NewRank { get; set; }
 
@@ -94,7 +103,8 @@ namespace NthLife.Life
 
     /// <summary>
     /// 직장 단계의 상태예요 (직장 뼈대 설계 3-2~3-7, 구현 계획 Task 4). 직급·근속·실적·월급날·연말 결산·승진·학자금·정년을
-    /// 들고, 칸 진행은 SchoolLifeSession이 맡아요. 순수 C#이에요. 사건 결과·워라밸·취미·칼퇴는 WorkSession.Balance.cs예요.
+    /// 들고, 칸 진행은 SchoolLifeSession이 맡아요. 순수 C#이에요. 사건 결과·워라밸·취미·칼퇴는 WorkSession.Balance.cs,
+    /// 승진 시험·특급승진·독기·트랙은 WorkSession.Promotion.cs예요.
     /// </summary>
     public sealed partial class WorkSession : IDisposable
     {
@@ -142,14 +152,14 @@ namespace NthLife.Life
             _random = random ?? throw new ArgumentNullException(nameof(random));
         }
 
-        /// <summary>직급 단계 (1~5).</summary>
+        /// <summary>직급 단계 (1~5, 개발자 관리 트랙은 6까지).</summary>
         public int Level { get; private set; } = 1;
 
-        /// <summary>직급 이름.</summary>
-        public string RankName => WorkRules.RankName(_start.Career, Level);
+        /// <summary>직급 이름 (트랙에 따라 달라요).</summary>
+        public string RankName => WorkRules.RankName(_start.Career, Track, Level);
 
-        /// <summary>지금 월급(원). 기본 월급 × 직급 배율.</summary>
-        public int MonthlyPay => WorkRules.MonthlyPay(_start.BasePay, _start.Career, Level);
+        /// <summary>지금 월급(원). 기본 월급 × 직급 배율 (트랙에 따라 달라요).</summary>
+        public int MonthlyPay => WorkRules.MonthlyPay(_start.BasePay, _start.Career, Track, Level);
 
         /// <summary>이번 해의 실적 (0~100). 해마다 진로 능력치에서 시작해요.</summary>
         public int Performance { get; private set; }
@@ -275,8 +285,8 @@ namespace NthLife.Life
         {
             var report = new YearEndReport
             {
-                Bonus = WorkRules.Bonus(MonthlyPay, Performance), YearPay = _yearPay, YearLiving = _yearLiving,
-                Learning = WorkRules.Learning(_start.CompanyGrade),
+                Bonus = WorkRules.Bonus(MonthlyPay, ReviewPerformance), YearPay = _yearPay, YearLiving = _yearLiving,
+                Learning = WorkRules.Learning(_start.CompanyGrade), Grit = Grit,
             };
             PreviewPromotion(report);
             PreviewLoan(report);
@@ -286,15 +296,11 @@ namespace NthLife.Life
 
         /// <summary>
         /// 연말 결산을 해요 (성과급 → 승진 → 직장 학습 → 학자금 → 정년 순서). 새 직급 월급은 다음 해 첫 월급부터이고,
-        /// 한 해 합계와 실적은 새로 시작해요. 결산할 때가 아니면 예외예요.
+        /// 한 해 합계와 실적은 새로 시작해요. 결산할 때가 아니거나, 시험 해인데 시험을 안 봤거나, 트랙을 골라야 하면 예외예요.
         /// </summary>
         public YearEndReport Settle()
         {
-            if (!YearEndPending)
-            {
-                throw new InvalidOperationException("결산할 해가 끝나지 않았어요.");
-            }
-
+            EnsureCanSettle();
             YearEndReport report = Preview();
             _school.AddMoney(report.Bonus);
             ApplyPromotion(report);
@@ -315,6 +321,7 @@ namespace NthLife.Life
             _yearLiving = 0;
             Performance = CareerAbilityValue();
             _performanceCarry = 0; // 실적이 새로 시작하니 앞 해의 나머지도 넘기지 않아요
+            ClearExam();
             PlanEvents();
         }
 
@@ -360,32 +367,6 @@ namespace NthLife.Life
             return choice.id != SideJobId || _start.Career == Career.Developer;
         }
 
-        private void PreviewPromotion(YearEndReport report)
-        {
-            PromotionOutcome outcome = Judge();
-            int level = outcome == PromotionOutcome.Promoted ? Level + 1 : Level;
-            report.Promotion = outcome;
-            report.NewRank = WorkRules.RankName(_start.Career, level);
-        }
-
-        // 심사: 최소 근속을 채운 해부터, 점수는 실적 40% + 평판 20% + 상사 호감 20% + 시험 자리에 실적 (설계 3-6, E10).
-        private PromotionOutcome Judge()
-        {
-            if (Level >= WorkRules.TopLevel)
-            {
-                return PromotionOutcome.Top;
-            }
-
-            if (YearsInRank + 1 < WorkRules.MinYears(Level, _start.FirstPromotionYears))
-            {
-                return PromotionOutcome.NotYet;
-            }
-
-            double score = WorkRules.PromotionScore(
-                Performance, Reputation, BossFavor, Performance);
-            return WorkRules.Passes(score) ? PromotionOutcome.Promoted : PromotionOutcome.Missed;
-        }
-
         // 이자를 더한 뒤 상환해요. 갚는 돈은 성과급까지 받은 돈을 넘지 않아요 (돈이 음수가 되지 않음).
         private void PreviewLoan(YearEndReport report)
         {
@@ -408,20 +389,8 @@ namespace NthLife.Life
             }
 
             int level = report.Promotion == PromotionOutcome.Promoted ? Level + 1 : Level;
-            int pay = WorkRules.MonthlyPay(_start.BasePay, _start.Career, level);
+            int pay = WorkRules.MonthlyPay(_start.BasePay, _start.Career, Track, level);
             report.Severance = WorkRules.Severance(pay, TotalYears + 1);
-        }
-
-        private void ApplyPromotion(YearEndReport report)
-        {
-            if (report.Promotion == PromotionOutcome.Promoted)
-            {
-                Level++;
-                YearsInRank = 0;
-                return;
-            }
-
-            YearsInRank++;
         }
 
         private void ApplyLoan(YearEndReport report)

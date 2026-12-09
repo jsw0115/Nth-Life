@@ -94,11 +94,11 @@ namespace NthLife.Tests
             }
         }
 
-        // 해마다 1년을 지나 결산해요 (칸 4개).
+        // 해마다 1년을 지나 결산해요 (칸 4개). 시험 해면 그해 실적을 시험 점수로 넣어요 (구현계획_승진시험 Task 3).
         private static YearEndReport Settle(SchoolLifeSession school, WorkSession work)
         {
             Year(school);
-            return work.Settle();
+            return WorkSessionTests.SettleWithExam(work);
         }
 
         // 실적 84로 3단계까지 올라 둔 세션이에요 (2단계 승진은 4년 근속).
@@ -429,7 +429,7 @@ namespace NthLife.Tests
             Assert.That(office.Events.Waiting, Is.EqualTo(6), "강제 4 + 마감 2, 장애 0");
             office.Events.Clear();
             Year(school);
-            office.Settle();
+            WorkSessionTests.SettleWithExam(office);
             Assert.That(office.Events.Waiting, Is.EqualTo(6), "다음 해 일정");
 
             var (_, developer) = Begun(40, Career.Developer);

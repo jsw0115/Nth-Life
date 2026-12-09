@@ -12,13 +12,16 @@ namespace NthLife.Tests
     /// </summary>
     public sealed class WorkSessionTests
     {
-        private const int Basic = 2000000;
+        internal const int Basic = 2000000;
+
+        // 특급 주사위가 늘 떨어지는 값이에요 (확률은 많아야 30%).
+        internal const double NeverSpecial = 0.99;
         private PrototypeRulesData _rules;
 
         [SetUp]
         public void SetUp() => _rules = TestData.Rules();
 
-        private static WorkStart Start(
+        internal static WorkStart Start(
             Career career = Career.Office, int firstYears = 4, string grade = "C",
             Education education = Education.University)
         {
@@ -29,10 +32,12 @@ namespace NthLife.Tests
             };
         }
 
+        private SchoolLifeSession FinishedJobPrep() => FinishedJobPrep(_rules);
+
         // 고교 3년과 취준 한 해를 마친 세션이에요 (WorkPhaseTests와 같아요).
-        private SchoolLifeSession FinishedJobPrep()
+        internal static SchoolLifeSession FinishedJobPrep(PrototypeRulesData rules)
         {
-            var session = new SchoolLifeSession(TestData.Choices(), TestData.Schools(), _rules, new FakeRandom());
+            var session = new SchoolLifeSession(TestData.Choices(), TestData.Schools(), rules, new FakeRandom());
             session.Start(4, "male", TestData.GeneralHigh);
             PlayRandom(session, 3 * GameCalendar.SlotsPerYear);
             session.AddJobPrepYear();
@@ -48,11 +53,14 @@ namespace NthLife.Tests
             }
         }
 
-        // 진로 능력치를 value로 맞추고 직장을 시작해요.
         private (SchoolLifeSession school, WorkSession work) Begun(
-            int ability, WorkStart start = null, LoanLedger loan = null)
+            int ability, WorkStart start = null, LoanLedger loan = null) => BeginWork(_rules, ability, start, loan);
+
+        // 진로 능력치를 value로 맞추고 직장을 시작해요.
+        internal static (SchoolLifeSession school, WorkSession work) BeginWork(
+            PrototypeRulesData rules, int ability, WorkStart start = null, LoanLedger loan = null)
         {
-            SchoolLifeSession school = FinishedJobPrep();
+            SchoolLifeSession school = FinishedJobPrep(rules);
             Refill(school);
             start = start ?? Start();
             GaugeType type = JobPrepRules.CareerAbility(start.Career, start.Education);
@@ -62,7 +70,7 @@ namespace NthLife.Tests
             return (school, work);
         }
 
-        private static void Refill(SchoolLifeSession school)
+        internal static void Refill(SchoolLifeSession school)
         {
             foreach (GaugeType type in GaugeTypes.Survival)
             {
@@ -70,14 +78,14 @@ namespace NthLife.Tests
             }
         }
 
-        private static void Slot(SchoolLifeSession school, Place place)
+        internal static void Slot(SchoolLifeSession school, Place place)
         {
             Refill(school);
             school.BeginSlot();
             school.ChooseAtPlace(place, school.PickForPlace(place));
         }
 
-        private static void Year(SchoolLifeSession school, Place place)
+        internal static void Year(SchoolLifeSession school, Place place)
         {
             for (var i = 0; i < GameCalendar.SlotsPerYear; i++)
             {
@@ -85,7 +93,7 @@ namespace NthLife.Tests
             }
         }
 
-        private static int PassWholeYear(WorkSession work)
+        internal static int PassWholeYear(WorkSession work)
         {
             int total = 0;
             for (var slot = 0; slot < GameCalendar.SlotsPerYear; slot++)
@@ -96,7 +104,7 @@ namespace NthLife.Tests
             return total;
         }
 
-        private static int PassSlot(WorkSession work, int slot)
+        internal static int PassSlot(WorkSession work, int slot)
         {
             int total = 0;
             for (var day = 0; day < GameCalendar.DaysIn(slot); day++)
@@ -108,6 +116,18 @@ namespace NthLife.Tests
         }
 
         private static void SetMoney(SchoolLifeSession school, long money) => school.AddMoney(money - school.Money);
+
+        // 시험 해면 그해 실적을 시험 점수로 넣고 결산해요 (뼈대의 "시험 자리에 실적"과 같은 값, 구현계획_승진시험 Task 3).
+        // 특급 주사위는 늘 떨어져서 승진 시험이 생기기 전 테스트의 기대값이 그대로예요.
+        internal static YearEndReport SettleWithExam(WorkSession work)
+        {
+            if (work.ExamDue)
+            {
+                work.RecordExam(work.Performance, new FakeRandom(NeverSpecial));
+            }
+
+            return work.Settle();
+        }
 
         // 칸 하나를 마을 진행(TownLoop)으로 끝까지 지나요.
         private static void RunTown(SchoolLifeSession school, TownLoop loop, Place place)
@@ -393,11 +413,11 @@ namespace NthLife.Tests
             for (var year = 1; year <= 3; year++)
             {
                 Year(school, Place.Home);
-                Assert.That(work.Settle().Promotion, Is.EqualTo(PromotionOutcome.NotYet), $"{year}번째");
+                Assert.That(SettleWithExam(work).Promotion, Is.EqualTo(PromotionOutcome.NotYet), $"{year}번째");
             }
 
             Year(school, Place.Home);
-            YearEndReport report = work.Settle();
+            YearEndReport report = SettleWithExam(work);
             Assert.That(report.Promotion, Is.EqualTo(PromotionOutcome.Promoted));
             Assert.That(report.NewRank, Is.EqualTo("대리"));
             Assert.That(work.Level, Is.EqualTo(2));
@@ -412,7 +432,7 @@ namespace NthLife.Tests
             var (school, work) = Begun(84, Start(firstYears: 1));
             Year(school, Place.Home);
             Assert.That(PassWholeYear(work), Is.EqualTo(12 * 600000));
-            Assert.That(work.Settle().Promotion, Is.EqualTo(PromotionOutcome.Promoted));
+            Assert.That(SettleWithExam(work).Promotion, Is.EqualTo(PromotionOutcome.Promoted));
             Year(school, Place.Home);
             Assert.That(PassWholeYear(work), Is.EqualTo(12 * 750000));
         }
@@ -422,7 +442,7 @@ namespace NthLife.Tests
         {
             var (school, work) = Begun(83, Start(firstYears: 1));
             Year(school, Place.Home);
-            YearEndReport report = work.Settle();
+            YearEndReport report = SettleWithExam(work);
             Assert.That(report.Promotion, Is.EqualTo(PromotionOutcome.Missed));
             Assert.That(work.Level, Is.EqualTo(1));
             Assert.That(report.NewRank, Is.EqualTo("사원"));
@@ -538,7 +558,7 @@ namespace NthLife.Tests
             {
                 Year(school, Place.Work);
                 PassWholeYear(work);
-                Assert.DoesNotThrow(() => work.Settle());
+                Assert.DoesNotThrow(() => SettleWithExam(work));
             }
 
             Assert.That(work.IsRetired, Is.True);
@@ -595,7 +615,12 @@ namespace NthLife.Tests
             {
                 Year(school, Place.Work);
                 PassWholeYear(work);
-                work.Settle();
+                if (work.TrackPending)
+                {
+                    work.ChooseTrack(WorkTrack.Tech); // 기술 트랙이라야 5단계 CTO 3.0이에요
+                }
+
+                SettleWithExam(work);
             }
 
             Assert.That(work.IsRetired, Is.True);

@@ -1,4 +1,5 @@
 using NthLife.Life;
+using NthLife.Tests;
 using NUnit.Framework;
 
 namespace NthLife.UI.Tests
@@ -63,6 +64,12 @@ namespace NthLife.UI.Tests
             for (var year = 0; year < 60 && !play.Work.IsRetired; year++)
             {
                 PlayYearChecking(play, year);
+                if (play.Work.ExamDue)
+                {
+                    // 시험 단계는 Task 5에서 WorkFlow에 붙어요. 그전까지 테스트가 그해 실적으로 시험을 봐요.
+                    play.Work.RecordExam(play.Work.Performance, new FakeRandom(0.99));
+                }
+
                 play.Work.Settle();
             }
 
