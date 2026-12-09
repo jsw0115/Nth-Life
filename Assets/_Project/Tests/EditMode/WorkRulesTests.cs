@@ -28,6 +28,16 @@ namespace NthLife.Tests
         }
 
         [Test]
+        public void ExamDifficulty()
+        {
+            Assert.AreEqual("easy", WorkRules.ExamDifficulty(2));
+            Assert.AreEqual("easy", WorkRules.ExamDifficulty(3));
+            Assert.AreEqual("normal", WorkRules.ExamDifficulty(4));
+            Assert.AreEqual("hard", WorkRules.ExamDifficulty(5));
+            Assert.AreEqual("hard", WorkRules.ExamDifficulty(6));
+        }
+
+        [Test]
         public void MinYearsByLevel()
         {
             Assert.AreEqual(6, WorkRules.MinYears(1, 6));

@@ -5,7 +5,7 @@ using NthLife.DataModels;
 namespace NthLife.Life
 {
     /// <summary>
-    /// 문제 은행 5묶음을 모아 두고 조건에 맞는 문항을 골라 줘요 (면접 설계 7장, 결정 259~264).
+    /// 문제 은행 6묶음을 모아 두고 조건에 맞는 문항을 골라 줘요 (면접 설계 7장, 결정 259~264).
     /// 시험·면접 문항을 만드는 일은 <see cref="InterviewSession"/>이 해요.
     /// </summary>
     public sealed class QuizBank
@@ -22,23 +22,36 @@ namespace NthLife.Life
         private readonly QuizBankData _jobOffice;
         private readonly QuizBankData _company;
         private readonly QuizBankData _style;
+        private readonly QuizBankData _examOffice;
 
-        /// <summary>코딩 테스트, 직무 면접 둘, 회사 특화 면접, 성향 면접 묶음을 받아요.</summary>
+        /// <summary>코딩 테스트, 직무 면접 둘, 회사 특화 면접, 성향 면접, 회사원 승진 시험 묶음을 받아요.</summary>
         public QuizBank(
             QuizBankData exam, QuizBankData jobDeveloper, QuizBankData jobOffice,
-            QuizBankData company, QuizBankData style)
+            QuizBankData company, QuizBankData style, QuizBankData examOffice)
         {
             _exam = exam;
             _jobDeveloper = jobDeveloper;
             _jobOffice = jobOffice;
             _company = company;
             _style = style;
+            _examOffice = examOffice;
         }
 
         /// <summary>코딩 테스트 문항 중 그 난이도의 것.</summary>
         public List<QuizQuestionData> Coding(string difficulty)
         {
             return _exam.questions.Where(q => q.difficulty == difficulty).ToList();
+        }
+
+        /// <summary>그 진로의 승진 시험 문항 중 그 난이도의 것. 개발자는 코딩 테스트 문항과 같아요 (결정 259).</summary>
+        public List<QuizQuestionData> Exam(Career career, string difficulty)
+        {
+            if (career == Career.Developer)
+            {
+                return Coding(difficulty);
+            }
+
+            return _examOffice.questions.Where(q => q.difficulty == difficulty).ToList();
         }
 
         /// <summary>그 진로의 직무 면접 문항 중 그 난이도의 것.</summary>
@@ -67,7 +80,7 @@ namespace NthLife.Life
         {
             return First(
                 CheckAnswerable(_exam), CheckAnswerable(_jobDeveloper), CheckAnswerable(_jobOffice),
-                CheckAnswerable(_company), CheckStyle(), CheckCounts());
+                CheckAnswerable(_company), CheckAnswerable(_examOffice), CheckStyle(), CheckCounts());
         }
 
         private QuizBankData Job(Career career) => career == Career.Developer ? _jobDeveloper : _jobOffice;
@@ -123,6 +136,11 @@ namespace NthLife.Life
                     return "코딩 테스트 " + difficulty + " 문항이 모자라요.";
                 }
 
+                if (!EnoughPromotionExam(difficulty))
+                {
+                    return "승진 시험 " + difficulty + " 문항이 모자라요.";
+                }
+
                 if (!EnoughJobQuestions(difficulty))
                 {
                     return "직무 면접 " + difficulty + " 문항이 모자라요.";
@@ -132,6 +150,12 @@ namespace NthLife.Life
             bool company = s_grades.All(g => CompanySpecific(g).Count > 0);
             bool style = Style(Career.Developer).Count > 0 && Style(Career.Office).Count > 0;
             return company && style ? null : "회사 특화 또는 성향 문항이 모자라요.";
+        }
+
+        private bool EnoughPromotionExam(string difficulty)
+        {
+            return Exam(Career.Developer, difficulty).Count >= HiringRules.CodingQuestions
+                && Exam(Career.Office, difficulty).Count >= HiringRules.CodingQuestions;
         }
 
         private bool EnoughJobQuestions(string difficulty)

@@ -49,12 +49,13 @@ namespace NthLife.Tests
             return Parse<QuizBankData>(File.ReadAllText(path));
         }
 
-        /// <summary>다섯 묶음을 모두 읽어 만든 문제 은행.</summary>
+        /// <summary>여섯 묶음을 모두 읽어 만든 문제 은행.</summary>
         public static QuizBank Bank()
         {
             return new QuizBank(
                 QuizBank("exam_developer"), QuizBank("job_developer"), QuizBank("job_office"),
-                QuizBank("company_interview"), QuizBank("style_interview"));
+                QuizBank("company_interview"), QuizBank("style_interview"),
+                QuizBank("exam_office"));
         }
 
         /// <summary>저장소(Unity 프로젝트) 루트. 원본 data/ 폴더를 찾을 때 써요.</summary>

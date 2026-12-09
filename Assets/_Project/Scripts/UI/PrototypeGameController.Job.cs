@@ -12,6 +12,7 @@ namespace NthLife.UI
     public sealed partial class PrototypeGameController
     {
         [SerializeField] private TextAsset _examDeveloperJson;
+        [SerializeField] private TextAsset _examOfficeJson;
         [SerializeField] private TextAsset _jobDeveloperJson;
         [SerializeField] private TextAsset _jobOfficeJson;
         [SerializeField] private TextAsset _companyInterviewJson;
@@ -29,12 +30,12 @@ namespace NthLife.UI
 
         private ScreenView[] JobViews() => new ScreenView[] { _careerPick, _companyPick, _quiz, _applyResult, _hire };
 
-        // 문제 은행 5개를 읽어요. 오류가 있으면 그 문구를, 정상이면 null을 돌려줘요.
+        // 문제 은행 6개를 읽어요. 오류가 있으면 그 문구를, 정상이면 null을 돌려줘요.
         private string LoadQuizBank()
         {
             _quizBank = new QuizBank(
                 Bank(_examDeveloperJson), Bank(_jobDeveloperJson), Bank(_jobOfficeJson),
-                Bank(_companyInterviewJson), Bank(_styleInterviewJson));
+                Bank(_companyInterviewJson), Bank(_styleInterviewJson), Bank(_examOfficeJson));
             return _quizBank.Validate();
         }
 

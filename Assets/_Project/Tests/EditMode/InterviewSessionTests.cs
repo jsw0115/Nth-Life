@@ -237,5 +237,48 @@ namespace NthLife.Tests
             var second = Interview("A", Career.Developer, 9).Items.Select(i => i.QuestionId + i.AnswerIndex);
             Assert.That(first, Is.EqualTo(second));
         }
+
+        private static InterviewSession Promotion(Career career, string grade, int level, int seed)
+        {
+            return InterviewSession.PromotionExam(Bank(), career, grade, level, new SystemRandom(seed));
+        }
+
+        [Test]
+        public void PromotionExamShape()
+        {
+            InterviewSession session = Promotion(Career.Office, "C", 2, 3);
+            Assert.That(session.Items.Count, Is.EqualTo(10));
+            Assert.That(session.Items.All(i => i.QuestionId.StartsWith("eq_o_e")), Is.True);
+            Assert.That(session.Items.Select(i => i.QuestionId).Distinct().Count(), Is.EqualTo(10));
+            Assert.That(session.Items.All(i => i.Options.Count == 3), Is.True);
+            Assert.That(Promotion(Career.Office, "S", 2, 3).Items.All(i => i.Options.Count == 5), Is.True);
+            Assert.That(Promotion(Career.Office, "E", 2, 3).Items.All(i => i.Options.Count == 2), Is.True);
+        }
+
+        [Test]
+        public void PromotionExamDifficulty()
+        {
+            foreach (Career career in new[] { Career.Office, Career.Developer })
+            {
+                string prefix = career == Career.Office ? "eq_o_" : "eq_d_";
+                Assert.That(Promotion(career, "B", 3, 4).Items.All(i => i.QuestionId.StartsWith(prefix + "e")));
+                Assert.That(Promotion(career, "B", 4, 4).Items.All(i => i.QuestionId.StartsWith(prefix + "n")));
+                Assert.That(Promotion(career, "B", 5, 4).Items.All(i => i.QuestionId.StartsWith(prefix + "h")));
+                Assert.That(Promotion(career, "B", 6, 4).Items.All(i => i.QuestionId.StartsWith(prefix + "h")));
+            }
+        }
+
+        [Test]
+        public void PromotionExamScore()
+        {
+            InterviewSession session = Promotion(Career.Office, "C", 3, 5);
+            for (int i = 0; i < 10; i++)
+            {
+                QuizItem item = session.Current;
+                session.Answer(i < 7 ? item.AnswerIndex : (item.AnswerIndex + 1) % item.Options.Count);
+            }
+
+            Assert.That(session.Score, Is.EqualTo(70));
+        }
     }
 }

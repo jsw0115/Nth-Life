@@ -82,6 +82,24 @@ namespace NthLife.Life
         }
 
         /// <summary>
+        /// 승진 시험 10문항을 만들어요. 난이도는 오를 단계가 정하고 (WorkRules.ExamDifficulty), 보기 수는
+        /// 회사 등급이 정해요 (결정 263). 코딩 테스트와 같은 뽑기·섞기를 써요.
+        /// </summary>
+        public static InterviewSession PromotionExam(
+            QuizBank bank, Career career, string companyGrade, int targetLevel, IRandom random)
+        {
+            List<QuizQuestionData> pool = bank.Exam(career, WorkRules.ExamDifficulty(targetLevel));
+            int options = HiringRules.OptionCount(companyGrade);
+            var items = new List<QuizItem>();
+            for (int i = 0; i < HiringRules.CodingQuestions; i++)
+            {
+                items.Add(BuildKnowledge(Draw(pool, random), options, random));
+            }
+
+            return new InterviewSession(items, null);
+        }
+
+        /// <summary>
         /// 회사 면접을 만들어요. 지식 문항 가운데 1문항은 회사 특화, 나머지는 직무이고 성향 문항 1개가 마지막에 와요.
         /// </summary>
         public static InterviewSession Interview(QuizBank bank, Career career, Company company, IRandom random)

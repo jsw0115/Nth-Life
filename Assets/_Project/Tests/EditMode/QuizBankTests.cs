@@ -13,7 +13,7 @@ namespace NthLife.Tests
     {
         private static readonly string[] s_files =
         {
-            "exam_developer", "job_developer", "job_office", "company_interview", "style_interview",
+            "exam_developer", "exam_office", "job_developer", "job_office", "company_interview", "style_interview",
         };
 
         [Test]
@@ -51,7 +51,8 @@ namespace NthLife.Tests
             broken.questions[0].options = new[] { "가", "나" };
             QuizBank bank = new QuizBank(
                 TestData.QuizBank("exam_developer"), broken, TestData.QuizBank("job_office"),
-                TestData.QuizBank("company_interview"), TestData.QuizBank("style_interview"));
+                TestData.QuizBank("company_interview"), TestData.QuizBank("style_interview"),
+                TestData.QuizBank("exam_office"));
             Assert.That(bank.Validate(), Does.Contain(broken.questions[0].id));
         }
 
@@ -62,7 +63,8 @@ namespace NthLife.Tests
             small.questions = small.questions.Take(5).ToArray();
             QuizBank bank = new QuizBank(
                 small, TestData.QuizBank("job_developer"), TestData.QuizBank("job_office"),
-                TestData.QuizBank("company_interview"), TestData.QuizBank("style_interview"));
+                TestData.QuizBank("company_interview"), TestData.QuizBank("style_interview"),
+                TestData.QuizBank("exam_office"));
             Assert.That(bank.Validate(), Is.Not.Null);
         }
 
@@ -75,8 +77,37 @@ namespace NthLife.Tests
             style.questions[0].answers[2].style = "none";
             QuizBank bank = new QuizBank(
                 TestData.QuizBank("exam_developer"), TestData.QuizBank("job_developer"),
-                TestData.QuizBank("job_office"), TestData.QuizBank("company_interview"), style);
+                TestData.QuizBank("job_office"), TestData.QuizBank("company_interview"), style,
+                TestData.QuizBank("exam_office"));
             Assert.That(bank.Validate(), Does.Contain(style.questions[0].id));
+        }
+
+        [Test]
+        public void OfficeExamCounts()
+        {
+            QuizBank bank = TestData.Bank();
+            Assert.That(bank.Validate(), Is.Null);
+            foreach (string difficulty in new[] { "easy", "normal", "hard" })
+            {
+                var list = bank.Exam(Career.Office, difficulty);
+                Assert.That(list.Count, Is.EqualTo(30), difficulty);
+                Assert.That(list.All(q => q.id.StartsWith("eq_o_")), Is.True, difficulty);
+            }
+
+            Assert.That(bank.Exam(Career.Developer, "hard").Count, Is.EqualTo(bank.Coding("hard").Count));
+        }
+
+        [Test]
+        public void MissingOfficeExam()
+        {
+            QuizBankData office = TestData.QuizBank("exam_office");
+            int easy = 0;
+            office.questions = office.questions.Where(q => q.difficulty != "easy" || ++easy <= 9).ToArray();
+            QuizBank bank = new QuizBank(
+                TestData.QuizBank("exam_developer"), TestData.QuizBank("job_developer"),
+                TestData.QuizBank("job_office"), TestData.QuizBank("company_interview"),
+                TestData.QuizBank("style_interview"), office);
+            Assert.That(bank.Validate(), Does.Contain("승진 시험 easy"));
         }
 
         [Test]

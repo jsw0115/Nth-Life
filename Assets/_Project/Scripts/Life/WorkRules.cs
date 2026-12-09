@@ -219,6 +219,12 @@ namespace NthLife.Life
             return score >= PassScore;
         }
 
+        /// <summary>승진 시험 난이도예요. 오를 단계 2·3 easy, 4 normal, 5·6 hard (제안값, 결정 259).</summary>
+        public static string ExamDifficulty(int targetLevel)
+        {
+            return targetLevel <= 3 ? "easy" : targetLevel == 4 ? "normal" : "hard";
+        }
+
         /// <summary>직장 학습으로 늘어나는 능력치예요. S·A +3, B·C +2, D·E +1 (결정 257).</summary>
         public static int Learning(string companyGrade)
         {
