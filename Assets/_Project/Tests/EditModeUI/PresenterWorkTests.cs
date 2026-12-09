@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.Linq;
 using NthLife.Core;
 using NthLife.DataModels;
@@ -207,6 +209,143 @@ namespace NthLife.UI.Tests
             Assert.That(picked, Is.EqualTo(WorkTrack.Tech));
             card.Buttons[1].Click();
             Assert.That(picked, Is.EqualTo(WorkTrack.Management));
+        }
+
+        [Test]
+        public void NewsTexts()
+        {
+            WorkSession stacked = WorkPlay.CloudTwo().Work;
+            WorkSession building = WorkPlay.AppThree().Work;
+            Assert.That(UiText.WorkNewsText(WorkNews.Refactored, stacked), Is.EqualTo("리팩토링"), "부채가 0이었어요");
+            Assert.That(UiText.WorkNewsText(WorkNews.StackCard, stacked), Is.EqualTo("스택 카드 +1 · 클라우드 2/3"));
+            Assert.That(UiText.WorkNewsText(WorkNews.StackFull, stacked), Is.EqualTo("스택 카드를 다 모았어요"));
+            Assert.That(UiText.WorkNewsText(WorkNews.Blog, stacked), Is.EqualTo("블로그 · 평판 +2"));
+            Assert.That(UiText.WorkNewsText(WorkNews.AppProgress, building), Is.EqualTo("앱 만드는 중 3/6"));
+            Assert.That(UiText.WorkNewsText(WorkNews.AppHit, stacked), Is.EqualTo("앱 대박! 매달 +30만 원"));
+            Assert.That(UiText.WorkNewsText(WorkNews.AppFlop, stacked), Is.EqualTo("앱 출시… 반응이 없어요"));
+            Assert.That(UiText.WorkNewsText(WorkNews.None, stacked), Is.Empty);
+            Assert.That(Enum.GetValues(typeof(StackKind)).Cast<StackKind>().Select(UiText.StackName),
+                Is.EqualTo(new[] { "언어", "프레임워크", "클라우드" }));
+        }
+
+        // 개발자 칸 끝 글자는 윗줄 효과, 아랫줄 소식이에요. 한쪽이 비면 다른 쪽 한 줄만이에요 (결정 410).
+        [Test]
+        public void SlotFloatTwoLines()
+        {
+            Assert.That(UiText.SlotFloat("코딩 +2", "스택 카드 +1 · 클라우드 2/3"),
+                Is.EqualTo("코딩 +2\n스택 카드 +1 · 클라우드 2/3"));
+            Assert.That(UiText.SlotFloat(string.Empty, "리팩토링 · 기술 부채 −30"), Is.EqualTo("리팩토링 · 기술 부채 −30"));
+            Assert.That(UiText.SlotFloat("체력 +3 · 건강 +1", string.Empty), Is.EqualTo("체력 +3 · 건강 +1"));
+            Assert.That(UiText.SlotFloat(string.Empty, string.Empty), Is.Empty);
+        }
+
+        // 컨트롤러가 칸을 마치면 효과 글자 아래 줄에 소식을 붙여 띄워요 (결정 410).
+        [Test]
+        public void FinishedSlotFloatsNewsBelowEffects()
+        {
+            WorkPlay play = WorkPlay.Begin(Career.Developer);
+            play.Work.Events.Clear();
+            using (TownRig rig = TownRig.AtWork(play))
+            {
+                play.School.AddGauge(GaugeType.Coding, 2);
+                rig.Call("FinishPlaceSlot", WorkNews.Blog);
+                Assert.That(rig.Map.FloatText, Is.EqualTo("코딩 +2\n블로그 · 평판 +2"));
+                rig.Call("FinishPlaceSlot", WorkNews.None);
+                Assert.That(rig.Map.FloatText, Is.EqualTo("코딩 +2"), "소식이 없으면 효과 글자만");
+            }
+        }
+
+        // 직장 단계 칸 끝 글자에서 월급은 빼요. 월급은 돈 칩 "+₩"에만 떠요. 칸이 직접 번 돈은 그대로예요 (결정 411).
+        [Test]
+        public void FloatLeavesOutSalary()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            var town = new PrototypePresenter(play.School, play.Rules, TestData.Schools());
+            town.SetWork(play.Work);
+            town.Snapshot();
+            Assert.That(play.Work.PassDay(0, FirstPayDay()), Is.GreaterThan(0));
+            Assert.That(town.FloatText(), Is.Empty, "월급만 들어왔어요");
+            play.School.AddMoney(500000);
+            Assert.That(town.FloatText(), Is.EqualTo("돈 +500,000"), "외주처럼 칸이 번 돈은 보여요");
+
+            var school = new PrototypePresenter(play.School, play.Rules, TestData.Schools());
+            school.Snapshot();
+            play.School.AddMoney(1000);
+            Assert.That(school.FloatText(), Is.EqualTo("돈 +1,000"), "직장 세션이 없으면 그대로예요");
+        }
+
+        // 월급날이 낀 직장 칸이 끝나도 캐릭터 위 글자는 게이지만이에요 (결정 411, 전에는 "… · 돈 +2,400,000").
+        [Test]
+        public void PaydaySlotFloatsOnlyStats()
+        {
+            WorkPlay play = WorkPlay.Begin(Career.Developer);
+            play.Work.Events.Clear();
+            using (TownRig rig = TownRig.AtWork(play))
+            {
+                long before = play.School.Money;
+                TownLoop loop = rig.Loop;
+                rig.PassDaysUntil(() => loop.Slot == null);
+                Assert.That(play.School.Money, Is.GreaterThan(before), "월급날이 지났어요");
+                Assert.That(rig.Map.FloatText, Is.EqualTo("체력 +3 · 건강 +1"));
+            }
+        }
+
+        // 첫 칸(해 안 날 0부터)의 첫 월급날이에요.
+        private static int FirstPayDay() => Enumerable.Range(0, GameCalendar.DaysIn(0))
+            .First(d => GameCalendar.Date(0, d).day == WorkRules.PayDay);
+
+        // 리팩토링 글자는 실제로 줄어든 부채예요: 30이면 −30, 10이면 −10, 0이면 부채 말 없이 "리팩토링" (최종 리뷰 Minor 1).
+        [Test]
+        public void RefactorNewsShowsActualCut()
+        {
+            WorkPlay thirty = WorkPlay.DebtThirty();
+            thirty.Do(WorkSession.RefactorId);
+            Assert.That(UiText.WorkNewsText(WorkNews.Refactored, thirty.Work), Is.EqualTo("리팩토링 · 기술 부채 −30"));
+
+            WorkPlay ten = WorkPlay.Developer(new double[0]);
+            ten.Year();
+            ten.Work.Settle();
+            Assert.That(ten.Work.TechDebt, Is.EqualTo(10));
+            ten.Do(WorkSession.RefactorId);
+            Assert.That(UiText.WorkNewsText(WorkNews.Refactored, ten.Work), Is.EqualTo("리팩토링 · 기술 부채 −10"));
+
+            WorkPlay zero = WorkPlay.Developer(new double[0]);
+            zero.Do(WorkSession.RefactorId);
+            Assert.That(UiText.WorkNewsText(WorkNews.Refactored, zero.Work), Is.EqualTo("리팩토링"));
+        }
+
+        [Test]
+        public void DeveloperYearEndLines()
+        {
+            WorkPlay play = WorkPlay.DebtThirty();
+            WorkPresenter presenter = play.Presenter();
+            YearEndReport report = play.Work.Preview();
+            Assert.That(presenter.DeveloperLines(report), Is.EqualTo(new[]
+            {
+                "기술 부채 30 (실적 −6) · 리팩토링 보너스 +2", "스택 카드 언어 2 · 프레임워크 1 · 클라우드 0",
+            }));
+            Assert.That(presenter.YearEnd(p => { }, () => { }).Lines, Is.SupersetOf(presenter.DeveloperLines(report)));
+            report.AppIncome = 1800000;
+            Assert.That(presenter.DeveloperLines(report).Last(), Is.EqualTo("앱 수입 +1,800,000원"));
+
+            WorkPlay office = WorkPlay.Begin();
+            Assert.That(office.Presenter().DeveloperLines(office.Work.Preview()), Is.Empty);
+            List<string> lines = office.Presenter().YearEnd(p => { }, () => { }).Lines;
+            Assert.That(lines.Any(l => l.StartsWith("기술 부채")), Is.False);
+        }
+
+        [Test]
+        public void ServerOfferCard()
+        {
+            var picks = new List<string>();
+            WorkCardData card = WorkPlay.Begin(Career.Developer).Presenter()
+                .ServerOffer(() => picks.Add("expand"), () => picks.Add("keep"));
+            Assert.That(card.Title, Is.EqualTo("서버 증설"));
+            Assert.That(card.Message, Does.Contain("서버 장애 해마다 2번 → 1번").And.Contain("되돌릴 수 없어요"));
+            Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "증설하기", "그대로 두기" }));
+            card.Buttons[0].Click();
+            card.Buttons[1].Click();
+            Assert.That(picks, Is.EqualTo(new[] { "expand", "keep" }));
         }
 
         [Test]
@@ -589,7 +728,7 @@ namespace NthLife.UI.Tests
 
         /// <summary>고교 3년·취준 한 해를 마치고 직장을 시작해요. 진로 능력치는 40이에요.</summary>
         public static WorkPlay Begin(Career career = Career.Office, int borrowed = 0, int ability = 40,
-            int firstYears = 4)
+            int firstYears = 4, IRandom random = null)
         {
             var play = new WorkPlay { Rules = TestData.Rules() };
             play.School = new SchoolLifeSession(TestData.Choices(), TestData.Schools(), play.Rules, new FakeRandom());
@@ -607,7 +746,9 @@ namespace NthLife.UI.Tests
             play.School.AddGauge(abilityType, ability - play.School.Gauges.Get(abilityType));
             var loan = new LoanLedger();
             loan.Borrow(borrowed);
-            play.Work = new WorkSession(play.School, start, loan);
+            play.Work = random == null
+                ? new WorkSession(play.School, start, loan)
+                : new WorkSession(play.School, start, loan, random);
             play.Work.Begin();
             return play;
         }
@@ -635,6 +776,90 @@ namespace NthLife.UI.Tests
         }
 
         public WorkPresenter Presenter() => new WorkPresenter(School, Work, Rules);
+
+        // 해 일정 뽑기가 먼저 쓰는 NextDouble 수예요 (WorkDeveloperTests와 같아요).
+        private static readonly int PlanDraws = WorkRules.ForcedCount(false) + WorkRules.DeadlinePerYear
+            + WorkRules.OutageCount(Career.Developer, false);
+
+        /// <summary>
+        /// 개발자로 입사해요. cardRolls는 일정 뽑기 뒤에 스택 카드 굴림으로 쓰여요. 첫 승진은 9년 뒤라
+        /// 승진 시험이 끼지 않아요.
+        /// </summary>
+        public static WorkPlay Developer(double[] cardRolls, int borrowed = 0)
+        {
+            double[] rolls = new double[PlanDraws].Concat(cardRolls).ToArray();
+            return Begin(Career.Developer, borrowed, firstYears: 9, random: new FakeRandom(rolls));
+        }
+
+        // 칸 몫은 한 해 4칸이 1·0·1·1이라, 몫이 있는 보기는 4칸을 모두 같은 보기로 해야 맞아요 (결정 397).
+        private void DoYear(string choiceId, int slots = 4)
+        {
+            for (var slot = 0; slot < slots; slot++)
+            {
+                Do(choiceId);
+            }
+        }
+
+        /// <summary>첫 해 [공부] 세 칸(몫 1·0·1)으로 클라우드 카드가 2장인 판이에요 (굴림 0.9는 늘 남은 종류의 맨 뒤).</summary>
+        public static WorkPlay CloudTwo()
+        {
+            WorkPlay play = Developer(new[] { 0.9, 0.9 });
+            play.DoYear(WorkSession.StudyCodingId, 3);
+            return play;
+        }
+
+        /// <summary>첫 해 앱 네 칸(몫 1·0·1·1)으로 앱이 3/6인 판이에요.</summary>
+        public static WorkPlay AppThree()
+        {
+            WorkPlay play = Developer(new double[0]);
+            play.DoYear(WorkSession.AppId);
+            return play;
+        }
+
+        /// <summary>
+        /// 첫 해 [공부] 네 칸(카드 언어 2·프레임워크 1), 둘째·셋째 해 첫 칸 리팩토링(보너스 +2)을 하고
+        /// 해마다 결산해서 부채 30인 여섯째 해에 와요.
+        /// </summary>
+        public static WorkPlay DebtThirty(int borrowed = 0)
+        {
+            WorkPlay play = Developer(new[] { 0.0, 0.0, 0.5 }, borrowed);
+            play.DoYear(WorkSession.StudyCodingId);
+            play.Work.Settle();
+            for (var year = 0; year < 4; year++)
+            {
+                if (year < 2)
+                {
+                    play.RefactorThenRest();
+                }
+                else
+                {
+                    play.Year();
+                }
+
+                play.Work.Settle();
+            }
+
+            return play;
+        }
+
+        // 첫 칸은 리팩토링, 남은 칸은 [집]으로 한 해를 지나요.
+        private void RefactorThenRest()
+        {
+            Do(WorkSession.RefactorId);
+            for (var slot = 1; slot < GameCalendar.SlotsPerYear; slot++)
+            {
+                Slot(Place.Home);
+            }
+        }
+
+        /// <summary>그 보기로 칸 하나를 끝까지 지나요.</summary>
+        public void Do(string choiceId)
+        {
+            ChoiceData choice = Array.Find(TestData.Choices().choices, c => c.id == choiceId);
+            Refill();
+            School.BeginSlot();
+            School.ChooseAtPlace(Places.Of(choice), choice);
+        }
 
         /// <summary>칸 하나를 그 장소로 지나요.</summary>
         public void Slot(Place place)

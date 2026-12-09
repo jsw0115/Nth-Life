@@ -107,21 +107,16 @@ namespace NthLife.Life
         private bool RollSpecial(IRandom random) =>
             random.NextDouble() < WorkRules.SpecialChancePercent(_start.Education) / 100.0;
 
+        // 결산 앞에 마칠 일: 해 끝 → 시험 → 트랙 → 서버 증설 순서로 보고, 남았으면 예외예요.
         private void EnsureCanSettle()
         {
-            if (!YearEndPending)
+            string blocker = !YearEndPending ? "결산할 해가 끝나지 않았어요."
+                : ExamDue ? "승진 시험을 먼저 봐야 해요."
+                : TrackPending ? "트랙을 먼저 골라야 해요."
+                : ServerOfferPending ? "서버 증설을 먼저 골라야 해요." : null;
+            if (blocker != null)
             {
-                throw new InvalidOperationException("결산할 해가 끝나지 않았어요.");
-            }
-
-            if (ExamDue)
-            {
-                throw new InvalidOperationException("승진 시험을 먼저 봐야 해요.");
-            }
-
-            if (TrackPending)
-            {
-                throw new InvalidOperationException("트랙을 먼저 골라야 해요.");
+                throw new InvalidOperationException(blocker);
             }
         }
 

@@ -244,8 +244,10 @@ namespace NthLife.UI
         }
 
         // 칸의 마지막 날이 지났어요. 선택·입원 칸은 결과 화면을, 장소 칸은 떠오르는 글자를 보여 줘요.
+        // 개발자 결과 알림은 칸마다 여기서 한 번 꺼내요 (결과 화면 칸이면 버려서 다음 칸에 남지 않아요, D10).
         private void OnSlotDone()
         {
+            WorkNews news = _work?.TakeNews() ?? WorkNews.None;
             string title = _runningTitle;
             string category = _resultCategory;
             _runningTitle = null;
@@ -253,7 +255,7 @@ namespace NthLife.UI
             _grade.Map.SetTapBubble(null);
             if (category == null)
             {
-                FinishPlaceSlot();
+                FinishPlaceSlot(news);
                 return;
             }
 

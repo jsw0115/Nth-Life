@@ -178,6 +178,61 @@ namespace NthLife.UI.Tests
             Assert.That(Right(pill), Is.LessThanOrEqualTo(Right(frame) + 0.5f), "칩이 장면 틀 안이에요");
         }
 
+        // 개발자 칸 끝 글자 (결정 410·411): 두 줄이어도 줄마다 글자 폭 안이고, 다 떠올라도 장면 틀 안이에요. 한 줄이면 높이가
+        // 그대로(24)예요. 가장 긴 효과 줄은 블로그 돈, 가장 긴 소식 줄은 프레임워크 카드, 한 줄은 첫 해 [집] 칸이에요.
+        [TestCase("돈 +100,273", "스택 카드 +1 · 프레임워크 3/3")]
+        [TestCase("체력 +3 · 건강 +1", "")]
+        public void SlotFloatFits(string effects, string news)
+        {
+            GradeView view = Build<GradeView>();
+            view.Bind(_presenter.Grade(false));
+            RectTransform row = RisenFloat(view, UiText.SlotFloat(effects, news));
+            TMP_Text label = row.GetComponentInChildren<TMP_Text>();
+            Assert.That(label.preferredWidth, Is.LessThanOrEqualTo(label.rectTransform.rect.width + 1f), "가로");
+            Assert.That(label.preferredHeight, Is.LessThanOrEqualTo(label.rectTransform.rect.height + 1f), "세로");
+            if (news.Length == 0)
+            {
+                Assert.That(row.rect.height, Is.EqualTo(UiFactory.Px(24f)).Within(0.5f), "한 줄이면 높이 그대로");
+            }
+
+            var frame = (RectTransform)row.parent.parent;
+            Assert.That(Top(row), Is.LessThanOrEqualTo(Top(frame) + 0.5f), "다 떠올라도 틀 위로 안 나가요");
+            Assert.That(Right(row), Is.LessThanOrEqualTo(Right(frame) + 0.5f));
+            Assert.That(Left(row), Is.GreaterThanOrEqualTo(Left(frame) - 0.5f));
+        }
+
+        // 장면 그림 크기를 맞추고(Update가 하는 일) 글자를 띄워 거의 끝까지 떠오르게 해요. 글자 줄(상자)을 돌려줘요.
+        private static RectTransform RisenFloat(GradeView view, string text)
+        {
+            LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)view.transform.Find("Content"));
+            typeof(TownMap).GetMethod("FitContent", System.Reflection.BindingFlags.Instance
+                | System.Reflection.BindingFlags.NonPublic).Invoke(view.Map, null);
+            view.Map.Float(text);
+            view.Map.Step(TownMap.FloatSeconds * 0.99f);
+            TMP_Text label = Array.Find(view.GetComponentsInChildren<TMP_Text>(), t => t.text == text);
+            var row = (RectTransform)label.transform.parent.parent;
+            for (int i = 0; i < 3; i++)
+            {
+                LayoutRebuilder.ForceRebuildLayoutImmediate(row);
+            }
+
+            return row;
+        }
+
+        private static float Top(RectTransform rect)
+        {
+            var corners = new Vector3[4];
+            rect.GetWorldCorners(corners);
+            return corners[2].y;
+        }
+
+        private static float Left(RectTransform rect)
+        {
+            var corners = new Vector3[4];
+            rect.GetWorldCorners(corners);
+            return corners[0].x;
+        }
+
         private static float Right(RectTransform rect)
         {
             var corners = new Vector3[4];
@@ -392,6 +447,27 @@ namespace NthLife.UI.Tests
             view.Bind(data);
             AssertFits(view);
             Assert.That(view.GetComponentsInChildren<TMP_Text>().Select(t => t.text), Does.Contain("✓ 10%"));
+            data.ShowRepay = false;
+            view.Bind(data);
+            AssertFits(view);
+        }
+
+        // 개발자 판: 기술 부채·스택 카드·앱 수입 줄이 모두 있는 해에 학자금과 정년퇴직 줄까지 겹쳐요.
+        [Test]
+        public void YearEndCardFitsWithDeveloperLines()
+        {
+            WorkPlay play = WorkPlay.DebtThirty(borrowed: 30000000);
+            WorkPresenter presenter = play.Presenter();
+            YearEndReport withApp = play.Work.Preview();
+            withApp.AppIncome = 1800000;
+            YearEndScreenData data = presenter.YearEnd(p => { }, () => { });
+            data.Lines.Insert(data.Lines.Count - 1, presenter.DeveloperLines(withApp).Last());
+            data.Lines[data.Lines.Count - 1] += "\n정년퇴직이에요 · 퇴직금 +123,456,789원";
+            Assert.That(data.Lines.Count(l => l.StartsWith("기술 부채") || l.StartsWith("스택 카드")
+                || l.StartsWith("앱 수입")), Is.EqualTo(3));
+            YearEndView view = Build<YearEndView>();
+            view.Bind(data);
+            AssertFits(view);
             data.ShowRepay = false;
             view.Bind(data);
             AssertFits(view);

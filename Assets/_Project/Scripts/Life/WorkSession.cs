@@ -55,6 +55,27 @@ namespace NthLife.Life
         Top,
     }
 
+    /// <summary>개발자가 칸을 마친 결과 알림이에요. 컨트롤러가 캐릭터 위에 글자로 띄워요 (구현계획_개발자특화 D10).</summary>
+    public enum WorkNews
+    {
+        /// <summary>알림이 없어요.</summary>
+        None,
+        /// <summary>리팩토링으로 기술 부채를 줄였어요.</summary>
+        Refactored,
+        /// <summary>스택 카드를 한 장 받았어요.</summary>
+        StackCard,
+        /// <summary>마지막(9장째) 스택 카드를 받아 다 모았어요. 그 칸에 한 번만 와요 (결정 410).</summary>
+        StackFull,
+        /// <summary>기술 블로그를 썼어요.</summary>
+        Blog,
+        /// <summary>앱을 만드는 중이에요.</summary>
+        AppProgress,
+        /// <summary>앱을 출시했고 대박이에요.</summary>
+        AppHit,
+        /// <summary>앱을 출시했고 쪽박이에요.</summary>
+        AppFlop,
+    }
+
     /// <summary>연말 결산 카드에 보여 줄 숫자예요 (직장 뼈대 설계 3-5). 미리 보기와 결산이 같은 값을 돌려줘요.</summary>
     public sealed class YearEndReport
     {
@@ -99,12 +120,22 @@ namespace NthLife.Life
 
         /// <summary>이번 결산으로 정년퇴직하는지.</summary>
         public bool Retired { get; set; }
+
+        /// <summary>그해 기술 부채 (0~100, 결산으로 더하기 전). 회사원은 0 (구현계획_개발자특화 D3).</summary>
+        public int TechDebt { get; set; }
+
+        /// <summary>그해 부채가 깎은 실적 (0 이하, 부채 10마다 −2).</summary>
+        public int DebtPenalty { get; set; }
+
+        /// <summary>그해 앱 수입 합계(원). 대박 뒤 월급날마다 더해요 (구현계획_개발자특화 D7).</summary>
+        public int AppIncome { get; set; }
     }
 
     /// <summary>
     /// 직장 단계의 상태예요 (직장 뼈대 설계 3-2~3-7, 구현 계획 Task 4). 직급·근속·실적·월급날·연말 결산·승진·학자금·정년을
     /// 들고, 칸 진행은 SchoolLifeSession이 맡아요. 순수 C#이에요. 사건 결과·워라밸·취미·칼퇴는 WorkSession.Balance.cs,
-    /// 승진 시험·특급승진·독기·트랙은 WorkSession.Promotion.cs예요.
+    /// 승진 시험·특급승진·독기·트랙은 WorkSession.Promotion.cs, 기술 부채·리팩토링·스택 카드·블로그·앱·서버 증설은
+    /// WorkSession.Developer.cs예요.
     /// </summary>
     public sealed partial class WorkSession : IDisposable
     {
@@ -126,6 +157,15 @@ namespace NthLife.Life
         /// <summary>개발자 [부업] 보기 id.</summary>
         public const string SideJobId = "choice_work_side_job";
 
+        /// <summary>개발자 [공부] 보기 하나: 리팩토링 (인생 초안 3-6, 결정 131).</summary>
+        public const string RefactorId = "choice_work_study_refactor";
+
+        /// <summary>개발자 [부업] 보기 하나: 기술 블로그 (인생 초안 3-7, 결정 138).</summary>
+        public const string BlogId = "choice_work_side_job_blog";
+
+        /// <summary>개발자 [부업] 보기 하나: 앱 만들기 (인생 초안 3-7, 결정 138).</summary>
+        public const string AppId = "choice_work_side_job_app";
+
         private const int MaxPerformance = 100;
         private const int MinPerformance = 0;
         private readonly SchoolLifeSession _school;
@@ -136,6 +176,7 @@ namespace NthLife.Life
         private int _yearPay;
         private int _yearLiving;
         private int _performanceCarry;
+        private int _yearApp;
 
         /// <summary>세션, 입사 값, 학자금 장부를 받아 만들어요. 사건 날짜는 시간으로 시드한 무작위로 뽑아요.</summary>
         public WorkSession(SchoolLifeSession school, WorkStart start, LoanLedger loan)
@@ -158,10 +199,16 @@ namespace NthLife.Life
         /// <summary>직급 이름 (트랙에 따라 달라요).</summary>
         public string RankName => WorkRules.RankName(_start.Career, Track, Level);
 
+        /// <summary>
+        /// 입사 뒤 월급날에 받은 돈(실수령 + 앱 수입) 합계(원). 월급은 돈 칩 "+₩"에만 띄우고 칸 끝 글자에서는 빼는 데
+        /// 써요 (결정 411). 여러 해를 더해 int를 넘을 수 있어 long이에요.
+        /// </summary>
+        public long PaidTotal { get; private set; }
+
         /// <summary>지금 월급(원). 기본 월급 × 직급 배율 (트랙에 따라 달라요).</summary>
         public int MonthlyPay => WorkRules.MonthlyPay(_start.BasePay, _start.Career, Track, Level);
 
-        /// <summary>이번 해의 실적 (0~100). 해마다 진로 능력치에서 시작해요.</summary>
+        /// <summary>이번 해의 실적 (0~100). 해마다 진로 능력치 + 리팩토링 보너스 + 부채 깎기에서 시작해요.</summary>
         public int Performance { get; private set; }
 
         /// <summary>지금 직급에서 결산을 마친 햇수.</summary>
@@ -225,10 +272,10 @@ namespace NthLife.Life
 
             _school.BeginWork();
             _school.ChoiceCompleted += OnChoiceCompleted;
-            _school.SetChoiceFilter(Allowed);
+            _school.SetChoiceFilter(Allows);
             _attached = true;
             _startSlot = _school.SlotsDone;
-            Performance = CareerAbilityValue();
+            Performance = StartPerformance();
             PlanEvents();
         }
 
@@ -250,8 +297,8 @@ namespace NthLife.Life
         public void Dispose() => Detach();
 
         /// <summary>
-        /// 하루가 지났어요. 그날이 월급날(25일)이면 월급에서 생활비를 뗀 순수입을 돈에 더하고 돌려줘요. 아니면 0.
-        /// 입원 칸이어도 월급은 나와요 (칸 선택과 관계없음).
+        /// 하루가 지났어요. 그날이 월급날(25일)이면 월급에서 생활비를 뗀 순수입(앱이 대박이면 앱 수입까지)을 돈에 더하고
+        /// 돌려줘요. 아니면 0. 입원 칸이어도 월급은 나와요 (칸 선택과 관계없음, 구현계획_개발자특화 D7).
         /// </summary>
         public int PassDay(int slotInYear, int dayInSlot)
         {
@@ -263,10 +310,13 @@ namespace NthLife.Life
 
             int pay = MonthlyPay;
             int net = WorkRules.NetPay(pay);
-            _school.AddMoney(net);
+            int app = App == AppState.Hit ? WorkRules.AppMonthly : 0;
+            _school.AddMoney(net + app);
+            PaidTotal += net + app;
             _yearPay += pay;
             _yearLiving += pay - net;
-            return net;
+            _yearApp += app;
+            return net + app;
         }
 
         /// <summary>학자금 상환 비율을 정해요. 5·10·20만 돼요.</summary>
@@ -287,6 +337,7 @@ namespace NthLife.Life
             {
                 Bonus = WorkRules.Bonus(MonthlyPay, ReviewPerformance), YearPay = _yearPay, YearLiving = _yearLiving,
                 Learning = WorkRules.Learning(_start.CompanyGrade), Grit = Grit,
+                TechDebt = TechDebt, DebtPenalty = WorkRules.DebtPenalty(TechDebt), AppIncome = _yearApp,
             };
             PreviewPromotion(report);
             PreviewLoan(report);
@@ -296,7 +347,8 @@ namespace NthLife.Life
 
         /// <summary>
         /// 연말 결산을 해요 (성과급 → 승진 → 직장 학습 → 학자금 → 정년 순서). 새 직급 월급은 다음 해 첫 월급부터이고,
-        /// 한 해 합계와 실적은 새로 시작해요. 결산할 때가 아니거나, 시험 해인데 시험을 안 봤거나, 트랙을 골라야 하면 예외예요.
+        /// 한 해 합계와 실적은 새로 시작해요. 결산할 때가 아니거나, 시험 해인데 시험을 안 봤거나, 트랙이나 서버 증설을
+        /// 골라야 하면 예외예요.
         /// </summary>
         public YearEndReport Settle()
         {
@@ -310,25 +362,27 @@ namespace NthLife.Life
             _school.AddMoney(report.Severance);
             IsRetired = report.Retired;
             TotalYears++;
+            EndDeveloperYear();
             StartNewYear();
             return report;
         }
 
-        // 한 해 합계와 실적을 새로 시작하고 다음 해 사건 일정을 뽑아요.
+        // 한 해 합계와 실적을 새로 시작하고 다음 해 사건 일정을 뽑아요. 실적은 보너스·부채 깎기를 넣어 0~100이에요.
         private void StartNewYear()
         {
             _yearPay = 0;
             _yearLiving = 0;
-            Performance = CareerAbilityValue();
+            _yearApp = 0;
+            Performance = StartPerformance();
             _performanceCarry = 0; // 실적이 새로 시작하니 앞 해의 나머지도 넘기지 않아요
             ClearExam();
             PlanEvents();
         }
 
-        // 다음 해 사건 일정을 뽑아요. 서버 장애는 개발자만 있어요 (E12).
+        // 다음 해 사건 일정을 뽑아요. 서버 장애는 개발자만 있고, 증설 뒤에는 1번이에요 (E12, D8).
         private void PlanEvents()
         {
-            int outage = _start.Career == Career.Developer ? WorkRules.OutagePerYear : 0;
+            int outage = WorkRules.OutageCount(_start.Career, ServersExpanded);
             Events.PlanYear(WorkRules.ForcedCount(KaltoeUnlocked), WorkRules.DeadlinePerYear, outage, _random);
         }
 
@@ -339,8 +393,10 @@ namespace NthLife.Life
 
         // [회사]는 실적 +5, [여행]은 -5. 다른 칸은 바꾸지 않아요 (설계 3-4). 끝난 칸의 날수에 비례해 나누고 나머지는
         // 다음 칸으로 넘겨서 한 해 4칸의 합이 칸 3개였던 때(±15)와 같아요 (결정 397). 0~100으로 잘라요.
+        // 개발자의 리팩토링·자기 공부·블로그·앱 보기는 id로 나눠 처리해요 (WorkSession.Developer.cs).
         private void OnChoiceCompleted(ChoiceData choice)
         {
+            OnDeveloperChoice(choice.id);
             Place place = Places.Of(choice);
             int change = place == Place.Work ? WorkRules.OvertimePerformance
                 : place == Place.Outing ? WorkRules.TripPerformance : 0;
@@ -350,9 +406,12 @@ namespace NthLife.Life
             }
         }
 
-        // 공부 보기는 이 직원의 진로 능력치에 맞는 하나만 남기고, 부업은 개발자만 해요 (설계 3-2, 결정 356).
-        // 취미 보기는 연 것만 나와요 (E11).
-        private bool Allowed(ChoiceData choice)
+        /// <summary>
+        /// 이 직원에게 나올 수 있는 보기인지. 공부 보기는 진로 능력치에 맞는 하나만 남기고, 부업(side_job으로 시작하는
+        /// 외주·블로그·앱)과 리팩토링은 개발자만 해요 (설계 3-2, 결정 356, 인생 초안 3-6·3-7). 취미 보기는 연 것만 나와요 (E11).
+        /// 앱은 한 판에 하나라 출시한 뒤에는 안 나와요 (Q3 A).
+        /// </summary>
+        public bool Allows(ChoiceData choice)
         {
             if (Array.IndexOf(s_hobbyIds, choice.id) >= 0)
             {
@@ -364,7 +423,8 @@ namespace NthLife.Life
                 return choice.id == StudyId;
             }
 
-            return choice.id != SideJobId || _start.Career == Career.Developer;
+            bool developerOnly = choice.id == RefactorId || choice.id.StartsWith(SideJobId, StringComparison.Ordinal);
+            return (!developerOnly || IsDeveloper) && !(choice.id == AppId && AppLaunched);
         }
 
         // 이자를 더한 뒤 상환해요. 갚는 돈은 성과급까지 받은 돈을 넘지 않아요 (돈이 음수가 되지 않음).

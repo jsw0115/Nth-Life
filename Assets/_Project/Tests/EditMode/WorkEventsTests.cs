@@ -254,6 +254,29 @@ namespace NthLife.Tests
             Assert.That(events.Waiting, Is.EqualTo(2));
         }
 
+        // 서버 증설은 아직 날이 안 된 장애만 빼요. 떠 있거나 줄 선 장애는 그대로예요 (구현계획_개발자특화 D8).
+        [Test]
+        public void DropRemovesPending()
+        {
+            var events = new WorkEvents();
+            events.PlanYear(0, 0, 2, new FakeRandom(At(10), At(20)));
+
+            Assert.That(events.Drop(WorkEventKind.ServerOutage), Is.True);
+            Assert.That(events.Waiting, Is.EqualTo(1));
+            Assert.That(events.Drop(WorkEventKind.ServerOutage), Is.True);
+            Assert.That(events.Waiting, Is.EqualTo(0));
+            Assert.That(events.Drop(WorkEventKind.ServerOutage), Is.False);
+
+            events.PlanYear(1, 0, 2, new FakeRandom(At(50), At(5), At(5)));
+            Assert.That(events.Drop(WorkEventKind.DeadlineOvertime), Is.False, "그 종류가 없으면 false");
+            events.PassDay(6, true);
+            Assert.That(events.Active.Kind, Is.EqualTo(WorkEventKind.ServerOutage));
+            Assert.That(events.Waiting, Is.EqualTo(2), "줄 선 장애 하나 + 날이 안 된 강제 야근");
+            Assert.That(events.Drop(WorkEventKind.ServerOutage), Is.False, "떠 있거나 줄 선 장애는 안 빼요");
+            Assert.That(events.Active, Is.Not.Null);
+            Assert.That(events.Waiting, Is.EqualTo(2));
+        }
+
         [Test]
         public void ClearEmpties()
         {

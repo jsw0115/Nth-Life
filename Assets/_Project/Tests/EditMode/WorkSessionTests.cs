@@ -117,6 +117,21 @@ namespace NthLife.Tests
 
         private static void SetMoney(SchoolLifeSession school, long money) => school.AddMoney(money - school.Money);
 
+        // 결산 앞에 고를 카드를 골라요: 트랙을 골라야 하면 track, 서버 증설 제안(구현계획_개발자특화 Q2 A)은 안 함
+        // (장애 수가 그대로라 세션 난수 차례가 바뀌지 않아요).
+        internal static void ChooseCards(WorkSession work, WorkTrack track)
+        {
+            if (work.TrackPending)
+            {
+                work.ChooseTrack(track);
+            }
+
+            if (work.ServerOfferPending)
+            {
+                work.ChooseServers(false);
+            }
+        }
+
         // 시험 해면 그해 실적을 시험 점수로 넣고 결산해요 (뼈대의 "시험 자리에 실적"과 같은 값, 구현계획_승진시험 Task 3).
         // 특급 주사위는 늘 떨어져서 승진 시험이 생기기 전 테스트의 기대값이 그대로예요.
         internal static YearEndReport SettleWithExam(WorkSession work)
@@ -319,6 +334,24 @@ namespace NthLife.Tests
             developer.BeginSlot();
             Assert.That(developer.PickForPlace(Place.HomeStudy).id, Is.EqualTo(WorkSession.StudyCodingId));
             Assert.That(developer.PickForPlace(Place.Academy).id, Is.EqualTo(WorkSession.SideJobId));
+        }
+
+        [Test]
+        public void DevChoicesFilter()
+        {
+            string[] ids = { WorkSession.RefactorId, WorkSession.BlogId, WorkSession.AppId };
+            var (officeSchool, office) = Begun(40);
+            var (_, developer) = Begun(40, Start(Career.Developer));
+            Assert.That(officeSchool.HasAnyAt(Place.Academy, "work"), Is.False);
+            foreach (string id in ids)
+            {
+                ChoiceData choice = Array.Find(TestData.Choices().choices, c => c.id == id);
+                Assert.That(office.Allows(choice), Is.False, id);
+                Assert.That(developer.Allows(choice), Is.True, id);
+            }
+
+            ChoiceData language = Array.Find(TestData.Choices().choices, c => c.id == WorkSession.StudyLanguageId);
+            Assert.That(developer.Allows(language), Is.False);
         }
 
         [Test]
@@ -615,11 +648,7 @@ namespace NthLife.Tests
             {
                 Year(school, Place.Work);
                 PassWholeYear(work);
-                if (work.TrackPending)
-                {
-                    work.ChooseTrack(WorkTrack.Tech); // 기술 트랙이라야 5단계 CTO 3.0이에요
-                }
-
+                ChooseCards(work, WorkTrack.Tech); // 기술 트랙이라야 5단계 CTO 3.0이에요
                 SettleWithExam(work);
             }
 

@@ -25,6 +25,7 @@ namespace NthLife.UI
         private const float TurnSpeed = 420f; // 돌아서는 속도 (도/초)
         private const float SceneFadeSeconds = 0.35f; // 거리 ↔ 실내가 바뀔 때 앞 장면이 사라지는 시간
         public const float FloatSeconds = 1.6f; // 떠오르는 글자가 보이는 시간 (돈 칩의 월급 글자도 같아요)
+        private const float FloatLine = 24f; // 떠오르는 글자 한 줄 높이 (Label의 줄 높이와 같아요)
         private const int PeopleSlots = 5;
         private const float FigureWidth = 32f / PixelScenes.Size; // 사람 그림 칸의 장면 속 비율
         private const float FigureHeight = 44f / PixelScenes.Size;
@@ -453,6 +454,7 @@ namespace NthLife.UI
         /// <summary>머리 위로 떠올랐다 사라지는 글자.</summary>
         public void Float(string text)
         {
+            GrowDown(_float);
             SetLabel(_float, text);
             _floatLeft = FloatSeconds;
         }
@@ -768,7 +770,7 @@ namespace NthLife.UI
             FadeOldScene();
             float rise = (1f - _floatLeft / FloatSeconds) * 24f;
             var box = (RectTransform)_float.transform.parent.parent;
-            box.anchoredPosition = new Vector2(0f, UiFactory.Px(20f + rise));
+            box.anchoredPosition = new Vector2(0f, UiFactory.Px(20f + FloatLine + rise)); // 윗변 (GrowDown)
             box.GetComponent<CanvasGroup>().alpha = Mathf.Clamp01(_floatLeft / (FloatSeconds * 0.5f));
         }
 
@@ -946,6 +948,22 @@ namespace NthLife.UI
             int k = Mathf.Max(1, Mathf.FloorToInt(fit + 0.01f));
             _content.sizeDelta = Vector2.one * (PixelScenes.Size * k / scale);
             _content.anchoredPosition = new Vector2(0f, (CoreCenterY - PixelScenes.Size / 2f) * -k / scale);
+        }
+
+        // 칸 끝 글자는 두 줄(윗줄 효과, 아랫줄 개발자 소식, 결정 410)까지 높이가 늘어요. 윗변을 한 줄일 때와 같은 자리에 두고
+        // 아래로 늘어서, 다 떠올라도 장면 틀 위로 나가지 않아요. 한 줄이면 높이가 그대로(FloatLine)예요.
+        // 씬에 저장된 글자 줄에도 처음 띄울 때 한 번 붙여서 씬을 다시 만들지 않아도 돼요.
+        private static void GrowDown(TextMeshProUGUI label)
+        {
+            var row = (RectTransform)label.transform.parent.parent;
+            if (row.GetComponent<ContentSizeFitter>() != null)
+            {
+                return;
+            }
+
+            row.pivot = new Vector2(0.5f, 1f);
+            row.gameObject.AddComponent<LayoutElement>().minHeight = UiFactory.Px(FloatLine);
+            row.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
         }
 
         private static Image Layer(UiFactory ui, RectTransform content, string name)

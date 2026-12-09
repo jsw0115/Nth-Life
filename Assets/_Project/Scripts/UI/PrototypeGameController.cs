@@ -417,9 +417,11 @@ namespace NthLife.UI
             ShowActivity();
         }
 
-        private void FinishPlaceSlot()
+        // 칸 끝 글자는 윗줄 효과, 아랫줄 개발자 결과 알림(리팩토링·스택 카드·블로그·앱, 결정 410)이에요.
+        // 월급 "+₩" 글자는 돈 칩에서만 떠요 (OnWorkDay, 효과 글자에서는 빼요, 결정 411).
+        private void FinishPlaceSlot(WorkNews news)
         {
-            _grade.Map.Float(_presenter.FloatText());
+            _grade.Map.Float(UiText.SlotFloat(_presenter.FloatText(), UiText.WorkNewsText(news, _work)));
             _grade.Map.SetAction("idle");
             RefreshTown();
             bool yearOver = _session.IsYearComplete && !_session.IsEarlyEnded;

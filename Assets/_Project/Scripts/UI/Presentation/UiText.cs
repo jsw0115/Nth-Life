@@ -239,6 +239,50 @@ namespace NthLife.UI
         /// <summary>이동 수단 이름: "도보", "버스", "지하철", "자차" (결정 230). 직장 단계 형편 칩에 보여요.</summary>
         public static string CommuteName(Commute commute) => s_commutes[(int)commute];
 
+        private static readonly string[] s_stackNames = { "언어", "프레임워크", "클라우드" };
+
+        /// <summary>스택 카드 종류 이름: "언어", "프레임워크", "클라우드" (결정 138).</summary>
+        public static string StackName(StackKind kind) => s_stackNames[(int)kind];
+
+        /// <summary>
+        /// 개발자가 칸을 마친 결과 알림 글자 ("리팩토링 · 기술 부채 −30"). 캐릭터 위에 떠요 (구현계획_개발자특화 D10).
+        /// 알림이 없으면 빈 글자예요. 문구는 모두 제안이에요.
+        /// </summary>
+        public static string WorkNewsText(WorkNews news, WorkSession work)
+        {
+            switch (news)
+            {
+                case WorkNews.Refactored: return RefactorNews(work.LastDebtCut);
+                case WorkNews.StackCard:
+                    return $"스택 카드 +1 · {StackName(work.LastStack)} "
+                        + $"{work.StackCount(work.LastStack)}/{WorkRules.StackPerKind}";
+                case WorkNews.StackFull: return "스택 카드를 다 모았어요";
+                case WorkNews.Blog: return $"블로그 · 평판 {Signed(WorkRules.BlogReputation)}";
+                case WorkNews.AppProgress: return $"앱 만드는 중 {work.AppProgress}/{WorkRules.AppSlots}";
+                case WorkNews.AppHit: return $"앱 대박! 매달 +{WorkRules.AppMonthly / 10000}만 원";
+                case WorkNews.AppFlop: return "앱 출시… 반응이 없어요";
+                default: return string.Empty;
+            }
+        }
+
+        /// <summary>
+        /// 칸 끝에 캐릭터 위로 띄우는 글자: 윗줄 효과 글자, 아랫줄 개발자 소식 (결정 410). 한쪽이 비면 다른 쪽 한 줄만이에요.
+        /// 한 줄로 붙이면 글자 칸 폭(360×640에서 452px)을 넘어요.
+        /// </summary>
+        public static string SlotFloat(string effects, string news)
+        {
+            if (string.IsNullOrEmpty(news))
+            {
+                return effects ?? string.Empty;
+            }
+
+            return string.IsNullOrEmpty(effects) ? news : effects + "\n" + news;
+        }
+
+        // 리팩토링 알림은 실제로 줄어든 부채예요 (부채 10이었으면 −10). 부채가 0이었으면 부채 말 없이 "리팩토링"만이에요
+        // (WU-04 최종 리뷰 Minor 1).
+        private static string RefactorNews(int cut) => cut > 0 ? $"리팩토링 · 기술 부채 {Signed(-cut)}" : "리팩토링";
+
         /// <summary>직장 단계의 칩 줄 시간 글자 "34세 · 과장 · 상반기".</summary>
         public static string WorkTime(int age, string rank, int slotInYear) =>
             $"{age}세 · {rank} · {WorkTerm(slotInYear)}";

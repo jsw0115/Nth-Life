@@ -28,4 +28,10 @@ WORK_CHOICES = [
     # 제안값, 결정 356, 구현계획_직장후속 F6: 고졸 직원의 공부는 기술 +2 (코딩·언어 공부와 같은 값).
     # 기존 보기의 첫 뽑기가 바뀌지 않게 끝에 더해요 (F7).
     {'slug': 'study_technical', 'name': '기술 공부', 'cat': 'study', 'cost': 0, 'eff': {'technical': 2}},
+    # 제안값, 인생 초안 3-6·3-7, 구현계획_개발자특화 D1: 개발자만 나오는 보기 3개 (회사원은 WorkSession이 걸러요).
+    # 효과(부채 줄이기, 평판, 앱 점수)는 코드가 더해서 능력치 효과는 비어 있어요. 블로그만 10만 원을 벌어요.
+    # 기존 보기의 첫 뽑기가 바뀌지 않게 끝에 더해요.
+    {'slug': 'study_refactor', 'name': '리팩토링', 'cat': 'study', 'cost': 0, 'eff': {}},
+    {'slug': 'side_job_blog', 'name': '기술 블로그', 'cat': 'play', 'cost': 0, 'earn': 10, 'eff': {}},
+    {'slug': 'side_job_app', 'name': '앱 만들기', 'cat': 'play', 'cost': 0, 'eff': {}},
 ]
