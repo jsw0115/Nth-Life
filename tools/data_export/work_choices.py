@@ -2,6 +2,7 @@
 # jobprep_choices.py와 같은 모양: cost·earn은 만 원 단위, eff는 능력치 변화 (convert_high가 원 단위로 바꿈).
 # 실적(+5, -5)은 데이터에 적지 않아요. WorkSession이 끝난 칸의 장소를 보고 더해요 (설계 3-2).
 # [여행]은 Outings 코드가 맡고, 개발자·회사원 차이(공부 종류, 부업)는 WorkSession이 필터로 걸러요.
+# 공부 보기는 직업(개발자·회사원)과 학력(CareerAbility: 고졸은 기술 공부)을 함께 보고 하나만 남겨요 (결정 356·364).
 # id 뒷부분은 Places.Of가 장소를 정하는 규칙(rest_at_home, overtime, study, side_job)을 따르니 바꾸지 않아요.
 # 나이 19~60: 60은 정년 (결정 147). 제안값(직장_뼈대_설계 3-2).
 WORK_AGES = (19, 60)
