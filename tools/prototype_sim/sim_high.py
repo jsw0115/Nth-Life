@@ -132,7 +132,10 @@ def high_school(s, st, tier, rng, scorer, forced, spec=None):
                     apply(s, R.r['forced_rest'], st)
             else:
                 o = pick(s, aff, scorer)
-                cert += o.get('certificate', 0)
+                if SLOT_DAYS:  # v5: 자격증도 칸 날수에 비례해 나누고 이월해요 (결정 390·397)
+                    cert += weigh(o.get('certificate', 0), slot, carry, 'cert')
+                else:
+                    cert += o.get('certificate', 0)
                 if SLOT_DAYS:
                     money += weigh(o.get('earn', 0) - o['cost'], slot, carry, 'money')
                     apply_weighed(s, o['eff'], st, slot, carry, spec, o)
