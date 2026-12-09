@@ -525,6 +525,56 @@ namespace NthLife.UI.Tests
             return map;
         }
 
+        [Test]
+        public void HudMoneyFloat()
+        {
+            GradeView view = BuildGrade();
+            view.Hud.FloatMoney("+₩300,000");
+            Assert.That(view.Hud.MoneyFloatShown, Is.True);
+            Assert.That(view.Hud.MoneyFloatText, Is.EqualTo("+₩300,000"));
+            TextMeshProUGUI money = view.Hud.GetComponentsInChildren<TextMeshProUGUI>(true)
+                .First(t => t.text == "+₩300,000");
+            Transform chip = money.transform.parent.parent;
+            Assert.That(chip.name, Is.EqualTo("Chip"), "글자는 돈 칩의 자식");
+            view.Hud.Step(TownMap.FloatSeconds + 0.1f);
+            Assert.That(view.Hud.MoneyFloatShown, Is.False);
+        }
+
+        [Test]
+        public void HudFloatKeepsChipRow()
+        {
+            GradeView view = BuildGrade();
+            RectTransform chip = view.Hud.GetComponentsInChildren<RectTransform>(true)
+                .Where(r => r.name == "Chip").Last();
+            LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)view.Hud.transform);
+            Vector2 before = chip.anchoredPosition;
+            Vector2 sizeBefore = chip.sizeDelta;
+            view.Hud.FloatMoney("+₩2,400,000");
+            LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)view.Hud.transform);
+            Assert.That(chip.anchoredPosition, Is.EqualTo(before));
+            Assert.That(chip.sizeDelta, Is.EqualTo(sizeBefore));
+            Assert.That(chip.GetComponentsInChildren<LayoutElement>(true).Any(e => e.ignoreLayout), Is.True);
+        }
+
+        [Test]
+        public void HudFloatRisesAndFades()
+        {
+            GradeView view = BuildGrade();
+            view.Hud.FloatMoney("+₩1");
+            Transform box = view.Hud.GetComponentsInChildren<TextMeshProUGUI>(true)
+                .First(t => t.text == "+₩1").transform.parent;
+            float startY = ((RectTransform)box).anchoredPosition.y;
+            view.Hud.Step(TownMap.FloatSeconds * 0.75f);
+            Assert.That(((RectTransform)box).anchoredPosition.y, Is.GreaterThan(startY));
+            Assert.That(box.GetComponent<CanvasGroup>().alpha, Is.LessThan(1f));
+        }
+
+        [Test]
+        public void PayFloatText()
+        {
+            Assert.That(UiText.PayFloat(2400000), Is.EqualTo("+₩2,400,000"));
+        }
+
         private GradeView BuildGrade()
         {
             _root = new GameObject("root", typeof(RectTransform), typeof(Canvas));

@@ -99,7 +99,7 @@ namespace NthLife.UI
             int net = _work.PassDay(slotInYear, dayInSlot);
             if (net > 0)
             {
-                _grade.Map.Float("+₩" + UiText.Number(net));
+                _grade.Hud.FloatMoney(UiText.PayFloat(net));
             }
 
             // 사건은 날마다 차례로 날짜를 넘겨요. 여행·입원 칸이면 줄에서 기다려요 (구현계획_직장말풍선 E1).

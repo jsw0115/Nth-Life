@@ -345,7 +345,8 @@ namespace NthLife.UI.Tests
                 rig.PassDay();
                 Assert.That(loop.Asleep, Is.True);
                 Assert.That(play.School.Money, Is.GreaterThan(before));
-                Assert.That(rig.Map.FloatText, Does.StartWith("+₩"));
+                Assert.That(rig.Grade.Hud.MoneyFloatText, Does.StartWith("+₩"));
+                Assert.That(rig.Map.FloatText, Is.Empty, "월급 글자는 캐릭터 위가 아니라 돈 칩에서 떠요");
             }
         }
 

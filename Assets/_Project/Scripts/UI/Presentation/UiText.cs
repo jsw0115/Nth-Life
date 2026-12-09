@@ -262,6 +262,9 @@ namespace NthLife.UI
             return "₩ " + Number(value / 100_000_000L) + "억" + (man > 0 ? " " + Number(man) + "만" : string.Empty);
         }
 
+        /// <summary>월급날 돈 칩에서 떠오르는 글자: "+₩2,400,000". 한 번에 받는 금액이라 int예요 (계획 F2).</summary>
+        public static string PayFloat(int net) => "+₩" + Number(net);
+
         /// <summary>천 단위 쉼표.</summary>
         public static string Number(long value) => value.ToString("N0", CultureInfo.InvariantCulture);
 

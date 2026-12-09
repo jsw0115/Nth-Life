@@ -1,16 +1,30 @@
+using NthLife.Life;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace NthLife.UI
 {
     /// <summary>
     /// 화면 위쪽 칩 줄: 나이·학년·학기, 집안 형편, 돈 (화면 명세 4장, 시안 HUD).
+    /// 월급날에는 돈 칩 바로 아래에서 "+₩"가 떠올라요 (구현계획_직장후속 F8).
     /// </summary>
     public sealed class HudBar : MonoBehaviour
     {
+        private const float FloatStartBelow = 4f; // 칩 아래 끝에서 글자 위쪽까지 처음 간격 (시안 단위)
+        private const float FloatRise = 14f; // 떠오르는 높이 (시안 단위)
+
         [SerializeField] private TextMeshProUGUI _time;
         [SerializeField] private TextMeshProUGUI _tier;
         [SerializeField] private TextMeshProUGUI _money;
+        [SerializeField] private TextMeshProUGUI _moneyFloat;
+        private float _floatLeft;
+
+        /// <summary>떠오르는 월급 글자.</summary>
+        public string MoneyFloatText => _moneyFloat.text;
+
+        /// <summary>월급 글자가 지금 보이는지.</summary>
+        public bool MoneyFloatShown => _floatLeft > 0f && _moneyFloat.transform.parent.gameObject.activeSelf;
 
         /// <summary>
         /// parent 아래에 칩 줄을 만들어요.
@@ -23,6 +37,7 @@ namespace NthLife.UI
             hud._tier = ui.Chip(row, string.Empty, UiTheme.Wealth);
             ui.Spacer(row);
             hud._money = ui.Chip(row, string.Empty, UiTheme.Money);
+            hud._moneyFloat = BuildFloat(ui, hud._money.transform.parent);
             return hud;
         }
 
@@ -34,6 +49,56 @@ namespace NthLife.UI
             _time.text = data.Time;
             _tier.text = UiText.Tier(data.Tier);
             _money.text = UiText.Money(data.Money);
+        }
+
+        /// <summary>돈 칩 아래에서 글자가 떠올랐다 사라져요.</summary>
+        public void FloatMoney(string text)
+        {
+            _moneyFloat.text = text;
+            _floatLeft = TownMap.FloatSeconds;
+            Apply();
+        }
+
+        /// <summary>시간을 흘려 떠오르는 글자를 움직여요.</summary>
+        public void Step(float seconds)
+        {
+            _floatLeft = Mathf.Max(0f, _floatLeft - seconds);
+            Apply();
+        }
+
+        private void Update()
+        {
+            if (_floatLeft > 0f)
+            {
+                Step(Mathf.Min(Time.unscaledDeltaTime, TownLoop.MaxStep));
+            }
+        }
+
+        // 칩 줄 배치를 밀지 않게 칩의 자식으로 두고 배치에서 빼요. 칩 아래에서 시작해 칩 쪽으로 올라가며 투명해져요.
+        private static TextMeshProUGUI BuildFloat(UiFactory ui, Transform chip)
+        {
+            ClayBox pill = ui.Box(chip, "월급 글자", BoxStyle.Pill(UiTheme.Surface));
+            pill.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            pill.gameObject.AddComponent<CanvasGroup>().blocksRaycasts = false;
+            var fitter = pill.gameObject.AddComponent<ContentSizeFitter>();
+            fitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            ui.Row(pill, 0, 3, 8);
+            pill.Rect.anchorMin = pill.Rect.anchorMax = new Vector2(1f, 0f);
+            pill.Rect.pivot = new Vector2(1f, 1f);
+            TextStyle style = TextStyle.Strong(11, UiTheme.Good);
+            TextMeshProUGUI text = UiFactory.NoWrap(ui.Text(pill.Rect, string.Empty, style));
+            pill.gameObject.SetActive(false);
+            return text;
+        }
+
+        private void Apply()
+        {
+            GameObject box = _moneyFloat.transform.parent.gameObject;
+            box.SetActive(_floatLeft > 0f && !string.IsNullOrEmpty(_moneyFloat.text));
+            float rise = (1f - _floatLeft / TownMap.FloatSeconds) * FloatRise;
+            ((RectTransform)box.transform).anchoredPosition = new Vector2(0f, UiFactory.Px(rise - FloatStartBelow));
+            box.GetComponent<CanvasGroup>().alpha = Mathf.Clamp01(_floatLeft / (TownMap.FloatSeconds * 0.5f));
         }
     }
 }
