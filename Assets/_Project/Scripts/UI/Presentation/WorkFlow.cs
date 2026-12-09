@@ -60,6 +60,14 @@ namespace NthLife.UI
         public static bool EventsOpen(SlotKind kind, Place place) => kind != SlotKind.Hospital && place != Place.Outing;
 
         /// <summary>
+        /// 동기 단톡방 카드를 띄울지예요. 승진에서 누락한 해만이고, 정년 해는 다음 심사가 없어서 띄우지 않아요.
+        /// </summary>
+        public static bool OpensGroupChat(YearEndReport report)
+        {
+            return report.Promotion == PromotionOutcome.Missed && !report.Retired;
+        }
+
+        /// <summary>
         /// 취업 세션을 떼어 낸 뒤 직장을 시작해요. 취업 Detach가 보기 거르기를 비우므로 순서가 바뀌면
         /// 직장의 보기 거르기(회사원 부업 닫기 등)가 지워져요.
         /// </summary>

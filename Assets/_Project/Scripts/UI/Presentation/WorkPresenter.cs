@@ -111,7 +111,7 @@ namespace NthLife.UI
             };
         }
 
-        /// <summary>개발자 트랙 고르기 카드 (인생 초안 3-1, 결정 361).</summary>
+        /// <summary>개발자 트랙 고르기 카드 (인생 초안 3-1, 결정 23·31·125).</summary>
         public WorkCardData TrackChoice(Action<WorkTrack> pick)
         {
             return new WorkCardData
@@ -138,7 +138,7 @@ namespace NthLife.UI
             };
         }
 
-        // 직장 단계의 칩 줄이에요. 형편 칩 자리에는 이동 수단이 보여요 (마을 화면과 같아요, 오너 결정 2026-12-09).
+        // 직장 단계의 칩 줄이에요. 형편 칩 자리에는 이동 수단이 보여요 (마을 화면과 같아요, 결정 407).
         private HudData Hud(string time)
         {
             return new HudData
@@ -154,7 +154,9 @@ namespace NthLife.UI
         private string BonusLine(YearEndReport report)
         {
             string bonus = report.Bonus > 0 ? $"{UiText.Number(report.Bonus)}원" : "없음";
-            return $"성과급 {bonus} (실적 {_work.Performance})";
+            // 독기가 켜진 해는 점수와 성과급에 올려 쓴 실적이 들어가서, 그 값을 같이 보여요 (결정 361).
+            string grit = report.Grit ? $" → {WorkRules.WithGrit(_work.Performance)} · 독기" : string.Empty;
+            return $"성과급 {bonus} (실적 {_work.Performance}{grit})";
         }
 
         /// <summary>
@@ -194,7 +196,8 @@ namespace NthLife.UI
                 case PromotionOutcome.Promoted:
                     return $"{(report.Special ? "특급승진!" : "승진!")} {_work.RankName} → {report.NewRank}";
                 case PromotionOutcome.Missed:
-                    return $"승진 누락 · 독기! 다음 심사까지 실적 +{WorkRules.GritPercent}%";
+                    // 정년 해는 다음 심사가 없어서 독기를 약속하지 않아요.
+                    return report.Retired ? "승진 누락" : $"승진 누락 · 독기! 다음 심사까지 실적 +{WorkRules.GritPercent}%";
                 case PromotionOutcome.Top: return "승진 · 가장 높은 직급이에요";
                 default: return $"승진 · 아직 심사 전이에요 ({_work.RankName} {_work.YearsInRank + 1}년째)";
             }

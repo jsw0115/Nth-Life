@@ -26,7 +26,7 @@ namespace NthLife.Life
     }
 
     /// <summary>
-    /// 개발자의 승진 트랙이에요 (인생 초안 3-1, 결정 361). 회사원은 항상 None이고, 개발자는 4단계에서 기술·관리를 골라요.
+    /// 개발자의 승진 트랙이에요 (인생 초안 3-1, 결정 23·31·125). 회사원은 항상 None이고, 개발자는 3단계 시니어가 된 직후 기술·관리를 골라요.
     /// 고르기 전(1~3단계)도 None이에요. 기술 트랙은 5단계 CTO까지, 관리 트랙은 6단계 대표까지예요.
     /// </summary>
     public enum WorkTrack
@@ -62,7 +62,7 @@ namespace NthLife.Life
         /// <summary>가장 높은 직급 단계예요 (회사원 이사, 개발자 CTO). 초안 3-1.</summary>
         public const int TopLevel = 5;
 
-        /// <summary>관리 트랙의 가장 높은 직급 단계예요 (대표). 인생 초안 3-1, 결정 361.</summary>
+        /// <summary>관리 트랙의 가장 높은 직급 단계예요 (대표). 인생 초안 3-1, 결정 23·31·125.</summary>
         public const int ManagementTopLevel = 6;
 
         /// <summary>특급승진 점수선이에요 (90.0 이상). 결정 149.</summary>
@@ -178,7 +178,7 @@ namespace NthLife.Life
         private const int MonthsPerYear = 12;
 
         // 직급 배율 (인생 초안 3-1). 회사원 5단계 이사 2.4에서 끝, 개발자 기술 트랙 5단계 CTO 3.0.
-        // 관리 트랙은 4 팀장 1.9 · 5 본부장 2.4 · 6 대표 3.0 (결정 361, 콘텐츠 목록 3-1 제안).
+        // 관리 트랙은 4 팀장 1.9 · 5 본부장 2.4 · 6 대표 3.0 (인생 초안 3-1, 결정 23·31·125, 콘텐츠 목록 3-1 제안).
         private static readonly double[] s_officeMultipliers = { 1.0, 1.25, 1.5, 1.9, 2.4 };
         private static readonly double[] s_techMultipliers = { 1.0, 1.25, 1.5, 1.9, 3.0 };
         private static readonly double[] s_managementMultipliers = { 1.0, 1.25, 1.5, 1.9, 2.4, 3.0 };
@@ -188,7 +188,7 @@ namespace NthLife.Life
         private static readonly string[] s_managementRanks = { "신입", "주니어", "시니어", "팀장", "본부장", "대표" };
 
         /// <summary>
-        /// 그 직군·트랙에서 가장 높은 직급 단계예요. 개발자 관리 트랙만 6, 나머지는 5 (인생 초안 3-1, 결정 361).
+        /// 그 직군·트랙에서 가장 높은 직급 단계예요. 개발자 관리 트랙만 6, 나머지는 5 (인생 초안 3-1, 결정 23·31·125).
         /// </summary>
         public static int TopLevelOf(Career career, WorkTrack track)
         {
@@ -247,7 +247,7 @@ namespace NthLife.Life
                 case 2: return 4;
                 case 3: return 6;
                 case 4: return 6;
-                case 5: return 4; // 본부장 → 대표 (관리 트랙만 닿아요). 결정 361 P7.
+                case 5: return 4; // 본부장 → 대표 (관리 트랙만 닿아요). 인생 초안 3-1, 결정 23·31·125.
                 default: return int.MaxValue;
             }
         }

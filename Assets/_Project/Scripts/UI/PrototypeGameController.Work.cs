@@ -94,7 +94,7 @@ namespace NthLife.UI
             _grade.SetStatus(string.Empty);
             RefreshTown();
             ShowOnly(_grade);
-            if (report.Promotion == PromotionOutcome.Missed)
+            if (WorkFlow.OpensGroupChat(report))
             {
                 ShowGroupChat();
                 return;

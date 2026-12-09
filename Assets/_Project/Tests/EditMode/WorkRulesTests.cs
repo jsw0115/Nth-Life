@@ -49,7 +49,7 @@ namespace NthLife.Tests
         [Test]
         public void NoPromotionAtTopLevel()
         {
-            // 5단계는 이제 관리 트랙 본부장→대표 근속 4년이라, 승진이 없는 맨 위는 6단계예요 (결정 361~363 P7).
+            // 5단계는 이제 관리 트랙 본부장→대표 근속 4년이라, 승진이 없는 맨 위는 6단계예요 (인생 초안 3-1, 결정 23·31·125).
             Assert.AreEqual(int.MaxValue, WorkRules.MinYears(6, 4));
         }
 

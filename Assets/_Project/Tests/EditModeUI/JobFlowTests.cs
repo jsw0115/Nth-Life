@@ -101,6 +101,16 @@ namespace NthLife.UI.Tests
             Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.None));
         }
 
+        // 동기 단톡방은 누락한 해에만, 그리고 정년 해가 아닐 때만 떠요 (다음 심사가 없어서 독기를 말할 수 없어요).
+        [Test]
+        public void GroupChatOnlyWhenMissedAndNotRetired()
+        {
+            Assert.That(WorkFlow.OpensGroupChat(new YearEndReport { Promotion = PromotionOutcome.Missed }), Is.True);
+            Assert.That(WorkFlow.OpensGroupChat(
+                new YearEndReport { Promotion = PromotionOutcome.Missed, Retired = true }), Is.False);
+            Assert.That(WorkFlow.OpensGroupChat(new YearEndReport { Promotion = PromotionOutcome.Promoted }), Is.False);
+        }
+
         // 정년 결산에서 시니어가 됐으면 트랙 대신 정년이 먼저예요. 그해까지는 시험 0점으로 누락하다가 정년 해에 만점이에요.
         [Test]
         public void WorkFlowRetireBeforeTrack()

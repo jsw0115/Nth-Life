@@ -114,7 +114,7 @@ namespace NthLife.UI.Tests
             Assert.That(town.Grade(false).Hud.Time, Is.EqualTo($"{play.School.Age}세 · 사원 · 하반기"));
         }
 
-        // 직장 단계의 둘째 칩(형편 칩 자리)은 이동 수단이에요. 학교 단계는 형편 그대로예요 (오너 결정 2026-12-09, 결정 362 고침).
+        // 직장 단계의 둘째 칩(형편 칩 자리)은 이동 수단이에요. 학교 단계는 형편 그대로예요 (결정 407).
         [Test]
         public void WorkHudSecondChipShowsCommute()
         {
@@ -248,6 +248,42 @@ namespace NthLife.UI.Tests
                 "승진! 대리 → 과장 (승진 점수 72.0)", "이제 지하철로 출근해요",
             }));
         }
+
+        // 정년 해에 누락하면 다음 심사가 없어서 독기 약속 없이 "승진 누락"만 보여요.
+        [Test]
+        public void RetirementYearMissLineHasNoGritPromise()
+        {
+            var missed = new YearEndReport
+            {
+                Promotion = PromotionOutcome.Missed, NewRank = "사원", Score = 64, Retired = true,
+            };
+            string line = WorkPlay.Begin().Presenter().PromotionLines(missed).Single();
+            Assert.That(line, Is.EqualTo("승진 누락 (승진 점수 64.0)"));
+            Assert.That(line, Does.Not.Contain("독기"));
+        }
+
+        // 독기가 켜진 해의 성과급 줄은 올려 쓴 실적을 보여 줘요. 독기가 없는 해는 그대로예요.
+        [Test]
+        public void YearEndBonusLineShowsGritPerformance()
+        {
+            WorkPlay play = WorkPlay.Begin(firstYears: 1);
+            play.Year();
+            YearEndReport plain = play.Work.Preview();
+            string plainLine = play.Presenter().YearEnd(p => { }, () => { }).Lines[0];
+            Assert.That(plainLine, Is.EqualTo($"성과급 {Won(plain.Bonus)} (실적 {play.Work.Performance})"));
+            play.Work.RecordExam(0, new FakeRandom(0.99));
+            Assert.That(play.Work.Settle().Promotion, Is.EqualTo(PromotionOutcome.Missed));
+            play.Year();
+            play.Work.RecordExam(50, new FakeRandom(0.99));
+            YearEndReport report = play.Work.Preview();
+            int boosted = WorkRules.WithGrit(play.Work.Performance);
+            Assert.That(report.Grit, Is.True);
+            Assert.That(boosted, Is.GreaterThan(play.Work.Performance));
+            string line = play.Presenter().YearEnd(p => { }, () => { }).Lines[0];
+            Assert.That(line, Is.EqualTo($"성과급 {Won(report.Bonus)} (실적 {play.Work.Performance} → {boosted} · 독기)"));
+        }
+
+        private static string Won(int amount) => amount > 0 ? $"{UiText.Number(amount)}원" : "없음";
 
         // 특급 심사 해에 떨어진(NotYet) 줄은 이미 괄호가 있어서 점수를 그 괄호 안에 넣어요.
         [Test]
