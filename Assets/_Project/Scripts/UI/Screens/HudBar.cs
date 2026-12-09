@@ -23,6 +23,7 @@ namespace NthLife.UI
         [SerializeField] private TextMeshProUGUI _moneyFloat;
         private float _floatLeft;
         private bool _timeTappable;
+        private Button _timeButton;
 
         /// <summary>시간 칩을 눌렀을 때. 직전 Show가 TimeTappable일 때만 불려요 (결정 412).</summary>
         public event Action TimeTapped;
@@ -41,7 +42,8 @@ namespace NthLife.UI
             RectTransform row = ui.RowNode(parent, "HUD", 6);
             HudBar hud = row.gameObject.AddComponent<HudBar>();
             hud._time = ui.Chip(row, string.Empty, UiTheme.Surface);
-            ui.Pressable(hud._time.transform.parent.GetComponent<ClayBox>()).onClick.AddListener(hud.OnTimeTapped);
+            hud._timeButton = ui.Pressable(hud._time.transform.parent.GetComponent<ClayBox>());
+            hud._timeButton.onClick.AddListener(hud.OnTimeTapped);
             hud._tier = ui.Chip(row, string.Empty, UiTheme.Wealth);
             ui.Spacer(row);
             hud._money = ui.Chip(row, string.Empty, UiTheme.Money);
@@ -56,6 +58,7 @@ namespace NthLife.UI
         {
             _time.text = data.Time;
             _timeTappable = data.TimeTappable;
+            _timeButton.interactable = data.TimeTappable; // 눌러도 소용없는 화면에서는 눌림 색도 안 나요
             _tier.text = string.IsNullOrEmpty(data.TierText) ? UiText.Tier(data.Tier) : data.TierText;
             _money.text = UiText.Money(data.Money);
         }

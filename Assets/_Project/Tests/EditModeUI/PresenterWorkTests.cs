@@ -839,6 +839,16 @@ namespace NthLife.UI.Tests
             Assert.That(play.Presenter().Moved(0, () => { }, oldPay).Message, Does.Not.Contain("퇴직금"));
         }
 
+        // 옛 월급을 모르면(0) 화살표 없이 새 월급 한 줄만 보여요.
+        [Test]
+        public void MovedCardWithoutOldPayShowsOnlyTheNewPay()
+        {
+            WorkPlay play = WorkPlay.Tenured(2);
+            play.MoveToBrightLabs();
+            string[] lines = play.Presenter().Moved(0, () => { }).Message.Split('\n');
+            Assert.That(lines, Is.EqualTo(new[] { $"월급 {UiText.Number(play.Work.MonthlyPay)}원" }));
+        }
+
         [Test]
         public void LeaveNotice()
         {
@@ -899,7 +909,6 @@ namespace NthLife.UI.Tests
             Assert.That(town.Grade(false).Hud.TimeTappable, Is.False, "취준");
         }
     }
-
 
     /// <summary>직장 화면 테스트가 함께 쓰는 판 진행 도우미예요 (Core의 WorkSessionTests 도우미와 같은 칸 진행).</summary>
     internal sealed class WorkPlay

@@ -548,16 +548,21 @@ namespace NthLife.UI.Tests
             var taps = 0;
             view.Hud.TimeTapped += () => taps++;
             Button chip = view.Hud.GetComponentInChildren<Button>(true);
-            view.Hud.Show(new HudData { Time = "30세 · 사원 · 상반기", TimeTappable = true });
+            ShowTime(view, true);
+            Assert.That(chip.interactable, Is.True);
             chip.onClick.Invoke();
             Assert.That(taps, Is.EqualTo(1));
-            view.Hud.Show(new HudData { Time = "30세 · 사원 · 상반기", TimeTappable = false });
+            ShowTime(view, false);
+            Assert.That(chip.interactable, Is.False, "눌러도 소용없는 화면은 눌림 표시도 없어요");
             chip.onClick.Invoke();
             Assert.That(taps, Is.EqualTo(1), "눌러도 안 되는 화면이에요");
-            view.Hud.Show(new HudData { Time = "30세 · 사원 · 상반기", TimeTappable = true });
+            ShowTime(view, true);
             chip.onClick.Invoke();
             Assert.That(taps, Is.EqualTo(2));
         }
+
+        private static void ShowTime(GradeView view, bool tappable) =>
+            view.Hud.Show(new HudData { Time = "30세 · 사원 · 상반기", TimeTappable = tappable });
 
         [Test]
         public void TimeChipIsTheOnlyTappableChip()
