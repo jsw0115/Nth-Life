@@ -39,6 +39,30 @@ namespace NthLife.Life
         Management,
     }
 
+    /// <summary>개발자의 스택 카드 종류예요 (인생 초안 3-6, 결정 138). 종류마다 최대 3장이에요.</summary>
+    public enum StackKind
+    {
+        /// <summary>언어.</summary>
+        Language,
+        /// <summary>프레임워크.</summary>
+        Framework,
+        /// <summary>클라우드.</summary>
+        Cloud,
+    }
+
+    /// <summary>개발자 앱의 상태예요 (인생 초안 3-6, 결정 138). 한 판에 앱은 1개예요.</summary>
+    public enum AppState
+    {
+        /// <summary>앱을 안 만들었어요.</summary>
+        None,
+        /// <summary>만드는 중이에요.</summary>
+        Building,
+        /// <summary>출시했고 대박이에요. 매달 월급날에 앱 수입이 들어와요.</summary>
+        Hit,
+        /// <summary>출시했고 쪽박이에요.</summary>
+        Flop,
+    }
+
     /// <summary>출퇴근 이동 수단이에요. 직급이 오르면 바뀌어요 (결정 230, 콘텐츠 목록 3-1 제안).</summary>
     public enum Commute
     {
@@ -103,6 +127,39 @@ namespace NthLife.Life
 
         /// <summary>한 해에 뜨는 서버 장애 횟수예요 (개발자만). 인생 초안 3-7.</summary>
         public const int OutagePerYear = 2;
+
+        /// <summary>해마다 쌓이는 기술 부채예요 (0~100). 연말 결산 때 더해요. 인생 초안 3-6, 결정 138.</summary>
+        public const int DebtPerYear = 10;
+
+        /// <summary>기술 부채의 위쪽 끝이에요. 인생 초안 3-6, 결정 138.</summary>
+        public const int DebtMax = 100;
+
+        /// <summary>리팩토링 한 칸으로 줄이는 기술 부채예요 (0에서 멈춰요). 인생 초안 3-6, 결정 138.</summary>
+        public const int RefactorDebt = 30;
+
+        /// <summary>그해 처음 리팩토링하면 받는 다음 해 실적 보너스의 위쪽 끝이에요. 인생 초안 3-6, 결정 138.</summary>
+        public const int RefactorBonusMax = 5;
+
+        /// <summary>스택 카드 종류마다 가질 수 있는 최대 장수예요. 인생 초안 3-6, 결정 138.</summary>
+        public const int StackPerKind = 3;
+
+        /// <summary>서버 증설 카드가 뜨는 직급 단계예요 (개발자만). 인생 초안 3-7, 결정 138.</summary>
+        public const int ServerLevel = 4;
+
+        /// <summary>서버를 증설한 뒤 한 해 서버 장애 횟수예요. 인생 초안 3-7, 결정 138.</summary>
+        public const int OutageExpanded = 1;
+
+        /// <summary>블로그 한 번으로 오르는 평판이에요. 인생 초안 3-6, 결정 138.</summary>
+        public const int BlogReputation = 2;
+
+        /// <summary>앱을 출시하는 데 필요한 점수예요. 앱 칸 하나가 한 해 3점이라 2년이에요. 인생 초안 3-6, 결정 138.</summary>
+        public const int AppSlots = 6;
+
+        /// <summary>앱이 대박 날 확률(%)이에요. 출시 때 한 번 굴려요. 인생 초안 3-6, 결정 138.</summary>
+        public const int AppChancePercent = 20;
+
+        /// <summary>대박 앱이 월급날마다 벌어 주는 돈(원)이에요. 한 번에 오가는 금액이라 int예요. 인생 초안 3-6, 결정 138.</summary>
+        public const int AppMonthly = 300000;
 
         /// <summary>야근 택시비(원)예요. 야근할 때마다 받아요. 인생 초안 3-4.</summary>
         public const int TaxiFare = 30000;
@@ -313,6 +370,37 @@ namespace NthLife.Life
         public static int WithGrit(int performance)
         {
             return Math.Min(100, performance * (100 + GritPercent) / 100);
+        }
+
+        /// <summary>기술 부채가 깎는 실적이에요. 부채 10마다 −2, 나머지는 버려요 (인생 초안 3-6, 결정 138).</summary>
+        public static int DebtPenalty(int debt)
+        {
+            return -2 * (debt / 10);
+        }
+
+        /// <summary>
+        /// 한 해의 서버 장애 횟수예요. 회사원 0, 개발자 2, 서버를 증설한 개발자 1 (인생 초안 3-7, 결정 138).
+        /// </summary>
+        public static int OutageCount(Career career, bool expanded)
+        {
+            if (career != Career.Developer)
+            {
+                return 0;
+            }
+
+            return expanded ? OutageExpanded : OutagePerYear;
+        }
+
+        /// <summary>앱이 대박인지예요. roll(0 이상 1 미만) × 100이 20 미만이면 대박 (인생 초안 3-6, 결정 138).</summary>
+        public static bool AppHits(double roll)
+        {
+            return roll * 100 < AppChancePercent;
+        }
+
+        /// <summary>서버 증설 카드를 보여 줄지예요. 개발자가 4단계 이상일 때만이에요 (인생 초안 3-7, 결정 138).</summary>
+        public static bool ServersOffered(Career career, int level)
+        {
+            return career == Career.Developer && level >= ServerLevel;
         }
 
         /// <summary>직급 단계의 이동 수단이에요. 1 도보, 2 버스, 3 지하철, 4 이상 자차 (결정 230, 콘텐츠 목록 3-1 제안).</summary>

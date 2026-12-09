@@ -218,6 +218,59 @@ namespace NthLife.Tests
             Assert.That(SnackDelta(LateSnack.CupRamen), Is.EqualTo(new[] { 2, 2, -2 }));
         }
 
+        [Test]
+        public void DebtPenaltyIsMinusTwoPerTen()
+        {
+            Assert.AreEqual(0, WorkRules.DebtPenalty(0));
+            Assert.AreEqual(0, WorkRules.DebtPenalty(9));
+            Assert.AreEqual(-2, WorkRules.DebtPenalty(10));
+            Assert.AreEqual(-10, WorkRules.DebtPenalty(55));
+            Assert.AreEqual(-20, WorkRules.DebtPenalty(100));
+        }
+
+        [Test]
+        public void OutageCountByCareerAndExpansion()
+        {
+            Assert.AreEqual(0, WorkRules.OutageCount(Career.Office, false));
+            Assert.AreEqual(0, WorkRules.OutageCount(Career.Office, true));
+            Assert.AreEqual(2, WorkRules.OutageCount(Career.Developer, false));
+            Assert.AreEqual(1, WorkRules.OutageCount(Career.Developer, true));
+        }
+
+        [Test]
+        public void AppHitsBelowTwentyPercent()
+        {
+            Assert.IsTrue(WorkRules.AppHits(0.0));
+            Assert.IsTrue(WorkRules.AppHits(0.199));
+            Assert.IsFalse(WorkRules.AppHits(0.20));
+            Assert.IsFalse(WorkRules.AppHits(0.99));
+        }
+
+        [Test]
+        public void ServersOfferedToLevelFourDevelopers()
+        {
+            Assert.IsFalse(WorkRules.ServersOffered(Career.Developer, 3));
+            Assert.IsTrue(WorkRules.ServersOffered(Career.Developer, 4));
+            Assert.IsTrue(WorkRules.ServersOffered(Career.Developer, 6));
+            Assert.IsFalse(WorkRules.ServersOffered(Career.Office, 4));
+        }
+
+        [Test]
+        public void DeveloperConstants()
+        {
+            Assert.AreEqual(10, WorkRules.DebtPerYear);
+            Assert.AreEqual(100, WorkRules.DebtMax);
+            Assert.AreEqual(30, WorkRules.RefactorDebt);
+            Assert.AreEqual(5, WorkRules.RefactorBonusMax);
+            Assert.AreEqual(3, WorkRules.StackPerKind);
+            Assert.AreEqual(4, WorkRules.ServerLevel);
+            Assert.AreEqual(1, WorkRules.OutageExpanded);
+            Assert.AreEqual(2, WorkRules.BlogReputation);
+            Assert.AreEqual(6, WorkRules.AppSlots);
+            Assert.AreEqual(20, WorkRules.AppChancePercent);
+            Assert.AreEqual(300000, WorkRules.AppMonthly);
+        }
+
         // 체력·멘탈·건강을 50으로 맞추고 야식을 먹었을 때 바뀐 양이에요.
         private static int[] SnackDelta(LateSnack snack)
         {
