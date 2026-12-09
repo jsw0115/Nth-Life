@@ -111,6 +111,16 @@ namespace NthLife.UI.Tests
         }
 
         [Test]
+        public void HudFitsBigMoney()
+        {
+            GradeView view = Build<GradeView>();
+            GradeScreenData data = _presenter.Grade(false);
+            data.Hud.Money = 99_999_999_999L;
+            view.Bind(data);
+            AssertFits(view);
+        }
+
+        [Test]
         public void LongStatusLineFitsBesideTheButtons()
         {
             GradeView view = Build<GradeView>();

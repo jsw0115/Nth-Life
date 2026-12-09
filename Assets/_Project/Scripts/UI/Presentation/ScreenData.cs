@@ -25,7 +25,7 @@ namespace NthLife.UI
         /// <summary>형편 0~4.</summary>
         public int Tier { get; set; }
         /// <summary>가진 돈.</summary>
-        public int Money { get; set; }
+        public long Money { get; set; }
     }
 
     /// <summary>SCR-02 학년.</summary>
@@ -107,7 +107,7 @@ namespace NthLife.UI
         /// <summary>후 값 글자.</summary>
         public string After { get; set; } = string.Empty;
         /// <summary>변화량.</summary>
-        public int Delta { get; set; }
+        public long Delta { get; set; }
         /// <summary>변화량 글자.</summary>
         public string DeltaText { get; set; } = string.Empty;
     }

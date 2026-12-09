@@ -384,21 +384,21 @@ namespace NthLife.UI
             };
         }
 
-        private static void AddChange(List<ChangeLine> list, string name, int before, int after, bool money)
+        private static void AddChange(List<ChangeLine> list, string name, long before, long after, bool money)
         {
             if (before == after)
             {
                 return;
             }
 
-            int delta = after - before;
+            long delta = after - before;
             list.Add(new ChangeLine
             {
                 Name = name,
-                Before = money ? UiText.Number(before) : Plain(before),
-                After = money ? UiText.Number(after) : Plain(after),
+                Before = money ? UiText.Number(before) : Plain((int)before),
+                After = money ? UiText.Number(after) : Plain((int)after),
                 Delta = delta,
-                DeltaText = money ? SignedNumber(delta) : UiText.Signed(delta),
+                DeltaText = money ? SignedNumber(delta) : UiText.Signed((int)delta),
             });
         }
 
@@ -408,7 +408,7 @@ namespace NthLife.UI
             return value < 0 ? "−" + (-value) : value.ToString();
         }
 
-        private static string SignedNumber(int value)
+        private static string SignedNumber(long value)
         {
             string sign = value > 0 ? "+" : value < 0 ? "−" : string.Empty;
             return sign + UiText.Number(Math.Abs(value));

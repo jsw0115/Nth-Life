@@ -115,6 +115,30 @@ namespace NthLife.UI.Tests
         }
 
         [Test]
+        public void MoneyChipBelowHundredMillion()
+        {
+            Assert.That(UiText.Money(152000), Is.EqualTo("₩ 152,000"));
+            Assert.That(UiText.Money(99_999_999L), Is.EqualTo("₩ 99,999,999"));
+        }
+
+        // 1억 이상이면 "24억 9,000만"으로 줄이고 만 원 아래는 버려요 (결정 365).
+        [Test]
+        public void MoneyChipLong()
+        {
+            Assert.That(UiText.Money(100_000_000L), Is.EqualTo("₩ 1억"));
+            Assert.That(UiText.Money(2_490_000_000L), Is.EqualTo("₩ 24억 9,000만"));
+            Assert.That(UiText.Money(2_490_009_999L), Is.EqualTo("₩ 24억 9,000만"));
+            Assert.That(UiText.Money(-5000), Is.EqualTo("₩ -5,000"));
+        }
+
+        [Test]
+        public void NumberLong()
+        {
+            Assert.That(UiText.Number(3_000_000_000L), Is.EqualTo("3,000,000,000"));
+            Assert.That(UiText.Won(3_000_000_000L), Is.EqualTo("3,000,000,000원"));
+        }
+
+        [Test]
         public void WorkTermsAndTownNames()
         {
             Assert.That(UiText.WorkTime(34, "과장", 0), Is.EqualTo("34세 · 과장 · 상반기"));

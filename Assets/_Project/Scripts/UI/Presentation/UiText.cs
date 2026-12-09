@@ -245,16 +245,25 @@ namespace NthLife.UI
         }
 
         /// <summary>비용: "150,000원", 0이면 "무료".</summary>
-        public static string Won(int value)
+        public static string Won(long value)
         {
             return value == 0 ? "무료" : Number(value) + "원";
         }
 
-        /// <summary>가진 돈 칩: "₩ 152,000".</summary>
-        public static string Money(int value) => "₩ " + Number(value);
+        /// <summary>가진 돈 칩: "₩ 152,000". 1억 이상은 "₩ 24억 9,000만"처럼 줄이고 만 원 아래는 버려요 (결정 365).</summary>
+        public static string Money(long value)
+        {
+            if (value < 100_000_000L)
+            {
+                return "₩ " + Number(value);
+            }
+
+            long man = value % 100_000_000L / 10_000L;
+            return "₩ " + Number(value / 100_000_000L) + "억" + (man > 0 ? " " + Number(man) + "만" : string.Empty);
+        }
 
         /// <summary>천 단위 쉼표.</summary>
-        public static string Number(int value) => value.ToString("N0", CultureInfo.InvariantCulture);
+        public static string Number(long value) => value.ToString("N0", CultureInfo.InvariantCulture);
 
         private static readonly string[] s_homes = { "알뜰한 집", "소박한 집", "포근한 집", "여유로운 집", "넉넉한 집" };
 
