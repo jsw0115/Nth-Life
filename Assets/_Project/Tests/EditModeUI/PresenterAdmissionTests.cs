@@ -156,7 +156,7 @@ namespace NthLife.UI.Tests
             foreach (string id in new[]
             {
                 WorkSession.RestId, WorkSession.OvertimeId, WorkSession.StudyCodingId,
-                WorkSession.StudyLanguageId, WorkSession.SideJobId,
+                WorkSession.StudyLanguageId, WorkSession.StudyTechnicalId, WorkSession.SideJobId,
             })
             {
                 var missing = new ChoiceTable { choices = choices.choices.Where(c => c.id != id).ToArray() };

@@ -110,6 +110,9 @@ namespace NthLife.Life
         /// <summary>회사원 [공부] 보기 id.</summary>
         public const string StudyLanguageId = "choice_work_study_language";
 
+        /// <summary>고졸 직원 [공부] 보기 id (결정 356).</summary>
+        public const string StudyTechnicalId = "choice_work_study_technical";
+
         /// <summary>개발자 [부업] 보기 id.</summary>
         public const string SideJobId = "choice_work_side_job";
 
@@ -168,6 +171,17 @@ namespace NthLife.Life
 
         /// <summary>직장 학습과 실적이 따르는 진로 능력치.</summary>
         public GaugeType CareerAbility => JobPrepRules.CareerAbility(_start.Career, _start.Education);
+
+        /// <summary>이 직원의 [공부] 보기 id. 진로 능력치에 맞춰요 (코딩, 언어, 고졸은 기술).</summary>
+        public string StudyId
+        {
+            get
+            {
+                GaugeType ability = CareerAbility;
+                return ability == GaugeType.Technical ? StudyTechnicalId
+                    : ability == GaugeType.Coding ? StudyCodingId : StudyLanguageId;
+            }
+        }
 
         /// <summary>평판 (0~100). 50에서 시작해요. 승진 점수의 20%예요 (결정 343).</summary>
         public int Reputation { get; private set; } = WorkRules.StartReputation;
@@ -329,7 +343,8 @@ namespace NthLife.Life
             }
         }
 
-        // 회사원은 코딩 공부·부업을, 개발자는 언어 공부를 숨겨요 (설계 3-2). 취미 보기는 연 것만 나와요 (E11).
+        // 공부 보기는 이 직원의 진로 능력치에 맞는 하나만 남기고, 부업은 개발자만 해요 (설계 3-2, 결정 356).
+        // 취미 보기는 연 것만 나와요 (E11).
         private bool Allowed(ChoiceData choice)
         {
             if (Array.IndexOf(s_hobbyIds, choice.id) >= 0)
@@ -337,12 +352,12 @@ namespace NthLife.Life
                 return _hobbies.Contains(choice.id);
             }
 
-            if (_start.Career == Career.Developer)
+            if (choice.id == StudyCodingId || choice.id == StudyLanguageId || choice.id == StudyTechnicalId)
             {
-                return choice.id != StudyLanguageId;
+                return choice.id == StudyId;
             }
 
-            return choice.id != StudyCodingId && choice.id != SideJobId;
+            return choice.id != SideJobId || _start.Career == Career.Developer;
         }
 
         private void PreviewPromotion(YearEndReport report)

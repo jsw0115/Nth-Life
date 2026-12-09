@@ -298,6 +298,7 @@ namespace NthLife.Tests
             "choice_work_rest_at_home", "choice_work_overtime", "choice_work_study_coding",
             "choice_work_study_language", "choice_work_side_job",
             "choice_work_hobby_exercise", "choice_work_hobby_instrument", "choice_work_hobby_reading",
+            "choice_work_study_technical",
         };
 
         private static readonly string[] s_hobbyIds =
@@ -314,7 +315,7 @@ namespace NthLife.Tests
         public void WorkChoicesLoad()
         {
             ChoiceData[] work = WorkChoices();
-            Assert.That(work.Length, Is.EqualTo(8));
+            Assert.That(work.Length, Is.EqualTo(9), "뼈대 5개 + 취미 3개 + 기술 공부 (결정 356)");
             var ids = new List<string>();
             foreach (ChoiceData choice in work)
             {
@@ -325,9 +326,20 @@ namespace NthLife.Tests
         }
 
         [Test]
+        public void TechnicalStudyLoads()
+        {
+            Assert.That(WorkChoices().Length, Is.EqualTo(9), "이전 8개 + 기술 공부 (결정 356)");
+            ChoiceData study = WorkChoice("choice_work_study_technical");
+            Assert.That(study, Is.Not.Null);
+            Assert.That(study.effects.technical, Is.EqualTo(2));
+            Assert.That(study.cost.money, Is.EqualTo(0));
+            Assert.That(Places.Of(study), Is.EqualTo(Place.HomeStudy));
+        }
+
+        [Test]
         public void HobbyChoicesLoad()
         {
-            Assert.That(WorkChoices().Length, Is.EqualTo(8), "뼈대 5개 + 취미 3개");
+            Assert.That(WorkChoices().Length, Is.EqualTo(9), "뼈대 5개 + 취미 3개 + 기술 공부(결정 356)");
             foreach (string id in s_hobbyIds)
             {
                 Assert.That(WorkChoice(id), Is.Not.Null, id);

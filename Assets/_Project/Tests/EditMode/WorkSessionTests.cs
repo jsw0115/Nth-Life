@@ -18,11 +18,13 @@ namespace NthLife.Tests
         [SetUp]
         public void SetUp() => _rules = TestData.Rules();
 
-        private static WorkStart Start(Career career = Career.Office, int firstYears = 4, string grade = "C")
+        private static WorkStart Start(
+            Career career = Career.Office, int firstYears = 4, string grade = "C",
+            Education education = Education.University)
         {
             return new WorkStart
             {
-                CompanyGrade = grade, CompanyName = "테스트", Career = career, Education = Education.University,
+                CompanyGrade = grade, CompanyName = "테스트", Career = career, Education = education,
                 BasePay = Basic, FirstPromotionYears = firstYears,
             };
         }
@@ -297,6 +299,41 @@ namespace NthLife.Tests
             developer.BeginSlot();
             Assert.That(developer.PickForPlace(Place.HomeStudy).id, Is.EqualTo(WorkSession.StudyCodingId));
             Assert.That(developer.PickForPlace(Place.Academy).id, Is.EqualTo(WorkSession.SideJobId));
+        }
+
+        [Test]
+        public void StudyMatchesCareerAbility()
+        {
+            Assert.That(Begun(40).work.StudyId, Is.EqualTo(WorkSession.StudyLanguageId));
+            Assert.That(Begun(40, Start(Career.Developer)).work.StudyId, Is.EqualTo(WorkSession.StudyCodingId));
+            var (highOffice, work) = Begun(40, Start(Career.Office, education: Education.HighSchool));
+            Assert.That(work.StudyId, Is.EqualTo(WorkSession.StudyTechnicalId));
+            highOffice.BeginSlot();
+            Assert.That(highOffice.PickForPlace(Place.HomeStudy).id, Is.EqualTo(WorkSession.StudyTechnicalId));
+            // 결정 364: 고졸 개발자도 기술 공부예요.
+            var (highDeveloper, devWork) = Begun(40, Start(Career.Developer, education: Education.HighSchool));
+            Assert.That(devWork.StudyId, Is.EqualTo(WorkSession.StudyTechnicalId));
+            highDeveloper.BeginSlot();
+            Assert.That(highDeveloper.PickForPlace(Place.HomeStudy).id, Is.EqualTo(WorkSession.StudyTechnicalId));
+            Assert.That(highDeveloper.PickForPlace(Place.Academy).id, Is.EqualTo(WorkSession.SideJobId));
+        }
+
+        [Test]
+        public void HighSchoolStudyRaisesPerformanceBase()
+        {
+            var (school, work) = Begun(40, Start(Career.Office, education: Education.HighSchool));
+            var gains = new int[GameCalendar.SlotsPerYear];
+            for (var slot = 0; slot < gains.Length; slot++)
+            {
+                int before = school.Gauges.Get(GaugeType.Technical);
+                Slot(school, Place.HomeStudy);
+                gains[slot] = school.Gauges.Get(GaugeType.Technical) - before;
+            }
+
+            Assert.That(gains, Is.EqualTo(new[] { 2, 1, 2, 1 }), "칸 날수에 비례해요 (결정 390)");
+            Assert.That(school.Gauges.Get(GaugeType.Technical), Is.EqualTo(46), "앞 3칸 +5, 4칸 +6");
+            work.Settle();
+            Assert.That(work.Performance, Is.EqualTo(school.Gauges.Get(GaugeType.Technical)), "다음 해 시작 실적");
         }
 
         [Test]

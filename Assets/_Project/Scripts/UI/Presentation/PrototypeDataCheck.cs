@@ -22,7 +22,7 @@ namespace NthLife.UI
         private static readonly string[] s_workIds =
         {
             WorkSession.RestId, WorkSession.OvertimeId, WorkSession.StudyCodingId,
-            WorkSession.StudyLanguageId, WorkSession.SideJobId,
+            WorkSession.StudyLanguageId, WorkSession.StudyTechnicalId, WorkSession.SideJobId,
         };
 
         private const string GeneralHighId = "school_general_high";

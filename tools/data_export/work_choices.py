@@ -24,4 +24,7 @@ WORK_CHOICES = [
     {'slug': 'hobby_exercise', 'name': '운동하기', 'cat': 'play', 'cost': 0, 'eff': {'mental': 8, 'health': 1}},
     {'slug': 'hobby_instrument', 'name': '악기 연주하기', 'cat': 'play', 'cost': 0, 'eff': {'mental': 8, 'art': 1}},
     {'slug': 'hobby_reading', 'name': '책 읽기', 'cat': 'play', 'cost': 0, 'eff': {'mental': 8, 'language': 1}},
+    # 제안값, 결정 356, 구현계획_직장후속 F6: 고졸 직원의 공부는 기술 +2 (코딩·언어 공부와 같은 값).
+    # 기존 보기의 첫 뽑기가 바뀌지 않게 끝에 더해요 (F7).
+    {'slug': 'study_technical', 'name': '기술 공부', 'cat': 'study', 'cost': 0, 'eff': {'technical': 2}},
 ]
