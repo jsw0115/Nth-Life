@@ -38,6 +38,7 @@ namespace NthLife.Life
         private int _jobPrepYears;
         private bool _working;
         private int _workStartSlot = -1;
+        private int _workSlots;
         private int _technicalAtGraduation = -1;
 
         /// <summary>
@@ -82,11 +83,11 @@ namespace NthLife.Life
         public bool IsYearComplete => SlotsDone > 0 && SlotsDone % _rules.slots_per_year == 0;
 
         /// <summary>
-        /// 고교 3년(9칸)과 재수 해, 시작한 대학 해, 더한 취준 해가 모두 끝났는지. 대학이나 취준을 시작하기 전에는
+        /// 고교 3년(9칸)과 재수 해, 시작한 대학 해, 더한 취준 해(와 끝낸 직장 칸)가 모두 끝났는지. 대학이나 취준을 시작하기 전에는
         /// 그 앞부분만 봐요.
         /// </summary>
         public bool IsSchoolLifeComplete =>
-            !_working && SlotsDone >= UniversityEndSlot + _jobPrepYears * _rules.slots_per_year;
+            !_working && SlotsDone >= UniversityEndSlot + _jobPrepYears * _rules.slots_per_year + _workSlots;
 
         /// <summary>고교 3년과 재수 해의 칸 수 (대학 칸은 이 뒤에 이어져요).</summary>
         public int HighSchoolSlots => (_rules.years + _retakeYears) * _rules.slots_per_year;
@@ -151,6 +152,15 @@ namespace NthLife.Life
         public event Action<ChoiceData> ChoiceCompleted;
 
         /// <summary>
+        /// 어떤 칸이든 끝나면 한 번 불러요. 보기 칸은 그 보기, 강제 휴식·입원은 null이에요. 보기 칸이면
+        /// ChoiceCompleted 다음에 와요 (결정 238·346). 한 해짜리 기간(휴학 등)은 칸이 아니라 부르지 않아요.
+        /// </summary>
+        public event Action<ChoiceData> SlotCompleted;
+
+        /// <summary>다음 칸이 입원 칸으로 예약돼 있는지 (게이지 0 입원이나 휴직 예약).</summary>
+        public bool HospitalPending => _hospitalPending;
+
+        /// <summary>
         /// 보기를 거를 조건을 정해요. false를 돌려주는 보기는 마을 보기와 계열 보기에 나오지 않아요 (정장·인턴처럼 한 번만
         /// 하는 보기, 취업 구현 계획 R7). null이면 모두 허용해요. Start가 지워요.
         /// </summary>
@@ -204,6 +214,7 @@ namespace NthLife.Life
             _jobPrepYears = 0;
             _working = false;
             _workStartSlot = -1;
+            _workSlots = 0;
             _technicalAtGraduation = -1;
             _choiceSystem.ClearAdded();
             _choiceSystem.SetFilter(null);
@@ -311,6 +322,34 @@ namespace NthLife.Life
 
             _working = true;
             _workStartSlot = SlotsDone;
+        }
+
+        /// <summary>
+        /// 직장 단계를 끝내요 (이직·사직, 결정 346). 한 해가 끝난 칸 사이에서만 부를 수 있어요. 직장에서 보낸 칸 수를 판 끝
+        /// 계산에 더하고 취준 단계로 돌아가요. 취준 해를 더하면 다시 BeginWork로 직장을 시작할 수 있어요.
+        /// </summary>
+        public void EndWork()
+        {
+            if (!_working || !IsYearComplete || IsEarlyEnded || _current != null || _plan != null || _spanning)
+            {
+                throw new InvalidOperationException("직장은 한 해가 끝난 칸 사이에만 끝낼 수 있어요.");
+            }
+
+            _workSlots += SlotsDone - _workStartSlot;
+            _working = false;
+        }
+
+        /// <summary>
+        /// 다음 칸을 입원 칸으로 예약해요 (휴직, 결정 238). 게이지 0 횟수는 늘리지 않아요. 칸 사이에만 부를 수 있어요.
+        /// </summary>
+        public void ScheduleLeave()
+        {
+            if (_current != null || _plan != null || _spanning || IsEarlyEnded)
+            {
+                throw new InvalidOperationException("휴직은 칸 사이에만 예약할 수 있어요.");
+            }
+
+            _hospitalPending = true;
         }
 
         /// <summary>
@@ -427,6 +466,8 @@ namespace NthLife.Life
             {
                 ChoiceCompleted?.Invoke(choice);
             }
+
+            SlotCompleted?.Invoke(choice);
         }
 
         // 아직 쌓지 않은 몫을 마저 더해요. 아무 날도 쌓지 않았으면 전부 더해요.

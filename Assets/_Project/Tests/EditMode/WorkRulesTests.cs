@@ -11,6 +11,34 @@ namespace NthLife.Tests
     public sealed class WorkRulesTests
     {
         [Test]
+        public void BurnoutStages()
+        {
+            Assert.AreEqual(BurnoutStage.Normal, WorkRules.StageOf(0));
+            Assert.AreEqual(BurnoutStage.Tired, WorkRules.StageOf(1));
+            Assert.AreEqual(BurnoutStage.Exhausted, WorkRules.StageOf(2));
+            Assert.AreEqual(BurnoutStage.Exhausted, WorkRules.StageOf(3));
+            Assert.AreEqual(BurnoutStage.Burnout, WorkRules.StageOf(4));
+            Assert.AreEqual(30, WorkRules.BurnoutMental);
+            Assert.AreEqual(4, WorkRules.BurnoutSlots);
+        }
+
+        [Test]
+        public void NegotiatedAddsFivePercent()
+        {
+            Assert.AreEqual(2100000, WorkRules.Negotiated(2000000));
+            Assert.AreEqual(2348115, WorkRules.Negotiated(2236300));
+        }
+
+        [Test]
+        public void FullTenureNeedsTenYears()
+        {
+            Assert.IsFalse(WorkRules.FullTenure(9));
+            Assert.IsTrue(WorkRules.FullTenure(10));
+            Assert.AreEqual(2, WorkRules.TransferMisses);
+            Assert.AreEqual(1, WorkRules.TransferMinYears);
+        }
+
+        [Test]
         public void RankNames()
         {
             Assert.AreEqual("과장", WorkRules.RankName(Career.Office, 3));

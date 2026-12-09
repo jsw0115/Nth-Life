@@ -281,6 +281,87 @@ namespace NthLife.Tests
             Assert.That(session.IsRetakeYear, Is.False);
         }
 
+        [Test]
+        public void SlotCompletedFiresForHospital()
+        {
+            SchoolLifeSession session = NewSession(TestTables.Uniform(0, new GaugeValues()));
+            var log = new System.Collections.Generic.List<string>();
+            session.ChoiceCompleted += choice => log.Add("choice");
+            session.SlotCompleted += choice => log.Add(choice == null ? "slot-null" : "slot");
+            session.Gauges.Set(GaugeType.Stamina, 3);
+            ChooseFirstStudy(session);
+            Assert.That(log, Is.EqualTo(new[] { "choice", "slot" }), "보기 칸은 ChoiceCompleted 뒤에 한 번이에요");
+            log.Clear();
+            Assert.That(session.BeginSlot().IsHospital, Is.True);
+            session.ConfirmHospital();
+            Assert.That(log, Is.EqualTo(new[] { "slot-null" }));
+        }
+
+        [Test]
+        public void SlotCompletedFiresForForcedRest()
+        {
+            SchoolLifeSession session = NewSession(TestTables.Uniform(0, new GaugeValues()));
+            ChoiceData seen = new ChoiceData();
+            var count = 0;
+            session.SlotCompleted += choice =>
+            {
+                seen = choice;
+                count++;
+            };
+            session.Gauges.Set(GaugeType.Stamina, 20);
+            session.BeginSlot();
+            session.ChooseForcedRest();
+            Assert.That(count, Is.EqualTo(1));
+            Assert.That(seen, Is.Null);
+        }
+
+        [Test]
+        public void ScheduleLeaveKeepsZeroCount()
+        {
+            (SchoolLifeSession school, WorkSession _) = WorkSessionTests.BeginWork(TestData.Rules(), 50);
+            WorkSessionTests.Refill(school);
+            Assert.That(school.HospitalPending, Is.False);
+            school.ScheduleLeave();
+            Assert.That(school.HospitalPending, Is.True);
+            Assert.That(school.BeginSlot().IsHospital, Is.True);
+            Assert.Throws<System.InvalidOperationException>(() => school.ScheduleLeave());
+            school.ConfirmHospital();
+            Assert.That(school.HospitalPending, Is.False);
+            school.BeginSlot();
+            school.Gauges.Set(GaugeType.Stamina, -100);
+            school.ChooseAtPlace(Place.Work, school.PickForPlace(Place.Work));
+            Assert.That(school.IsEarlyEnded, Is.False, "휴직은 0 횟수를 세지 않아요");
+            Assert.That(school.HospitalPending, Is.True, "첫 0은 입원이에요");
+        }
+
+        [Test]
+        public void EndWorkThenPrepYear()
+        {
+            (SchoolLifeSession school, WorkSession _) = WorkSessionTests.BeginWork(TestData.Rules(), 50);
+            WorkSessionTests.Year(school, Place.Work);
+            WorkSessionTests.Year(school, Place.Work);
+            Assert.That(school.IsSchoolLifeComplete, Is.False);
+            school.EndWork();
+            Assert.That(school.Stage, Is.EqualTo("jobprep"));
+            Assert.That(school.IsSchoolLifeComplete, Is.True);
+            school.AddJobPrepYear();
+            Assert.That(school.IsSchoolLifeComplete, Is.False);
+            WorkSessionTests.Year(school, Place.Home);
+            Assert.That(school.IsSchoolLifeComplete, Is.True);
+            school.BeginWork();
+            Assert.That(school.Stage, Is.EqualTo("work"));
+        }
+
+        [Test]
+        public void EndWorkOnlyAtYearBoundary()
+        {
+            (SchoolLifeSession school, WorkSession _) = WorkSessionTests.BeginWork(TestData.Rules(), 50);
+            WorkSessionTests.Year(school, Place.Work);
+            WorkSessionTests.Year(school, Place.Work);
+            WorkSessionTests.Slot(school, Place.Work);
+            Assert.Throws<System.InvalidOperationException>(() => school.EndWork());
+        }
+
         // 예체능 계열은 성향을 움직이지 않아서 배율 없이 효과 그대로 들어가요.
         private static void ChooseArts(SchoolLifeSession session)
         {
