@@ -103,8 +103,14 @@ namespace NthLife.UI
             };
         }
 
-        /// <summary>정년퇴직한 판의 SCR-06 머리글과 제목 ("정년퇴직!", "다솜테크 부장").</summary>
-        public (string headline, string title) RetiredTitle() => ("정년퇴직!", $"{_work.CompanyName} {_work.RankName}");
+        /// <summary>
+        /// 정년 결산을 마친 판의 SCR-06 머리글과 제목 ("정년퇴직!", "다솜테크 부장"). 그 회사 근속이 10년이 안 되면
+        /// 머리글이 "퇴직!"이에요 (구현계획_이직휴직 C6, 결정 345. 엔딩 판정은 WU-13).
+        /// </summary>
+        public (string headline, string title) RetiredTitle()
+        {
+            return (_work.FullTenure ? "정년퇴직!" : "퇴직!", $"{_work.CompanyName} {_work.RankName}");
+        }
 
         /// <summary>
         /// 마무리 화면에 넣을 한 줄 ("다솜테크 부장 · 근속 36년 · 모은 돈 1,234원 · 남은 학자금 0원").
@@ -273,7 +279,7 @@ namespace NthLife.UI
 
         /// <summary>
         /// 휴직 안내 팝업 글자: 쓰러짐은 한 번 더 쓰러지면 끝난다는 경고가 붙고, 번아웃은 경고가 없어요 (결정 7·238·346).
-        /// 월급은 그대로 나와요. recovery는 칸 회복량 글자("체력 +30")예요.
+        /// 월급은 그대로 나와요 (사직한 뒤 취준 해의 입원 칸은 월급이 없어 그 문구를 빼요). recovery는 칸 회복량 글자("체력 +30")예요.
         /// </summary>
         public LeaveNoticeData Leave(LeaveCause cause, List<string> recovery)
         {
@@ -286,7 +292,7 @@ namespace NthLife.UI
             return new LeaveNoticeData
             {
                 Title = collapse ? "쓰러져서 휴직해요" : "번아웃으로 휴직해요",
-                Subtitle = "이번 칸은 쉬어요 · 월급은 그대로 나와요",
+                Subtitle = _work.Resigned ? "이번 칸은 쉬어요" : "이번 칸은 쉬어요 · 월급은 그대로 나와요",
                 Recovery = recovery,
                 Warning = collapse ? "한 번 더 쓰러지면 인생 1막이 끝나요" : string.Empty,
             };
@@ -345,6 +351,11 @@ namespace NthLife.UI
 
         private string PromotionLine(YearEndReport report)
         {
+            if (report.Resigned)
+            {
+                return "승진 · 사직하는 해라 심사가 없어요"; // 결정 418
+            }
+
             switch (report.Promotion)
             {
                 case PromotionOutcome.Promoted:
@@ -363,7 +374,8 @@ namespace NthLife.UI
                 + $"남은 빚 {UiText.Number(report.LoanLeft)}원";
         }
 
-        private static string MoneyLine(YearEndReport report)
+        // 정년 결산은 이번 결산까지 센 그 회사 근속이 10년 이상이면 "정년퇴직", 아니면 "퇴직"이에요 (C6, 결정 345).
+        private string MoneyLine(YearEndReport report)
         {
             string line = $"한 해 월급 {UiText.Number(report.YearPay)}원 · 생활비 {UiText.Number(report.YearLiving)}원";
             if (report.Resigned)
@@ -371,7 +383,8 @@ namespace NthLife.UI
                 return line + $"\n사직 · 퇴직금 +{UiText.Number(report.Severance)}원";
             }
 
-            return report.Retired ? line + $"\n정년퇴직이에요 · 퇴직금 +{UiText.Number(report.Severance)}원" : line;
+            string word = WorkRules.FullTenure(_work.CompanyYears + 1) ? "정년퇴직" : "퇴직";
+            return report.Retired ? line + $"\n{word}이에요 · 퇴직금 +{UiText.Number(report.Severance)}원" : line;
         }
     }
 }

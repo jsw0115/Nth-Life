@@ -239,9 +239,9 @@ namespace NthLife.UI
         /// <summary>이동 수단 이름: "도보", "버스", "지하철", "자차" (결정 230). 직장 단계 형편 칩에 보여요.</summary>
         public static string CommuteName(Commute commute) => s_commutes[(int)commute];
 
-        private static readonly string[] s_burnouts = { "괜찮음", "피곤", "지침", "번아웃" };
+        private static readonly string[] s_burnouts = { "정상", "피곤", "지침", "번아웃" };
 
-        /// <summary>번아웃 단계 이름: "괜찮음", "피곤", "지침", "번아웃" (결정 346, 회사 카드 줄, 제안 문구).</summary>
+        /// <summary>번아웃 단계 이름: "정상", "피곤", "지침", "번아웃" (결정 346, 구현계획_이직휴직 C3, 제안 문구).</summary>
         public static string BurnoutName(BurnoutStage stage) => s_burnouts[(int)stage];
 
         /// <summary>회사 카드 제목 "다솜테크 C급".</summary>

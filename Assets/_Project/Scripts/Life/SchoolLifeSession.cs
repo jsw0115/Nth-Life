@@ -359,7 +359,7 @@ namespace NthLife.Life
         public SlotStart BeginSlot()
         {
             EnsurePlayable();
-            int allowance = _working ? 0 : _rules.allowance_per_slot[WealthTier];
+            int allowance = GetsAllowance ? _rules.allowance_per_slot[WealthTier] : 0;
             SlotAllowance = SlotWeight.Apply(allowance, SlotInYear, ref _carry[_carry.Length - 1]);
             Money += SlotAllowance;
             Array.Clear(_slotDecay, 0, _slotDecay.Length);
@@ -374,6 +374,12 @@ namespace NthLife.Life
             _current = _hospitalPending ? new SlotStart { IsHospital = true } : DrawSlot();
             return _current;
         }
+
+        /// <summary>
+        /// 칸마다 용돈을 받는지. 직장에 다니는 동안과, 한 번 일한 뒤(사직 뒤 취준 해)에는 없어요 (결정 416).
+        /// 첫 취준 해까지는 받아요.
+        /// </summary>
+        public bool GetsAllowance => !_working && _workSlots == 0;
 
         /// <summary>
         /// 지금(또는 막 끝낸) 칸이 받은 용돈(원). 칸 날수에 비례한 값이에요 (결정 390). 돈 나머지는 보기 비용·번 돈과

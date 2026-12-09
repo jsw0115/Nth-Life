@@ -31,8 +31,11 @@ namespace NthLife.Life
         /// <summary>회사 등급 (S~E). 시험 보기 수를 정해요 (결정 263).</summary>
         public string CompanyGrade => _start.CompanyGrade;
 
-        /// <summary>결산을 기다리는 심사 해(정규 해와 그 1년 전 특급 해)인데 아직 시험을 안 봤는지 (P2).</summary>
-        public bool ExamDue => YearEndPending && !ExamTaken && IsReviewYear;
+        /// <summary>
+        /// 결산을 기다리는 심사 해(정규 해와 그 1년 전 특급 해)인데 아직 시험을 안 봤는지 (P2). 사직 결산이면 시험이 없어요
+        /// (결정 418).
+        /// </summary>
+        public bool ExamDue => YearEndPending && !ExamTaken && IsReviewYear && !ResignsAtSettle;
 
         /// <summary>올해 승진 시험을 봤는지. 결산하면 비워요.</summary>
         public bool ExamTaken { get; private set; }
@@ -120,13 +123,15 @@ namespace NthLife.Life
             }
         }
 
+        // 사직 결산은 심사가 없어 NotYet·점수 0이에요 (결정 418).
         private void PreviewPromotion(YearEndReport report)
         {
-            PromotionOutcome outcome = Judge();
+            bool reviewed = IsReviewYear && !ResignsAtSettle;
+            PromotionOutcome outcome = ResignsAtSettle ? PromotionOutcome.NotYet : Judge();
             int level = outcome == PromotionOutcome.Promoted ? Level + 1 : Level;
             report.Promotion = outcome;
             report.NewRank = WorkRules.RankName(_start.Career, Track, level);
-            report.Score = IsReviewYear ? ReviewScore() : 0;
+            report.Score = reviewed ? ReviewScore() : 0;
             report.Special = outcome == PromotionOutcome.Promoted && IsSpecialYear;
         }
 
@@ -145,6 +150,15 @@ namespace NthLife.Life
             }
 
             return IsSpecialYear && _specialWon ? PromotionOutcome.Promoted : PromotionOutcome.NotYet;
+        }
+
+        // 사직 결산은 심사가 없어서 직급·직급 근속·연속 누락·독기가 그대로예요 (결정 418).
+        private void ApplyReview(YearEndReport report)
+        {
+            if (!report.Resigned)
+            {
+                ApplyPromotion(report);
+            }
         }
 
         // 합격하면 독기를 끄고 연속 누락을 비우고, 누락하면 독기를 켜고 하나 세요. NotYet·Top은 근속만 늘어요.

@@ -37,6 +37,10 @@ namespace NthLife.Life
         /// <summary>사직서를 냈는지. 올해 결산 때 처리하고, 그 전에는 취소할 수 있어요 (C10).</summary>
         public bool ResignPending { get; private set; }
 
+        // 이번 결산이 사직 결산인지: 사직 예약이 있고 정년이 아니에요 (정년이 먼저, C10). 이 해는 승진 시험도 심사도
+        // 없어요 (결정 418).
+        private bool ResignsAtSettle => ResignPending && _school.Age < WorkRules.RetireAge;
+
         /// <summary>사직 결산을 마쳐 회사를 떠났는지. 재입사(Rejoin)하면 false예요 (C11).</summary>
         public bool Resigned { get; private set; }
 
@@ -111,7 +115,8 @@ namespace NthLife.Life
 
         /// <summary>
         /// 사직 뒤 취준 해를 마치고 다시 입사해요 (C11). 같은 세션이 이어지고 월급은 이직과 같이 정해요 (C8, 결정 413).
-        /// 결산이 다시 4칸마다 오게 시작 칸을 맞추고, 번아웃 연속과 휴직 예약은 비우고, 사건 일정을 새로 뽑아요.
+        /// 결산이 다시 4칸마다 오게 시작 칸을 맞추고, 번아웃 연속은 비우고, 사건 일정을 새로 뽑아요. 휴직 예약은 학교
+        /// 세션에 입원 칸이 잡혀 있으면(취준 마지막 칸에 쓰러짐) 쓰러짐, 아니면 비워요.
         /// </summary>
         public void Rejoin(WorkStart next)
         {
@@ -125,14 +130,14 @@ namespace NthLife.Life
             JoinCompany(next);
             Resigned = false;
             BurnoutStreak = 0;
-            PendingLeave = LeaveCause.None;
+            PendingLeave = _school.HospitalPending ? LeaveCause.Collapse : LeaveCause.None;
             _startSlot = _school.SlotsDone - TotalYears * GameCalendar.SlotsPerYear;
             Attach();
             StartNewYear();
         }
 
-        // 새 회사에 들어가요: 기본 월급은 협상(× 1.05)한 값, 그 회사 근속 0, 상사 호감 50, 회사에 딸린 개발자 상태는
-        // 처음으로 (C8, 결정 413). 첫 승진 햇수는 첫 입사 값 그대로예요 (이직 합격 기록의 값은 자리표시, Task 6).
+        // 새 회사에 들어가요: 기본 월급은 협상(× 1.05)한 값, 그 회사 근속 0, 상사 호감 50, 연속 누락 0, 회사에 딸린 개발자
+        // 상태는 처음으로 (C8, 결정 413·417). 첫 승진 햇수는 첫 입사 값 그대로예요 (이직 합격 기록의 값은 자리표시, Task 6).
         // 사직 예약은 새 회사로 이어지지 않아요. 넘겨받은 WorkStart는 바꾸지 않아요.
         private void JoinCompany(WorkStart next)
         {
@@ -145,6 +150,7 @@ namespace NthLife.Life
             CompanyYears = 0;
             ResignPending = false;
             BossFavor = WorkRules.StartBossFavor;
+            MissStreak = 0;
             _transferOffer = false;
             ResetCompanyDeveloper();
         }

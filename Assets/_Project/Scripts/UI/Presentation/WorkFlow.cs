@@ -56,10 +56,11 @@ namespace NthLife.UI
 
         /// <summary>
         /// 동기 단톡방 카드를 띄울지예요. 승진에서 누락한 해만이고, 정년 해는 다음 심사가 없어서 띄우지 않아요.
+        /// 사직 결산도 띄우지 않아요 (결정 414).
         /// </summary>
         public static bool OpensGroupChat(YearEndReport report)
         {
-            return report.Promotion == PromotionOutcome.Missed && !report.Retired;
+            return report.Promotion == PromotionOutcome.Missed && !report.Retired && !report.Resigned;
         }
 
         /// <summary>

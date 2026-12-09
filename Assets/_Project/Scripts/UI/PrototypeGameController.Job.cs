@@ -246,7 +246,7 @@ namespace NthLife.UI
         // 입사한 판의 최종 화면 머리글·제목과 요약 줄 (R19).
         private void MarkHired(FinalScreenData summary)
         {
-            if (_job?.Hire == null)
+            if (_job?.FirstHire == null)
             {
                 return;
             }

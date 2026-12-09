@@ -152,6 +152,20 @@ namespace NthLife.UI.Tests
             Assert.That(WorkFlow.OpensGroupChat(
                 new YearEndReport { Promotion = PromotionOutcome.Missed, Retired = true }), Is.False);
             Assert.That(WorkFlow.OpensGroupChat(new YearEndReport { Promotion = PromotionOutcome.Promoted }), Is.False);
+            Assert.That(WorkFlow.OpensGroupChat(
+                new YearEndReport { Promotion = PromotionOutcome.Missed, Resigned = true }), Is.False, "결정 414");
+        }
+
+        // 결정 418: 사직서를 낸 채 심사 해를 마치면 시험 없이 결산이에요. 결산 전에 거두면 다시 시험이 먼저예요.
+        [Test]
+        public void WorkFlowResignSkipsExam()
+        {
+            WorkPlay play = WorkPlay.Begin(firstYears: 1);
+            play.Work.RequestResign();
+            play.Year();
+            Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.YearEnd));
+            play.Work.CancelResign();
+            Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.Exam));
         }
 
         // 정년 결산에서 시니어가 됐으면 트랙 대신 정년이 먼저예요. 그해까지는 시험 0점으로 누락하다가 정년 해에 만점이에요.
@@ -242,6 +256,40 @@ namespace NthLife.UI.Tests
             Assert.That(play.School.IsWorkPhase, Is.True);
             Assert.That(play.School.HasAnyAt(Place.Academy, "work"), Is.False, "회사원은 부업이 닫혀요");
             Assert.That(play.School.HasAnyAt(Place.HomeStudy, "work"), Is.True, "언어 공부는 열려요");
+        }
+
+        // 이직한 뒤에도 마무리 화면의 입사 줄과 제목은 첫 회사예요 (WU-03 최종 리뷰).
+        [Test]
+        public void HireSummaryKeepsFirstCompanyAfterTransfer()
+        {
+            JobPlay play = JobPlay.HighSchoolOnly("female");
+            WorkSession work = HiredWork(play);
+            string first = play.Presenter().HireSummary();
+            PrepSlots(play);
+            work.Settle();
+            work.BeginTransfer();
+            play.Job.OpenTransfer(work.TotalYears, work.CompanyGrade);
+            Assert.That(play.ApplyAndDecide("D", true).Hired, Is.True);
+            play.Job.ConfirmHire();
+            work.ChangeCompany(WorkStart.From(play.Job.Hire));
+            Assert.That(work.CompanyGrade, Is.EqualTo("D"));
+            Assert.That(play.Presenter().HireSummary(), Is.EqualTo(first));
+            Assert.That(play.Presenter().FinalTitle(), Is.EqualTo(("입사!", $"{Companies.Of("E").Name} 입사")));
+        }
+
+        // 사직 뒤 취준 해(입사 기록이 비어 있을 때)에도 첫 입사 줄을 보여 줘요.
+        [Test]
+        public void HireSummaryShownDuringPrepAfterResign()
+        {
+            JobPlay play = JobPlay.HighSchoolOnly("female");
+            WorkSession work = HiredWork(play);
+            string first = play.Presenter().HireSummary();
+            work.RequestResign();
+            PrepSlots(play);
+            Assert.That(work.Settle().Resigned, Is.True);
+            play.Job.Rejoin(work.TotalYears);
+            Assert.That(play.Presenter().HireSummary(), Is.EqualTo(first));
+            Assert.That(play.Presenter().FinalTitle(), Is.EqualTo(("입사!", $"{Companies.Of("E").Name} 입사")));
         }
 
         // 첫 지원 시즌에 E급에 합격해 직장을 시작해요.

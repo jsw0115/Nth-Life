@@ -27,6 +27,7 @@ namespace NthLife.Tests
         {
             Assert.AreEqual(2100000, WorkRules.Negotiated(2000000));
             Assert.AreEqual(2348115, WorkRules.Negotiated(2236300));
+            Assert.AreEqual(31500000, WorkRules.Negotiated(30000000), "큰 월급도 넘치지 않아요");
         }
 
         [Test]

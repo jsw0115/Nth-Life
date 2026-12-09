@@ -139,15 +139,17 @@ namespace NthLife.UI
             return data;
         }
 
-        /// <summary>최종 요약에 넣을 한 줄 ("다솜테크 입사 · 사원 · 월급 2,951,916원 · 24세").</summary>
+        /// <summary>
+        /// 최종 요약에 넣을 한 줄 ("다솜테크 입사 · 사원 · 월급 2,951,916원 · 24세"). 이직·재입사를 해도 첫 입사 기록이에요.
+        /// </summary>
         public string HireSummary()
         {
-            HireRecord hire = _job.Hire;
+            HireRecord hire = _job.FirstHire;
             return $"{hire.CompanyName} 입사 · {hire.Rank} · 월급 {UiText.Number(hire.MonthlyPay)}원 · {hire.AgeAtHire}세";
         }
 
-        /// <summary>입사한 판의 SCR-06 머리글과 제목 (R19).</summary>
-        public (string headline, string title) FinalTitle() => ("입사!", $"{_job.Hire.CompanyName} 입사");
+        /// <summary>입사한 판의 SCR-06 머리글과 제목 (R19). 이직·재입사를 해도 첫 회사예요.</summary>
+        public (string headline, string title) FinalTitle() => ("입사!", $"{_job.FirstHire.CompanyName} 입사");
 
         /// <summary>
         /// 문항 글자에서 첫 코드 블록(```로 감싼 줄)을 떼어 내요. 코드 블록이 없으면 code는 빈 글자예요.

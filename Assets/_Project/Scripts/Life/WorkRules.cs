@@ -263,7 +263,7 @@ namespace NthLife.Life
         /// <summary>이직 때 두 번 연속 누락한 승진 횟수 조건이에요. 인생 초안 3-2.</summary>
         public const int TransferMisses = 2;
 
-        /// <summary>이직하려면 지금 회사에서 일해야 하는 최소 햇수예요. 결정 156.</summary>
+        /// <summary>이직하려면 있어야 하는 전체 근속(결산을 마친 햇수, 지금 회사 근속이 아님) 최소값이에요. C7, 결정 156.</summary>
         public const int TransferMinYears = 1;
 
         /// <summary>월급 협상으로 오르는 비율(%)이에요. 인생 초안 2-4.</summary>
@@ -499,7 +499,7 @@ namespace NthLife.Life
         /// <summary>협상한 월급(원)이에요. 기본 월급 × 1.05 (인생 초안 2-4).</summary>
         public static int Negotiated(int basePay)
         {
-            return (int)Math.Round(basePay * (100 + NegotiationPercent) / 100.0);
+            return (int)Math.Round((long)basePay * (100 + NegotiationPercent) / 100.0); // long으로 곱해 넘치지 않아요
         }
 
         /// <summary>그 회사 근속이 정년 퇴직금을 온전히 받을 만큼인지예요 (10년 이상, 결정 345).</summary>

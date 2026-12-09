@@ -709,13 +709,45 @@ namespace NthLife.UI.Tests
             play.Work.Settle();
             WorkPresenter presenter = play.Presenter();
             (string headline, string title) = presenter.RetiredTitle();
-            Assert.That(headline, Is.EqualTo("정년퇴직!"));
+            Assert.That(headline, Is.EqualTo("퇴직!"), "그 회사 근속 1년이라 정년을 인정받지 못해요 (C6)");
             Assert.That(title, Is.EqualTo("테스트 사원"));
             string line = presenter.FinalLine();
             Assert.That(line, Does.Contain("테스트 사원"));
             Assert.That(line, Does.Contain("근속 1년"));
             Assert.That(line, Does.Contain($"모은 돈 {UiText.Number(play.School.Money)}원"));
             Assert.That(line, Does.Contain($"남은 학자금 {UiText.Number(play.Work.Loan.Balance)}원"));
+        }
+
+        // C6 (결정 345): 60세 결산 때 그 회사 근속이 10년이면 "정년퇴직", 9년이면 "퇴직"이에요. 결산 카드는 결산 전에
+        // 그려서 이번 결산까지 센 근속으로 정해요.
+        [Test]
+        public void RetiredTitleNeedsTenYears()
+        {
+            AssertRetired(WorkPlay.Retiring(10), "정년퇴직!", "정년퇴직이에요");
+            AssertRetired(WorkPlay.Retiring(9), "퇴직!", "퇴직이에요");
+        }
+
+        private static void AssertRetired(WorkPlay play, string headline, string moneyWord)
+        {
+            YearEndReport report = play.Work.Preview();
+            string money = play.Presenter().YearEnd(p => { }, () => { }).Lines.Last();
+            Assert.That(money.Split('\n')[1], Is.EqualTo($"{moneyWord} · 퇴직금 +{UiText.Number(report.Severance)}원"));
+            play.Work.Settle();
+            Assert.That(play.Work.IsRetired, Is.True);
+            Assert.That(play.Presenter().RetiredTitle(), Is.EqualTo((headline, "테스트 사원")));
+        }
+
+        // 사직한 뒤 취준 해의 입원 칸은 월급이 없어서 월급 문구를 빼요 (쓰러짐 경고는 그대로).
+        [Test]
+        public void LeaveNoticeAfterResignHasNoPay()
+        {
+            WorkPlay play = WorkPlay.Tenured(1);
+            play.Work.RequestResign();
+            play.Year();
+            play.Work.Settle();
+            LeaveNoticeData notice = play.Presenter().Leave(LeaveCause.Collapse, new List<string>());
+            Assert.That(notice.Subtitle, Is.EqualTo("이번 칸은 쉬어요"));
+            Assert.That(notice.Warning, Is.EqualTo("한 번 더 쓰러지면 인생 1막이 끝나요"));
         }
 
         // 회사 카드 (결정 345·412): 제목은 회사와 등급, 줄은 직급·근속, 실적·평판·상사 호감, 번아웃이에요 (제안 문구).
@@ -780,7 +812,7 @@ namespace NthLife.UI.Tests
         [Test]
         public void BurnoutNames()
         {
-            Assert.That(UiText.BurnoutName(BurnoutStage.Normal), Is.EqualTo("괜찮음"));
+            Assert.That(UiText.BurnoutName(BurnoutStage.Normal), Is.EqualTo("정상"));
             Assert.That(UiText.BurnoutName(BurnoutStage.Tired), Is.EqualTo("피곤"));
             Assert.That(UiText.BurnoutName(BurnoutStage.Exhausted), Is.EqualTo("지침"));
             Assert.That(UiText.BurnoutName(BurnoutStage.Burnout), Is.EqualTo("번아웃"));
@@ -874,8 +906,10 @@ namespace NthLife.UI.Tests
             play.Year();
             play.Work.RequestResign();
             YearEndReport report = play.Work.Preview();
-            string money = play.Presenter().YearEnd(p => { }, () => { }).Lines.Last();
+            List<string> lines = play.Presenter().YearEnd(p => { }, () => { }).Lines;
+            string money = lines.Last();
             Assert.That(report.Resigned, Is.True);
+            Assert.That(lines[1], Is.EqualTo("승진 · 사직하는 해라 심사가 없어요"), "결정 418");
             Assert.That(money, Does.Contain($"사직 · 퇴직금 +{UiText.Number(report.Severance)}원"));
             Assert.That(money, Does.Not.Contain("정년퇴직"));
         }
@@ -919,15 +953,10 @@ namespace NthLife.UI.Tests
 
         /// <summary>고교 3년·취준 한 해를 마치고 직장을 시작해요. 진로 능력치는 40이에요.</summary>
         public static WorkPlay Begin(Career career = Career.Office, int borrowed = 0, int ability = 40,
-            int firstYears = 4, IRandom random = null)
+            int firstYears = 4, IRandom random = null, int leaveYears = 0)
         {
             var play = new WorkPlay { Rules = TestData.Rules() };
-            play.School = new SchoolLifeSession(TestData.Choices(), TestData.Schools(), play.Rules, new FakeRandom());
-            play.School.Start(4, "male", TestData.GeneralHigh);
-            play.PlayRandom(3 * GameCalendar.SlotsPerYear);
-            play.School.AddJobPrepYear();
-            play.PlayRandom(GameCalendar.SlotsPerYear);
-            play.Refill();
+            play.PrepareSchool(leaveYears);
             var start = new WorkStart
             {
                 CompanyGrade = "C", CompanyName = "테스트", Career = career, Education = Education.University,
@@ -941,6 +970,44 @@ namespace NthLife.UI.Tests
                 ? new WorkSession(play.School, start, loan)
                 : new WorkSession(play.School, start, loan, random);
             play.Work.Begin();
+            return play;
+        }
+
+        // 고교 3년·취준 한 해를 마치고 휴직 해를 leaveYears 더해요 (나이만 늘어요, 21 + leaveYears세에 입사).
+        private void PrepareSchool(int leaveYears)
+        {
+            School = new SchoolLifeSession(TestData.Choices(), TestData.Schools(), Rules, new FakeRandom());
+            School.Start(4, "male", TestData.GeneralHigh);
+            PlayRandom(3 * GameCalendar.SlotsPerYear);
+            School.AddJobPrepYear();
+            PlayRandom(GameCalendar.SlotsPerYear);
+            for (var i = 0; i < leaveYears; i++)
+            {
+                School.AddLeaveYear();
+            }
+
+            Refill();
+        }
+
+        /// <summary>
+        /// 그 회사 근속 companyYears년째 해가 60세 정년 결산을 기다리는 판이에요 (사원, 시험 없음). 결산하면 그 회사 근속이
+        /// companyYears년이에요 (WorkTransferTests.FullTenureBoundary와 같은 나이).
+        /// </summary>
+        public static WorkPlay Retiring(int companyYears)
+        {
+            WorkPlay play = Begin(firstYears: 20, leaveYears: WorkRules.RetireAge - 21 - companyYears);
+            for (var year = 0; year < companyYears; year++)
+            {
+                play.Year();
+                if (play.Work.Preview().Retired)
+                {
+                    break;
+                }
+
+                play.Work.Settle();
+            }
+
+            Assert.That(play.Work.CompanyYears + 1, Is.EqualTo(companyYears));
             return play;
         }
 

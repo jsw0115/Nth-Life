@@ -54,8 +54,12 @@ namespace NthLife.Life
         /// <summary>서버를 증설했는지. 증설 뒤에는 해마다 장애가 1번이에요 (D8).</summary>
         public bool ServersExpanded { get; private set; }
 
-        /// <summary>4단계 개발자가 서버 증설을 아직 안 골랐는지. 고를 때까지 결산할 수 없어요 (Q2 A).</summary>
-        public bool ServerOfferPending => !_serversChosen && WorkRules.ServersOffered(_start.Career, Level);
+        /// <summary>
+        /// 4단계 개발자가 서버 증설을 아직 안 골랐는지. 고를 때까지 결산할 수 없어요 (Q2 A). 이직·재입사한 회사에서는
+        /// 그 회사 결산을 한 번 마친 뒤에 다시 물어요 (결정 413).
+        /// </summary>
+        public bool ServerOfferPending =>
+            !_serversChosen && CompanyYears >= 1 && WorkRules.ServersOffered(_start.Career, Level);
 
         private bool IsDeveloper => _start.Career == Career.Developer;
 

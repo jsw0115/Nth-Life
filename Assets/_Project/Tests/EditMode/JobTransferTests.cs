@@ -220,6 +220,25 @@ namespace NthLife.Tests
             AssertPrepYear();
         }
 
+        // 이직·재취업으로 입사 기록이 바뀌거나 비어도 첫 입사 기록은 그대로예요 (WU-03 최종 리뷰).
+        [Test]
+        public void FirstHireStays()
+        {
+            Hired();
+            HireRecord first = _job.FirstHire;
+            Assert.That(first, Is.SameAs(_job.Hire));
+            _job.OpenTransfer(3, "C");
+            Assert.That(ApplyAndDecide("A", true).Hired, Is.True);
+            _job.ConfirmHire();
+            Assert.That(_job.Hire.CompanyGrade, Is.EqualTo("A"));
+            Assert.That(_job.FirstHire, Is.SameAs(first));
+            ResignFromWork();
+            _job.Rejoin(4);
+            Assert.That(_job.Hire, Is.Null);
+            Assert.That(_job.FirstHire, Is.SameAs(first));
+            Assert.That(first.CompanyGrade, Is.EqualTo("C"));
+        }
+
         // 재취업 취준 해에는 면접 스터디를 다시 고를 수 있어요 (보기 거르기가 보정 대기 중이면 숨겨요).
         [Test]
         public void RejoinStudyAgain()

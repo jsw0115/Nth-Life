@@ -398,10 +398,11 @@ namespace NthLife.UI
             }
         }
 
-        // 직장의 입원 칸은 휴직 안내(쓰러짐·번아웃), 그 밖에는 학창 시절 입원 안내예요 (결정 238·346).
+        // 직장의 입원 칸은 휴직 안내(쓰러짐·번아웃), 그 밖에는 학창 시절 입원 안내예요 (결정 238·346). 사직 해 마지막
+        // 칸에 쓰러져 잡힌 취준 첫 칸, 재입사 때 잡혀 있던 입원 칸도 휴직 안내예요 (휴직 까닭이 남아 있어요).
         private void BindHospital()
         {
-            if (Employed != null && _work.PendingLeave != LeaveCause.None)
+            if (_work != null && _work.PendingLeave != LeaveCause.None)
             {
                 _hospital.Bind(_workPresenter.Leave(_work.PendingLeave, _presenter.HospitalRecovery()));
                 return;
@@ -412,7 +413,7 @@ namespace NthLife.UI
 
         private void BeginPlaceSlot()
         {
-            if (!_session.IsWorkPhase) // 직장에서는 용돈이 없고 월급만 들어와요 (직장 뼈대 설계 3-2)
+            if (_session.GetsAllowance) // 직장과 사직 뒤 취준 해에는 용돈이 없어요 (직장 뼈대 설계 3-2, 결정 416)
             {
                 _grade.Map.Float($"용돈 +{UiText.Number(_session.SlotAllowance)}원"); // 칸 날수 비례 (결정 390)
             }

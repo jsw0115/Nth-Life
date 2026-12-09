@@ -95,8 +95,14 @@ namespace NthLife.Life
         /// <summary>합격한 회사. 병역을 다녀와도 그대로예요 (Review Focus 1).</summary>
         public Company HiredCompany { get; private set; }
 
-        /// <summary>입사 확정 상태. 입사 전에는 null이에요.</summary>
+        /// <summary>입사 확정 상태. 입사 전에는 null이에요. 이직·재입사하면 새 회사 기록으로 바뀌어요.</summary>
         public HireRecord Hire { get; private set; }
+
+        /// <summary>
+        /// 첫 입사 기록이에요. 한 번 정하면 이직·재입사(사직 뒤 비는 동안 포함)에도 그대로라 마무리 화면의 입사 줄에 써요.
+        /// 입사 전에는 null이에요.
+        /// </summary>
+        public HireRecord FirstHire { get; private set; }
 
         /// <summary>그 해 칸이 끝났을 때 지원 시즌을 열어요.</summary>
         public void OpenSeason()
@@ -266,6 +272,7 @@ namespace NthLife.Life
             }
 
             Hire = BuildRecord(HiredCompany);
+            FirstHire = FirstHire ?? Hire;
             IsTransfer = false;
             Phase = JobPhase.Joined;
             return Hire;
