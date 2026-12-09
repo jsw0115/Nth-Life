@@ -127,6 +127,27 @@ namespace NthLife.Tests
             Assert.That(work.BurnoutStreak, Is.EqualTo(0), "휴직 칸은 연속에 안 들어가요");
         }
 
+        // 휴직 칸 안에서 게이지가 0이 되면 그 칸이 끝날 때 다음 칸 휴직 까닭은 쓰러짐이에요 (Task 2 리뷰).
+        [Test]
+        public void CollapseDuringLeave()
+        {
+            (SchoolLifeSession school, WorkSession work) = Begun();
+            TiredSlots(school, WorkRules.BurnoutSlots);
+            Assert.That(school.BeginSlot().IsHospital, Is.True);
+            school.BeginHospitalAccrual();
+            int days = GameCalendar.DaysIn(school.SlotInYear);
+            for (var day = 0; day < days; day++)
+            {
+                school.AccrueDay(day, days);
+            }
+
+            school.Gauges.Set(GaugeType.Stamina, 0);
+            school.CompleteAccrual();
+            Assert.That(school.IsEarlyEnded, Is.False);
+            Assert.That(school.HospitalPending, Is.True);
+            Assert.That(work.PendingLeave, Is.EqualTo(LeaveCause.Collapse));
+        }
+
         [Test]
         public void TripResetsBurnout()
         {

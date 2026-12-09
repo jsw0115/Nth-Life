@@ -1,0 +1,189 @@
+using System;
+using NthLife.Core;
+
+namespace NthLife.Life
+{
+    /// <summary>
+    /// 직장 단계의 회사 쪽이에요 (구현계획_이직휴직 Task 3, C5·C7~C11, 결정 345·413, 인생 초안 2-4·3-3): 그 회사 근속,
+    /// 이직 알아보기·이직 제안·회사 바꾸기, 사직 예약, 사직 뒤 재입사. 정년·사직 퇴직금 계산은 WorkSession.cs에 있어요.
+    /// </summary>
+    public sealed partial class WorkSession
+    {
+        // 올해 이직을 알아봤는지 (한 해에 한 번, C7). 결산하면 비워요.
+        private bool _soughtThisYear;
+
+        // 이직 면접 중인지. 회사를 바꾸면 끄고, 결산하면 비워요.
+        private bool _seeking;
+
+        // 결산에서 켠 이직 제안이에요 (두 번째 누락부터, C9).
+        private bool _transferOffer;
+
+        /// <summary>지금 회사에서 마친 결산 수예요. 이직·재입사하면 0이에요 (C5). 이직이 없으면 TotalYears와 같아요.</summary>
+        public int CompanyYears { get; private set; }
+
+        /// <summary>그 회사 근속이 10년 이상이라 정년을 온전히 인정받는지 (결정 345, 제안값).</summary>
+        public bool FullTenure => WorkRules.FullTenure(CompanyYears);
+
+        /// <summary>
+        /// 이직을 알아볼 수 있는지: 재직 중(정년 전)이고, 결산을 1번 이상 마쳤고, 올해 아직 안 알아봤고, 사직 예약이 없어요
+        /// (C7, 결정 156).
+        /// </summary>
+        public bool CanSeekTransfer => _attached && !IsRetired && !ResignPending && !_soughtThisYear
+            && TotalYears >= WorkRules.TransferMinYears;
+
+        /// <summary>이직 제안 카드([면접 보기][남기])를 띄울지. 두 번째 누락부터 누락한 결산 뒤에 켜져요 (C9).</summary>
+        public bool TransferOfferPending => _transferOffer && CanSeekTransfer;
+
+        /// <summary>사직서를 냈는지. 올해 결산 때 처리하고, 그 전에는 취소할 수 있어요 (C10).</summary>
+        public bool ResignPending { get; private set; }
+
+        /// <summary>사직 결산을 마쳐 회사를 떠났는지. 재입사(Rejoin)하면 false예요 (C11).</summary>
+        public bool Resigned { get; private set; }
+
+        /// <summary>지금 그만두면 받을 퇴직금(원). 지금 월급 × 그 회사 근속이에요 (인생 초안 3-3).</summary>
+        public int SeveranceNow => WorkRules.Severance(MonthlyPay, CompanyYears);
+
+        /// <summary>이직을 알아보기 시작해요. 올해 한 번으로 표시하고 이직 제안을 꺼요 (C7·C9).</summary>
+        public void BeginTransfer()
+        {
+            if (!CanSeekTransfer)
+            {
+                throw new InvalidOperationException("지금은 이직을 알아볼 수 없어요.");
+            }
+
+            _soughtThisYear = true;
+            _seeking = true;
+            _transferOffer = false;
+        }
+
+        /// <summary>이직 제안에 [남기]를 골라요. 다음 누락 결산 때 다시 떠요 (C9).</summary>
+        public void DeclineTransferOffer()
+        {
+            if (!TransferOfferPending)
+            {
+                throw new InvalidOperationException("이직 제안이 없어요.");
+            }
+
+            _transferOffer = false;
+        }
+
+        /// <summary>
+        /// 이직 합격으로 지금 바로 회사를 바꿔요 (C8). 옛 회사 퇴직금(월급 × 그 회사 근속)을 돈에 더하고 돌려줘요. 기본 월급은
+        /// 새 회사 기본 월급 × 1.05, 그 회사 근속 0, 상사 호감 50이고 회사에 딸린 개발자 상태는 처음으로 돌려요 (결정 413).
+        /// 직급·직급 근속·전체 근속·실적·평판·트랙은 이어져요. BeginTransfer 뒤 한 번만 되고, 진로가 다르면 예외예요.
+        /// </summary>
+        public int ChangeCompany(WorkStart next)
+        {
+            EnsureSameCareer(next);
+            if (!_seeking || !_attached || IsRetired)
+            {
+                throw new InvalidOperationException("이직을 알아보는 중이 아니에요.");
+            }
+
+            int severance = SeveranceNow;
+            _school.AddMoney(severance);
+            _seeking = false;
+            JoinCompany(next);
+            return severance;
+        }
+
+        /// <summary>사직서를 내요. 남은 칸은 다니고 올해 결산 때 그만둬요 (C10). 재직 중(정년 전)에 한 번만 돼요.</summary>
+        public void RequestResign()
+        {
+            if (!_attached || IsRetired || ResignPending)
+            {
+                throw new InvalidOperationException("지금은 사직서를 낼 수 없어요.");
+            }
+
+            ResignPending = true;
+        }
+
+        /// <summary>낸 사직서를 거둬요 (결산 전, 회사 카드에서).</summary>
+        public void CancelResign()
+        {
+            if (!ResignPending)
+            {
+                throw new InvalidOperationException("낸 사직서가 없어요.");
+            }
+
+            ResignPending = false;
+        }
+
+        /// <summary>
+        /// 사직 뒤 취준 해를 마치고 다시 입사해요 (C11). 같은 세션이 이어지고 월급은 이직과 같이 정해요 (C8, 결정 413).
+        /// 결산이 다시 4칸마다 오게 시작 칸을 맞추고, 번아웃 연속과 휴직 예약은 비우고, 사건 일정을 새로 뽑아요.
+        /// </summary>
+        public void Rejoin(WorkStart next)
+        {
+            EnsureSameCareer(next);
+            if (!Resigned || _attached)
+            {
+                throw new InvalidOperationException("사직한 뒤에만 다시 입사할 수 있어요.");
+            }
+
+            _school.BeginWork();
+            JoinCompany(next);
+            Resigned = false;
+            BurnoutStreak = 0;
+            PendingLeave = LeaveCause.None;
+            _startSlot = _school.SlotsDone - TotalYears * GameCalendar.SlotsPerYear;
+            Attach();
+            StartNewYear();
+        }
+
+        // 새 회사에 들어가요: 기본 월급은 협상(× 1.05)한 값, 그 회사 근속 0, 상사 호감 50, 회사에 딸린 개발자 상태는
+        // 처음으로 (C8, 결정 413). 넘겨받은 WorkStart는 바꾸지 않아요.
+        private void JoinCompany(WorkStart next)
+        {
+            _start = new WorkStart
+            {
+                CompanyGrade = next.CompanyGrade, CompanyName = next.CompanyName, Career = next.Career,
+                Education = next.Education, BasePay = WorkRules.Negotiated(next.BasePay),
+                FirstPromotionYears = next.FirstPromotionYears,
+            };
+            CompanyYears = 0;
+            BossFavor = WorkRules.StartBossFavor;
+            _transferOffer = false;
+            ResetCompanyDeveloper();
+        }
+
+        // 결산 끝: 그 회사 근속 +1, 올해 이직 표시를 비우고, 두 번째 누락부터 이직 제안을 켜요. 사직 예약은 이번 결산으로
+        // 처리돼요 (정년과 겹치면 정년이 먼저라 사직 없음).
+        private void EndCareerYear(YearEndReport report)
+        {
+            CompanyYears++;
+            _soughtThisYear = false;
+            _seeking = false;
+            _transferOffer = report.Promotion == PromotionOutcome.Missed && MissStreak >= WorkRules.TransferMisses;
+            ResignPending = false;
+            Resigned = report.Resigned;
+        }
+
+        // 새 해를 시작하거나, 사직 결산이면 세션에서 떼고 취준 단계로 돌아가요 (C10·C11). 새 해는 재입사 때 시작해요.
+        private void NextYearOrLeave()
+        {
+            if (!Resigned)
+            {
+                StartNewYear();
+                return;
+            }
+
+            Detach();
+            _school.EndWork();
+        }
+
+        // 직급·트랙이 진로에 딸려서 이직·재입사는 같은 진로만 돼요.
+        private void EnsureSameCareer(WorkStart next)
+        {
+            if (next == null)
+            {
+                throw new ArgumentNullException(nameof(next));
+            }
+
+            if (next.Career != _start.Career)
+            {
+                throw new ArgumentException("이직·재입사는 같은 진로만 돼요: " + next.Career, nameof(next));
+            }
+        }
+    }
+}

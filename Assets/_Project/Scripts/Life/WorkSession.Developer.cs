@@ -126,6 +126,18 @@ namespace NthLife.Life
             }
         }
 
+        // 이직·재입사 때 회사에 딸린 개발자 상태를 처음으로 돌려요: 기술 부채, 리팩토링 보너스·올해 리팩토링, 서버 증설과
+        // 증설 카드 고름(4단계면 다시 물어요). 스택 카드·블로그·앱은 사람에게 딸려 이어져요 (결정 413).
+        private void ResetCompanyDeveloper()
+        {
+            TechDebt = 0;
+            RefactorBonus = 0;
+            RefactoredThisYear = false;
+            LastDebtCut = 0;
+            ServersExpanded = false;
+            _serversChosen = false;
+        }
+
         // 리팩토링 한 칸: 부채 −30(0에서 멈춤), 깎기가 줄어든 만큼 실적을 바로 고쳐요. 그해 처음이면 보너스 +1
         // (최대 +5)이고 그해 실적에도 바로 +1이에요 (D3·D4).
         private void OnRefactor()
