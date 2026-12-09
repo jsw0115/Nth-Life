@@ -236,6 +236,7 @@ namespace NthLife.Tests
 
             Do(school, WorkSession.RefactorId);
             Assert.That(work.TechDebt, Is.EqualTo(10));
+            Assert.That(work.LastDebtCut, Is.EqualTo(30));
             Assert.That(work.Performance, Is.EqualTo(performance + 6 + 1), "깎기 −8 → −2, 보너스 +1");
             Assert.That(work.RefactorBonus, Is.EqualTo(1));
             Assert.That(work.RefactoredThisYear, Is.True);
@@ -253,6 +254,7 @@ namespace NthLife.Tests
 
             Do(school, WorkSession.RefactorId);
             Assert.That(work.TechDebt, Is.EqualTo(0));
+            Assert.That(work.LastDebtCut, Is.EqualTo(10), "실제로 줄어든 만큼이에요 (리뷰 Minor 1)");
             Assert.That(work.Performance, Is.EqualTo(performance + 2), "깎기 −2 → 0만");
             Assert.That(work.RefactorBonus, Is.EqualTo(1));
         }
@@ -284,6 +286,7 @@ namespace NthLife.Tests
             var (school, work) = Begun();
             Do(school, WorkSession.RefactorId);
             Assert.That(work.TechDebt, Is.EqualTo(0));
+            Assert.That(work.LastDebtCut, Is.EqualTo(0));
             Assert.That(work.Performance, Is.EqualTo(40 + 1), "보너스 +1만");
         }
 
@@ -326,26 +329,37 @@ namespace NthLife.Tests
         }
 
         // 굴림이 늘 0.9라 남은 종류의 맨 뒤를 골라요: 클라우드 3장 → 프레임워크 3장 → 언어 3장.
+        // "다 모았어요"는 9장째가 들어온 칸에 한 번만이고, 그 뒤 공부 칸은 알림이 없어요 (오너 선택 2026-12-09).
         [Test]
         public void StackCap()
         {
             double[] year = { 0.9, 0.9, 0.9 };
             var (school, work) = Begun(40, new FakeRandom(Rolls(year, year, year)));
             StackKind[] filled = { StackKind.Cloud, StackKind.Framework, StackKind.Language };
-            foreach (StackKind kind in filled)
+            WorkNews[] last = { WorkNews.StackCard, WorkNews.StackCard, WorkNews.StackFull };
+            for (var i = 0; i < filled.Length; i++)
             {
                 StudyYear(school);
-                Assert.That(work.StackCount(kind), Is.EqualTo(WorkRules.StackPerKind), kind.ToString());
+                Assert.That(work.StackCount(filled[i]), Is.EqualTo(WorkRules.StackPerKind), filled[i].ToString());
+                Assert.That(work.TakeNews(), Is.EqualTo(last[i]), $"{i + 1}번째 해 마지막 칸 알림");
                 Settle(school, work);
             }
 
             Assert.That(work.StackTotal, Is.EqualTo(9));
-            work.TakeNews();
-            int before = Coding(school);
-            Do(school, WorkSession.StudyCodingId);
+            StudyYearWithoutNews(school, work);
             Assert.That(work.StackTotal, Is.EqualTo(9));
-            Assert.That(Coding(school) - before, Is.EqualTo(2), "카드가 꽉 차도 공부 효과는 그대로");
-            Assert.That(work.TakeNews(), Is.EqualTo(WorkNews.StackFull));
+        }
+
+        // 카드를 다 모은 뒤 한 해 공부: 공부 효과는 그대로이고 칸마다 알림이 없어요.
+        private static void StudyYearWithoutNews(SchoolLifeSession school, WorkSession work)
+        {
+            for (var slot = 0; slot < GameCalendar.SlotsPerYear; slot++)
+            {
+                int before = Coding(school);
+                Do(school, WorkSession.StudyCodingId);
+                Assert.That(Coding(school) - before, Is.GreaterThan(0), "카드가 꽉 차도 공부 효과는 그대로");
+                Assert.That(work.TakeNews(), Is.EqualTo(WorkNews.None), $"{slot}번째 칸은 알림 없음");
+            }
         }
 
         [Test]

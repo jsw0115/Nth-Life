@@ -252,7 +252,7 @@ namespace NthLife.UI
         {
             switch (news)
             {
-                case WorkNews.Refactored: return $"리팩토링 · 기술 부채 {Signed(-WorkRules.RefactorDebt)}";
+                case WorkNews.Refactored: return RefactorNews(work.LastDebtCut);
                 case WorkNews.StackCard:
                     return $"스택 카드 +1 · {StackName(work.LastStack)} "
                         + $"{work.StackCount(work.LastStack)}/{WorkRules.StackPerKind}";
@@ -264,6 +264,10 @@ namespace NthLife.UI
                 default: return string.Empty;
             }
         }
+
+        // 리팩토링 알림은 실제로 줄어든 부채예요 (부채 10이었으면 −10). 부채가 0이었으면 부채 말 없이 "리팩토링"만이에요
+        // (WU-04 최종 리뷰 Minor 1).
+        private static string RefactorNews(int cut) => cut > 0 ? $"리팩토링 · 기술 부채 {Signed(-cut)}" : "리팩토링";
 
         /// <summary>직장 단계의 칩 줄 시간 글자 "34세 · 과장 · 상반기".</summary>
         public static string WorkTime(int age, string rank, int slotInYear) =>

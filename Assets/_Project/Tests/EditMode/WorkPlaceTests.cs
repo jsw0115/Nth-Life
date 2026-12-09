@@ -329,7 +329,7 @@ namespace NthLife.Tests
         [Test]
         public void TechnicalStudyLoads()
         {
-            Assert.That(WorkChoices().Length, Is.EqualTo(12), "이전 11개 + 기술 공부 (결정 356)");
+            Assert.That(WorkChoices().Length, Is.EqualTo(12), "뼈대 5개 + 취미 3개 + 기술 공부 1 (결정 356) + 개발자 3");
             ChoiceData study = WorkChoice("choice_work_study_technical");
             Assert.That(study, Is.Not.Null);
             Assert.That(study.effects.technical, Is.EqualTo(2));

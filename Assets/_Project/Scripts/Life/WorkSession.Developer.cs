@@ -21,6 +21,9 @@ namespace NthLife.Life
         /// <summary>리팩토링 보너스 (0~5). 해 시작 실적에 더해요 (D4).</summary>
         public int RefactorBonus { get; private set; }
 
+        /// <summary>마지막 리팩토링이 실제로 줄인 기술 부채 (0~30). 부채가 30보다 적었으면 그만큼만이에요.</summary>
+        public int LastDebtCut { get; private set; }
+
         /// <summary>올해 리팩토링을 했는지. 결산하면 비워요.</summary>
         public bool RefactoredThisYear { get; private set; }
 
@@ -133,7 +136,8 @@ namespace NthLife.Life
             }
 
             int before = WorkRules.DebtPenalty(TechDebt);
-            TechDebt = Math.Max(0, TechDebt - WorkRules.RefactorDebt);
+            LastDebtCut = Math.Min(WorkRules.RefactorDebt, TechDebt);
+            TechDebt -= LastDebtCut;
             int gain = !RefactoredThisYear && RefactorBonus < WorkRules.RefactorBonusMax ? 1 : 0;
             RefactorBonus += gain;
             RefactoredThisYear = true;
@@ -191,13 +195,13 @@ namespace NthLife.Life
             _news = App == AppState.Hit ? WorkNews.AppHit : WorkNews.AppFlop;
         }
 
-        // 3장이 안 찬 종류 가운데 (int)(NextDouble() × 남은 종류 수)번째를 골라요. 다 찼으면 굴리지 않아요 (D5).
+        // 3장이 안 찬 종류 가운데 (int)(NextDouble() × 남은 종류 수)번째를 골라요. 다 찼으면 굴리지 않고 알림도 없어요
+        // (D5). "다 모았어요"는 마지막 카드가 들어온 칸에 한 번만이에요 (오너 선택 2026-12-09, WU-04 최종 리뷰).
         private void DrawStack()
         {
             int open = Array.FindAll(_stacks, count => count < WorkRules.StackPerKind).Length;
             if (open == 0)
             {
-                _news = WorkNews.StackFull;
                 return;
             }
 
@@ -208,7 +212,8 @@ namespace NthLife.Life
                 {
                     _stacks[kind]++;
                     LastStack = (StackKind)kind;
-                    _news = WorkNews.StackCard;
+                    bool full = StackTotal == _stacks.Length * WorkRules.StackPerKind;
+                    _news = full ? WorkNews.StackFull : WorkNews.StackCard;
                     return;
                 }
             }

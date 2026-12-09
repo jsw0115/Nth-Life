@@ -216,7 +216,7 @@ namespace NthLife.UI.Tests
         {
             WorkSession stacked = WorkPlay.CloudTwo().Work;
             WorkSession building = WorkPlay.AppThree().Work;
-            Assert.That(UiText.WorkNewsText(WorkNews.Refactored, stacked), Is.EqualTo("리팩토링 · 기술 부채 −30"));
+            Assert.That(UiText.WorkNewsText(WorkNews.Refactored, stacked), Is.EqualTo("리팩토링"), "부채가 0이었어요");
             Assert.That(UiText.WorkNewsText(WorkNews.StackCard, stacked), Is.EqualTo("스택 카드 +1 · 클라우드 2/3"));
             Assert.That(UiText.WorkNewsText(WorkNews.StackFull, stacked), Is.EqualTo("스택 카드를 다 모았어요"));
             Assert.That(UiText.WorkNewsText(WorkNews.Blog, stacked), Is.EqualTo("블로그 · 평판 +2"));
@@ -226,6 +226,26 @@ namespace NthLife.UI.Tests
             Assert.That(UiText.WorkNewsText(WorkNews.None, stacked), Is.Empty);
             Assert.That(Enum.GetValues(typeof(StackKind)).Cast<StackKind>().Select(UiText.StackName),
                 Is.EqualTo(new[] { "언어", "프레임워크", "클라우드" }));
+        }
+
+        // 리팩토링 글자는 실제로 줄어든 부채예요: 30이면 −30, 10이면 −10, 0이면 부채 말 없이 "리팩토링" (최종 리뷰 Minor 1).
+        [Test]
+        public void RefactorNewsShowsActualCut()
+        {
+            WorkPlay thirty = WorkPlay.DebtThirty();
+            thirty.Do(WorkSession.RefactorId);
+            Assert.That(UiText.WorkNewsText(WorkNews.Refactored, thirty.Work), Is.EqualTo("리팩토링 · 기술 부채 −30"));
+
+            WorkPlay ten = WorkPlay.Developer(new double[0]);
+            ten.Year();
+            ten.Work.Settle();
+            Assert.That(ten.Work.TechDebt, Is.EqualTo(10));
+            ten.Do(WorkSession.RefactorId);
+            Assert.That(UiText.WorkNewsText(WorkNews.Refactored, ten.Work), Is.EqualTo("리팩토링 · 기술 부채 −10"));
+
+            WorkPlay zero = WorkPlay.Developer(new double[0]);
+            zero.Do(WorkSession.RefactorId);
+            Assert.That(UiText.WorkNewsText(WorkNews.Refactored, zero.Work), Is.EqualTo("리팩토링"));
         }
 
         [Test]
@@ -743,11 +763,7 @@ namespace NthLife.UI.Tests
             {
                 if (year < 2)
                 {
-                    play.Do(WorkSession.RefactorId);
-                    for (var slot = 1; slot < GameCalendar.SlotsPerYear; slot++)
-                    {
-                        play.Slot(Place.Home);
-                    }
+                    play.RefactorThenRest();
                 }
                 else
                 {
@@ -758,6 +774,16 @@ namespace NthLife.UI.Tests
             }
 
             return play;
+        }
+
+        // 첫 칸은 리팩토링, 남은 칸은 [집]으로 한 해를 지나요.
+        private void RefactorThenRest()
+        {
+            Do(WorkSession.RefactorId);
+            for (var slot = 1; slot < GameCalendar.SlotsPerYear; slot++)
+            {
+                Slot(Place.Home);
+            }
         }
 
         /// <summary>그 보기로 칸 하나를 끝까지 지나요.</summary>

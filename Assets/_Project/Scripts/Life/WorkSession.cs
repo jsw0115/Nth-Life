@@ -64,7 +64,7 @@ namespace NthLife.Life
         Refactored,
         /// <summary>스택 카드를 한 장 받았어요.</summary>
         StackCard,
-        /// <summary>스택 카드를 다 모아서 더 받지 못했어요.</summary>
+        /// <summary>마지막(9장째) 스택 카드를 받아 다 모았어요. 그 칸에 한 번만 와요 (오너 선택 2026-12-09).</summary>
         StackFull,
         /// <summary>기술 블로그를 썼어요.</summary>
         Blog,
