@@ -26,6 +26,33 @@ namespace NthLife.Life
     }
 
     /// <summary>
+    /// 개발자의 승진 트랙이에요 (인생 초안 3-1, 결정 361). 회사원은 항상 None이고, 개발자는 4단계에서 기술·관리를 골라요.
+    /// 고르기 전(1~3단계)도 None이에요. 기술 트랙은 5단계 CTO까지, 관리 트랙은 6단계 대표까지예요.
+    /// </summary>
+    public enum WorkTrack
+    {
+        /// <summary>트랙이 없어요 (회사원, 또는 개발자 1~3단계).</summary>
+        None,
+        /// <summary>기술 트랙이에요. 4 테크리드 · 5 CTO.</summary>
+        Tech,
+        /// <summary>관리 트랙이에요. 4 팀장 · 5 본부장 · 6 대표.</summary>
+        Management,
+    }
+
+    /// <summary>출퇴근 이동 수단이에요. 직급이 오르면 바뀌어요 (결정 230, 콘텐츠 목록 3-1 제안).</summary>
+    public enum Commute
+    {
+        /// <summary>도보 (1단계).</summary>
+        Walk,
+        /// <summary>버스 (2단계).</summary>
+        Bus,
+        /// <summary>지하철 (3단계).</summary>
+        Subway,
+        /// <summary>자차 (4단계 이상).</summary>
+        Car,
+    }
+
+    /// <summary>
     /// 직장 단계의 계산 규칙이에요 (직장 뼈대 구현 계획 Task 3, 인생 초안 3-1~3-3, 결정 257).
     /// 모든 수치는 초안이고, 근거 없이 처음 정한 값은 "제안값"으로 적었어요.
     /// 금액은 Math.Round 기본값(짝수 반올림)으로 계산해 int 원으로 돌려줘요 (W9).
@@ -34,6 +61,18 @@ namespace NthLife.Life
     {
         /// <summary>가장 높은 직급 단계예요 (회사원 이사, 개발자 CTO). 초안 3-1.</summary>
         public const int TopLevel = 5;
+
+        /// <summary>관리 트랙의 가장 높은 직급 단계예요 (대표). 인생 초안 3-1, 결정 361.</summary>
+        public const int ManagementTopLevel = 6;
+
+        /// <summary>특급승진 점수선이에요 (90.0 이상). 결정 149.</summary>
+        public const int SpecialScore = 90;
+
+        /// <summary>독기 보너스 비율(%)이에요. 승진에서 누락된 다음 결산의 실적 × 1.2. 결정 361.</summary>
+        public const int GritPercent = 20;
+
+        /// <summary>승진 시험 문항 수예요. 10문항 × 10점. 결정 259·263.</summary>
+        public const int ExamQuestions = 10;
 
         /// <summary>정년 나이예요. 초안 3-1.</summary>
         public const int RetireAge = 60;
@@ -138,39 +177,68 @@ namespace NthLife.Life
         private const int BonusSpan = 40;
         private const int MonthsPerYear = 12;
 
-        // 직급 배율 1~5단계 (초안 3-1). 개발자 CTO만 3.0.
-        private static readonly double[] s_multipliers = { 1.0, 1.25, 1.5, 1.9, 2.4 };
-        private const double DeveloperTopMultiplier = 3.0;
+        // 직급 배율 (인생 초안 3-1). 회사원 5단계 이사 2.4에서 끝, 개발자 기술 트랙 5단계 CTO 3.0.
+        // 관리 트랙은 4 팀장 1.9 · 5 본부장 2.4 · 6 대표 3.0 (결정 361, 콘텐츠 목록 3-1 제안).
+        private static readonly double[] s_officeMultipliers = { 1.0, 1.25, 1.5, 1.9, 2.4 };
+        private static readonly double[] s_techMultipliers = { 1.0, 1.25, 1.5, 1.9, 3.0 };
+        private static readonly double[] s_managementMultipliers = { 1.0, 1.25, 1.5, 1.9, 2.4, 3.0 };
 
         private static readonly string[] s_officeRanks = { "사원", "대리", "과장", "부장", "이사" };
-        private static readonly string[] s_developerRanks = { "신입", "주니어", "시니어", "테크리드", "CTO" };
+        private static readonly string[] s_techRanks = { "신입", "주니어", "시니어", "테크리드", "CTO" };
+        private static readonly string[] s_managementRanks = { "신입", "주니어", "시니어", "팀장", "본부장", "대표" };
 
-        /// <summary>직급 이름이에요. 회사원 사원·대리·과장·부장·이사, 개발자 신입·주니어·시니어·테크리드·CTO.</summary>
+        /// <summary>
+        /// 그 직군·트랙에서 가장 높은 직급 단계예요. 개발자 관리 트랙만 6, 나머지는 5 (인생 초안 3-1, 결정 361).
+        /// </summary>
+        public static int TopLevelOf(Career career, WorkTrack track)
+        {
+            return career == Career.Developer && track == WorkTrack.Management ? ManagementTopLevel : TopLevel;
+        }
+
+        /// <summary>
+        /// 직급 이름이에요. 회사원 사원·대리·과장·부장·이사, 개발자 신입·주니어·시니어 다음
+        /// 기술 트랙 테크리드·CTO, 관리 트랙 팀장·본부장·대표.
+        /// </summary>
+        public static string RankName(Career career, WorkTrack track, int level)
+        {
+            string[] names = RankTable(career, track);
+            return names[ClampLevel(career, track, level) - 1];
+        }
+
+        /// <summary>트랙 없이 부르는 예전 판이에요 (WorkTrack.None으로 넘겨요).</summary>
         public static string RankName(Career career, int level)
         {
-            string[] names = career == Career.Developer ? s_developerRanks : s_officeRanks;
-            return names[ClampLevel(level) - 1];
+            return RankName(career, WorkTrack.None, level);
         }
 
-        /// <summary>직급 배율이에요 (1.0/1.25/1.5/1.9/2.4, 개발자 5단계는 3.0).</summary>
+        /// <summary>
+        /// 직급 배율이에요 (1.0/1.25/1.5/1.9, 5단계는 회사원 2.4·기술 CTO 3.0·관리 본부장 2.4, 관리 6단계 대표 3.0).
+        /// </summary>
+        public static double PayMultiplier(Career career, WorkTrack track, int level)
+        {
+            double[] table = MultiplierTable(career, track);
+            return table[ClampLevel(career, track, level) - 1];
+        }
+
+        /// <summary>트랙 없이 부르는 예전 판이에요 (WorkTrack.None으로 넘겨요).</summary>
         public static double PayMultiplier(Career career, int level)
         {
-            int clamped = ClampLevel(level);
-            if (career == Career.Developer && clamped == TopLevel)
-            {
-                return DeveloperTopMultiplier;
-            }
-
-            return s_multipliers[clamped - 1];
+            return PayMultiplier(career, WorkTrack.None, level);
         }
 
-        /// <summary>기본 월급에 직급 배율을 곱한 월급(원)이에요.</summary>
+        /// <summary>기본 월급에 직급 배율을 곱한 월급(원)이에요. 한 번에 오가는 금액이라 int예요 (구현계획_직장후속 F2).</summary>
+        public static int MonthlyPay(int basePay, Career career, WorkTrack track, int level)
+        {
+            return (int)Math.Round(basePay * PayMultiplier(career, track, level));
+        }
+
+        /// <summary>트랙 없이 부르는 예전 판이에요 (WorkTrack.None으로 넘겨요).</summary>
         public static int MonthlyPay(int basePay, Career career, int level)
         {
-            return (int)Math.Round(basePay * PayMultiplier(career, level));
+            return MonthlyPay(basePay, career, WorkTrack.None, level);
         }
 
-        /// <summary>그 직급에 오르려고 일한 최소 햇수예요. 1단계는 첫 승진 햇수, 마지막 단계는 승진 없음.</summary>
+        /// <summary>그 직급에 오르려고 일한 최소 햇수예요. 1단계는 첫 승진 햇수, 5단계(본부장→대표)는 4년, 6단계는 승진 없음.</summary>
         public static int MinYears(int level, int firstPromotionYears)
         {
             switch (level)
@@ -179,6 +247,7 @@ namespace NthLife.Life
                 case 2: return 4;
                 case 3: return 6;
                 case 4: return 6;
+                case 5: return 4; // 본부장 → 대표 (관리 트랙만 닿아요). 결정 361 P7.
                 default: return int.MaxValue;
             }
         }
@@ -207,16 +276,55 @@ namespace NthLife.Life
             return (int)Math.Round(pay * (double)capped / BonusSpan);
         }
 
-        /// <summary>승진 점수예요. 실적 40% + 평판 20% + 상사 호감 20% + 시험 20% (모두 0~100).</summary>
+        /// <summary>
+        /// 승진 점수예요. 실적 40% + 평판 20% + 상사 호감 20% + 시험 20% (모두 0~100, 인생 초안 3-2).
+        /// 소수 오차 없이 비교하려고 정수 합 실적×4 + 평판×2 + 호감×2 + 시험×2(P4)를 10으로 나눠요 (69.6, 70.0 정확).
+        /// </summary>
         public static double PromotionScore(int performance, int reputation, int bossFavor, int exam)
         {
-            return performance * 0.4 + reputation * 0.2 + bossFavor * 0.2 + exam * 0.2;
+            int sum = performance * 4 + reputation * 2 + bossFavor * 2 + exam * 2;
+            return sum / 10.0;
         }
 
-        /// <summary>승진 합격 여부예요. 합격선 70 이상.</summary>
+        /// <summary>승진 합격 여부예요. 합격선 70.0 이상 (인생 초안 3-2).</summary>
         public static bool Passes(double score)
         {
             return score >= PassScore;
+        }
+
+        /// <summary>특급승진 점수 조건이에요. 90.0 이상 (결정 149). 확률 주사위는 따로 굴려요.</summary>
+        public static bool SpecialPasses(double score)
+        {
+            return score >= SpecialScore;
+        }
+
+        /// <summary>특급승진 확률(%)이에요. 대졸 30·전문대 20·고졸 15 (결정 149).</summary>
+        public static int SpecialChancePercent(Education education)
+        {
+            switch (education)
+            {
+                case Education.University: return 30;
+                case Education.JuniorCollege: return 20;
+                default: return 15;
+            }
+        }
+
+        /// <summary>독기를 얹은 실적이에요. 실적 × 12 ÷ 10을 버림하고 100에서 잘라요 (결정 361, 구현계획_승진시험 Q1).</summary>
+        public static int WithGrit(int performance)
+        {
+            return Math.Min(100, performance * (100 + GritPercent) / 100);
+        }
+
+        /// <summary>직급 단계의 이동 수단이에요. 1 도보, 2 버스, 3 지하철, 4 이상 자차 (결정 230, 콘텐츠 목록 3-1 제안).</summary>
+        public static Commute CommuteOf(int level)
+        {
+            switch (level)
+            {
+                case 1: return Commute.Walk;
+                case 2: return Commute.Bus;
+                case 3: return Commute.Subway;
+                default: return level < 1 ? Commute.Walk : Commute.Car;
+            }
         }
 
         /// <summary>승진 시험 난이도예요. 오를 단계 2·3 easy, 4 normal, 5·6 hard (제안값, 결정 259).</summary>
@@ -311,9 +419,29 @@ namespace NthLife.Life
             }
         }
 
-        private static int ClampLevel(int level)
+        private static string[] RankTable(Career career, WorkTrack track)
         {
-            return Math.Max(1, Math.Min(TopLevel, level));
+            if (career != Career.Developer)
+            {
+                return s_officeRanks;
+            }
+
+            return track == WorkTrack.Management ? s_managementRanks : s_techRanks;
+        }
+
+        private static double[] MultiplierTable(Career career, WorkTrack track)
+        {
+            if (career != Career.Developer)
+            {
+                return s_officeMultipliers;
+            }
+
+            return track == WorkTrack.Management ? s_managementMultipliers : s_techMultipliers;
+        }
+
+        private static int ClampLevel(Career career, WorkTrack track, int level)
+        {
+            return Math.Max(1, Math.Min(TopLevelOf(career, track), level));
         }
     }
 }

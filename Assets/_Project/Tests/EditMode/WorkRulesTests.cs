@@ -49,7 +49,88 @@ namespace NthLife.Tests
         [Test]
         public void NoPromotionAtTopLevel()
         {
-            Assert.AreEqual(int.MaxValue, WorkRules.MinYears(5, 4));
+            // 5단계는 이제 관리 트랙 본부장→대표 근속 4년이라, 승진이 없는 맨 위는 6단계예요 (결정 361~363 P7).
+            Assert.AreEqual(int.MaxValue, WorkRules.MinYears(6, 4));
+        }
+
+        [Test]
+        public void MinYearsTop()
+        {
+            Assert.AreEqual(4, WorkRules.MinYears(5, 4));
+            Assert.AreEqual(int.MaxValue, WorkRules.MinYears(6, 4));
+        }
+
+        [Test]
+        public void ScoreBoundary()
+        {
+            double below = WorkRules.PromotionScore(69, 70, 70, 70);
+            Assert.AreEqual(69.6, below);
+            Assert.IsFalse(WorkRules.Passes(below));
+            double exact = WorkRules.PromotionScore(70, 70, 70, 70);
+            Assert.AreEqual(70.0, exact);
+            Assert.IsTrue(WorkRules.Passes(exact));
+            Assert.IsTrue(WorkRules.SpecialPasses(WorkRules.PromotionScore(100, 100, 50, 100)));
+            Assert.AreEqual(88.0, WorkRules.PromotionScore(100, 100, 50, 90));
+            Assert.IsFalse(WorkRules.SpecialPasses(WorkRules.PromotionScore(100, 100, 50, 90)));
+        }
+
+        [Test]
+        public void TopLevels()
+        {
+            Assert.AreEqual(5, WorkRules.TopLevelOf(Career.Office, WorkTrack.None));
+            Assert.AreEqual(5, WorkRules.TopLevelOf(Career.Developer, WorkTrack.Tech));
+            Assert.AreEqual(6, WorkRules.TopLevelOf(Career.Developer, WorkTrack.Management));
+            Assert.AreEqual(5, WorkRules.TopLevelOf(Career.Developer, WorkTrack.None));
+        }
+
+        [Test]
+        public void ManagementRanks()
+        {
+            Assert.AreEqual("팀장", WorkRules.RankName(Career.Developer, WorkTrack.Management, 4));
+            Assert.AreEqual("본부장", WorkRules.RankName(Career.Developer, WorkTrack.Management, 5));
+            Assert.AreEqual("대표", WorkRules.RankName(Career.Developer, WorkTrack.Management, 6));
+            Assert.AreEqual(1.9, WorkRules.PayMultiplier(Career.Developer, WorkTrack.Management, 4));
+            Assert.AreEqual(2.4, WorkRules.PayMultiplier(Career.Developer, WorkTrack.Management, 5));
+            Assert.AreEqual(3.0, WorkRules.PayMultiplier(Career.Developer, WorkTrack.Management, 6));
+            Assert.AreEqual("테크리드", WorkRules.RankName(Career.Developer, WorkTrack.Tech, 4));
+            Assert.AreEqual("CTO", WorkRules.RankName(Career.Developer, WorkTrack.Tech, 5));
+            Assert.AreEqual(3.0, WorkRules.PayMultiplier(Career.Developer, WorkTrack.Tech, 5));
+            foreach (WorkTrack track in new[] { WorkTrack.None, WorkTrack.Tech, WorkTrack.Management })
+            {
+                Assert.AreEqual("신입", WorkRules.RankName(Career.Developer, track, 1));
+                Assert.AreEqual("주니어", WorkRules.RankName(Career.Developer, track, 2));
+                Assert.AreEqual("시니어", WorkRules.RankName(Career.Developer, track, 3));
+            }
+
+            Assert.AreEqual(6000000, WorkRules.MonthlyPay(2000000, Career.Developer, WorkTrack.Management, 6));
+        }
+
+        [Test]
+        public void SpecialChance()
+        {
+            Assert.AreEqual(30, WorkRules.SpecialChancePercent(Education.University));
+            Assert.AreEqual(20, WorkRules.SpecialChancePercent(Education.JuniorCollege));
+            Assert.AreEqual(15, WorkRules.SpecialChancePercent(Education.HighSchool));
+        }
+
+        [Test]
+        public void Grit()
+        {
+            Assert.AreEqual(72, WorkRules.WithGrit(60));
+            Assert.AreEqual(69, WorkRules.WithGrit(58));
+            Assert.AreEqual(100, WorkRules.WithGrit(90));
+            Assert.AreEqual(0, WorkRules.WithGrit(0));
+        }
+
+        [Test]
+        public void CommuteByLevel()
+        {
+            Assert.AreEqual(Commute.Walk, WorkRules.CommuteOf(1));
+            Assert.AreEqual(Commute.Bus, WorkRules.CommuteOf(2));
+            Assert.AreEqual(Commute.Subway, WorkRules.CommuteOf(3));
+            Assert.AreEqual(Commute.Car, WorkRules.CommuteOf(4));
+            Assert.AreEqual(Commute.Car, WorkRules.CommuteOf(5));
+            Assert.AreEqual(Commute.Car, WorkRules.CommuteOf(6));
         }
 
         [Test]
