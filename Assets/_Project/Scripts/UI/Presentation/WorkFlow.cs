@@ -14,6 +14,8 @@ namespace NthLife.UI
         Track,
         /// <summary>4단계 개발자가 된 결산 뒤 서버 증설을 골라요 (구현계획_개발자특화 Task 6, Q2 A).</summary>
         Servers,
+        /// <summary>두 번째 누락부터 누락한 결산 뒤 이직 제안 카드를 띄워요 (구현계획_이직휴직 C9).</summary>
+        TransferOffer,
         /// <summary>한 해(칸 4개)가 끝나 연말 결산 카드를 띄워요 (설계 3-5).</summary>
         YearEnd,
         /// <summary>정년퇴직해서 마무리 화면으로 가요 (설계 3-7).</summary>
@@ -27,8 +29,8 @@ namespace NthLife.UI
     public static class WorkFlow
     {
         /// <summary>
-        /// 직장 세션(없으면 null)으로 다음 화면을 정해요. 정년 → 트랙 → 서버 증설 → 시험 → 결산 순서예요
-        /// (구현계획_승진시험 Task 5, 구현계획_개발자특화 Task 6).
+        /// 직장 세션(없으면 null)으로 다음 화면을 정해요. 정년 → 트랙 → 서버 증설 → 이직 제안 → 시험 → 결산 순서예요
+        /// (구현계획_승진시험 Task 5, 구현계획_개발자특화 Task 6, 구현계획_이직휴직 Task 6).
         /// 시험을 본 뒤에는 곧바로 결산이라 그사이 칸이 시작되지 않아요.
         /// </summary>
         public static WorkStep BeforeSlot(WorkSession work)
@@ -41,6 +43,7 @@ namespace NthLife.UI
             return work.IsRetired ? WorkStep.Retire
                 : work.TrackPending ? WorkStep.Track
                 : work.ServerOfferPending ? WorkStep.Servers
+                : work.TransferOfferPending ? WorkStep.TransferOffer
                 : work.ExamDue ? WorkStep.Exam
                 : work.YearEndPending ? WorkStep.YearEnd : WorkStep.None;
         }
@@ -72,6 +75,21 @@ namespace NthLife.UI
 
             job?.Detach();
             work.Begin();
+        }
+
+        /// <summary>
+        /// 사직 뒤 다시 합격한 회사로 재입사해요 (구현계획_이직휴직 C11). Start와 같이 취업 세션을 먼저 떼어 내야
+        /// 재입사가 다시 붙인 직장 보기 거르기가 지워지지 않아요.
+        /// </summary>
+        public static void Rejoin(JobSearchSession job, WorkSession work, WorkStart next)
+        {
+            if (work == null)
+            {
+                throw new ArgumentNullException(nameof(work));
+            }
+
+            job?.Detach();
+            work.Rejoin(next);
         }
     }
 }

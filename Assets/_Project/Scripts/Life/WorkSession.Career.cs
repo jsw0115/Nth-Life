@@ -25,11 +25,11 @@ namespace NthLife.Life
         public bool FullTenure => WorkRules.FullTenure(CompanyYears);
 
         /// <summary>
-        /// 이직을 알아볼 수 있는지: 재직 중(정년 전)이고, 결산을 1번 이상 마쳤고, 올해 아직 안 알아봤고, 사직 예약이 없어요
-        /// (C7, 결정 156).
+        /// 이직을 알아볼 수 있는지: 재직 중(정년 전)이고, 결산을 1번 이상 마쳤고, 올해 아직 안 알아봤고, 사직 예약이 없고,
+        /// 결산을 기다리는 중(마지막 칸과 결산 카드 사이)이 아니에요 (C7, 결정 156).
         /// </summary>
         public bool CanSeekTransfer => _attached && !IsRetired && !ResignPending && !_soughtThisYear
-            && TotalYears >= WorkRules.TransferMinYears;
+            && !YearEndPending && TotalYears >= WorkRules.TransferMinYears;
 
         /// <summary>이직 제안 카드([면접 보기][남기])를 띄울지. 두 번째 누락부터 누락한 결산 뒤에 켜져요 (C9).</summary>
         public bool TransferOfferPending => _transferOffer && CanSeekTransfer;
@@ -132,16 +132,18 @@ namespace NthLife.Life
         }
 
         // 새 회사에 들어가요: 기본 월급은 협상(× 1.05)한 값, 그 회사 근속 0, 상사 호감 50, 회사에 딸린 개발자 상태는
-        // 처음으로 (C8, 결정 413). 넘겨받은 WorkStart는 바꾸지 않아요.
+        // 처음으로 (C8, 결정 413). 첫 승진 햇수는 첫 입사 값 그대로예요 (이직 합격 기록의 값은 자리표시, Task 6).
+        // 사직 예약은 새 회사로 이어지지 않아요. 넘겨받은 WorkStart는 바꾸지 않아요.
         private void JoinCompany(WorkStart next)
         {
             _start = new WorkStart
             {
                 CompanyGrade = next.CompanyGrade, CompanyName = next.CompanyName, Career = next.Career,
                 Education = next.Education, BasePay = WorkRules.Negotiated(next.BasePay),
-                FirstPromotionYears = next.FirstPromotionYears,
+                FirstPromotionYears = _start.FirstPromotionYears,
             };
             CompanyYears = 0;
+            ResignPending = false;
             BossFavor = WorkRules.StartBossFavor;
             _transferOffer = false;
             ResetCompanyDeveloper();

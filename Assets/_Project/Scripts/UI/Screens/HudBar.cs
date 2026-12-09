@@ -22,8 +22,8 @@ namespace NthLife.UI
         [SerializeField] private TextMeshProUGUI _money;
         [SerializeField] private TextMeshProUGUI _moneyFloat;
         private float _floatLeft;
+        [SerializeField] private Button _timeButton;
         private bool _timeTappable;
-        private Button _timeButton;
 
         /// <summary>시간 칩을 눌렀을 때. 직전 Show가 TimeTappable일 때만 불려요 (결정 412).</summary>
         public event Action TimeTapped;
@@ -49,6 +49,15 @@ namespace NthLife.UI
             hud._money = ui.Chip(row, string.Empty, UiTheme.Money);
             hud._moneyFloat = BuildFloat(ui, hud._money.transform.parent);
             return hud;
+        }
+
+        /// <summary>
+        /// 실행할 때 시간 칩 누르기를 다시 이어요. 만들 때 붙인 연결은 씬에 저장되지 않아요 (GradeView.Wire가 불러요).
+        /// </summary>
+        public void Wire()
+        {
+            _timeButton.onClick.RemoveAllListeners();
+            _timeButton.onClick.AddListener(OnTimeTapped);
         }
 
         /// <summary>

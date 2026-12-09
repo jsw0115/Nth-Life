@@ -1,0 +1,148 @@
+using System;
+using NthLife.Life;
+using UnityEngine;
+
+namespace NthLife.UI
+{
+    /// <summary>
+    /// 이직·사직·재입사를 화면에 이어요 (구현계획_이직휴직 Task 6, 결정 345·412). 직장 마을에서 HUD 시간 칩을 누르면 회사
+    /// 카드가 열리고, [이직 알아보기]나 이직 제안 [면접 보기]는 이직 시즌(회사 고르기 → 면접 → 결과)으로 가요. 합격하면
+    /// 곧바로 회사를 바꾸고 옮김 카드를 띄워요. 사직서는 올해 결산 때 처리되고, 결산 뒤 취준 해(같은 진로)를 지나 합격하면
+    /// 재입사해요. 이직 시즌 화면이 떠 있는 동안은 마을이 안 보여 날짜가 흐르지 않아요 (R1).
+    /// </summary>
+    public sealed partial class PrototypeGameController
+    {
+        private Action _afterTransfer; // 이직 시즌이 끝난 뒤(옮김 카드 [확인]·[그만 알아보기]) 이어 갈 동작
+
+        // 재직 중인 직장이에요. 직장 전이거나 사직해 취준 해를 지나는 동안은 null이에요.
+        private WorkSession Employed => _work != null && !_work.Resigned ? _work : null;
+
+        private void SubscribeCareer()
+        {
+            _grade.Hud.TimeTapped += () => Guarded(OpenCompanyCard);
+        }
+
+        // 시간 칩을 눌렀어요 (결정 412). 결산을 기다리는 동안(한 해 끝 마을)이나 팝업이 떠 있으면 열지 않아요.
+        private void OpenCompanyCard()
+        {
+            if (Employed == null || _work.IsRetired || _work.YearEndPending || _touring || PopupOpen())
+            {
+                return;
+            }
+
+            ShowCompanyCard();
+        }
+
+        private void ShowCompanyCard()
+        {
+            ShowCard(_workPresenter.Company(
+                () => Guarded(OnSeekTransfer), () => Guarded(OnResignAsked), () => Guarded(CloseWorkCard)));
+        }
+
+        // [이직 알아보기]: 칸 도중이면 시즌이 끝난 뒤 그 칸의 마을로 돌아와요.
+        private void OnSeekTransfer()
+        {
+            _afterTransfer = null;
+            StartTransfer();
+        }
+
+        // 올해 한 번으로 표시하고 이직 시즌(지금 회사 카드는 닫힘)을 열어요. 날짜는 흐르지 않아요.
+        private void StartTransfer()
+        {
+            _workCard.Hide();
+            _work.BeginTransfer();
+            _job.OpenTransfer(_work.TotalYears, _work.CompanyGrade);
+            Debug.Log($"[Prototype] 이직 알아보기: {_work.CompanyName} {_work.CompanyGrade}급, 근속 {_work.TotalYears}년");
+            ShowCompanyPick();
+        }
+
+        // [사직서]는 확인 카드를, 이미 냈으면 [사직 취소]라서 거두고 회사 카드로 돌아가요.
+        private void OnResignAsked()
+        {
+            if (_work.ResignPending)
+            {
+                _work.CancelResign();
+                ShowCompanyCard();
+                return;
+            }
+
+            ShowCard(_workPresenter.ResignConfirm(() => Guarded(OnResignConfirmed), () => Guarded(ShowCompanyCard)));
+        }
+
+        private void OnResignConfirmed()
+        {
+            _work.RequestResign();
+            Debug.Log("[Prototype] 사직서 냄: 올해 결산 때 그만둬요");
+            ShowCompanyCard();
+        }
+
+        // 사직 결산이었으면 취업 세션을 다시 붙여요. 다음 칸은 그 진로의 취준 해예요 (C11, Q2 A). 사직 결산 뒤에만 불러요.
+        private void RejoinJobSearchIfResigned(YearEndReport report)
+        {
+            if (report.Resigned)
+            {
+                _job.Rejoin(_work.TotalYears);
+                Debug.Log($"[Prototype] 사직: 퇴직금 {report.Severance}원, 다시 취업 준비 (근속 {_work.TotalYears}년)");
+            }
+        }
+
+        // 두 번째 누락부터 결산 뒤에 떠요 (C9). 고를 때까지 다음 칸이 시작되지 않아요.
+        private void ShowTransferOffer()
+        {
+            ShowCard(_workPresenter.TransferOffer(() => Guarded(OnOfferInterview), () => Guarded(OnOfferDeclined)));
+        }
+
+        // [면접 보기]: 이직 시즌이 끝나면 다음 칸으로 가요.
+        private void OnOfferInterview()
+        {
+            _afterTransfer = NextAfterYearEnd;
+            StartTransfer();
+        }
+
+        private void OnOfferDeclined()
+        {
+            _work.DeclineTransferOffer();
+            ResumeAfterWorkStep();
+        }
+
+        // 이직 합격: 옛 월급을 먼저 읽고 회사를 바꾼 뒤 옮김 카드(퇴직금 포함)를 띄워요. 학자금 장부는 그대로 써요.
+        private void OnTransferHired()
+        {
+            int oldPay = _work.MonthlyPay;
+            _job.ConfirmHire();
+            int severance = _work.ChangeCompany(WorkStart.From(_job.Hire));
+            Debug.Log($"[Prototype] 이직: {_work.CompanyName} {_work.CompanyGrade}급, 월급 {oldPay} → {_work.MonthlyPay}원, "
+                + $"퇴직금 {severance}원");
+            ShowMoved(severance, oldPay);
+        }
+
+        // 재입사: 사직 퇴직금은 결산 카드에서 보여 줬으니 옮김 카드에는 없어요. 다음 칸으로 가요.
+        private void OnRejoinHired()
+        {
+            int oldPay = _work.MonthlyPay;
+            _job.ConfirmHire();
+            WorkFlow.Rejoin(_job, _work, WorkStart.From(_job.Hire));
+            Debug.Log($"[Prototype] 재입사: {_work.CompanyName} {_work.CompanyGrade}급, 월급 {_work.MonthlyPay}원");
+            _afterTransfer = NextAfterYearEnd;
+            ShowMoved(0, oldPay);
+        }
+
+        private void ShowMoved(int severance, int oldPay)
+        {
+            RefreshTown();
+            ShowOnly(_grade);
+            ShowCard(_workPresenter.Moved(severance, () => Guarded(CloseTransfer), oldPay));
+        }
+
+        // 이직 시즌을 마치고(옮김 카드 [확인]·[그만 알아보기]) 마을로 돌아가 이어 갈 동작을 해요.
+        private void CloseTransfer()
+        {
+            _workCard.Hide();
+            RefreshTown();
+            ShowOnly(_grade);
+            Action next = _afterTransfer;
+            _afterTransfer = null;
+            next?.Invoke();
+        }
+    }
+}

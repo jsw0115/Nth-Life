@@ -530,6 +530,73 @@ namespace NthLife.Tests
             AssertCompanyDevReset(resigned);
         }
 
+        // 이직 합격 기록의 첫 승진 햇수는 자리표시라서, 사원의 첫 승진까지 최소 근속은 옮겨도 그대로예요 (Task 6 판단 1).
+        // 첫 승진 4년이면 3년째 끝(특급 심사 해)에 처음 시험이에요.
+        [Test]
+        public void TransferKeepsFirstPromotionYears()
+        {
+            var (school, work) = Begun(50, Start(firstYears: 4));
+            SettleYear(school, work);
+            work.BeginTransfer();
+            work.ChangeCompany(Start(firstYears: 1, grade: "A"));
+            Assert.That(work.Level, Is.EqualTo(1));
+            WorkSessionTests.Year(school, Place.Home);
+            Assert.That(work.ExamDue, Is.False, "2년째 끝은 아직 심사 해가 아니에요");
+            WorkSessionTests.SettleWithExam(work);
+            WorkSessionTests.Year(school, Place.Home);
+            Assert.That(work.ExamDue, Is.True, "3년째 끝");
+        }
+
+        // 옮기면 사직 예약은 새 회사로 이어지지 않아요 (Task 6 판단 2).
+        [Test]
+        public void TransferClearsResign()
+        {
+            var (school, work) = Begun(50, Start());
+            SettleYear(school, work);
+            work.BeginTransfer();
+            work.RequestResign();
+            work.ChangeCompany(Start(grade: "A"));
+            Assert.That(work.ResignPending, Is.False);
+            WorkSessionTests.Year(school, Place.Home);
+            Assert.That(WorkSessionTests.SettleWithExam(work).Resigned, Is.False);
+            Assert.That(work.Resigned, Is.False);
+        }
+
+        // 결산을 기다리는 동안(마지막 칸과 결산 카드 사이)은 이직을 알아볼 수 없어요 (Task 6 판단 3).
+        [Test]
+        public void NoTransferWhileYearEndPending()
+        {
+            var (school, work) = Begun(50, Start());
+            SettleYear(school, work);
+            WorkSessionTests.Year(school, Place.Home);
+            Assert.That(work.YearEndPending, Is.True);
+            Assert.That(work.CanSeekTransfer, Is.False);
+            Assert.Throws<InvalidOperationException>(() => work.BeginTransfer());
+            WorkSessionTests.SettleWithExam(work);
+            Assert.That(work.CanSeekTransfer, Is.True);
+        }
+
+        // 두 번째 누락부터 제안이 켜져도, 정년 결산 뒤에는 이직 제안이 없어요 (Task 6 판단 4).
+        [Test]
+        public void NoTransferOfferAfterRetire()
+        {
+            SchoolLifeSession school = WorkSessionTests.FinishedJobPrep(_rules);
+            for (var i = 0; i < 36; i++)
+            {
+                school.AddLeaveYear();
+            }
+
+            var (_, work) = Begin(school, 50, Start(firstYears: 1));
+            MissYear(school, work);
+            MissYear(school, work);
+            Assert.That(work.TransferOfferPending, Is.True, "정년 전 두 번째 누락");
+            work.DeclineTransferOffer();
+            MissYear(school, work);
+            Assert.That(work.IsRetired, Is.True);
+            Assert.That(work.MissStreak, Is.GreaterThanOrEqualTo(WorkRules.TransferMisses));
+            Assert.That(work.TransferOfferPending, Is.False);
+        }
+
         // 결정 345: 그 회사 10년이면 정년을 온전히 인정받아요.
         [Test]
         public void FullTenureBoundary()

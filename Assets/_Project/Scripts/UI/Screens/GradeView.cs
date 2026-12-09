@@ -144,6 +144,7 @@ namespace NthLife.UI
         protected override void Wire()
         {
             _map.Wire();
+            _hud.Wire();
             _action.OnClick(() => ActionPressed?.Invoke());
             _speedIcon.sprite = PixelIcons.FastForward(); // 코드로 그린 그림은 씬에 저장되지 않아서 실행할 때 끼워요
             _speed.onClick.RemoveAllListeners();

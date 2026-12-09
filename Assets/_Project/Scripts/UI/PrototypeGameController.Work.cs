@@ -60,26 +60,20 @@ namespace NthLife.UI
             return step != WorkStep.None;
         }
 
+        // 화면 하나를 띄워요 (None이면 아무것도 안 해요).
         private void ShowWork(WorkStep step)
         {
-            switch (step)
+            System.Action show = step switch
             {
-                case WorkStep.Track:
-                    ShowTrackChoice();
-                    break;
-                case WorkStep.Servers:
-                    ShowServerOffer();
-                    break;
-                case WorkStep.Exam:
-                    ShowExamIntro();
-                    break;
-                case WorkStep.YearEnd:
-                    ShowYearEnd();
-                    break;
-                case WorkStep.Retire:
-                    ShowFinal();
-                    break;
-            }
+                WorkStep.Track => ShowTrackChoice,
+                WorkStep.Servers => ShowServerOffer,
+                WorkStep.TransferOffer => ShowTransferOffer,
+                WorkStep.Exam => ShowExamIntro,
+                WorkStep.YearEnd => ShowYearEnd,
+                WorkStep.Retire => ShowFinal,
+                _ => null,
+            };
+            show?.Invoke();
         }
 
         // 카드는 미리 보기 숫자라서 상환 비율을 바꿔 다시 그려도 돈이 바뀌지 않아요 (구현 계획 W7).
@@ -97,10 +91,12 @@ namespace NthLife.UI
         }
 
         // [확인]: 결산을 하고 마을로 돌아가요. 시험·트랙은 ShowWorkStep이 결산 앞뒤에 띄우므로 여기서 Settle이 예외를
-        // 내지 않아요. 누락이면 동기 단톡방을 먼저 띄우고, 닫으면 다음 칸이에요.
+        // 내지 않아요. 누락이면 동기 단톡방을 먼저 띄우고, 닫으면 다음 칸이에요. 사직 결산이면 취업 세션을 다시 붙여
+        // 다음 칸이 취준 해(같은 진로)로 시작해요 (C11).
         private void OnYearEndConfirmed()
         {
             YearEndReport report = _work.Settle();
+            RejoinJobSearchIfResigned(report);
             Debug.Log($"[Prototype] 연말 결산: {report.Promotion}, {_work.RankName}, 근속 {_work.TotalYears}년, "
                 + $"승진 점수 {report.Score:F1}");
             _grade.SetStatus(string.Empty);
@@ -222,7 +218,7 @@ namespace NthLife.UI
         // 직장 사건 일정도 하루 넘겨요.
         private void OnWorkDay(int dayInSlot)
         {
-            if (_work == null)
+            if (Employed == null)
             {
                 return;
             }
@@ -245,14 +241,14 @@ namespace NthLife.UI
         private void PassWorkEventsAtDawn()
         {
             int yesterday = GameCalendar.DayOfYear(_session.SlotsDone % _rules.slots_per_year, 0) - 1;
-            if (_work != null && yesterday >= 0)
+            if (Employed != null && yesterday >= 0)
             {
                 _work.Events.PassDay(yesterday, WorkFlow.EventsOpen(_loop.Kind, _loop.Place));
             }
         }
 
         // 닫힌 [부업]·[취미]를 눌렀을 때의 이유 (설계 3-2). 직장이 아니거나 이유가 없으면 null이에요.
-        private string WorkClosedReason(Place place) => _workPresenter?.ClosedReason(place);
+        private string WorkClosedReason(Place place) => Employed != null ? _workPresenter.ClosedReason(place) : null;
 
         // 직장을 시작한 판의 마무리 화면: 정년이면 머리글·제목을 바꾸고, 조기 종료한 판에도 직장 줄을 붙여요 (설계 3-7).
         private void MarkWork(FinalScreenData summary)

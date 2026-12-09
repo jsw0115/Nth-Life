@@ -84,7 +84,7 @@ namespace NthLife.UI
             {
                 _dayPassed = false;
                 _grade.Bind(_presenter.Grade(false));
-                _grade.Map.SetAffordable(_loop, _work);
+                _grade.Map.SetAffordable(_loop, Employed);
             }
 
             int clock = ClockNow;

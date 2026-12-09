@@ -56,7 +56,7 @@ namespace NthLife.UI.Tests
         }
 
         // 직장이 시작된 판은 칸마다 승진 시험·연말 결산·정년을 확인해요 (직장 뼈대 구현 계획 Task 6, 구현계획_승진시험
-        // Task 5). 시험 해에는 결산 앞에 시험이에요.
+        // Task 5). 시험 해에는 결산 앞에 시험이에요. 두 번째 누락부터 결산 뒤 이직 제안이 먼저라 [남기]를 골라요.
         [Test]
         public void WorkFlowOrder()
         {
@@ -66,6 +66,11 @@ namespace NthLife.UI.Tests
             {
                 PlayYearChecking(play, year);
                 play.Work.Settle();
+                if (play.Work.TransferOfferPending)
+                {
+                    Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.TransferOffer), "해 " + year);
+                    play.Work.DeclineTransferOffer();
+                }
             }
 
             Assert.That(play.Work.IsRetired, Is.True);
@@ -183,6 +188,92 @@ namespace NthLife.UI.Tests
             Assert.That(play.School.IsWorkPhase, Is.True);
             Assert.That(play.School.HasAnyAt(Place.Academy, "work"), Is.False, "회사원은 부업이 닫혀요");
             Assert.That(play.School.HasAnyAt(Place.HomeStudy, "work"), Is.True, "언어 공부는 열려요");
+        }
+
+        // 두 번째 누락 결산 뒤에는 이직 제안 카드가 먼저예요. [남기]를 고르면 칸이 시작돼요 (구현계획_이직휴직 Task 6).
+        [Test]
+        public void WorkFlowTransferOffer()
+        {
+            WorkPlay play = WorkPlay.Begin(firstYears: 1);
+            MissYear(play);
+            Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.None), "첫 누락");
+            MissYear(play);
+            Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.TransferOffer));
+            play.Work.DeclineTransferOffer();
+            Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.None));
+        }
+
+        // 누락이 이어지다 정년 결산을 맞으면 이직 제안 대신 정년이에요.
+        [Test]
+        public void WorkFlowRetireBeforeTransferOffer()
+        {
+            WorkPlay play = WorkPlay.Begin(firstYears: 1);
+            for (var year = 0; year < 60 && !play.Work.IsRetired; year++)
+            {
+                MissYear(play);
+                if (play.Work.TransferOfferPending)
+                {
+                    Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.TransferOffer), "해 " + year);
+                    play.Work.DeclineTransferOffer();
+                }
+            }
+
+            Assert.That(play.Work.IsRetired, Is.True);
+            Assert.That(play.Work.MissStreak, Is.GreaterThanOrEqualTo(WorkRules.TransferMisses));
+            Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.Retire));
+        }
+
+        // 사직 결산 뒤 취준 해(진로 고르기부터)를 지나 다시 합격하면, 재입사 뒤 직장 보기 거르기가 다시 붙어요 (C11).
+        [Test]
+        public void RejoinFlow()
+        {
+            JobPlay play = JobPlay.HighSchoolOnly("female");
+            WorkSession work = HiredWork(play);
+            work.RequestResign();
+            PrepSlots(play);
+            Assert.That(work.Settle().Resigned, Is.True);
+            play.Job.Rejoin(work.TotalYears);
+            Assert.That(JobFlow.BeforeSlot(play.Job), Is.EqualTo(JobStep.PickCareer));
+            play.ReachSeason(Career.Office);
+            Assert.That(play.ApplyAndDecide("E", true).Hired, Is.True);
+            play.Job.ConfirmHire();
+            WorkFlow.Rejoin(play.Job, work, WorkStart.From(play.Job.Hire));
+            Assert.That(WorkFlow.BeforeSlot(work), Is.EqualTo(WorkStep.None));
+            Assert.That(play.School.IsWorkPhase, Is.True);
+            Assert.That(play.School.HasAnyAt(Place.Academy, "work"), Is.False, "회사원은 부업이 닫혀요");
+            Assert.That(play.School.HasAnyAt(Place.HomeStudy, "work"), Is.True, "언어 공부는 열려요");
+        }
+
+        // 첫 지원 시즌에 E급에 합격해 직장을 시작해요.
+        private static WorkSession HiredWork(JobPlay play)
+        {
+            play.ReachSeason(Career.Office);
+            Assert.That(play.ApplyAndDecide("E", true).Hired, Is.True);
+            play.Job.ConfirmHire();
+            var work = new WorkSession(play.School, WorkStart.From(play.Job.Hire), new LoanLedger());
+            WorkFlow.Start(play.Job, work);
+            return work;
+        }
+
+        // 한 해 칸 4개를 쉬기로 지나요.
+        private static void PrepSlots(JobPlay play)
+        {
+            for (var i = 0; i < GameCalendar.SlotsPerYear; i++)
+            {
+                play.Do(JobPrepRules.RestId);
+            }
+        }
+
+        // 한 해를 지나 시험 해면 0점을 넣어 결산해요 (첫 승진 한 해라 사원은 해마다 심사 해예요).
+        private static void MissYear(WorkPlay play)
+        {
+            play.Year();
+            if (play.Work.ExamDue)
+            {
+                play.Work.RecordExam(0, new FakeRandom(0.99));
+            }
+
+            play.Work.Settle();
         }
 
         // 직장 사건은 여행(놀러가기)·입원 칸을 빼고 떠요 (구현계획_직장말풍선 E1, 결정 350).

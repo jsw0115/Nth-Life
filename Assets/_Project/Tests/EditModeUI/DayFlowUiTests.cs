@@ -561,6 +561,22 @@ namespace NthLife.UI.Tests
             Assert.That(taps, Is.EqualTo(2));
         }
 
+        // 만들 때 붙인 누르기 연결은 씬에 저장되지 않아서, 버튼을 씬에 저장하고 실행할 때 Wire로 다시 이어요.
+        // 다시 이어도 한 번 누르면 한 번이에요.
+        [Test]
+        public void TimeChipSurvivesSceneSave()
+        {
+            GradeView view = BuildGrade();
+            var saved = new UnityEditor.SerializedObject(view.Hud);
+            Assert.That(saved.FindProperty("_timeButton")?.objectReferenceValue, Is.Not.Null, "씬에 저장돼요");
+            var taps = 0;
+            view.Hud.TimeTapped += () => taps++;
+            view.Hud.Wire();
+            ShowTime(view, true);
+            view.Hud.GetComponentInChildren<Button>(true).onClick.Invoke();
+            Assert.That(taps, Is.EqualTo(1));
+        }
+
         private static void ShowTime(GradeView view, bool tappable) =>
             view.Hud.Show(new HudData { Time = "30세 · 사원 · 상반기", TimeTappable = tappable });
 

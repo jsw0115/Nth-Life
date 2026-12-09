@@ -164,6 +164,7 @@ namespace NthLife.Life
             CareerFixed = true;
             InterviewStudyPending = false; // 지난 취준 해의 면접 스터디 보정은 한 시즌만이라 다시 고를 수 있어요
             _appliedThisSeason.Clear();
+            Current = null; // 첫 입사 지원서가 남아 있으면 재취업 시즌의 첫 지원이 막혀요
             HiredCompany = null;
             Hire = null;
             Phase = JobPhase.PickCareer;

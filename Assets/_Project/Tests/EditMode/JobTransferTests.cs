@@ -212,6 +212,7 @@ namespace NthLife.Tests
             Assert.That(_job.Phase, Is.EqualTo(JobPhase.PickCareer));
             Assert.That(_job.CareerFixed, Is.True);
             Assert.That(_job.CareerYears, Is.EqualTo(4));
+            Assert.That(_job.Current, Is.Null, "지난 입사 지원서가 남으면 첫 지원이 막혀요 (Task 6)");
             Assert.Throws<ArgumentException>(() => _job.ChooseCareer(Career.Developer));
             Assert.That(_job.Phase, Is.EqualTo(JobPhase.PickCareer));
             _job.ChooseCareer(Career.Office);
