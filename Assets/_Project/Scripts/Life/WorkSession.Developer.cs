@@ -196,7 +196,7 @@ namespace NthLife.Life
         }
 
         // 3장이 안 찬 종류 가운데 (int)(NextDouble() × 남은 종류 수)번째를 골라요. 다 찼으면 굴리지 않고 알림도 없어요
-        // (D5). "다 모았어요"는 마지막 카드가 들어온 칸에 한 번만이에요 (오너 선택 2026-12-09, WU-04 최종 리뷰).
+        // (D5). "다 모았어요"는 마지막 카드가 들어온 칸에 한 번만이에요 (결정 410).
         private void DrawStack()
         {
             int open = Array.FindAll(_stacks, count => count < WorkRules.StackPerKind).Length;

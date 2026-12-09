@@ -228,6 +228,72 @@ namespace NthLife.UI.Tests
                 Is.EqualTo(new[] { "언어", "프레임워크", "클라우드" }));
         }
 
+        // 개발자 칸 끝 글자는 윗줄 효과, 아랫줄 소식이에요. 한쪽이 비면 다른 쪽 한 줄만이에요 (결정 410).
+        [Test]
+        public void SlotFloatTwoLines()
+        {
+            Assert.That(UiText.SlotFloat("코딩 +2", "스택 카드 +1 · 클라우드 2/3"),
+                Is.EqualTo("코딩 +2\n스택 카드 +1 · 클라우드 2/3"));
+            Assert.That(UiText.SlotFloat(string.Empty, "리팩토링 · 기술 부채 −30"), Is.EqualTo("리팩토링 · 기술 부채 −30"));
+            Assert.That(UiText.SlotFloat("체력 +3 · 건강 +1", string.Empty), Is.EqualTo("체력 +3 · 건강 +1"));
+            Assert.That(UiText.SlotFloat(string.Empty, string.Empty), Is.Empty);
+        }
+
+        // 컨트롤러가 칸을 마치면 효과 글자 아래 줄에 소식을 붙여 띄워요 (결정 410).
+        [Test]
+        public void FinishedSlotFloatsNewsBelowEffects()
+        {
+            WorkPlay play = WorkPlay.Begin(Career.Developer);
+            play.Work.Events.Clear();
+            using (TownRig rig = TownRig.AtWork(play))
+            {
+                play.School.AddGauge(GaugeType.Coding, 2);
+                rig.Call("FinishPlaceSlot", WorkNews.Blog);
+                Assert.That(rig.Map.FloatText, Is.EqualTo("코딩 +2\n블로그 · 평판 +2"));
+                rig.Call("FinishPlaceSlot", WorkNews.None);
+                Assert.That(rig.Map.FloatText, Is.EqualTo("코딩 +2"), "소식이 없으면 효과 글자만");
+            }
+        }
+
+        // 직장 단계 칸 끝 글자에서 월급은 빼요. 월급은 돈 칩 "+₩"에만 떠요. 칸이 직접 번 돈은 그대로예요 (결정 411).
+        [Test]
+        public void FloatLeavesOutSalary()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            var town = new PrototypePresenter(play.School, play.Rules, TestData.Schools());
+            town.SetWork(play.Work);
+            town.Snapshot();
+            Assert.That(play.Work.PassDay(0, FirstPayDay()), Is.GreaterThan(0));
+            Assert.That(town.FloatText(), Is.Empty, "월급만 들어왔어요");
+            play.School.AddMoney(500000);
+            Assert.That(town.FloatText(), Is.EqualTo("돈 +500,000"), "외주처럼 칸이 번 돈은 보여요");
+
+            var school = new PrototypePresenter(play.School, play.Rules, TestData.Schools());
+            school.Snapshot();
+            play.School.AddMoney(1000);
+            Assert.That(school.FloatText(), Is.EqualTo("돈 +1,000"), "직장 세션이 없으면 그대로예요");
+        }
+
+        // 월급날이 낀 직장 칸이 끝나도 캐릭터 위 글자는 게이지만이에요 (결정 411, 전에는 "… · 돈 +2,400,000").
+        [Test]
+        public void PaydaySlotFloatsOnlyStats()
+        {
+            WorkPlay play = WorkPlay.Begin(Career.Developer);
+            play.Work.Events.Clear();
+            using (TownRig rig = TownRig.AtWork(play))
+            {
+                long before = play.School.Money;
+                TownLoop loop = rig.Loop;
+                rig.PassDaysUntil(() => loop.Slot == null);
+                Assert.That(play.School.Money, Is.GreaterThan(before), "월급날이 지났어요");
+                Assert.That(rig.Map.FloatText, Is.EqualTo("체력 +3 · 건강 +1"));
+            }
+        }
+
+        // 첫 칸(해 안 날 0부터)의 첫 월급날이에요.
+        private static int FirstPayDay() => Enumerable.Range(0, GameCalendar.DaysIn(0))
+            .First(d => GameCalendar.Date(0, d).day == WorkRules.PayDay);
+
         // 리팩토링 글자는 실제로 줄어든 부채예요: 30이면 −30, 10이면 −10, 0이면 부채 말 없이 "리팩토링" (최종 리뷰 Minor 1).
         [Test]
         public void RefactorNewsShowsActualCut()

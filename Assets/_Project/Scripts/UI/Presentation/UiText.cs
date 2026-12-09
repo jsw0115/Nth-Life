@@ -265,6 +265,20 @@ namespace NthLife.UI
             }
         }
 
+        /// <summary>
+        /// 칸 끝에 캐릭터 위로 띄우는 글자: 윗줄 효과 글자, 아랫줄 개발자 소식 (결정 410). 한쪽이 비면 다른 쪽 한 줄만이에요.
+        /// 한 줄로 붙이면 글자 칸 폭(360×640에서 452px)을 넘어요.
+        /// </summary>
+        public static string SlotFloat(string effects, string news)
+        {
+            if (string.IsNullOrEmpty(news))
+            {
+                return effects ?? string.Empty;
+            }
+
+            return string.IsNullOrEmpty(effects) ? news : effects + "\n" + news;
+        }
+
         // 리팩토링 알림은 실제로 줄어든 부채예요 (부채 10이었으면 −10). 부채가 0이었으면 부채 말 없이 "리팩토링"만이에요
         // (WU-04 최종 리뷰 Minor 1).
         private static string RefactorNews(int cut) => cut > 0 ? $"리팩토링 · 기술 부채 {Signed(-cut)}" : "리팩토링";

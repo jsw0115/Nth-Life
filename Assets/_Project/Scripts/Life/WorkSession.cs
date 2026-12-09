@@ -64,7 +64,7 @@ namespace NthLife.Life
         Refactored,
         /// <summary>스택 카드를 한 장 받았어요.</summary>
         StackCard,
-        /// <summary>마지막(9장째) 스택 카드를 받아 다 모았어요. 그 칸에 한 번만 와요 (오너 선택 2026-12-09).</summary>
+        /// <summary>마지막(9장째) 스택 카드를 받아 다 모았어요. 그 칸에 한 번만 와요 (결정 410).</summary>
         StackFull,
         /// <summary>기술 블로그를 썼어요.</summary>
         Blog,
@@ -199,6 +199,12 @@ namespace NthLife.Life
         /// <summary>직급 이름 (트랙에 따라 달라요).</summary>
         public string RankName => WorkRules.RankName(_start.Career, Track, Level);
 
+        /// <summary>
+        /// 입사 뒤 월급날에 받은 돈(실수령 + 앱 수입) 합계(원). 월급은 돈 칩 "+₩"에만 띄우고 칸 끝 글자에서는 빼는 데
+        /// 써요 (결정 411). 여러 해를 더해 int를 넘을 수 있어 long이에요.
+        /// </summary>
+        public long PaidTotal { get; private set; }
+
         /// <summary>지금 월급(원). 기본 월급 × 직급 배율 (트랙에 따라 달라요).</summary>
         public int MonthlyPay => WorkRules.MonthlyPay(_start.BasePay, _start.Career, Track, Level);
 
@@ -306,6 +312,7 @@ namespace NthLife.Life
             int net = WorkRules.NetPay(pay);
             int app = App == AppState.Hit ? WorkRules.AppMonthly : 0;
             _school.AddMoney(net + app);
+            PaidTotal += net + app;
             _yearPay += pay;
             _yearLiving += pay - net;
             _yearApp += app;

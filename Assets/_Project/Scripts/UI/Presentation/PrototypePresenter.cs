@@ -33,6 +33,7 @@ namespace NthLife.UI
         private readonly EffectApplier _effects;
         private readonly int[] _before = new int[9];
         private long _moneyBefore;
+        private long _paidBefore;
         private WorkSession _work;
 
         /// <summary>
@@ -49,7 +50,11 @@ namespace NthLife.UI
         /// <summary>
         /// 직장 세션을 알려 줘요. 직장 단계에서는 칩 줄 시간이 "34세 · 과장 · 상반기"가 돼요. 새 판이면 null로 비워요.
         /// </summary>
-        public void SetWork(WorkSession work) => _work = work;
+        public void SetWork(WorkSession work)
+        {
+            _work = work;
+            _paidBefore = PaidSoFar();
+        }
 
         /// <summary>
         /// 칸을 시작한 직후(용돈·자연 감소 뒤) 값을 기억해요. 선택 결과의 "전" 값이에요.
@@ -62,6 +67,7 @@ namespace NthLife.UI
             }
 
             _moneyBefore = _session.Money;
+            _paidBefore = PaidSoFar();
         }
 
         /// <summary>
@@ -116,7 +122,7 @@ namespace NthLife.UI
         public string FloatText()
         {
             var parts = new List<string>();
-            foreach (ChangeLine change in Result(string.Empty, string.Empty).Changes)
+            foreach (ChangeLine change in Changes(_moneyBefore + PaidSoFar() - _paidBefore))
             {
                 parts.Add($"{change.Name} {change.DeltaText}");
             }
@@ -161,14 +167,25 @@ namespace NthLife.UI
                 Footnote = Footnote(),
                 Notice = Notice(),
             };
-            foreach (GaugeType type in s_display)
-            {
-                AddChange(data.Changes, UiText.GaugeName(type), _before[(int)type], _session.Gauges.Get(type), false);
-            }
-
-            AddChange(data.Changes, "돈", _moneyBefore, _session.Money, true);
+            data.Changes = Changes(_moneyBefore);
             return data;
         }
+
+        // Snapshot 뒤로 바뀐 게이지와 돈이에요. 돈은 moneyBefore부터 셈해요.
+        private List<ChangeLine> Changes(long moneyBefore)
+        {
+            var changes = new List<ChangeLine>();
+            foreach (GaugeType type in s_display)
+            {
+                AddChange(changes, UiText.GaugeName(type), _before[(int)type], _session.Gauges.Get(type), false);
+            }
+
+            AddChange(changes, "돈", moneyBefore, _session.Money, true);
+            return changes;
+        }
+
+        // 직장 단계에서 월급날에 받은 돈 합계예요. 칸 끝 글자는 이만큼을 빼서 월급을 보이지 않아요 (결정 411).
+        private long PaidSoFar() => _work != null ? _work.PaidTotal : 0;
 
         /// <summary>
         /// POP-01 입원 회복량 글자 ("체력 +30").

@@ -33,7 +33,7 @@ namespace NthLife.UI.Tests
             ("_work", false), ("_workPresenter", false), ("_speed", false),
             ("Start", true), ("BeginLife", true), ("OnChoicePicked", true), ("NewLoop", true), ("ShowOnly", true),
             ("NextSlot", true), ("Advance", true), ("ShowDay", true), ("ShowHint", true), ("TapPlace", true),
-            ("OnResultConfirmed", true), ("OnSpeedPressed", true), ("StartSpan", true),
+            ("OnResultConfirmed", true), ("OnSpeedPressed", true), ("StartSpan", true), ("FinishPlaceSlot", true),
         };
 
         private GameObject _canvas;
