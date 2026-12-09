@@ -1,11 +1,14 @@
 # MVP 수치 초안 고교~취업 시뮬레이터 (결정 64, 67, v2는 결정 87~94, 98, v3는 결정 108~111, 111은 계산 변화 없음,
 # v4는 28차 결정 251, 253, 254, 258, 268, 269: 고교 특화 +1, 지식·성향 답변 보정, 대학 면접, 수능 경계 다시 맞춤)
-# 사용법: python3 -I sim_high.py params_high_draft_v4.json   (v1~v3: params_high_draft_v1.json, _v2.json, _v3.json)
+# v5는 달력 개편(한 해 4칸, 칸 날수 122·62·122·59, 결정 387·390): 수치 파일에 slot_days가 있을 때만 칸마다 값(용돈·감소·
+# 보기 효과·돈·강제 휴식)을 날수에 비례해 나눠요. 입원 회복은 나누지 않아요(결정 402). 계절학기는 대학이라 넣지 않아요.
+# 사용법: python3 -I sim_high.py params_high_draft_v5.json   (v1~v4: params_high_draft_v1.json ~ _v4.json)
 #         기준 점수를 맞출 때: python3 -I sim_high.py params_high_draft_v3.json --percentiles
 # 초1~중3은 data/prototype/ 게임 데이터와 tools/data_export/verify_prototype.py 규칙을 그대로 써요
 # (sim.py와 결과가 같다고 확인한 규칙). sim.py와 params_draft_v2.json은 바꾸지 않아요.
 # v1 파일에는 v2 키(tracks, practical 등)가, v2 파일에는 v3 키(track_weights, arts_grades)가, v3 파일에는
-# v4 키(high_specialty, university_interview, knowledge_correct)가 없어서 예전 파일로 돌리면 예전 결과가 똑같이 나와요.
+# v4 키(high_specialty, university_interview, knowledge_correct)가, v4 파일에는 v5 키(slot_days)가 없어서
+# 예전 파일로 돌리면 예전 결과가 똑같이 나와요.
 import json
 import os
 import random
@@ -21,6 +24,8 @@ SURV = ['stamina', 'mental', 'health']
 MID_TARGETS = ['school_science_high', 'school_foreign_language_high', 'school_arts_high', 'school_vocational_high']
 N = 2000
 V2 = 'tracks' in H
+SLOT_DAYS = H.get('slot_days')  # v5: 한 해 칸 날수. 없으면 칸마다 값이 같아요 (v1~v4)
+BASE_SLOTS = 3  # 한 해 합계를 맞추는 옛 칸 수 (Assets/_Project/Scripts/Life/SlotWeight.cs BaseSlots)
 
 
 def pool(cat):
@@ -76,26 +81,65 @@ def add_specialty(s, spec, choice):
         s[spec] += H['high_specialty_gain']
 
 
+def weigh(value, slot, carry, key):
+    # SlotWeight.Apply와 같아요: (값 x 날수 x 3 + 이월)을 한 해 날수로 나눠 0 쪽으로 자르고, 나머지는 이월에 남겨요
+    days = sum(SLOT_DAYS)
+    total = value * SLOT_DAYS[slot % len(SLOT_DAYS)] * BASE_SLOTS + carry.get(key, 0)
+    quotient = abs(total) // days * (1 if total >= 0 else -1)
+    carry[key] = total - quotient * days
+    return quotient
+
+
+def slot_cost(cost, slot):
+    # SlotWeight.Ceiling: 돈을 낼 수 있는지 볼 때는 올림이에요
+    days = sum(SLOT_DAYS)
+    return -(-cost * SLOT_DAYS[slot % len(SLOT_DAYS)] * BASE_SLOTS // days)
+
+
+def apply_weighed(s, eff, st, slot, carry, spec=None, choice=None):
+    # 칸 하나의 효과를 먼저 적용해 보고 게이지마다 변화량을 칸 날수에 비례해 나눠 더해요 (EffectPlan.Weighed)
+    before = dict(s)
+    apply(s, eff, st)
+    if choice is not None:
+        add_specialty(s, spec, choice)
+    for k in before:
+        s[k] = before[k] + weigh(s[k] - before[k], slot, carry, k)
+
+
 def high_school(s, st, tier, rng, scorer, forced, spec=None):
     money, cert = 0, 0
-    for _ in range(H['years'] * H['slots_per_year']):
-        money += H['allowance'][tier]
-        for k, v in R.r['decay_per_slot'].items():
-            s[k] -= v
+    carry = {}
+    for slot in range(H['years'] * H['slots_per_year']):
+        if SLOT_DAYS:
+            money += weigh(H['allowance'][tier], slot, carry, 'money')
+            for k, v in R.r['decay_per_slot'].items():
+                s[k] += weigh(-v, slot, carry, k)
+        else:
+            money += H['allowance'][tier]
+            for k, v in R.r['decay_per_slot'].items():
+                s[k] -= v
         if forced:
-            apply(s, R.r['hospital'], st)
+            apply(s, R.r['hospital'], st)  # 입원 회복은 칸 날수로 나누지 않아요 (결정 402)
             forced = False
         else:
             opts = [rng.choices(pool(c), [o.get('weight', 1) for o in pool(c)])[0] for c in ('study', 'play', 'arts')]
-            aff = [o for o in opts if o['cost'] <= money] or [{'cat': 'play', 'cost': 0, 'eff': {'stamina': 15}}]
+            cost_of = (lambda o: slot_cost(o['cost'], slot)) if SLOT_DAYS else (lambda o: o['cost'])
+            aff = [o for o in opts if cost_of(o) <= money] or [{'cat': 'play', 'cost': 0, 'eff': {'stamina': 15}}]
             if min(s[k] for k in SURV) < R.r['warning_threshold']:
-                apply(s, R.r['forced_rest'], st)
+                if SLOT_DAYS:
+                    apply_weighed(s, R.r['forced_rest'], st, slot, carry)
+                else:
+                    apply(s, R.r['forced_rest'], st)
             else:
                 o = pick(s, aff, scorer)
-                money += o.get('earn', 0) - o['cost']
                 cert += o.get('certificate', 0)
-                apply(s, o['eff'], st)
-                add_specialty(s, spec, o)
+                if SLOT_DAYS:
+                    money += weigh(o.get('earn', 0) - o['cost'], slot, carry, 'money')
+                    apply_weighed(s, o['eff'], st, slot, carry, spec, o)
+                else:
+                    money += o.get('earn', 0) - o['cost']
+                    apply(s, o['eff'], st)
+                    add_specialty(s, spec, o)
                 st['tend'] += {'study': 1, 'play': -1}.get(o['cat'], 0)
                 st['talent'] += o['cat'] == 'arts'
         for k in R.abil:
