@@ -41,6 +41,23 @@ namespace NthLife.Tests
             Assert.That(Places.Paid(Place.Academy, "high"), Is.EqualTo(Places.Paid(Place.Academy)), "다른 단계는 그대로");
         }
 
+        // 대학 겨울방학 칸의 캠퍼스는 계절학기라 "유료"예요 (결정 398·405). 다른 칸·단계의 학교는 무료예요.
+        [Test]
+        public void UniversityWinterCampusIsPaid()
+        {
+            int winter = GameCalendar.WinterSlot;
+            Assert.That(Places.Paid(Place.School, "university", winter), Is.True);
+            for (int slot = 0; slot < winter; slot++)
+            {
+                Assert.That(Places.Paid(Place.School, "university", slot), Is.False, $"{slot}번째 칸");
+            }
+
+            Assert.That(Places.Paid(Place.School, "high", winter), Is.False, "고교는 겨울에 학교가 쉬어요");
+            Assert.That(Places.Paid(Place.School, "university", -1), Is.False, "칸을 모르면 그대로");
+            Assert.That(Places.Paid(Place.Outing, "work", winter), Is.True);
+            Assert.That(Places.Paid(Place.Academy, "work", winter), Is.False);
+        }
+
         [TestCase("choice_high_rest_at_home", Place.Home)]
         [TestCase("choice_high_reading", Place.School)]
         [TestCase("choice_high_workbook", Place.HomeStudy)]

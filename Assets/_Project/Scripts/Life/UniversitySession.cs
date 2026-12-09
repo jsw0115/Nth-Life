@@ -86,7 +86,9 @@ namespace NthLife.Life
             _school = school;
             _admission = admission;
             _table = table;
-            _family = new FamilyEventDirector(random, UniversityRules.MeetChance, UniversityRules.BreakupChance);
+            // 칸마다 굴리는 확률은 한 해 4칸에 맞춰 줄여서 한 해 확률을 3칸 때와 같게 해요 (결정 406).
+            _family = new FamilyEventDirector(random, SlotWeight.PerSlotChance(UniversityRules.MeetChance),
+                SlotWeight.PerSlotChance(UniversityRules.BreakupChance));
         }
 
         /// <summary>시작했는지.</summary>

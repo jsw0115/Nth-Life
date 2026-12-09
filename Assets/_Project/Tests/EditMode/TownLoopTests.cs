@@ -389,8 +389,9 @@ namespace NthLife.Tests
         {
             StartPlaceSlot(Place.Playground);
             Assert.That(Wait(_loop.SlotLength + 1f), Is.True);
+            _session.Gauges.Set(GaugeType.Mental, 20); // 경고 아래라 새 칸은 집 밖에서 멈춰요
             ChoiceData seen = null;
-            bool paused = true;
+            bool paused = false;
             _loop.SleepChanged += asleep =>
             {
                 seen = asleep ? seen : _loop.Pick;
@@ -399,7 +400,67 @@ namespace NthLife.Tests
             _loop.Begin();
             Assert.That(seen, Is.Not.Null, "깰 때 새 칸의 보기가 있어요");
             Assert.That(Places.Of(seen), Is.EqualTo(Place.Playground));
-            Assert.That(paused, Is.EqualTo(_loop.Paused));
+            Assert.That(_loop.Paused, Is.True, "새 칸은 멈춰 있어요");
+            Assert.That(paused, Is.True, "깰 때 이미 새 칸의 멈춤이에요");
+        }
+
+        // float로 시간을 쌓는 반올림 몫 (초). 한 칸 약 80초를 1/60초씩 쌓을 때의 오차보다 넉넉해요.
+        private const double FloatSlack = 0.05;
+
+        // 1배속에서 1/60초 틱으로 한 해 4칸을 지나면 날이 365번 지나고, 실제 시간은 한 해 240초(칸마다 마지막 틱이
+        // 넘친 몫까지)예요 (결정 385, 달력 개편 Task 1에서 미룬 테스트).
+        [Test]
+        public void RealTimeYearAtOneX()
+        {
+            const float frame = 1f / 60f;
+            int days = 0;
+            _loop.DayPassed += _ => days++;
+            double real = 0;
+            double year = 0;
+            for (int slot = 0; slot < GameCalendar.SlotsPerYear; slot++)
+            {
+                year += GameCalendar.DaysIn(slot) * (double)GameCalendar.DaySeconds;
+                real += RunWholeSlot(frame);
+            }
+
+            Assert.That(days, Is.EqualTo(GameCalendar.DaysInYear));
+            Assert.That(real, Is.InRange(year - FloatSlack, year + GameCalendar.SlotsPerYear * frame + FloatSlack));
+        }
+
+        // 다음 칸을 시작해(선택 칸이면 첫 보기) 끝날 때까지 frame초씩 흘리고, 흐른 실제 시간을 돌려줘요. 끝나면 집으로 가요.
+        private double RunWholeSlot(float frame)
+        {
+            foreach (GaugeType type in GaugeTypes.Survival)
+            {
+                _session.Gauges.Set(type, 100); // 멈추거나 입원하지 않게요
+            }
+
+            SlotKind kind = _loop.Begin();
+            if (kind == SlotKind.Choice)
+            {
+                _loop.StartChosen(_loop.Slot.Affordable[0]);
+            }
+
+            _loop.Arrive();
+            double real = TickUntilDone(frame);
+            _loop.Finish(Place.Home);
+            return real;
+        }
+
+        private double TickUntilDone(float frame)
+        {
+            double real = 0;
+            for (int i = 0; i < 100000; i++)
+            {
+                real += frame;
+                if (_loop.Tick(frame))
+                {
+                    return real;
+                }
+            }
+
+            Assert.Fail("칸이 끝나요");
+            return real;
         }
 
         [Test]

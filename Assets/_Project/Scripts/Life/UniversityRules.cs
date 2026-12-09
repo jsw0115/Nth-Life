@@ -57,10 +57,17 @@ namespace NthLife.Life
         /// <summary>알바 1년 휴학의 체력 변화. 제안값.</summary>
         public const int PartTimeYearStamina = -15;
 
-        /// <summary>한 해(칸 4개 단위)에 연애를 시작할 확률. 제안값 (TBD-008, 오너 확인 필요).</summary>
+        /// <summary>
+        /// 연애를 시작할 확률. 한 해 3칸이던 때 칸마다 한 번 굴리던 값이에요(결정 327 R5). 한 해 4칸에서는
+        /// SlotWeight.PerSlotChance로 1 − (1 − p)^(3/4)(약 7.6%)로 바꿔 칸마다 굴려서 한 해 확률을 같게 해요 (결정 406).
+        /// 제안값 (TBD-008, 오너 확인 필요).
+        /// </summary>
         public const double MeetChance = 0.10;
 
-        /// <summary>연애 중 이별할 확률. 제안값 (TBD-008, 오너 확인 필요).</summary>
+        /// <summary>
+        /// 연애 중 이별할 확률. MeetChance와 같이 3칸 달력의 칸마다 값이고, 4칸에서는 PerSlotChance로 바꿔 써요 (결정 406).
+        /// 제안값 (TBD-008, 오너 확인 필요).
+        /// </summary>
         public const double BreakupChance = 0.10;
 
         /// <summary>연애를 시작하면 멘탈 +10. 제안값.</summary>

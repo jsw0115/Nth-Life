@@ -39,6 +39,16 @@ namespace NthLife.Life
             return (int)(scaled >= 0 ? (scaled + Denominator - 1) / Denominator : scaled / Denominator);
         }
 
+        /// <summary>
+        /// 칸마다 한 번 굴리는 확률을 한 해 4칸에 맞춰 바꿔요 (결정 406). perOldSlot은 한 해 3칸이던 때 칸마다의 확률
+        /// p이고, 돌려주는 값은 1 − (1 − p)^(3/4)예요. 한 해 4번 굴려도 한 해에 한 번 이상 일어날 확률이 3칸 때와 같아요
+        /// (10% → 약 7.6%).
+        /// </summary>
+        public static double PerSlotChance(double perOldSlot)
+        {
+            return 1.0 - Math.Pow(1.0 - perOldSlot, (double)BaseSlots / GameCalendar.SlotsPerYear);
+        }
+
         /// <summary>화면에 보여 줄 그 칸의 몫이에요. carry 없이 반올림해요 (돈 검사는 Ceiling).</summary>
         public static int Preview(int value, int slotInYear)
         {

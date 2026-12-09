@@ -26,6 +26,7 @@ namespace NthLife.Life
         private readonly SchoolLifeSession _session;
         private readonly PrototypeRulesData _rules;
         private int _choiceYear = -1;
+        private int _pickedForSlot = -1; // 칸 사이에 장소를 눌러 바로 고른 칸의 번호 (예약과 같이 "고른 것"으로 쳐요)
         private bool _accruing;
         private float _speed = 1f;
         private readonly BubbleDirector _bubbles = new BubbleDirector();
@@ -176,7 +177,8 @@ namespace NthLife.Life
         /// <summary>
         /// 사용자가 장소를 눌렀어요. 할 수 없는 곳(돈이 모자람, 방학의 학교, 이 단계에 할 일이 없는 곳)은 false예요
         /// (결정 310·312, 취업 R8). 장소 칸이 진행 중이면 그 칸은 그대로 두고
-        /// 다음 칸으로 예약해요(같은 장소를 다시 누르면 예약을 지워요). 그 밖에는 바로 옮기고 멈춤을 풀어요.
+        /// 다음 칸으로 예약해요(같은 장소를 다시 누르면 예약을 지워요. 대학 겨울 칸의 캠퍼스는 지금 캠퍼스에 있어도
+        /// 예약이에요, 결정 405). 그 밖에는 바로 옮기고 멈춤을 풀어요.
         /// </summary>
         public bool Tap(Place place)
         {
@@ -188,10 +190,11 @@ namespace NthLife.Life
 
             if (SlotLocked)
             {
-                Queued = place == Place || place == Queued ? (Place?)null : place;
+                Queued = place == StayingPlace(TargetSlot()) || place == Queued ? (Place?)null : place;
                 return true;
             }
 
+            _pickedForSlot = _session.SlotsDone;
             Paused = false;
             if (place != Place)
             {
@@ -228,7 +231,21 @@ namespace NthLife.Life
         // 지금 장소를 누르면 적용되는 칸 번호: 진행 중인 칸이 잠겨 있으면 다음 칸, 아니면 지금(칸 사이는 다음) 칸이에요.
         private int TargetSlot() => SlotLocked ? _session.SlotsDone + 1 : _session.SlotsDone;
 
+        /// <summary>
+        /// 지금 장소를 누르면 적용되는 칸의 한 해 안 번호예요 (진행 중이면 다음 칸). 마을 버튼의 "유료"·"무료"를 그 칸
+        /// 기준으로 보여 줘요 (대학 겨울 캠퍼스는 계절학기, 결정 405).
+        /// </summary>
+        public int TargetSlotInYear => TargetSlot() % _rules.slots_per_year;
+
         private bool SchoolClosed(Place place, int slot) => place == Place.School && _session.SchoolClosedIn(slot);
+
+        // 예약 없이 그 칸을 시작하면 있게 될 곳: 지금 장소예요. 다만 대학 겨울 칸의 캠퍼스(계절학기)는 고른 때만 가서,
+        // 2학기 캠퍼스에서 이어지면 집이에요 (결정 405).
+        private Place StayingPlace(int slot)
+        {
+            bool seasonal = Places.SeasonalCampus(Place, _session.Stage, slot % _rules.slots_per_year);
+            return seasonal ? Place.Home : Place;
+        }
 
         /// <summary>장소에 도착했어요.</summary>
         public void Arrive()
@@ -409,6 +426,7 @@ namespace NthLife.Life
         }
 
         // 새 칸이 장소 칸이면 예약한 장소로 가요. 선택·입원 칸이면 예약은 사라져요 (그 칸의 결과가 갈 곳을 정해요).
+        // 예약이 없으면 지금 장소에 있지만, 대학 겨울 칸의 캠퍼스는 칸 사이에 직접 누른 때만 남아요 (결정 405).
         // 장소 칸이 쉬는 곳이면 집으로 돌아가요: 방학인데 학교에 있거나 (결정 312. 칸이 이어져 흘러도 방학을 학교에서 지내지 않게),
         // 인턴을 마쳐 할 일이 없어진 회사에 있을 때예요 (취업 구현 계획 R5. 회사에서 날이 흐르는 칸은 인턴 칸뿐).
         private void ApplyQueued()
@@ -420,7 +438,8 @@ namespace NthLife.Life
                 return;
             }
 
-            Place target = next ?? Place;
+            bool picked = _pickedForSlot == _session.SlotsDone;
+            Place target = next ?? (picked ? Place : StayingPlace(_session.SlotsDone));
             if (Closed(target, _session.SlotsDone))
             {
                 target = Place.Home;

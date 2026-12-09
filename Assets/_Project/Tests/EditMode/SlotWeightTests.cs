@@ -24,6 +24,20 @@ namespace NthLife.Tests
             return shares;
         }
 
+        // 칸마다 굴리는 확률(옛 3칸 기준 값 p)은 한 해 4칸이 되어도 한 해 확률이 같게 1 − (1 − p)^(3/4)로 바꿔요 (결정 406).
+        [Test]
+        public void PerSlotChanceKeepsTheYearlyRate()
+        {
+            double q = SlotWeight.PerSlotChance(0.10);
+            Assert.That(q, Is.EqualTo(1 - Math.Pow(0.9, 0.75)).Within(1e-12));
+            Assert.That(q, Is.EqualTo(0.076).Within(0.001), "10% → 약 7.6%");
+            double yearNow = 1 - Math.Pow(1 - q, GameCalendar.SlotsPerYear);
+            double yearBefore = 1 - Math.Pow(0.9, SlotWeight.BaseSlots);
+            Assert.That(yearNow, Is.EqualTo(yearBefore).Within(1e-12), "한 해 확률은 3칸 달력과 같아요");
+            Assert.That(SlotWeight.PerSlotChance(0.0), Is.EqualTo(0.0));
+            Assert.That(SlotWeight.PerSlotChance(1.0), Is.EqualTo(1.0));
+        }
+
         [Test]
         public void SlotShares()
         {

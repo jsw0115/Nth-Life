@@ -72,6 +72,21 @@ namespace NthLife.Life
         }
 
         /// <summary>
+        /// 그 칸(한 해 안 번호)에 맞춰 돈이 드는 곳인지. 대학 겨울방학 칸의 캠퍼스는 계절학기(돈이 듦)라 "유료"예요
+        /// (결정 398·405). 다른 칸·단계는 <see cref="Paid(Place, string)"/>와 같아요. 칸을 모르면 -1을 넘겨요.
+        /// </summary>
+        public static bool Paid(Place place, string stage, int slotInYear)
+        {
+            return SeasonalCampus(place, stage, slotInYear) || Paid(place, stage);
+        }
+
+        /// <summary>대학 겨울방학 칸의 캠퍼스(계절학기 칸, 결정 394)인지.</summary>
+        public static bool SeasonalCampus(Place place, string stage, int slotInYear)
+        {
+            return place == Place.School && stage == "university" && slotInYear == GameCalendar.WinterSlot;
+        }
+
+        /// <summary>
         /// 단계에 따라 마을 버튼이 가리키는 장소예요. 취준("jobprep")과 직장("work")에서는 학교 버튼이
         /// 일하는 곳이 돼요 (취업 구현 계획 R5, 직장 뼈대 설계 3-2).
         /// </summary>

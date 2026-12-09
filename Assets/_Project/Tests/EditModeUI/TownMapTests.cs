@@ -265,6 +265,30 @@ namespace NthLife.UI.Tests
             Assert.That(_map.SceneFade, Is.EqualTo(1f), "거리로 나갈 때는 그대로 페이드");
         }
 
+        // 새 인생으로 옮겨 세우면 앞 인생의 밤 하늘이 남지 않고 낮 그림이에요 (최종 리뷰 Minor 9).
+        [Test]
+        public void TeleportResetsSky()
+        {
+            _map.SetClock(2 * 60);
+            Assert.That(_map.Sky, Is.EqualTo(SkyPhase.Night));
+            _map.Teleport(Place.Home);
+            Assert.That(_map.Sky, Is.EqualTo(SkyPhase.Day));
+            Assert.That(Named<Image>("뒤").sprite, Is.SameAs(PixelScenes.Find("home", SkyPhase.Day).back));
+        }
+
+        // 버튼의 "유료"·"무료"는 누르면 적용되는 칸 기준이에요. 대학 겨울 칸의 캠퍼스는 계절학기라 "유료"예요 (결정 405).
+        [Test]
+        public void UniversityWinterCampusPlateIsPaid()
+        {
+            _map.SetStage("university");
+            _map.SetTargetSlot(GameCalendar.SlotsPerYear - 2);
+            Assert.That(_map.PlateRole(Place.School), Is.EqualTo("무료"), "2학기 전공 공부는 무료");
+            _map.SetTargetSlot(GameCalendar.WinterSlot);
+            Assert.That(_map.PlateRole(Place.School), Is.EqualTo("유료"), "겨울 계절학기는 유료");
+            _map.SetStage("high");
+            Assert.That(_map.PlateRole(Place.School), Is.EqualTo("무료"), "고교 학교는 그대로");
+        }
+
         // 덮개가 없는 옛 씬이어도 시계를 넘길 때 예외가 나지 않아요.
         [Test]
         public void ClockWithoutCoverDoesNotThrow()

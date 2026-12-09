@@ -288,6 +288,49 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 1배속으로 집에 걸어가는 중에 4배속으로 바꾸면 걷던 길은 집에서 끝나 자고, 아침에는 걷지 않고 칸의 장소에
+        // 바로 있어요 (결정 404, 최종 리뷰 Minor 6).
+        [Test]
+        public void SpeedUpWhileWalkingHome()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                rig.PressSpeedTo(1);
+                TownLoop loop = rig.Loop;
+                ChoiceData pick = loop.Pick;
+                rig.PassDaysUntil(() => loop.Asleep);
+                Assert.That(rig.Map.Walking, Is.True, "1배속은 걸어가요");
+                rig.PressSpeedTo(4);
+                rig.StepMap();
+                AssertAsleepAtHomeWithoutWalking(rig);
+                rig.PassDaysUntil(() => !loop.Asleep);
+                AssertAwakeAtAcademyWithoutWalking(rig, pick);
+            }
+        }
+
+        // 4배속으로 집에서 자는 중에 1배속으로 바꾸면 아침에 칸의 장소로 걸어 나가 도착해요 (결정 404, 최종 리뷰 Minor 6).
+        [Test]
+        public void SlowDownWhileAsleep()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                rig.PressSpeedTo(4);
+                TownLoop loop = rig.Loop;
+                ChoiceData pick = loop.Pick;
+                rig.PassDaysUntil(() => loop.Asleep);
+                AssertAsleepAtHomeWithoutWalking(rig);
+                rig.PressSpeedTo(1);
+                rig.PassDaysUntil(() => !loop.Asleep);
+                Assert.That(rig.Map.Walking, Is.True, "1배속 아침은 걸어 나가요");
+                Assert.That(rig.Map.Destination, Is.EqualTo(Place.Academy));
+                Assert.That(rig.Map.Sleeping, Is.False);
+                rig.StepMap();
+                Assert.That(rig.Map.Position, Is.EqualTo(TownMap.Stand(Place.Academy)));
+                Assert.That(rig.Map.ShownAction, Is.EqualTo(Places.ActionFor(Place.Academy, pick)));
+                Assert.That(loop.Pick, Is.SameAs(pick));
+            }
+        }
+
         // 입원 칸이 시작되며 깨도 입원 안내 뒤에서 앞 칸의 장소로 걸어 나가지 않아요 (리뷰 Minor 2).
         [Test]
         public void HospitalWakeStaysHome()

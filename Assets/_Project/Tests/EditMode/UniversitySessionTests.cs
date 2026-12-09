@@ -462,6 +462,15 @@ namespace NthLife.Tests
         // 대학 1년차 1학기(선택 칸)~2학기를 지나 겨울방학 칸 앞(칸 사이)에 서요. 2학기 칸은 캠퍼스에서 보내요.
         private TownLoop LoopBeforeWinter()
         {
+            TownLoop loop = LoopInFall();
+            FinishSlot(loop);
+            Assert.That(_school.SlotInYear, Is.EqualTo(GameCalendar.WinterSlot));
+            return loop;
+        }
+
+        // 대학 1년차 1학기(선택 칸)·여름을 지나 2학기 칸의 캠퍼스에 도착한 채로 돌려줘요 (칸이 진행 중).
+        private TownLoop LoopInFall()
+        {
             var loop = new TownLoop(_school, _rules, new FakeRandom());
             Drain();
             Assert.That(loop.Begin(), Is.EqualTo(SlotKind.Choice));
@@ -474,9 +483,56 @@ namespace NthLife.Tests
             FinishSlot(loop);
             Drain();
             loop.Begin();
-            FinishSlot(loop);
-            Assert.That(_school.SlotInYear, Is.EqualTo(GameCalendar.WinterSlot));
+            loop.Arrive();
+            Assert.That(loop.Place, Is.EqualTo(Place.School));
             return loop;
+        }
+
+        // 2학기를 캠퍼스에서 보냈어도 겨울 칸은 예약하지 않으면 집에서 시작하고 계절학기를 내지 않아요 (결정 405).
+        [Test]
+        public void FallCampusGoesHomeInWinter()
+        {
+            Enroll(rules: NoAllowanceRules());
+            TownLoop loop = LoopBeforeWinter();
+            SetMoney(5000000);
+            Assert.That(loop.Begin(), Is.EqualTo(SlotKind.Place));
+            Assert.That(loop.Place, Is.EqualTo(Place.Home), "겨울은 예약하지 않으면 집이에요");
+            loop.Arrive();
+            Assert.That(loop.Pick.id, Is.Not.EqualTo(UniversityRules.SeasonalTermId));
+            FinishSlot(loop);
+            Assert.That(_school.Money, Is.EqualTo(5000000), "계절학기를 내지 않아요");
+        }
+
+        // 2학기 캠퍼스에서 겨울 캠퍼스를 누르면 "그대로"가 아니라 예약이에요. 예약한 겨울은 계절학기를 내요 (결정 405).
+        [Test]
+        public void BookedWinterCampusTakesSeasonal()
+        {
+            Enroll(rules: NoAllowanceRules());
+            TownLoop loop = LoopInFall();
+            Assert.That(loop.TargetSlotInYear, Is.EqualTo(GameCalendar.WinterSlot), "진행 중이면 다음 칸이 대상");
+            Assert.That(loop.Tap(Place.School), Is.True);
+            Assert.That(loop.Queued, Is.EqualTo(Place.School), "캠퍼스에 있어도 겨울 캠퍼스는 예약이에요");
+            FinishSlot(loop);
+            SetMoney(5000000);
+            Assert.That(loop.Begin(), Is.EqualTo(SlotKind.Place));
+            Assert.That(loop.Place, Is.EqualTo(Place.School));
+            loop.Arrive();
+            Assert.That(loop.Pick.id, Is.EqualTo(UniversityRules.SeasonalTermId));
+            FinishSlot(loop);
+            Assert.That(_school.Money, Is.EqualTo(5000000 - WinterShare(UniversityRules.SeasonalCost)));
+        }
+
+        // 예약한 겨울 캠퍼스를 다시 누르면 예약이 지워지고, 집을 누르면 예약할 것 없이 집이에요.
+        [Test]
+        public void WinterCampusBookingToggles()
+        {
+            Enroll();
+            TownLoop loop = LoopInFall();
+            loop.Tap(Place.School);
+            Assert.That(loop.Tap(Place.School), Is.True);
+            Assert.That(loop.Queued, Is.Null, "같은 곳을 다시 누르면 지워져요");
+            Assert.That(loop.Tap(Place.Home), Is.True);
+            Assert.That(loop.Queued, Is.Null, "겨울은 원래 집이라 예약이 없어요");
         }
 
         [Test]

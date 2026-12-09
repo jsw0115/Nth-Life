@@ -80,6 +80,7 @@ namespace NthLife.UI
         private string _gender;
         private string _stage;
         private string _townStage; // 버튼 이름·"유료" 표시의 단계 (SetStage). _stage는 모습의 단계예요.
+        private int _targetSlot = -1; // 버튼을 누르면 적용되는 칸의 한 해 안 번호 (SetTargetSlot). 모르면 -1
         private string _track;
         private string _action = "idle";
         private float _time;
@@ -267,6 +268,7 @@ namespace NthLife.UI
         /// </summary>
         public void SetAffordable(TownLoop loop, WorkSession work)
         {
+            SetTargetSlot(loop.TargetSlotInYear); // "유료"·"무료"를 누르면 적용되는 칸 기준으로 (결정 405)
             if (work == null)
             {
                 _hobbyNote = null;
@@ -354,6 +356,7 @@ namespace NthLife.UI
         {
             _place = _here = place;
             _sleeping = false;
+            _phase = SkyPhase.Day; // 앞 인생의 시간대(밤 하늘)를 남기지 않아요. 시계는 다음 SetClock이 다시 맞춰요
             _position = _target = Stand(place);
             _arrivalPending = false;
             _floatLeft = 0f;
@@ -584,7 +587,7 @@ namespace NthLife.UI
                 Color fill = blocked ? UiTheme.Disabled : here ? UiTheme.Wealth : next ? UiTheme.Money : UiTheme.Surface;
                 Color line = blocked ? UiTheme.DisabledLine : here ? UiTheme.Primary : next ? UiTheme.Ink : UiTheme.Line;
                 _plates[i].SetColors(fill, line);
-                bool paid = Places.Paid((Place)i, _townStage);
+                bool paid = Places.Paid((Place)i, _townStage, _targetSlot);
                 _roles[i].text = blocked ? Blocked(i) : Role(i, paid);
                 _roles[i].color = blocked ? UiTheme.DangerInk : paid ? UiTheme.Primary : UiTheme.Good;
             }
@@ -605,6 +608,23 @@ namespace NthLife.UI
 
         // 일하는 곳(Place.Work)은 버튼이 없고 학교 버튼 자리에 있어요 (취업 구현 계획 R5).
         private static int ButtonOf(Place place) => place == Place.Work ? (int)Place.School : (int)place;
+
+        /// <summary>
+        /// 버튼을 누르면 적용되는 칸(한 해 안 번호, TownLoop.TargetSlotInYear)을 알려요. "유료"·"무료"를 그 칸 기준으로
+        /// 칠해요: 대학 겨울 칸의 캠퍼스는 계절학기라 "유료"예요 (Places.Paid, 결정 405). 모르면 -1이에요.
+        /// </summary>
+        public void SetTargetSlot(int slotInYear)
+        {
+            bool changed = slotInYear != _targetSlot;
+            _targetSlot = slotInYear;
+            if (changed && _plates != null)
+            {
+                PaintPlates();
+            }
+        }
+
+        /// <summary>그 장소 버튼의 설명 글자 ("유료"·"무료"·"방학"·"돈 부족" 등).</summary>
+        public string PlateRole(Place place) => _roles[ButtonOf(place)].text;
 
         /// <summary>다음 칸에 갈 예약 장소를 표시해요 (없으면 null).</summary>
         public void SetNext(Place? next)

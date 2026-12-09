@@ -88,6 +88,24 @@ namespace NthLife.Tests
             Assert.That(school.Gauges.Get(GaugeType.Mental), Is.EqualTo(45));
         }
 
+        // 대학 세션은 칸마다 굴리는 확률을 한 해 4칸에 맞춰 줄여 써요: 10% → 약 7.6% (결정 406).
+        [TestCase(0.07, FamilyEvent.MetPartner)]
+        [TestCase(0.08, FamilyEvent.None)]
+        public void SessionUsesPerSlotChance(double roll, FamilyEvent expected)
+        {
+            UniversitySession univ = EnrollWith(new FakeRandom(roll), out SchoolLifeSession _);
+            Assert.That(univ.RollFamily(), Is.EqualTo(expected));
+        }
+
+        [TestCase(0.07, FamilyEvent.BrokeUp)]
+        [TestCase(0.08, FamilyEvent.None)]
+        public void SessionBreakupUsesPerSlotChance(double roll, FamilyEvent expected)
+        {
+            UniversitySession univ = EnrollWith(new FakeRandom(0.0, roll), out SchoolLifeSession _);
+            Assert.That(univ.RollFamily(), Is.EqualTo(FamilyEvent.MetPartner));
+            Assert.That(univ.RollFamily(), Is.EqualTo(expected));
+        }
+
         [Test]
         public void NoFamilyRollBeforeCampus()
         {
