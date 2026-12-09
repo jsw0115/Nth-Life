@@ -246,6 +246,15 @@ namespace NthLife.Life
         /// <summary>상사 호감 (0~100). 50에서 시작해요. 승진 점수의 20%예요 (결정 343).</summary>
         public int BossFavor { get; private set; } = WorkRules.StartBossFavor;
 
+        /// <summary>멘탈이 30 미만으로 끝난 칸이 이어진 수예요 (결정 346). 입사 전 칸은 안 세요. 쓰러지거나 번아웃 휴직이 잡히면 0이에요.</summary>
+        public int BurnoutStreak { get; private set; }
+
+        /// <summary>지금 번아웃 단계예요. 연속 칸 수로 정해요.</summary>
+        public BurnoutStage Burnout => WorkRules.StageOf(BurnoutStreak);
+
+        /// <summary>다음 칸이 휴직(입원) 칸이면 그 까닭이에요. 휴직 칸이 끝나면 None이에요 (결정 238·346).</summary>
+        public LeaveCause PendingLeave { get; private set; }
+
         /// <summary>한 해의 사건 일정과 떠 있는 말풍선이에요.</summary>
         public WorkEvents Events { get; } = new WorkEvents();
 
@@ -271,9 +280,7 @@ namespace NthLife.Life
             }
 
             _school.BeginWork();
-            _school.ChoiceCompleted += OnChoiceCompleted;
-            _school.SetChoiceFilter(Allows);
-            _attached = true;
+            Attach();
             _startSlot = _school.SlotsDone;
             Performance = StartPerformance();
             PlanEvents();
@@ -288,9 +295,19 @@ namespace NthLife.Life
             }
 
             _school.ChoiceCompleted -= OnChoiceCompleted;
+            _school.SlotCompleted -= OnSlotCompleted;
             _school.SetChoiceFilter(null);
             Events.Clear();
             _attached = false;
+        }
+
+        // 세션에 붙어요. 칸 완료 알림(보기 효과·휴직 세기)을 듣고 보기 거르기를 바꿔 끼워요. Begin과 재입사가 같이 써요.
+        private void Attach()
+        {
+            _school.ChoiceCompleted += OnChoiceCompleted;
+            _school.SlotCompleted += OnSlotCompleted;
+            _school.SetChoiceFilter(Allows);
+            _attached = true;
         }
 
         /// <inheritdoc />
@@ -404,6 +421,44 @@ namespace NthLife.Life
             {
                 AddPerformance(SlotWeight.Apply(change, _school.CompletedSlotInYear, ref _performanceCarry));
             }
+        }
+
+        // 칸이 끝났어요 (보기 칸이든 입원·강제 휴식 칸이든). 순서: 휴직 칸이 끝났으면 None → 게이지 0으로 입원이 잡혔으면
+        // 쓰러짐 → [여행]이면 연속 0 → 멘탈이 30 미만이면 +1, 4칸이면 번아웃 휴직 → 아니면 0 (결정 7·238·346).
+        private void OnSlotCompleted(ChoiceData choice)
+        {
+            if (choice == null && PendingLeave != LeaveCause.None)
+            {
+                PendingLeave = LeaveCause.None;
+            }
+            else if (_school.HospitalPending)
+            {
+                PendingLeave = LeaveCause.Collapse;
+                BurnoutStreak = 0;
+            }
+            else if (choice != null && Places.Of(choice) == Place.Outing)
+            {
+                BurnoutStreak = 0;
+            }
+            else
+            {
+                CountBurnout();
+            }
+        }
+
+        // 멘탈이 기준 미만이면 연속을 늘리고, 4칸째면 다음 칸을 휴직으로 잡아요. 판이 이미 끝났으면 잡지 않아요.
+        private void CountBurnout()
+        {
+            bool tired = _school.Gauges.Get(GaugeType.Mental) < WorkRules.BurnoutMental;
+            BurnoutStreak = tired ? BurnoutStreak + 1 : 0;
+            if (BurnoutStreak < WorkRules.BurnoutSlots || _school.IsEarlyEnded)
+            {
+                return;
+            }
+
+            _school.ScheduleLeave();
+            PendingLeave = LeaveCause.Burnout;
+            BurnoutStreak = 0;
         }
 
         /// <summary>
