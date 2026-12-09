@@ -528,7 +528,7 @@ namespace NthLife.UI.Tests
             AssertCardFits(popup);
         }
 
-        // 회사 카드는 줄이 셋이고 버튼이 셋이에요. 번아웃 단계가 가장 긴 "지침" 쪽으로 가도 한 카드에 들어가요 (결정 412).
+        // 회사 카드는 줄이 셋이고 버튼이 넷이에요. 번아웃 단계가 가장 긴 "지침" 쪽으로 가도 한 카드에 들어가요 (결정 412).
         [Test]
         public void CompanyCardFits()
         {
@@ -536,9 +536,33 @@ namespace NthLife.UI.Tests
             play.TiredSlots(2);
             play.Work.RequestResign();
             WorkCardPopup popup = Build<WorkCardPopup>();
-            popup.Bind(play.Presenter().Company(() => { }, () => { }, () => { }));
+            var saturday = new DateTime(2026, 12, 12);
+            popup.Bind(play.Presenter().Company(() => { }, () => { }, saturday, () => { }, () => { }));
             AssertCardFits(popup);
-            Assert.That(popup.GetComponentsInChildren<TMP_Text>().Select(t => t.text), Does.Contain("사직 취소"));
+            var texts = popup.GetComponentsInChildren<TMP_Text>().Select(t => t.text).ToList();
+            Assert.That(texts, Does.Contain("사직 취소"));
+            Assert.That(texts, Does.Contain("주말 출근!"));
+        }
+
+        // 주말 카드 (결정 133·419): 토요일에 수당 3개면 버튼 다섯이 모두 켜지고, 가장 긴 글자(휴식권)도 한 줄에 들어가요.
+        // 평일에는 이유 줄이 더해져요.
+        [Test]
+        public void WeekendCardFits()
+        {
+            WorkPlay play = WorkPlay.Tenured(7);
+            foreach (int add in new[] { 0, 1, 7 })
+            {
+                play.Work.WorkWeekend(new DateTime(2026, 12, 12).AddDays(add), false);
+            }
+
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            popup.Bind(play.Presenter().Weekend(new DateTime(2026, 12, 14), false, () => { }, item => { }, () => { }));
+            AssertCardFits(popup);
+            var texts = popup.GetComponentsInChildren<TMP_Text>().Select(t => t.text).ToList();
+            Assert.That(texts, Does.Contain("휴식권 (수당 3) 번아웃 −1 · 멘탈 +10"));
+            Assert.That(texts, Does.Contain("오늘은 월요일이에요 · 주말 수당 3개\n토·일에만 출근할 수 있어요"));
+            popup.Bind(play.Presenter().Weekend(new DateTime(2026, 12, 19), false, () => { }, item => { }, () => { }));
+            AssertCardFits(popup);
         }
 
         // 사직서 확인 카드의 경고 줄(31자)이 카드 안에서 줄바꿈으로 들어가요.

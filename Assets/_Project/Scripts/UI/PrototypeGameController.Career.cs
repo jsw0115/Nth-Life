@@ -36,7 +36,9 @@ namespace NthLife.UI
         private void ShowCompanyCard()
         {
             ShowCard(_workPresenter.Company(
-                () => Guarded(OnSeekTransfer), () => Guarded(OnResignAsked), () => Guarded(CloseWorkCard)));
+                () => Guarded(OnSeekTransfer), () => Guarded(OnResignAsked), _clock.Today,
+                () => Guarded(ShowCompanyCard), // Task 4(주말 카드)에서 연결해요
+                () => Guarded(CloseWorkCard)));
         }
 
         // [이직 알아보기]: 칸 도중이면 시즌이 끝난 뒤 그 칸의 마을로 돌아와요.
