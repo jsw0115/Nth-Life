@@ -130,6 +130,18 @@ namespace NthLife.UI.Tests
             Assert.That(UiText.CommuteName(Commute.Car), Is.EqualTo("자차"));
         }
 
+        // 결산·시험 화면의 칩 줄도 직장 단계라 형편 칩 자리에 이동 수단이 보여요 (마을 화면과 같아요).
+        [Test]
+        public void YearEndAndExamQuizHudsShowTheCommute()
+        {
+            WorkPlay play = WorkPlay.AtLevel(3);
+            WorkPresenter presenter = play.Presenter();
+            Assert.That(presenter.YearEnd(p => { }, () => { }).Hud.TierText, Is.EqualTo("지하철"));
+            InterviewSession run = InterviewSession.PromotionExam(
+                TestData.Bank(), Career.Office, "C", 4, new SystemRandom(3));
+            Assert.That(presenter.ExamQuiz(run, i => { }).Hud.TierText, Is.EqualTo("지하철"));
+        }
+
         [Test]
         public void SchoolHudKeepsTheTier()
         {

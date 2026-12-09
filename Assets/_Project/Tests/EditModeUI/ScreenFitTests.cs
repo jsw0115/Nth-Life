@@ -133,7 +133,8 @@ namespace NthLife.UI.Tests
             view.Bind(data);
             AssertFits(view);
             Assert.That(Array.Exists(view.GetComponentsInChildren<TMP_Text>(), t => t.text == "지하철"), Is.True);
-            Assert.That(Array.Exists(view.GetComponentsInChildren<TMP_Text>(), t => t.text == UiText.Tier(data.Hud.Tier)),
+            string tierName = UiText.Tier(data.Hud.Tier);
+            Assert.That(Array.Exists(view.GetComponentsInChildren<TMP_Text>(), t => t.text == tierName),
                 Is.False, "형편 이름 대신 이동 수단이에요");
         }
 

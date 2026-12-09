@@ -36,7 +36,7 @@ namespace NthLife.UI
             bool hasLoan = _work.Loan.Balance > 0;
             var data = new YearEndScreenData
             {
-                Hud = new HudData { Time = "연말 결산", Tier = _session.WealthTier, Money = _session.Money },
+                Hud = Hud("연말 결산"),
                 Title = $"{_session.Age}세 결산", RepayPercent = _work.RepayPercent, ShowRepay = hasLoan,
                 PickRepay = pickRepay, Confirm = confirm,
             };
@@ -94,7 +94,7 @@ namespace NthLife.UI
             JobPresenter.SplitCode(item.Text, out string question, out string code);
             return new QuizScreenData
             {
-                Hud = new HudData { Time = title, Tier = _session.WealthTier, Money = _session.Money },
+                Hud = Hud(title),
                 Header = $"{title} {run.Index + 1}/{run.Items.Count}", Question = question, Code = code,
                 Options = new List<string>(item.Options), Notice = AdmissionPresenter.FairPlayNotice, Answer = answer,
             };
@@ -135,6 +135,16 @@ namespace NthLife.UI
                 Message = $"김동기: 나 {NextRank()} 됐다!!\n이동기: 와 축하해~ 다음은 너야\n"
                     + $"독기가 생겼어요 · 다음 심사까지 실적 +{WorkRules.GritPercent}%",
                 Buttons = new List<CardButton> { WorkEventPresenter.Button("확인", close) },
+            };
+        }
+
+        // 직장 단계의 칩 줄이에요. 형편 칩 자리에는 이동 수단이 보여요 (마을 화면과 같아요, 오너 결정 2026-12-09).
+        private HudData Hud(string time)
+        {
+            return new HudData
+            {
+                Time = time, Tier = _session.WealthTier, TierText = UiText.CommuteName(_work.Commute),
+                Money = _session.Money,
             };
         }
 
