@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace NthLife.UI
 {
     /// <summary>
-    /// 화면 위쪽 칩 줄: 나이·학년·학기, 집안 형편, 돈 (화면 명세 4장, 시안 HUD).
+    /// 화면 위쪽 칩 줄: 나이·학년·학기, 집안 형편(직장 단계에서는 이동 수단), 돈 (화면 명세 4장, 시안 HUD).
     /// 월급날에는 돈 칩 바로 아래에서 "+₩"가 떠올라요 (구현계획_직장후속 F8).
     /// </summary>
     public sealed class HudBar : MonoBehaviour
@@ -48,7 +48,7 @@ namespace NthLife.UI
         public void Show(HudData data)
         {
             _time.text = data.Time;
-            _tier.text = UiText.Tier(data.Tier);
+            _tier.text = string.IsNullOrEmpty(data.TierText) ? UiText.Tier(data.Tier) : data.TierText;
             _money.text = UiText.Money(data.Money);
         }
 

@@ -121,6 +121,31 @@ namespace NthLife.UI.Tests
             AssertFits(view);
         }
 
+        // 직장 단계의 진짜 마을 화면 값: 형편 칩 자리에 가장 긴 이동 수단 이름("지하철")이 들어가도 한 줄에 들어가요.
+        [Test]
+        public void HudFitsBigMoneyInWork()
+        {
+            GradeView view = Build<GradeView>();
+            GradeScreenData data = WorkGrade();
+            data.Hud.Money = 99_999_999_999L;
+            data.Hud.Time = UiText.WorkTime(60, "테크리드", 2);
+            data.Hud.TierText = UiText.CommuteName(Commute.Subway);
+            view.Bind(data);
+            AssertFits(view);
+            Assert.That(Array.Exists(view.GetComponentsInChildren<TMP_Text>(), t => t.text == "지하철"), Is.True);
+            Assert.That(Array.Exists(view.GetComponentsInChildren<TMP_Text>(), t => t.text == UiText.Tier(data.Hud.Tier)),
+                Is.False, "형편 이름 대신 이동 수단이에요");
+        }
+
+        // 직장 단계의 진짜 마을 화면 값이에요 (직장 시작 직후의 개발자 판).
+        private static GradeScreenData WorkGrade()
+        {
+            WorkPlay play = WorkPlay.Begin(Career.Developer);
+            var presenter = new PrototypePresenter(play.School, play.Rules, TestData.Schools());
+            presenter.SetWork(play.Work);
+            return presenter.Grade(false);
+        }
+
         [Test]
         public void LongStatusLineFitsBesideTheButtons()
         {

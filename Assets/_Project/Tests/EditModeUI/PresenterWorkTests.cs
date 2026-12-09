@@ -114,6 +114,146 @@ namespace NthLife.UI.Tests
             Assert.That(town.Grade(false).Hud.Time, Is.EqualTo($"{play.School.Age}세 · 사원 · 하반기"));
         }
 
+        // 직장 단계의 둘째 칩(형편 칩 자리)은 이동 수단이에요. 학교 단계는 형편 그대로예요 (오너 결정 2026-12-09, 결정 362 고침).
+        [Test]
+        public void WorkHudSecondChipShowsCommute()
+        {
+            WorkPlay play = WorkPlay.AtLevel(3);
+            var town = new PrototypePresenter(play.School, play.Rules, TestData.Schools());
+            town.SetWork(play.Work);
+            HudData hud = town.Grade(false).Hud;
+            Assert.That(play.Work.RankName, Is.EqualTo("과장"));
+            Assert.That(hud.Time, Is.EqualTo($"{play.School.Age}세 · 과장 · 상반기"));
+            Assert.That(hud.TierText, Is.EqualTo("지하철"));
+            Assert.That(UiText.CommuteName(Commute.Walk), Is.EqualTo("도보"));
+            Assert.That(UiText.CommuteName(Commute.Bus), Is.EqualTo("버스"));
+            Assert.That(UiText.CommuteName(Commute.Car), Is.EqualTo("자차"));
+        }
+
+        [Test]
+        public void SchoolHudKeepsTheTier()
+        {
+            var rules = TestData.Rules();
+            var school = new SchoolLifeSession(TestData.Choices(), TestData.Schools(), rules, new FakeRandom());
+            school.Start(4, "male", TestData.GeneralHigh);
+            HudData hud = new PrototypePresenter(school, rules, TestData.Schools()).Grade(false).Hud;
+            Assert.That(hud.TierText, Is.Empty);
+            Assert.That(hud.Tier, Is.EqualTo(school.WealthTier));
+        }
+
+        [Test]
+        public void ExamIntroCard()
+        {
+            WorkPlay play = WorkPlay.AtLevelTwo();
+            var started = 0;
+            WorkCardData card = play.Presenter().ExamIntro(() => started++);
+            Assert.That(card.Title, Is.EqualTo("승진 시험"));
+            Assert.That(card.Message, Does.Contain("대리 → 과장"));
+            Assert.That(card.Message, Does.Contain("10문항 · 시간 제한 없음"));
+            Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "시험 보기" }));
+            card.Buttons[0].Click();
+            Assert.That(started, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void ExamQuizHeader()
+        {
+            WorkPlay play = WorkPlay.AtLevelTwo();
+            InterviewSession run = InterviewSession.PromotionExam(
+                TestData.Bank(), Career.Office, "C", 3, new SystemRandom(7));
+            var answered = -1;
+            QuizScreenData data = play.Presenter().ExamQuiz(run, i => answered = i);
+            Assert.That(data.Header, Is.EqualTo("승진 시험 1/10"));
+            Assert.That(data.Notice, Is.EqualTo(AdmissionPresenter.FairPlayNotice));
+            Assert.That(data.Options.Count, Is.EqualTo(3));
+            Assert.That(data.Question, Is.Not.Empty);
+            data.Answer(2);
+            Assert.That(answered, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void ExamResultCard()
+        {
+            var next = 0;
+            WorkCardData card = WorkPlay.Begin().Presenter().ExamResult(70, () => next++);
+            Assert.That(card.Title, Is.EqualTo("승진 시험 70점"));
+            Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "결산 보기" }));
+            card.Buttons[0].Click();
+            Assert.That(next, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void TrackCard()
+        {
+            WorkTrack picked = WorkTrack.None;
+            WorkCardData card = WorkPlay.Begin(Career.Developer).Presenter().TrackChoice(t => picked = t);
+            Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[]
+            {
+                "기술 트랙 (테크리드 → CTO)", "관리 트랙 (팀장 → 본부장 → 대표)",
+            }));
+            card.Buttons[0].Click();
+            Assert.That(picked, Is.EqualTo(WorkTrack.Tech));
+            card.Buttons[1].Click();
+            Assert.That(picked, Is.EqualTo(WorkTrack.Management));
+        }
+
+        [Test]
+        public void GroupChatCard()
+        {
+            var closed = 0;
+            WorkCardData card = WorkPlay.AtLevelTwo().Presenter().GroupChat(() => closed++);
+            Assert.That(card.Title, Is.EqualTo("동기 단톡방"));
+            Assert.That(card.Message.Split('\n'), Is.EqualTo(new[]
+            {
+                "김동기: 나 과장 됐다!!", "이동기: 와 축하해~ 다음은 너야", "독기가 생겼어요 · 다음 심사까지 실적 +20%",
+            }));
+            Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "확인" }));
+            card.Buttons[0].Click();
+            Assert.That(closed, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void YearEndPromotionLines()
+        {
+            WorkPresenter first = WorkPlay.Begin().Presenter(); // 사원, 도보
+            var special = new YearEndReport
+            {
+                Promotion = PromotionOutcome.Promoted, Special = true, NewRank = "대리", Score = 91.2,
+            };
+            Assert.That(first.PromotionLines(special), Is.EqualTo(new[]
+            {
+                "특급승진! 사원 → 대리 (승진 점수 91.2)", "이제 버스로 출근해요",
+            }));
+            var missed = new YearEndReport { Promotion = PromotionOutcome.Missed, NewRank = "사원", Score = 64 };
+            Assert.That(first.PromotionLines(missed), Is.EqualTo(new[]
+            {
+                "승진 누락 · 독기! 다음 심사까지 실적 +20% (승진 점수 64.0)",
+            }));
+            WorkPresenter second = WorkPlay.AtLevelTwo().Presenter(); // 대리, 버스
+            var promoted = new YearEndReport { Promotion = PromotionOutcome.Promoted, NewRank = "과장", Score = 72 };
+            Assert.That(second.PromotionLines(promoted), Is.EqualTo(new[]
+            {
+                "승진! 대리 → 과장 (승진 점수 72.0)", "이제 지하철로 출근해요",
+            }));
+        }
+
+        // 특급 심사 해에 떨어진(NotYet) 줄은 이미 괄호가 있어서 점수를 그 괄호 안에 넣어요.
+        [Test]
+        public void SpecialYearNotYetPutsScoreInsideTheParentheses()
+        {
+            var notYet = new YearEndReport { Promotion = PromotionOutcome.NotYet, NewRank = "사원", Score = 85 };
+            string line = WorkPlay.Begin().Presenter().PromotionLines(notYet).Single();
+            Assert.That(line, Is.EqualTo("승진 · 아직 심사 전이에요 (사원 1년째 · 승진 점수 85.0)"));
+        }
+
+        [Test]
+        public void NotReviewedYearHasNoScore()
+        {
+            var notYet = new YearEndReport { Promotion = PromotionOutcome.NotYet, NewRank = "사원" };
+            string line = WorkPlay.Begin().Presenter().PromotionLines(notYet).Single();
+            Assert.That(line, Does.Not.Contain("승진 점수"));
+        }
+
         [Test]
         public void MoneyChipBelowHundredMillion()
         {
@@ -400,7 +540,8 @@ namespace NthLife.UI.Tests
         public PrototypeRulesData Rules { get; private set; }
 
         /// <summary>고교 3년·취준 한 해를 마치고 직장을 시작해요. 진로 능력치는 40이에요.</summary>
-        public static WorkPlay Begin(Career career = Career.Office, int borrowed = 0)
+        public static WorkPlay Begin(Career career = Career.Office, int borrowed = 0, int ability = 40,
+            int firstYears = 4)
         {
             var play = new WorkPlay { Rules = TestData.Rules() };
             play.School = new SchoolLifeSession(TestData.Choices(), TestData.Schools(), play.Rules, new FakeRandom());
@@ -412,14 +553,36 @@ namespace NthLife.UI.Tests
             var start = new WorkStart
             {
                 CompanyGrade = "C", CompanyName = "테스트", Career = career, Education = Education.University,
-                BasePay = 2000000, FirstPromotionYears = 4,
+                BasePay = 2000000, FirstPromotionYears = firstYears,
             };
-            GaugeType ability = JobPrepRules.CareerAbility(career, Education.University);
-            play.School.AddGauge(ability, 40 - play.School.Gauges.Get(ability));
+            GaugeType abilityType = JobPrepRules.CareerAbility(career, Education.University);
+            play.School.AddGauge(abilityType, ability - play.School.Gauges.Get(abilityType));
             var loan = new LoanLedger();
             loan.Borrow(borrowed);
             play.Work = new WorkSession(play.School, start, loan);
             play.Work.Begin();
+            return play;
+        }
+
+        /// <summary>첫 승진을 한 해로 줄이고 시험 만점으로 대리(2단계)가 된 판이에요.</summary>
+        public static WorkPlay AtLevelTwo() => AtLevel(2);
+
+        /// <summary>해마다 시험 만점으로 그 직급 단계가 될 때까지 지나요 (첫 승진 한 해).</summary>
+        public static WorkPlay AtLevel(int level)
+        {
+            WorkPlay play = Begin(ability: 84, firstYears: 1);
+            for (var year = 0; year < 12 && play.Work.Level < level; year++)
+            {
+                play.Year();
+                if (play.Work.ExamDue)
+                {
+                    play.Work.RecordExam(100, new FakeRandom(0.99));
+                }
+
+                play.Work.Settle();
+            }
+
+            Assert.That(play.Work.Level, Is.EqualTo(level));
             return play;
         }
 

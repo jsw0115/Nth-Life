@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Globalization;
 using NthLife.DataModels;
 using NthLife.Life;
 
@@ -39,7 +41,7 @@ namespace NthLife.UI
                 PickRepay = pickRepay, Confirm = confirm,
             };
             data.Lines.Add(BonusLine(report));
-            data.Lines.Add(PromotionLine(report));
+            data.Lines.AddRange(PromotionLines(report));
             data.Lines.Add($"직장 학습 {UiText.GaugeName(_work.CareerAbility)} +{report.Learning}");
             if (hasLoan)
             {
@@ -72,18 +74,117 @@ namespace NthLife.UI
             return place == Place.Academy && _work.Career == Career.Office ? "개발자만 할 수 있어요" : null;
         }
 
+        /// <summary>승진 시험 안내 카드 ("대리 → 과장 승진 시험이에요", 10문항 · 시간 제한 없음). 결정 263·344.</summary>
+        public WorkCardData ExamIntro(Action start)
+        {
+            return new WorkCardData
+            {
+                Title = "승진 시험",
+                Message = $"{_work.RankName} → {NextRank()} 승진 시험이에요\n"
+                    + $"{WorkRules.ExamQuestions}문항 · 시간 제한 없음",
+                Buttons = new List<CardButton> { WorkEventPresenter.Button("시험 보기", start) },
+            };
+        }
+
+        /// <summary>승진 시험 문항 하나 (머리 글자 "승진 시험 2/10"). JobPresenter.Quiz와 같은 모양이에요.</summary>
+        public QuizScreenData ExamQuiz(InterviewSession run, Action<int> answer)
+        {
+            const string title = "승진 시험";
+            QuizItem item = run.Current;
+            JobPresenter.SplitCode(item.Text, out string question, out string code);
+            return new QuizScreenData
+            {
+                Hud = new HudData { Time = title, Tier = _session.WealthTier, Money = _session.Money },
+                Header = $"{title} {run.Index + 1}/{run.Items.Count}", Question = question, Code = code,
+                Options = new List<string>(item.Options), Notice = AdmissionPresenter.FairPlayNotice, Answer = answer,
+            };
+        }
+
+        /// <summary>시험을 마친 카드. 승진은 연말 결산에서 정해져요.</summary>
+        public WorkCardData ExamResult(int score, Action next)
+        {
+            return new WorkCardData
+            {
+                Title = $"승진 시험 {score}점",
+                Message = "승진은 연말 결산에서 정해져요",
+                Buttons = new List<CardButton> { WorkEventPresenter.Button("결산 보기", next) },
+            };
+        }
+
+        /// <summary>개발자 트랙 고르기 카드 (인생 초안 3-1, 결정 361).</summary>
+        public WorkCardData TrackChoice(Action<WorkTrack> pick)
+        {
+            return new WorkCardData
+            {
+                Title = "트랙 선택",
+                Message = "앞으로 갈 길을 골라요",
+                Buttons = new List<CardButton>
+                {
+                    WorkEventPresenter.Button("기술 트랙 (테크리드 → CTO)", () => pick(WorkTrack.Tech)),
+                    WorkEventPresenter.Button("관리 트랙 (팀장 → 본부장 → 대표)", () => pick(WorkTrack.Management)),
+                },
+            };
+        }
+
+        /// <summary>승진에서 누락한 해의 동기 단톡방 카드. 말은 정해진 제안 문구예요 (무작위 없음).</summary>
+        public WorkCardData GroupChat(Action close)
+        {
+            return new WorkCardData
+            {
+                Title = "동기 단톡방",
+                Message = $"김동기: 나 {NextRank()} 됐다!!\n이동기: 와 축하해~ 다음은 너야\n"
+                    + $"독기가 생겼어요 · 다음 심사까지 실적 +{WorkRules.GritPercent}%",
+                Buttons = new List<CardButton> { WorkEventPresenter.Button("확인", close) },
+            };
+        }
+
+        // 지금 트랙에서 한 단계 위 직급 이름이에요 (가장 높으면 그 직급 그대로).
+        private string NextRank() => WorkRules.RankName(_work.Career, _work.Track, _work.Level + 1);
+
         private string BonusLine(YearEndReport report)
         {
             string bonus = report.Bonus > 0 ? $"{UiText.Number(report.Bonus)}원" : "없음";
             return $"성과급 {bonus} (실적 {_work.Performance})";
         }
 
+        /// <summary>
+        /// 결산 카드의 승진 줄이에요. 심사한 해(점수가 있는 해)는 끝에 " (승진 점수 72.0)"이 붙고, 이동 수단이 바뀌는
+        /// 승진이면 "이제 지하철로 출근해요" 줄이 이어져요 (결정 362).
+        /// </summary>
+        public List<string> PromotionLines(YearEndReport report)
+        {
+            var lines = new List<string> { WithScore(PromotionLine(report), report.Score) };
+            Commute next = WorkRules.CommuteOf(_work.Level + 1);
+            if (report.Promotion == PromotionOutcome.Promoted && next != _work.Commute)
+            {
+                lines.Add($"이제 {UiText.CommuteName(next)}로 출근해요");
+            }
+
+            return lines;
+        }
+
+        // 점수가 있으면 줄 끝에 " (승진 점수 72.0)"을 붙여요. 줄이 이미 ")"로 끝나면 그 괄호 안에 " · 승진 점수 72.0"을 넣어요.
+        private static string WithScore(string line, double score)
+        {
+            if (score <= 0)
+            {
+                return line;
+            }
+
+            string text = $"승진 점수 {score.ToString("F1", CultureInfo.InvariantCulture)}";
+            return line.EndsWith(")", StringComparison.Ordinal)
+                ? $"{line.Substring(0, line.Length - 1)} · {text})"
+                : $"{line} ({text})";
+        }
+
         private string PromotionLine(YearEndReport report)
         {
             switch (report.Promotion)
             {
-                case PromotionOutcome.Promoted: return $"승진! {_work.RankName} → {report.NewRank}";
-                case PromotionOutcome.Missed: return "승진 누락 · 다음 해에 다시 심사해요";
+                case PromotionOutcome.Promoted:
+                    return $"{(report.Special ? "특급승진!" : "승진!")} {_work.RankName} → {report.NewRank}";
+                case PromotionOutcome.Missed:
+                    return $"승진 누락 · 독기! 다음 심사까지 실적 +{WorkRules.GritPercent}%";
                 case PromotionOutcome.Top: return "승진 · 가장 높은 직급이에요";
                 default: return $"승진 · 아직 심사 전이에요 ({_work.RankName} {_work.YearsInRank + 1}년째)";
             }

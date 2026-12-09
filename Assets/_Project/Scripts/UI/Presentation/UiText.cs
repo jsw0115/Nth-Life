@@ -234,6 +234,11 @@ namespace NthLife.UI
         /// <summary>직장 칸 이름: "상반기", "여름", "하반기", "겨울" (직장 뼈대 구현 계획 W8). 칸 번호는 해 안의 순서예요.</summary>
         public static string WorkTerm(int slotInYear) => s_workTerms[slotInYear % s_workTerms.Length];
 
+        private static readonly string[] s_commutes = { "도보", "버스", "지하철", "자차" };
+
+        /// <summary>이동 수단 이름: "도보", "버스", "지하철", "자차" (결정 230). 직장 단계 형편 칩에 보여요.</summary>
+        public static string CommuteName(Commute commute) => s_commutes[(int)commute];
+
         /// <summary>직장 단계의 칩 줄 시간 글자 "34세 · 과장 · 상반기".</summary>
         public static string WorkTime(int age, string rank, int slotInYear) =>
             $"{age}세 · {rank} · {WorkTerm(slotInYear)}";

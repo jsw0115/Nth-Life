@@ -163,7 +163,7 @@ namespace NthLife.UI
             return Button($"{name} 열기 ({WorkRules.HobbyCost}점)", () => unlock(id), work.CanUnlockHobby(id));
         }
 
-        private static CardButton Button(string label, Action click, bool enabled = true)
+        internal static CardButton Button(string label, Action click, bool enabled = true)
         {
             return new CardButton { Label = label, Click = click, Enabled = enabled };
         }

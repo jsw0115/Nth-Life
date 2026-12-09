@@ -301,6 +301,7 @@ namespace NthLife.UI
             {
                 Time = UiText.WorkTime(age, _work.RankName, slotIndex % perYear),
                 Tier = _session.WealthTier,
+                TierText = UiText.CommuteName(_work.Commute),
                 Money = _session.Money,
             };
         }

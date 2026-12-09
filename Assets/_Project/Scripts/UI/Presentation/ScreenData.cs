@@ -26,6 +26,8 @@ namespace NthLife.UI
         public int Tier { get; set; }
         /// <summary>가진 돈.</summary>
         public long Money { get; set; }
+        /// <summary>형편 칩에 형편 이름 대신 보일 글자. 비어 있으면 형편 이름이에요 (직장 단계는 이동 수단, 결정 362 고침).</summary>
+        public string TierText { get; set; } = string.Empty;
     }
 
     /// <summary>SCR-02 학년.</summary>
