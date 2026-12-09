@@ -541,6 +541,17 @@ namespace NthLife.UI.Tests
         }
 
         [Test]
+        public void HudClearFloatHidesAtOnce()
+        {
+            GradeView view = BuildGrade();
+            view.Hud.FloatMoney("+₩300,000");
+            view.Hud.ClearFloat();
+            Assert.That(view.Hud.MoneyFloatShown, Is.False);
+            view.Hud.Step(0.1f);
+            Assert.That(view.Hud.MoneyFloatShown, Is.False, "다시 떠오르지 않아요");
+        }
+
+        [Test]
         public void HudFloatKeepsChipRow()
         {
             GradeView view = BuildGrade();

@@ -714,6 +714,11 @@ namespace NthLife.UI
 
         private void ShowOnly(ScreenView target)
         {
+            if (target != _grade)
+            {
+                _grade.Hud.ClearFloat(); // 숨은 동안 남은 월급 글자가 돌아올 때 다시 뜨지 않게 해요
+            }
+
             foreach (ScreenView view in Views())
             {
                 if (view == target)

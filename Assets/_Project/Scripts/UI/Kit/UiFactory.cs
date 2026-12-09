@@ -270,7 +270,7 @@ namespace NthLife.UI
         public TextMeshProUGUI Chip(Transform parent, string value, Color fill)
         {
             ClayBox box = Box(parent, "Chip", BoxStyle.Pill(fill));
-            Row(box, 0, 4, 10);
+            Row(box, 0, 4, 8); // 가로 안쪽 여백 8: 직장 단계 가장 긴 칩 줄이 한 줄에 들어가게 (최종 리뷰)
             return NoWrap(Text(box.Rect, value, TextStyle.Strong(12, UiTheme.Ink)));
         }
 

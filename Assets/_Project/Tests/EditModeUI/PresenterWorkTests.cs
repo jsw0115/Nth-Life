@@ -350,6 +350,20 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 월급 글자가 뜬 채 다른 화면으로 가면 지워요. 돌아와도 다시 떠오르지 않아요 (최종 리뷰).
+        [Test]
+        public void PayFloatClearedWhenGradeHides()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            using (TownRig rig = TownRig.AtWork(play))
+            {
+                rig.Grade.Hud.FloatMoney("+₩1,000,000");
+                rig.Call("ShowOnly", rig.Get<ResultView>("_result"));
+                rig.Call("ShowOnly", rig.Grade);
+                Assert.That(rig.Grade.Hud.MoneyFloatShown, Is.False);
+            }
+        }
+
         // 해 안 날로 첫 밤 (3월 25일).
         private static int FirstNightDay() => Enumerable.Range(0, GameCalendar.DaysInYear).First(GameCalendar.IsNight);
 

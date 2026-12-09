@@ -116,6 +116,7 @@ namespace NthLife.UI.Tests
             GradeView view = Build<GradeView>();
             GradeScreenData data = _presenter.Grade(false);
             data.Hud.Money = 99_999_999_999L;
+            data.Hud.Time = UiText.WorkTime(60, "테크리드", 2); // 직장 단계 가장 긴 시간 글자 "60세 · 테크리드 · 하반기"
             view.Bind(data);
             AssertFits(view);
         }

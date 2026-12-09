@@ -29,7 +29,7 @@ namespace NthLife.UI.Tests
         // "PrototypeGameController.<이름> not found"로 실패해요. Get·Set·Call은 이 표에 있는 이름만 받아요.
         private static readonly (string Name, bool IsMethod)[] s_members =
         {
-            ("_grade", false), ("_loop", false), ("_session", false), ("_rules", false), ("_presenter", false),
+            ("_grade", false), ("_result", false), ("_loop", false), ("_session", false), ("_rules", false), ("_presenter", false),
             ("_work", false), ("_workPresenter", false), ("_speed", false),
             ("Start", true), ("BeginLife", true), ("OnChoicePicked", true), ("NewLoop", true), ("ShowOnly", true),
             ("NextSlot", true), ("Advance", true), ("ShowDay", true), ("ShowHint", true), ("TapPlace", true),

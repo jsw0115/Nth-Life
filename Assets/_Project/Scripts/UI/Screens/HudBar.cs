@@ -60,6 +60,13 @@ namespace NthLife.UI
             Apply();
         }
 
+        /// <summary>떠오르는 글자를 바로 지워요. 화면이 바뀔 때 부르면 돌아와도 다시 떠오르지 않아요.</summary>
+        public void ClearFloat()
+        {
+            _floatLeft = 0f;
+            Apply();
+        }
+
         /// <summary>시간을 흘려 떠오르는 글자를 움직여요.</summary>
         public void Step(float seconds)
         {
