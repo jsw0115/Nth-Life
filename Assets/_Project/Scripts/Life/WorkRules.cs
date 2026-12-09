@@ -63,6 +63,30 @@ namespace NthLife.Life
         Flop,
     }
 
+    /// <summary>번아웃 단계예요 (결정 346·401). 멘탈이 30 미만인 칸이 이어진 수(streak)로 정해요.</summary>
+    public enum BurnoutStage
+    {
+        /// <summary>멀쩡해요 (0칸).</summary>
+        Normal,
+        /// <summary>피곤해요 (1칸).</summary>
+        Tired,
+        /// <summary>지쳤어요 (2~3칸).</summary>
+        Exhausted,
+        /// <summary>번아웃이에요 (4칸 이상). 휴직으로 이어져요.</summary>
+        Burnout,
+    }
+
+    /// <summary>휴직이 예약된 까닭이에요 (결정 238·346).</summary>
+    public enum LeaveCause
+    {
+        /// <summary>휴직이 아니에요.</summary>
+        None,
+        /// <summary>체력·멘탈·건강이 0이 되어 입원했어요.</summary>
+        Collapse,
+        /// <summary>번아웃으로 쉬어요.</summary>
+        Burnout,
+    }
+
     /// <summary>출퇴근 이동 수단이에요. 직급이 오르면 바뀌어요 (결정 230, 콘텐츠 목록 3-1 제안).</summary>
     public enum Commute
     {
@@ -229,6 +253,24 @@ namespace NthLife.Life
 
         /// <summary>빚 갚기 기본 비율(%)이에요. 연봉 대비. 제안값.</summary>
         public const int DefaultRepayPercent = 10;
+
+        /// <summary>번아웃으로 세는 멘탈 기준이에요. 이 값 미만인 칸이 이어지면 번아웃이에요. 결정 346·401.</summary>
+        public const int BurnoutMental = 30;
+
+        /// <summary>번아웃이 되는, 멘탈이 기준 미만인 칸 수예요. 결정 346·401.</summary>
+        public const int BurnoutSlots = 4;
+
+        /// <summary>이직 때 두 번 연속 누락한 승진 횟수 조건이에요. 인생 초안 3-2.</summary>
+        public const int TransferMisses = 2;
+
+        /// <summary>이직하려면 있어야 하는 전체 근속(결산을 마친 햇수, 지금 회사 근속이 아님) 최소값이에요. C7, 결정 156.</summary>
+        public const int TransferMinYears = 1;
+
+        /// <summary>월급 협상으로 오르는 비율(%)이에요. 인생 초안 2-4.</summary>
+        public const int NegotiationPercent = 5;
+
+        /// <summary>정년 퇴직금을 온전히 받는 한 회사 근속 햇수예요. 제안값 (결정 345).</summary>
+        public const int TenureYears = 10;
 
         private const int BonusFloor = 60;
         private const int BonusSpan = 40;
@@ -441,6 +483,29 @@ namespace NthLife.Life
         public static int Severance(int pay, int years)
         {
             return pay * years;
+        }
+
+        /// <summary>멘탈 30 미만이 이어진 칸 수로 본 번아웃 단계예요. 0 멀쩡, 1 피곤, 2·3 지침, 4 이상 번아웃 (결정 346).</summary>
+        public static BurnoutStage StageOf(int streak)
+        {
+            if (streak >= BurnoutSlots)
+            {
+                return BurnoutStage.Burnout;
+            }
+
+            return streak >= 2 ? BurnoutStage.Exhausted : streak == 1 ? BurnoutStage.Tired : BurnoutStage.Normal;
+        }
+
+        /// <summary>협상한 월급(원)이에요. 기본 월급 × 1.05 (인생 초안 2-4).</summary>
+        public static int Negotiated(int basePay)
+        {
+            return (int)Math.Round((long)basePay * (100 + NegotiationPercent) / 100.0); // long으로 곱해 넘치지 않아요
+        }
+
+        /// <summary>그 회사 근속이 정년 퇴직금을 온전히 받을 만큼인지예요 (10년 이상, 결정 345).</summary>
+        public static bool FullTenure(int companyYears)
+        {
+            return companyYears >= TenureYears;
         }
 
         /// <summary>빚 갚기 금액(원)이에요. 연봉(월급 × 12)의 percent%.</summary>

@@ -115,11 +115,14 @@ namespace NthLife.Life
         /// <summary>한 해 생활비 합계(원).</summary>
         public int YearLiving { get; set; }
 
-        /// <summary>정년퇴직금(원). 정년이 아니면 0.</summary>
+        /// <summary>정년·사직 퇴직금(원). 월급 × 그 회사 근속이에요. 정년도 사직도 아니면 0.</summary>
         public int Severance { get; set; }
 
         /// <summary>이번 결산으로 정년퇴직하는지.</summary>
         public bool Retired { get; set; }
+
+        /// <summary>이번 결산으로 사직하는지 (사직 예약이 있고 정년이 아닐 때, 구현계획_이직휴직 C10).</summary>
+        public bool Resigned { get; set; }
 
         /// <summary>그해 기술 부채 (0~100, 결산으로 더하기 전). 회사원은 0 (구현계획_개발자특화 D3).</summary>
         public int TechDebt { get; set; }
@@ -135,7 +138,7 @@ namespace NthLife.Life
     /// 직장 단계의 상태예요 (직장 뼈대 설계 3-2~3-7, 구현 계획 Task 4). 직급·근속·실적·월급날·연말 결산·승진·학자금·정년을
     /// 들고, 칸 진행은 SchoolLifeSession이 맡아요. 순수 C#이에요. 사건 결과·워라밸·취미·칼퇴는 WorkSession.Balance.cs,
     /// 승진 시험·특급승진·독기·트랙은 WorkSession.Promotion.cs, 기술 부채·리팩토링·스택 카드·블로그·앱·서버 증설은
-    /// WorkSession.Developer.cs예요.
+    /// WorkSession.Developer.cs, 회사 근속·이직·사직·재입사는 WorkSession.Career.cs예요.
     /// </summary>
     public sealed partial class WorkSession : IDisposable
     {
@@ -169,7 +172,7 @@ namespace NthLife.Life
         private const int MaxPerformance = 100;
         private const int MinPerformance = 0;
         private readonly SchoolLifeSession _school;
-        private readonly WorkStart _start;
+        private WorkStart _start;
         private readonly IRandom _random;
         private bool _attached;
         private int _startSlot;
@@ -246,6 +249,15 @@ namespace NthLife.Life
         /// <summary>상사 호감 (0~100). 50에서 시작해요. 승진 점수의 20%예요 (결정 343).</summary>
         public int BossFavor { get; private set; } = WorkRules.StartBossFavor;
 
+        /// <summary>멘탈이 30 미만으로 끝난 칸이 이어진 수예요 (결정 346). 입사 전 칸은 안 세요. 쓰러지거나 번아웃 휴직이 잡히면 0이에요.</summary>
+        public int BurnoutStreak { get; private set; }
+
+        /// <summary>지금 번아웃 단계예요. 연속 칸 수로 정해요.</summary>
+        public BurnoutStage Burnout => WorkRules.StageOf(BurnoutStreak);
+
+        /// <summary>다음 칸이 휴직(입원) 칸이면 그 까닭이에요. 휴직 칸이 끝나면 None이에요 (결정 238·346).</summary>
+        public LeaveCause PendingLeave { get; private set; }
+
         /// <summary>한 해의 사건 일정과 떠 있는 말풍선이에요.</summary>
         public WorkEvents Events { get; } = new WorkEvents();
 
@@ -265,15 +277,13 @@ namespace NthLife.Life
         /// </summary>
         public void Begin()
         {
-            if (_attached)
+            if (_attached || Resigned)
             {
-                throw new InvalidOperationException("직장을 이미 시작했어요.");
+                throw new InvalidOperationException("직장을 이미 시작했어요. 사직 뒤에는 Rejoin으로 다시 입사해요.");
             }
 
             _school.BeginWork();
-            _school.ChoiceCompleted += OnChoiceCompleted;
-            _school.SetChoiceFilter(Allows);
-            _attached = true;
+            Attach();
             _startSlot = _school.SlotsDone;
             Performance = StartPerformance();
             PlanEvents();
@@ -288,9 +298,19 @@ namespace NthLife.Life
             }
 
             _school.ChoiceCompleted -= OnChoiceCompleted;
+            _school.SlotCompleted -= OnSlotCompleted;
             _school.SetChoiceFilter(null);
             Events.Clear();
             _attached = false;
+        }
+
+        // 세션에 붙어요. 칸 완료 알림(보기 효과·휴직 세기)을 듣고 보기 거르기를 바꿔 끼워요. Begin과 재입사가 같이 써요.
+        private void Attach()
+        {
+            _school.ChoiceCompleted += OnChoiceCompleted;
+            _school.SlotCompleted += OnSlotCompleted;
+            _school.SetChoiceFilter(Allows);
+            _attached = true;
         }
 
         /// <inheritdoc />
@@ -298,12 +318,13 @@ namespace NthLife.Life
 
         /// <summary>
         /// 하루가 지났어요. 그날이 월급날(25일)이면 월급에서 생활비를 뗀 순수입(앱이 대박이면 앱 수입까지)을 돈에 더하고
-        /// 돌려줘요. 아니면 0. 입원 칸이어도 월급은 나와요 (칸 선택과 관계없음, 구현계획_개발자특화 D7).
+        /// 돌려줘요. 아니면 0. 입원 칸이어도 월급은 나와요 (칸 선택과 관계없음, 구현계획_개발자특화 D7). 정년 뒤와 사직한 뒤에는
+        /// 0이에요.
         /// </summary>
         public int PassDay(int slotInYear, int dayInSlot)
         {
             (_, int day) = GameCalendar.Date(slotInYear, dayInSlot);
-            if (IsRetired || day != WorkRules.PayDay)
+            if (IsRetired || Resigned || day != WorkRules.PayDay)
             {
                 return 0;
             }
@@ -346,24 +367,25 @@ namespace NthLife.Life
         }
 
         /// <summary>
-        /// 연말 결산을 해요 (성과급 → 승진 → 직장 학습 → 학자금 → 정년 순서). 새 직급 월급은 다음 해 첫 월급부터이고,
-        /// 한 해 합계와 실적은 새로 시작해요. 결산할 때가 아니거나, 시험 해인데 시험을 안 봤거나, 트랙이나 서버 증설을
-        /// 골라야 하면 예외예요.
+        /// 연말 결산을 해요 (성과급 → 승진 → 직장 학습 → 학자금 → 정년·사직 순서, 사직 결산은 승진 없음). 새 직급 월급은
+        /// 다음 해 첫 월급부터이고, 한 해 합계와 실적은 새로 시작해요. 사직 결산이면 퇴직금을 더한 뒤 세션에서 떼고 취준 단계로 돌아가요 (C10).
+        /// 결산할 때가 아니거나, 시험 해인데 시험을 안 봤거나, 트랙이나 서버 증설을 골라야 하면 예외예요.
         /// </summary>
         public YearEndReport Settle()
         {
             EnsureCanSettle();
             YearEndReport report = Preview();
             _school.AddMoney(report.Bonus);
-            ApplyPromotion(report);
+            ApplyReview(report);
             CheckKaltoe();
             _school.AddGauge(CareerAbility, report.Learning);
             ApplyLoan(report);
             _school.AddMoney(report.Severance);
             IsRetired = report.Retired;
             TotalYears++;
+            EndCareerYear(report);
             EndDeveloperYear();
-            StartNewYear();
+            NextYearOrLeave();
             return report;
         }
 
@@ -406,6 +428,45 @@ namespace NthLife.Life
             }
         }
 
+        // 칸이 끝났어요 (보기 칸이든 입원·강제 휴식 칸이든). 순서: 게이지 0으로 입원이 잡혔으면(휴직 칸 안이어도) 쓰러짐
+        // → 휴직 칸이 끝났으면 None → [여행]이면 연속 0 → 멘탈이 30 미만이면 +1, 4칸이면 번아웃 휴직 → 아니면 0
+        // (결정 7·238·346).
+        private void OnSlotCompleted(ChoiceData choice)
+        {
+            if (_school.HospitalPending)
+            {
+                PendingLeave = LeaveCause.Collapse;
+                BurnoutStreak = 0;
+            }
+            else if (choice == null && PendingLeave != LeaveCause.None)
+            {
+                PendingLeave = LeaveCause.None;
+            }
+            else if (choice != null && Places.Of(choice) == Place.Outing)
+            {
+                BurnoutStreak = 0;
+            }
+            else
+            {
+                CountBurnout();
+            }
+        }
+
+        // 멘탈이 기준 미만이면 연속을 늘리고, 4칸째면 다음 칸을 휴직으로 잡아요. 판이 이미 끝났으면 잡지 않아요.
+        private void CountBurnout()
+        {
+            bool tired = _school.Gauges.Get(GaugeType.Mental) < WorkRules.BurnoutMental;
+            BurnoutStreak = tired ? BurnoutStreak + 1 : 0;
+            if (BurnoutStreak < WorkRules.BurnoutSlots || _school.IsEarlyEnded)
+            {
+                return;
+            }
+
+            _school.ScheduleLeave();
+            PendingLeave = LeaveCause.Burnout;
+            BurnoutStreak = 0;
+        }
+
         /// <summary>
         /// 이 직원에게 나올 수 있는 보기인지. 공부 보기는 진로 능력치에 맞는 하나만 남기고, 부업(side_job으로 시작하는
         /// 외주·블로그·앱)과 리팩토링은 개발자만 해요 (설계 3-2, 결정 356, 인생 초안 3-6·3-7). 취미 보기는 연 것만 나와요 (E11).
@@ -439,18 +500,20 @@ namespace NthLife.Life
             report.LoanLeft = balance - report.Repaid;
         }
 
-        // 결산을 확인했을 때 나이가 정년 이상이면 퇴직해요. 퇴직금은 (승진 뒤) 월급 × 근속 햇수 (설계 3-7).
+        // 결산을 확인했을 때 나이가 정년 이상이면 퇴직, 아니고 사직 예약이 있으면 사직해요 (정년이 먼저, C10). 퇴직금은
+        // (승진 뒤) 월급 × 이번 결산까지의 그 회사 근속이에요 (설계 3-7, C5). 이직이 없으면 그 회사 근속이 전체 근속이에요.
         private void PreviewRetirement(YearEndReport report)
         {
             report.Retired = _school.Age >= WorkRules.RetireAge;
-            if (!report.Retired)
+            report.Resigned = ResignsAtSettle;
+            if (!report.Retired && !report.Resigned)
             {
                 return;
             }
 
             int level = report.Promotion == PromotionOutcome.Promoted ? Level + 1 : Level;
             int pay = WorkRules.MonthlyPay(_start.BasePay, _start.Career, Track, level);
-            report.Severance = WorkRules.Severance(pay, TotalYears + 1);
+            report.Severance = WorkRules.Severance(pay, CompanyYears + 1);
         }
 
         private void ApplyLoan(YearEndReport report)

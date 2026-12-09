@@ -275,7 +275,8 @@ namespace NthLife.UI
 
         // 취업을 시작한 판은 취준 해가 끝나도 학교를 끝낸 화면으로 가지 않아요 (취업 구현 계획 Task 9).
         // 직장이 시작되면 취업 분기를 타지 않아요 (입사 뒤 JobPhase.Joined가 계속 Join이라서, 직장 Task 6).
-        private bool ShowStageStep() => _work != null ? ShowWorkStep() : ShowJobStep() || ShowCampusStep();
+        // 사직해 취준 해를 지나는 동안은 다시 취업 분기예요 (구현계획_이직휴직 Task 6).
+        private bool ShowStageStep() => Employed != null ? ShowWorkStep() : ShowJobStep() || ShowCampusStep();
 
         // 대학 한 해·학기가 시작될 때 처리할 일(휴학 제안, 등록금)이 있으면 그 화면을 띄우고 true예요.
         private bool ShowCampusStep()
@@ -383,7 +384,7 @@ namespace NthLife.UI
             _grade.Map.SetNext(_loop.Queued);
             if (kind == SlotKind.Hospital)
             {
-                _hospital.Bind(_presenter.HospitalRecovery());
+                BindHospital();
                 _hospital.Show();
             }
             else if (kind == SlotKind.Choice)
@@ -397,9 +398,22 @@ namespace NthLife.UI
             }
         }
 
+        // 직장의 입원 칸은 휴직 안내(쓰러짐·번아웃), 그 밖에는 학창 시절 입원 안내예요 (결정 238·346). 사직 해 마지막
+        // 칸에 쓰러져 잡힌 취준 첫 칸, 재입사 때 잡혀 있던 입원 칸도 휴직 안내예요 (휴직 까닭이 남아 있어요).
+        private void BindHospital()
+        {
+            if (_work != null && _work.PendingLeave != LeaveCause.None)
+            {
+                _hospital.Bind(_workPresenter.Leave(_work.PendingLeave, _presenter.HospitalRecovery()));
+                return;
+            }
+
+            _hospital.Bind(_presenter.HospitalRecovery());
+        }
+
         private void BeginPlaceSlot()
         {
-            if (!_session.IsWorkPhase) // 직장에서는 용돈이 없고 월급만 들어와요 (직장 뼈대 설계 3-2)
+            if (_session.GetsAllowance) // 직장과 사직 뒤 취준 해에는 용돈이 없어요 (직장 뼈대 설계 3-2, 결정 416)
             {
                 _grade.Map.Float($"용돈 +{UiText.Number(_session.SlotAllowance)}원"); // 칸 날수 비례 (결정 390)
             }
@@ -442,13 +456,13 @@ namespace NthLife.UI
             _closet.Earn(_yearCoins);
             _grade.SetCoins(_closet.Coins);
             _grade.Bind(_presenter.Grade(yearDone));
-            _grade.Map.SetAffordable(_loop, _work); // 직장의 [취미]는 닫혀 보이지 않아요 (구현계획_직장말풍선 E4)
+            _grade.Map.SetAffordable(_loop, Employed); // 직장의 [취미]는 닫혀 보이지 않아요 (구현계획_직장말풍선 E4)
         }
 
         // 직장의 [취미] 버튼은 워라밸 카드를 열어요 (구현계획_직장말풍선 E4). 그 밖에는 그 장소로 가요.
         private void OnPlaceTapped(Place place)
         {
-            if (_work != null && place == Place.Playground && _span == null && !_touring)
+            if (Employed != null && place == Place.Playground && _span == null && !_touring)
             {
                 OpenLifePoints();
                 return;

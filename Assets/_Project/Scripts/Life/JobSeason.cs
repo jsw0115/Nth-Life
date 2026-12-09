@@ -12,6 +12,8 @@ namespace NthLife.Life
         LockedHighSchool,
         /// <summary>이번 시즌에 이미 지원했어요. 다음 해부터 다시 지원해요 (결정 93, R12).</summary>
         AppliedThisSeason,
+        /// <summary>지금 다니는 회사예요. 이직 시즌에만 있고 지원할 수 없어요 (구현계획_이직휴직 C7).</summary>
+        CurrentCompany,
     }
 
     /// <summary>회사 고르기 화면의 회사 한 곳이에요. 표시 합격률은 코딩 테스트 점수 없이 계산해요.</summary>
@@ -74,6 +76,18 @@ namespace NthLife.Life
         public const string FirstRank = "사원";
 
         private readonly HashSet<string> _appliedThisSeason = new HashSet<string>();
+        private string _currentGrade;
+
+        /// <summary>
+        /// 이직 시즌인지 (구현계획_이직휴직 C7). 재직 중에 알아보는 시즌이라 시간이 흐르지 않고, 입사하거나 끝내면 false예요.
+        /// </summary>
+        public bool IsTransfer { get; private set; }
+
+        /// <summary>진로가 정해져 있는지. 사직 뒤 재취업은 그 진로만 골라요 (Q2 A, 결정 374).</summary>
+        public bool CareerFixed { get; private set; }
+
+        /// <summary>전체 근속 연수. 합격률 경력 보정과 고졸 S·A 잠금에 써요 (첫 취업은 0, 결정 156).</summary>
+        public int CareerYears { get; private set; }
 
         /// <summary>진행 중인 지원. 없으면 null이에요.</summary>
         public JobApplication Current { get; private set; }
@@ -81,8 +95,14 @@ namespace NthLife.Life
         /// <summary>합격한 회사. 병역을 다녀와도 그대로예요 (Review Focus 1).</summary>
         public Company HiredCompany { get; private set; }
 
-        /// <summary>입사 확정 상태. 입사 전에는 null이에요.</summary>
+        /// <summary>입사 확정 상태. 입사 전에는 null이에요. 이직·재입사하면 새 회사 기록으로 바뀌어요.</summary>
         public HireRecord Hire { get; private set; }
+
+        /// <summary>
+        /// 첫 입사 기록이에요. 한 번 정하면 이직·재입사(사직 뒤 비는 동안 포함)에도 그대로라 마무리 화면의 입사 줄에 써요.
+        /// 입사 전에는 null이에요.
+        /// </summary>
+        public HireRecord FirstHire { get; private set; }
 
         /// <summary>그 해 칸이 끝났을 때 지원 시즌을 열어요.</summary>
         public void OpenSeason()
@@ -96,7 +116,28 @@ namespace NthLife.Life
         }
 
         /// <summary>
-        /// 지원 시즌을 끝내고 다음 해의 진로 고르기로 가요. 면접 스터디 보정은 한 시즌만이라 지우고(설계 4-2),
+        /// 재직 중에 이직 시즌을 열어요 (구현계획_이직휴직 C7, 결정 93). 입사한 뒤에만 되고 날짜는 흐르지 않아요 (R1).
+        /// 보기 거르기와 칸 알림은 직장 세션이 쥐고 있어서 붙이지 않아요. 지금 회사 등급 카드는 닫혀요.
+        /// </summary>
+        public void OpenTransfer(int careerYears, string currentGrade)
+        {
+            RequirePhase(JobPhase.Joined);
+            if (careerYears < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(careerYears));
+            }
+
+            CareerYears = careerYears;
+            _currentGrade = currentGrade;
+            IsTransfer = true;
+            InterviewStudyPending = false; // 지난 취준 해의 면접 스터디 보정은 한 시즌만이에요 (설계 4-2)
+            _appliedThisSeason.Clear();
+            Current = null;
+            Phase = JobPhase.Season;
+        }
+
+        /// <summary>
+        /// 지원 시즌을 끝내고 다음 해의 진로 고르기로 가요. 이직 시즌이면 그냥 입사한 상태로 돌아가요. 면접 스터디 보정은 한 시즌만이라 지우고(설계 4-2),
         /// 이번 시즌 지원 기록도 비워요 (떨어진 회사는 다음 해부터 다시 지원, 결정 93).
         /// </summary>
         public void EndSeason()
@@ -105,7 +146,8 @@ namespace NthLife.Life
             InterviewStudyPending = false;
             _appliedThisSeason.Clear();
             Current = null;
-            Phase = JobPhase.PickCareer;
+            Phase = IsTransfer ? JobPhase.Joined : JobPhase.PickCareer;
+            IsTransfer = false;
         }
 
         /// <summary>회사 6곳의 표시 합격률(코딩 점수 없이)과 상태예요. 지원 시즌에만 돼요.</summary>
@@ -230,6 +272,8 @@ namespace NthLife.Life
             }
 
             Hire = BuildRecord(HiredCompany);
+            FirstHire = FirstHire ?? Hire;
+            IsTransfer = false;
             Phase = JobPhase.Joined;
             return Hire;
         }
@@ -266,7 +310,12 @@ namespace NthLife.Life
 
         private OfferState StateOf(string grade)
         {
-            if (HiringRules.LockedForFirstJob(Education, grade, 0))
+            if (IsTransfer && grade == _currentGrade)
+            {
+                return OfferState.CurrentCompany;
+            }
+
+            if (HiringRules.LockedForFirstJob(Education, grade, CareerYears))
             {
                 return OfferState.LockedHighSchool;
             }

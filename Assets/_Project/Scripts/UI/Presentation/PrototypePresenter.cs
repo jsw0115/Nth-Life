@@ -82,7 +82,7 @@ namespace NthLife.UI
             string stage = campus || _session.IsJobPrepPhase ? "high" : _session.Stage;
             var data = new GradeScreenData
             {
-                Hud = Hud(slot),
+                Hud = GradeHud(slot),
                 CharacterKey = CharacterKeys.For(_session.Gender, stage),
                 Gender = _session.Gender,
                 Stage = stage,
@@ -307,6 +307,14 @@ namespace NthLife.UI
                 Tier = _session.WealthTier,
                 Money = _session.Money,
             };
+        }
+
+        // 마을 화면의 칩 줄이에요. 시간 칩은 직장 재직 중에만 눌러요 (결정 412). 사직 결산 뒤에는 직장 단계가 아니에요.
+        private HudData GradeHud(int slotIndex)
+        {
+            HudData hud = Hud(slotIndex);
+            hud.TimeTappable = _work != null && _session.IsWorkPhase && !_work.Resigned;
+            return hud;
         }
 
         // 직장에는 칸 수 제한이 없어서 자르지 않아요. 나이는 SchoolLifeSession.Age와 같은 식이에요 (W8).

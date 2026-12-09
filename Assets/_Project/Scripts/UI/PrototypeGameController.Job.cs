@@ -82,8 +82,15 @@ namespace NthLife.UI
             ShowCareerPick();
         }
 
+        // 사직 뒤 재취업은 진로가 정해져 있어서 진로 고르기 화면 없이 그 진로로 취준 해를 시작해요 (Q2 A, 결정 374).
         private void ShowCareerPick()
         {
+            if (_job.CareerFixed)
+            {
+                OnCareerPicked(_job.Career);
+                return;
+            }
+
             _careerPick.Bind(_jobPresenter.CareerPick(
                 career => Guarded(() => OnCareerPicked(career)), () => Guarded(OnJobMilitary)));
             ShowOnly(_careerPick);
@@ -119,10 +126,17 @@ namespace NthLife.UI
             ShowOnly(_companyPick);
         }
 
-        // [다음 해로]: 시즌을 끝내고 다음 해의 진로 고르기로 가요.
+        // [다음 해로]: 시즌을 끝내고 다음 해의 진로 고르기로 가요. 이직 시즌의 [그만 알아보기]는 마을로 돌아가요.
         private void OnNextYear()
         {
+            bool transfer = _job.IsTransfer;
             _job.EndSeason();
+            if (transfer)
+            {
+                CloseTransfer();
+                return;
+            }
+
             ShowCareerPick();
         }
 
@@ -182,12 +196,14 @@ namespace NthLife.UI
         private void ShowInterviewResult(HireResult result)
         {
             Debug.Log($"[Prototype] 면접 결과: {result.CompanyGrade} {(result.Hired ? "합격" : "불합격")}");
+            System.Action hired = _job.IsTransfer ? OnTransferHired : ShowJoin;
             _applyResult.Bind(_jobPresenter.InterviewResult(
-                result, () => Guarded(result.Hired ? (System.Action)ShowJoin : ShowCompanyPick)));
+                result, () => Guarded(result.Hired ? hired : ShowCompanyPick)));
             ShowOnly(_applyResult);
         }
 
-        // 합격 뒤: 병역이 남았으면 POP-20 → 병역 365일 → 다시 여기, 아니면 입사 확정 → SCR-37.
+        // 합격 뒤: 병역이 남았으면 POP-20 → 병역 365일 → 다시 여기, 아니면 입사 확정 → SCR-37. 사직 뒤 재취업이면
+        // SCR-37 대신 재입사하고 옮김 카드예요.
         private void ShowJoin()
         {
             if (_jobPresenter.MilitaryBeforeHire)
@@ -195,9 +211,19 @@ namespace NthLife.UI
                 _afterPopup = OnHireMilitary;
                 _familyEvent.Bind(_jobPresenter.MilitaryRequired());
                 _familyEvent.Show();
-                return;
             }
+            else if (_work != null && _work.Resigned && _job.Phase == JobPhase.Hired)
+            {
+                OnRejoinHired();
+            }
+            else
+            {
+                ConfirmAndShowHire();
+            }
+        }
 
+        private void ConfirmAndShowHire()
+        {
             if (_job.Phase == JobPhase.Hired)
             {
                 _job.ConfirmHire();
@@ -220,7 +246,7 @@ namespace NthLife.UI
         // 입사한 판의 최종 화면 머리글·제목과 요약 줄 (R19).
         private void MarkHired(FinalScreenData summary)
         {
-            if (_job?.Hire == null)
+            if (_job?.FirstHire == null)
             {
                 return;
             }

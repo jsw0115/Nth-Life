@@ -528,6 +528,82 @@ namespace NthLife.UI.Tests
             AssertCardFits(popup);
         }
 
+        // 회사 카드는 줄이 셋이고 버튼이 셋이에요. 번아웃 단계가 가장 긴 "지침" 쪽으로 가도 한 카드에 들어가요 (결정 412).
+        [Test]
+        public void CompanyCardFits()
+        {
+            WorkPlay play = WorkPlay.Tenured(7);
+            play.TiredSlots(2);
+            play.Work.RequestResign();
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            popup.Bind(play.Presenter().Company(() => { }, () => { }, () => { }));
+            AssertCardFits(popup);
+            Assert.That(popup.GetComponentsInChildren<TMP_Text>().Select(t => t.text), Does.Contain("사직 취소"));
+        }
+
+        // 사직서 확인 카드의 경고 줄(31자)이 카드 안에서 줄바꿈으로 들어가요.
+        [Test]
+        public void ResignCardFits()
+        {
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            popup.Bind(WorkPlay.Tenured(7).Presenter().ResignConfirm(() => { }, () => { }));
+            AssertCardFits(popup);
+        }
+
+        [Test]
+        public void MovedAndTransferOfferCardsFit()
+        {
+            WorkPlay play = WorkPlay.Tenured(7);
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            popup.Bind(play.Presenter().TransferOffer(() => { }, () => { }));
+            AssertCardFits(popup);
+            int oldPay = play.Work.MonthlyPay;
+            int severance = play.MoveToBrightLabs();
+            popup.Bind(play.Presenter().Moved(severance, () => { }, oldPay));
+            AssertCardFits(popup);
+        }
+
+        // 휴직 안내는 입원 팝업을 쓰고, 가장 긴 제목("번아웃으로 휴직해요")과 경고도 한 팝업에 들어가요.
+        [Test]
+        public void LeaveNoticeFits()
+        {
+            HospitalPopup popup = Build<HospitalPopup>();
+            WorkPresenter presenter = WorkPlay.Begin().Presenter();
+            var recovery = new List<string> { "체력 +30", "멘탈 +30", "건강 +20" };
+            popup.Bind(presenter.Leave(LeaveCause.Collapse, recovery));
+            var modal = (RectTransform)popup.transform.Find("Modal");
+            LayoutRebuilder.ForceRebuildLayoutImmediate(modal);
+            Assert.That(LayoutUtility.GetPreferredHeight(modal), Is.LessThanOrEqualTo(Height), "팝업 세로 넘침");
+            var texts = popup.GetComponentsInChildren<TMP_Text>().Select(t => t.text).ToList();
+            Assert.That(texts, Does.Contain("쓰러져서 휴직해요"));
+            Assert.That(texts, Does.Contain("이번 칸은 쉬어요 · 월급은 그대로 나와요"));
+            popup.Bind(presenter.Leave(LeaveCause.Burnout, recovery));
+            Assert.That(popup.GetComponentsInChildren<TMP_Text>().Select(t => t.text), Does.Contain("번아웃으로 휴직해요"));
+        }
+
+        // 학창 시절 입원 안내는 글자가 그대로예요.
+        [Test]
+        public void SchoolHospitalTextsStay()
+        {
+            HospitalPopup popup = Build<HospitalPopup>();
+            popup.Bind(new List<string> { "체력 +30" });
+            var texts = popup.GetComponentsInChildren<TMP_Text>().Select(t => t.text).ToList();
+            Assert.That(texts, Does.Contain("입원했어요"));
+            Assert.That(texts, Does.Contain("이번 학기는 쉬어요"));
+            Assert.That(texts, Does.Contain("한 번 더 쓰러지면 인생 1막이 끝나요"));
+        }
+
+        [Test]
+        public void LeaveNoticeWithoutWarningHidesTheWarningRow()
+        {
+            HospitalPopup popup = Build<HospitalPopup>();
+            popup.Bind(new LeaveNoticeData { Title = "제목", Subtitle = "부제", Recovery = new List<string>() });
+            Transform warning = popup.GetComponentsInChildren<Transform>(true).First(t => t.name == "Warning");
+            Assert.That(warning.gameObject.activeSelf, Is.False);
+            popup.Bind(new LeaveNoticeData { Title = "제목", Subtitle = "부제", Warning = "경고" });
+            Assert.That(warning.gameObject.activeSelf, Is.True);
+        }
+
         // 카드 상자가 세로로 넘치지 않고, 한 줄 글자가 가로로 잘리지 않고, 버튼 글자가 버튼 한 줄 안에 들어가요.
         private static void AssertCardFits(WorkCardPopup popup)
         {

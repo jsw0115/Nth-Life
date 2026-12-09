@@ -54,8 +54,12 @@ namespace NthLife.Life
         /// <summary>서버를 증설했는지. 증설 뒤에는 해마다 장애가 1번이에요 (D8).</summary>
         public bool ServersExpanded { get; private set; }
 
-        /// <summary>4단계 개발자가 서버 증설을 아직 안 골랐는지. 고를 때까지 결산할 수 없어요 (Q2 A).</summary>
-        public bool ServerOfferPending => !_serversChosen && WorkRules.ServersOffered(_start.Career, Level);
+        /// <summary>
+        /// 4단계 개발자가 서버 증설을 아직 안 골랐는지. 고를 때까지 결산할 수 없어요 (Q2 A). 이직·재입사한 회사에서는
+        /// 그 회사 결산을 한 번 마친 뒤에 다시 물어요 (결정 413).
+        /// </summary>
+        public bool ServerOfferPending =>
+            !_serversChosen && CompanyYears >= 1 && WorkRules.ServersOffered(_start.Career, Level);
 
         private bool IsDeveloper => _start.Career == Career.Developer;
 
@@ -124,6 +128,18 @@ namespace NthLife.Life
             {
                 TechDebt = Math.Min(WorkRules.DebtMax, TechDebt + WorkRules.DebtPerYear);
             }
+        }
+
+        // 이직·재입사 때 회사에 딸린 개발자 상태를 처음으로 돌려요: 기술 부채, 리팩토링 보너스·올해 리팩토링, 서버 증설과
+        // 증설 카드 고름(4단계면 다시 물어요). 스택 카드·블로그·앱은 사람에게 딸려 이어져요 (결정 413).
+        private void ResetCompanyDeveloper()
+        {
+            TechDebt = 0;
+            RefactorBonus = 0;
+            RefactoredThisYear = false;
+            LastDebtCut = 0;
+            ServersExpanded = false;
+            _serversChosen = false;
         }
 
         // 리팩토링 한 칸: 부채 −30(0에서 멈춤), 깎기가 줄어든 만큼 실적을 바로 고쳐요. 그해 처음이면 보너스 +1

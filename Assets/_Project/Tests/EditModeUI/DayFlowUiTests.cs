@@ -540,6 +540,57 @@ namespace NthLife.UI.Tests
             Assert.That(view.Hud.MoneyFloatShown, Is.False);
         }
 
+        // 시간 칩은 TimeTappable일 때만 눌려서 TimeTapped를 올려요 (결정 412). 칩 줄 크기는 그대로예요.
+        [Test]
+        public void TimeChipTapRaisesOnlyWhenTappable()
+        {
+            GradeView view = BuildGrade();
+            var taps = 0;
+            view.Hud.TimeTapped += () => taps++;
+            Button chip = view.Hud.GetComponentInChildren<Button>(true);
+            ShowTime(view, true);
+            Assert.That(chip.interactable, Is.True);
+            chip.onClick.Invoke();
+            Assert.That(taps, Is.EqualTo(1));
+            ShowTime(view, false);
+            Assert.That(chip.interactable, Is.False, "눌러도 소용없는 화면은 눌림 표시도 없어요");
+            chip.onClick.Invoke();
+            Assert.That(taps, Is.EqualTo(1), "눌러도 안 되는 화면이에요");
+            ShowTime(view, true);
+            chip.onClick.Invoke();
+            Assert.That(taps, Is.EqualTo(2));
+        }
+
+        // 만들 때 붙인 누르기 연결은 씬에 저장되지 않아서, 버튼을 씬에 저장하고 실행할 때 Wire로 다시 이어요.
+        // 다시 이어도 한 번 누르면 한 번이에요.
+        [Test]
+        public void TimeChipSurvivesSceneSave()
+        {
+            GradeView view = BuildGrade();
+            var saved = new UnityEditor.SerializedObject(view.Hud);
+            Assert.That(saved.FindProperty("_timeButton")?.objectReferenceValue, Is.Not.Null, "씬에 저장돼요");
+            var taps = 0;
+            view.Hud.TimeTapped += () => taps++;
+            view.Hud.Wire();
+            ShowTime(view, true);
+            view.Hud.GetComponentInChildren<Button>(true).onClick.Invoke();
+            Assert.That(taps, Is.EqualTo(1));
+        }
+
+        private static void ShowTime(GradeView view, bool tappable) =>
+            view.Hud.Show(new HudData { Time = "30세 · 사원 · 상반기", TimeTappable = tappable });
+
+        [Test]
+        public void TimeChipIsTheOnlyTappableChip()
+        {
+            GradeView view = BuildGrade();
+            Button[] buttons = view.Hud.GetComponentsInChildren<Button>(true);
+            Assert.That(buttons.Length, Is.EqualTo(1));
+            TextMeshProUGUI label = buttons[0].GetComponentInChildren<TextMeshProUGUI>();
+            view.Hud.Show(new HudData { Time = "30세 · 사원 · 상반기", TimeTappable = true });
+            Assert.That(label.text, Is.EqualTo("30세 · 사원 · 상반기"));
+        }
+
         [Test]
         public void HudClearFloatHidesAtOnce()
         {

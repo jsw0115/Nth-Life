@@ -19,6 +19,7 @@ namespace NthLife.UI
         private const string Fence = "```";
         private const string LockedNotice = "고졸 첫 취업은 지원할 수 없어요 · 경력 3년 이상이면 이직으로 지원해요";
         private const string AppliedNotice = "다음 해에 다시 지원할 수 있어요";
+        private const string CurrentNotice = "지금 다니는 회사예요";
 
         private readonly SchoolLifeSession _session;
         private readonly JobSearchSession _job;
@@ -57,12 +58,17 @@ namespace NthLife.UI
             return data;
         }
 
-        /// <summary>SCR-36 회사 고르기. 카드마다 이름·종류, 힌트, 표시 합격률, 못 고르는 이유예요.</summary>
+        /// <summary>
+        /// SCR-36 회사 고르기. 카드마다 이름·종류, 힌트, 표시 합격률, 못 고르는 이유예요. 재직 중 이직 시즌이면 제목이
+        /// "어느 회사로 옮길까요?", 아래 버튼이 "그만 알아보기"이고 지금 다니는 회사 카드에 안내가 붙어요 (결정 93).
+        /// </summary>
         public CompanyPickScreenData CompanyPick(Action<string> apply, Action nextYear)
         {
+            bool transfer = _job.IsTransfer;
             var data = new CompanyPickScreenData
             {
-                Hud = Hud("지원 시즌"), Title = "어느 회사에 지원할까요?", NextLabel = "다음 해로", NextYear = nextYear,
+                Hud = Hud("지원 시즌"), Title = transfer ? "어느 회사로 옮길까요?" : "어느 회사에 지원할까요?",
+                NextLabel = transfer ? "그만 알아보기" : "다음 해로", NextYear = nextYear,
             };
             foreach (CompanyOffer offer in _job.Offers())
             {
@@ -133,15 +139,17 @@ namespace NthLife.UI
             return data;
         }
 
-        /// <summary>최종 요약에 넣을 한 줄 ("다솜테크 입사 · 사원 · 월급 2,951,916원 · 24세").</summary>
+        /// <summary>
+        /// 최종 요약에 넣을 한 줄 ("다솜테크 입사 · 사원 · 월급 2,951,916원 · 24세"). 이직·재입사를 해도 첫 입사 기록이에요.
+        /// </summary>
         public string HireSummary()
         {
-            HireRecord hire = _job.Hire;
+            HireRecord hire = _job.FirstHire;
             return $"{hire.CompanyName} 입사 · {hire.Rank} · 월급 {UiText.Number(hire.MonthlyPay)}원 · {hire.AgeAtHire}세";
         }
 
-        /// <summary>입사한 판의 SCR-06 머리글과 제목 (R19).</summary>
-        public (string headline, string title) FinalTitle() => ("입사!", $"{_job.Hire.CompanyName} 입사");
+        /// <summary>입사한 판의 SCR-06 머리글과 제목 (R19). 이직·재입사를 해도 첫 회사예요.</summary>
+        public (string headline, string title) FinalTitle() => ("입사!", $"{_job.FirstHire.CompanyName} 입사");
 
         /// <summary>
         /// 문항 글자에서 첫 코드 블록(```로 감싼 줄)을 떼어 내요. 코드 블록이 없으면 code는 빈 글자예요.
@@ -186,10 +194,19 @@ namespace NthLife.UI
             {
                 Grade = grade, Line = $"{company.Name} · {company.Kind}", Hint = company.Hint,
                 RateText = $"합격률 {offer.ShownRate}%", Open = offer.State == OfferState.Open,
-                Notice = offer.State == OfferState.LockedHighSchool ? LockedNotice
-                    : offer.State == OfferState.AppliedThisSeason ? AppliedNotice : string.Empty,
-                Apply = () => apply(grade),
+                Notice = NoticeOf(offer.State), Apply = () => apply(grade),
             };
+        }
+
+        private static string NoticeOf(OfferState state)
+        {
+            switch (state)
+            {
+                case OfferState.LockedHighSchool: return LockedNotice;
+                case OfferState.AppliedThisSeason: return AppliedNotice;
+                case OfferState.CurrentCompany: return CurrentNotice;
+                default: return string.Empty;
+            }
         }
 
         private HudData Hud(string time)

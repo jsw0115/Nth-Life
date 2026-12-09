@@ -12,23 +12,46 @@ namespace NthLife.UI
     {
         private static readonly TextAlignmentOptions s_center = TextAlignmentOptions.Center;
 
+        private const string SchoolTitle = "입원했어요";
+        private const string SchoolSubtitle = "이번 학기는 쉬어요";
+        private const string SchoolWarning = "한 번 더 쓰러지면 인생 1막이 끝나요";
+
+        [SerializeField] private TextMeshProUGUI _title;
+        [SerializeField] private TextMeshProUGUI _subtitle;
         [SerializeField] private TextMeshProUGUI[] _recovery;
+        [SerializeField] private TextMeshProUGUI _warning;
         [SerializeField] private ClayButton _confirm;
 
         /// <summary>[확인]을 눌렀을 때.</summary>
         public event Action Confirmed;
 
         /// <summary>
-        /// 회복량 글자를 보여 줘요 ("체력 +30").
+        /// 학창 시절 입원 안내: 회복량 글자를 보여 줘요 ("체력 +30"). 제목·부제·경고는 학교 글자 그대로예요.
         /// </summary>
         public void Bind(List<string> recovery)
         {
+            Bind(new LeaveNoticeData
+            {
+                Title = SchoolTitle, Subtitle = SchoolSubtitle, Recovery = recovery, Warning = SchoolWarning,
+            });
+        }
+
+        /// <summary>
+        /// 제목·부제·회복량·경고를 보여 줘요 (직장 휴직 안내도 써요). 경고가 비어 있으면 경고 줄을 감춰요.
+        /// </summary>
+        public void Bind(LeaveNoticeData data)
+        {
+            _title.text = data.Title;
+            _subtitle.text = data.Subtitle;
             for (int i = 0; i < _recovery.Length; i++)
             {
-                bool has = i < recovery.Count;
+                bool has = i < data.Recovery.Count;
                 _recovery[i].transform.parent.gameObject.SetActive(has);
-                _recovery[i].text = has ? recovery[i] : string.Empty;
+                _recovery[i].text = has ? data.Recovery[i] : string.Empty;
             }
+
+            _warning.transform.parent.gameObject.SetActive(!string.IsNullOrEmpty(data.Warning));
+            _warning.text = data.Warning;
         }
 
         /// <inheritdoc />
@@ -36,8 +59,8 @@ namespace NthLife.UI
         {
             RectTransform modal = ModalColumn(ui);
             Cross(ui, ui.Centered(modal, 0));
-            ui.Text(modal, "입원했어요", TextStyle.Heading(26).Aligned(s_center));
-            ui.Text(modal, "이번 학기는 쉬어요", TextStyle.Body(14, UiTheme.SubInk).Aligned(s_center));
+            _title = ui.Text(modal, SchoolTitle, TextStyle.Heading(26).Aligned(s_center));
+            _subtitle = ui.Text(modal, SchoolSubtitle, TextStyle.Body(14, UiTheme.SubInk).Aligned(s_center));
             RectTransform row = ui.RowNode(modal, "회복량", 6);
             _recovery = new TextMeshProUGUI[3];
             for (int i = 0; i < _recovery.Length; i++)
@@ -48,7 +71,7 @@ namespace NthLife.UI
                 _recovery[i] = ui.Text(chip.Rect, string.Empty, TextStyle.Strong(12, UiTheme.Good));
             }
 
-            Warning(ui, modal, "한 번 더 쓰러지면 인생 1막이 끝나요");
+            _warning = Warning(ui, modal, SchoolWarning);
             _confirm = ui.ActionButton(modal, "확인", ButtonKind.Primary, "check");
         }
 
@@ -74,11 +97,11 @@ namespace NthLife.UI
             ui.Rounded(bar, UiTheme.Danger, 3f);
         }
 
-        private static void Warning(UiFactory ui, Transform parent, string message)
+        private static TextMeshProUGUI Warning(UiFactory ui, Transform parent, string message)
         {
             ClayBox box = ui.Box(parent, "Warning", BoxStyle.Flat(UiTheme.Hex(0xFFF2F2), 10));
             ui.Row(box, 0, 8, 10).childAlignment = TextAnchor.MiddleCenter;
-            ui.Text(box.Rect, message, TextStyle.Strong(12, UiTheme.DangerInk).Aligned(s_center));
+            return ui.Text(box.Rect, message, TextStyle.Strong(12, UiTheme.DangerInk).Aligned(s_center));
         }
     }
 }
