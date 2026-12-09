@@ -87,20 +87,21 @@ namespace NthLife.Tests
             {
                 WorkSessionTests.Year(school, Place.Work);
                 WorkSessionTests.PassWholeYear(work);
-                if (work.TrackPending)
-                {
-                    work.ChooseTrack(track);
-                }
-
-                if (work.ExamDue)
-                {
-                    work.RecordExam(100, new FakeRandom(NeverSpecial));
-                }
-
+                Answer(work, track);
                 Assert.That(work.Settle().Promotion, Is.Not.EqualTo(PromotionOutcome.Missed), $"{year + 1}년째");
             }
 
             return (school, work);
+        }
+
+        // 결산 앞에 고를 것을 골라요: 트랙, 서버 증설(안 함, 구현계획_개발자특화 Q2 A), 시험 100점.
+        private static void Answer(WorkSession work, WorkTrack track)
+        {
+            WorkSessionTests.ChooseCards(work, track);
+            if (work.ExamDue)
+            {
+                work.RecordExam(100, new FakeRandom(NeverSpecial));
+            }
         }
 
         [Test]

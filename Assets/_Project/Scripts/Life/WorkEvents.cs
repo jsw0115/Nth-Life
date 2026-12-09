@@ -132,6 +132,22 @@ namespace NthLife.Life
             return claimed;
         }
 
+        /// <summary>
+        /// 아직 날이 안 된 그 종류의 사건 하나(가장 나중에 잡은 것)를 빼고 true를 돌려줘요. 없으면 false예요.
+        /// 떠 있거나 줄 선 사건은 빼지 않아요 (서버 증설, 구현계획_개발자특화 D8).
+        /// </summary>
+        public bool Drop(WorkEventKind kind)
+        {
+            int index = _pending.FindLastIndex(e => e.kind == kind);
+            if (index < 0)
+            {
+                return false;
+            }
+
+            _pending.RemoveAt(index);
+            return true;
+        }
+
         /// <summary>떠 있는 사건, 줄, 앞으로 올 사건을 모두 비워요 (새 판·사직).</summary>
         public void Clear()
         {
