@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using NthLife.Gauges;
 
 namespace NthLife.Life
@@ -25,18 +26,23 @@ namespace NthLife.Life
     /// </summary>
     public sealed partial class WorkSession
     {
+        private readonly HashSet<DateTime> _weekendDays = new HashSet<DateTime>();
+
         /// <summary>모은 주말 수당(토큰)이에요. 주말 출근 1회에 1개, 아이템으로 바꾸면 줄어요.</summary>
         public int WeekendTokenCount { get; private set; }
 
         /// <summary>지금까지 주말에 출근한 횟수예요.</summary>
         public int WeekendWorkTotal { get; private set; }
 
-        /// <summary>마지막으로 주말 출근한 날짜예요 (날짜만). 아직 없으면 null이에요.</summary>
+        /// <summary>가장 나중에 주말 출근한 날짜예요 (날짜만). 아직 없으면 null이에요. 하루 한 번 판정은 WorkedWeekendOn이 해요.</summary>
         public DateTime? LastWeekendWork { get; private set; }
+
+        /// <summary>그 날짜에 주말 출근을 이미 했는지 봐요. 출근한 날짜를 모두 기억해요 (결정 420).</summary>
+        public bool WorkedWeekendOn(DateTime day) => _weekendDays.Contains(day.Date);
 
         /// <summary>
         /// 그날 주말 출근을 할 수 있는지, 막혔으면 까닭을 돌려줘요. 일하는 중인지 → 휴직 → 주말 → 하루 한 번 순서로 봐요.
-        /// 하루 한 번은 마지막 출근 날짜와 같은 날인지만 봐서, 기기 시계를 되돌려도 다른 날이면 돼요 (결정 376).
+        /// 하루 한 번은 출근한 날짜를 모두 기억해서, 시계를 되돌리거나 토·일을 오가도 같은 날은 다시 못 해요 (결정 376·420).
         /// </summary>
         public WeekendBlock WeekendBlockOn(DateTime today, bool onLeave)
         {
@@ -55,7 +61,7 @@ namespace NthLife.Life
                 return WeekendBlock.NotWeekend;
             }
 
-            return LastWeekendWork == today.Date ? WeekendBlock.DoneToday : WeekendBlock.None;
+            return WorkedWeekendOn(today) ? WeekendBlock.DoneToday : WeekendBlock.None;
         }
 
         /// <summary>
@@ -73,6 +79,7 @@ namespace NthLife.Life
             WeekendTokenCount += WorkRules.WeekendTokens;
             WeekendWorkTotal++;
             LastWeekendWork = today.Date;
+            _weekendDays.Add(today.Date);
             return true;
         }
 

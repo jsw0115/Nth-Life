@@ -87,18 +87,25 @@ namespace NthLife.Tests
             Assert.That(work.WeekendWorkTotal, Is.EqualTo(2));
         }
 
-        // 기기 시계를 되돌려도 마지막 날짜만 보니까, 다른 날로 돌아갔다가 같은 날을 다시 부르면 막혀요.
+        // 결정 420: 출근한 날짜를 모두 기억해요. 시계를 되돌려 다른 날로 갔다 와도 같은 날은 다시 못 해요.
         [Test]
         public void ClockBackSameDay()
         {
             var (_, work) = Begun();
-            work.WorkWeekend(s_sun, false);
+            Assert.That(work.WorkWeekend(s_sun, false), Is.True);
 
-            Assert.That(work.WorkWeekend(s_sat, false), Is.True, "다른 날이에요");
-            Assert.That(work.WeekendBlockOn(s_sun, false), Is.EqualTo(WeekendBlock.None), "마지막은 토요일이에요");
-            Assert.That(work.WorkWeekend(s_sun, false), Is.True, "마지막 날짜는 토요일이라 일요일은 다시 돼요");
-            Assert.That(work.WorkWeekend(s_sun, false), Is.False);
+            Assert.That(work.WorkWeekend(s_sat, false), Is.True, "더 이른 다른 날이에요");
+            Assert.That(work.LastWeekendWork, Is.EqualTo(s_sat));
+            Assert.That(work.WorkedWeekendOn(s_sat), Is.True);
+            Assert.That(work.WorkedWeekendOn(s_sun), Is.True);
+            Assert.That(work.WorkedWeekendOn(s_mon), Is.False);
+
             Assert.That(work.WeekendBlockOn(s_sun, false), Is.EqualTo(WeekendBlock.DoneToday));
+            Assert.That(work.WorkWeekend(s_sun, false), Is.False);
+            Assert.That(work.WeekendBlockOn(s_sat, false), Is.EqualTo(WeekendBlock.DoneToday));
+            Assert.That(work.WorkWeekend(s_sat, false), Is.False);
+            Assert.That(work.WeekendTokenCount, Is.EqualTo(2));
+            Assert.That(work.WeekendWorkTotal, Is.EqualTo(2));
         }
 
         [Test]
