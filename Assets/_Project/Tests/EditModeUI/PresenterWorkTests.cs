@@ -579,10 +579,10 @@ namespace NthLife.UI.Tests
         /// <summary>첫 승진을 한 해로 줄이고 시험 만점으로 대리(2단계)가 된 판이에요.</summary>
         public static WorkPlay AtLevelTwo() => AtLevel(2);
 
-        /// <summary>해마다 시험 만점으로 그 직급 단계가 될 때까지 지나요 (첫 승진 한 해).</summary>
-        public static WorkPlay AtLevel(int level)
+        /// <summary>해마다 시험 만점으로 그 직급 단계가 될 때까지 지나요 (첫 승진 한 해). 트랙은 고르지 않아요.</summary>
+        public static WorkPlay AtLevel(int level, Career career = Career.Office)
         {
-            WorkPlay play = Begin(ability: 84, firstYears: 1);
+            WorkPlay play = Begin(career, ability: 84, firstYears: 1);
             for (var year = 0; year < 12 && play.Work.Level < level; year++)
             {
                 play.Year();

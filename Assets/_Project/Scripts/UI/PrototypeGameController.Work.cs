@@ -5,8 +5,10 @@ namespace NthLife.UI
 {
     /// <summary>
     /// 직장 흐름을 화면에 이어요 (직장 뼈대 구현 계획 Task 6, 설계 3-1). 입사(SCR-37) [첫 출근하기] → 직장 마을(한 해
-    /// 4칸, 25일마다 월급) → 연말 결산 카드 → 다음 해, 60세 결산 뒤에는 마무리 화면(정년퇴직)이에요.
-    /// 결산 카드가 떠 있는 동안은 마을이 안 보여 날짜가 흐르지 않아요.
+    /// 4칸, 25일마다 월급) → (심사 해) 승진 시험 → 연말 결산 카드 → (누락) 동기 단톡방 → (개발자 시니어) 트랙 고르기
+    /// → 다음 해, 60세 결산 뒤에는 마무리 화면(정년퇴직)이에요 (구현계획_승진시험 Task 5).
+    /// 결산·문항 화면이 떠 있는 동안은 마을이 안 보이고, 카드가 마을 위에 떠 있는 동안은 PopupOpen이라 날짜가 흐르지
+    /// 않아요. 그래서 시험을 본 뒤 결산까지 직장 사건이 뜨거나 놓쳐지지 않아요.
     /// </summary>
     public sealed partial class PrototypeGameController
     {
@@ -16,6 +18,7 @@ namespace NthLife.UI
 
         private WorkSession _work;
         private WorkPresenter _workPresenter;
+        private InterviewSession _examRun; // 지금 풀고 있는 승진 시험 (없으면 null)
 
         private ScreenView[] WorkViews() => new ScreenView[] { _yearEnd, _workCard, _tapRush };
 
@@ -26,6 +29,7 @@ namespace NthLife.UI
             _work = null;
             HideWorkPopups();
             _workPresenter = null;
+            _examRun = null;
             _presenter.SetWork(null);
         }
 
@@ -44,11 +48,17 @@ namespace NthLife.UI
             NextSlot();
         }
 
-        // 칸을 시작하기 전에 직장 쪽 화면(연말 결산, 정년 마무리)이 있으면 띄우고 true예요.
+        // 칸을 시작하기 전에 직장 쪽 화면(트랙, 승진 시험, 연말 결산, 정년 마무리)이 있으면 띄우고 true예요.
         private bool ShowWorkStep()
         {
             switch (WorkFlow.BeforeSlot(_work))
             {
+                case WorkStep.Track:
+                    ShowTrackChoice();
+                    return true;
+                case WorkStep.Exam:
+                    ShowExamIntro();
+                    return true;
                 case WorkStep.YearEnd:
                     ShowYearEnd();
                     return true;
@@ -74,16 +84,104 @@ namespace NthLife.UI
             ShowYearEnd();
         }
 
-        // [확인]: 결산을 하고 마을로 돌아가요. 정년이면 다음 칸 대신 마무리 화면으로 가요 (ShowWorkStep).
+        // [확인]: 결산을 하고 마을로 돌아가요. 시험·트랙은 ShowWorkStep이 결산 앞뒤에 띄우므로 여기서 Settle이 예외를
+        // 내지 않아요. 누락이면 동기 단톡방을 먼저 띄우고, 닫으면 다음 칸이에요.
         private void OnYearEndConfirmed()
         {
             YearEndReport report = _work.Settle();
-            Debug.Log($"[Prototype] 연말 결산: {report.Promotion}, {_work.RankName}, 근속 {_work.TotalYears}년");
+            Debug.Log($"[Prototype] 연말 결산: {report.Promotion}, {_work.RankName}, 근속 {_work.TotalYears}년, "
+                + $"승진 점수 {report.Score:F1}");
             _grade.SetStatus(string.Empty);
             RefreshTown();
             ShowOnly(_grade);
+            if (report.Promotion == PromotionOutcome.Missed)
+            {
+                ShowGroupChat();
+                return;
+            }
+
+            NextAfterYearEnd();
+        }
+
+        // 다음 칸으로 가요. 정년이면 마무리, 트랙을 골라야 하면 트랙 카드가 떠요(ShowWorkStep). 트랙 카드가 떠 있으면
+        // 칼퇴 안내는 PopupOpen이라 기다렸다가 OnTrackPicked 끝에서 떠요 (두 팝업이 겹치지 않게).
+        private void NextAfterYearEnd()
+        {
             NextSlot();
             ShowKaltoeIfPending(); // 승진으로 칼퇴 문화가 열렸을 수 있어요 (구현계획_직장말풍선 E9)
+        }
+
+        // 승진 시험 안내 카드 [시험 보기] (결정 263·344). 마을 위에 떠 있는 동안은 날짜가 흐르지 않아요.
+        private void ShowExamIntro()
+        {
+            ShowCard(_workPresenter.ExamIntro(() => Guarded(StartExam)));
+        }
+
+        // 오를 직급(Level + 1)의 난이도로 10문항을 뽑아요. 보기 수는 회사 등급대로예요 (결정 263).
+        private void StartExam()
+        {
+            _examRun = InterviewSession.PromotionExam(
+                _quizBank, _work.Career, _work.CompanyGrade, _work.Level + 1, _random);
+            ShowExamQuestion();
+        }
+
+        private void ShowExamQuestion()
+        {
+            _quiz.Bind(_workPresenter.ExamQuiz(_examRun, index => Guarded(() => OnExamAnswered(index))));
+            ShowOnly(_quiz);
+        }
+
+        // 마지막 문항을 풀면 점수를 넣고(특급 주사위는 여기서 한 번, P11) 결과 카드를 마을 위에 띄워요.
+        private void OnExamAnswered(int index)
+        {
+            _examRun.Answer(index);
+            if (!_examRun.Done)
+            {
+                ShowExamQuestion();
+                return;
+            }
+
+            _work.RecordExam(_examRun.Score, _random);
+            Debug.Log($"[Prototype] 승진 시험: {_examRun.Score}점");
+            ShowOnly(_grade);
+            ShowCard(_workPresenter.ExamResult(_examRun.Score, () => Guarded(OnExamResultClosed)));
+        }
+
+        // [결산 보기]: 마을로 돌아가지 않고 곧바로 결산 카드예요 (시험과 결산 사이에 칸이 시작되지 않아요).
+        private void OnExamResultClosed()
+        {
+            _workCard.Hide();
+            _examRun = null;
+            ShowYearEnd();
+        }
+
+        // 누락한 해의 동기 단톡방 카드 (결정 361). [확인]을 누르면 다음 칸이에요.
+        private void ShowGroupChat()
+        {
+            ShowCard(_workPresenter.GroupChat(() => Guarded(OnGroupChatClosed)));
+        }
+
+        private void OnGroupChatClosed()
+        {
+            _workCard.Hide();
+            NextAfterYearEnd();
+        }
+
+        // 개발자가 시니어가 된 결산 뒤 트랙 고르기 카드 (P6). 고를 때까지 다음 칸이 시작되지 않아요.
+        private void ShowTrackChoice()
+        {
+            ShowCard(_workPresenter.TrackChoice(track => Guarded(() => OnTrackPicked(track))));
+        }
+
+        // 트랙을 고르면 다음 칸을 시작하고, 기다리던 칼퇴 안내가 있으면 이제 띄워요.
+        private void OnTrackPicked(WorkTrack track)
+        {
+            _work.ChooseTrack(track);
+            Debug.Log($"[Prototype] 트랙: {track}, {_work.RankName}");
+            _workCard.Hide();
+            RefreshTown();
+            NextSlot();
+            ShowKaltoeIfPending();
         }
 
         // 하루가 지날 때마다 불려요. 25일이면 월급에서 생활비를 뗀 금액을 "+₩"로 띄워요 (설계 3-3).

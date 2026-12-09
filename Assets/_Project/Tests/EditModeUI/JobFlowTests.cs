@@ -55,7 +55,8 @@ namespace NthLife.UI.Tests
             Assert.That(JobFlow.BeforeSlot(play.Job), Is.EqualTo(JobStep.Join));
         }
 
-        // 직장이 시작된 판은 칸마다 연말 결산과 정년만 확인해요 (직장 뼈대 구현 계획 Task 6).
+        // 직장이 시작된 판은 칸마다 승진 시험·연말 결산·정년을 확인해요 (직장 뼈대 구현 계획 Task 6, 구현계획_승진시험
+        // Task 5). 시험 해에는 결산 앞에 시험이에요.
         [Test]
         public void WorkFlowOrder()
         {
@@ -64,16 +65,60 @@ namespace NthLife.UI.Tests
             for (var year = 0; year < 60 && !play.Work.IsRetired; year++)
             {
                 PlayYearChecking(play, year);
+                play.Work.Settle();
+            }
+
+            Assert.That(play.Work.IsRetired, Is.True);
+            Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.Retire));
+        }
+
+        // 회사원·첫 승진 4년 판: 1·2년째 끝은 결산만, 3년째 끝(특급 심사 해)은 시험이 먼저예요. 시험을 본 뒤에는
+        // 곧바로 결산이라 그사이 칸이 시작되지 않아요(사건으로 장부가 바뀌지 않아요, Task 3 리뷰 Minor 1).
+        [Test]
+        public void WorkFlowExamFirst()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            for (var year = 0; year < 2; year++)
+            {
+                play.Year();
+                Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.YearEnd), "해 " + year);
+                play.Work.Settle();
+            }
+
+            play.Year();
+            Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.Exam), "3년째 끝");
+            play.Work.RecordExam(50, new FakeRandom(0.99));
+            Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.YearEnd), "시험 뒤에는 결산");
+        }
+
+        // 개발자가 시니어가 된 결산 뒤에는 트랙을 골라야 다음 칸이 시작돼요 (P6).
+        [Test]
+        public void WorkFlowTrack()
+        {
+            WorkPlay play = WorkPlay.AtLevel(3, Career.Developer);
+            Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.Track));
+            play.Work.ChooseTrack(WorkTrack.Tech);
+            Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.None));
+        }
+
+        // 정년 결산에서 시니어가 됐으면 트랙 대신 정년이 먼저예요. 그해까지는 시험 0점으로 누락하다가 정년 해에 만점이에요.
+        [Test]
+        public void WorkFlowRetireBeforeTrack()
+        {
+            WorkPlay play = WorkPlay.AtLevel(2, Career.Developer);
+            for (var year = 0; year < 60 && !play.Work.IsRetired; year++)
+            {
+                play.Year();
                 if (play.Work.ExamDue)
                 {
-                    // 시험 단계는 Task 5에서 WorkFlow에 붙어요. 그전까지 테스트가 그해 실적으로 시험을 봐요.
-                    play.Work.RecordExam(play.Work.Performance, new FakeRandom(0.99));
+                    play.Work.RecordExam(play.Work.Preview().Retired ? 100 : 0, new FakeRandom(0.99));
                 }
 
                 play.Work.Settle();
             }
 
             Assert.That(play.Work.IsRetired, Is.True);
+            Assert.That(play.Work.TrackPending, Is.True, "정년 결산에서 시니어가 됐어요");
             Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.Retire));
         }
 
@@ -102,13 +147,20 @@ namespace NthLife.UI.Tests
             Assert.That(WorkFlow.EventsOpen(SlotKind.Place, Place.Work), Is.True, "회사");
         }
 
-        // 칸 4개 동안은 직장 화면이 없고, 네 번째(겨울) 칸이 끝나면 결산을 기다려요.
+        // 칸 4개 동안은 직장 화면이 없고, 네 번째(겨울) 칸이 끝나면 결산을 기다려요. 시험 해에는 그해 실적으로 시험을
+        // 먼저 봐요.
         private static void PlayYearChecking(WorkPlay play, int year)
         {
             for (var slot = 0; slot < GameCalendar.SlotsPerYear; slot++)
             {
                 Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.None), $"해 {year} 칸 {slot}");
                 play.Slot(Place.Home);
+            }
+
+            if (play.Work.ExamDue)
+            {
+                Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.Exam), "시험 해 " + year);
+                play.Work.RecordExam(play.Work.Performance, new FakeRandom(0.99));
             }
 
             Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.YearEnd), "해 " + year);
