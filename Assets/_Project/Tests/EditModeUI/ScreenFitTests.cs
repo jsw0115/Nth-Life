@@ -397,6 +397,27 @@ namespace NthLife.UI.Tests
             AssertFits(view);
         }
 
+        // 개발자 판: 기술 부채·스택 카드·앱 수입 줄이 모두 있는 해에 학자금과 정년퇴직 줄까지 겹쳐요.
+        [Test]
+        public void YearEndCardFitsWithDeveloperLines()
+        {
+            WorkPlay play = WorkPlay.DebtThirty(borrowed: 30000000);
+            WorkPresenter presenter = play.Presenter();
+            YearEndReport withApp = play.Work.Preview();
+            withApp.AppIncome = 1800000;
+            YearEndScreenData data = presenter.YearEnd(p => { }, () => { });
+            data.Lines.Insert(data.Lines.Count - 1, presenter.DeveloperLines(withApp).Last());
+            data.Lines[data.Lines.Count - 1] += "\n정년퇴직이에요 · 퇴직금 +123,456,789원";
+            Assert.That(data.Lines.Count(l => l.StartsWith("기술 부채") || l.StartsWith("스택 카드")
+                || l.StartsWith("앱 수입")), Is.EqualTo(3));
+            YearEndView view = Build<YearEndView>();
+            view.Bind(data);
+            AssertFits(view);
+            data.ShowRepay = false;
+            view.Bind(data);
+            AssertFits(view);
+        }
+
         // 가장 긴 코드 문항(이진 탐색 11줄)과 가장 긴 보기 5개예요.
         private static QuizScreenData LongestQuiz(JobPresenter presenter)
         {

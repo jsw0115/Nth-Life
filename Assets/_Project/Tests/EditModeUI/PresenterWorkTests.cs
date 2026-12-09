@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.Linq;
 using NthLife.Core;
 using NthLife.DataModels;
@@ -207,6 +209,57 @@ namespace NthLife.UI.Tests
             Assert.That(picked, Is.EqualTo(WorkTrack.Tech));
             card.Buttons[1].Click();
             Assert.That(picked, Is.EqualTo(WorkTrack.Management));
+        }
+
+        [Test]
+        public void NewsTexts()
+        {
+            WorkSession stacked = WorkPlay.CloudTwo().Work;
+            WorkSession building = WorkPlay.AppThree().Work;
+            Assert.That(UiText.WorkNewsText(WorkNews.Refactored, stacked), Is.EqualTo("리팩토링 · 기술 부채 −30"));
+            Assert.That(UiText.WorkNewsText(WorkNews.StackCard, stacked), Is.EqualTo("스택 카드 +1 · 클라우드 2/3"));
+            Assert.That(UiText.WorkNewsText(WorkNews.StackFull, stacked), Is.EqualTo("스택 카드를 다 모았어요"));
+            Assert.That(UiText.WorkNewsText(WorkNews.Blog, stacked), Is.EqualTo("블로그 · 평판 +2"));
+            Assert.That(UiText.WorkNewsText(WorkNews.AppProgress, building), Is.EqualTo("앱 만드는 중 3/6"));
+            Assert.That(UiText.WorkNewsText(WorkNews.AppHit, stacked), Is.EqualTo("앱 대박! 매달 +30만 원"));
+            Assert.That(UiText.WorkNewsText(WorkNews.AppFlop, stacked), Is.EqualTo("앱 출시… 반응이 없어요"));
+            Assert.That(UiText.WorkNewsText(WorkNews.None, stacked), Is.Empty);
+            Assert.That(Enum.GetValues(typeof(StackKind)).Cast<StackKind>().Select(UiText.StackName),
+                Is.EqualTo(new[] { "언어", "프레임워크", "클라우드" }));
+        }
+
+        [Test]
+        public void DeveloperYearEndLines()
+        {
+            WorkPlay play = WorkPlay.DebtThirty();
+            WorkPresenter presenter = play.Presenter();
+            YearEndReport report = play.Work.Preview();
+            Assert.That(presenter.DeveloperLines(report), Is.EqualTo(new[]
+            {
+                "기술 부채 30 (실적 −6) · 리팩토링 보너스 +2", "스택 카드 언어 2 · 프레임워크 1 · 클라우드 0",
+            }));
+            Assert.That(presenter.YearEnd(p => { }, () => { }).Lines, Is.SupersetOf(presenter.DeveloperLines(report)));
+            report.AppIncome = 1800000;
+            Assert.That(presenter.DeveloperLines(report).Last(), Is.EqualTo("앱 수입 +1,800,000원"));
+
+            WorkPlay office = WorkPlay.Begin();
+            Assert.That(office.Presenter().DeveloperLines(office.Work.Preview()), Is.Empty);
+            List<string> lines = office.Presenter().YearEnd(p => { }, () => { }).Lines;
+            Assert.That(lines.Any(l => l.StartsWith("기술 부채")), Is.False);
+        }
+
+        [Test]
+        public void ServerOfferCard()
+        {
+            var picks = new List<string>();
+            WorkCardData card = WorkPlay.Begin(Career.Developer).Presenter()
+                .ServerOffer(() => picks.Add("expand"), () => picks.Add("keep"));
+            Assert.That(card.Title, Is.EqualTo("서버 증설"));
+            Assert.That(card.Message, Does.Contain("서버 장애 해마다 2번 → 1번").And.Contain("되돌릴 수 없어요"));
+            Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "증설하기", "그대로 두기" }));
+            card.Buttons[0].Click();
+            card.Buttons[1].Click();
+            Assert.That(picks, Is.EqualTo(new[] { "expand", "keep" }));
         }
 
         [Test]
@@ -589,7 +642,7 @@ namespace NthLife.UI.Tests
 
         /// <summary>고교 3년·취준 한 해를 마치고 직장을 시작해요. 진로 능력치는 40이에요.</summary>
         public static WorkPlay Begin(Career career = Career.Office, int borrowed = 0, int ability = 40,
-            int firstYears = 4)
+            int firstYears = 4, IRandom random = null)
         {
             var play = new WorkPlay { Rules = TestData.Rules() };
             play.School = new SchoolLifeSession(TestData.Choices(), TestData.Schools(), play.Rules, new FakeRandom());
@@ -607,7 +660,9 @@ namespace NthLife.UI.Tests
             play.School.AddGauge(abilityType, ability - play.School.Gauges.Get(abilityType));
             var loan = new LoanLedger();
             loan.Borrow(borrowed);
-            play.Work = new WorkSession(play.School, start, loan);
+            play.Work = random == null
+                ? new WorkSession(play.School, start, loan)
+                : new WorkSession(play.School, start, loan, random);
             play.Work.Begin();
             return play;
         }
@@ -635,6 +690,84 @@ namespace NthLife.UI.Tests
         }
 
         public WorkPresenter Presenter() => new WorkPresenter(School, Work, Rules);
+
+        // 해 일정 뽑기가 먼저 쓰는 NextDouble 수예요 (WorkDeveloperTests와 같아요).
+        private static readonly int PlanDraws = WorkRules.ForcedCount(false) + WorkRules.DeadlinePerYear
+            + WorkRules.OutageCount(Career.Developer, false);
+
+        /// <summary>
+        /// 개발자로 입사해요. cardRolls는 일정 뽑기 뒤에 스택 카드 굴림으로 쓰여요. 첫 승진은 9년 뒤라
+        /// 승진 시험이 끼지 않아요.
+        /// </summary>
+        public static WorkPlay Developer(double[] cardRolls, int borrowed = 0)
+        {
+            double[] rolls = new double[PlanDraws].Concat(cardRolls).ToArray();
+            return Begin(Career.Developer, borrowed, firstYears: 9, random: new FakeRandom(rolls));
+        }
+
+        // 칸 몫은 한 해 4칸이 1·0·1·1이라, 몫이 있는 보기는 4칸을 모두 같은 보기로 해야 맞아요 (결정 397).
+        private void DoYear(string choiceId, int slots = 4)
+        {
+            for (var slot = 0; slot < slots; slot++)
+            {
+                Do(choiceId);
+            }
+        }
+
+        /// <summary>첫 해 [공부] 세 칸(몫 1·0·1)으로 클라우드 카드가 2장인 판이에요 (굴림 0.9는 늘 남은 종류의 맨 뒤).</summary>
+        public static WorkPlay CloudTwo()
+        {
+            WorkPlay play = Developer(new[] { 0.9, 0.9 });
+            play.DoYear(WorkSession.StudyCodingId, 3);
+            return play;
+        }
+
+        /// <summary>첫 해 앱 네 칸(몫 1·0·1·1)으로 앱이 3/6인 판이에요.</summary>
+        public static WorkPlay AppThree()
+        {
+            WorkPlay play = Developer(new double[0]);
+            play.DoYear(WorkSession.AppId);
+            return play;
+        }
+
+        /// <summary>
+        /// 첫 해 [공부] 네 칸(카드 언어 2·프레임워크 1), 둘째·셋째 해 첫 칸 리팩토링(보너스 +2)을 하고
+        /// 해마다 결산해서 부채 30인 여섯째 해에 와요.
+        /// </summary>
+        public static WorkPlay DebtThirty(int borrowed = 0)
+        {
+            WorkPlay play = Developer(new[] { 0.0, 0.0, 0.5 }, borrowed);
+            play.DoYear(WorkSession.StudyCodingId);
+            play.Work.Settle();
+            for (var year = 0; year < 4; year++)
+            {
+                if (year < 2)
+                {
+                    play.Do(WorkSession.RefactorId);
+                    for (var slot = 1; slot < GameCalendar.SlotsPerYear; slot++)
+                    {
+                        play.Slot(Place.Home);
+                    }
+                }
+                else
+                {
+                    play.Year();
+                }
+
+                play.Work.Settle();
+            }
+
+            return play;
+        }
+
+        /// <summary>그 보기로 칸 하나를 끝까지 지나요.</summary>
+        public void Do(string choiceId)
+        {
+            ChoiceData choice = Array.Find(TestData.Choices().choices, c => c.id == choiceId);
+            Refill();
+            School.BeginSlot();
+            School.ChooseAtPlace(Places.Of(choice), choice);
+        }
 
         /// <summary>칸 하나를 그 장소로 지나요.</summary>
         public void Slot(Place place)

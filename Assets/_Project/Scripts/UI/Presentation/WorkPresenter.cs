@@ -42,6 +42,7 @@ namespace NthLife.UI
             };
             data.Lines.Add(BonusLine(report));
             data.Lines.AddRange(PromotionLines(report));
+            data.Lines.AddRange(DeveloperLines(report));
             data.Lines.Add($"직장 학습 {UiText.GaugeName(_work.CareerAbility)} +{report.Learning}");
             if (hasLoan)
             {
@@ -50,6 +51,56 @@ namespace NthLife.UI
 
             data.Lines.Add(MoneyLine(report));
             return data;
+        }
+
+        /// <summary>
+        /// 결산 카드의 개발자 줄 ("기술 부채 30 (실적 −6) · 리팩토링 보너스 +2", "스택 카드 언어 2 · 프레임워크 1 ·
+        /// 클라우드 0", 앱 수입이 있으면 "앱 수입 +1,800,000원"). 회사원은 빈 목록이에요. 문구는 제안이에요.
+        /// </summary>
+        public List<string> DeveloperLines(YearEndReport report)
+        {
+            var lines = new List<string>();
+            if (_work.Career != Career.Developer)
+            {
+                return lines;
+            }
+
+            lines.Add($"기술 부채 {report.TechDebt} (실적 {UiText.Signed(report.DebtPenalty)}) · "
+                + $"리팩토링 보너스 {UiText.Signed(_work.RefactorBonus)}");
+            lines.Add("스택 카드 " + string.Join(" · ", StackParts()));
+            if (report.AppIncome > 0)
+            {
+                lines.Add($"앱 수입 +{UiText.Number(report.AppIncome)}원");
+            }
+
+            return lines;
+        }
+
+        private IEnumerable<string> StackParts()
+        {
+            foreach (StackKind kind in Enum.GetValues(typeof(StackKind)))
+            {
+                yield return $"{UiText.StackName(kind)} {_work.StackCount(kind)}";
+            }
+        }
+
+        /// <summary>
+        /// 서버 증설 카드 (4단계 개발자, 결산 직후 한 번). 증설하면 서버 장애가 해마다 2번에서 1번으로 줄고,
+        /// 되돌릴 수 없어요 (Q2 A, 인생 초안 3-7, 결정 138). 문구는 제안이에요.
+        /// </summary>
+        public WorkCardData ServerOffer(Action expand, Action keep)
+        {
+            return new WorkCardData
+            {
+                Title = "서버 증설",
+                Message = $"서버 장애 해마다 {WorkRules.OutagePerYear}번 → {WorkRules.OutageExpanded}번\n"
+                    + "한 번 고르면 되돌릴 수 없어요",
+                Buttons = new List<CardButton>
+                {
+                    WorkEventPresenter.Button("증설하기", expand),
+                    WorkEventPresenter.Button("그대로 두기", keep),
+                },
+            };
         }
 
         /// <summary>정년퇴직한 판의 SCR-06 머리글과 제목 ("정년퇴직!", "다솜테크 부장").</summary>
