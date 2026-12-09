@@ -417,9 +417,11 @@ namespace NthLife.UI
             ShowActivity();
         }
 
-        private void FinishPlaceSlot()
+        // 개발자 결과 알림(리팩토링·스택 카드·블로그·앱, 구현계획_개발자특화 D10)이 있으면 효과 글자 대신 그 글자를 띄워요.
+        // 월급 "+₩" 글자는 돈 칩에서 따로 떠요 (OnWorkDay).
+        private void FinishPlaceSlot(WorkNews news)
         {
-            _grade.Map.Float(_presenter.FloatText());
+            _grade.Map.Float(news == WorkNews.None ? _presenter.FloatText() : UiText.WorkNewsText(news, _work));
             _grade.Map.SetAction("idle");
             RefreshTown();
             bool yearOver = _session.IsYearComplete && !_session.IsEarlyEnded;

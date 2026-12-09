@@ -101,6 +101,44 @@ namespace NthLife.UI.Tests
             Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.None));
         }
 
+        // 시니어(3단계) 결산 뒤에는 트랙, 4단계 결산 뒤에는 서버 증설을 골라야 다음 칸이 시작돼요 (구현계획_개발자특화
+        // Task 6, Q2 A). 트랙과 증설은 다른 결산에서 떠요.
+        [Test]
+        public void WorkFlowServers()
+        {
+            WorkPlay play = WorkPlay.AtLevel(3, Career.Developer);
+            Assert.That(play.Work.ServerOfferPending, Is.False, "시니어는 증설 제안이 없어요");
+            Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.Track));
+            play.Work.ChooseTrack(WorkTrack.Tech);
+            Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.None));
+            PromoteToLevelFour(play);
+            Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.Servers));
+            play.Work.ChooseServers(true);
+            Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.None));
+        }
+
+        // 정년 결산에서 4단계가 됐으면 증설 대신 정년이 먼저예요. 그해까지는 시험 0점으로 누락하다가 정년 해에 만점이에요.
+        [Test]
+        public void WorkFlowRetireBeforeServers()
+        {
+            WorkPlay play = WorkPlay.AtLevel(3, Career.Developer);
+            play.Work.ChooseTrack(WorkTrack.Tech);
+            for (var year = 0; year < 60 && !play.Work.IsRetired; year++)
+            {
+                play.Year();
+                if (play.Work.ExamDue)
+                {
+                    play.Work.RecordExam(play.Work.Preview().Retired ? 100 : 0, new FakeRandom(0.99));
+                }
+
+                play.Work.Settle();
+            }
+
+            Assert.That(play.Work.IsRetired, Is.True);
+            Assert.That(play.Work.ServerOfferPending, Is.True, "정년 결산에서 4단계가 됐어요");
+            Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.Retire));
+        }
+
         // 동기 단톡방은 누락한 해에만, 그리고 정년 해가 아닐 때만 떠요 (다음 심사가 없어서 독기를 말할 수 없어요).
         [Test]
         public void GroupChatOnlyWhenMissedAndNotRetired()
@@ -155,6 +193,25 @@ namespace NthLife.UI.Tests
             Assert.That(WorkFlow.EventsOpen(SlotKind.Place, Place.Outing), Is.False, "여행");
             Assert.That(WorkFlow.EventsOpen(SlotKind.Place, Place.Home), Is.True, "집");
             Assert.That(WorkFlow.EventsOpen(SlotKind.Place, Place.Work), Is.True, "회사");
+        }
+
+        // 시험 만점으로 4단계가 될 때까지 해마다 결산해요. 3단계에서 머무는 해에는 증설 카드가 없어요.
+        private static void PromoteToLevelFour(WorkPlay play)
+        {
+            for (var year = 0; year < 12 && play.Work.Level < 4; year++)
+            {
+                play.Year();
+                if (play.Work.ExamDue)
+                {
+                    play.Work.RecordExam(100, new FakeRandom(0.99));
+                }
+
+                play.Work.Settle();
+                Assert.That(WorkFlow.BeforeSlot(play.Work),
+                    Is.EqualTo(play.Work.Level < 4 ? WorkStep.None : WorkStep.Servers), "해 " + year);
+            }
+
+            Assert.That(play.Work.Level, Is.EqualTo(4));
         }
 
         // 칸 4개 동안은 직장 화면이 없고, 네 번째(겨울) 칸이 끝나면 결산을 기다려요. 시험 해에는 그해 실적으로 시험을

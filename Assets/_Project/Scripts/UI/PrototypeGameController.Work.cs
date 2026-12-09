@@ -6,7 +6,7 @@ namespace NthLife.UI
     /// <summary>
     /// 직장 흐름을 화면에 이어요 (직장 뼈대 구현 계획 Task 6, 설계 3-1). 입사(SCR-37) [첫 출근하기] → 직장 마을(한 해
     /// 4칸, 25일마다 월급) → (심사 해) 승진 시험 → 연말 결산 카드 → (누락) 동기 단톡방 → (개발자 시니어) 트랙 고르기
-    /// → 다음 해, 60세 결산 뒤에는 마무리 화면(정년퇴직)이에요 (구현계획_승진시험 Task 5).
+    /// → (4단계 개발자) 서버 증설 → 다음 해, 60세 결산 뒤에는 마무리 화면(정년퇴직)이에요 (구현계획_승진시험 Task 5).
     /// 결산·문항 화면이 떠 있는 동안은 마을이 안 보이고, 카드가 마을 위에 떠 있는 동안은 PopupOpen이라 날짜가 흐르지
     /// 않아요. 그래서 시험을 본 뒤 결산까지 직장 사건이 뜨거나 놓쳐지지 않아요.
     /// </summary>
@@ -48,25 +48,37 @@ namespace NthLife.UI
             NextSlot();
         }
 
-        // 칸을 시작하기 전에 직장 쪽 화면(트랙, 승진 시험, 연말 결산, 정년 마무리)이 있으면 띄우고 true예요.
+        // 칸을 시작하기 전에 직장 쪽 화면(트랙, 서버 증설, 승진 시험, 연말 결산, 정년 마무리)이 있으면 띄우고 true예요.
         private bool ShowWorkStep()
         {
-            switch (WorkFlow.BeforeSlot(_work))
+            WorkStep step = WorkFlow.BeforeSlot(_work);
+            if (step != WorkStep.None)
+            {
+                ShowWork(step);
+            }
+
+            return step != WorkStep.None;
+        }
+
+        private void ShowWork(WorkStep step)
+        {
+            switch (step)
             {
                 case WorkStep.Track:
                     ShowTrackChoice();
-                    return true;
+                    break;
+                case WorkStep.Servers:
+                    ShowServerOffer();
+                    break;
                 case WorkStep.Exam:
                     ShowExamIntro();
-                    return true;
+                    break;
                 case WorkStep.YearEnd:
                     ShowYearEnd();
-                    return true;
+                    break;
                 case WorkStep.Retire:
                     ShowFinal();
-                    return true;
-                default:
-                    return false;
+                    break;
             }
         }
 
@@ -103,8 +115,8 @@ namespace NthLife.UI
             NextAfterYearEnd();
         }
 
-        // 다음 칸으로 가요. 정년이면 마무리, 트랙을 골라야 하면 트랙 카드가 떠요(ShowWorkStep). 트랙 카드가 떠 있으면
-        // 칼퇴 안내는 PopupOpen이라 기다렸다가 OnTrackPicked 끝에서 떠요 (두 팝업이 겹치지 않게).
+        // 다음 칸으로 가요. 정년이면 마무리, 트랙·서버 증설을 골라야 하면 그 카드가 떠요(ShowWorkStep). 카드가 떠 있으면
+        // 칼퇴 안내는 PopupOpen이라 기다렸다가 마지막 카드를 닫은 뒤(ResumeAfterWorkStep) 떠요 (두 팝업이 겹치지 않게).
         private void NextAfterYearEnd()
         {
             NextSlot();
@@ -173,11 +185,33 @@ namespace NthLife.UI
             ShowCard(_workPresenter.TrackChoice(track => Guarded(() => OnTrackPicked(track))));
         }
 
-        // 트랙을 고르면 다음 칸을 시작하고, 기다리던 칼퇴 안내가 있으면 이제 띄워요.
+        // 트랙을 고르면 다음 칸으로 가요. 증설 카드가 또 있으면 그 카드가 떠요.
         private void OnTrackPicked(WorkTrack track)
         {
             _work.ChooseTrack(track);
             Debug.Log($"[Prototype] 트랙: {track}, {_work.RankName}");
+            ResumeAfterWorkStep();
+        }
+
+        // 4단계 개발자가 된 결산 뒤 서버 증설 카드 (구현계획_개발자특화 Task 6, Q2 A). 고를 때까지 다음 칸이 시작되지 않아요.
+        private void ShowServerOffer()
+        {
+            ShowCard(_workPresenter.ServerOffer(
+                () => Guarded(() => OnServersPicked(true)), () => Guarded(() => OnServersPicked(false))));
+        }
+
+        // 증설은 한 번만 고르고 되돌릴 수 없어요. 증설하면 올해 아직 안 뜬 서버 장애 하나가 빠져요 (D8).
+        private void OnServersPicked(bool expand)
+        {
+            _work.ChooseServers(expand);
+            Debug.Log($"[Prototype] 서버 증설: {(expand ? "증설" : "그대로")}");
+            ResumeAfterWorkStep();
+        }
+
+        // 트랙·증설 카드를 닫고 다음 칸으로 가요. 카드가 또 뜨면(ShowWorkStep) 칼퇴 안내는 PopupOpen이라 기다렸다가 마지막
+        // 카드를 닫은 뒤 떠요. 같은 결산 뒤에 카드가 둘이어도 칼퇴 안내와 겹치지 않아요.
+        private void ResumeAfterWorkStep()
+        {
             _workCard.Hide();
             RefreshTown();
             NextSlot();
