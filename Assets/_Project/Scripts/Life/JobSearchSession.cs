@@ -147,6 +147,39 @@ namespace NthLife.Life
         /// <inheritdoc />
         public void Dispose() => Detach();
 
+        /// <summary>
+        /// 사직 뒤 다시 취업을 알아봐요 (구현계획_이직휴직 C11). 입사한 뒤에만 되고, 직장 세션이 비운 보기 거르기와 칸 알림을
+        /// 다시 붙여요. 진로는 그대로 고정이라 PickCareer에서 같은 진로만 골라요 (Q2 A, 결정 374). 경력 연수는 전체 근속이에요.
+        /// </summary>
+        public void Rejoin(int careerYears)
+        {
+            RequirePhase(JobPhase.Joined);
+            if (careerYears < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(careerYears));
+            }
+
+            Reattach();
+            CareerYears = careerYears;
+            CareerFixed = true;
+            _appliedThisSeason.Clear();
+            HiredCompany = null;
+            Hire = null;
+            Phase = JobPhase.PickCareer;
+        }
+
+        // 직장 세션이 떼어 낸 보기 완료 알림과 보기 거르기를 다시 붙여요 (Detach를 안 불렀으면 알림은 그대로예요).
+        private void Reattach()
+        {
+            if (!_attached)
+            {
+                _school.ChoiceCompleted += OnChoiceCompleted;
+                _attached = true;
+            }
+
+            _school.SetChoiceFilter(Allowed);
+        }
+
         private bool Graduated => UniversityStarted && _university.IsGraduated;
 
         private bool SkippedAfterHighSchool => !UniversityStarted && _admission != null
@@ -194,6 +227,7 @@ namespace NthLife.Life
 
         /// <summary>
         /// 진로를 고르고 취업 준비 해(칸 4개)를 시작해요. 진로 고르기에서만 돼요. 진로가 바뀌면 연습 레벨이 0이에요.
+        /// 재취업(CareerFixed)에서 다른 진로를 고르면 ArgumentException이에요.
         /// </summary>
         public void ChooseCareer(Career career)
         {
@@ -202,18 +236,28 @@ namespace NthLife.Life
                 throw new InvalidOperationException("지금은 진로를 고를 수 없어요.");
             }
 
-            if (HasCareer && career != Career)
-            {
-                PracticeLevel = 0;
-                _practiceCarry = 0; // 앞 진로의 연습 나머지는 새 진로로 넘기지 않아요
-            }
-
+            SwitchCareer(career);
             Career = career;
             HasCareer = true;
             AddCareerChoices();
             _school.AddJobPrepYear();
             PrepYears++;
             Phase = JobPhase.Preparing;
+        }
+
+        // 재취업은 같은 진로만이고(Q2 A), 진로가 바뀌면 연습이 0에서 다시 시작해요.
+        private void SwitchCareer(Career career)
+        {
+            if (CareerFixed && career != Career)
+            {
+                throw new ArgumentException("사직 뒤 재취업은 같은 진로만 골라요: " + career, nameof(career));
+            }
+
+            if (HasCareer && career != Career)
+            {
+                PracticeLevel = 0;
+                _practiceCarry = 0; // 앞 진로의 연습 나머지는 새 진로로 넘기지 않아요
+            }
         }
 
         private void AddCareerChoices()
@@ -225,7 +269,7 @@ namespace NthLife.Life
             }
         }
 
-        /// <summary>지금 스펙으로 만든 합격률 계산 입력이에요. 첫 취업이라 경력 연수는 0이에요 (R17).</summary>
+        /// <summary>지금 스펙으로 만든 합격률 계산 입력이에요. 경력 연수는 전체 근속이고 첫 취업은 0이에요 (R17).</summary>
         public HireProfile Profile()
         {
             return new HireProfile
@@ -233,7 +277,7 @@ namespace NthLife.Life
                 Career = Career, Education = Education, UniversityGrade = UniversityGrade, MajorMatch = MajorMatch,
                 VocationalPreferred = VocationalPreferred,
                 Ability = _school.Gauges.Get(JobPrepRules.CareerAbility(Career, Education)),
-                CareerYears = 0, Intern = InternDone, Certificates = Certificates,
+                CareerYears = CareerYears, Intern = InternDone, Certificates = Certificates,
                 InterviewStudy = InterviewStudyPending, Suit = HasSuit, PracticeLevel = PracticeLevel,
             };
         }
