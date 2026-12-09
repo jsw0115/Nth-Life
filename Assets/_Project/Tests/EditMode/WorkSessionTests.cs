@@ -105,7 +105,7 @@ namespace NthLife.Tests
             return total;
         }
 
-        private static void SetMoney(SchoolLifeSession school, int money) => school.AddMoney(money - school.Money);
+        private static void SetMoney(SchoolLifeSession school, long money) => school.AddMoney(money - school.Money);
 
         // 칸 하나를 마을 진행(TownLoop)으로 끝까지 지나요.
         private static void RunTown(SchoolLifeSession school, TownLoop loop, Place place)
@@ -137,7 +137,7 @@ namespace NthLife.Tests
         public void PaydayOnlyOn25th()
         {
             var (school, work) = Begun(40);
-            int before = school.Money;
+            long before = school.Money;
             int paid = 0;
             for (var d = 0; d < 122; d++)
             {
@@ -277,7 +277,7 @@ namespace NthLife.Tests
             school.Choose(school.BeginSlot().Affordable[0]);
             int performance = work.Performance;
             Assert.That(school.BeginSlot().IsHospital, Is.True);
-            int before = school.Money;
+            long before = school.Money;
             Assert.That(PassSlot(work, 0), Is.EqualTo(2400000));
             school.ConfirmHospital();
             Assert.That(school.Money - before, Is.EqualTo(2400000));
@@ -321,7 +321,7 @@ namespace NthLife.Tests
             var (school, work) = Begun(90, null, loan);
             Year(school, Place.Home);
             PassWholeYear(work);
-            int money = school.Money;
+            long money = school.Money;
             YearEndReport first = work.Preview();
             YearEndReport second = work.Preview();
             Assert.That(school.Money, Is.EqualTo(money));
@@ -463,7 +463,7 @@ namespace NthLife.Tests
             Assert.That(school.Age, Is.EqualTo(59));
             Year(school, Place.Home);
             Assert.That(school.Age, Is.EqualTo(60));
-            int before = school.Money;
+            long before = school.Money;
             YearEndReport report = work.Settle();
             Assert.That(report.Retired, Is.True);
             Assert.That(work.IsRetired, Is.True);
@@ -511,7 +511,40 @@ namespace NthLife.Tests
         }
 
         [Test]
-        public void MoneyNeverOverflowsOnBestPath()
+        public void CreditDoesNotClamp()
+        {
+            var (school, work) = Begun(40);
+            SetMoney(school, int.MaxValue - 100L);
+            int net = 0;
+            for (var d = 0; d < 122 && net == 0; d++)
+            {
+                net = work.PassDay(0, d);
+            }
+
+            Assert.That(net, Is.GreaterThan(100), "월급날이 있어요");
+            Assert.That(school.Money, Is.EqualTo(int.MaxValue - 100L + net));
+            Assert.That(school.Money, Is.GreaterThan((long)int.MaxValue));
+        }
+
+        [Test]
+        public void RepayCappedWithLongMoney()
+        {
+            var loan = new LoanLedger();
+            loan.Borrow(10000000);
+            var (school, work) = Begun(50, null, loan);
+            Year(school, Place.Home);
+            SetMoney(school, 3000000000L);
+            YearEndReport report = work.Preview();
+            int wanted = WorkRules.RepayAmount(work.MonthlyPay, work.RepayPercent);
+            Assert.That(report.Repaid, Is.EqualTo(Math.Min(wanted, 10000000 + report.Interest)));
+            Assert.That(report.Repaid, Is.EqualTo(2400000));
+            SetMoney(school, 0);
+            Assert.That(work.Preview().Bonus, Is.EqualTo(0));
+            Assert.That(work.Preview().Repaid, Is.EqualTo(0), "돈 0·성과급 0이면 갚지 않아요");
+        }
+
+        [Test]
+        public void MoneyPassesIntMaxOnBestPath()
         {
             WorkStart best = Start(Career.Developer, 4, "S");
             best.BasePay = 5367120;
@@ -531,7 +564,7 @@ namespace NthLife.Tests
             Assert.That(work.IsRetired, Is.True);
             Assert.That(work.Level, Is.EqualTo(WorkRules.TopLevel));
             Assert.That(school.Money, Is.GreaterThan(0));
-            Assert.That(school.Money, Is.EqualTo(int.MaxValue), "돈이 int 최댓값에서 멈춰요");
+            Assert.That(school.Money, Is.GreaterThan((long)int.MaxValue), "int 최댓값에서 멈추지 않아요 (결정 355)");
         }
     }
 }

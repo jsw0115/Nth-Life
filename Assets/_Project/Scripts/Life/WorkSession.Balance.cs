@@ -53,7 +53,7 @@ namespace NthLife.Life
             AddPerformance(WorkRules.ForcedAcceptPerformance);
             WorkRules.ApplySnack(_school, snack, WorkRules.ForcedAcceptMental);
             BossFavor = Clamp100(BossFavor + WorkRules.ForcedAcceptFavor);
-            Credit(WorkRules.TaxiFare);
+            _school.AddMoney(WorkRules.TaxiFare);
         }
 
         /// <summary>강제 야근을 거절해요. 상사 호감 -5, 워라밸 포인트 +1이고, 칼퇴 문화가 열릴 수 있어요.</summary>
@@ -84,14 +84,14 @@ namespace NthLife.Life
             if (success)
             {
                 BossFavor = Clamp100(BossFavor + WorkRules.DeadlinePassFavor);
-                Credit(WorkRules.DeadlineReward);
+                _school.AddMoney(WorkRules.DeadlineReward);
             }
             else
             {
                 Reputation = Clamp100(Reputation + WorkRules.DeadlineFailReputation);
             }
 
-            Credit(WorkRules.TaxiFare);
+            _school.AddMoney(WorkRules.TaxiFare);
             WorkRules.ApplySnack(_school, snack);
         }
 

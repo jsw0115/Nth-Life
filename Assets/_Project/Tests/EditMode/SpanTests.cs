@@ -136,7 +136,7 @@ namespace NthLife.Tests
             while (true)
             {
                 bool night = span.Asleep;
-                int money = _school.Money;
+                long money = _school.Money;
                 int language = _school.Gauges.Get(GaugeType.Language);
                 if (span.TickDay())
                 {
@@ -174,7 +174,7 @@ namespace NthLife.Tests
                 _school.Choose(_school.BeginSlot().Affordable[0]);
             }
 
-            int money = _school.Money;
+            long money = _school.Money;
             SpanLoop span = _univ.StartMilitaryService();
             Assert.That(_univ.MilitaryServed, Is.False);
             Assert.That(_univ.NeedsMilitary, Is.True);

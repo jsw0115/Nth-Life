@@ -231,7 +231,7 @@ namespace NthLife.Tests
         public void GaugesMoveDuringTheSlot()
         {
             StartPlaceSlot(Place.Playground);
-            int money = _session.Money;
+            long money = _session.Money;
             int[] before = Values(_session.Gauges);
             for (int day = 0; day < _loop.DaysInSlot / 2; day++)
             {

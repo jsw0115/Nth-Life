@@ -32,7 +32,7 @@ namespace NthLife.UI
         private readonly SchoolTable _schools;
         private readonly EffectApplier _effects;
         private readonly int[] _before = new int[9];
-        private int _moneyBefore;
+        private long _moneyBefore;
         private WorkSession _work;
 
         /// <summary>

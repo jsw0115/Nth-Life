@@ -61,7 +61,7 @@ namespace NthLife.Life
         public Tendency Tendency { get; private set; }
 
         /// <summary>가진 돈(원).</summary>
-        public int Money { get; private set; }
+        public long Money { get; private set; }
 
         /// <summary>집안 형편 0~4 (화면에는 1~5단계).</summary>
         public int WealthTier { get; private set; }
@@ -233,7 +233,7 @@ namespace NthLife.Life
         public void AddLeaveYear() => _leaveYears++;
 
         /// <summary>돈을 더하거나 빼요 (휴학 효과, 등록금). 음수 결과를 막는 일은 부르는 쪽이 해요.</summary>
-        public void AddMoney(int amount) => Money += amount;
+        public void AddMoney(long amount) => Money += amount;
 
         /// <summary>게이지를 더하고 기본·올린 상한에 맞춰 잘라요 (어학연수 언어 +30 등, 칸을 쓰지 않는 효과용).</summary>
         public void AddGauge(GaugeType type, int amount)

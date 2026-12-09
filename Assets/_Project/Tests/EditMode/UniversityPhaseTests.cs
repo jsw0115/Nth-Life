@@ -163,7 +163,7 @@ namespace NthLife.Tests
         {
             SchoolLifeSession session = FinishHighSchool();
             session.BeginUniversity(4);
-            int before = session.Money;
+            long before = session.Money;
             session.AddMoney(13050000);
             session.AddMoney(-3000000);
             Assert.That(session.Money, Is.EqualTo(before + 10050000));

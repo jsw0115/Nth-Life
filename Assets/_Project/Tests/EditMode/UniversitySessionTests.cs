@@ -79,7 +79,7 @@ namespace NthLife.Tests
             return bills;
         }
 
-        private void SetMoney(int money) => _school.AddMoney(money - _school.Money);
+        private void SetMoney(long money) => _school.AddMoney(money - _school.Money);
 
         [Test]
         public void BeginRequiresAdmission()
@@ -246,7 +246,7 @@ namespace NthLife.Tests
         public void MilitaryLeaveEffects()
         {
             Enroll("male");
-            int money = _school.Money;
+            long money = _school.Money;
             _univ.TakeLeave(LeaveKind.Military);
             Assert.That(_school.Money, Is.EqualTo(money + 13050000));
             Assert.That(_univ.MilitaryServed, Is.True);
@@ -300,7 +300,7 @@ namespace NthLife.Tests
         public void PartTimeYearGivesMoneyAndCostsStamina()
         {
             Enroll("female");
-            int money = _school.Money;
+            long money = _school.Money;
             int stamina = _school.Gauges.Get(GaugeType.Stamina);
             _univ.TakeLeave(LeaveKind.PartTimeYear);
             Assert.That(_school.Money, Is.EqualTo(money + 3000000));

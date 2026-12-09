@@ -239,7 +239,7 @@ namespace NthLife.Life
 
             int pay = MonthlyPay;
             int net = WorkRules.NetPay(pay);
-            Credit(net);
+            _school.AddMoney(net);
             _yearPay += pay;
             _yearLiving += pay - net;
             return net;
@@ -282,12 +282,12 @@ namespace NthLife.Life
             }
 
             YearEndReport report = Preview();
-            Credit(report.Bonus);
+            _school.AddMoney(report.Bonus);
             ApplyPromotion(report);
             CheckKaltoe();
             _school.AddGauge(CareerAbility, report.Learning);
             ApplyLoan(report);
-            Credit(report.Severance);
+            _school.AddMoney(report.Severance);
             IsRetired = report.Retired;
             TotalYears++;
             StartNewYear();
@@ -313,13 +313,6 @@ namespace NthLife.Life
 
         private void AddPerformance(int change) =>
             Performance = Math.Max(MinPerformance, Math.Min(MaxPerformance, Performance + change));
-
-        // 돈은 int(원)이라 가장 좋은 길에서는 21억을 넘을 수 있어요. 넘치면 int 최댓값에서 멈춰요 (음수로 돌지 않게).
-        private void Credit(int amount)
-        {
-            long total = (long)_school.Money + amount;
-            _school.AddMoney((int)(Math.Min(total, int.MaxValue) - _school.Money));
-        }
 
         private int CareerAbilityValue() => _school.Gauges.Get(CareerAbility);
 
@@ -384,9 +377,9 @@ namespace NthLife.Life
             int interest = (int)Math.Round(Loan.Balance * Loan.Rate);
             int balance = Loan.Balance + interest;
             int wanted = WorkRules.RepayAmount(MonthlyPay, RepayPercent);
-            int canPay = (int)Math.Max(0L, Math.Min(int.MaxValue, (long)_school.Money + report.Bonus));
+            long canPay = Math.Max(0L, _school.Money + report.Bonus);
             report.Interest = interest;
-            report.Repaid = Math.Min(wanted, Math.Min(canPay, balance));
+            report.Repaid = (int)Math.Min(Math.Min(wanted, balance), canPay);
             report.LoanLeft = balance - report.Repaid;
         }
 

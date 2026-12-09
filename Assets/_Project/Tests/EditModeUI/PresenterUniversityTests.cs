@@ -44,7 +44,7 @@ namespace NthLife.UI.Tests
             _presenter = new UniversityPresenter(_school, _univ, _rules);
         }
 
-        private void SetMoney(int money) => _school.AddMoney(money - _school.Money);
+        private void SetMoney(long money) => _school.AddMoney(money - _school.Money);
 
         // 대학 12칸을 끝까지 다녀요. 등록금은 대출로 내고, 휴학 제안은 거절해요.
         private void Graduate()

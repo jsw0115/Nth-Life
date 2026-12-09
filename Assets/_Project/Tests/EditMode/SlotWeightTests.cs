@@ -132,7 +132,7 @@ namespace NthLife.Tests
         public void SessionYearAllowance()
         {
             SchoolLifeSession session = NewSession(new GaugeValues());
-            int money = session.Money;
+            long money = session.Money;
             for (int slot = 0; slot < GameCalendar.SlotsPerYear; slot++)
             {
                 PlayArts(session);
@@ -161,7 +161,7 @@ namespace NthLife.Tests
         {
             SchoolLifeSession session = NewSession(new GaugeValues());
             PlayArts(session);
-            int money = session.Money;
+            long money = session.Money;
             session.BeginSlot();
             int allowance = TestData.Rules().allowance_per_slot[2];
             Assert.That(session.Money - money, Is.EqualTo(session.SlotAllowance));
@@ -241,7 +241,7 @@ namespace NthLife.Tests
             var session = new SchoolLifeSession(TestTables.Uniform(100000, new GaugeValues()), TestData.Schools(),
                 TestData.Rules(), new FakeRandom());
             session.Start(2, "male", TestData.GeneralHigh);
-            int money = session.Money;
+            long money = session.Money;
             for (int slot = 0; slot < GameCalendar.SlotsPerYear; slot++)
             {
                 PlayArts(session);

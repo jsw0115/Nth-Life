@@ -70,7 +70,7 @@ namespace NthLife.Life
         /// <summary>
         /// 그 단계·장소에 허용된 보기가 돈·칸과 상관없이 하나라도 있는지(1학기 칸 기준). 집에서 쉬기(대체 보기)는 세지 않아요.
         /// </summary>
-        public bool HasAnyAt(Place place, string stage) => TownPool(place, stage, int.MaxValue, 0).Count > 0;
+        public bool HasAnyAt(Place place, string stage) => TownPool(place, stage, long.MaxValue, 0).Count > 0;
 
         private bool Allowed(ChoiceData choice, int slotInYear) => _allowed == null || _allowed(choice, slotInYear);
 
@@ -78,7 +78,7 @@ namespace NthLife.Life
         /// 그 칸(한 해 안 번호)의 비례 비용(CanPay, 결정 390)이 가진 돈 이하인 보기만 돌려줘요.
         /// 하나도 없으면 "집에서 쉬기"만 돌려줘요.
         /// </summary>
-        public List<ChoiceData> Affordable(List<ChoiceData> options, int money, int slotInYear)
+        public List<ChoiceData> Affordable(List<ChoiceData> options, long money, int slotInYear)
         {
             List<ChoiceData> affordable = options.FindAll(choice => CanPay(choice, money, slotInYear));
             if (affordable.Count == 0)
@@ -92,7 +92,7 @@ namespace NthLife.Life
         /// <summary>
         /// 그 장소의 선택지 중 그 칸의 비례 비용으로 살 수 있는 것 하나를 가중치에 따라 뽑아요. 없으면 "집에서 쉬기"예요.
         /// </summary>
-        public ChoiceData PickForPlace(Place place, string stage, int money, int slotInYear)
+        public ChoiceData PickForPlace(Place place, string stage, long money, int slotInYear)
         {
             List<ChoiceData> pool = TownPool(place, stage, money, slotInYear);
             return pool.Count == 0 ? Fallback() : WeightedPicker.Pick(pool, choice => choice.weight, _random);
@@ -101,7 +101,7 @@ namespace NthLife.Life
         /// <summary>
         /// 그 장소에서 지금 돈으로 그 칸에 할 수 있는 일이 있는지. 집에서 쉬기와 돈이 안 드는 곳은 늘 true예요.
         /// </summary>
-        public bool CanDoAt(Place place, string stage, int money, int slotInYear)
+        public bool CanDoAt(Place place, string stage, long money, int slotInYear)
         {
             return place == Place.Home || TownPool(place, stage, money, slotInYear).Count > 0;
         }
@@ -110,7 +110,7 @@ namespace NthLife.Life
         /// 그 칸의 비례 비용을 지금 돈으로 낼 수 있는지 (결정 390). 나머지 때문에 실제로는 반올림 값(Preview)보다 1원 더
         /// 낼 수 있어서 올림 값(SlotWeight.Ceiling)으로 봐요. 그래야 돈이 0 아래로 내려가지 않아요.
         /// </summary>
-        public static bool CanPay(ChoiceData choice, int money, int slotInYear)
+        public static bool CanPay(ChoiceData choice, long money, int slotInYear)
         {
             return SlotWeight.Ceiling(choice.cost.money, slotInYear) <= money;
         }
@@ -136,7 +136,7 @@ namespace NthLife.Life
         /// <summary>더한 보기를 모두 지워요 (새 판을 시작할 때).</summary>
         public void ClearAdded() => _added.Clear();
 
-        private List<ChoiceData> TownPool(Place place, string stage, int money, int slotInYear)
+        private List<ChoiceData> TownPool(Place place, string stage, long money, int slotInYear)
         {
             var pool = new List<ChoiceData>();
             foreach (ChoiceData choice in AllTown())

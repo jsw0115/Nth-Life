@@ -148,7 +148,7 @@ namespace NthLife.Tests
             StartPlaceSlot(Place.Playground);
             Wait(4f);
             float before = _loop.Elapsed;
-            int money = _session.Money;
+            long money = _session.Money;
             Pick();
             Assert.That(_loop.SlotLocked, Is.True);
             Assert.That(_loop.Tap(Place.Academy), Is.True);
@@ -334,7 +334,7 @@ namespace NthLife.Tests
             {
                 bool night = _loop.Asleep;
                 int[] gauges = EffectPlan.Snapshot(_session.Gauges);
-                int money = _session.Money;
+                long money = _session.Money;
                 if (_loop.TickDay())
                 {
                     return nights;

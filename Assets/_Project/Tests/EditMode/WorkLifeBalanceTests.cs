@@ -135,7 +135,7 @@ namespace NthLife.Tests
         {
             var (school, work) = Begun(40);
             SetGauge(school, GaugeType.Mental, 50);
-            int money = school.Money;
+            long money = school.Money;
             work.AcceptOvertime(LateSnack.Chicken);
             Assert.That(work.Performance, Is.EqualTo(43));
             Assert.That(school.Gauges.Get(GaugeType.Mental), Is.EqualTo(47), "-8 + 5");
@@ -163,7 +163,7 @@ namespace NthLife.Tests
         public void DeclineOvertime()
         {
             var (school, work) = Begun(40);
-            int money = school.Money;
+            long money = school.Money;
             work.DeclineOvertime();
             Assert.That(work.BossFavor, Is.EqualTo(45));
             Assert.That(work.LifePoints, Is.EqualTo(1));
@@ -182,7 +182,7 @@ namespace NthLife.Tests
 
             SetGauge(school, GaugeType.Mental, 50);
             SetGauge(school, GaugeType.Stamina, 50);
-            int money = school.Money;
+            long money = school.Money;
             work.MissedOvertime = OvertimeAnswer.Accept;
             work.MissOvertime();
             Assert.That(work.Performance, Is.EqualTo(43));
@@ -197,7 +197,7 @@ namespace NthLife.Tests
         public void Deadline()
         {
             var (school, work) = Begun(40);
-            int money = school.Money;
+            long money = school.Money;
             work.FinishDeadline(true, LateSnack.None);
             Assert.That(work.Performance, Is.EqualTo(48));
             Assert.That(school.Money - money, Is.EqualTo(530000));

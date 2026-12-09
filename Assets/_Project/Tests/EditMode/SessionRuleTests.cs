@@ -23,13 +23,23 @@ namespace NthLife.Tests
             SchoolLifeSession session = NewSession(TestTables.Uniform(0, new GaugeValues()));
             session.Gauges.Set(GaugeType.Stamina, 20);
             SlotStart slot = session.BeginSlot();
-            int money = session.Money;
+            long money = session.Money;
             Assert.That(slot.ForcedRestAvailable, Is.True);
             session.ChooseForcedRest();
             Assert.That(session.Money, Is.EqualTo(money));
             Assert.That(session.Tendency.Score, Is.EqualTo(0));
             Assert.That(session.Tendency.TalentCount, Is.EqualTo(0));
             Assert.That(session.Gauges.Get(GaugeType.Stamina), Is.EqualTo(20 - 3 + 15));
+        }
+
+        [Test]
+        public void AddMoneyPastIntMax()
+        {
+            SchoolLifeSession session = NewSession(TestTables.Uniform(0, new GaugeValues()));
+            session.AddMoney(-session.Money);
+            session.AddMoney(int.MaxValue);
+            session.AddMoney(1000);
+            Assert.That(session.Money, Is.EqualTo(2_147_484_647L));
         }
 
         [Test]
@@ -90,7 +100,7 @@ namespace NthLife.Tests
             session.Gauges.Set(GaugeType.Stamina, 3);
             ChooseFirstStudy(session);
             Assert.That(session.IsEarlyEnded, Is.False);
-            int money = session.Money;
+            long money = session.Money;
             SlotStart hospital = session.BeginSlot();
             Assert.That(hospital.IsHospital, Is.True);
             Assert.That(session.Money, Is.EqualTo(money + session.SlotAllowance));

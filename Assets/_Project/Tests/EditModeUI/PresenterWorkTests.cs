@@ -62,7 +62,7 @@ namespace NthLife.UI.Tests
         {
             WorkPlay play = WorkPlay.Begin(borrowed: 10000000);
             play.Year();
-            int moneyBefore = play.School.Money;
+            long moneyBefore = play.School.Money;
             int picked = 0;
             var confirmed = 0;
             YearEndScreenData data = play.Presenter().YearEnd(p => picked = p, () => confirmed++);
@@ -341,7 +341,7 @@ namespace NthLife.UI.Tests
             {
                 TownLoop loop = rig.Loop;
                 rig.PassDaysUntil(() => loop.DayIndex > payDay - 1);
-                int before = play.School.Money;
+                long before = play.School.Money;
                 rig.PassDay();
                 Assert.That(loop.Asleep, Is.True);
                 Assert.That(play.School.Money, Is.GreaterThan(before));

@@ -32,6 +32,19 @@ namespace NthLife.Tests
         }
 
         [Test]
+        public void AffordableWithLongMoney()
+        {
+            ChoiceTable table = TestTables.Uniform(10000, new GaugeValues());
+            var system = new ChoiceSystem(table, TestData.Rules(), new FakeRandom());
+            List<ChoiceData> options = system.DrawOptions("high");
+            Assert.That(options.TrueForAll(choice => choice.cost.money > 0), Is.True);
+            Assert.That(system.Affordable(options, 3_000_000_000L, 0), Is.EqualTo(options));
+            List<ChoiceData> none = system.Affordable(options, 0L, 0);
+            Assert.That(none.Count, Is.EqualTo(1));
+            Assert.That(none[0].id, Is.EqualTo(Places.FallbackId), "돈이 0이면 집에서 쉬기뿐이에요");
+        }
+
+        [Test]
         public void OutingsAreAvailableInHighStage()
         {
             var system = new ChoiceSystem(TestData.Choices(), TestData.Rules(), new FakeRandom());

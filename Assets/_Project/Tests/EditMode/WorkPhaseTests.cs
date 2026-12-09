@@ -95,7 +95,7 @@ namespace NthLife.Tests
         {
             SchoolLifeSession session = FinishJobPrepYear();
             session.BeginWork();
-            int before = session.Money;
+            long before = session.Money;
             session.BeginSlot();
             Assert.That(session.Money, Is.EqualTo(before));
         }

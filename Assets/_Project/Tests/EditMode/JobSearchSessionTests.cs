@@ -634,7 +634,7 @@ namespace NthLife.Tests
             HighSchoolOnly(TestData.GeneralHigh);
             _job.Begin();
             int age = _school.Age;
-            int money = _school.Money;
+            long money = _school.Money;
             _job.StartMilitary().RunToEnd();
             Assert.That(_job.MilitaryServed, Is.True);
             Assert.That(_school.Age, Is.EqualTo(age + 1));
