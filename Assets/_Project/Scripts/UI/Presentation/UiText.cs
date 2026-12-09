@@ -291,6 +291,12 @@ namespace NthLife.UI
             }
         }
 
+        /// <summary>주말에 출근한 직후 캐릭터 위에 띄우는 글자예요: "주말 출근 · 실적 +2 · 수당 +1" (제안 문구).</summary>
+        public static string WeekendWorked()
+        {
+            return $"주말 출근 · 실적 {Signed(WorkRules.WeekendPerformance)} · 수당 {Signed(WorkRules.WeekendTokens)}";
+        }
+
         /// <summary>회사 카드 제목 "다솜테크 C급".</summary>
         public static string CompanyTitle(string company, string grade) => $"{company} {grade}급";
 

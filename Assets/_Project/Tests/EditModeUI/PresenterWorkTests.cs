@@ -934,6 +934,7 @@ namespace NthLife.UI.Tests
             Assert.That(UiText.WeekendBlockText(WeekendBlock.DoneToday), Is.EqualTo("오늘은 이미 출근했어요"));
             Assert.That(UiText.WeekendBlockText(WeekendBlock.OnLeave), Is.EqualTo("휴직 중이에요"));
             Assert.That(UiText.WeekendItemLabel(WeekendItem.Coffee), Is.EqualTo("커피 (수당 1) 체력 +5"));
+            Assert.That(UiText.WeekendWorked(), Is.EqualTo("주말 출근 · 실적 +2 · 수당 +1"));
         }
 
         [Test]

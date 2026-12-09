@@ -37,8 +37,38 @@ namespace NthLife.UI
         {
             ShowCard(_workPresenter.Company(
                 () => Guarded(OnSeekTransfer), () => Guarded(OnResignAsked), _clock.Today,
-                () => Guarded(ShowCompanyCard), // Task 4(주말 카드)에서 연결해요
+                () => Guarded(OpenWeekendCard),
                 () => Guarded(CloseWorkCard)));
+        }
+
+        // 회사 카드 [주말 출근]: 같은 카드 자리를 주말 카드로 다시 그려요. 열 때마다 오늘 날짜를 새로 읽어요 (결정 419).
+        private void OpenWeekendCard()
+        {
+            ShowCard(_workPresenter.Weekend(_clock.Today, WorkFlow.OnLeave(_loop.Kind),
+                () => Guarded(OnWeekendWork), item => Guarded(() => OnExchange(item)), () => Guarded(ShowCompanyCard)));
+        }
+
+        // [출근하기]: 실적·수당을 얻고 캐릭터 위에 알려요. 막혀 있으면 아무 일도 없어요 (결정 376: 칸을 쓰지 않음).
+        private void OnWeekendWork()
+        {
+            if (_work.WorkWeekend(_clock.Today, WorkFlow.OnLeave(_loop.Kind)))
+            {
+                _grade.Map.Float(UiText.WeekendWorked());
+                Debug.Log($"[Prototype] 주말 출근: 수당 {_work.WeekendTokenCount}개, 누적 {_work.WeekendWorkTotal}번");
+            }
+
+            OpenWeekendCard();
+        }
+
+        // 수당 교환: 체력·멘탈·번아웃이 바뀌니 게이지를 새로 보여 줘요.
+        private void OnExchange(WeekendItem item)
+        {
+            if (_work.Exchange(item))
+            {
+                _dayPassed = true;
+            }
+
+            OpenWeekendCard();
         }
 
         // [이직 알아보기]: 칸 도중이면 시즌이 끝난 뒤 그 칸의 마을로 돌아와요.
