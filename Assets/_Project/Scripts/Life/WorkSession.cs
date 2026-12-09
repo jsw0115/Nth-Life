@@ -55,6 +55,27 @@ namespace NthLife.Life
         Top,
     }
 
+    /// <summary>개발자가 칸을 마친 결과 알림이에요. 컨트롤러가 캐릭터 위에 글자로 띄워요 (구현계획_개발자특화 D10).</summary>
+    public enum WorkNews
+    {
+        /// <summary>알림이 없어요.</summary>
+        None,
+        /// <summary>리팩토링으로 기술 부채를 줄였어요.</summary>
+        Refactored,
+        /// <summary>스택 카드를 한 장 받았어요.</summary>
+        StackCard,
+        /// <summary>스택 카드를 다 모아서 더 받지 못했어요.</summary>
+        StackFull,
+        /// <summary>기술 블로그를 썼어요.</summary>
+        Blog,
+        /// <summary>앱을 만드는 중이에요.</summary>
+        AppProgress,
+        /// <summary>앱을 출시했고 대박이에요.</summary>
+        AppHit,
+        /// <summary>앱을 출시했고 쪽박이에요.</summary>
+        AppFlop,
+    }
+
     /// <summary>연말 결산 카드에 보여 줄 숫자예요 (직장 뼈대 설계 3-5). 미리 보기와 결산이 같은 값을 돌려줘요.</summary>
     public sealed class YearEndReport
     {
@@ -99,12 +120,18 @@ namespace NthLife.Life
 
         /// <summary>이번 결산으로 정년퇴직하는지.</summary>
         public bool Retired { get; set; }
+
+        /// <summary>그해 기술 부채 (0~100, 결산으로 더하기 전). 회사원은 0 (구현계획_개발자특화 D3).</summary>
+        public int TechDebt { get; set; }
+
+        /// <summary>그해 부채가 깎은 실적 (0 이하, 부채 10마다 −2).</summary>
+        public int DebtPenalty { get; set; }
     }
 
     /// <summary>
     /// 직장 단계의 상태예요 (직장 뼈대 설계 3-2~3-7, 구현 계획 Task 4). 직급·근속·실적·월급날·연말 결산·승진·학자금·정년을
     /// 들고, 칸 진행은 SchoolLifeSession이 맡아요. 순수 C#이에요. 사건 결과·워라밸·취미·칼퇴는 WorkSession.Balance.cs,
-    /// 승진 시험·특급승진·독기·트랙은 WorkSession.Promotion.cs예요.
+    /// 승진 시험·특급승진·독기·트랙은 WorkSession.Promotion.cs, 기술 부채·리팩토링·스택 카드는 WorkSession.Developer.cs예요.
     /// </summary>
     public sealed partial class WorkSession : IDisposable
     {
@@ -170,7 +197,7 @@ namespace NthLife.Life
         /// <summary>지금 월급(원). 기본 월급 × 직급 배율 (트랙에 따라 달라요).</summary>
         public int MonthlyPay => WorkRules.MonthlyPay(_start.BasePay, _start.Career, Track, Level);
 
-        /// <summary>이번 해의 실적 (0~100). 해마다 진로 능력치에서 시작해요.</summary>
+        /// <summary>이번 해의 실적 (0~100). 해마다 진로 능력치 + 리팩토링 보너스 + 부채 깎기에서 시작해요.</summary>
         public int Performance { get; private set; }
 
         /// <summary>지금 직급에서 결산을 마친 햇수.</summary>
@@ -237,7 +264,7 @@ namespace NthLife.Life
             _school.SetChoiceFilter(Allows);
             _attached = true;
             _startSlot = _school.SlotsDone;
-            Performance = CareerAbilityValue();
+            Performance = StartPerformance();
             PlanEvents();
         }
 
@@ -296,6 +323,7 @@ namespace NthLife.Life
             {
                 Bonus = WorkRules.Bonus(MonthlyPay, ReviewPerformance), YearPay = _yearPay, YearLiving = _yearLiving,
                 Learning = WorkRules.Learning(_start.CompanyGrade), Grit = Grit,
+                TechDebt = TechDebt, DebtPenalty = WorkRules.DebtPenalty(TechDebt),
             };
             PreviewPromotion(report);
             PreviewLoan(report);
@@ -319,16 +347,17 @@ namespace NthLife.Life
             _school.AddMoney(report.Severance);
             IsRetired = report.Retired;
             TotalYears++;
+            EndDeveloperYear();
             StartNewYear();
             return report;
         }
 
-        // 한 해 합계와 실적을 새로 시작하고 다음 해 사건 일정을 뽑아요.
+        // 한 해 합계와 실적을 새로 시작하고 다음 해 사건 일정을 뽑아요. 실적은 보너스·부채 깎기를 넣어 0~100이에요.
         private void StartNewYear()
         {
             _yearPay = 0;
             _yearLiving = 0;
-            Performance = CareerAbilityValue();
+            Performance = StartPerformance();
             _performanceCarry = 0; // 실적이 새로 시작하니 앞 해의 나머지도 넘기지 않아요
             ClearExam();
             PlanEvents();
@@ -348,8 +377,18 @@ namespace NthLife.Life
 
         // [회사]는 실적 +5, [여행]은 -5. 다른 칸은 바꾸지 않아요 (설계 3-4). 끝난 칸의 날수에 비례해 나누고 나머지는
         // 다음 칸으로 넘겨서 한 해 4칸의 합이 칸 3개였던 때(±15)와 같아요 (결정 397). 0~100으로 잘라요.
+        // 개발자의 리팩토링·자기 공부 보기는 id로 나눠 부채·스택 카드를 처리해요 (WorkSession.Developer.cs).
         private void OnChoiceCompleted(ChoiceData choice)
         {
+            if (choice.id == RefactorId)
+            {
+                OnRefactor();
+            }
+            else if (choice.id == StudyId)
+            {
+                OnStudy();
+            }
+
             Place place = Places.Of(choice);
             int change = place == Place.Work ? WorkRules.OvertimePerformance
                 : place == Place.Outing ? WorkRules.TripPerformance : 0;
