@@ -95,6 +95,12 @@ namespace NthLife.Tests
                 Do(school, id);
             }
 
+            FinishDevYear(school, work);
+        }
+
+        // 남은 칸을 [집]으로 지나고, 트랙을 골라야 하면 기술, 시험 해면 100점을 넣어 결산해요.
+        private static void FinishDevYear(SchoolLifeSession school, WorkSession work)
+        {
             while (!work.YearEndPending)
             {
                 WorkSessionTests.Slot(school, Place.Home);
@@ -129,7 +135,6 @@ namespace NthLife.Tests
                 DevYear(school, work);
             }
 
-            Assert.That(work.TotalYears, Is.EqualTo(11));
             work.ChooseServers(true);
             Do(school, WorkSession.RefactorId);
             Do(school, WorkSession.RefactorId);
@@ -139,6 +144,7 @@ namespace NthLife.Tests
 
         private static void AssertDevBoard(WorkSession work)
         {
+            Assert.That(work.TotalYears, Is.EqualTo(11));
             Assert.That(work.Level, Is.EqualTo(4));
             Assert.That(work.TechDebt, Is.EqualTo(30));
             Assert.That(work.RefactorBonus, Is.EqualTo(2));
@@ -184,9 +190,8 @@ namespace NthLife.Tests
             Assert.That(work5.CompanyYears, Is.EqualTo(work5.TotalYears));
         }
 
-        // C8: 해 중간에 바로 바뀌어요. 옛 회사 퇴직금(월급 × 그 회사 근속)을 받고, 직급·근속·실적·평판은 이어지고 호감은 50.
-        [Test]
-        public void ChangeCompanyKeepsRank()
+        // 첫 승진 4년·능력치 84로 5년을 결산해 대리(근속 1년, 그 회사 5년)가 돼요.
+        private (SchoolLifeSession school, WorkSession work) AtDaeri()
         {
             var (school, work) = Begun(84, Start());
             for (var year = 0; year < 5; year++)
@@ -195,34 +200,58 @@ namespace NthLife.Tests
             }
 
             Assert.That(work.RankName, Is.EqualTo("대리"));
-            Assert.That(work.YearsInRank, Is.EqualTo(1));
-            Assert.That(work.CompanyYears, Is.EqualTo(5));
-            WorkSessionTests.Slot(school, Place.Home);
-            work.DeclineOvertime();
-            work.HandleOutage();
-            Assert.That(work.BossFavor, Is.Not.EqualTo(WorkRules.StartBossFavor));
-            int oldPay = work.MonthlyPay;
-            int performance = work.Performance;
-            int reputation = work.Reputation;
-            long money = school.Money;
-
-            work.BeginTransfer();
-            WorkStart next = Start(grade: "A");
-            next.BasePay = 3801710;
-            int paid = work.ChangeCompany(next);
-            Assert.That(oldPay, Is.EqualTo(2500000));
-            Assert.That(paid, Is.EqualTo(oldPay * 5));
-            Assert.That(school.Money - money, Is.EqualTo(paid));
             Assert.That(work.Level, Is.EqualTo(2));
             Assert.That(work.YearsInRank, Is.EqualTo(1));
             Assert.That(work.TotalYears, Is.EqualTo(5));
-            Assert.That(work.Performance, Is.EqualTo(performance));
-            Assert.That(work.Reputation, Is.EqualTo(reputation));
+            Assert.That(work.CompanyYears, Is.EqualTo(5));
+            return (school, work);
+        }
+
+        // 이직해도 이어지는 값: 직급, 직급 근속, 전체 근속, 실적, 평판, 번아웃 연속.
+        private static int[] Kept(WorkSession work) => new[]
+        {
+            work.Level, work.YearsInRank, work.TotalYears, work.Performance, work.Reputation, work.BurnoutStreak,
+        };
+
+        // 새 회사 값: 호감 50, 그 회사 근속 0, A급, 월급 = round(round(3801710 × 1.05) × 1.25).
+        private static void AssertNewCompany(WorkSession work)
+        {
             Assert.That(work.BossFavor, Is.EqualTo(WorkRules.StartBossFavor));
             Assert.That(work.CompanyYears, Is.EqualTo(0));
             Assert.That(work.CompanyGrade, Is.EqualTo("A"));
             Assert.That(WorkRules.Negotiated(3801710), Is.EqualTo(3991796));
             Assert.That(work.MonthlyPay, Is.EqualTo(4989745), "round(round(3801710 × 1.05) × 1.25)");
+        }
+
+        // 여섯째 해 첫 칸을 멘탈 29로 끝내고(번아웃 연속 1) 야근 거절(호감 45)·장애 대응(평판 52, 실적 +3)을 해요.
+        private static void StirBeforeTransfer(SchoolLifeSession school, WorkSession work)
+        {
+            WorkLeaveTests.EndSlot(school, Place.Home, WorkRules.BurnoutMental - 1);
+            work.DeclineOvertime();
+            work.HandleOutage();
+            Assert.That(work.BurnoutStreak, Is.EqualTo(1));
+            Assert.That(work.BossFavor, Is.Not.EqualTo(WorkRules.StartBossFavor));
+            Assert.That(work.MonthlyPay, Is.EqualTo(2500000));
+        }
+
+        // C8: 해 중간에 바로 바뀌어요. 옛 회사 퇴직금(월급 × 그 회사 근속)을 받고, 직급·근속·실적·평판·번아웃 연속은
+        // 이어지고 호감은 50.
+        [Test]
+        public void ChangeCompanyKeepsRank()
+        {
+            var (school, work) = AtDaeri();
+            StirBeforeTransfer(school, work);
+            int[] kept = Kept(work);
+            long money = school.Money;
+
+            work.BeginTransfer();
+            WorkStart next = Start(grade: "A");
+            next.BasePay = 3801710;
+            Assert.That(work.ChangeCompany(next), Is.EqualTo(2500000 * 5));
+            Assert.That(school.Money - money, Is.EqualTo(2500000 * 5));
+            Assert.That(Kept(work), Is.EqualTo(kept), "직급·직급 근속·전체 근속·실적·평판·번아웃 연속");
+            Assert.That(work.Level, Is.EqualTo(2));
+            AssertNewCompany(work);
             Assert.That(next.BasePay, Is.EqualTo(3801710), "넘긴 값은 바꾸지 않아요");
             Assert.Throws<InvalidOperationException>(() => work.ChangeCompany(next), "한 번 알아보기에 한 번");
         }
@@ -248,6 +277,14 @@ namespace NthLife.Tests
             Assert.That(work.CanSeekTransfer, Is.True);
         }
 
+        // [회사]로 한 해를 지나(실적 +15) 시험 100점으로 결산해요.
+        private static PromotionOutcome PassYear(SchoolLifeSession school, WorkSession work)
+        {
+            WorkSessionTests.Year(school, Place.Work);
+            work.RecordExam(100, new FakeRandom(NeverSpecial));
+            return work.Settle().Promotion;
+        }
+
         // C9: 두 번째 누락부터 누락할 때마다 제안이 떠요. 합격하면 꺼져요.
         [Test]
         public void OfferAfterSecondMiss()
@@ -267,21 +304,23 @@ namespace NthLife.Tests
             Assert.That(work.TransferOfferPending, Is.True);
             work.BeginTransfer();
             Assert.That(work.TransferOfferPending, Is.False, "면접 보기도 제안을 꺼요");
-
-            WorkSessionTests.Year(school, Place.Work);
-            work.RecordExam(100, new FakeRandom(NeverSpecial));
-            Assert.That(work.Settle().Promotion, Is.EqualTo(PromotionOutcome.Promoted));
+            Assert.That(PassYear(school, work), Is.EqualTo(PromotionOutcome.Promoted));
             Assert.That(work.TransferOfferPending, Is.False);
         }
 
-        // C10: 사직서는 올해 결산 때 처리해요. 남은 칸도 월급이 나오고, 결산 전에는 취소할 수 있어요.
-        [Test]
-        public void ResignAtYearEnd()
+        // [집]으로 칸 count개를 지나요.
+        private static void SlotsHome(SchoolLifeSession school, int count)
         {
-            var (school, work) = Begun(50, Start());
-            SettleYear(school, work);
-            WorkSessionTests.Slot(school, Place.Home);
-            WorkSessionTests.Slot(school, Place.Home);
+            for (var i = 0; i < count; i++)
+            {
+                WorkSessionTests.Slot(school, Place.Home);
+            }
+        }
+
+        // 둘째 해 두 칸 뒤 사직서를 내고, 남은 칸도 월급이 나오는지 봐요.
+        private static void ResignMidYear(SchoolLifeSession school, WorkSession work)
+        {
+            SlotsHome(school, 2);
             work.RequestResign();
             Assert.That(work.ResignPending, Is.True);
             Assert.Throws<InvalidOperationException>(() => work.RequestResign());
@@ -290,22 +329,31 @@ namespace NthLife.Tests
                 WorkSessionTests.Slot(school, Place.Home);
                 Assert.That(WorkSessionTests.PassSlot(work, slot), Is.GreaterThan(0), $"{slot}번째 칸 월급");
             }
+        }
 
+        // 사건 말풍선 하나를 띄워요.
+        private static void ShowEvent(WorkSession work)
+        {
             for (var day = 0; day < WorkEvents.DaysPerYear && work.Events.Active == null; day++)
             {
                 work.Events.PassDay(day, true);
             }
 
             Assert.That(work.Events.Active, Is.Not.Null, "말풍선이 떠 있어요");
+        }
+
+        private static void AssertResignPreview(WorkSession work)
+        {
             YearEndReport preview = work.Preview();
             Assert.That(preview.Resigned, Is.True);
             Assert.That(preview.Retired, Is.False);
             Assert.That(preview.Severance, Is.EqualTo(work.MonthlyPay * (work.CompanyYears + 1)));
             Assert.That(preview.Severance, Is.EqualTo(Basic * 2));
+        }
 
-            long money = school.Money;
-            YearEndReport report = work.Settle();
-            Assert.That(school.Money - money, Is.EqualTo(report.Bonus + report.Severance));
+        // 사직 결산 뒤: 회사를 떠나 취준 단계, 말풍선 없음, 결산·이직·월급 없음, 근속 2년.
+        private static void AssertResigned(SchoolLifeSession school, WorkSession work)
+        {
             Assert.That(work.Resigned, Is.True);
             Assert.That(work.ResignPending, Is.False);
             Assert.That(school.Stage, Is.EqualTo("jobprep"));
@@ -317,6 +365,22 @@ namespace NthLife.Tests
             Assert.That(work.TotalYears, Is.EqualTo(2));
         }
 
+        // C10: 사직서는 올해 결산 때 처리해요. 남은 칸도 월급이 나와요.
+        [Test]
+        public void ResignAtYearEnd()
+        {
+            var (school, work) = Begun(50, Start());
+            SettleYear(school, work);
+            ResignMidYear(school, work);
+            ShowEvent(work);
+            AssertResignPreview(work);
+            long money = school.Money;
+            YearEndReport report = work.Settle();
+            Assert.That(school.Money - money, Is.EqualTo(report.Bonus + report.Severance));
+            AssertResigned(school, work);
+        }
+
+        // C10: 결산 전에는 사직서를 취소할 수 있고, 그러면 보통 결산이에요.
         [Test]
         public void CancelResign()
         {
@@ -334,22 +398,9 @@ namespace NthLife.Tests
             Assert.That(work.CompanyYears, Is.EqualTo(1));
         }
 
-        // C10: 정년 결산과 겹치면 정년이 먼저예요 (사직 없음).
-        [Test]
-        public void RetireBeatsResign()
+        // 정년 결산 뒤: 사직 없이 정년이고, 직장 단계에 남고, 이직·사직은 못 해요.
+        private static void AssertRetiredNotResigned(SchoolLifeSession school, WorkSession work, YearEndReport report)
         {
-            var (school, work) = BegunAfterLeave(38);
-            WorkSessionTests.Slot(school, Place.Home);
-            work.RequestResign();
-            for (var slot = 1; slot < GameCalendar.SlotsPerYear; slot++)
-            {
-                WorkSessionTests.Slot(school, Place.Home);
-            }
-
-            YearEndReport preview = work.Preview();
-            Assert.That(preview.Retired, Is.True);
-            Assert.That(preview.Resigned, Is.False);
-            YearEndReport report = work.Settle();
             Assert.That(report.Retired, Is.True);
             Assert.That(report.Resigned, Is.False);
             Assert.That(report.Severance, Is.EqualTo(Basic));
@@ -361,21 +412,37 @@ namespace NthLife.Tests
             Assert.Throws<InvalidOperationException>(() => work.RequestResign());
         }
 
-        // C11 (Q2 A): 사직 → 취준 칸 4개 → 재입사. 같은 세션이 이어지고 결산은 다시 4칸마다예요.
+        // C10: 정년 결산과 겹치면 정년이 먼저예요 (사직 없음).
         [Test]
-        public void RejoinKeepsYearCycle()
+        public void RetireBeatsResign()
         {
-            var (school, work) = Begun(84, Start(firstYears: 1));
-            Assert.That(SettleYear(school, work).Promotion, Is.EqualTo(PromotionOutcome.Promoted));
-            Assert.Throws<InvalidOperationException>(() => work.Rejoin(Start(grade: "E")), "사직하지 않았어요");
+            var (school, work) = BegunAfterLeave(38);
+            WorkSessionTests.Slot(school, Place.Home);
             work.RequestResign();
-            SettleYear(school, work);
+            SlotsHome(school, GameCalendar.SlotsPerYear - 1);
+            YearEndReport preview = work.Preview();
+            Assert.That(preview.Retired, Is.True);
+            Assert.That(preview.Resigned, Is.False);
+            AssertRetiredNotResigned(school, work, work.Settle());
+        }
+
+        // 사직서를 내고 마지막 칸을 멘탈 29로 끝내(번아웃 연속 1) 결산한 뒤, 취준 해(칸 4개)를 지나요.
+        private static void ResignAndPrep(SchoolLifeSession school, WorkSession work)
+        {
+            work.RequestResign();
+            SlotsHome(school, GameCalendar.SlotsPerYear - 1);
+            WorkLeaveTests.EndSlot(school, Place.Home, WorkRules.BurnoutMental - 1);
+            Assert.That(work.BurnoutStreak, Is.EqualTo(1));
+            WorkSessionTests.SettleWithExam(work);
             Assert.That(work.Resigned, Is.True);
             school.AddJobPrepYear();
             WorkSessionTests.Year(school, Place.Home);
             Assert.That(work.YearEndPending, Is.False);
+        }
 
-            work.Rejoin(Start(grade: "E"));
+        // 재입사 뒤 값: 직급 그대로, 근속 0, E급, 호감 50, 협상한 월급, 번아웃 연속·휴직 예약 비움, 보기 거르기 다시 붙음.
+        private static void AssertRejoined(SchoolLifeSession school, WorkSession work)
+        {
             Assert.That(school.Stage, Is.EqualTo("work"));
             Assert.That(work.Resigned, Is.False);
             Assert.That(work.Level, Is.EqualTo(2));
@@ -384,8 +451,14 @@ namespace NthLife.Tests
             Assert.That(work.CompanyGrade, Is.EqualTo("E"));
             Assert.That(work.BossFavor, Is.EqualTo(WorkRules.StartBossFavor));
             Assert.That(work.MonthlyPay, Is.EqualTo(2625000), "round(2000000 × 1.05) × 1.25");
+            Assert.That(work.BurnoutStreak, Is.EqualTo(0));
+            Assert.That(work.PendingLeave, Is.EqualTo(LeaveCause.None));
             Assert.That(school.HasAnyAt(Place.Academy, "work"), Is.False, "직장 보기 거르기가 다시 붙어요");
-            Assert.That(WorkSessionTests.PassSlot(work, 0), Is.GreaterThan(0));
+        }
+
+        // 칸 3개 동안은 결산을 기다리지 않고, 4개째에 기다려요.
+        private static void AssertYearEndAfterFour(SchoolLifeSession school, WorkSession work)
+        {
             for (var slot = 0; slot < GameCalendar.SlotsPerYear - 1; slot++)
             {
                 WorkSessionTests.Slot(school, Place.Home);
@@ -394,9 +467,44 @@ namespace NthLife.Tests
 
             WorkSessionTests.Slot(school, Place.Home);
             Assert.That(work.YearEndPending, Is.True);
+        }
+
+        // C11 (Q2 A): 사직 → 취준 칸 4개 → 재입사. 같은 세션이 이어지고 결산은 다시 4칸마다예요.
+        [Test]
+        public void RejoinKeepsYearCycle()
+        {
+            var (school, work) = Begun(84, Start(firstYears: 1));
+            Assert.That(SettleYear(school, work).Promotion, Is.EqualTo(PromotionOutcome.Promoted));
+            Assert.Throws<InvalidOperationException>(() => work.Rejoin(Start(grade: "E")), "사직하지 않았어요");
+            ResignAndPrep(school, work);
+            work.Rejoin(Start(grade: "E"));
+            AssertRejoined(school, work);
+            Assert.That(WorkSessionTests.PassSlot(work, 0), Is.GreaterThan(0));
+            AssertYearEndAfterFour(school, work);
             WorkSessionTests.SettleWithExam(work);
             Assert.That(work.CompanyYears, Is.EqualTo(1));
             Assert.That(work.TotalYears, Is.EqualTo(3));
+        }
+
+        // 사직 해 마지막 칸에 쓰러지면(휴직 까닭 쓰러짐) 취준 첫 칸이 입원이고, 재입사하면 휴직 예약이 비어요.
+        [Test]
+        public void RejoinClearsLeave()
+        {
+            var (school, work) = Begun(50, Start());
+            work.RequestResign();
+            SlotsHome(school, GameCalendar.SlotsPerYear - 1);
+            WorkLeaveTests.EndSlot(school, Place.Home, 50, stamina: 0);
+            Assert.That(work.PendingLeave, Is.EqualTo(LeaveCause.Collapse));
+            WorkSessionTests.SettleWithExam(work);
+            Assert.That(work.Resigned, Is.True);
+            school.AddJobPrepYear();
+            Assert.That(school.BeginSlot().IsHospital, Is.True, "취준 첫 칸이 입원이에요");
+            school.ConfirmHospital();
+            SlotsHome(school, GameCalendar.SlotsPerYear - 1);
+            Assert.That(work.PendingLeave, Is.EqualTo(LeaveCause.Collapse), "떼어진 동안은 그대로예요");
+            work.Rejoin(Start(grade: "E"));
+            Assert.That(work.PendingLeave, Is.EqualTo(LeaveCause.None));
+            Assert.That(work.BurnoutStreak, Is.EqualTo(0));
         }
 
         // 결정 413: 이직·재입사 때 기술 부채·리팩토링 보너스·올해 리팩토링·서버 증설만 새로예요.

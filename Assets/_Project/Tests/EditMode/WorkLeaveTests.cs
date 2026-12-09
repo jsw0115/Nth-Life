@@ -20,7 +20,7 @@ namespace NthLife.Tests
         private (SchoolLifeSession school, WorkSession work) Begun() => WorkSessionTests.BeginWork(_rules, 50);
 
         // 게이지를 채우고 그 장소에서 칸 하나를 끝내요. 끝나기 직전에 멘탈과 체력을 값으로 맞춰서 칸 끝 값을 정확히 정해요.
-        private static void EndSlot(SchoolLifeSession school, Place place, int mental, int stamina = 100)
+        internal static void EndSlot(SchoolLifeSession school, Place place, int mental, int stamina = 100)
         {
             WorkSessionTests.Refill(school);
             school.BeginSlot();
