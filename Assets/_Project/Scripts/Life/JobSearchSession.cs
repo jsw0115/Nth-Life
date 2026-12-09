@@ -162,6 +162,7 @@ namespace NthLife.Life
             Reattach();
             CareerYears = careerYears;
             CareerFixed = true;
+            InterviewStudyPending = false; // 지난 취준 해의 면접 스터디 보정은 한 시즌만이라 다시 고를 수 있어요
             _appliedThisSeason.Clear();
             HiredCompany = null;
             Hire = null;

@@ -17,6 +17,10 @@ namespace NthLife.Tests
 
         private SchoolLifeSession _school;
         private JobSearchSession _job;
+        private bool _studyFirst;
+
+        [SetUp]
+        public void SetUp() => _studyFirst = false;
 
         // 고교를 마치고 진학 안 함으로 취업을 시작해요. rolls는 합격 굴림을 차례로 정해요 (다 쓰면 0.0 합격).
         private void Hired(params double[] rolls)
@@ -47,11 +51,18 @@ namespace NthLife.Tests
             return admission;
         }
 
+        // 첫 취준 해의 첫 칸을 면접 스터디로 지나고 입사해요. 스터디 보정은 한 시즌만이라 입사 뒤엔 남지 않아야 해요.
+        private void HiredAfterStudy()
+        {
+            _studyFirst = true;
+            Hired();
+        }
+
         private void PrepYear()
         {
             for (var i = 0; i < GameCalendar.SlotsPerYear; i++)
             {
-                Do(JobPrepRules.RestId);
+                Do(i == 0 && _studyFirst ? JobPrepRules.InterviewStudyId : JobPrepRules.RestId);
             }
         }
 
@@ -149,6 +160,16 @@ namespace NthLife.Tests
             Assert.That(_job.IsTransfer, Is.False);
         }
 
+        // 면접 스터디 보정은 한 시즌만이라 몇 해 뒤 이직 시즌의 합격률에 남지 않아요 (설계 4-2).
+        [Test]
+        public void TransferDropsStudyBonus()
+        {
+            HiredAfterStudy();
+            _job.OpenTransfer(2, "C");
+            Assert.That(_job.InterviewStudyPending, Is.False);
+            Assert.That(_job.Profile().InterviewStudy, Is.False);
+        }
+
         [Test]
         public void TransferClose()
         {
@@ -196,6 +217,19 @@ namespace NthLife.Tests
             _job.ChooseCareer(Career.Office);
             Assert.That(_job.Phase, Is.EqualTo(JobPhase.Preparing));
             AssertPrepYear();
+        }
+
+        // 재취업 취준 해에는 면접 스터디를 다시 고를 수 있어요 (보기 거르기가 보정 대기 중이면 숨겨요).
+        [Test]
+        public void RejoinStudyAgain()
+        {
+            HiredAfterStudy();
+            ResignFromWork();
+            _job.Rejoin(4);
+            Assert.That(_job.InterviewStudyPending, Is.False);
+            _job.ChooseCareer(Career.Office);
+            Do(JobPrepRules.InterviewStudyId);
+            Assert.That(_job.InterviewStudyPending, Is.True);
         }
 
         private void AssertPrepYear()

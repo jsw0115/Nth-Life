@@ -124,6 +124,7 @@ namespace NthLife.Life
             CareerYears = careerYears;
             _currentGrade = currentGrade;
             IsTransfer = true;
+            InterviewStudyPending = false; // 지난 취준 해의 면접 스터디 보정은 한 시즌만이에요 (설계 4-2)
             _appliedThisSeason.Clear();
             Current = null;
             Phase = JobPhase.Season;
