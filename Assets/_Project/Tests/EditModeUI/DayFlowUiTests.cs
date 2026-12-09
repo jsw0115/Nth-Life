@@ -569,6 +569,22 @@ namespace NthLife.UI.Tests
             Assert.That(box.GetComponent<CanvasGroup>().alpha, Is.LessThan(1f));
         }
 
+        // 칩 줄은 상태 카드보다 먼저 그려져요. 칩 아래로 내려온 글자가 카드에 가려지지 않게 따로 위에 그려요.
+        [Test]
+        public void HudFloatDrawsAboveTheStatsCard()
+        {
+            GradeView view = BuildGrade();
+            view.Hud.FloatMoney("+₩1");
+            Transform box = view.Hud.GetComponentsInChildren<TextMeshProUGUI>(true)
+                .First(t => t.text == "+₩1").transform.parent;
+            Canvas own = box.GetComponent<Canvas>();
+            Assert.That(own, Is.Not.Null);
+            Assert.That(own.overrideSorting, Is.True);
+            Assert.That(own.sortingOrder, Is.GreaterThan(0));
+            Assert.That(box.GetComponent<GraphicRaycaster>(), Is.Null, "탭을 막지 않아요");
+            Assert.That(box.GetComponent<CanvasGroup>().blocksRaycasts, Is.False);
+        }
+
         [Test]
         public void PayFloatText()
         {

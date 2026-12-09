@@ -13,6 +13,7 @@ namespace NthLife.UI
     {
         private const float FloatStartBelow = 4f; // 칩 아래 끝에서 글자 위쪽까지 처음 간격 (시안 단위)
         private const float FloatRise = 14f; // 떠오르는 높이 (시안 단위)
+        private const int FloatSortingOrder = 1; // 뒤에 오는 상태 카드보다 위에 그려요
 
         [SerializeField] private TextMeshProUGUI _time;
         [SerializeField] private TextMeshProUGUI _tier;
@@ -80,6 +81,10 @@ namespace NthLife.UI
             ClayBox pill = ui.Box(chip, "월급 글자", BoxStyle.Pill(UiTheme.Surface));
             pill.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             pill.gameObject.AddComponent<CanvasGroup>().blocksRaycasts = false;
+            // 칩 줄은 상태 카드보다 먼저 그려져서, 칩 아래로 내려온 글자가 카드에 가려지지 않게 따로 위에 그려요.
+            var canvas = pill.gameObject.AddComponent<Canvas>();
+            canvas.overrideSorting = true;
+            canvas.sortingOrder = FloatSortingOrder;
             var fitter = pill.gameObject.AddComponent<ContentSizeFitter>();
             fitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
             fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
