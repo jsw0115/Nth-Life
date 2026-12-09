@@ -100,6 +100,17 @@ namespace NthLife.Life
         Car,
     }
 
+    /// <summary>주말 출근 때 쓰는 아이템이에요 (인생 초안 3-5). 커피 체력 +5, 영양제 체력 +10, 휴식권 멘탈 +10.</summary>
+    public enum WeekendItem
+    {
+        /// <summary>커피.</summary>
+        Coffee,
+        /// <summary>영양제.</summary>
+        Vitamin,
+        /// <summary>휴식권.</summary>
+        RestTicket,
+    }
+
     /// <summary>
     /// 직장 단계의 계산 규칙이에요 (직장 뼈대 구현 계획 Task 3, 인생 초안 3-1~3-3, 결정 257).
     /// 모든 수치는 초안이고, 근거 없이 처음 정한 값은 "제안값"으로 적었어요.
@@ -271,6 +282,30 @@ namespace NthLife.Life
 
         /// <summary>정년 퇴직금을 온전히 받는 한 회사 근속 햇수예요. 제안값 (결정 345).</summary>
         public const int TenureYears = 10;
+
+        /// <summary>주말 출근 한 번에 오르는 성과예요. 인생 초안 3-5.</summary>
+        public const int WeekendPerformance = 2;
+
+        /// <summary>주말 출근 한 번에 쓰는 토큰이에요. 인생 초안 3-5.</summary>
+        public const int WeekendTokens = 1;
+
+        /// <summary>커피 한 잔의 토큰 값이에요. 인생 초안 3-5.</summary>
+        public const int CoffeeCost = 1;
+
+        /// <summary>커피로 오르는 체력이에요. 인생 초안 3-5.</summary>
+        public const int CoffeeStamina = 5;
+
+        /// <summary>영양제의 토큰 값이에요. 인생 초안 3-5.</summary>
+        public const int VitaminCost = 2;
+
+        /// <summary>영양제로 오르는 체력이에요. 인생 초안 3-5.</summary>
+        public const int VitaminStamina = 10;
+
+        /// <summary>휴식권의 토큰 값이에요. 인생 초안 3-5.</summary>
+        public const int RestTicketCost = 3;
+
+        /// <summary>휴식권으로 오르는 멘탈이에요. 인생 초안 3-5.</summary>
+        public const int RestTicketMental = 10;
 
         private const int BonusFloor = 60;
         private const int BonusSpan = 40;
@@ -580,6 +615,30 @@ namespace NthLife.Life
             }
 
             return track == WorkTrack.Management ? s_managementRanks : s_techRanks;
+        }
+
+        /// <summary>
+        /// 주말(토·일)인지 봐요. 기기 날짜의 요일만 보고 공휴일은 따지지 않아요 (결정 358, 인생 초안 3-5).
+        /// </summary>
+        public static bool IsWeekend(DateTime day)
+        {
+            return day.DayOfWeek == DayOfWeek.Saturday || day.DayOfWeek == DayOfWeek.Sunday;
+        }
+
+        /// <summary>
+        /// 주말 아이템의 토큰 값이에요 (인생 초안 3-5).
+        /// </summary>
+        public static int Cost(WeekendItem item)
+        {
+            switch (item)
+            {
+                case WeekendItem.Coffee:
+                    return CoffeeCost;
+                case WeekendItem.Vitamin:
+                    return VitaminCost;
+                default:
+                    return RestTicketCost;
+            }
         }
 
         private static double[] MultiplierTable(Career career, WorkTrack track)
