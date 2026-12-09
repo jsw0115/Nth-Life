@@ -902,6 +902,58 @@
         "min_age": 19,
         "max_age": 60
       }
+    },
+    {
+      "id": "choice_work_study_refactor",
+      "category": "study",
+      "stage": "work",
+      "slot": "any",
+      "title": "리팩토링",
+      "cost": {
+        "money": 0
+      },
+      "effects": {},
+      "tendency": "diligent",
+      "weight": 1,
+      "conditions": {
+        "min_age": 19,
+        "max_age": 60
+      }
+    },
+    {
+      "id": "choice_work_side_job_blog",
+      "category": "play",
+      "stage": "work",
+      "slot": "any",
+      "title": "기술 블로그",
+      "cost": {
+        "money": 0
+      },
+      "effects": {},
+      "tendency": "free",
+      "weight": 1,
+      "conditions": {
+        "min_age": 19,
+        "max_age": 60
+      },
+      "earn_money": 100000
+    },
+    {
+      "id": "choice_work_side_job_app",
+      "category": "play",
+      "stage": "work",
+      "slot": "any",
+      "title": "앱 만들기",
+      "cost": {
+        "money": 0
+      },
+      "effects": {},
+      "tendency": "free",
+      "weight": 1,
+      "conditions": {
+        "min_age": 19,
+        "max_age": 60
+      }
     }
   ]
 }

@@ -322,6 +322,24 @@ namespace NthLife.Tests
         }
 
         [Test]
+        public void DevChoicesFilter()
+        {
+            string[] ids = { WorkSession.RefactorId, WorkSession.BlogId, WorkSession.AppId };
+            var (officeSchool, office) = Begun(40);
+            var (_, developer) = Begun(40, Start(Career.Developer));
+            Assert.That(officeSchool.HasAnyAt(Place.Academy, "work"), Is.False);
+            foreach (string id in ids)
+            {
+                ChoiceData choice = Array.Find(TestData.Choices().choices, c => c.id == id);
+                Assert.That(office.Allows(choice), Is.False, id);
+                Assert.That(developer.Allows(choice), Is.True, id);
+            }
+
+            ChoiceData language = Array.Find(TestData.Choices().choices, c => c.id == WorkSession.StudyLanguageId);
+            Assert.That(developer.Allows(language), Is.False);
+        }
+
+        [Test]
         public void StudyMatchesCareerAbility()
         {
             Assert.That(Begun(40).work.StudyId, Is.EqualTo(WorkSession.StudyLanguageId));

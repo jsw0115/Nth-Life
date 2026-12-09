@@ -23,6 +23,7 @@ namespace NthLife.UI
         {
             WorkSession.RestId, WorkSession.OvertimeId, WorkSession.StudyCodingId,
             WorkSession.StudyLanguageId, WorkSession.StudyTechnicalId, WorkSession.SideJobId,
+            WorkSession.RefactorId, WorkSession.BlogId, WorkSession.AppId,
         };
 
         private const string GeneralHighId = "school_general_high";

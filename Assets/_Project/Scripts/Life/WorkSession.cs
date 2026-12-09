@@ -126,6 +126,15 @@ namespace NthLife.Life
         /// <summary>개발자 [부업] 보기 id.</summary>
         public const string SideJobId = "choice_work_side_job";
 
+        /// <summary>개발자 [공부] 보기 하나: 리팩토링 (인생 초안 3-6, 결정 131).</summary>
+        public const string RefactorId = "choice_work_study_refactor";
+
+        /// <summary>개발자 [부업] 보기 하나: 기술 블로그 (인생 초안 3-7, 결정 138).</summary>
+        public const string BlogId = "choice_work_side_job_blog";
+
+        /// <summary>개발자 [부업] 보기 하나: 앱 만들기 (인생 초안 3-7, 결정 138).</summary>
+        public const string AppId = "choice_work_side_job_app";
+
         private const int MaxPerformance = 100;
         private const int MinPerformance = 0;
         private readonly SchoolLifeSession _school;
@@ -225,7 +234,7 @@ namespace NthLife.Life
 
             _school.BeginWork();
             _school.ChoiceCompleted += OnChoiceCompleted;
-            _school.SetChoiceFilter(Allowed);
+            _school.SetChoiceFilter(Allows);
             _attached = true;
             _startSlot = _school.SlotsDone;
             Performance = CareerAbilityValue();
@@ -350,9 +359,11 @@ namespace NthLife.Life
             }
         }
 
-        // 공부 보기는 이 직원의 진로 능력치에 맞는 하나만 남기고, 부업은 개발자만 해요 (설계 3-2, 결정 356).
-        // 취미 보기는 연 것만 나와요 (E11).
-        private bool Allowed(ChoiceData choice)
+        /// <summary>
+        /// 이 직원에게 나올 수 있는 보기인지. 공부 보기는 진로 능력치에 맞는 하나만 남기고, 부업(side_job으로 시작하는
+        /// 외주·블로그·앱)과 리팩토링은 개발자만 해요 (설계 3-2, 결정 356, 인생 초안 3-6·3-7). 취미 보기는 연 것만 나와요 (E11).
+        /// </summary>
+        public bool Allows(ChoiceData choice)
         {
             if (Array.IndexOf(s_hobbyIds, choice.id) >= 0)
             {
@@ -364,7 +375,8 @@ namespace NthLife.Life
                 return choice.id == StudyId;
             }
 
-            return choice.id != SideJobId || _start.Career == Career.Developer;
+            bool developerOnly = choice.id == RefactorId || choice.id.StartsWith(SideJobId, StringComparison.Ordinal);
+            return !developerOnly || _start.Career == Career.Developer;
         }
 
         // 이자를 더한 뒤 상환해요. 갚는 돈은 성과급까지 받은 돈을 넘지 않아요 (돈이 음수가 되지 않음).
