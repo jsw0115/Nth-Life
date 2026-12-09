@@ -717,7 +717,189 @@ namespace NthLife.UI.Tests
             Assert.That(line, Does.Contain($"모은 돈 {UiText.Number(play.School.Money)}원"));
             Assert.That(line, Does.Contain($"남은 학자금 {UiText.Number(play.Work.Loan.Balance)}원"));
         }
+
+        // 회사 카드 (결정 345·412): 제목은 회사와 등급, 줄은 직급·근속, 실적·평판·상사 호감, 번아웃이에요 (제안 문구).
+        [Test]
+        public void CompanyCard()
+        {
+            WorkPlay play = WorkPlay.Tenured(2);
+            play.TiredSlots(2);
+            WorkCardData card = play.Presenter().Company(() => { }, () => { }, () => { });
+            Assert.That(card.Title, Is.EqualTo("테스트 C급"));
+            Assert.That(card.Message.Split('\n'), Is.EqualTo(new[]
+            {
+                "사원 · 이 회사 2년 · 전체 2년",
+                $"실적 {play.Work.Performance} · 평판 {play.Work.Reputation} · 상사 호감 {play.Work.BossFavor}",
+                "번아웃 지침 (2/4)",
+            }));
+        }
+
+        [Test]
+        public void CompanyCardAfterTransferCountsBothTenures()
+        {
+            WorkPlay play = WorkPlay.Tenured(3);
+            play.MoveToBrightLabs();
+            string line = play.Presenter().Company(() => { }, () => { }, () => { }).Message.Split('\n')[0];
+            Assert.That(line, Is.EqualTo("사원 · 이 회사 0년 · 전체 3년"));
+        }
+
+        [Test]
+        public void CompanyCardButtons()
+        {
+            var clicks = new List<string>();
+            WorkPlay play = WorkPlay.Tenured(1);
+            WorkCardData card = play.Presenter().Company(
+                () => clicks.Add("seek"), () => clicks.Add("resign"), () => clicks.Add("close"));
+            Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "이직 알아보기", "사직서", "닫기" }));
+            Assert.That(card.Buttons.Select(b => b.Enabled), Is.EqualTo(new[] { true, true, true }));
+            card.Buttons.ForEach(b => b.Click());
+            Assert.That(clicks, Is.EqualTo(new[] { "seek", "resign", "close" }));
+        }
+
+        [Test]
+        public void CompanyCardSeekIsOffInTheFirstYear()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            WorkCardData card = play.Presenter().Company(() => { }, () => { }, () => { });
+            Assert.That(play.Work.CanSeekTransfer, Is.False);
+            Assert.That(card.Buttons[0].Enabled, Is.False);
+            Assert.That(card.Buttons[1].Enabled, Is.True);
+        }
+
+        [Test]
+        public void CompanyCardWithResignPendingOffersCancel()
+        {
+            WorkPlay play = WorkPlay.Tenured(2);
+            play.Work.RequestResign();
+            WorkCardData card = play.Presenter().Company(() => { }, () => { }, () => { });
+            Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "이직 알아보기", "사직 취소", "닫기" }));
+            Assert.That(card.Buttons[0].Enabled, Is.False, "사직서를 낸 동안은 이직을 알아볼 수 없어요");
+            Assert.That(card.Buttons[1].Enabled, Is.True);
+        }
+
+        [Test]
+        public void BurnoutNames()
+        {
+            Assert.That(UiText.BurnoutName(BurnoutStage.Normal), Is.EqualTo("괜찮음"));
+            Assert.That(UiText.BurnoutName(BurnoutStage.Tired), Is.EqualTo("피곤"));
+            Assert.That(UiText.BurnoutName(BurnoutStage.Exhausted), Is.EqualTo("지침"));
+            Assert.That(UiText.BurnoutName(BurnoutStage.Burnout), Is.EqualTo("번아웃"));
+            Assert.That(UiText.CompanyTitle("다솜테크", "C"), Is.EqualTo("다솜테크 C급"));
+        }
+
+        // 사직서 확인 카드: 퇴직금은 올해 결산까지 센 근속(7년이면 8년)이에요 (결정 345).
+        [Test]
+        public void ResignCard()
+        {
+            WorkPlay play = WorkPlay.Tenured(7);
+            var clicks = new List<string>();
+            WorkCardData card = play.Presenter().ResignConfirm(() => clicks.Add("quit"), () => clicks.Add("stay"));
+            Assert.That(card.Title, Is.EqualTo("사직서를 낼까요?"));
+            Assert.That(card.Message.Split('\n'), Is.EqualTo(new[]
+            {
+                $"퇴직금 {UiText.Number(play.Work.MonthlyPay * 8)}원 (이 회사 8년)",
+                "올해 결산 뒤에 그만둬요",
+                "정년퇴직은 60세 때 다니는 회사에 10년 이상이어야 해요",
+            }));
+            Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "그만두기", "남기" }));
+            card.Buttons.ForEach(b => b.Click());
+            Assert.That(clicks, Is.EqualTo(new[] { "quit", "stay" }));
+        }
+
+        [Test]
+        public void TransferOfferCard()
+        {
+            var clicks = new List<string>();
+            WorkCardData card = WorkPlay.Tenured(2).Presenter()
+                .TransferOffer(() => clicks.Add("interview"), () => clicks.Add("stay"));
+            Assert.That(card.Title, Is.EqualTo("이직 제안"));
+            Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "면접 보기", "남기" }));
+            card.Buttons.ForEach(b => b.Click());
+            Assert.That(clicks, Is.EqualTo(new[] { "interview", "stay" }));
+        }
+
+        // 옮긴 카드: 새 회사, 월급 변화(옛 월급 → 새 월급), 옛 회사 퇴직금이에요. 퇴직금이 없으면(재입사) 그 줄이 없어요.
+        [Test]
+        public void MovedCard()
+        {
+            WorkPlay play = WorkPlay.Tenured(2);
+            int oldPay = play.Work.MonthlyPay;
+            int severance = play.MoveToBrightLabs();
+            var closed = 0;
+            WorkCardData card = play.Presenter().Moved(severance, () => closed++, oldPay);
+            Assert.That(card.Title, Is.EqualTo("반짝랩스 A급으로 옮겼어요"));
+            Assert.That(card.Message.Split('\n'), Is.EqualTo(new[]
+            {
+                $"월급 {UiText.Number(oldPay)}원 → {UiText.Number(play.Work.MonthlyPay)}원",
+                $"퇴직금 +{UiText.Number(severance)}원",
+            }));
+            Assert.That(severance, Is.EqualTo(oldPay * 2));
+            card.Buttons[0].Click();
+            Assert.That(closed, Is.EqualTo(1));
+            Assert.That(play.Presenter().Moved(0, () => { }, oldPay).Message, Does.Not.Contain("퇴직금"));
+        }
+
+        [Test]
+        public void LeaveNotice()
+        {
+            var recovery = new List<string> { "체력 +30", "멘탈 +30", "건강 +20" };
+            WorkPresenter presenter = WorkPlay.Begin().Presenter();
+            LeaveNoticeData collapse = presenter.Leave(LeaveCause.Collapse, recovery);
+            Assert.That(collapse.Title, Is.EqualTo("쓰러져서 휴직해요"));
+            Assert.That(collapse.Warning, Is.EqualTo("한 번 더 쓰러지면 인생 1막이 끝나요"));
+            LeaveNoticeData burnout = presenter.Leave(LeaveCause.Burnout, recovery);
+            Assert.That(burnout.Title, Is.EqualTo("번아웃으로 휴직해요"));
+            Assert.That(burnout.Warning, Is.Empty);
+            foreach (LeaveNoticeData notice in new[] { collapse, burnout })
+            {
+                Assert.That(notice.Subtitle, Is.EqualTo("이번 칸은 쉬어요 · 월급은 그대로 나와요"));
+                Assert.That(notice.Recovery, Is.EqualTo(recovery));
+            }
+        }
+
+        [Test]
+        public void YearEndResignLine()
+        {
+            WorkPlay play = WorkPlay.Tenured(2);
+            play.Year();
+            play.Work.RequestResign();
+            YearEndReport report = play.Work.Preview();
+            string money = play.Presenter().YearEnd(p => { }, () => { }).Lines.Last();
+            Assert.That(report.Resigned, Is.True);
+            Assert.That(money, Does.Contain($"사직 · 퇴직금 +{UiText.Number(report.Severance)}원"));
+            Assert.That(money, Does.Not.Contain("정년퇴직"));
+        }
+
+        // 시간 칩은 직장 재직 중 마을 화면에서만 눌러요 (결정 412). 학교·취준·사직한 뒤는 아니에요.
+        [Test]
+        public void TimeChipTappableAtWork()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            var town = new PrototypePresenter(play.School, play.Rules, TestData.Schools());
+            town.SetWork(play.Work);
+            Assert.That(town.Grade(false).Hud.TimeTappable, Is.True);
+            Assert.That(play.Presenter().YearEnd(p => { }, () => { }).Hud.TimeTappable, Is.False, "결산 칩 줄은 아니에요");
+            play.Year();
+            play.Work.RequestResign();
+            play.Work.Settle();
+            Assert.That(play.Work.Resigned, Is.True);
+            Assert.That(town.Grade(false).Hud.TimeTappable, Is.False, "사직 결산 뒤");
+        }
+
+        [Test]
+        public void TimeChipIsNotTappableInSchoolOrJobPrep()
+        {
+            var rules = TestData.Rules();
+            var school = new SchoolLifeSession(TestData.Choices(), TestData.Schools(), rules, new FakeRandom());
+            school.Start(4, "male", TestData.GeneralHigh);
+            var highSchool = new PrototypePresenter(school, rules, TestData.Schools());
+            Assert.That(highSchool.Grade(false).Hud.TimeTappable, Is.False);
+            JobPlay prep = JobPlay.Graduated("female");
+            var town = new PrototypePresenter(prep.School, prep.Rules, TestData.Schools());
+            Assert.That(town.Grade(false).Hud.TimeTappable, Is.False, "취준");
+        }
     }
+
 
     /// <summary>직장 화면 테스트가 함께 쓰는 판 진행 도우미예요 (Core의 WorkSessionTests 도우미와 같은 칸 진행).</summary>
     internal sealed class WorkPlay
@@ -773,6 +955,54 @@ namespace NthLife.UI.Tests
 
             Assert.That(play.Work.Level, Is.EqualTo(level));
             return play;
+        }
+
+        /// <summary>첫 승진이 멀어서(20년) 사원인 채로 그 햇수만큼 해마다 결산해요. 그 회사 근속과 전체 근속이 같아요.</summary>
+        public static WorkPlay Tenured(int years)
+        {
+            WorkPlay play = Begin(firstYears: 20);
+            for (var year = 0; year < years; year++)
+            {
+                play.Year();
+                play.Work.Settle();
+            }
+
+            return play;
+        }
+
+        /// <summary>멘탈 29로 끝난 칸을 count개 지나요 (번아웃 연속이 그만큼 늘어요).</summary>
+        public void TiredSlots(int count)
+        {
+            for (var i = 0; i < count; i++)
+            {
+                TiredSlot();
+            }
+        }
+
+        private void TiredSlot()
+        {
+            Refill();
+            School.BeginSlot();
+            School.BeginAccrualAt(Place.Home, School.PickForPlace(Place.Home));
+            int days = GameCalendar.DaysIn(School.SlotInYear);
+            for (var day = 0; day < days; day++)
+            {
+                School.AccrueDay(day, days);
+            }
+
+            School.Gauges.Set(GaugeType.Mental, WorkRules.BurnoutMental - 1);
+            School.CompleteAccrual();
+        }
+
+        /// <summary>이직을 알아보고 A급 반짝랩스(기본 월급 3,801,710원, 같은 진로)로 옮겨요. 옛 회사 퇴직금을 돌려줘요.</summary>
+        public int MoveToBrightLabs()
+        {
+            Work.BeginTransfer();
+            return Work.ChangeCompany(new WorkStart
+            {
+                CompanyGrade = "A", CompanyName = "반짝랩스", Career = Work.Career, Education = Education.University,
+                BasePay = 3801710, FirstPromotionYears = 4,
+            });
         }
 
         public WorkPresenter Presenter() => new WorkPresenter(School, Work, Rules);

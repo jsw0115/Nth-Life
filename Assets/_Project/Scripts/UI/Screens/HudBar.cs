@@ -1,3 +1,4 @@
+using System;
 using NthLife.Life;
 using TMPro;
 using UnityEngine;
@@ -7,7 +8,8 @@ namespace NthLife.UI
 {
     /// <summary>
     /// 화면 위쪽 칩 줄: 나이·학년·학기, 집안 형편(직장 단계에서는 이동 수단), 돈 (화면 명세 4장, 시안 HUD).
-    /// 월급날에는 돈 칩 바로 아래에서 "+₩"가 떠올라요 (구현계획_직장후속 F8).
+    /// 월급날에는 돈 칩 바로 아래에서 "+₩"가 떠올라요 (구현계획_직장후속 F8). 직장 재직 중 마을 화면에서는 시간 칩을 눌러
+    /// 회사 카드를 열어요 (결정 412, 칩 크기와 줄 수는 그대로예요).
     /// </summary>
     public sealed class HudBar : MonoBehaviour
     {
@@ -20,6 +22,10 @@ namespace NthLife.UI
         [SerializeField] private TextMeshProUGUI _money;
         [SerializeField] private TextMeshProUGUI _moneyFloat;
         private float _floatLeft;
+        private bool _timeTappable;
+
+        /// <summary>시간 칩을 눌렀을 때. 직전 Show가 TimeTappable일 때만 불려요 (결정 412).</summary>
+        public event Action TimeTapped;
 
         /// <summary>떠오르는 월급 글자.</summary>
         public string MoneyFloatText => _moneyFloat.text;
@@ -35,6 +41,7 @@ namespace NthLife.UI
             RectTransform row = ui.RowNode(parent, "HUD", 6);
             HudBar hud = row.gameObject.AddComponent<HudBar>();
             hud._time = ui.Chip(row, string.Empty, UiTheme.Surface);
+            ui.Pressable(hud._time.transform.parent.GetComponent<ClayBox>()).onClick.AddListener(hud.OnTimeTapped);
             hud._tier = ui.Chip(row, string.Empty, UiTheme.Wealth);
             ui.Spacer(row);
             hud._money = ui.Chip(row, string.Empty, UiTheme.Money);
@@ -48,6 +55,7 @@ namespace NthLife.UI
         public void Show(HudData data)
         {
             _time.text = data.Time;
+            _timeTappable = data.TimeTappable;
             _tier.text = string.IsNullOrEmpty(data.TierText) ? UiText.Tier(data.Tier) : data.TierText;
             _money.text = UiText.Money(data.Money);
         }
@@ -72,6 +80,14 @@ namespace NthLife.UI
         {
             _floatLeft = Mathf.Max(0f, _floatLeft - seconds);
             Apply();
+        }
+
+        private void OnTimeTapped()
+        {
+            if (_timeTappable)
+            {
+                TimeTapped?.Invoke();
+            }
         }
 
         private void Update()

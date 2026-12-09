@@ -28,6 +28,21 @@ namespace NthLife.UI
         public long Money { get; set; }
         /// <summary>형편 칩에 형편 이름 대신 보일 글자. 비어 있으면 형편 이름이에요 (직장 단계는 이동 수단, 결정 407).</summary>
         public string TierText { get; set; } = string.Empty;
+        /// <summary>시간 칩을 눌러 회사 카드를 열 수 있는지. 직장 재직 중 마을 화면에서만 true예요 (결정 412).</summary>
+        public bool TimeTappable { get; set; }
+    }
+
+    /// <summary>입원·휴직 안내 팝업(POP-01)에 보여 줄 글자예요. 경고가 비어 있으면 경고 줄을 감춰요.</summary>
+    public sealed class LeaveNoticeData
+    {
+        /// <summary>제목 ("입원했어요", "쓰러져서 휴직해요").</summary>
+        public string Title { get; set; } = string.Empty;
+        /// <summary>제목 아래 한 줄 ("이번 학기는 쉬어요").</summary>
+        public string Subtitle { get; set; } = string.Empty;
+        /// <summary>회복량 글자 ("체력 +30").</summary>
+        public List<string> Recovery { get; set; } = new List<string>();
+        /// <summary>경고 줄. 비어 있으면 감춰요.</summary>
+        public string Warning { get; set; } = string.Empty;
     }
 
     /// <summary>SCR-02 학년.</summary>

@@ -540,6 +540,36 @@ namespace NthLife.UI.Tests
             Assert.That(view.Hud.MoneyFloatShown, Is.False);
         }
 
+        // 시간 칩은 TimeTappable일 때만 눌려서 TimeTapped를 올려요 (결정 412). 칩 줄 크기는 그대로예요.
+        [Test]
+        public void TimeChipTapRaisesOnlyWhenTappable()
+        {
+            GradeView view = BuildGrade();
+            var taps = 0;
+            view.Hud.TimeTapped += () => taps++;
+            Button chip = view.Hud.GetComponentInChildren<Button>(true);
+            view.Hud.Show(new HudData { Time = "30세 · 사원 · 상반기", TimeTappable = true });
+            chip.onClick.Invoke();
+            Assert.That(taps, Is.EqualTo(1));
+            view.Hud.Show(new HudData { Time = "30세 · 사원 · 상반기", TimeTappable = false });
+            chip.onClick.Invoke();
+            Assert.That(taps, Is.EqualTo(1), "눌러도 안 되는 화면이에요");
+            view.Hud.Show(new HudData { Time = "30세 · 사원 · 상반기", TimeTappable = true });
+            chip.onClick.Invoke();
+            Assert.That(taps, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void TimeChipIsTheOnlyTappableChip()
+        {
+            GradeView view = BuildGrade();
+            Button[] buttons = view.Hud.GetComponentsInChildren<Button>(true);
+            Assert.That(buttons.Length, Is.EqualTo(1));
+            TextMeshProUGUI label = buttons[0].GetComponentInChildren<TextMeshProUGUI>();
+            view.Hud.Show(new HudData { Time = "30세 · 사원 · 상반기", TimeTappable = true });
+            Assert.That(label.text, Is.EqualTo("30세 · 사원 · 상반기"));
+        }
+
         [Test]
         public void HudClearFloatHidesAtOnce()
         {

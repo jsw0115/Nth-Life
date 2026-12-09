@@ -189,6 +189,109 @@ namespace NthLife.UI
             };
         }
 
+        /// <summary>
+        /// 회사 카드 (HUD 시간 칩을 누르면 열려요, 결정 412). 제목은 "다솜테크 C급", 줄은 직급·근속, 실적·평판·상사 호감,
+        /// 번아웃이에요. [이직 알아보기]는 이직을 알아볼 수 없으면 꺼지고, 사직서를 냈으면 [사직서]가 [사직 취소]예요.
+        /// 문구는 모두 제안이에요.
+        /// </summary>
+        public WorkCardData Company(Action seek, Action resign, Action close)
+        {
+            return new WorkCardData
+            {
+                Title = UiText.CompanyTitle(_work.CompanyName, _work.CompanyGrade),
+                Message = string.Join("\n", CompanyLines()),
+                Buttons = new List<CardButton>
+                {
+                    WorkEventPresenter.Button("이직 알아보기", seek, _work.CanSeekTransfer),
+                    WorkEventPresenter.Button(_work.ResignPending ? "사직 취소" : "사직서", resign),
+                    WorkEventPresenter.Button("닫기", close),
+                },
+            };
+        }
+
+        private IEnumerable<string> CompanyLines()
+        {
+            yield return $"{_work.RankName} · 이 회사 {_work.CompanyYears}년 · 전체 {_work.TotalYears}년";
+            yield return $"실적 {_work.Performance} · 평판 {_work.Reputation} · 상사 호감 {_work.BossFavor}";
+            yield return $"번아웃 {UiText.BurnoutName(_work.Burnout)} ({_work.BurnoutStreak}/{WorkRules.BurnoutSlots})";
+        }
+
+        /// <summary>
+        /// 사직서 확인 카드. 퇴직금은 올해 결산까지 센 그 회사 근속 × 지금 월급이고, 정년 인정 조건을 경고로 알려요
+        /// (결정 345, 인생 초안 3-3). 문구는 제안이에요.
+        /// </summary>
+        public WorkCardData ResignConfirm(Action quit, Action stay)
+        {
+            int years = _work.CompanyYears + 1;
+            int severance = WorkRules.Severance(_work.MonthlyPay, years);
+            return new WorkCardData
+            {
+                Title = "사직서를 낼까요?",
+                Message = $"퇴직금 {UiText.Number(severance)}원 (이 회사 {years}년)\n올해 결산 뒤에 그만둬요\n"
+                    + $"정년퇴직은 {WorkRules.RetireAge}세 때 다니는 회사에 {WorkRules.TenureYears}년 이상이어야 해요",
+                Buttons = new List<CardButton>
+                {
+                    WorkEventPresenter.Button("그만두기", quit), WorkEventPresenter.Button("남기", stay),
+                },
+            };
+        }
+
+        /// <summary>이직 제안 카드 (승진에서 두 번 연속 누락한 결산 뒤). [남기]는 다음 누락 때 다시 떠요 (인생 초안 3-2).</summary>
+        public WorkCardData TransferOffer(Action interview, Action stay)
+        {
+            return new WorkCardData
+            {
+                Title = "이직 제안",
+                Message = "다른 회사에서 같이 일하자는 제안이 왔어요\n면접을 볼까요?",
+                Buttons = new List<CardButton>
+                {
+                    WorkEventPresenter.Button("면접 보기", interview), WorkEventPresenter.Button("남기", stay),
+                },
+            };
+        }
+
+        /// <summary>
+        /// 새 회사로 옮긴(이직·재입사) 카드. 회사는 이미 바뀐 뒤에 불러서, 옛 월급은 부른 쪽이 바꾸기 전에 읽어 넘겨요
+        /// (oldPay가 0 이하면 월급 변화 대신 새 월급만 보여요). 퇴직금이 0이면(재입사) 퇴직금 줄이 없어요.
+        /// </summary>
+        public WorkCardData Moved(int severance, Action ok, int oldPay = 0)
+        {
+            string pay = $"{UiText.Number(_work.MonthlyPay)}원";
+            var lines = new List<string> { oldPay > 0 ? $"월급 {UiText.Number(oldPay)}원 → {pay}" : $"월급 {pay}" };
+            if (severance > 0)
+            {
+                lines.Add($"퇴직금 +{UiText.Number(severance)}원");
+            }
+
+            return new WorkCardData
+            {
+                Title = $"{UiText.CompanyTitle(_work.CompanyName, _work.CompanyGrade)}으로 옮겼어요",
+                Message = string.Join("\n", lines),
+                Buttons = new List<CardButton> { WorkEventPresenter.Button("확인", ok) },
+            };
+        }
+
+        /// <summary>
+        /// 휴직 안내 팝업 글자: 쓰러짐은 한 번 더 쓰러지면 끝난다는 경고가 붙고, 번아웃은 경고가 없어요 (결정 7·238·346).
+        /// 월급은 그대로 나와요. recovery는 칸 회복량 글자("체력 +30")예요.
+        /// </summary>
+        public LeaveNoticeData Leave(LeaveCause cause, List<string> recovery)
+        {
+            if (cause == LeaveCause.None)
+            {
+                throw new ArgumentException("휴직이 아니에요.", nameof(cause));
+            }
+
+            bool collapse = cause == LeaveCause.Collapse;
+            return new LeaveNoticeData
+            {
+                Title = collapse ? "쓰러져서 휴직해요" : "번아웃으로 휴직해요",
+                Subtitle = "이번 칸은 쉬어요 · 월급은 그대로 나와요",
+                Recovery = recovery,
+                Warning = collapse ? "한 번 더 쓰러지면 인생 1막이 끝나요" : string.Empty,
+            };
+        }
+
         // 직장 단계의 칩 줄이에요. 형편 칩 자리에는 이동 수단이 보여요 (마을 화면과 같아요, 결정 407).
         private HudData Hud(string time)
         {
@@ -263,6 +366,11 @@ namespace NthLife.UI
         private static string MoneyLine(YearEndReport report)
         {
             string line = $"한 해 월급 {UiText.Number(report.YearPay)}원 · 생활비 {UiText.Number(report.YearLiving)}원";
+            if (report.Resigned)
+            {
+                return line + $"\n사직 · 퇴직금 +{UiText.Number(report.Severance)}원";
+            }
+
             return report.Retired ? line + $"\n정년퇴직이에요 · 퇴직금 +{UiText.Number(report.Severance)}원" : line;
         }
     }

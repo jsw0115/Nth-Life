@@ -206,7 +206,9 @@ namespace NthLife.UI.Tests
                 GraduationView view = go.AddComponent<GraduationView>();
                 view.EnsureBuilt(new UiFactory(assets));
                 view.Bind(data);
-                UnityEngine.UI.Button[] buttons = view.GetComponentsInChildren<UnityEngine.UI.Button>();
+                // 위쪽 칩 줄의 시간 칩도 버튼이라(결정 412) 칩 줄 밖의 버튼만 세어요.
+                UnityEngine.UI.Button[] buttons = view.GetComponentsInChildren<UnityEngine.UI.Button>()
+                    .Where(button => button.GetComponentInParent<HudBar>() == null).ToArray();
                 Assert.That(buttons.Length, Is.EqualTo(2), "[병역 가기]와 [졸업하기]");
                 Assert.That(buttons.All(button => button.interactable), Is.True);
             }

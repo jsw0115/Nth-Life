@@ -418,6 +418,38 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 이직 시즌의 회사 고르기: 제목과 아래 버튼이 달라지고, 지금 다니는 회사 카드는 닫힌 채 안내가 붙어요.
+        [Test]
+        public void TransferCompanyPick()
+        {
+            JobPlay play = JobPlay.Graduated("female");
+            play.ReachSeason(Career.Office);
+            Assert.That(play.ApplyAndDecide("C", true).Hired, Is.True);
+            play.Job.ConfirmHire();
+            play.Job.OpenTransfer(2, "C");
+            var next = 0;
+            CompanyPickScreenData data = play.Presenter().CompanyPick(g => { }, () => next++);
+            Assert.That(data.Title, Is.EqualTo("어느 회사로 옮길까요?"));
+            Assert.That(data.NextLabel, Is.EqualTo("그만 알아보기"));
+            CompanyCardData current = data.Cards.Single(card => card.Grade == "C");
+            Assert.That(current.Open, Is.False);
+            Assert.That(current.Notice, Is.EqualTo("지금 다니는 회사예요"));
+            Assert.That(data.Cards.Count(card => card.Notice == "지금 다니는 회사예요"), Is.EqualTo(1));
+            data.NextYear();
+            Assert.That(next, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void FirstSeasonKeepsItsTexts()
+        {
+            JobPlay play = JobPlay.Graduated("female");
+            play.ReachSeason(Career.Office);
+            CompanyPickScreenData data = play.Presenter().CompanyPick(g => { }, () => { });
+            Assert.That(data.Title, Is.EqualTo("어느 회사에 지원할까요?"));
+            Assert.That(data.NextLabel, Is.EqualTo("다음 해로"));
+            Assert.That(data.Cards.Any(card => card.Notice == "지금 다니는 회사예요"), Is.False);
+        }
+
         private static List<string> AllText(CompanyPickScreenData data)
         {
             var texts = new List<string> { data.Title, data.NextLabel };
