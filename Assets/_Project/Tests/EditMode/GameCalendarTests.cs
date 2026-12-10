@@ -231,6 +231,32 @@ namespace NthLife.Tests
             Assert.That(count, Is.EqualTo(awake));
         }
 
+        [Test]
+        public void MonthIndexAndEnd()
+        {
+            Assert.That(GameCalendar.MonthIndex(0, 0), Is.EqualTo(0));
+            Assert.That(GameCalendar.MonthIndex(3, 58), Is.EqualTo(11));
+            Assert.That(GameCalendar.IsMonthEnd(0, 30), Is.True);
+            Assert.That(GameCalendar.IsMonthEnd(0, 29), Is.False);
+            Assert.That(GameCalendar.IsMonthEnd(1, 61), Is.True);
+            Assert.That(GameCalendar.IsMonthEnd(3, 58), Is.True);
+        }
+
+        [Test]
+        public void MonthEndHappensTwelveTimesAYear()
+        {
+            int ends = 0;
+            for (int slot = 0; slot < GameCalendar.SlotsPerYear; slot++)
+            {
+                for (int day = 0; day < GameCalendar.DaysIn(slot); day++)
+                {
+                    ends += GameCalendar.IsMonthEnd(slot, day) ? 1 : 0;
+                }
+            }
+
+            Assert.That(ends, Is.EqualTo(12));
+        }
+
         private static (int month, int day) ExpectedDate(int index)
         {
             int monthIndex = 0;

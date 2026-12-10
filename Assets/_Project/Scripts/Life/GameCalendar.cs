@@ -104,6 +104,19 @@ namespace NthLife.Life
             return SlotStart[slotInYear] + dayInSlot;
         }
 
+        /// <summary>칸 안의 날이 3월부터 센 몇 번째 달인지 (3월 0 ~ 2월 11). 월말 정산에 써요.</summary>
+        public static int MonthIndex(int slotInYear, int dayInSlot)
+        {
+            return MonthOf(DayOfYear(slotInYear, dayInSlot)).monthIndex;
+        }
+
+        /// <summary>칸 안의 날이 그 달의 마지막 날인지 (3/31, 4/30 … 2/28). 한 해에 12번이에요.</summary>
+        public static bool IsMonthEnd(int slotInYear, int dayInSlot)
+        {
+            (int monthIndex, int dayInMonth) = MonthOf(DayOfYear(slotInYear, dayInSlot));
+            return dayInMonth == MonthDays[monthIndex] - 1;
+        }
+
         /// <summary>달마다 밤인 마지막 날수 (결정 392, 달력 Q3 A). 값은 초안이에요.</summary>
         public const int NightDays = 7;
 
