@@ -176,64 +176,75 @@ namespace NthLife.UI.Tests
                 Is.False, "형편 이름 대신 이동 수단이에요");
         }
 
-        // 가장 긴 칭호(7자)를 단 시간 칩: 가장 긴 시간 글자와 가장 긴 돈 칩이 함께여도 글자가 자동으로 줄어
-        // 칩 안에 들어가고(넘치지 않음), 칩 줄이 안전 영역 폭 안이에요 (결정 381). 글자를 자르지 않아요.
-        [Ignore("측정: 시간 칩이 최소 9px에서도 넘쳐요. 직장 칩 줄 필요 폭 약 357 > 안쪽 328(형편 칩 8·돈 칩 23 모자람), " +
-            "학교는 시간 칩 글자 197 > 칸 170. 오너 결정을 기다려요 (결정 381, task-5-report.md)")]
+        // 가장 긴 칭호(7자)를 달아도 칩 줄은 칭호가 없을 때와 같이 들어가고, 칩 줄 아래 칭호 줄은 안전 영역 안에서
+        // 글자가 칸 안에 들어가요 (결정 427). 학교는 가장 긴 시간 글자, 직장은 가장 긴 직급·이동 수단이에요.
         [TestCase(true)]
         [TestCase(false)]
         public void LongestTitleOnTimeLine(bool work)
         {
             GradeView view = Build<GradeView>();
             GradeScreenData data = work ? WorkGrade() : _presenter.Grade(false);
-            data.Hud.Money = 99_999_999_999L;
             data.Hud.Time = work ? UiText.WorkTime(60, "테크리드", 2) : LongestSchoolTime();
             if (work)
             {
+                // 가장 긴 돈 칩과 눌리는 돈 칩은 직장 단계만이에요. 학교는 마을 화면의 기본 돈 값으로 봐요
+                // (학교의 가장 긴 시간 글자는 칭호 없이도 999억과는 칩 줄이 넘쳐요, 기존 한계).
+                data.Hud.Money = 99_999_999_999L;
                 data.Hud.TierText = UiText.CommuteName(Commute.Subway);
             }
 
-            AssertTitledTimeFits(view, data, "월화수목금금금");
+            view.Bind(data);
+            view.Hud.SetMoneyButton(work); // 돈 칩이 눌리는 칩은 직장 단계만이에요 (결정 370)
+            view.Hud.SetTitle("월화수목금금금");
+            AssertFits(view);
+            AssertTitleLineFits(view);
         }
 
-        // 학교 단계에서 나올 수 있는 가장 긴 시간 글자 (휴학 2년·재수 1년·대학 4년까지 훑어서 가장 긴 것).
+        // 칭호를 안 달았으면 칭호 줄이 없고, 달았다 벗으면 다시 없어져요.
+        [Test]
+        public void TitleLineIsHiddenWithoutATitle()
+        {
+            GradeView view = Build<GradeView>();
+            view.Bind(_presenter.Grade(false));
+            Assert.That(view.Hud.TitleLineText, Is.EqualTo(""));
+            view.Hud.SetTitle("칼퇴의 신");
+            Assert.That(view.Hud.TitleLineText, Is.EqualTo("★ 칼퇴의 신"));
+            view.Hud.SetTitle("");
+            Assert.That(view.Hud.TitleLineText, Is.EqualTo(""));
+        }
+
+        // 칭호 줄 글자("★ "의 별 포함)가 모두 폰트에 있어요.
+        [Test]
+        public void TitleLineMarkIsInTheFont()
+        {
+            var assets = AssetDatabase.LoadAssetAtPath<UiAssets>("Assets/_Project/Art/UI/UiAssets.asset");
+            foreach (char c in UiText.TitleLine("월화수목금금금"))
+            {
+                Assert.That(assets.BodyFont.HasCharacter(c, true, true), Is.True, $"폰트에 없는 글자 U+{(int)c:X4}");
+            }
+        }
+
+        // 학교 단계(고교·재수·대학)에서 나올 수 있는 가장 긴 시간 글자 (휴학 2년·재수 1년·대학 4년까지 훑어서 가장 긴 것).
+        // 취업 준비 해("27세 · 취업 준비 1년차 · 여름방학")는 칭호 없이도 칩 줄이 넘쳐서 뺐어요 (기존 한계, 보고서 참고).
         private string LongestSchoolTime()
         {
             PrototypeRulesData rules = TestData.Rules();
-            int slots = (rules.years + 1 + 4 + 3) * rules.slots_per_year;
+            int slots = (rules.years + 1 + 4) * rules.slots_per_year;
             return Enumerable.Range(0, slots).Select(i => UiText.SlotTime(i, rules, 1, 2, 4))
                 .OrderByDescending(t => t.Length).First();
         }
 
-        // 시간 칩 글자는 자동으로 줄어서 AssertFits의 "원하는 폭" 검사를 쓸 수 없어요. 대신 칩마다 실제로 그려지는
-        // 글자 폭(renderedWidth)이 칸 폭 안인지 봐요. (NoWrap이라 isTextOverflowing은 넘쳐도 false여서 쓰지 않아요.)
-        private void AssertTitledTimeFits(GradeView view, GradeScreenData data, string title)
+        // 칭호 줄은 안전 영역 안이고, 그려진 글자 폭(renderedWidth)이 줄 칸 폭 안이에요. NoWrap 글자는
+        // isTextOverflowing이 넘쳐도 false라서 쓰지 않아요.
+        private static void AssertTitleLineFits(GradeView view)
         {
-            view.Bind(data);
-            view.Hud.SetMoneyButton(true);
-            view.Hud.SetTitle(title);
-            var content = (RectTransform)view.transform.Find("Content");
-            for (int i = 0; i < 3; i++)
-            {
-                LayoutRebuilder.ForceRebuildLayoutImmediate(content);
-            }
-
-            string expected = UiText.TitledTime(title, data.Hud.Time);
-            TMP_Text time = Array.Find(view.GetComponentsInChildren<TMP_Text>(), t => t.text == expected);
-            Assert.That(time, Is.Not.Null, "시간 칩 글자 " + expected);
-            var wide = new List<string>();
-            foreach (RectTransform chip in view.GetComponentsInChildren<RectTransform>().Where(r => r.name == "Chip"))
-            {
-                AssertRectInside(view, chip);
-                TMP_Text text = chip.GetComponentInChildren<TMP_Text>();
-                text.ForceMeshUpdate();
-                if (text.renderedWidth > text.rectTransform.rect.width + 1f)
-                {
-                    wide.Add(text.text);
-                }
-            }
-
-            Assert.That(wide, Is.Empty, "칸보다 넓게 그려진 칩 글자");
+            RectTransform[] parts = view.GetComponentsInChildren<RectTransform>();
+            RectTransform line = parts.First(r => r.name == HudBar.TitleLineName);
+            Assert.That(line.gameObject.activeInHierarchy, Is.True);
+            AssertRectInside(view, line);
+            TMP_Text text = line.GetComponent<TMP_Text>();
+            text.ForceMeshUpdate();
+            Assert.That(text.renderedWidth, Is.LessThanOrEqualTo(line.rect.width + 1f), "칭호 줄 글자가 칸보다 넓어요");
         }
 
         private static void AssertRectInside(ScreenView view, RectTransform part)

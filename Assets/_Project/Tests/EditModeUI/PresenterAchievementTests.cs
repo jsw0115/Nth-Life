@@ -100,11 +100,11 @@ namespace NthLife.UI.Tests
         }
 
         [Test]
-        public void TitledTimeFormat()
+        public void TitleLineFormat()
         {
-            Assert.That(UiText.TitledTime("", "17세 · 고1 · 1학기"), Is.EqualTo("17세 · 고1 · 1학기"));
-            Assert.That(UiText.TitledTime("칼퇴의 신", "34세 · 과장 · 상반기"),
-                Is.EqualTo("칼퇴의 신 · 34세 · 과장 · 상반기"));
+            Assert.That(UiText.TitleLine(""), Is.EqualTo(""));
+            Assert.That(UiText.TitleLine(null), Is.EqualTo(""));
+            Assert.That(UiText.TitleLine("칼퇴의 신"), Is.EqualTo("★ 칼퇴의 신"));
         }
 
         [Test]
