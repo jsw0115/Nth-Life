@@ -61,7 +61,8 @@ namespace NthLife.Life
         public bool ServerOfferPending =>
             !_serversChosen && CompanyYears >= 1 && WorkRules.ServersOffered(_start.Career, Level);
 
-        private bool IsDeveloper => _start.Career == Career.Developer;
+        /// <summary>개발자인지. 업적 첫 배포가 읽어요 (결정 32).</summary>
+        public bool IsDeveloper => _start.Career == Career.Developer;
 
         private bool AppLaunched => App == AppState.Hit || App == AppState.Flop;
 

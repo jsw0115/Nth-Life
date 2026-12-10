@@ -208,6 +208,9 @@ namespace NthLife.Life
         /// </summary>
         public long PaidTotal { get; private set; }
 
+        /// <summary>월급을 받은 날 수예요. 입사 뒤 PassDay가 월급을 준 날마다 1씩 늘어요 (업적 첫 월급, 결정 32).</summary>
+        public int PayCount { get; private set; }
+
         /// <summary>지금 월급(원). 기본 월급 × 직급 배율 (트랙에 따라 달라요).</summary>
         public int MonthlyPay => WorkRules.MonthlyPay(_start.BasePay, _start.Career, Track, Level);
 
@@ -334,6 +337,7 @@ namespace NthLife.Life
             int app = App == AppState.Hit ? WorkRules.AppMonthly : 0;
             _school.AddMoney(net + app);
             PaidTotal += net + app;
+            PayCount++;
             _yearPay += pay;
             _yearLiving += pay - net;
             _yearApp += app;

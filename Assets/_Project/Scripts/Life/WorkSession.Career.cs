@@ -47,6 +47,9 @@ namespace NthLife.Life
         /// <summary>지금 그만두면 받을 퇴직금(원). 지금 월급 × 그 회사 근속이에요 (인생 초안 3-3).</summary>
         public int SeveranceNow => WorkRules.Severance(MonthlyPay, CompanyYears);
 
+        /// <summary>이직에 성공한 횟수예요. ChangeCompany마다 1씩 늘고 판 안에서 이어져요 (업적 이직 성공, 결정 32).</summary>
+        public int CompanyChanges { get; private set; }
+
         /// <summary>이직을 알아보기 시작해요. 올해 한 번으로 표시하고 이직 제안을 꺼요 (C7·C9).</summary>
         public void BeginTransfer()
         {
@@ -88,6 +91,7 @@ namespace NthLife.Life
             _school.AddMoney(severance);
             _seeking = false;
             JoinCompany(next);
+            CompanyChanges++;
             return severance;
         }
 
