@@ -86,5 +86,20 @@ namespace NthLife.Life
 
         /// <summary>신문 힌트가 맞을 확률 (결정 243).</summary>
         public const double NewspaperHit = 0.6;
+
+        /// <summary>행운 복권 한 장 값(원) (결정 140·153, 인생 초안 5-2).</summary>
+        public const int TicketPrice = 10_000;
+
+        /// <summary>한 달에 살 수 있는 복권 수.</summary>
+        public const int TicketsPerMonth = 5;
+
+        /// <summary>복권을 살 수 있는 가장 어린 나이.</summary>
+        public const int LotteryMinAge = 20;
+
+        /// <summary>복권 1~4등 당첨 확률 (인생 초안 5-2). 한 장마다 한 번만 뽑아요. 초안이에요.</summary>
+        public static readonly double[] RankOdds = { 1e-6, 1.0 / 50000, 1.0 / 500, 0.1 };
+
+        /// <summary>복권 1~4등 상금(원). RankOdds와 같은 순서예요. 초안이에요.</summary>
+        public static readonly long[] RankPrize = { 1_000_000_000L, 20_000_000L, 500_000L, 10_000L };
     }
 }
