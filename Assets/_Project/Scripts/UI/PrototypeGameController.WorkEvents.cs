@@ -1,4 +1,5 @@
 using System;
+using NthLife.Characters;
 using NthLife.Life;
 
 namespace NthLife.UI
@@ -10,9 +11,6 @@ namespace NthLife.UI
     /// </summary>
     public sealed partial class PrototypeGameController
     {
-        // 강제 야근을 놓쳤을 때의 대답이에요. 새 판·새 직장에도 이어지고, 저장하지 않아요 (E3).
-        private OvertimeAnswer _missedOvertime = OvertimeAnswer.Decline;
-
         private void SubscribeWork()
         {
             _tapRush.Finished += OnRushFinished; // 버튼이 아니라 한 번만 오는 알림이라 Guarded로 막지 않아요
@@ -124,7 +122,7 @@ namespace NthLife.UI
 
         private void ShowOvertimeCard()
         {
-            ShowCard(WorkEventPresenter.Overtime(_missedOvertime,
+            ShowCard(WorkEventPresenter.Overtime(MissedOvertime,
                 () => Guarded(() => ShowSnacks("야근해요", OnOvertimeSnack)),
                 () => Guarded(OnOvertimeDeclined), () => Guarded(OnMissedToggled)));
         }
@@ -147,11 +145,12 @@ namespace NthLife.UI
             ShowKaltoeIfPending();
         }
 
-        // 카드 아래 "놓쳤을 때" 토글: 거절 ↔ 받기 (E3).
+        // 카드 아래 "놓쳤을 때" 토글: 거절 ↔ 받기 (E3). 설정 카드와 같은 값 하나를 바꾸고 저장해요 (결정 352).
         private void OnMissedToggled()
         {
-            _missedOvertime = _missedOvertime == OvertimeAnswer.Accept ? OvertimeAnswer.Decline : OvertimeAnswer.Accept;
-            _work.MissedOvertime = _missedOvertime;
+            SettingsRules.Toggle(_saves.Data.account.settings, SettingKey.MissedOvertime);
+            _work.MissedOvertime = MissedOvertime;
+            SaveAccount();
             ShowOvertimeCard();
         }
 

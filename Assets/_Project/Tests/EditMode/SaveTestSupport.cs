@@ -57,12 +57,22 @@ namespace NthLife.Tests
         /// <summary>쓸 때 내용을 바꿔요 (이름, 내용 → 실제로 쓸 내용). null이면 그대로 써요.</summary>
         public Func<string, string, string> WriteFilter { get; set; }
 
+        /// <summary>읽을 때 던질 예외 (잠김·권한 같은 읽기 실패를 흉내 내요). null이면 평소처럼 읽어요.</summary>
+        public Exception ReadFailure { get; set; }
+
         /// <inheritdoc />
         public bool Exists(string name) => _files.ContainsKey(name);
 
         /// <inheritdoc />
-        public string Read(string name) =>
-            _files.TryGetValue(name, out string text) ? text : throw new FileNotFoundException(name);
+        public string Read(string name)
+        {
+            if (ReadFailure != null)
+            {
+                throw ReadFailure;
+            }
+
+            return _files.TryGetValue(name, out string text) ? text : throw new FileNotFoundException(name);
+        }
 
         /// <inheritdoc />
         public void Write(string name, string text) => _files[name] = WriteFilter?.Invoke(name, text) ?? text;

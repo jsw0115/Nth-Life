@@ -30,7 +30,7 @@ Nth Life: Idle Life Simulator
 | [구현계획_이직휴직.md](docs/구현계획_이직휴직.md) | WU-03 이직·사직·휴직 구현 계획 (구현함, 2026-12-09, feature/job-change) |
 | [구현계획_주말출근.md](docs/구현계획_주말출근.md) | WU-05 주말 출근·주말 수당 교환 구현 계획 (구현함, 2026-12-10, feature/weekend-work) |
 | [구현계획_돈메뉴.md](docs/구현계획_돈메뉴.md) | WU-06·08·09 [돈] 메뉴·예금·적금·주식·복권 구현 계획 (구현함, 2026-12-10, feature/money-menu) |
-| [구현계획_어른메뉴.md](docs/구현계획_어른메뉴.md) | WU-18 어른 마을 메뉴와 코인 구현 계획 (Approved) |
+| [구현계획_어른메뉴.md](docs/구현계획_어른메뉴.md) | WU-18 어른 마을 메뉴와 코인 구현 계획 (구현함, 2026-12-10, feature/adult-menu) |
 | [구현계획_출석업적.md](docs/구현계획_출석업적.md) | WU-17 출석·업적·칭호 구현 계획 (Approved) |
 | [구현계획_저장.md](docs/구현계획_저장.md) | WU-20 ① 판 저장·불러오기 구현 계획 (Approved) |
 | [구현계획_오프라인.md](docs/구현계획_오프라인.md) | WU-20 ② 앱을 꺼 둔 동안 진행 구현 계획 (Approved) |

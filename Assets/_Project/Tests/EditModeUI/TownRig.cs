@@ -5,6 +5,7 @@ using NthLife.Core;
 using NthLife.DataModels;
 using NthLife.Gauges;
 using NthLife.Life;
+using NthLife.Save;
 using NthLife.Tests;
 using NthLife.UI.Editor;
 using NUnit.Framework;
@@ -42,11 +43,35 @@ namespace NthLife.UI.Tests
             ("OnMoneyJoin", true), ("OnMoneyCancel", true), ("OnMoneyBuy", true), ("OnMoneySell", true),
             ("OnMoneyNewspaper", true), ("OnMoneyTicket", true), ("OnRejoinHired", true), ("NewMoneyActions", true),
             ("BeforeWorkSettle", true), ("AfterWorkSettle", true), ("RejoinJobSearchIfResigned", true),
+            ("_saves", false), ("_closet", false), ("OpenMenu", true), ("OpenShop", true), ("OpenSettings", true),
+            ("OnSettingToggled", true), ("OnMissedToggled", true), ("OnOutfitChanged", true),
+            ("OnApplicationPause", true), ("_closetView", false), ("_start", false), ("ShowFinal", true),
         };
 
         private GameObject _canvas;
 
         public PrototypeGameController Controller { get; private set; }
+
+        /// <summary>세이브 파일 대신 쓰는 메모리 저장소예요. 실제 persistentDataPath는 건드리지 않아요 (결정 299).</summary>
+        public MemorySaveStore Files { get; private set; }
+
+        /// <summary>컨트롤러가 쥔 세이브 창구.</summary>
+        public GameSaveStore Saves => Get<GameSaveStore>("_saves");
+
+        /// <summary>메모리 저장소에 쓴 내용을 새 창구로 다시 불러와요 (앱을 껐다 켠 것과 같아요).</summary>
+        public GameSaveStore Reload() => NewSaves(Files, true);
+
+        /// <summary>메모리 저장소를 감싼 창구를 만들어요. load가 true면 바로 불러와요.</summary>
+        public static GameSaveStore NewSaves(MemorySaveStore files, bool load)
+        {
+            var saves = new GameSaveStore(new SaveSystem(files, new UnitySaveSerializer(), SaveKeys.App));
+            if (load)
+            {
+                saves.Load();
+            }
+
+            return saves;
+        }
 
         public TownMap Map => Get<GradeView>("_grade").Map;
 
@@ -56,8 +81,11 @@ namespace NthLife.UI.Tests
 
         public GradeView Grade => Get<GradeView>("_grade");
 
-        /// <summary>컨트롤러와 화면을 만들고 Start까지 불러요 (시작 화면). 반사로 쓸 멤버를 먼저 모두 확인해요.</summary>
-        public static TownRig Build()
+        /// <summary>
+        /// 컨트롤러와 화면을 만들고 Start까지 불러요 (시작 화면). 반사로 쓸 멤버를 먼저 모두 확인해요.
+        /// 세이브는 항상 메모리 저장소(files, 없으면 빈 것)에 이어서, 실제 폴더에는 쓰지 않아요.
+        /// </summary>
+        public static TownRig Build(MemorySaveStore files = null)
         {
             CheckMembers();
             var assets = AssetDatabase.LoadAssetAtPath<UiAssets>("Assets/_Project/Art/UI/UiAssets.asset");
@@ -65,7 +93,8 @@ namespace NthLife.UI.Tests
                 BuilderMethod, BindingFlags.Static | BindingFlags.NonPublic);
             Assert.That(create, Is.Not.Null, $"PrototypeSceneBuilder.{BuilderMethod} not found");
             var controller = (PrototypeGameController)create.Invoke(null, new object[] { assets });
-            var rig = new TownRig { Controller = controller };
+            var rig = new TownRig { Controller = controller, Files = files ?? new MemorySaveStore() };
+            rig.Set("_saves", NewSaves(rig.Files, false));
             rig.Controller.BuildViews();
             rig._canvas = rig.Get<GradeView>("_grade").transform.root.gameObject;
             rig.Call("Start");
@@ -76,9 +105,9 @@ namespace NthLife.UI.Tests
         /// 새 인생(일반고, 가장 넉넉한 형편)을 시작하고, 첫 칸에서 학원 보기를 골라 학원에 도착해요. 보기를 뽑는 난수는
         /// 고정 시드라서, 첫 칸에 학원 보기가 나오는 첫 시드를 차례로 찾아요(매번 같은 시드).
         /// </summary>
-        public static TownRig AtAcademy()
+        public static TownRig AtAcademy(MemorySaveStore files = null)
         {
-            TownRig rig = Build();
+            TownRig rig = Build(files);
             ChoiceData academy = null;
             for (int seed = 0; seed < MaxSeeds && academy == null; seed++)
             {
@@ -105,9 +134,9 @@ namespace NthLife.UI.Tests
         }
 
         /// <summary>직장 판(WorkPlay)의 세션을 컨트롤러에 넣고 첫 직장 칸을 시작해 집에 도착해요.</summary>
-        public static TownRig AtWork(WorkPlay play)
+        public static TownRig AtWork(WorkPlay play, MemorySaveStore files = null)
         {
-            TownRig rig = Enter(play.School, play.Rules, play.Work, play.Presenter(), null, null);
+            TownRig rig = Enter(play.School, play.Rules, play.Work, play.Presenter(), null, null, files);
             rig.StepMap();
             Assert.That(rig.Loop.Arrived, Is.True);
             return rig;
@@ -127,9 +156,9 @@ namespace NthLife.UI.Tests
             Enter(jobs.School, jobs.Rules, work, new WorkPresenter(jobs.School, work, jobs.Rules), finance, jobs.Job);
 
         private static TownRig Enter(SchoolLifeSession school, PrototypeRulesData rules, WorkSession work,
-            WorkPresenter workPresenter, FinanceSession finance, JobSearchSession job)
+            WorkPresenter workPresenter, FinanceSession finance, JobSearchSession job, MemorySaveStore files = null)
         {
-            TownRig rig = Build();
+            TownRig rig = Build(files);
             rig.Call("BeginLife", 0, "male", TestData.GeneralHigh); // 모습·화면을 갖춘 뒤 세션을 바꿔요
             var presenter = new PrototypePresenter(school, rules, TestData.Schools());
             presenter.SetWork(work);

@@ -69,6 +69,11 @@ namespace NthLife.DataModels
         public bool vibration_on = true;
         /// <summary>알림을 켰는지.</summary>
         public bool notification_on = true;
+        /// <summary>
+        /// 놓친 야근을 받아들이는지 (구현계획_어른메뉴 Task 1, 결정 352). 기본 false = 거절이에요.
+        /// 예전 세이브에 없으면 기본값이에요 (형식 번호는 그대로).
+        /// </summary>
+        public bool missed_overtime_accept;
     }
 
     /// <summary>현재 인생 (2단계 확인에 필요한 필드만).</summary>

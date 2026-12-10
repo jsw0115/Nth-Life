@@ -57,8 +57,8 @@ namespace NthLife.UI
         private int _pendingTier;
         private string _pendingGender;
         private const float RestSeconds = 3f; // 칸이 끝난 뒤 결과를 읽는 시간 (결정 313, 초안)
-        // shortcut: 옷장은 앱을 끄면 사라져요. 세이브(SaveData.account.closet)를 화면에 연결할 때 그 값을 넘겨요.
-        private readonly Closet _closet = new Closet(new ClosetData());
+        // 옷장은 세이브(SaveData.account.closet)를 감싸요. Start의 OpenSaves가 불러온 값으로 바꿔요 (결정 299).
+        private Closet _closet = new Closet(new ClosetData());
         private readonly IClock _clock = new SystemClock(); // 기기 날짜예요. 주말 출근이 읽어요 (결정 358)
         private LifeCoins _coins = new LifeCoins();
         private Appearance _look = new Appearance();
@@ -92,6 +92,7 @@ namespace NthLife.UI
             }
 
             BuildViews();
+            OpenSaves();
             Subscribe();
             _grade.Map.Tapped += OnPlaceTapped;
             _grade.Map.Arrived += OnArrived;
@@ -142,7 +143,7 @@ namespace NthLife.UI
             SubscribeAdmission();
             _final.RestartPressed += () => Guarded(ShowOnlyStart);
             _final.TourPressed += () => Guarded(StartTour);
-            _grade.ClosetPressed += () => Guarded(OpenCloset);
+            _grade.MenuPressed += () => Guarded(OpenMenu);
             _grade.SpeedPressed += () => Guarded(OnSpeedPressed);
             _closetView.Closed += () => Guarded(_closetView.Hide);
             _closetView.Changed += OnOutfitChanged;
@@ -168,6 +169,7 @@ namespace NthLife.UI
         {
             _grade.Map.Dress();
             _grade.SetCoins(_closet.Coins);
+            SaveAccount(); // 사기·입기 직후에 저장해요 (저장 설계 2장)
         }
 
         // 생김새는 인생마다 새로 정해요 (결정 297). 옷장과 코인은 계정에 남아요 (결정 299).
@@ -214,6 +216,7 @@ namespace NthLife.UI
             _grade.Map.Teleport(Place.Home);
             ShowOnly(_grade);
             NextSlot();
+            ShowSaveNoticeOnce(); // 앱을 켜고 첫 인생에서만 (결정 426)
         }
 
         // 아래 버튼 위 안내: 다음에 할 일을 고르라고 하고, 예약한 뒤에는 무엇이 예약됐는지 알려 줘요 (결정 310).
@@ -457,6 +460,11 @@ namespace NthLife.UI
             _yearCoins = yearDone ? _coins.ForYears(_session.SlotsDone / _rules.slots_per_year) : 0;
             _closet.Earn(_yearCoins);
             _grade.SetCoins(_closet.Coins);
+            if (_yearCoins > 0)
+            {
+                SaveAccount();
+            }
+
             _grade.Bind(_presenter.Grade(yearDone));
             _grade.Map.SetAffordable(_loop, Employed); // 직장의 [취미]는 닫혀 보이지 않아요 (구현계획_직장말풍선 E4)
         }
@@ -714,6 +722,7 @@ namespace NthLife.UI
             int bonus = _coins.ForEnding();
             _closet.Earn(bonus);
             _grade.SetCoins(_closet.Coins);
+            SaveAccount();
             _final.ShowCoins(bonus > 0 ? $"엔딩 코인 +{bonus} · 모은 코인 {_closet.Coins}" : string.Empty);
             ShowOnly(_final);
         }
@@ -759,8 +768,14 @@ namespace NthLife.UI
             }
 
             _locked = true;
-            action();
-            StartCoroutine(UnlockNextFrame());
+            try
+            {
+                action();
+            }
+            finally
+            {
+                StartCoroutine(UnlockNextFrame()); // 예외가 나도 버튼이 영영 잠기지 않아요 (결정 426)
+            }
         }
 
         private IEnumerator UnlockNextFrame()

@@ -1,0 +1,129 @@
+using System.Linq;
+using NthLife.Characters;
+using NthLife.DataModels;
+using NUnit.Framework;
+
+namespace NthLife.UI.Tests
+{
+    /// <summary>
+    /// 어른 마을 메뉴·상점·설정 카드예요 (구현계획_어른메뉴 Task 3, 결정 299·352·377·378).
+    /// 문구 가운데 오너가 정하지 않은 것은 제안 문구예요.
+    /// </summary>
+    public sealed class PresenterMenuTests
+    {
+        private static readonly System.Action s_none = () => { };
+
+        [Test]
+        public void MenuCardListsClosetShopSettingsClose()
+        {
+            WorkCardData card = MenuPresenter.Menu(30, s_none, s_none, null, s_none, s_none);
+            Assert.That(card.Title, Is.EqualTo("메뉴"));
+            Assert.That(card.Message, Does.Contain("30코인"));
+            Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "옷장", "상점", "설정", "닫기" }));
+            Assert.That(card.Buttons.All(b => b.Enabled), Is.True);
+        }
+
+        [Test]
+        public void MenuCardAddsAchievementsWhenGiven()
+        {
+            WorkCardData card = MenuPresenter.Menu(0, s_none, s_none, s_none, s_none, s_none);
+            Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "옷장", "상점", "업적", "설정", "닫기" }));
+            Assert.That(card.Buttons.Count, Is.LessThanOrEqualTo(WorkCardData.MaxButtons));
+            Assert.That(card.Message, Does.Contain("0코인"));
+        }
+
+        [Test]
+        public void MenuButtonsCallTheirActions()
+        {
+            string log = string.Empty;
+            WorkCardData card = MenuPresenter.Menu(
+                1, () => log += "C", () => log += "S", () => log += "A", () => log += "T", () => log += "X");
+            foreach (CardButton button in card.Buttons)
+            {
+                button.Click();
+            }
+
+            Assert.That(log, Is.EqualTo("CSATX"));
+        }
+
+        [Test]
+        public void ShopCardPointsToTheCloset()
+        {
+            string log = string.Empty;
+            WorkCardData card = MenuPresenter.Shop(() => log += "C", () => log += "X");
+            Assert.That(card.Title, Is.EqualTo("상점"));
+            Assert.That(card.Message, Does.Contain("옷장"));
+            Assert.That(card.Message, Does.Contain("준비 중"));
+            Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "옷장 열기", "닫기" }));
+            card.Buttons[0].Click();
+            card.Buttons[1].Click();
+            Assert.That(log, Is.EqualTo("CX"));
+        }
+
+        [Test]
+        public void SaveNoticeCardShowsTheMessageWithOneOkButton()
+        {
+            string log = string.Empty;
+            WorkCardData card = MenuPresenter.SaveNotice("저장되지 않아요 · 다시 켜 주세요", () => log += "O");
+            Assert.That(card.Title, Is.EqualTo("저장 안내"));
+            Assert.That(card.Message, Is.EqualTo("저장되지 않아요 · 다시 켜 주세요"));
+            Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "확인" }));
+            card.Buttons[0].Click();
+            Assert.That(log, Is.EqualTo("O"));
+        }
+
+        [Test]
+        public void SettingsCardShowsFourSettingsAndClose()
+        {
+            var s = new SettingsData();
+            WorkCardData card = MenuPresenter.Settings(s, key => { }, s_none);
+            Assert.That(card.Title, Is.EqualTo("설정"));
+            Assert.That(card.Buttons.Count, Is.EqualTo(5));
+            string[] expected = new[] { SettingKey.Sound, SettingKey.Vibration, SettingKey.Notification,
+                SettingKey.MissedOvertime }.Select(k => UiText.SettingLabel(k, s)).Concat(new[] { "닫기" }).ToArray();
+            Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(expected));
+            Assert.That(card.Buttons.All(b => b.Enabled), Is.True);
+        }
+
+        [Test]
+        public void SettingsButtonsToggleTheirKeys()
+        {
+            var keys = new System.Collections.Generic.List<SettingKey>();
+            int closed = 0;
+            WorkCardData card = MenuPresenter.Settings(new SettingsData(), keys.Add, () => closed++);
+            foreach (CardButton button in card.Buttons)
+            {
+                button.Click();
+            }
+
+            Assert.That(keys, Is.EqualTo(new[]
+                { SettingKey.Sound, SettingKey.Vibration, SettingKey.Notification, SettingKey.MissedOvertime }));
+            Assert.That(closed, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void SettingLabelRejectsAnUnknownKey()
+        {
+            Assert.Throws<System.ArgumentOutOfRangeException>(
+                () => UiText.SettingLabel((SettingKey)99, new SettingsData()));
+        }
+
+        [Test]
+        public void SettingLabelFollowsTheValue()
+        {
+            var s = new SettingsData();
+            Assert.That(UiText.SettingLabel(SettingKey.Sound, s), Is.EqualTo("소리: 켜짐"));
+            Assert.That(UiText.SettingLabel(SettingKey.Vibration, s), Is.EqualTo("진동: 켜짐"));
+            Assert.That(UiText.SettingLabel(SettingKey.Notification, s), Is.EqualTo("알림: 켜짐"));
+            Assert.That(UiText.SettingLabel(SettingKey.MissedOvertime, s), Is.EqualTo("놓친 강제 야근: 거절"));
+            SettingsRules.Toggle(s, SettingKey.Sound);
+            SettingsRules.Toggle(s, SettingKey.Vibration);
+            SettingsRules.Toggle(s, SettingKey.Notification);
+            SettingsRules.Toggle(s, SettingKey.MissedOvertime);
+            Assert.That(UiText.SettingLabel(SettingKey.Sound, s), Is.EqualTo("소리: 꺼짐"));
+            Assert.That(UiText.SettingLabel(SettingKey.Vibration, s), Is.EqualTo("진동: 꺼짐"));
+            Assert.That(UiText.SettingLabel(SettingKey.Notification, s), Is.EqualTo("알림: 꺼짐"));
+            Assert.That(UiText.SettingLabel(SettingKey.MissedOvertime, s), Is.EqualTo("놓친 강제 야근: 받기"));
+        }
+    }
+}

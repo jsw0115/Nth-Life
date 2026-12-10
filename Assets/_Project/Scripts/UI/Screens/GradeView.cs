@@ -29,7 +29,7 @@ namespace NthLife.UI
         [SerializeField] private TextMeshProUGUI _dotsText;
         [SerializeField] private ClayButton _action;
         [SerializeField] private GameObject[] _stats;
-        [SerializeField] private Button _closet;
+        [SerializeField] private Button _menu;
         [SerializeField] private TextMeshProUGUI _coins;
         [SerializeField] private Button _speed;
         [SerializeField] private TextMeshProUGUI _speedLabel;
@@ -40,11 +40,14 @@ namespace NthLife.UI
         /// <summary>배속 버튼 오브젝트 이름 (테스트·씬 확인용).</summary>
         public const string SpeedName = "배속";
 
+        /// <summary>메뉴 알약 오브젝트 이름 (테스트·씬 확인용).</summary>
+        public const string MenuName = "메뉴";
+
         /// <summary>[처음으로]를 눌렀을 때 (고교 생활 보기).</summary>
         public event Action ActionPressed;
 
-        /// <summary>[옷장]을 눌렀을 때 (결정 299).</summary>
-        public event Action ClosetPressed;
+        /// <summary>[메뉴 · N코인] 알약을 눌렀을 때. 메뉴 카드가 떠요 (결정 299·377).</summary>
+        public event Action MenuPressed;
 
         /// <summary>배속 버튼(1x·2x·4x)을 눌렀을 때 (하루 흐름 ★4).</summary>
         public event Action SpeedPressed;
@@ -121,11 +124,14 @@ namespace NthLife.UI
         /// <summary>배속 버튼이 강조색인지 (1x보다 빠를 때).</summary>
         public bool SpeedHighlighted => _speedOn;
 
-        /// <summary>옷장 버튼의 코인 수.</summary>
+        /// <summary>메뉴 알약의 코인 수. 글자는 "메뉴 · 12코인"이에요 (결정 377).</summary>
         public void SetCoins(int coins)
         {
-            _coins.text = $"옷장 · {coins}코인";
+            _coins.text = $"{MenuName} · {coins}코인";
         }
+
+        /// <summary>지금 메뉴 알약 글자.</summary>
+        public string CoinsText => _coins.text;
 
         /// <inheritdoc />
         protected override void Build(UiFactory ui)
@@ -155,8 +161,8 @@ namespace NthLife.UI
             _speed.onClick.RemoveAllListeners();
             _speed.onClick.AddListener(() => SpeedPressed?.Invoke());
 
-            _closet.onClick.RemoveAllListeners();
-            _closet.onClick.AddListener(() => ClosetPressed?.Invoke());
+            _menu.onClick.RemoveAllListeners();
+            _menu.onClick.AddListener(() => MenuPressed?.Invoke());
         }
 
         private void ForwardMoney() => MoneyPressed?.Invoke();
@@ -213,19 +219,20 @@ namespace NthLife.UI
             }
         }
 
-        // 아래 안내 한 줄 오른쪽에 배속 버튼과 옷장 버튼을 둬요. 옷장은 고교 생활 보기에서도 보여서 엔딩 코인을 바로 쓸 수
-        // 있어요. 배속 버튼은 시간이 흐르지 않는 고교 생활 보기에서는 감춰요(ShowTour).
+        // 아래 안내 한 줄 오른쪽에 배속 버튼과 메뉴 알약을 둬요. 메뉴는 고교 생활 보기에서도 보여서 엔딩 코인을 바로 쓸 수
+        // 있어요 (옷장은 메뉴 카드 안에 있어요, 결정 377). 배속 버튼은 시간이 흐르지 않는 고교 생활 보기에서는
+        // 감춰요(ShowTour).
         private void BuildStatus(UiFactory ui, Transform column)
         {
             RectTransform row = ui.RowNode(column, "안내 줄", 6);
             row.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
             BuildStatusText(ui, row);
             BuildSpeed(ui, row);
-            ClayBox pill = ui.Box(row, "옷장", BoxStyle.Pill(UiTheme.Money));
+            ClayBox pill = ui.Box(row, MenuName, BoxStyle.Pill(UiTheme.Money));
             ui.Row(pill, 0, 8, 12);
             UiFactory.Size(pill, -1f, 44f);
-            _coins = UiFactory.NoWrap(ui.Text(pill.Rect, "옷장", TextStyle.Strong(12, UiTheme.Ink)));
-            _closet = ui.Pressable(pill);
+            _coins = UiFactory.NoWrap(ui.Text(pill.Rect, MenuName, TextStyle.Strong(12, UiTheme.Ink)));
+            _menu = ui.Pressable(pill);
         }
 
         // 안내는 버튼 옆 남는 폭만 써요. 길면(방학·다음 예약) 두 줄까지 글자를 줄여서 버튼을 밀어내지 않아요.
@@ -239,7 +246,7 @@ namespace NthLife.UI
             _status.fontSizeMax = UiFactory.Px(12f);
         }
 
-        // 배속 버튼: "▶▶ 1x" 도트 그림과 글자. 옷장 버튼과 같은 높이 44로 눈에 띄게 둬요.
+        // 배속 버튼: "▶▶ 1x" 도트 그림과 글자. 메뉴 알약과 같은 높이 44로 눈에 띄게 둬요.
         private void BuildSpeed(UiFactory ui, Transform row)
         {
             ClayBox speed = ui.Box(row, SpeedName, BoxStyle.Pill(UiTheme.Surface));
