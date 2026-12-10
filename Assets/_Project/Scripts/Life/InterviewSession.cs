@@ -140,6 +140,107 @@ namespace NthLife.Life
             return good;
         }
 
+        /// <summary>
+        /// 문항을 문항 그대로 저장 칸에 담아요 (구현계획_저장 S16, 결정 386). 오답 보기를 무작위로 섞어 뽑아서 id만으로는 같은
+        /// 문항을 다시 만들 수 없어서, 글·보기 차례·정답 번호·성향까지 담고, 푼 자리(<c>Index</c>)와 집계도 같이 담아요.
+        /// </summary>
+        public QuizSaveData ToSave()
+        {
+            var data = new QuizSaveData
+            {
+                company_style = _companyStyle ?? string.Empty,
+                index = Index,
+                correct_count = CorrectCount,
+                known_right = _tally.KnownRight,
+                known_wrong = _tally.KnownWrong,
+                style_match = _tally.StyleMatch,
+                style_miss = _tally.StyleMiss,
+            };
+            data.items.AddRange(_items.Select(ItemToSave));
+            return data;
+        }
+
+        private static QuizItemSaveData ItemToSave(QuizItem item)
+        {
+            return new QuizItemSaveData
+            {
+                question_id = item.QuestionId,
+                text = item.Text,
+                options = new List<string>(item.Options),
+                answer_index = item.AnswerIndex,
+                styles = item.Styles == null ? new List<string>() : new List<string>(item.Styles),
+            };
+        }
+
+        /// <summary>
+        /// 저장한 문항으로 세션을 되살려요. <c>QuizBank</c>를 쓰지 않고 무작위도 뽑지 않아서 남은 문항의 글·보기 차례·정답이
+        /// 저장 때와 같아요 (S16). 값이 맞지 않으면 ArgumentException이에요 (S9).
+        /// </summary>
+        public static InterviewSession Restore(QuizSaveData data)
+        {
+            CheckSave(data);
+            var items = new List<QuizItem>();
+            foreach (QuizItemSaveData item in data.items)
+            {
+                IReadOnlyList<string> styles = item.answer_index < 0 ? new List<string>(item.styles) : null;
+                items.Add(new QuizItem(
+                    item.question_id, item.text, new List<string>(item.options), item.answer_index, styles));
+            }
+
+            var session = new InterviewSession(items, data.company_style.Length == 0 ? null : data.company_style)
+            {
+                Index = data.index,
+                CorrectCount = data.correct_count,
+            };
+            session._tally.KnownRight = data.known_right;
+            session._tally.KnownWrong = data.known_wrong;
+            session._tally.StyleMatch = data.style_match;
+            session._tally.StyleMiss = data.style_miss;
+            return session;
+        }
+
+        private static void CheckSave(QuizSaveData data)
+        {
+            if (data == null)
+            {
+                throw new ArgumentNullException(nameof(data));
+            }
+
+            bool shaped = data.items != null && data.items.Count > 0 && data.company_style != null
+                && data.index >= 0 && data.index <= data.items.Count && data.items.All(IsValidItem);
+            bool styled = shaped && (data.company_style.Length > 0 || data.items.All(item => item.answer_index >= 0));
+            if (!styled || !IsValidTally(data))
+            {
+                throw new ArgumentException("시험 세이브의 문항이나 푼 기록이 맞지 않아요.", nameof(data));
+            }
+        }
+
+        // 보기가 하나 이상이고, 지식 문항은 정답 번호가 보기 안에, 성향 문항(-1)은 보기마다 성향이 있어요.
+        private static bool IsValidItem(QuizItemSaveData item)
+        {
+            if (item == null || item.question_id == null || item.text == null || item.options == null
+                || item.options.Count == 0 || item.options.Any(option => option == null) || item.styles == null)
+            {
+                return false;
+            }
+
+            bool style = item.answer_index == -1;
+            return style
+                ? item.styles.Count == item.options.Count && item.styles.All(value => value != null)
+                : item.answer_index >= 0 && item.answer_index < item.options.Count && item.styles.Count == 0;
+        }
+
+        // 푼 문항 수만큼만 집계가 있고, 맞은 수는 지식 맞음 + 성향 맞음이에요 (Answer가 Record로 늘리는 값들).
+        private static bool IsValidTally(QuizSaveData data)
+        {
+            int styleDone = data.items.Take(data.index).Count(item => item.answer_index == -1);
+            int knownDone = data.index - styleDone;
+            return data.known_right >= 0 && data.known_wrong >= 0 && data.style_match >= 0 && data.style_miss >= 0
+                && data.known_right + data.known_wrong == knownDone
+                && data.style_match + data.style_miss == styleDone
+                && data.correct_count == data.known_right + data.style_match;
+        }
+
         private void Record(bool isStyle, bool good)
         {
             CorrectCount += good ? 1 : 0;

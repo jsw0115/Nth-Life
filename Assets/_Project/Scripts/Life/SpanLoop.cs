@@ -206,7 +206,8 @@ namespace NthLife.Life
             };
         }
 
-        // 끝났으면 날이 마지막까지 지난 것이고(Tick·RunToEnd 둘 다), 아니면 아직 남아 있어요.
+        // 끝났으면 날이 마지막까지 지난 것이고(Tick·RunToEnd 둘 다), 아니면 아직 남아 있어요. 안 끝났을 때만 시간이 오늘이 끝나기
+        // 전이에요(Tick이 넘어간 날을 곧바로 지나요). 끝난 기간은 마지막 Tick이 넘친 시간이 그대로 남아요 (Finish가 안 비워요).
         private static void CheckSave(SpanSaveData data)
         {
             if (data == null)
@@ -219,7 +220,7 @@ namespace NthLife.Life
                 && data.day_index >= 0 && data.day_index <= DaysInSpan
                 && data.done == (data.day_index == DaysInSpan)
                 && data.elapsed >= 0f && !float.IsInfinity(data.elapsed)
-                && data.elapsed < (data.day_index + 1) * GameCalendar.DaySeconds; // Tick이 넘어간 날을 곧바로 지나요
+                && (data.done || data.elapsed < (data.day_index + 1) * GameCalendar.DaySeconds);
             if (!valid)
             {
                 throw new ArgumentException("기간 세이브의 값이 맞지 않아요.", nameof(data));

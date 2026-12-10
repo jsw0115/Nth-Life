@@ -13,9 +13,10 @@ namespace NthLife.Tests
 {
     /// <summary>
     /// 입시·대학·가족 이벤트·대출·겉모습·코인의 저장·되살리기 왕복이에요 (구현계획_저장 Task 3a, S5·S6·S14, 결정 382).
+    /// 취준·시즌·시험 문항(Task 3b)은 <c>StageRoundTripTests.Job.cs</c>에 있어요.
     /// 값을 바꾼 세션을 저장해 새 세션에 되살리면 끊지 않은 세션과 같아야 해요.
     /// </summary>
-    public sealed class StageRoundTripTests
+    public sealed partial class StageRoundTripTests
     {
         // 학교·입시·대학이 한 판을 이루는 묶음이에요 (겉모습·코인은 컨트롤러가 들고 있던 값이라 같이 둬요).
         private sealed class Stage
@@ -23,18 +24,22 @@ namespace NthLife.Tests
             public SchoolLifeSession School;
             public AdmissionSession Admission;
             public UniversitySession University;
+            public JobSearchSession Job;
+            public ChoiceTable Table; // null이면 기본 표(취준 보기 없음)예요
             public Appearance Look = new Appearance();
             public LifeCoins Coins = new LifeCoins();
         }
 
         private static GaugeValues Effects() => new GaugeValues { stamina = 5, mental = 5, health = 5 };
 
-        private static SchoolLifeSession BlankSchool() => new SchoolLifeSession(
-            TestTables.Uniform(0, Effects()), TestData.Schools(), TestData.Rules(), new FakeRandom());
+        // 취준 보기를 더한 표를 받으면 무작위 보기를 고르는 판이라 시드를 줘요 (되살린 세션도 같은 표를 써요).
+        private static SchoolLifeSession BlankSchool(ChoiceTable table = null) => new SchoolLifeSession(
+            table ?? TestTables.Uniform(0, Effects()), TestData.Schools(), TestData.Rules(),
+            table == null ? new FakeRandom() : (IRandom)new SystemRandom(7));
 
-        private static SchoolLifeSession FinishedSchool(string gender = "male")
+        private static SchoolLifeSession FinishedSchool(string gender = "male", ChoiceTable table = null)
         {
-            SchoolLifeSession school = BlankSchool();
+            SchoolLifeSession school = BlankSchool(table);
             school.Start(4, gender, TestData.GeneralHigh);
             for (int i = 0; i < 3 * GameCalendar.SlotsPerYear; i++)
             {
@@ -55,9 +60,10 @@ namespace NthLife.Tests
             stage.School, stage.Admission, TestData.Universities(), random ?? new FakeRandom());
 
         // 입학까지 마치고 대학을 시작한 판이에요. 합격하는 값(0.0)으로 첫 대학에 붙어요.
-        private static Stage Enrolled(bool junior = false, string gender = "male", IRandom family = null)
+        private static Stage Enrolled(
+            bool junior = false, string gender = "male", IRandom family = null, ChoiceTable table = null)
         {
-            var stage = new Stage { School = FinishedSchool(gender) };
+            var stage = new Stage { School = FinishedSchool(gender, table), Table = table };
             stage.Admission = NewAdmission(stage.School, 0.0);
             stage.Admission.ChooseTrack("science");
             stage.Admission.ContinueToPath();
@@ -73,27 +79,41 @@ namespace NthLife.Tests
 
             stage.University = NewUniversity(stage, family);
             stage.University.Begin();
+            stage.Job = NewJobSession(stage);
             return stage;
         }
 
-        private static Stage Blank()
+        private static JobSearchSession NewJobSession(Stage stage, IRandom random = null) => new JobSearchSession(
+            stage.School, stage.Admission, stage.University, TestData.Bank(), random ?? new SystemRandom(7));
+
+        private static Stage Blank(ChoiceTable table = null)
         {
-            var stage = new Stage { School = BlankSchool() };
+            var stage = new Stage { School = BlankSchool(table), Table = table };
             stage.Admission = new AdmissionSession(stage.School, TestData.Schools(), TestData.Universities(),
                 new FakeRandom());
             stage.University = NewUniversity(stage);
+            stage.Job = NewJobSession(stage);
             return stage;
         }
 
-        // 저장해 새 판에 되살려요 (S14 차례: 학교 → 입시 → 대학 → 대출 → 학교 칸 중간).
-        private static Stage Revive(Stage source)
+        // 저장해 새 판에 되살려요 (S14 차례: 학교 → 입시 → 대학 → 대출 → 취준 → 학교 칸 중간).
+        private static Stage Revive(Stage source, IRandom jobRandom = null)
         {
-            Stage revived = Blank();
+            Stage revived = ReviveBeforeJob(source, jobRandom);
+            revived.Job.Restore(source.Job.ToSave());
+            revived.School.RestoreSlot(source.School.ToSlotSave());
+            return revived;
+        }
+
+        // 취준 앞까지(학교·입시·대학·대출) 되살린 판이에요. 취준 세션은 새로 만든 그대로예요.
+        private static Stage ReviveBeforeJob(Stage source, IRandom jobRandom = null)
+        {
+            Stage revived = Blank(source.Table);
+            revived.Job = NewJobSession(revived, jobRandom);
             revived.School.Restore(source.School.ToSave());
             revived.Admission.Restore(source.Admission.ToSave());
             revived.University.Restore(source.University.ToSave());
             revived.University.Loan.Restore(source.University.Loan.ToSave());
-            revived.School.RestoreSlot(source.School.ToSlotSave());
             return revived;
         }
 
@@ -106,6 +126,7 @@ namespace NthLife.Tests
             AssertSameSave(expected.Admission.ToSave(), actual.Admission.ToSave());
             AssertSameSave(expected.University.ToSave(), actual.University.ToSave());
             AssertSameSave(expected.University.Loan.ToSave(), actual.University.Loan.ToSave());
+            AssertSameSave(expected.Job.ToSave(), actual.Job.ToSave());
         }
 
         // 지금 처리할 휴학 제안은 거절하고 등록금은 대출(등록금·생활비)로 내요.
@@ -500,6 +521,7 @@ namespace NthLife.Tests
             sections.Add(new AdmissionSection(stage.Admission));
             sections.Add(new UniversitySection(stage.University));
             sections.Add(new LoanSection(stage.University.Loan));
+            sections.Add(new JobSection(stage.Job));
             sections.Add(new SlotSection(stage.School));
             sections.Add(new LookSection(() => stage.Look, look => stage.Look = look));
             sections.Add(new CoinsSection(() => stage.Coins, coins => stage.Coins = coins));
@@ -528,6 +550,7 @@ namespace NthLife.Tests
             SectionsFor(target).CaptureAll(again);
             AssertSameSave(life.education, again.education);
             AssertSameSave(life.loans, again.loans);
+            AssertSameSave(life.job, again.job);
             AssertSameSave(life.look, again.look);
             AssertSameSave(life.life_coins, again.life_coins);
             Assert.That(life.life_coins.paid_years, Is.EqualTo(2));
@@ -558,6 +581,7 @@ namespace NthLife.Tests
             Assert.Throws<ArgumentNullException>(() => new AdmissionSection(null));
             Assert.Throws<ArgumentNullException>(() => new UniversitySection(null));
             Assert.Throws<ArgumentNullException>(() => new LoanSection(null));
+            Assert.Throws<ArgumentNullException>(() => new JobSection(null));
             Assert.Throws<ArgumentNullException>(() => new LookSection(null, look => { }));
             Assert.Throws<ArgumentNullException>(() => new LookSection(() => stage.Look, null));
             Assert.Throws<ArgumentNullException>(() => new CoinsSection(null, coins => { }));

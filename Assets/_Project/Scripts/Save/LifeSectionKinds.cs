@@ -187,6 +187,31 @@ namespace NthLife.Save
     }
 
     /// <summary>
+    /// 취업 준비와 지원 시즌(시험 문항 포함)을 담고 되살려요 (<c>life.job</c>). 진로 보기를 다시 더하고 붙어 있었으면 칸
+    /// 알림·보기 거르기를 다시 붙이니 대학(<see cref="UniversitySection"/>)·대출 다음, 칸 중간(<see cref="SlotSection"/>)보다
+    /// 앞 차례예요 (S14).
+    /// </summary>
+    public sealed class JobSection : ILifeSection
+    {
+        private readonly JobSearchSession _session;
+
+        /// <summary>담고 되살릴 취업 준비 세션을 받아요.</summary>
+        public JobSection(JobSearchSession session)
+        {
+            _session = session ?? throw new ArgumentNullException(nameof(session));
+        }
+
+        /// <inheritdoc />
+        public string Name => "취준";
+
+        /// <inheritdoc />
+        public void Capture(LifeData life) => life.job = _session.ToSave();
+
+        /// <inheritdoc />
+        public void Restore(LifeData life) => _session.Restore(life.job);
+    }
+
+    /// <summary>
     /// 겉모습(<c>life.look</c>)을 담고 되살려요. <see cref="Appearance"/>는 되살릴 때 새로 만들어 컨트롤러에 넘겨서,
     /// 지금 값을 돌려주는 함수와 새 값을 받는 동작을 받아요 (S14).
     /// </summary>

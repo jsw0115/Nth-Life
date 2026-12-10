@@ -149,5 +149,79 @@ namespace NthLife.UI.Tests
             LifeSaveAssert.AreSame(data.life.look, loaded.look);
             Assert.That(loaded.life_coins.paid_years, Is.EqualTo(3));
         }
+
+        // 취준 세션을 JSON을 거쳐 되살려요 (학교·입시·대학은 저장한 그대로 먼저, S14 차례).
+        private static JobSearchSession ReviveJob(JobPlay play)
+        {
+            var effects = new GaugeValues { stamina = 5, mental = 5, health = 5 };
+            var school = new SchoolLifeSession(TestTables.Uniform(0, effects), TestData.Schools(), TestData.Rules(),
+                new FakeRandom());
+            school.Restore(play.School.ToSave());
+            var admission = new AdmissionSession(school, TestData.Schools(), TestData.Universities(), new FakeRandom());
+            admission.Restore(play.Admission.ToSave());
+            var univ = new UniversitySession(school, admission, TestData.Universities(), new FakeRandom());
+            univ.Restore(play.Univ.ToSave());
+            univ.Loan.Restore(play.Univ.Loan.ToSave());
+            var data = new SaveData();
+            data.life.job = play.Job.ToSave();
+            var job = new JobSearchSession(school, admission, univ, TestData.Bank(), new FakeRandom());
+            job.Restore(RoundTrip(data).life.job);
+            return job;
+        }
+
+        // 코딩 점수가 없는(-1) 지원과 푼 문항이 든 시험이 JSON을 거쳐도 같아요 (S15·S16).
+        [Test]
+        public void JobThroughJson()
+        {
+            JobPlay play = JobPlay.Graduated("female");
+            play.ReachSeason(Career.Developer);
+            JobApplication app = play.Job.Apply("D");
+            Assert.That(app.CodingScore, Is.Null);
+            for (var i = 0; i < 3; i++)
+            {
+                app.CodingTest.Answer(0);
+            }
+
+            JobSaveData saved = play.Job.ToSave();
+            Assert.That(saved.season.current.coding_score, Is.EqualTo(-1));
+            var data = new SaveData();
+            data.life.job = saved;
+            LifeSaveAssert.AreSame(saved, RoundTrip(data).life.job);
+            JobSearchSession revived = ReviveJob(play);
+            Assert.That(revived.Current.CodingScore, Is.Null);
+            Assert.That(revived.Current.CodingTest.Index, Is.EqualTo(3));
+            Assert.That(revived.Current.Interview, Is.Null);
+            Assert.That(revived.Current.CodingTest.Items[9].Options, Is.EqualTo(app.CodingTest.Items[9].Options));
+        }
+
+        private static void AssertStepKept(JobPlay play, JobStep expected)
+        {
+            Assert.That(JobFlow.BeforeSlot(play.Job), Is.EqualTo(expected));
+            JobSearchSession revived = ReviveJob(play);
+            Assert.That(revived.Phase, Is.EqualTo(play.Job.Phase));
+            Assert.That(JobFlow.BeforeSlot(revived), Is.EqualTo(expected), "단계 " + play.Job.Phase);
+        }
+
+        // 취준 단계마다 되살린 뒤 다음 화면이 같아요 (S5 ⑥: 칸 사이는 NextSlot이 단계 화면을 다시 정해요).
+        [Test]
+        public void JobStepSameAfterRestore()
+        {
+            JobPlay play = JobPlay.HighSchoolOnly("female");
+            AssertStepKept(play, JobStep.PickCareer);
+            play.Job.ChooseCareer(Career.Office);
+            AssertStepKept(play, JobStep.None);
+            for (var i = 0; i < GameCalendar.SlotsPerYear; i++)
+            {
+                play.Do(JobPrepRules.RestId);
+                AssertStepKept(play, i < GameCalendar.SlotsPerYear - 1 ? JobStep.None : JobStep.OpenSeason);
+            }
+
+            play.Job.OpenSeason();
+            AssertStepKept(play, JobStep.CompanyPick);
+            Assert.That(play.ApplyAndDecide("E", true).Hired, Is.True);
+            AssertStepKept(play, JobStep.Join);
+            play.Job.ConfirmHire();
+            AssertStepKept(play, JobStep.Join);
+        }
     }
 }

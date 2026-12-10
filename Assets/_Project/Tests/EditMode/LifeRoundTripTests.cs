@@ -945,9 +945,28 @@ namespace NthLife.Tests
             SpanSaveData over = Mid(data => data.elapsed = (data.day_index + 1) * day + 0.01f);
             Assert.Throws<ArgumentException>(SpanResumeOf(over));
             Assert.Throws<ArgumentException>(SpanResumeOf(Mid(data => data.elapsed = (data.day_index + 5) * day)));
-            SpanSaveData done = Mid(data => { data.done = true; data.day_index = SpanLoop.DaysInSpan; });
-            done.elapsed = (SpanLoop.DaysInSpan + 1) * day + 0.01f;
-            Assert.Throws<ArgumentException>(SpanResumeOf(done, false));
+        }
+
+        [Test]
+        public void DoneSpanWithAnOvershotLastTickRoundTrips()
+        {
+            SchoolLifeSession session = new SchoolLifeSession(
+                TestData.Choices(), TestData.Schools(), TestData.Rules(), new FakeRandom());
+            session.Start(2, "male", TestData.GeneralHigh);
+            PlayFirst(session, 12);
+            var span = new SpanLoop(session, EffectPlan.Of(GaugeType.Language, 30, -500));
+            while (span.DayIndex < SpanLoop.DaysInSpan - 1)
+            {
+                span.TickDay();
+            }
+
+            span.Speed = DayClock.HighSpeed; // 마지막 Tick 하나가 하루가 넘게 흘러요 (Finish가 시간을 안 비워요)
+            Assert.That(span.Tick(TownLoop.MaxStep), Is.True);
+            SpanSaveData saved = span.ToSave();
+            Assert.That(saved.elapsed, Is.GreaterThan((SpanLoop.DaysInSpan + 1) * GameCalendar.DaySeconds));
+            SpanLoop revived = SpanLoop.Resume(session, saved, null);
+            Assert.That(revived.Done, Is.True);
+            LifeSaveAssert.AreSame(saved, revived.ToSave());
         }
 
         [Test]
