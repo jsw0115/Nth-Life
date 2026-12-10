@@ -11,6 +11,8 @@ namespace NthLife.Tests
     public sealed class WorkEventsTests
     {
         // 날 d의 한가운데 값 (int(r × 365) == d). 같은 날을 두 번 뽑으면 둘째는 다음 날(d+1)로 밀려요.
+        private const int DaysLast = WorkEvents.DaysPerYear - 1;
+
         private static double At(int day)
         {
             return (day + 0.5) / WorkEvents.DaysPerYear;
@@ -310,6 +312,42 @@ namespace NthLife.Tests
             Assert.That(events.Drop(WorkEventKind.ServerOutage), Is.False, "떠 있거나 줄 선 장애는 안 빼요");
             Assert.That(events.Active, Is.Not.Null);
             Assert.That(events.Waiting, Is.EqualTo(2));
+        }
+
+        // 해가 바뀔 때 못 뜬 주식 소문은 그 해 시장 계획에 딸려 있어서 다음 해로 가지 않아요. Cancel은 날이 안 된 것, 줄 선 것,
+        // 떠 있는 것을 모두 빼요. 다른 종류는 그대로고, 떠 있던 소문이 빠지면 줄 선 다음 사건이 떠요 (구현계획_돈메뉴 Task 6).
+        [Test]
+        public void CancelRemovesEveryEntryOfThatKind()
+        {
+            var events = new WorkEvents();
+            events.PlanYear(1, 0, 0, new FakeRandom(At(12)));
+            events.Schedule(WorkEventKind.StockRumor, 10);
+            events.Schedule(WorkEventKind.StockRumor, 20);
+            events.PassDay(10, true);
+            events.PassDay(12, true);
+            Assert.That(events.Active.Kind, Is.EqualTo(WorkEventKind.StockRumor));
+            Assert.That(events.Waiting, Is.EqualTo(2), "줄 선 강제 야근 + 날이 안 된 소문");
+
+            events.Cancel(WorkEventKind.StockRumor);
+
+            Assert.That(events.Active.Kind, Is.EqualTo(WorkEventKind.ForcedOvertime), "줄 선 다음 사건이 떠요");
+            Assert.That(events.Waiting, Is.EqualTo(0));
+            events.PassDay(DaysLast, true);
+            Assert.That(events.Claim().Kind, Is.EqualTo(WorkEventKind.ForcedOvertime));
+            Assert.That(events.Active, Is.Null, "소문은 어디에도 남지 않았어요");
+        }
+
+        [Test]
+        public void CancelWithoutThatKindChangesNothing()
+        {
+            var events = new WorkEvents();
+            events.PlanYear(1, 0, 0, new FakeRandom(At(3)));
+            events.PassDay(3, true);
+
+            events.Cancel(WorkEventKind.StockRumor);
+
+            Assert.That(events.Active.Kind, Is.EqualTo(WorkEventKind.ForcedOvertime));
+            Assert.That(events.Waiting, Is.EqualTo(0));
         }
 
         [Test]

@@ -391,5 +391,19 @@ namespace NthLife.UI.Tests
             Assert.That(UiText.OneIn(1.0 / 500), Is.EqualTo("500분의 1"));
             Assert.That(UiText.OneIn(0.1), Is.EqualTo("10분의 1"));
         }
+
+        // 복권 추첨 글자 (M16): 꽝·3·4등만 돈 칩에 떠요. 1·2등은 카드라 글자가 없어요. 산 장이 없으면(null) 아무것도 안 떠요.
+        [Test]
+        public void LotteryFloatForMissAndLowRanks()
+        {
+            Assert.That(UiText.LotteryFloat(null), Is.Empty);
+            Assert.That(UiText.LotteryFloat(new LotteryResult(2, 0, 0, new[] { 2, 0, 0, 0, 0 })), Is.EqualTo("복권 꽝"));
+            Assert.That(UiText.LotteryFloat(new LotteryResult(5, 4, 20_000, new[] { 3, 0, 0, 0, 2 })),
+                Is.EqualTo("복권 4등 +₩20,000"));
+            Assert.That(UiText.LotteryFloat(new LotteryResult(1, 3, 500_000, new[] { 0, 0, 0, 1, 0 })),
+                Is.EqualTo("복권 3등 +₩500,000"));
+            Assert.That(UiText.LotteryFloat(new LotteryResult(1, 2, 20_000_000, new[] { 0, 0, 1, 0, 0 })), Is.Empty);
+            Assert.That(UiText.LotteryFloat(new LotteryResult(1, 1, 1_000_000_000, new[] { 0, 1, 0, 0, 0 })), Is.Empty);
+        }
     }
 }

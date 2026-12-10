@@ -36,7 +36,6 @@ namespace NthLife.UI
         [SerializeField] private GraduationView _graduation;
         [SerializeField] private FinalView _final;
         [SerializeField] private ClosetView _closetView;
-        [SerializeField] private MoneyMenuView _moneyMenu; // [돈] 메뉴 (구현계획_돈메뉴 Task 5, 연결은 Task 6)
 
         private SchoolLifeSession _session;
         private PrototypePresenter _presenter;
@@ -251,7 +250,8 @@ namespace NthLife.UI
 
         private bool PopupOpen() =>
             _hospital.gameObject.activeSelf || _earlyEnd.gameObject.activeSelf || _closetView.gameObject.activeSelf
-            || _familyEvent.gameObject.activeSelf || _workCard.gameObject.activeSelf || _tapRush.gameObject.activeSelf;
+            || _familyEvent.gameObject.activeSelf || _workCard.gameObject.activeSelf || _tapRush.gameObject.activeSelf
+            || _moneyMenu.gameObject.activeSelf; // [돈] 메뉴가 떠 있으면 시간이 멈춰요 (결정 370)
 
         private void NextSlot()
         {

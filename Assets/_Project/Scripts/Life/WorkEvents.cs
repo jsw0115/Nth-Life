@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using NthLife.Core;
 
 namespace NthLife.Life
@@ -163,6 +164,25 @@ namespace NthLife.Life
 
             _pending.RemoveAt(index);
             return true;
+        }
+
+        /// <summary>
+        /// 그 종류의 사건을 모두 빼요: 날이 안 된 것, 줄 선 것, 떠 있는 것이에요. 다른 종류는 그대로고, 떠 있던 것이 빠지면
+        /// 줄 선 다음 사건이 떠요. 해가 바뀔 때 못 뜬 주식 소문을 버려요 (그 해 시장 계획에 딸린 사건이라서요,
+        /// 구현계획_돈메뉴 Task 6).
+        /// </summary>
+        public void Cancel(WorkEventKind kind)
+        {
+            _pending.RemoveAll(e => e.kind == kind);
+            var keep = _queue.Where(k => k != kind).ToList();
+            _queue.Clear();
+            keep.ForEach(_queue.Enqueue);
+            if (Active != null && Active.Kind == kind)
+            {
+                Active = null;
+            }
+
+            ActivateNext();
         }
 
         /// <summary>떠 있는 사건, 줄, 앞으로 올 사건을 모두 비워요 (새 판·사직).</summary>

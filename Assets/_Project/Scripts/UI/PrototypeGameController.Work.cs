@@ -29,6 +29,7 @@ namespace NthLife.UI
             _work = null;
             HideWorkPopups();
             _workPresenter = null;
+            ClearFinance();
             _examRun = null;
             _presenter.SetWork(null);
         }
@@ -41,6 +42,7 @@ namespace NthLife.UI
             WorkFlow.Start(_job, _work);
             _workPresenter = new WorkPresenter(_session, _work, _rules);
             _presenter.SetWork(_work);
+            BeginFinance();
             Debug.Log($"[Prototype] 첫 출근: {_work.CompanyName} {_work.RankName}, 월급 {_work.MonthlyPay}원");
             _grade.SetStatus(string.Empty);
             RefreshTown();
@@ -95,7 +97,9 @@ namespace NthLife.UI
         // 다음 칸이 취준 해(같은 진로)로 시작해요 (C11).
         private void OnYearEndConfirmed()
         {
+            (string company, int performance) = BeforeWorkSettle();
             YearEndReport report = _work.Settle();
+            AfterWorkSettle(company, performance, report);
             RejoinJobSearchIfResigned(report);
             Debug.Log($"[Prototype] 연말 결산: {report.Promotion}, {_work.RankName}, 근속 {_work.TotalYears}년, "
                 + $"승진 점수 {report.Score:F1}");
@@ -229,6 +233,10 @@ namespace NthLife.UI
             {
                 _grade.Hud.FloatMoney(UiText.PayFloat(net));
             }
+
+            // 돈 세션도 하루를 지나요: 월급날 적금 납입·신문값, 월말 이자 쌓기·그래프·추첨. 소식은 카드로 차례로 떠요 (결정 140·141·143).
+            ShowLotteryResult(_finance?.PassDay(slotInYear, dayInSlot, net > 0));
+            ShowFinanceNews();
 
             // 사건은 날마다 차례로 날짜를 넘겨요. 여행·입원 칸이면 줄에서 기다려요 (구현계획_직장말풍선 E1).
             // 밤에도 기다렸다가 아침 첫날에 떠요 (결정 388, 달력 개편 1-3).

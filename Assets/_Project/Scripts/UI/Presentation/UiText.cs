@@ -413,6 +413,20 @@ namespace NthLife.UI
         /// <summary>월급날 돈 칩에서 떠오르는 글자: "+₩2,400,000". 한 번에 받는 금액이라 int예요 (계획 F2).</summary>
         public static string PayFloat(int net) => "+₩" + Number(net);
 
+        /// <summary>
+        /// 복권 추첨 때 돈 칩에서 떠오르는 글자 (구현계획_돈메뉴 M16): 꽝은 "복권 꽝", 3·4등은 "복권 4등 +₩10,000". 1·2등은
+        /// 카드가 떠서 글자가 없어요. 산 장이 없으면(null) 빈 글자예요. 글자는 제안이에요.
+        /// </summary>
+        public static string LotteryFloat(LotteryResult result)
+        {
+            if (result == null || result.Tickets == 0 || (result.BestRank >= 1 && result.BestRank <= 2))
+            {
+                return string.Empty;
+            }
+
+            return result.BestRank == 0 ? "복권 꽝" : $"복권 {result.BestRank}등 +₩{Number(result.Prize)}";
+        }
+
         /// <summary>천 단위 쉼표.</summary>
         public static string Number(long value) => value.ToString("N0", CultureInfo.InvariantCulture);
 
