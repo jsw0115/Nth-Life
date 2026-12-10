@@ -59,6 +59,7 @@ namespace NthLife.UI
         private const float RestSeconds = 3f; // 칸이 끝난 뒤 결과를 읽는 시간 (결정 313, 초안)
         // shortcut: 옷장은 앱을 끄면 사라져요. 세이브(SaveData.account.closet)를 화면에 연결할 때 그 값을 넘겨요.
         private readonly Closet _closet = new Closet(new ClosetData());
+        private readonly IClock _clock = new SystemClock(); // 기기 날짜예요. 주말 출근이 읽어요 (결정 358)
         private LifeCoins _coins = new LifeCoins();
         private Appearance _look = new Appearance();
         private int _yearCoins;

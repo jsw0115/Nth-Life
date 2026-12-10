@@ -1,3 +1,4 @@
+using System;
 using System.Globalization;
 using NthLife.DataModels;
 using NthLife.Gauges;
@@ -243,6 +244,58 @@ namespace NthLife.UI
 
         /// <summary>번아웃 단계 이름: "정상", "피곤", "지침", "번아웃" (결정 346, 구현계획_이직휴직 C3, 제안 문구).</summary>
         public static string BurnoutName(BurnoutStage stage) => s_burnouts[(int)stage];
+
+        private static readonly string[] s_dayNames =
+        {
+            "일요일", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일",
+        };
+
+        /// <summary>요일 이름: "월요일"…"일요일" (구현계획_주말출근 Task 3, 제안 문구).</summary>
+        public static string DayName(DayOfWeek day) => s_dayNames[(int)day];
+
+        /// <summary>
+        /// 주말 출근이 막힌 까닭 글자예요. 막히지 않았으면 빈 글자예요 (구현계획_주말출근 Task 3, 결정 376, 제안 문구).
+        /// </summary>
+        public static string WeekendBlockText(WeekendBlock block)
+        {
+            switch (block)
+            {
+                case WeekendBlock.NotWeekend:
+                    return "토·일에만 출근할 수 있어요";
+                case WeekendBlock.DoneToday:
+                    return "오늘은 이미 출근했어요";
+                case WeekendBlock.OnLeave:
+                    return "휴직 중이에요";
+                case WeekendBlock.NotWorking:
+                    return "지금은 회사에 다니지 않아요";
+                default:
+                    return string.Empty;
+            }
+        }
+
+        /// <summary>
+        /// 주말 수당 교환 버튼 글자예요: "커피 (수당 1) 체력 +5" (인생 초안 3-5, 결정 133·421, 제안 문구).
+        /// 휴식권은 버튼 한 줄에 들어가게 "주말"을 뺐어요 (결정 421).
+        /// </summary>
+        public static string WeekendItemLabel(WeekendItem item)
+        {
+            string cost = $"(수당 {WorkRules.Cost(item)})";
+            switch (item)
+            {
+                case WeekendItem.Coffee:
+                    return $"커피 {cost} 체력 {Signed(WorkRules.CoffeeStamina)}";
+                case WeekendItem.Vitamin:
+                    return $"영양제 {cost} 체력 {Signed(WorkRules.VitaminStamina)}";
+                default:
+                    return $"휴식권 {cost} 번아웃 {Signed(-1)} · 멘탈 {Signed(WorkRules.RestTicketMental)}";
+            }
+        }
+
+        /// <summary>주말에 출근한 직후 캐릭터 위에 띄우는 글자예요: "주말 출근 · 실적 +2 · 수당 +1" (제안 문구).</summary>
+        public static string WeekendWorked()
+        {
+            return $"주말 출근 · 실적 {Signed(WorkRules.WeekendPerformance)} · 수당 {Signed(WorkRules.WeekendTokens)}";
+        }
 
         /// <summary>회사 카드 제목 "다솜테크 C급".</summary>
         public static string CompanyTitle(string company, string grade) => $"{company} {grade}급";

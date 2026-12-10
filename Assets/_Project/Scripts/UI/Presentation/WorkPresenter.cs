@@ -198,9 +198,10 @@ namespace NthLife.UI
         /// <summary>
         /// 회사 카드 (HUD 시간 칩을 누르면 열려요, 결정 412). 제목은 "다솜테크 C급", 줄은 직급·근속, 실적·평판·상사 호감,
         /// 번아웃이에요. [이직 알아보기]는 이직을 알아볼 수 없으면 꺼지고, 사직서를 냈으면 [사직서]가 [사직 취소]예요.
+        /// [주말 출근]은 늘 켜져 있고, 토·일이면 "주말 출근!"이에요 (평일에 눌러도 주말 카드가 이유를 보여줘요, 결정 419).
         /// 문구는 모두 제안이에요.
         /// </summary>
-        public WorkCardData Company(Action seek, Action resign, Action close)
+        public WorkCardData Company(Action seek, Action resign, DateTime today, Action weekend, Action close)
         {
             return new WorkCardData
             {
@@ -210,9 +211,42 @@ namespace NthLife.UI
                 {
                     WorkEventPresenter.Button("이직 알아보기", seek, _work.CanSeekTransfer),
                     WorkEventPresenter.Button(_work.ResignPending ? "사직 취소" : "사직서", resign),
+                    WorkEventPresenter.Button(WorkRules.IsWeekend(today) ? "주말 출근!" : "주말 출근", weekend),
                     WorkEventPresenter.Button("닫기", close),
                 },
             };
+        }
+
+        /// <summary>
+        /// 주말 카드 (결정 133·376·419, 인생 초안 3-5). 첫 줄은 요일과 모은 수당, 막혔으면 까닭 줄이 더해져요.
+        /// 버튼은 [출근하기], 수당 교환 셋(수당이 모자라면 꺼짐), [닫기]예요. 문구는 모두 제안이에요.
+        /// </summary>
+        public WorkCardData Weekend(
+            DateTime today, bool onLeave, Action work, Action<WeekendItem> exchange, Action close)
+        {
+            WeekendBlock block = _work.WeekendBlockOn(today, onLeave);
+            string perf = UiText.Signed(WorkRules.WeekendPerformance);
+            string gain = $"실적 {perf} · 수당 {UiText.Signed(WorkRules.WeekendTokens)}";
+            var buttons = new List<CardButton>
+            {
+                WorkEventPresenter.Button($"출근하기 ({gain})", work, block == WeekendBlock.None),
+            };
+            foreach (WeekendItem item in new[] { WeekendItem.Coffee, WeekendItem.Vitamin, WeekendItem.RestTicket })
+            {
+                WeekendItem picked = item;
+                buttons.Add(WorkEventPresenter.Button(
+                    UiText.WeekendItemLabel(item), () => exchange(picked), _work.CanExchange(item)));
+            }
+
+            buttons.Add(WorkEventPresenter.Button("닫기", close));
+            return new WorkCardData { Title = "주말 출근", Message = WeekendMessage(today, block), Buttons = buttons };
+        }
+
+        private string WeekendMessage(DateTime today, WeekendBlock block)
+        {
+            string first = $"오늘은 {UiText.DayName(today.DayOfWeek)}이에요 · 주말 수당 {_work.WeekendTokenCount}개";
+            string reason = UiText.WeekendBlockText(block);
+            return reason.Length == 0 ? first : first + "\n" + reason;
         }
 
         private IEnumerable<string> CompanyLines()

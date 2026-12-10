@@ -334,6 +334,14 @@ namespace NthLife.UI.Tests
             Assert.That(WorkFlow.EventsOpen(SlotKind.Place, Place.Work), Is.True, "회사");
         }
 
+        // 휴직(입원) 칸이면 주말 출근이 막혀요 (구현계획_주말출근 Task 4).
+        [Test]
+        public void WeekendLeaveFlag()
+        {
+            Assert.That(WorkFlow.OnLeave(SlotKind.Hospital), Is.True, "입원");
+            Assert.That(WorkFlow.OnLeave(SlotKind.Place), Is.False, "장소");
+        }
+
         // 시험 만점으로 4단계가 될 때까지 해마다 결산해요. 3단계에서 머무는 해에는 증설 카드가 없어요.
         private static void PromoteToLevelFour(WorkPlay play)
         {

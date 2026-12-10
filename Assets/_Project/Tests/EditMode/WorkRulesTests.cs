@@ -11,6 +11,24 @@ namespace NthLife.Tests
     public sealed class WorkRulesTests
     {
         [Test]
+        public void WeekendDays()
+        {
+            Assert.IsFalse(WorkRules.IsWeekend(new DateTime(2026, 12, 11)), "금요일");
+            Assert.IsTrue(WorkRules.IsWeekend(new DateTime(2026, 12, 12)), "토요일");
+            Assert.IsTrue(WorkRules.IsWeekend(new DateTime(2026, 12, 13)), "일요일");
+            Assert.IsFalse(WorkRules.IsWeekend(new DateTime(2026, 12, 14)), "월요일");
+            Assert.IsTrue(WorkRules.IsWeekend(new DateTime(2026, 12, 13, 23, 59, 0)), "일요일 밤도 주말이에요");
+        }
+
+        [Test]
+        public void ItemCosts()
+        {
+            Assert.AreEqual(1, WorkRules.Cost(WeekendItem.Coffee));
+            Assert.AreEqual(2, WorkRules.Cost(WeekendItem.Vitamin));
+            Assert.AreEqual(3, WorkRules.Cost(WeekendItem.RestTicket));
+        }
+
+        [Test]
         public void BurnoutStages()
         {
             Assert.AreEqual(BurnoutStage.Normal, WorkRules.StageOf(0));
