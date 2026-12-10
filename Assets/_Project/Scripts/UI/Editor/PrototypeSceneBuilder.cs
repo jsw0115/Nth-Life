@@ -265,6 +265,7 @@ namespace NthLife.UI.Editor
             so.FindProperty("_yearEnd").objectReferenceValue = View<YearEndView>(safeArea, "직장 연말 결산");
             so.FindProperty("_workCard").objectReferenceValue = View<WorkCardPopup>(safeArea, "직장 사건 카드");
             so.FindProperty("_tapRush").objectReferenceValue = View<TapRushPopup>(safeArea, "마감 탭 연타");
+            so.FindProperty("_moneyMenu").objectReferenceValue = View<MoneyMenuView>(safeArea, "돈 메뉴");
         }
 
         private static T View<T>(RectTransform parent, string name) where T : ScreenView

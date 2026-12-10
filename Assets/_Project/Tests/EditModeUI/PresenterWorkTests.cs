@@ -1072,6 +1072,134 @@ namespace NthLife.UI.Tests
         }
     }
 
+    // 결산 카드의 돈 줄 (구현계획_돈메뉴 M18): 학자금 줄 뒤, 한 해 월급 줄 앞이에요.
+    public sealed class PresenterWorkMoneyLineTests
+    {
+        private static FinanceSession Finance(WorkPlay play)
+        {
+            // 해 시작 뽑기가 모두 0.5라 모든 기업이 해마다 +5%예요 (기업 +5%, 업종 뉴스 0).
+            return new FinanceSession(play.School, new FakeRandom(Enumerable.Repeat(0.5, 21).ToArray()));
+        }
+
+        private static void MonthEnds(FinanceSession finance, int count)
+        {
+            int done = 0;
+            for (int slot = 0; slot < GameCalendar.SlotsPerYear && done < count; slot++)
+            {
+                for (int day = 0; day < GameCalendar.DaysIn(slot) && done < count; day++)
+                {
+                    if (GameCalendar.IsMonthEnd(slot, day))
+                    {
+                        finance.PassDay(slot, day, false);
+                        done++;
+                    }
+                }
+            }
+        }
+
+        private static List<string> Lines(WorkPlay play, FinanceSession finance)
+        {
+            WorkPresenter presenter = play.Presenter();
+            presenter.SetFinance(finance);
+            return presenter.YearEnd(p => { }, () => { }).Lines;
+        }
+
+        [Test]
+        public void YearEndMoneyLines()
+        {
+            WorkPlay play = WorkPlay.Begin(borrowed: 10_000_000);
+            play.Year();
+            FinanceSession finance = Finance(play);
+            play.School.AddMoney(5_000_000);
+            Assert.AreEqual(30_000, finance.BuyStock(0, 30_000));
+            Assert.IsTrue(finance.PutDeposit(1_200_000));
+            MonthEnds(finance, 12);
+
+            List<string> lines = Lines(play, finance);
+
+            int loan = lines.FindIndex(l => l.StartsWith("학자금 이자"));
+            int money = lines.FindIndex(l => l.StartsWith("한 해 월급"));
+            Assert.That(lines[loan + 1], Is.EqualTo("투자 주식 +5% · 예금 이자 +36,000원"));
+            Assert.That(money, Is.EqualTo(loan + 2));
+        }
+
+        [Test]
+        public void SavingLineShowsMonthsAndPaid()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            play.Year();
+            FinanceSession finance = Finance(play);
+            play.School.AddMoney(50_000_000);
+            Assert.IsTrue(finance.JoinSaving(500_000));
+            for (int i = 0; i < 24; i++)
+            {
+                finance.PassDay(0, 24, true);
+            }
+
+            List<string> lines = Lines(play, finance);
+
+            int index = lines.IndexOf("적금 24/36달 · 넣은 돈 12,000,000원");
+            Assert.That(index, Is.GreaterThanOrEqualTo(0));
+            Assert.That(lines[index + 1], Does.StartWith("한 해 월급"));
+            Assert.That(lines.Any(l => l.StartsWith("투자 주식") || l.Contains("예금 이자")), Is.False);
+        }
+
+        [Test]
+        public void StockOnlyOrDepositOnly()
+        {
+            WorkPlay stock = WorkPlay.Begin();
+            stock.Year();
+            FinanceSession onlyStock = Finance(stock);
+            stock.School.AddMoney(1_000_000);
+            onlyStock.BuyStock(0, 30_000);
+            Assert.That(Lines(stock, onlyStock), Does.Contain("투자 주식 +5%"));
+
+            WorkPlay deposit = WorkPlay.Begin();
+            deposit.Year();
+            FinanceSession onlyDeposit = Finance(deposit);
+            deposit.School.AddMoney(2_000_000);
+            onlyDeposit.PutDeposit(1_200_000);
+            MonthEnds(onlyDeposit, 12);
+            Assert.That(Lines(deposit, onlyDeposit), Does.Contain("예금 이자 +36,000원"));
+        }
+
+        [Test]
+        public void NoMoneyLinesWithoutHoldings()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            play.Year();
+            List<string> plain = play.Presenter().YearEnd(p => { }, () => { }).Lines;
+
+            List<string> empty = Lines(play, Finance(play));
+            WorkPresenter cleared = play.Presenter();
+            cleared.SetFinance(null);
+
+            Assert.That(empty, Is.EqualTo(plain));
+            Assert.That(cleared.YearEnd(p => { }, () => { }).Lines, Is.EqualTo(plain));
+            Assert.That(plain.Any(l => l.StartsWith("투자") || l.StartsWith("적금")), Is.False);
+        }
+
+        [Test]
+        public void LinesDoNotChangeTheMoney()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            play.Year();
+            FinanceSession finance = Finance(play);
+            play.School.AddMoney(5_000_000);
+            finance.BuyStock(0, 30_000);
+            finance.PutDeposit(1_000_000);
+            long money = play.School.Money;
+            long balance = finance.Deposit.Balance;
+
+            Lines(play, finance);
+            Lines(play, finance);
+
+            Assert.That(play.School.Money, Is.EqualTo(money));
+            Assert.That(finance.Deposit.Balance, Is.EqualTo(balance));
+            Assert.That(finance.Market.Month, Is.EqualTo(0));
+        }
+    }
+
     /// <summary>직장 화면 테스트가 함께 쓰는 판 진행 도우미예요 (Core의 WorkSessionTests 도우미와 같은 칸 진행).</summary>
     internal sealed class WorkPlay
     {

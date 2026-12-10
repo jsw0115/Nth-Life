@@ -192,6 +192,64 @@ namespace NthLife.UI.Tests
         }
 
         [Test]
+        public void RumorLabelAndMissedText()
+        {
+            Assert.That(UiText.WorkEventLabel(WorkEventKind.StockRumor), Is.EqualTo("급등 소문!"));
+            Assert.That(UiText.WorkEventMissed(WorkEventKind.StockRumor, OvertimeAnswer.Accept),
+                Is.EqualTo("소문은 흘려들었어요"));
+        }
+
+        // 돈 메뉴 카드 (구현계획_돈메뉴 M9·M10, 콘텐츠 목록 5장 RUMOR-01·CRASH-01).
+        [Test]
+        public void RumorCardNamesTheCompany()
+        {
+            string log = string.Empty;
+            WorkCardData card = WorkEventPresenter.Rumor("반짝랩스", () => log += "G", () => log += "S");
+            Assert.That(card.Title, Is.EqualTo("급등 소문!"));
+            Assert.That(card.Message, Is.EqualTo("야, 반짝랩스 다음 달에 두 배 간다더라. 아는 사람만 아는 거야."));
+            Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "사러 가기", "넘기기" }));
+            card.Buttons[0].Click();
+            card.Buttons[1].Click();
+            Assert.That(log, Is.EqualTo("GS"));
+        }
+
+        [Test]
+        public void CrashCardAsksHoldOrSell()
+        {
+            string log = string.Empty;
+            WorkCardData card = WorkEventPresenter.Crash(() => log += "H", () => log += "S");
+            Assert.That(card.Message, Is.EqualTo("시장 전체가 크게 떨어졌어요. 지금 팔면 손실이 확정돼요. 버틸까요?"));
+            Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "버티기", "팔기" }));
+            card.Buttons[0].Click();
+            card.Buttons[1].Click();
+            Assert.That(log, Is.EqualTo("HS"));
+        }
+
+        [Test]
+        public void SavingMaturedCardShowsPayout()
+        {
+            int ok = 0;
+            WorkCardData card = WorkEventPresenter.SavingMatured(19_080_000, () => ok++);
+            Assert.That(card.Title, Is.EqualTo("적금 만기!"));
+            Assert.That(card.Message, Does.Contain("19,080,000원"));
+            Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "확인" }));
+            card.Buttons[0].Click();
+            Assert.That(ok, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void LotteryWinCardShowsRankAndPrize()
+        {
+            int ok = 0;
+            WorkCardData card = WorkEventPresenter.LotteryWin(1, 1_000_000_000L, () => ok++);
+            Assert.That(card.Title, Is.EqualTo("복권 1등 당첨!"));
+            Assert.That(card.Message, Does.Contain("1,000,000,000원"));
+            Assert.That(WorkEventPresenter.LotteryWin(2, 20_000_000L, () => { }).Title, Is.EqualTo("복권 2등 당첨!"));
+            card.Buttons[0].Click();
+            Assert.That(ok, Is.EqualTo(1));
+        }
+
+        [Test]
         public void KaltoePopupExplainsNextYear()
         {
             FamilyPopupData popup = WorkEventPresenter.Kaltoe();

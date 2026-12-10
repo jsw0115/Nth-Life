@@ -49,6 +49,9 @@ namespace NthLife.UI
         /// <summary>배속 버튼(1x·2x·4x)을 눌렀을 때 (하루 흐름 ★4).</summary>
         public event Action SpeedPressed;
 
+        /// <summary>돈 칩을 눌렀을 때. 칩이 눌리는 칩일 때만 와요 (결정 370, <see cref="HudBar.SetMoneyButton"/>).</summary>
+        public event Action MoneyPressed;
+
         /// <summary>마을.</summary>
         public TownMap Map => _map;
 
@@ -145,6 +148,8 @@ namespace NthLife.UI
         {
             _map.Wire();
             _hud.Wire();
+            _hud.MoneyPressed -= ForwardMoney; // 다시 이어도 한 번만 받아요
+            _hud.MoneyPressed += ForwardMoney;
             _action.OnClick(() => ActionPressed?.Invoke());
             _speedIcon.sprite = PixelIcons.FastForward(); // 코드로 그린 그림은 씬에 저장되지 않아서 실행할 때 끼워요
             _speed.onClick.RemoveAllListeners();
@@ -153,6 +158,8 @@ namespace NthLife.UI
             _closet.onClick.RemoveAllListeners();
             _closet.onClick.AddListener(() => ClosetPressed?.Invoke());
         }
+
+        private void ForwardMoney() => MoneyPressed?.Invoke();
 
         private static void ShowGauges(GaugeBar[] bars, List<GaugeLine> lines)
         {

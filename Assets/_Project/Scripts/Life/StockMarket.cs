@@ -121,10 +121,13 @@ namespace NthLife.Life
         public long RealizedGain { get; private set; }
 
         /// <summary>지금 그래프 가격이에요. 폭락 해는 첫 달말에 한 번에 내려요.</summary>
-        public long Price(int i)
+        public long Price(int i) => PriceAt(i, Month);
+
+        /// <summary>올해 month번째 달말(0은 처음 가격)의 그래프 가격이에요. 돈 메뉴 그래프가 지난 달을 그릴 때 써요.</summary>
+        public long PriceAt(int i, int month)
         {
             CheckIndex(i);
-            if (Month == 0)
+            if (month <= 0)
             {
                 return _start[i];
             }
@@ -134,7 +137,7 @@ namespace NthLife.Life
                 return _target[i];
             }
 
-            return _start[i] + (_target[i] - _start[i]) * Month / MonthsInYear;
+            return _start[i] + (_target[i] - _start[i]) * Math.Min(month, MonthsInYear) / MonthsInYear;
         }
 
         /// <summary>올해 처음 가격.</summary>

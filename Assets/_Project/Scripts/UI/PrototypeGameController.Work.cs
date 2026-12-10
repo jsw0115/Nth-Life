@@ -20,7 +20,7 @@ namespace NthLife.UI
         private WorkPresenter _workPresenter;
         private InterviewSession _examRun; // 지금 풀고 있는 승진 시험 (없으면 null)
 
-        private ScreenView[] WorkViews() => new ScreenView[] { _yearEnd, _workCard, _tapRush };
+        private ScreenView[] WorkViews() => new ScreenView[] { _yearEnd, _workCard, _tapRush, _moneyMenu };
 
         // 새 판마다 직장을 비워요. 이전 판의 직장 세션은 같은 고교 세션에서 떼어 내요.
         private void ClearWork()

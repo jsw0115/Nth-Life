@@ -372,6 +372,44 @@ namespace NthLife.UI
             return "₩ " + Number(value / 100_000_000L) + "억" + (man > 0 ? " " + Number(man) + "만" : string.Empty);
         }
 
+        /// <summary>
+        /// 억 단위 글자: "1.4억", "5억", "1,000억". 소수 한 자리까지 내리고(올리지 않아요) ".0"은 떼요. 음수는 0억이에요
+        /// (구현계획_돈메뉴 M3, 소수 한 자리는 제안).
+        /// </summary>
+        public static string Eok(long value)
+        {
+            long tenths = Math.Max(0L, value) / 10_000_000L;
+            string whole = Number(tenths / 10);
+            return tenths % 10 == 0 ? whole + "억" : $"{whole}.{tenths % 10}억";
+        }
+
+        /// <summary>주가 변동 글자: "▲5%", "▼35%", 같으면 "0%" (처음 가격 대비, 반올림, 구현계획_돈메뉴 M8·13 제안).</summary>
+        public static string Change(long price, long start)
+        {
+            int percent = (int)Math.Round((price - start) * 100.0 / start, MidpointRounding.AwayFromZero);
+            return percent > 0 ? $"▲{percent}%" : percent < 0 ? $"▼{-percent}%" : "0%";
+        }
+
+        /// <summary>확률 글자: 1e-6은 "100만 분의 1", 1/50000은 "5만 분의 1", 0.1은 "10분의 1".</summary>
+        public static string OneIn(double odds)
+        {
+            long n = (long)Math.Round(1.0 / odds);
+            return n >= 10_000 && n % 10_000 == 0 ? $"{Number(n / 10_000)}만 분의 1" : $"{Number(n)}분의 1";
+        }
+
+        /// <summary>업종 이름 (결정 128, 구현계획_돈메뉴 M7).</summary>
+        public static string SectorName(StockSector sector)
+        {
+            switch (sector)
+            {
+                case StockSector.It: return "IT";
+                case StockSector.Chip: return "반도체";
+                case StockSector.Food: return "식품";
+                case StockSector.Finance: return "금융";
+                default: return "건설";
+            }
+        }
+
         /// <summary>월급날 돈 칩에서 떠오르는 글자: "+₩2,400,000". 한 번에 받는 금액이라 int예요 (계획 F2).</summary>
         public static string PayFloat(int net) => "+₩" + Number(net);
 
@@ -483,6 +521,7 @@ namespace NthLife.UI
             {
                 case WorkEventKind.ForcedOvertime: return "야근 요청!";
                 case WorkEventKind.DeadlineOvertime: return "마감 임박!";
+                case WorkEventKind.StockRumor: return "급등 소문!"; // 구현계획_돈메뉴 M10
                 default: return "서버 장애!";
             }
         }
@@ -498,6 +537,8 @@ namespace NthLife.UI
                         : $"야근 거절 · 워라밸 {Signed(1)}";
                 case WorkEventKind.DeadlineOvertime:
                     return "마감 놓침";
+                case WorkEventKind.StockRumor:
+                    return "소문은 흘려들었어요"; // 놓쳐도 아무 일 없어요 (M10)
                 default:
                     return $"장애 놓침 · 실적 {Signed(WorkRules.OutageMissPerformance)}";
             }

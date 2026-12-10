@@ -36,6 +36,7 @@ namespace NthLife.UI
         [SerializeField] private GraduationView _graduation;
         [SerializeField] private FinalView _final;
         [SerializeField] private ClosetView _closetView;
+        [SerializeField] private MoneyMenuView _moneyMenu; // [돈] 메뉴 (구현계획_돈메뉴 Task 5, 연결은 Task 6)
 
         private SchoolLifeSession _session;
         private PrototypePresenter _presenter;

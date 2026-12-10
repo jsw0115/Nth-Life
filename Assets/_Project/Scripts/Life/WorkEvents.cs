@@ -15,6 +15,9 @@ namespace NthLife.Life
 
         /// <summary>서버 장애 (인생 초안 3-7, 개발자만).</summary>
         ServerOutage,
+
+        /// <summary>주식 급등 소문 (구현계획_돈메뉴 M10). 맨 뒤라 같은 날이면 다른 사건 뒤에 떠요.</summary>
+        StockRumor,
     }
 
     /// <summary>지금 말풍선으로 떠 있는 사건 하나예요.</summary>
@@ -80,6 +83,20 @@ namespace NthLife.Life
             Plan(WorkEventKind.ForcedOvertime, forced, random, taken);
             Plan(WorkEventKind.DeadlineOvertime, deadline, random, taken);
             Plan(WorkEventKind.ServerOutage, outage, random, taken);
+        }
+
+        /// <summary>
+        /// 그 종류의 사건 하나를 그 날(한 해 안 0~364)에 더해요. PlanYear 뽑기와 따로예요(주식 소문, 구현계획_돈메뉴 M10).
+        /// 날이 0보다 작으면 아무것도 하지 않아요 (폭락 해는 소문이 없어요). 365 이상이면 마지막 날이에요.
+        /// </summary>
+        public void Schedule(WorkEventKind kind, int dayOfYear)
+        {
+            if (dayOfYear < 0)
+            {
+                return;
+            }
+
+            _pending.Add((Math.Min(DaysPerYear - 1, dayOfYear), kind));
         }
 
         /// <summary>

@@ -82,6 +82,41 @@ namespace NthLife.Tests
             Assert.That(events.Claim().Kind, Is.EqualTo(WorkEventKind.ForcedOvertime));
         }
 
+        // 주식 소문은 PlanYear 밖에서 Schedule로 날을 넣어요 (구현계획_돈메뉴 M10). 날이 음수면 폭락 해라 소문이 없어요.
+        [Test]
+        public void ScheduleRumor()
+        {
+            var events = new WorkEvents();
+            events.Schedule(WorkEventKind.StockRumor, 5);
+            Assert.That(events.Waiting, Is.EqualTo(1));
+
+            events.PassDay(4, true);
+            Assert.That(events.Active, Is.Null);
+            events.PassDay(5, true);
+
+            Assert.That(events.Active.Kind, Is.EqualTo(WorkEventKind.StockRumor));
+            Assert.That(events.Waiting, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void ScheduleRumorIgnoresNegativeDay()
+        {
+            var events = new WorkEvents();
+            events.Schedule(WorkEventKind.StockRumor, -1);
+            Assert.That(events.Waiting, Is.EqualTo(0));
+
+            events.PassDay(100, true);
+            Assert.That(events.Active, Is.Null);
+        }
+
+        [Test]
+        public void RumorIsTheLastKind()
+        {
+            var kinds = (WorkEventKind[])Enum.GetValues(typeof(WorkEventKind));
+            Assert.That(kinds[kinds.Length - 1], Is.EqualTo(WorkEventKind.StockRumor));
+            Assert.That(kinds.Length, Is.EqualTo(4));
+        }
+
         [Test]
         public void CountsPerYear()
         {
