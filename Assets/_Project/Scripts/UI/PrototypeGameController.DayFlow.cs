@@ -252,7 +252,6 @@ namespace NthLife.UI
         // 개발자 결과 알림은 칸마다 여기서 한 번 꺼내요 (결과 화면 칸이면 버려서 다음 칸에 남지 않아요, D10).
         private void OnSlotDone()
         {
-            ClearOneShotSaveNotice();
             WorkNews news = _work?.TakeNews() ?? WorkNews.None;
             string title = _runningTitle;
             string category = _resultCategory;
@@ -291,7 +290,7 @@ namespace NthLife.UI
         {
             if (_loop.Slot != null)
             {
-                _grade.SetStatus(WithSaveNotice(StatusText()));
+                _grade.SetStatus(StatusText());
             }
         }
 

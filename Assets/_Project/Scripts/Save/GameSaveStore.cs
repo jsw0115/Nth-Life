@@ -1,4 +1,4 @@
-using System.IO;
+using System;
 using NthLife.DataModels;
 
 namespace NthLife.Save
@@ -23,27 +23,47 @@ namespace NthLife.Save
         /// <summary>마지막으로 불러온 결과.</summary>
         public SaveLoadStatus Status { get; private set; }
 
-        /// <summary>쓸 수 있는지. 앱보다 새로운 세이브면 false예요.</summary>
-        public bool CanWrite => Status != SaveLoadStatus.NewerVersion;
+        /// <summary>
+        /// 쓸 수 있는지. 앱보다 새로운 세이브이거나 세이브를 읽지 못했으면 false예요 (결정 425).
+        /// </summary>
+        public bool CanWrite => Status != SaveLoadStatus.NewerVersion && Status != SaveLoadStatus.Unreadable;
 
         /// <summary>
-        /// 세이브를 불러와요. 앱보다 새로운 세이브면 덮어쓰지 않도록 빈 세이브를 쥐고 있어요
-        /// (화면이 null을 만나지 않게. 이때 <see cref="Commit"/>은 아무것도 쓰지 않아요).
+        /// 저장소를 아예 열지 못했을 때 쓰는 창구예요. 빈 세이브를 쥐고 아무것도 쓰지 않아요 (결정 425).
+        /// </summary>
+        public static GameSaveStore Unavailable()
+        {
+            return new GameSaveStore(null) { Status = SaveLoadStatus.Unreadable, Data = new SaveData() };
+        }
+
+        /// <summary>
+        /// 세이브를 불러와요. 앱보다 새로운 세이브이거나 읽지 못했으면 덮어쓰지 않도록 빈 세이브를 쥐고 있어요
+        /// (화면이 null을 만나지 않게. 이때 <see cref="Commit"/>은 아무것도 쓰지 않아요). 불러오다 예외가
+        /// 나도 밖으로 던지지 않고 읽지 못한 것으로 다뤄요.
         /// </summary>
         public void Load()
         {
-            SaveLoadResult result = _system.Load();
-            Status = result.Status;
-            Data = result.Data ?? new SaveData();
+            SaveLoadResult result = null;
+            try
+            {
+                result = _system?.Load();
+            }
+            catch (Exception)
+            {
+                // 아래에서 읽지 못한 것으로 다뤄요
+            }
+
+            Status = result?.Status ?? SaveLoadStatus.Unreadable;
+            Data = result?.Data ?? new SaveData();
         }
 
         /// <summary>
         /// 지금 세이브를 써요. 썼으면 true예요. 쓸 수 없거나(<see cref="CanWrite"/>가 false)
-        /// 파일 쓰기가 실패하면 false이고, 앞 세이브는 그대로예요. 예외를 밖으로 던지지 않아요.
+        /// 쓰기가 어떤 예외로든 실패하면 false이고, 앞 세이브는 그대로예요. 예외를 밖으로 던지지 않아요 (결정 426).
         /// </summary>
         public bool Commit()
         {
-            if (!CanWrite || Data == null)
+            if (!CanWrite || Data == null || _system == null)
             {
                 return false;
             }
@@ -53,7 +73,7 @@ namespace NthLife.Save
                 _system.Save(Data);
                 return true;
             }
-            catch (IOException)
+            catch (Exception)
             {
                 return false;
             }

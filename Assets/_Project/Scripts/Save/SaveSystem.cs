@@ -35,7 +35,13 @@ namespace NthLife.Save
         Corrupt,
 
         /// <summary>앱보다 새로운 세이브예요. 덮어쓰지 않고 앱 업데이트를 안내해야 해요.</summary>
-        NewerVersion
+        NewerVersion,
+
+        /// <summary>
+        /// 파일을 읽는 일 자체가 실패했어요(잠김·권한 등). 깨진 것이 아니라서 파일을 치우지 않고, 이번 실행에서는
+        /// 저장하지 않아요. 다음에 켜면 다시 읽어요 (결정 425).
+        /// </summary>
+        Unreadable
     }
 
     /// <summary>불러온 결과와 세이브예요. NewerVersion이면 세이브가 null이에요.</summary>
@@ -95,7 +101,8 @@ namespace NthLife.Save
 
         /// <summary>
         /// 세이브를 불러와요. save.json이 깨지면 save.bak, 둘 다 깨지면 새 세이브를 돌려줘요 (저장 설계 7장).
-        /// 깨진 파일은 지우지 않고 .bad로 옮겨 둬요.
+        /// 깨진 파일은 지우지 않고 .bad로 옮겨 둬요. 파일을 읽는 일이 실패하면 깨진 것으로 보지 않고
+        /// <see cref="SaveLoadStatus.Unreadable"/>을 돌려줘요 (파일은 그대로, 저장은 막혀요, 결정 425).
         /// </summary>
         public SaveLoadResult Load()
         {
@@ -144,15 +151,26 @@ namespace NthLife.Save
 
         private SaveLoadResult TryLoad(string name, SaveLoadStatus status, ref bool sawBad)
         {
-            if (!_store.Exists(name))
+            string text;
+            try
             {
-                return null;
+                if (!_store.Exists(name))
+                {
+                    return null;
+                }
+
+                text = _store.Read(name);
+            }
+            catch (Exception)
+            {
+                _locked = true; // 읽지 못한 세이브 위에 쓰지 않아요 (결정 425)
+                return new SaveLoadResult(SaveLoadStatus.Unreadable, NewData());
             }
 
-            SaveData data = Decode(ReadOrNull(name));
+            SaveData data = Decode(text);
             if (data == null || data.header.save_version < 1)
             {
-                _store.Move(name, name + BadSuffix);
+                Quarantine(name);
                 sawBad = true;
                 return null;
             }
@@ -165,6 +183,19 @@ namespace NthLife.Save
 
             _migrator.Migrate(data);
             return new SaveLoadResult(status, data);
+        }
+
+        // 깨진 파일을 .bad로 치워요. 치우지 못해도 그냥 넘어가요 (다음 저장이 덮어써요).
+        private void Quarantine(string name)
+        {
+            try
+            {
+                _store.Move(name, name + BadSuffix);
+            }
+            catch (Exception)
+            {
+                // 최선만 다해요. 앱이 멈추지 않는 것이 먼저예요 (결정 425)
+            }
         }
 
         private SaveData NewData()

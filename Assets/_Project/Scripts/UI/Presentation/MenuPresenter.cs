@@ -50,6 +50,20 @@ namespace NthLife.UI
         }
 
         /// <summary>
+        /// 저장 안내 카드: 앱을 켜고 첫 인생이 시작될 때 한 번 떠요 (결정 425·426). 제목 "저장 안내"와 버튼 [확인]은
+        /// 제안 문구예요. 메시지는 컨트롤러가 정해 줘요.
+        /// </summary>
+        public static WorkCardData SaveNotice(string message, Action ok)
+        {
+            return new WorkCardData
+            {
+                Title = "저장 안내",
+                Message = message,
+                Buttons = new List<CardButton> { Button("확인", ok) },
+            };
+        }
+
+        /// <summary>
         /// 설정 카드: 소리·진동·알림·놓친 강제 야근 버튼 넷과 [닫기]. 버튼을 누르면 그 키를 toggle로 넘겨요
         /// (값은 SettingsData 한 곳에만 있어요, 결정 352). 안내 문장은 제안 문구예요.
         /// </summary>

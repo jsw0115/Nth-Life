@@ -1,3 +1,4 @@
+using System;
 using NthLife.DataModels;
 using NthLife.Life;
 
@@ -39,6 +40,8 @@ namespace NthLife.Characters
                 case SettingKey.MissedOvertime:
                     s.missed_overtime_accept = !s.missed_overtime_accept;
                     break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(key));
             }
         }
 

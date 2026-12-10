@@ -2,7 +2,9 @@ using System;
 using System.Linq;
 using System.Reflection;
 using NthLife.Characters;
+using NthLife.Core;
 using NthLife.DataModels;
+using NthLife.Gauges;
 using NthLife.Life;
 using NthLife.Save;
 using NthLife.Tests;
@@ -157,15 +159,34 @@ namespace NthLife.UI.Tests
             }
         }
 
+        private const string NoticeTitle = "저장 안내";
+
+        // 앱을 켜고 첫 인생을 한 번만 시작해요 (TownRig.AtAcademy는 학원 보기를 찾느라 인생을 여러 번 시작해요).
+        private static TownRig FirstLife(MemorySaveStore files = null)
+        {
+            TownRig rig = TownRig.Build(files);
+            var rules = rig.Get<PrototypeRulesData>("_rules");
+            rig.Call("BeginLife", rules.allowance_per_slot.Length - 1, "female", TestData.GeneralHigh);
+            return rig;
+        }
+
+        // 앱을 켜고 첫 인생이 시작될 때 저장 안내 카드가 한 번 떠요 (결정 426).
         [Test]
-        public void NewerSaveShowsTheUpdateNoticeAndNeverCommits()
+        public void NewerSaveShowsTheNoticeCardOnceAndNeverCommits()
         {
             MemorySaveStore newer = NewerThanApp();
             string before = newer.Read(SaveSystem.MainFile);
-            using (TownRig rig = TownRig.AtAcademy(newer))
+            using (TownRig rig = FirstLife(newer))
             {
                 Assert.That(rig.Saves.Status, Is.EqualTo(SaveLoadStatus.NewerVersion));
-                Assert.That(rig.Grade.StatusText, Does.Contain("앱을 업데이트해 주세요"), "진행 중에도 안내가 남아요");
+                Assert.That(CardTitle(rig), Is.EqualTo(NoticeTitle));
+                Assert.That(Texts(rig), Does.Contain("저장되지 않아요 · 앱을 업데이트해 주세요"));
+                Assert.That((bool)rig.Call("PopupOpen"), Is.True, "카드가 떠 있으면 시간이 멈춰요");
+                Assert.That(rig.Grade.StatusText, Does.Not.Contain("저장되지 않아요"), "상태 줄에는 붙이지 않아요");
+                Click(rig, "확인");
+                Assert.That(CardTitle(rig), Is.Null);
+                rig.Call("BeginLife", 0, "female", TestData.GeneralHigh);
+                Assert.That(CardTitle(rig), Is.Null, "두 번째 인생에는 다시 뜨지 않아요");
                 rig.Get<Closet>("_closet").Earn(40);
                 rig.Call("OnOutfitChanged");
                 rig.Call("OnApplicationPause", true);
@@ -174,57 +195,114 @@ namespace NthLife.UI.Tests
         }
 
         [Test]
-        public void CorruptSaveShowsTheNoticeOnTheStatusLine()
+        public void UnreadableSaveShowsTheRestartCardAndNeverWrites()
         {
             var files = new MemorySaveStore();
-            files.Write(SaveSystem.MainFile, "깨진 파일");
-            using (TownRig rig = TownRig.AtAcademy(files))
+            Assert.That(TownRig.NewSaves(files, true).Commit(), Is.True);
+            string before = files.Read(SaveSystem.MainFile);
+            files.ReadFailure = new System.IO.IOException("잠겼어요");
+            using (TownRig rig = FirstLife(files))
             {
-                Assert.That(rig.Saves.Status, Is.EqualTo(SaveLoadStatus.Corrupt));
-                Assert.That(rig.Grade.StatusText, Does.Contain("저장 파일이 깨져서 새로 시작해요"));
+                Assert.That(rig.Saves.Status, Is.EqualTo(SaveLoadStatus.Unreadable));
+                Assert.That(CardTitle(rig), Is.EqualTo(NoticeTitle));
+                Assert.That(Texts(rig), Does.Contain("저장되지 않아요 · 다시 켜 주세요"));
+                Click(rig, "확인");
+                rig.Get<Closet>("_closet").Earn(40);
+                rig.Call("OnOutfitChanged");
+                files.ReadFailure = null;
+                Assert.That(files.Read(SaveSystem.MainFile), Is.EqualTo(before));
             }
         }
 
         [Test]
-        public void RecoveredSaveShowsTheNoticeOnTheStatusLine()
+        public void CorruptSaveShowsTheNoticeCard()
+        {
+            var files = new MemorySaveStore();
+            files.Write(SaveSystem.MainFile, "깨진 파일");
+            using (TownRig rig = FirstLife(files))
+            {
+                Assert.That(rig.Saves.Status, Is.EqualTo(SaveLoadStatus.Corrupt));
+                Assert.That(CardTitle(rig), Is.EqualTo(NoticeTitle));
+                Assert.That(Texts(rig), Does.Contain("저장 파일이 깨져서 새로 시작해요"));
+                Assert.That(rig.Grade.StatusText, Does.Not.Contain("저장 파일"));
+            }
+        }
+
+        [Test]
+        public void RecoveredSaveShowsTheNoticeCard()
         {
             var files = new MemorySaveStore();
             GameSaveStore first = TownRig.NewSaves(files, true);
             Assert.That(first.Commit(), Is.True);
             Assert.That(first.Commit(), Is.True); // 두 번째 저장이 첫 저장을 save.bak으로 남겨요
             files.Corrupt(SaveSystem.MainFile);
-            using (TownRig rig = TownRig.AtAcademy(files))
+            using (TownRig rig = FirstLife(files))
             {
                 Assert.That(rig.Saves.Status, Is.EqualTo(SaveLoadStatus.RecoveredFromBackup));
-                Assert.That(rig.Grade.StatusText, Does.Contain("저장 파일을 백업에서 불러왔어요"));
+                Assert.That(CardTitle(rig), Is.EqualTo(NoticeTitle));
+                Assert.That(Texts(rig), Does.Contain("저장 파일을 백업에서 불러왔어요"));
             }
         }
 
         [Test]
-        public void SaveNoticeGoesAwayAfterTheFirstSlotButUpdateNoticeStays()
+        public void NormalSaveShowsNoNoticeCard()
         {
-            var broken = new MemorySaveStore();
-            broken.Write(SaveSystem.MainFile, "깨진 파일");
-            using (TownRig rig = TownRig.AtWork(WorkPlay.Begin(), broken))
+            using (TownRig rig = FirstLife())
             {
-                Assert.That(rig.Grade.StatusText, Does.Contain("저장 파일이 깨져서 새로 시작해요"));
-                Assert.That(StatusAfterNextSlot(rig), Does.Not.Contain("저장 파일"));
+                Assert.That(rig.Saves.Status, Is.EqualTo(SaveLoadStatus.FirstRun));
+                Assert.That(CardTitle(rig), Is.Null);
             }
 
-            using (TownRig rig = TownRig.AtWork(WorkPlay.Begin(), NewerThanApp()))
+            var files = new MemorySaveStore();
+            Assert.That(TownRig.NewSaves(files, true).Commit(), Is.True);
+            using (TownRig rig = FirstLife(files))
             {
-                Assert.That(StatusAfterNextSlot(rig), Does.Contain("앱을 업데이트해 주세요"));
+                Assert.That(rig.Saves.Status, Is.EqualTo(SaveLoadStatus.Loaded));
+                Assert.That(CardTitle(rig), Is.Null);
             }
         }
 
-        // 첫 칸을 끝내고 다음 칸이 시작된 뒤의 상태 줄이에요.
-        private static string StatusAfterNextSlot(TownRig rig)
+        [Test]
+        public void UnreadableSaveStillStartsShowsTheNoticeAndNeverWrites()
         {
-            rig.Refill();
-            rig.PassDaysUntil(() => rig.Loop.Slot == null);
-            rig.WaitForNextSlot();
-            rig.Frame(0.01f);
-            return rig.Grade.StatusText;
+            var files = new MemorySaveStore();
+            Assert.That(TownRig.NewSaves(files, true).Commit(), Is.True);
+            string before = files.Read(SaveSystem.MainFile);
+            files.ReadFailure = new UnauthorizedAccessException("잠겼어요");
+            using (TownRig rig = TownRig.Build(files))
+            {
+                Assert.That(rig.Get<StartView>("_start").gameObject.activeSelf, Is.True, "시작 화면이 떠요 (결정 425)");
+                Assert.That(rig.Saves.Status, Is.EqualTo(SaveLoadStatus.Unreadable));
+                rig.Get<Closet>("_closet").Earn(40);
+                rig.Call("OnOutfitChanged");
+                rig.Call("OnApplicationPause", true);
+                files.ReadFailure = null;
+                Assert.That(files.Read(SaveSystem.MainFile), Is.EqualTo(before), "읽지 못한 세이브를 덮어쓰지 않아요");
+                Assert.That(files.Exists(SaveSystem.MainFile + SaveSystem.BadSuffix), Is.False);
+            }
+        }
+
+        [Test]
+        public void EndingCoinsAreSavedWhenTheLifeEnds()
+        {
+            using (TownRig rig = TownRig.Build(new MemorySaveStore()))
+            {
+                PrototypeRulesData rules = TestData.Rules();
+                var session = new SchoolLifeSession(
+                    TestTables.Uniform(0, new GaugeValues()), TestData.Schools(), rules, new FakeRandom());
+                session.Start(2, "male", TestData.GeneralHigh);
+                session.Gauges.Set(GaugeType.Stamina, 3); // 한 칸에 둘이 0이 되면 조기 종료예요
+                session.Gauges.Set(GaugeType.Mental, 2);
+                session.Choose(session.BeginSlot().Affordable[0]);
+                Assert.That(session.IsEarlyEnded, Is.True);
+                rig.Set("_session", session);
+                rig.Set("_presenter", new PrototypePresenter(session, rules, TestData.Schools()));
+                Assert.That(rig.Files.Exists(SaveSystem.MainFile), Is.False, "아직 저장하지 않았어요");
+                rig.Call("ShowFinal");
+                int coins = rig.Get<Closet>("_closet").Coins;
+                Assert.That(coins, Is.EqualTo(LifeCoins.EndingBonus), "엔딩 코인을 받았어요");
+                Assert.That(rig.Reload().Data.account.closet.coins, Is.EqualTo(coins), "엔딩에서 저장해요 (결정 300)");
+            }
         }
 
         [Test]

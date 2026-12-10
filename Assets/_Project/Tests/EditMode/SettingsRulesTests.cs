@@ -36,6 +36,13 @@ namespace NthLife.Tests
         }
 
         [Test]
+        public void ToggleRejectsAnUnknownKey()
+        {
+            Assert.Throws<System.ArgumentOutOfRangeException>(
+                () => SettingsRules.Toggle(new SettingsData(), (SettingKey)99));
+        }
+
+        [Test]
         public void ToggleChangesOnlyItsOwnKey()
         {
             var s = new SettingsData();

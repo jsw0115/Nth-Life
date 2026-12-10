@@ -220,6 +220,38 @@ namespace NthLife.UI.Tests
             Assert.That(row.InverseTransformPoint(corners[0]).x, Is.GreaterThanOrEqualTo(row.rect.xMin - 1f));
         }
 
+        // 코인이 5자리여도(M3) [메뉴 · 99999코인] 알약은 가장 긴 안내 줄 옆에서 안내 줄 밖으로 나가지 않아요.
+        [Test]
+        public void BigCoinPillFitsBesideTheLongestStatusLine()
+        {
+            GradeView view = Build<GradeView>();
+            view.Bind(_presenter.Grade(false));
+            view.SetStatus("방학 · 집에서 쉬는 중 · 61일 남음 · 다음: 학원에서 공부하기");
+            view.SetCoins(99999);
+            AssertFits(view);
+            Assert.That(view.CoinsText, Is.EqualTo("메뉴 · 99999코인"));
+            var pill = (RectTransform)Array.Find(
+                view.GetComponentsInChildren<Button>(), b => b.name == GradeView.MenuName).transform;
+            var row = (RectTransform)pill.parent;
+            var corners = new Vector3[4];
+            pill.GetWorldCorners(corners);
+            Assert.That(row.InverseTransformPoint(corners[2]).x, Is.LessThanOrEqualTo(row.rect.xMax + 1f),
+                "알약이 안내 줄 밖으로 나가지 않아요");
+            Assert.That(row.InverseTransformPoint(corners[0]).x, Is.GreaterThanOrEqualTo(row.rect.xMin - 1f));
+        }
+
+        // 저장 안내 카드(결정 426)는 가장 긴 문구도 카드 안에 들어가요.
+        [TestCase("저장되지 않아요 · 앱을 업데이트해 주세요")]
+        [TestCase("저장되지 않아요 · 다시 켜 주세요")]
+        [TestCase("저장 파일을 백업에서 불러왔어요")]
+        [TestCase("저장 파일이 깨져서 새로 시작해요")]
+        public void SaveNoticeCardFits(string message)
+        {
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            popup.Bind(MenuPresenter.SaveNotice(message, () => { }));
+            AssertCardFits(popup);
+        }
+
         // 실제로 나오는 가장 긴 날짜 줄도 한 줄로 칩 안에 들어가고, 칩은 장면 틀 안에 있어요 (결정 396).
         [TestCase("12월 31일 · 2학기 · 새벽")]
         [TestCase("8월 31일 · 여름방학 · 새벽")]

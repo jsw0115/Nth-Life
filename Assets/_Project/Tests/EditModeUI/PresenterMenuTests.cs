@@ -61,6 +61,18 @@ namespace NthLife.UI.Tests
         }
 
         [Test]
+        public void SaveNoticeCardShowsTheMessageWithOneOkButton()
+        {
+            string log = string.Empty;
+            WorkCardData card = MenuPresenter.SaveNotice("저장되지 않아요 · 다시 켜 주세요", () => log += "O");
+            Assert.That(card.Title, Is.EqualTo("저장 안내"));
+            Assert.That(card.Message, Is.EqualTo("저장되지 않아요 · 다시 켜 주세요"));
+            Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "확인" }));
+            card.Buttons[0].Click();
+            Assert.That(log, Is.EqualTo("O"));
+        }
+
+        [Test]
         public void SettingsCardShowsFourSettingsAndClose()
         {
             var s = new SettingsData();
@@ -87,6 +99,13 @@ namespace NthLife.UI.Tests
             Assert.That(keys, Is.EqualTo(new[]
                 { SettingKey.Sound, SettingKey.Vibration, SettingKey.Notification, SettingKey.MissedOvertime }));
             Assert.That(closed, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void SettingLabelRejectsAnUnknownKey()
+        {
+            Assert.Throws<System.ArgumentOutOfRangeException>(
+                () => UiText.SettingLabel((SettingKey)99, new SettingsData()));
         }
 
         [Test]

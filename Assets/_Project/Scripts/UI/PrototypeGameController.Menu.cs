@@ -1,3 +1,4 @@
+using System;
 using NthLife.Characters;
 using NthLife.DataModels;
 using NthLife.Life;
@@ -9,63 +10,84 @@ namespace NthLife.UI
     /// <summary>
     /// 어른 마을 메뉴·상점·설정과 계정 저장을 마을에 이어요 (구현계획_어른메뉴 Task 4, 결정 299·300·352·359·377·378).
     /// 코인·옷·설정은 세이브(<see cref="SaveData.account"/>) 하나에 두고, 바꿀 때마다 저장해요. 메뉴 카드가 떠 있는
-    /// 동안은 <c>_workCard</c>가 PopupOpen이라 시간이 멈춰요. 앱보다 새로운 세이브는 덮어쓰지 않고 안내만 해요 (M9).
+    /// 동안은 <c>_workCard</c>가 PopupOpen이라 시간이 멈춰요. 앱보다 새로운 세이브와 읽지 못한 세이브는 덮어쓰지 않고
+    /// 안내 카드만 한 번 띄워요 (M9, 결정 425·426).
     /// </summary>
     public sealed partial class PrototypeGameController
     {
-        // 상태 줄 앞에 붙이는 저장 안내예요 (M9, 제안 문구). 앱보다 새로운 세이브면 계속 붙이고, 백업·새로 시작 안내는
-        // 첫 칸이 끝날 때까지만 붙여요 (시작 화면에 낸 글자는 곧 다른 안내가 덮어써서 플레이어가 못 봐요).
+        // 아직 보여 주지 않은 저장 안내예요 (M9, 결정 426). 앱을 켜고 첫 인생이 시작될 때 카드로 한 번 보여 주고 비워요.
+        // 상태 줄에는 붙이지 않아요 (가장 긴 상태 줄이 네 줄이 되어 화면을 넘어요).
         private string _saveNotice = string.Empty;
-        private bool _saveNoticeStays;
         private GameSaveStore _saves;
 
         // 놓친 강제 야근의 기본 대답이에요. 값은 설정 한 곳에만 있고 설정 카드·야근 카드가 같이 봐요 (결정 352).
         private OvertimeAnswer MissedOvertime => SettingsRules.MissedOvertime(_saves.Data.account.settings);
 
         // 세이브를 불러와 옷장과 코인 알약을 채워요. 테스트는 _saves에 메모리 저장소를 미리 넣어 둬요 (결정 299).
+        // 저장소를 열거나 읽다 어떤 예외가 나도 앱이 멈추지 않게, 쓰지 않는 창구로 바꿔 시작해요 (결정 425).
         private void OpenSaves()
         {
-            _saves ??= new GameSaveStore(new SaveSystem(
-                new FileSaveStore(Application.persistentDataPath), new UnitySaveSerializer(), SaveKeys.App));
-            _saves.Load();
+            try
+            {
+                _saves ??= new GameSaveStore(new SaveSystem(
+                    new FileSaveStore(Application.persistentDataPath), new UnitySaveSerializer(), SaveKeys.App));
+                _saves.Load();
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("[Prototype] 세이브 저장소를 열지 못했어요. 이번에는 저장하지 않아요: " + e.Message);
+                _saves = GameSaveStore.Unavailable();
+            }
+
             _closet = new Closet(_saves.Data.account.closet);
             _grade.SetCoins(_closet.Coins);
             AnnounceSaveStatus();
         }
 
-        // 불러온 결과가 평소가 아니면 로그와 상태 줄로 알려요. 문구는 모두 제안이에요 (구현계획_어른메뉴 M9).
+        // 불러온 결과가 평소가 아니면 로그를 남기고 안내를 담아 둬요. 카드는 첫 인생이 시작될 때 떠요 (결정 426).
         private void AnnounceSaveStatus()
         {
-            switch (_saves.Status)
+            (string log, string notice) = SaveNoticeFor(_saves.Status);
+            if (notice == null)
+            {
+                return;
+            }
+
+            Debug.LogWarning("[Prototype] " + log);
+            _saveNotice = notice;
+        }
+
+        // 결과별 (로그, 안내 글자). 평소면 안내가 null이에요. 앞의 두 글자는 결정 426, 뒤의 둘은 제안이에요.
+        private static (string, string) SaveNoticeFor(SaveLoadStatus status)
+        {
+            switch (status)
             {
                 case SaveLoadStatus.NewerVersion:
-                    Debug.LogWarning("[Prototype] 앱보다 새로운 세이브예요. 덮어쓰지 않아요 (저장 설계 7장)");
-                    _saveNotice = "앱을 업데이트해 주세요";
-                    _saveNoticeStays = true;
-                    _grade.SetStatus(_saveNotice);
-                    break;
+                    return ("앱보다 새로운 세이브예요. 덮어쓰지 않아요 (저장 설계 7장)",
+                        "저장되지 않아요 · 앱을 업데이트해 주세요");
+                case SaveLoadStatus.Unreadable:
+                    return ("세이브를 읽지 못했어요. 이번 실행에서는 저장하지 않아요 (결정 425)",
+                        "저장되지 않아요 · 다시 켜 주세요");
                 case SaveLoadStatus.RecoveredFromBackup:
-                    Debug.LogWarning("[Prototype] 세이브가 깨져서 백업에서 불러왔어요");
-                    _saveNotice = "저장 파일을 백업에서 불러왔어요";
-                    break;
+                    return ("세이브가 깨져서 백업에서 불러왔어요", "저장 파일을 백업에서 불러왔어요");
                 case SaveLoadStatus.Corrupt:
-                    Debug.LogWarning("[Prototype] 세이브가 둘 다 깨져서 새로 시작해요");
-                    _saveNotice = "저장 파일이 깨져서 새로 시작해요";
-                    break;
+                    return ("세이브가 둘 다 깨져서 새로 시작해요", "저장 파일이 깨져서 새로 시작해요");
+                default:
+                    return (null, null);
             }
         }
 
-        // 상태 줄 글자에 저장 안내를 붙여요 (안내가 없으면 그대로예요).
-        private string WithSaveNotice(string status) =>
-            _saveNotice.Length == 0 ? status : _saveNotice + " · " + status;
-
-        // 첫 칸이 끝나면 한 번만 보이던 저장 안내를 거둬요. 업데이트 안내는 계속 남아요.
-        private void ClearOneShotSaveNotice()
+        // 앱을 켜고 첫 인생이 시작될 때 저장 안내가 있으면 멈춤 카드로 한 번 보여 줘요. 보여 준 뒤에는 비워요 (결정 426).
+        private void ShowSaveNoticeOnce()
         {
-            if (!_saveNoticeStays)
+            if (_saveNotice.Length == 0)
             {
-                _saveNotice = string.Empty;
+                return;
             }
+
+            string notice = _saveNotice;
+            _saveNotice = string.Empty;
+            ShowCard(MenuPresenter.SaveNotice(notice, () => Guarded(CloseWorkCard)));
         }
 
         // 계정(코인·옷·설정)을 저장해요. 앱보다 새로운 세이브면 아무것도 쓰지 않아요 (결정 299, M3).

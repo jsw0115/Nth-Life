@@ -216,6 +216,7 @@ namespace NthLife.UI
             _grade.Map.Teleport(Place.Home);
             ShowOnly(_grade);
             NextSlot();
+            ShowSaveNoticeOnce(); // 앱을 켜고 첫 인생에서만 (결정 426)
         }
 
         // 아래 버튼 위 안내: 다음에 할 일을 고르라고 하고, 예약한 뒤에는 무엇이 예약됐는지 알려 줘요 (결정 310).
@@ -767,8 +768,14 @@ namespace NthLife.UI
             }
 
             _locked = true;
-            action();
-            StartCoroutine(UnlockNextFrame());
+            try
+            {
+                action();
+            }
+            finally
+            {
+                StartCoroutine(UnlockNextFrame()); // 예외가 나도 버튼이 영영 잠기지 않아요 (결정 426)
+            }
         }
 
         private IEnumerator UnlockNextFrame()

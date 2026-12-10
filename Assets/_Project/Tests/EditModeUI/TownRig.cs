@@ -45,7 +45,7 @@ namespace NthLife.UI.Tests
             ("BeforeWorkSettle", true), ("AfterWorkSettle", true), ("RejoinJobSearchIfResigned", true),
             ("_saves", false), ("_closet", false), ("OpenMenu", true), ("OpenShop", true), ("OpenSettings", true),
             ("OnSettingToggled", true), ("OnMissedToggled", true), ("OnOutfitChanged", true),
-            ("OnApplicationPause", true), ("_closetView", false),
+            ("OnApplicationPause", true), ("_closetView", false), ("_start", false), ("ShowFinal", true),
         };
 
         private GameObject _canvas;

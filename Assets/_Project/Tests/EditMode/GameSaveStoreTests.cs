@@ -62,7 +62,6 @@ namespace NthLife.Tests
         public void NewerVersionBlocksCommit()
         {
             var memory = new MemorySaveStore();
-            Make(memory, new SaveMigrator(new Action<SaveData>[] { d => { }, d => { } })).Load();
             var newer = new SaveSystem(memory, new TestSaveSerializer(), Keys,
                 new SaveMigrator(new Action<SaveData>[] { d => { } }));
             newer.Save(new SaveData());
@@ -70,6 +69,7 @@ namespace NthLife.Tests
 
             GameSaveStore store = Loaded(memory);
             Assert.That(store.Status, Is.EqualTo(SaveLoadStatus.NewerVersion));
+            Assert.That(store.Data, Is.Not.Null, "화면이 null을 만나지 않게 빈 세이브를 쥐어요");
             Assert.That(store.CanWrite, Is.False);
             Assert.That(store.Commit(), Is.False);
             Assert.That(memory.Read(SaveSystem.MainFile), Is.EqualTo(before));
@@ -88,6 +88,52 @@ namespace NthLife.Tests
             store.Data.account.closet.coins = 99;
             Assert.That(store.Commit(), Is.False);
             Assert.That(memory.Read(SaveSystem.MainFile), Is.EqualTo(before));
+        }
+
+        [Test]
+        public void CommitOtherExceptionReturnsFalseAndKeepsThePreviousSave()
+        {
+            var memory = new MemorySaveStore();
+            GameSaveStore store = Loaded(memory);
+            Assert.That(store.Commit(), Is.True);
+            string before = memory.Read(SaveSystem.MainFile);
+
+            memory.WriteFilter = (name, text) => throw new UnauthorizedAccessException("쓰기 권한이 없어요.");
+            Assert.That(store.Commit(), Is.False, "IO가 아닌 예외도 밖으로 던지지 않아요 (결정 425)");
+            Assert.That(memory.Read(SaveSystem.MainFile), Is.EqualTo(before));
+        }
+
+        [TestCase(typeof(IOException))]
+        [TestCase(typeof(UnauthorizedAccessException))]
+        public void UnreadableSaveBlocksCommitAndLeavesFilesAlone(Type failure)
+        {
+            var memory = new MemorySaveStore();
+            Assert.That(Loaded(memory).Commit(), Is.True);
+            string before = memory.Read(SaveSystem.MainFile);
+
+            memory.ReadFailure = (Exception)Activator.CreateInstance(failure);
+            GameSaveStore store = Loaded(memory);
+            Assert.That(store.Status, Is.EqualTo(SaveLoadStatus.Unreadable));
+            Assert.That(store.Data, Is.Not.Null);
+            Assert.That(store.CanWrite, Is.False);
+            Assert.That(store.Commit(), Is.False);
+
+            memory.ReadFailure = null;
+            Assert.That(memory.Read(SaveSystem.MainFile), Is.EqualTo(before), "덮어쓰지 않아요");
+            Assert.That(memory.Exists(SaveSystem.MainFile + SaveSystem.BadSuffix), Is.False, "치우지 않아요");
+            Assert.That(Loaded(memory).Status, Is.EqualTo(SaveLoadStatus.Loaded), "다음에 켜면 다시 읽어요");
+        }
+
+        [Test]
+        public void UnavailableStoreNeverWrites()
+        {
+            GameSaveStore store = GameSaveStore.Unavailable();
+            Assert.That(store.Status, Is.EqualTo(SaveLoadStatus.Unreadable));
+            Assert.That(store.Data, Is.Not.Null);
+            Assert.That(store.CanWrite, Is.False);
+            Assert.That(store.Commit(), Is.False);
+            store.Load();
+            Assert.That(store.Status, Is.EqualTo(SaveLoadStatus.Unreadable), "다시 불러와도 쓰지 않아요");
         }
     }
 }

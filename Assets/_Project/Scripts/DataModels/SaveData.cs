@@ -70,7 +70,7 @@ namespace NthLife.DataModels
         /// <summary>알림을 켰는지.</summary>
         public bool notification_on = true;
         /// <summary>
-        /// 놓친 야근을 받아들이는지 (구현계획_어른메뉴 Task 1). 기본 false = 거절이에요.
+        /// 놓친 야근을 받아들이는지 (구현계획_어른메뉴 Task 1, 결정 352). 기본 false = 거절이에요.
         /// 예전 세이브에 없으면 기본값이에요 (형식 번호는 그대로).
         /// </summary>
         public bool missed_overtime_accept;

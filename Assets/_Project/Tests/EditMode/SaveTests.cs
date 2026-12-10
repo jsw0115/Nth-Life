@@ -115,6 +115,32 @@ namespace NthLife.Tests
             Assert.That(Make(store, null, other).Load().Status, Is.EqualTo(SaveLoadStatus.Corrupt));
         }
 
+        [TestCase(typeof(IOException))]
+        [TestCase(typeof(UnauthorizedAccessException))]
+        public void ReadFailureIsUnreadableNotCorrupt(Type failure)
+        {
+            var store = new MemorySaveStore();
+            SaveSystem system = Make(store);
+            system.Save(Sample());
+            system.Save(Sample());
+            string main = store.Read(SaveSystem.MainFile);
+            string backup = store.Read(SaveSystem.BackupFile);
+
+            store.ReadFailure = (Exception)Activator.CreateInstance(failure);
+            SaveSystem reopened = Make(store);
+            SaveLoadResult result = reopened.Load();
+            Assert.That(result.Status, Is.EqualTo(SaveLoadStatus.Unreadable), "읽지 못한 것은 깨진 것이 아니에요 (결정 425)");
+            Assert.That(result.Data, Is.Not.Null);
+            Assert.Throws<InvalidOperationException>(() => reopened.Save(Sample()), "덮어쓰지 않아요");
+
+            store.ReadFailure = null;
+            Assert.That(store.Read(SaveSystem.MainFile), Is.EqualTo(main));
+            Assert.That(store.Read(SaveSystem.BackupFile), Is.EqualTo(backup));
+            Assert.That(store.Exists(SaveSystem.MainFile + SaveSystem.BadSuffix), Is.False);
+            Assert.That(store.Exists(SaveSystem.BackupFile + SaveSystem.BadSuffix), Is.False);
+            Assert.That(Make(store).Load().Status, Is.EqualTo(SaveLoadStatus.Loaded), "다음에 켜면 다시 읽어요");
+        }
+
         [Test]
         public void FailedWriteKeepsThePreviousSave()
         {

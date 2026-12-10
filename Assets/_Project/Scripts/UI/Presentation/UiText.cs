@@ -37,7 +37,8 @@ namespace NthLife.UI
                 case SettingKey.Sound: return "소리: " + OnOff(s.sound_on);
                 case SettingKey.Vibration: return "진동: " + OnOff(s.vibration_on);
                 case SettingKey.Notification: return "알림: " + OnOff(s.notification_on);
-                default: return "놓친 강제 야근: " + (s.missed_overtime_accept ? "받기" : "거절");
+                case SettingKey.MissedOvertime: return "놓친 강제 야근: " + (s.missed_overtime_accept ? "받기" : "거절");
+                default: throw new ArgumentOutOfRangeException(nameof(key));
             }
         }
 
