@@ -1,5 +1,4 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
@@ -67,57 +66,7 @@ namespace NthLife.Tests
         }
 
         // 두 저장 값이 모든 공개 칸에서 같은지 훑어요 (배열·목록·중첩 칸 포함).
-        private static void AssertSameSave(object expected, object actual, string path = "")
-        {
-            foreach (FieldInfo field in expected.GetType().GetFields(BindingFlags.Public | BindingFlags.Instance))
-            {
-                object left = field.GetValue(expected);
-                object right = field.GetValue(actual);
-                string name = path + field.Name;
-                if (left is IEnumerable sequence && !(left is string))
-                {
-                    AssertSameSequence(sequence, (IEnumerable)right, name);
-                }
-                else if (field.FieldType.IsClass && field.FieldType != typeof(string))
-                {
-                    AssertSameSave(left, right, name + ".");
-                }
-                else
-                {
-                    Assert.That(right, Is.EqualTo(left), name);
-                }
-            }
-        }
-
-        private static void AssertSameSequence(IEnumerable expected, IEnumerable actual, string name)
-        {
-            List<object> left = ToList(expected);
-            List<object> right = ToList(actual);
-            Assert.That(right.Count, Is.EqualTo(left.Count), name);
-            for (int i = 0; i < left.Count; i++)
-            {
-                bool nested = left[i] != null && left[i].GetType().IsClass && !(left[i] is string);
-                if (nested)
-                {
-                    AssertSameSave(left[i], right[i], name + "[" + i + "].");
-                }
-                else
-                {
-                    Assert.That(right[i], Is.EqualTo(left[i]), name + "[" + i + "]");
-                }
-            }
-        }
-
-        private static List<object> ToList(IEnumerable sequence)
-        {
-            var items = new List<object>();
-            foreach (object item in sequence)
-            {
-                items.Add(item);
-            }
-
-            return items;
-        }
+        private static void AssertSameSave(object expected, object actual) => LifeSaveAssert.AreSame(expected, actual);
 
         [Test]
         public void BetweenSlotsRoundTrip()
@@ -908,6 +857,20 @@ namespace NthLife.Tests
             }));
         }
 
+        // 칸 안에서 시간은 오늘이 끝나기 전이에요 (Tick이 넘어간 날을 곧바로 지나서요). 하루 길이는 코드에서 가져와요.
+        [Test]
+        public void TownElapsedPastTheDayIsRejected()
+        {
+            Rig cut = NewRig("place");
+            TickDays(cut.Loop, 3);
+            Assert.DoesNotThrow(TownRestoreOf(cut, data => ElapsedAt(data, 1f, -0.01f)));
+            Assert.Throws<ArgumentException>(TownRestoreOf(cut, data => ElapsedAt(data, 1f, 0.01f)));
+            Assert.Throws<ArgumentException>(TownRestoreOf(cut, data => ElapsedAt(data, 5f, 0f)));
+        }
+
+        private static void ElapsedAt(TownSaveData data, float days, float offset) =>
+            data.elapsed = (data.day_index + days) * GameCalendar.DaySeconds + offset;
+
         [Test]
         public void BadTownDataIsReportedAsKnownExceptions()
         {
@@ -972,6 +935,19 @@ namespace NthLife.Tests
             Assert.Throws<ArgumentException>(SpanResumeOf(Mid(data => data.elapsed = -1f)));
             Assert.Throws<ArgumentException>(SpanResumeOf(Mid(data => data.done = true)));
             Assert.Throws<ArgumentException>(SpanResumeOf(Mid(data => data.day_index = SpanLoop.DaysInSpan)));
+        }
+
+        [Test]
+        public void SpanElapsedPastTheDayIsRejected()
+        {
+            float day = GameCalendar.DaySeconds;
+            Assert.DoesNotThrow(SpanResumeOf(Mid(data => data.elapsed = (data.day_index + 1) * day - 0.01f)));
+            SpanSaveData over = Mid(data => data.elapsed = (data.day_index + 1) * day + 0.01f);
+            Assert.Throws<ArgumentException>(SpanResumeOf(over));
+            Assert.Throws<ArgumentException>(SpanResumeOf(Mid(data => data.elapsed = (data.day_index + 5) * day)));
+            SpanSaveData done = Mid(data => { data.done = true; data.day_index = SpanLoop.DaysInSpan; });
+            done.elapsed = (SpanLoop.DaysInSpan + 1) * day + 0.01f;
+            Assert.Throws<ArgumentException>(SpanResumeOf(done, false));
         }
 
         [Test]

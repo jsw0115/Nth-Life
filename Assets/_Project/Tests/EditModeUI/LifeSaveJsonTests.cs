@@ -1,5 +1,8 @@
+using System.Linq;
 using NUnit.Framework;
 using NthLife.DataModels;
+using NthLife.Gauges;
+using NthLife.Life;
 using NthLife.Tests;
 
 namespace NthLife.UI.Tests
@@ -71,6 +74,80 @@ namespace NthLife.UI.Tests
             Assert.That(loaded.life.job.season.has_current, Is.True);
             Assert.That(loaded.life.job.season.current.interview.items, Has.Count.EqualTo(1));
             Assert.That(loaded.life.job.season.current.interview.items[0].answer_index, Is.EqualTo(2));
+        }
+
+        private static SchoolLifeSession FinishedSchool()
+        {
+            var effects = new GaugeValues { stamina = 5, mental = 5, health = 5 };
+            var school = new SchoolLifeSession(TestTables.Uniform(0, effects), TestData.Schools(), TestData.Rules(),
+                new FakeRandom());
+            school.Start(2, "male", TestData.GeneralHigh);
+            while (!school.IsSchoolLifeComplete)
+            {
+                school.Choose(school.BeginSlot().Affordable[0]);
+            }
+
+            return school;
+        }
+
+        private static AdmissionSaveData ThroughJson(AdmissionSaveData admission)
+        {
+            var data = new SaveData();
+            data.life.education.admission = admission;
+            return RoundTrip(data).life.education.admission;
+        }
+
+        // 수능을 안 본 입시(has_exam == false)와 본 입시, 떨어진 지원이 JSON을 거쳐도 같아요 (S15).
+        [Test]
+        public void EducationThroughJson()
+        {
+            SchoolLifeSession school = FinishedSchool();
+            var admission = new AdmissionSession(school, TestData.Schools(), TestData.Universities(),
+                new FakeRandom(0.5, 0.5, 0.5, 0.5, 0.99));
+            AdmissionSaveData before = ThroughJson(admission.ToSave());
+            Assert.That(before.has_exam, Is.False);
+            LifeSaveAssert.AreSame(admission.ToSave(), before);
+            admission.ChooseTrack("humanities");
+            admission.ContinueToPath();
+            MajorOption first = admission.MajorOptions()[0];
+            admission.Apply(first.Universities[0].id, first.Major.id);
+            AdmissionSaveData saved = admission.ToSave();
+            Assert.That(saved.has_exam && saved.rejected.Count == 1, Is.True);
+            AdmissionSaveData loaded = ThroughJson(saved);
+            LifeSaveAssert.AreSame(saved, loaded);
+            AssertRevivesSame(school, admission, loaded);
+        }
+
+        private static void AssertRevivesSame(SchoolLifeSession school, AdmissionSession admission,
+            AdmissionSaveData loaded)
+        {
+            var revived = new AdmissionSession(school, TestData.Schools(), TestData.Universities(), new FakeRandom());
+            revived.Restore(loaded);
+            Assert.That(revived.Phase, Is.EqualTo(AdmissionPhase.PickPath));
+            Assert.That(revived.Exam.Score, Is.EqualTo(admission.Exam.Score));
+            Assert.That(revived.Exam.Grade, Is.EqualTo(admission.Exam.Grade));
+            string[] ids = admission.MajorOptions().SelectMany(o => o.Universities).Select(u => u.id).ToArray();
+            Assert.That(revived.MajorOptions().SelectMany(o => o.Universities).Select(u => u.id), Is.EqualTo(ids));
+        }
+
+        [Test]
+        public void UniversityLoanLookAndCoinsThroughJson()
+        {
+            var data = new SaveData();
+            data.life.education.university.started = true;
+            data.life.education.university.university_id = "univ_a";
+            data.life.education.university.dating = true;
+            data.life.education.university.breakups = 1;
+            data.life.loans.borrowed = 2_000_000_000;
+            data.life.look.hair = "bob";
+            data.life.look.glasses = true;
+            data.life.life_coins.paid_years = 3;
+            LifeData loaded = RoundTrip(data).life;
+            LifeSaveAssert.AreSame(data.life.education, loaded.education);
+            Assert.That(loaded.loans.borrowed, Is.EqualTo(2_000_000_000));
+            Assert.That(loaded.education.university.offer_slot, Is.EqualTo(-1));
+            LifeSaveAssert.AreSame(data.life.look, loaded.look);
+            Assert.That(loaded.life_coins.paid_years, Is.EqualTo(3));
         }
     }
 }

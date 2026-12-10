@@ -222,6 +222,121 @@ namespace NthLife.Life
             Phase = AdmissionPhase.PickTrack;
         }
 
+        /// <summary>
+        /// 입시 상태를 저장 칸에 담아요 (구현계획_저장 Task 3a). 수능 결과는 본 뒤에만 담고(<c>has_exam</c>), 떨어진 지원은
+        /// 키 글자를 정렬해 담아요(같은 상태는 같은 저장이에요). 지원 보기는 시험에서 다시 계산하니 담지 않아요.
+        /// </summary>
+        public AdmissionSaveData ToSave()
+        {
+            var data = new AdmissionSaveData
+            {
+                phase = (int)Phase,
+                track = Track ?? string.Empty,
+                has_exam = Exam != null,
+                retake_count = RetakeCount,
+                enrolled_university_id = EnrolledUniversityId ?? string.Empty,
+                enrolled_major_id = EnrolledMajorId ?? string.Empty,
+                skipped_college = SkippedCollege,
+            };
+            if (Exam != null)
+            {
+                data.exam = ExamToSave(Exam);
+            }
+
+            data.rejected.AddRange(_rejected.OrderBy(key => key, StringComparer.Ordinal));
+            return data;
+        }
+
+        private static SuneungSaveData ExamToSave(SuneungResult exam)
+        {
+            return new SuneungSaveData
+            {
+                track = exam.Track ?? string.Empty,
+                korean = exam.Korean, math = exam.Math, english = exam.English, inquiry = exam.Inquiry,
+                score = exam.Score, grade = exam.Grade ?? string.Empty,
+            };
+        }
+
+        /// <summary>
+        /// 저장한 입시 상태로 되살려요 (S14). 막 만든 세션에만, 학교 세션이 되살아난 뒤에 불러요. 수능을 다시 보거나
+        /// 합격을 다시 굴리지 않고 값만 넣어요. 값이 맞지 않으면 ArgumentException, 진행 중이면 InvalidOperationException이고
+        /// 이때 세션은 바뀌지 않아요 (S9).
+        /// </summary>
+        public void Restore(AdmissionSaveData data)
+        {
+            CheckRestorable(data);
+            Phase = (AdmissionPhase)data.phase;
+            Track = data.has_exam ? data.track : null;
+            Exam = data.has_exam ? ExamFromSave(data.exam) : null;
+            RetakeCount = data.retake_count;
+            EnrolledUniversityId = NullIfEmpty(data.enrolled_university_id);
+            EnrolledMajorId = NullIfEmpty(data.enrolled_major_id);
+            SkippedCollege = data.skipped_college;
+            _rejected.UnionWith(data.rejected);
+        }
+
+        private static string NullIfEmpty(string text) => string.IsNullOrEmpty(text) ? null : text;
+
+        private void CheckRestorable(AdmissionSaveData data)
+        {
+            if (data == null)
+            {
+                throw new ArgumentNullException(nameof(data));
+            }
+
+            if (Phase != AdmissionPhase.PickTrack || Track != null || Exam != null || RetakeCount != 0
+                || SkippedCollege || EnrolledUniversityId != null || _rejected.Count != 0)
+            {
+                throw new InvalidOperationException("진행 중인 입시에는 되살릴 수 없어요.");
+            }
+
+            CheckSave(data);
+        }
+
+        private static SuneungResult ExamFromSave(SuneungSaveData exam)
+        {
+            return new SuneungResult
+            {
+                Track = exam.track, Korean = exam.korean, Math = exam.math, English = exam.english,
+                Inquiry = exam.inquiry, Score = exam.score, Grade = exam.grade,
+            };
+        }
+
+        // 수능은 진로 성향을 고른 뒤에만 있고(PickTrack 단계가 아니면 있어요), 입학한 곳은 입학 결과 단계에만 있어요.
+        private void CheckSave(AdmissionSaveData data)
+        {
+            bool valid = Enum.IsDefined(typeof(AdmissionPhase), data.phase) && data.retake_count >= 0
+                && data.rejected != null && !data.rejected.Contains(null)
+                && data.has_exam == (data.phase != (int)AdmissionPhase.PickTrack)
+                && (!data.has_exam || (_school.EnrolledSchoolId != null && IsKnownExam(data)))
+                && IsKnownEnrollment(data);
+            if (!valid)
+            {
+                throw new ArgumentException("입시 세이브의 값이 맞지 않아요.", nameof(data));
+            }
+        }
+
+        private static bool IsKnownExam(AdmissionSaveData data)
+        {
+            SuneungSaveData exam = data.exam;
+            string[] tracks = { SuneungRules.Science, SuneungRules.Humanities, SuneungRules.Arts };
+            return exam != null && data.track == exam.track && Array.IndexOf(tracks, data.track) >= 0
+                && Array.IndexOf(SuneungRules.Grades, exam.grade) >= 0
+                && !double.IsNaN(exam.score) && !double.IsInfinity(exam.score);
+        }
+
+        // 입학 결과 단계에서만 입학한 대학(없으면 진학 안 함)이 있고, 전공은 대학이 있을 때만 있어요.
+        private bool IsKnownEnrollment(AdmissionSaveData data)
+        {
+            bool result = data.phase == (int)AdmissionPhase.Result;
+            bool enrolled = !string.IsNullOrEmpty(data.enrolled_university_id);
+            bool majorKnown = string.IsNullOrEmpty(data.enrolled_major_id)
+                || (enrolled && _table.majors.Any(m => m.id == data.enrolled_major_id));
+            bool universityKnown = !enrolled || _table.universities.Any(u => u.id == data.enrolled_university_id);
+            bool consistent = result ? data.skipped_college != enrolled : !enrolled && !data.skipped_college;
+            return majorKnown && universityKnown && consistent;
+        }
+
         private MajorOption Option(MajorData major, SchoolData school)
         {
             bool arts = major.track == SuneungRules.Arts;

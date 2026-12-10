@@ -42,6 +42,41 @@ namespace NthLife.Characters
             };
         }
 
+        /// <summary>생김새를 저장 칸에 담아요 (구현계획_저장 Task 3a). 머리 모양이 없으면 빈 글자예요.</summary>
+        public LookSaveData ToSave()
+        {
+            return new LookSaveData
+            {
+                skin = Skin, hair = Hair ?? string.Empty, hair_color = HairColor, top = Top, glasses = Glasses,
+            };
+        }
+
+        /// <summary>
+        /// 저장 칸으로 생김새를 되살려요. 번호는 0 이상이어야 해요(목록 길이로 나눠 쓰니 어느 표에도 맞아요). 아니면
+        /// ArgumentException이에요 (S9).
+        /// </summary>
+        public static Appearance From(LookSaveData data)
+        {
+            if (data == null)
+            {
+                throw new ArgumentNullException(nameof(data));
+            }
+
+            if (data.skin < 0 || data.hair_color < 0 || data.top < 0)
+            {
+                throw new ArgumentException("겉모습 세이브의 번호가 음수예요.", nameof(data));
+            }
+
+            return new Appearance
+            {
+                Skin = data.skin,
+                Hair = string.IsNullOrEmpty(data.hair) ? null : data.hair,
+                HairColor = data.hair_color,
+                Top = data.top,
+                Glasses = data.glasses,
+            };
+        }
+
         /// <summary>피부색.</summary>
         public string SkinColor(OutfitTable table) => Pick(table.skins, Skin);
 

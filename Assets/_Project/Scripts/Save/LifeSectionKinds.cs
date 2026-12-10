@@ -1,4 +1,5 @@
 using System;
+using NthLife.Characters;
 using NthLife.DataModels;
 using NthLife.Life;
 
@@ -110,6 +111,134 @@ namespace NthLife.Save
             {
                 _resume(life.span);
             }
+        }
+    }
+
+    /// <summary>
+    /// 입시 세션을 담고 되살려요 (<c>life.education.admission</c>). 학교 칸 사이(<see cref="SchoolSection"/>) 다음 차례예요:
+    /// 수능 결과 단계에는 학교 세션의 학교가 있어야 해요 (S14).
+    /// </summary>
+    public sealed class AdmissionSection : ILifeSection
+    {
+        private readonly AdmissionSession _session;
+
+        /// <summary>담고 되살릴 입시 세션을 받아요.</summary>
+        public AdmissionSection(AdmissionSession session)
+        {
+            _session = session ?? throw new ArgumentNullException(nameof(session));
+        }
+
+        /// <inheritdoc />
+        public string Name => "입시";
+
+        /// <inheritdoc />
+        public void Capture(LifeData life) => life.education.admission = _session.ToSave();
+
+        /// <inheritdoc />
+        public void Restore(LifeData life) => _session.Restore(life.education.admission);
+    }
+
+    /// <summary>
+    /// 대학 세션(연애·이별 포함)을 담고 되살려요 (<c>life.education.university</c>). 대학이 더한 보기와 칸 거르기를 다시
+    /// 붙이니 칸 중간(<see cref="SlotSection"/>)보다 앞, 입시 다음 차례예요 (S14).
+    /// </summary>
+    public sealed class UniversitySection : ILifeSection
+    {
+        private readonly UniversitySession _session;
+
+        /// <summary>담고 되살릴 대학 세션을 받아요.</summary>
+        public UniversitySection(UniversitySession session)
+        {
+            _session = session ?? throw new ArgumentNullException(nameof(session));
+        }
+
+        /// <inheritdoc />
+        public string Name => "대학";
+
+        /// <inheritdoc />
+        public void Capture(LifeData life) => life.education.university = _session.ToSave();
+
+        /// <inheritdoc />
+        public void Restore(LifeData life) => _session.Restore(life.education.university);
+    }
+
+    /// <summary>
+    /// 학자금 대출 장부 하나를 담고 되살려요 (<c>life.loans</c>). 대학을 시작했으면 직장이 같은 객체를 받으니 한 번만 담아요.
+    /// 직장 쪽은 Task 4a에서 같은 객체를 받아 써요.
+    /// </summary>
+    public sealed class LoanSection : ILifeSection
+    {
+        private readonly LoanLedger _ledger;
+
+        /// <summary>담고 되살릴 장부를 받아요.</summary>
+        public LoanSection(LoanLedger ledger)
+        {
+            _ledger = ledger ?? throw new ArgumentNullException(nameof(ledger));
+        }
+
+        /// <inheritdoc />
+        public string Name => "대출";
+
+        /// <inheritdoc />
+        public void Capture(LifeData life) => life.loans = _ledger.ToSave();
+
+        /// <inheritdoc />
+        public void Restore(LifeData life) => _ledger.Restore(life.loans);
+    }
+
+    /// <summary>
+    /// 겉모습(<c>life.look</c>)을 담고 되살려요. <see cref="Appearance"/>는 되살릴 때 새로 만들어 컨트롤러에 넘겨서,
+    /// 지금 값을 돌려주는 함수와 새 값을 받는 동작을 받아요 (S14).
+    /// </summary>
+    public sealed class LookSection : ILifeSection
+    {
+        private readonly Func<Appearance> _current;
+        private readonly Action<Appearance> _apply;
+
+        /// <summary>지금 겉모습과 되살린 겉모습을 받는 동작을 받아요.</summary>
+        public LookSection(Func<Appearance> current, Action<Appearance> apply)
+        {
+            _current = current ?? throw new ArgumentNullException(nameof(current));
+            _apply = apply ?? throw new ArgumentNullException(nameof(apply));
+        }
+
+        /// <inheritdoc />
+        public string Name => "겉모습";
+
+        /// <inheritdoc />
+        public void Capture(LifeData life) => life.look = _current().ToSave();
+
+        /// <inheritdoc />
+        public void Restore(LifeData life) => _apply(Appearance.From(life.look));
+    }
+
+    /// <summary>
+    /// 이번 판에서 이미 준 코인 기록(<c>life.life_coins</c>)을 담고 되살려요. 되살리면 같은 해·엔딩 코인을 다시 주지 않아요.
+    /// 기록은 새로 만들어 컨트롤러에 넘겨서, 지금 기록을 돌려주는 함수와 새 기록을 받는 동작을 받아요 (S14).
+    /// </summary>
+    public sealed class CoinsSection : ILifeSection
+    {
+        private readonly Func<LifeCoins> _current;
+        private readonly Action<LifeCoins> _apply;
+
+        /// <summary>지금 기록과 되살린 기록을 받는 동작을 받아요.</summary>
+        public CoinsSection(Func<LifeCoins> current, Action<LifeCoins> apply)
+        {
+            _current = current ?? throw new ArgumentNullException(nameof(current));
+            _apply = apply ?? throw new ArgumentNullException(nameof(apply));
+        }
+
+        /// <inheritdoc />
+        public string Name => "코인";
+
+        /// <inheritdoc />
+        public void Capture(LifeData life) => life.life_coins = _current().ToSave();
+
+        /// <inheritdoc />
+        public void Restore(LifeData life)
+        {
+            LifeCoinsSaveData data = life.life_coins;
+            _apply(new LifeCoins(data.paid_years, data.ending_paid));
         }
     }
 }

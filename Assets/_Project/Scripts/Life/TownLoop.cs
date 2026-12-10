@@ -553,11 +553,13 @@ namespace NthLife.Life
             CheckClock(data);
         }
 
-        // 칸 안이면 오늘이 칸 안의 날이고, 칸 사이면 시간이 0이에요 (Complete·MoveTo가 비워요).
+        // 칸 안이면 오늘이 칸 안의 날이고 시간은 오늘이 끝나기 전이에요(Tick이 넘어간 날을 곧바로 지나요). 칸 사이면 시간이 0이에요
+        // (Complete·MoveTo가 비워요).
         private void CheckClock(TownSaveData data)
         {
             bool finite = data.elapsed >= 0f && !float.IsInfinity(data.elapsed);
-            bool inSlot = data.has_slot && data.day_index >= 0 && data.day_index < DaysInSlot;
+            bool inSlot = data.has_slot && data.day_index >= 0 && data.day_index < DaysInSlot
+                && data.elapsed < (data.day_index + 1) * GameCalendar.DaySeconds; // 지난 날 수에 맞는 시간이에요
             bool between = !data.has_slot && data.day_index == 0 && data.elapsed == 0f;
             if (!finite || !(inSlot || between))
             {

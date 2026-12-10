@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
 
@@ -21,6 +22,61 @@ namespace NthLife.Tests
                 Assert.That(value, Is.Not.Null, name);
                 CheckField(field, value, name);
             }
+        }
+
+        /// <summary>
+        /// 두 저장 값이 모든 공개 칸에서 같은지 훑어요 (배열·목록·중첩 칸 포함). 왕복·되살리기 테스트가 써요.
+        /// </summary>
+        public static void AreSame(object expected, object actual, string path = "")
+        {
+            foreach (FieldInfo field in expected.GetType().GetFields(BindingFlags.Public | BindingFlags.Instance))
+            {
+                object left = field.GetValue(expected);
+                object right = field.GetValue(actual);
+                string name = path + field.Name;
+                if (left is IEnumerable sequence && !(left is string))
+                {
+                    AreSameSequence(sequence, (IEnumerable)right, name);
+                }
+                else if (field.FieldType.IsClass && field.FieldType != typeof(string))
+                {
+                    AreSame(left, right, name + ".");
+                }
+                else
+                {
+                    Assert.That(right, Is.EqualTo(left), name);
+                }
+            }
+        }
+
+        private static void AreSameSequence(IEnumerable expected, IEnumerable actual, string name)
+        {
+            List<object> left = ToList(expected);
+            List<object> right = ToList(actual);
+            Assert.That(right.Count, Is.EqualTo(left.Count), name);
+            for (int i = 0; i < left.Count; i++)
+            {
+                bool nested = left[i] != null && left[i].GetType().IsClass && !(left[i] is string);
+                if (nested)
+                {
+                    AreSame(left[i], right[i], name + "[" + i + "].");
+                }
+                else
+                {
+                    Assert.That(right[i], Is.EqualTo(left[i]), name + "[" + i + "]");
+                }
+            }
+        }
+
+        private static List<object> ToList(IEnumerable sequence)
+        {
+            var items = new List<object>();
+            foreach (object item in sequence)
+            {
+                items.Add(item);
+            }
+
+            return items;
         }
 
         private static void CheckField(FieldInfo field, object value, string name)

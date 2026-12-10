@@ -218,7 +218,8 @@ namespace NthLife.Life
                 && Enum.IsDefined(typeof(SpanOwner), data.owner) && Enum.IsDefined(typeof(LeaveKind), data.leave_kind)
                 && data.day_index >= 0 && data.day_index <= DaysInSpan
                 && data.done == (data.day_index == DaysInSpan)
-                && data.elapsed >= 0f && !float.IsInfinity(data.elapsed);
+                && data.elapsed >= 0f && !float.IsInfinity(data.elapsed)
+                && data.elapsed < (data.day_index + 1) * GameCalendar.DaySeconds; // Tick이 넘어간 날을 곧바로 지나요
             if (!valid)
             {
                 throw new ArgumentException("기간 세이브의 값이 맞지 않아요.", nameof(data));

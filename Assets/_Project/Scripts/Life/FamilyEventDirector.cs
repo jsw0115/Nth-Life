@@ -1,3 +1,4 @@
+using System;
 using NthLife.Core;
 
 namespace NthLife.Life
@@ -38,6 +39,21 @@ namespace NthLife.Life
 
         /// <summary>지금까지 헤어진 횟수.</summary>
         public int Breakups { get; private set; }
+
+        /// <summary>
+        /// 저장한 연애 상태로 되살려요 (구현계획_저장 Task 3a). 무작위를 굴리지 않고 값만 넣어요. 이별 횟수가 음수면
+        /// ArgumentOutOfRangeException(ArgumentException)이에요 (S9).
+        /// </summary>
+        public void Restore(bool dating, int breakups)
+        {
+            if (breakups < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(breakups), breakups, "이별 횟수는 0 이상이어야 해요.");
+            }
+
+            Dating = dating;
+            Breakups = breakups;
+        }
 
         /// <summary>
         /// 한 번 굴려요.
