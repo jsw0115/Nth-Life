@@ -217,6 +217,7 @@ namespace NthLife.UI.Editor
             so.FindProperty("_hospital").objectReferenceValue = View<HospitalPopup>(safeArea, "POP-01 입원 안내");
             so.FindProperty("_earlyEnd").objectReferenceValue = View<EarlyEndPopup>(safeArea, "POP-02 조기 종료");
             so.FindProperty("_closetView").objectReferenceValue = View<ClosetView>(safeArea, "SCR-07 옷장");
+            so.FindProperty("_achievements").objectReferenceValue = View<AchievementView>(safeArea, "업적·출석");
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
