@@ -827,6 +827,7 @@ namespace NthLife.Life
             SchoolData school = _schoolSystem.Find(data.school_id)
                 ?? throw new ArgumentException("알 수 없는 학교예요.", nameof(data));
             CheckSaveArrays(data);
+            CheckWealthTier(data);
             _growth.Reset(school);
             _growth.RestoreCarry(data.growth_carry);
             Gauges = new GaugeSet(_rules.start_ability, _rules.start_survival);
@@ -845,6 +846,15 @@ namespace NthLife.Life
             if (!sized)
             {
                 throw new ArgumentException("학교 세이브의 배열 길이나 칸 수가 맞지 않아요.", nameof(data));
+            }
+        }
+
+        // 형편 등급은 용돈 표를 가리켜요 (Restore 뒤 칸마다 allowance_per_slot[WealthTier]를 읽어요).
+        private void CheckWealthTier(SchoolSaveData data)
+        {
+            if (data.wealth_tier < 0 || data.wealth_tier >= _rules.allowance_per_slot.Length)
+            {
+                throw new ArgumentException("형편 등급이 범위를 벗어났어요.", nameof(data));
             }
         }
 
@@ -933,9 +943,23 @@ namespace NthLife.Life
         /// <summary>
         /// 저장한 칸 중간 값으로 되살려요 (구현계획_저장 Task 2a, S14). Restore 뒤, 대학·취준·직장이 보기를 더하고 거른 뒤에
         /// 불러요. 칸이나 쌓는 효과가 이미 있으면 InvalidOperationException, 모르는 보기 id는 KeyNotFoundException,
-        /// 배열 길이가 맞지 않으면 ArgumentException이에요. 쌓기를 다시 시작하지 않고 값만 넣어요.
+        /// 배열 길이가 맞지 않거나 기간이 흐른다는데 쌓는 효과가 없으면 ArgumentException이에요. 쌓기를 다시 시작하지 않고 값만 넣어요.
         /// </summary>
         public void RestoreSlot(SchoolSlotSaveData data)
+        {
+            CheckSlotRestorable(data);
+            SlotStart slot = data.has_slot ? RebuildSlot(data) : null;
+            EffectPlan plan = null;
+            if (data.has_plan)
+            {
+                plan = RebuildPlan(data);
+            }
+
+            _current = slot;
+            _plan = plan;
+        }
+
+        private void CheckSlotRestorable(SchoolSlotSaveData data)
         {
             if (data == null)
             {
@@ -947,15 +971,10 @@ namespace NthLife.Life
                 throw new InvalidOperationException("진행 중인 칸에는 되살릴 수 없어요.");
             }
 
-            SlotStart slot = data.has_slot ? RebuildSlot(data) : null;
-            EffectPlan plan = null;
-            if (data.has_plan)
+            if (_spanning && !data.has_plan)
             {
-                plan = RebuildPlan(data);
+                throw new ArgumentException("기간이 흐르는 세이브에 쌓는 효과가 없어요.", nameof(data));
             }
-
-            _current = slot;
-            _plan = plan;
         }
 
         private SlotStart RebuildSlot(SchoolSlotSaveData data)

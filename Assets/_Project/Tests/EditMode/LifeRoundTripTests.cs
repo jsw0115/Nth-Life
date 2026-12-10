@@ -445,5 +445,622 @@ namespace NthLife.Tests
             sections.Add(new SlotSection(session));
             return sections;
         }
+
+        // ---- 마을·말풍선·기간 (구현계획_저장 Task 2b, S7·S11, 결정 383·405) ----
+
+        private sealed class Rig
+        {
+            public Rig(SchoolLifeSession session, TownLoop loop)
+            {
+                Session = session;
+                Loop = loop;
+            }
+
+            public SchoolLifeSession Session { get; }
+
+            public TownLoop Loop { get; }
+        }
+
+        private Rig NewRig(string scenario, bool withRandom = false)
+        {
+            SchoolLifeSession session = NewSession();
+            var loop = new TownLoop(session, _rules, withRandom ? new FakeRandom() : null);
+            StartScenario(session, loop, scenario);
+            return new Rig(session, loop);
+        }
+
+        // choice: 첫 선택 칸을 골라 흐르는 중, outing: 여름 칸의 외출, place: 2학기 학교 칸 (도착한 뒤).
+        private static void StartScenario(SchoolLifeSession session, TownLoop loop, string scenario)
+        {
+            loop.Begin();
+            if (scenario == "choice")
+            {
+                loop.StartChosen(loop.Slot.Affordable[0]);
+                loop.Arrive();
+                return;
+            }
+
+            session.Choose(loop.Slot.Affordable[0]);
+            loop.Finish(Place.Playground);
+            if (scenario == "place")
+            {
+                loop.Begin();
+                loop.Arrive();
+                FinishSlot(loop);
+            }
+
+            loop.Tap(scenario == "place" ? Place.School : Place.Outing);
+            loop.Begin();
+            loop.Arrive();
+        }
+
+        private static void FinishSlot(TownLoop loop)
+        {
+            int bound = loop.DaysInSlot + 2;
+            for (int i = 0; i < bound && loop.Slot != null; i++)
+            {
+                loop.TickDay();
+            }
+
+            Assert.That(loop.Slot, Is.Null, "칸이 끝나야 해요");
+        }
+
+        private static void TickDays(TownLoop loop, int days)
+        {
+            for (int i = 0; i < days; i++)
+            {
+                loop.TickDay();
+            }
+        }
+
+        // 세션(칸 사이 + 칸 중간)과 마을을 S14 차례로 되살려요. 마을은 만들자마자 beforeRestore로 손볼 수 있어요.
+        private Rig ReviveRig(Rig source, bool withRandom = false, Action<TownLoop> beforeRestore = null)
+        {
+            SchoolLifeSession session = ReviveMid(source.Session);
+            var loop = new TownLoop(session, _rules, withRandom ? new FakeRandom() : null);
+            beforeRestore?.Invoke(loop);
+            loop.Restore(source.Loop.ToSave());
+            return new Rig(session, loop);
+        }
+
+        private static SlotStart CurrentSlotOf(SchoolLifeSession session)
+        {
+            PropertyInfo property = typeof(SchoolLifeSession)
+                .GetProperty("CurrentSlot", BindingFlags.NonPublic | BindingFlags.Instance);
+            return (SlotStart)property.GetValue(session);
+        }
+
+        [TestCase("place")]
+        [TestCase("choice")]
+        [TestCase("outing")]
+        public void MidSlotSameAsUninterrupted(string scenario)
+        {
+            Rig control = NewRig(scenario);
+            Rig cut = NewRig(scenario);
+            TickDays(cut.Loop, cut.Loop.DaysInSlot / 2);
+            TownSaveData saved = cut.Loop.ToSave();
+            Assert.That(saved.pick_id, Is.Not.Empty, "보기를 쌓는 중이어야 이 확인이 뜻이 있어요");
+            Rig revived = ReviveRig(cut);
+            AssertSameSave(saved, revived.Loop.ToSave());
+            FinishSlot(control.Loop);
+            FinishSlot(revived.Loop);
+            AssertSameSave(control.Session.ToSave(), revived.Session.ToSave());
+            AssertSameSave(control.Loop.ToSave(), revived.Loop.ToSave());
+        }
+
+        [Test]
+        public void OutingPickKept()
+        {
+            Rig cut = NewRig("outing");
+            string id = cut.Loop.Pick.id;
+            Assert.That(Outings.Drafts("high").Exists(choice => choice.id == id), Is.True, "외출 보기를 뽑았어야 해요");
+            Rig revived = ReviveRig(cut);
+            Assert.That(revived.Loop.Pick.id, Is.EqualTo(id));
+            Assert.That(revived.Loop.Place, Is.EqualTo(Place.Outing));
+        }
+
+        [Test]
+        public void SlotIsSameObject()
+        {
+            Rig cut = NewRig("place");
+            Rig revived = ReviveRig(cut);
+            Assert.That(revived.Loop.Slot, Is.Not.Null);
+            Assert.That(revived.Loop.Slot, Is.SameAs(CurrentSlotOf(revived.Session)));
+            Assert.That(revived.Loop.Slot, Is.Not.SameAs(cut.Loop.Slot));
+        }
+
+        [Test]
+        public void ChoiceOptionsKept()
+        {
+            SchoolLifeSession session = NewSession();
+            var loop = new TownLoop(session, _rules);
+            Assert.That(loop.Begin(), Is.EqualTo(SlotKind.Choice));
+            loop.Arrive();
+            List<string> ids = loop.Slot.Options.ConvertAll(choice => choice.id);
+            Assert.That(ids, Has.Count.EqualTo(3));
+            Rig revived = ReviveRig(new Rig(session, loop));
+            Assert.That(revived.Loop.Kind, Is.EqualTo(SlotKind.Choice));
+            Assert.That(revived.Loop.Slot.Options.ConvertAll(choice => choice.id), Is.EqualTo(ids));
+            Assert.That(revived.Loop.Arrived, Is.True);
+            Assert.That(revived.Loop.Paused, Is.EqualTo(loop.Paused));
+        }
+
+        [Test]
+        public void PausedKept()
+        {
+            SchoolLifeSession session = NewSession();
+            var loop = new TownLoop(session, _rules);
+            loop.Begin();
+            session.Choose(loop.Slot.Affordable[0]);
+            loop.Finish(Place.Playground);
+            session.AddGauge(GaugeType.Stamina, -100);
+            loop.Begin();
+            Assert.That(loop.Paused, Is.True, "낮은 체력으로 놀이터에 가면 멈춰야 해요");
+            Rig revived = ReviveRig(new Rig(session, loop));
+            Assert.That(revived.Loop.Paused, Is.True);
+            Assert.That(revived.Loop.Pick, Is.Null);
+        }
+
+        [Test]
+        public void QueuedPlaceKept()
+        {
+            Rig cut = NewRig("place");
+            TickDays(cut.Loop, 2);
+            Assert.That(cut.Loop.Tap(Place.Home), Is.True);
+            Assert.That(cut.Loop.Queued, Is.EqualTo(Place.Home));
+            Rig revived = ReviveRig(cut);
+            Assert.That(revived.Loop.Queued, Is.EqualTo(Place.Home));
+            Assert.That(ReviveRig(NewRig("place")).Loop.Queued, Is.Null);
+        }
+
+        // 대학 겨울방학 칸(15번) 앞의 세션이에요: 캠퍼스에서 할 수 있는 계절학기 보기 하나를 더해 둬요 (UniversitySession 몫).
+        private SchoolLifeSession UniversityBeforeWinter()
+        {
+            SchoolLifeSession session = NewSession();
+            PlayFirst(session, 12);
+            session.BeginUniversity(4);
+            PlayFirst(session, 3);
+            AddSeasonalTerm(session);
+            return session;
+        }
+
+        private static void AddSeasonalTerm(SchoolLifeSession session)
+        {
+            var term = new ChoiceData
+            {
+                id = UniversityRules.SeasonalTermId, category = "study", stage = "university", slot = "any",
+                title = UniversityRules.SeasonalTitle,
+            };
+            term.conditions.min_age = 19;
+            term.conditions.max_age = 22;
+            session.AddChoice(term);
+        }
+
+        [Test]
+        public void PickedForSlotKept()
+        {
+            SchoolLifeSession session = UniversityBeforeWinter();
+            var loop = new TownLoop(session, _rules);
+            loop.Restore(new TownSaveData { choice_year = 3, place = (int)Place.School });
+            Assert.That(loop.Tap(Place.School), Is.True);
+            Assert.That(loop.ToSave().picked_for_slot, Is.EqualTo(session.SlotsDone));
+            Rig revived = ReviveRig(new Rig(session, loop));
+            AddSeasonalTerm(revived.Session);
+            Assert.That(revived.Loop.Begin(), Is.EqualTo(SlotKind.Place));
+            Assert.That(revived.Loop.Place, Is.EqualTo(Place.School), "직접 누른 캠퍼스는 겨울 칸에도 남아요 (결정 405)");
+        }
+
+        [Test]
+        public void UnpickedSeasonalCampusFallsHome()
+        {
+            SchoolLifeSession session = UniversityBeforeWinter();
+            var loop = new TownLoop(session, _rules);
+            loop.Restore(new TownSaveData { choice_year = 3, place = (int)Place.School });
+            Rig revived = ReviveRig(new Rig(session, loop));
+            AddSeasonalTerm(revived.Session);
+            Assert.That(revived.Loop.Begin(), Is.EqualTo(SlotKind.Place));
+            Assert.That(revived.Loop.Place, Is.EqualTo(Place.Home), "누르지 않았으면 겨울 칸은 집이에요");
+        }
+
+        [Test]
+        public void BubbleKept()
+        {
+            Rig cut = NewRig("place", true);
+            for (int i = 0; i < 40 && cut.Loop.Bubble == null; i++)
+            {
+                cut.Loop.TickDay();
+            }
+
+            cut.Loop.TickDay();
+            Assert.That(cut.Loop.Bubble, Is.Not.Null);
+            Assert.That(cut.Loop.Bubble.Remaining, Is.LessThan(BubbleDirector.LifeSeconds));
+            Rig revived = ReviveRig(cut, true);
+            Assert.That(revived.Loop.Bubble.Gauge, Is.EqualTo(cut.Loop.Bubble.Gauge));
+            Assert.That(revived.Loop.Bubble.Remaining, Is.EqualTo(cut.Loop.Bubble.Remaining));
+            Assert.That(revived.Loop.BubbleCooldown, Is.EqualTo(cut.Loop.BubbleCooldown));
+        }
+
+        [Test]
+        public void BubbleCooldownKept()
+        {
+            Rig cut = NewRig("place", true);
+            while (cut.Loop.Bubble == null)
+            {
+                cut.Loop.TickDay();
+            }
+
+            Assert.That(cut.Loop.ClaimBubble(), Is.True);
+            cut.Loop.TickDay();
+            Assert.That(cut.Loop.BubbleCooldown, Is.InRange(0.01f, BubbleDirector.CooldownSeconds - 0.01f));
+            Rig revived = ReviveRig(cut, true);
+            Assert.That(revived.Loop.Bubble, Is.Null);
+            Assert.That(revived.Loop.BubbleCooldown, Is.EqualTo(cut.Loop.BubbleCooldown));
+        }
+
+        private static SpanLoop NewSpan(SchoolLifeSession session, Action onComplete) =>
+            new SpanLoop(session, EffectPlan.Of(GaugeType.Language, 30, -500), onComplete);
+
+        private static void FinishSpan(SpanLoop span)
+        {
+            for (int i = 0; i < SpanLoop.DaysInSpan + 2 && !span.Done; i++)
+            {
+                span.TickDay();
+            }
+
+            Assert.That(span.Done, Is.True, "기간이 끝나야 해요");
+        }
+
+        // 고교 12칸을 마친 세션을 만들어요 (기간은 칸 사이에서 시작해요).
+        private SchoolLifeSession SessionBeforeSpan()
+        {
+            SchoolLifeSession session = NewSession();
+            PlayFirst(session, 12);
+            return session;
+        }
+
+        [Test]
+        public void MidSpanSame()
+        {
+            SchoolLifeSession control = SessionBeforeSpan();
+            SchoolLifeSession cut = SessionBeforeSpan();
+            int controlEnds = 0;
+            int revivedEnds = 0;
+            SpanLoop whole = NewSpan(control, () => controlEnds++);
+            SpanLoop part = NewSpan(cut, null);
+            RunDays(part, 100);
+            SpanSaveData saved = part.ToSave();
+            Assert.That(saved.has_span && saved.day_index == 100 && !saved.done, Is.True);
+            SchoolLifeSession revivedSession = ReviveMid(cut);
+            SpanLoop revived = SpanLoop.Resume(revivedSession, saved, () => revivedEnds++);
+            AssertSameSave(saved, revived.ToSave());
+            FinishSpan(whole);
+            FinishSpan(revived);
+            AssertSameSave(control.ToSave(), revivedSession.ToSave());
+            AssertSameSave(whole.ToSave(), revived.ToSave());
+            Assert.That(new[] { controlEnds, revivedEnds }, Is.EqualTo(new[] { 1, 1 }), "끝 동작은 한 번씩이에요");
+        }
+
+        private static void RunDays(SpanLoop span, int days)
+        {
+            for (int day = 0; day < days; day++)
+            {
+                span.TickDay();
+            }
+        }
+
+        [Test]
+        public void ResumeDoesNotRestartTheSpan()
+        {
+            SchoolLifeSession cut = NewSession();
+            PlayFirst(cut, 12);
+            SpanLoop part = NewSpan(cut, null);
+            for (int day = 0; day < 10; day++)
+            {
+                part.TickDay();
+            }
+
+            SchoolLifeSession revivedSession = ReviveMid(cut);
+            Assert.That(revivedSession.IsSpanRunning, Is.True);
+            SpanLoop revived = SpanLoop.Resume(revivedSession, part.ToSave(), null);
+            Assert.That(revived.DayIndex, Is.EqualTo(10));
+            Assert.That(revived.Elapsed, Is.EqualTo(part.Elapsed));
+            Assert.That(revivedSession.ToSlotSave().accrued_day, Is.EqualTo(cut.ToSlotSave().accrued_day));
+        }
+
+        [Test]
+        public void DoneSpanResumes()
+        {
+            SchoolLifeSession cut = NewSession();
+            PlayFirst(cut, 12);
+            SpanLoop span = NewSpan(cut, null);
+            FinishSpan(span);
+            SpanLoop revived = SpanLoop.Resume(ReviveMid(cut), span.ToSave(), null);
+            Assert.That(revived.Done, Is.True);
+            Assert.That(revived.Asleep, Is.True, "마지막 날(2월 28일)은 밤이에요");
+            Assert.That(revived.ClockMinutes, Is.EqualTo(GameCalendar.WakeMinutes));
+            Assert.That(revived.TickDay(), Is.False);
+        }
+
+        [Test]
+        public void SpanOwnerAndKindKept()
+        {
+            SchoolLifeSession cut = NewSession();
+            PlayFirst(cut, 12);
+            SpanLoop part = NewSpan(cut, null);
+            SpanSaveData saved = part.ToSave();
+            saved.owner = (int)SpanOwner.JobMilitary;
+            saved.leave_kind = (int)LeaveKind.StudyAbroad;
+            SpanLoop revived = SpanLoop.Resume(ReviveMid(cut), saved, null);
+            Assert.That(revived.Owner, Is.EqualTo(SpanOwner.JobMilitary));
+            Assert.That(revived.LeaveKind, Is.EqualTo(LeaveKind.StudyAbroad));
+            AssertSameSave(saved, revived.ToSave());
+            Assert.That(part.Owner, Is.EqualTo(SpanOwner.None));
+        }
+
+        [Test]
+        public void AsleepFromDate()
+        {
+            Rig cut = NewRig("choice");
+            Assert.That(cut.Loop.Asleep, Is.False);
+            for (int i = 0; i < 40 && !cut.Loop.Asleep; i++)
+            {
+                cut.Loop.TickDay();
+            }
+
+            Assert.That(cut.Loop.Asleep, Is.True, "3월 24일부터 밤이에요");
+            int events = 0;
+            Rig revived = ReviveRig(cut, false, loop => loop.SleepChanged += asleep => events++);
+            Assert.That(revived.Loop.Asleep, Is.True);
+            Assert.That(events, Is.EqualTo(0), "되살릴 때는 SleepChanged를 부르지 않아요 (컨트롤러가 GoToBed, S11)");
+            Assert.That(ReviveRig(NewRig("choice")).Loop.Asleep, Is.False, "낮 날은 깨어 있어요");
+        }
+
+        [Test]
+        public void AsleepBetweenSlotsFromTheLastDay()
+        {
+            Rig cut = NewRig("place");
+            FinishSlot(cut.Loop);
+            Assert.That(cut.Loop.Asleep, Is.True, "칸 끝(달의 마지막 날)은 밤이라 다음 칸까지 자요");
+            Assert.That(ReviveRig(cut).Loop.Asleep, Is.True);
+            var fresh = new TownLoop(NewSession(), _rules);
+            fresh.Restore(new TownSaveData());
+            Assert.That(fresh.Asleep, Is.False);
+        }
+
+        [Test]
+        public void SpanAsleepFromDate()
+        {
+            SchoolLifeSession cut = NewSession();
+            PlayFirst(cut, 12);
+            SpanLoop part = NewSpan(cut, null);
+            for (int i = 0; i < 40 && !part.Asleep; i++)
+            {
+                part.TickDay();
+            }
+
+            Assert.That(part.Asleep, Is.True);
+            Assert.That(SpanLoop.Resume(ReviveMid(cut), part.ToSave(), null).Asleep, Is.True);
+            SchoolLifeSession early = NewSession();
+            PlayFirst(early, 12);
+            SpanLoop start = NewSpan(early, null);
+            Assert.That(SpanLoop.Resume(ReviveMid(early), start.ToSave(), null).Asleep, Is.False, "첫날은 낮이에요");
+        }
+
+        [Test]
+        public void DateFromState()
+        {
+            Rig cut = NewRig("place");
+            TickDays(cut.Loop, 30);
+            cut.Loop.Tick(0.1f);
+            Rig revived = ReviveRig(cut);
+            Assert.That(revived.Loop.DateText, Is.EqualTo(cut.Loop.DateText));
+            Assert.That(revived.Loop.ClockMinutes, Is.EqualTo(cut.Loop.ClockMinutes));
+            Assert.That(revived.Loop.Elapsed, Is.EqualTo(cut.Loop.Elapsed));
+            Assert.That(revived.Loop.DayIndex, Is.EqualTo(cut.Loop.DayIndex));
+        }
+
+        [Test]
+        public void SpanDateFromState()
+        {
+            SchoolLifeSession cut = NewSession();
+            PlayFirst(cut, 12);
+            SpanLoop part = NewSpan(cut, null);
+            for (int day = 0; day < 40; day++)
+            {
+                part.TickDay();
+            }
+
+            part.Tick(0.1f);
+            SpanLoop revived = SpanLoop.Resume(ReviveMid(cut), part.ToSave(), null);
+            Assert.That(revived.DateText, Is.EqualTo(part.DateText));
+            Assert.That(revived.ClockMinutes, Is.EqualTo(part.ClockMinutes));
+        }
+
+        private TestDelegate TownRestoreOf(Rig cut, Action<TownSaveData> spoil)
+        {
+            return () =>
+            {
+                SchoolLifeSession session = ReviveMid(cut.Session);
+                TownSaveData data = cut.Loop.ToSave();
+                spoil(data);
+                new TownLoop(session, _rules).Restore(data);
+            };
+        }
+
+        [Test]
+        public void BadTownDataIsReportedAsArgumentExceptions()
+        {
+            Rig cut = NewRig("place");
+            TickDays(cut.Loop, 3);
+            Assert.DoesNotThrow(TownRestoreOf(cut, data => { }));
+            Assert.Throws<ArgumentException>(TownRestoreOf(cut, data => data.place = 99));
+            Assert.Throws<ArgumentException>(TownRestoreOf(cut, data => data.kind = 99));
+            Assert.Throws<ArgumentException>(TownRestoreOf(cut, data => data.queued = 99));
+            Assert.Throws<ArgumentException>(TownRestoreOf(cut, data => data.day_index = 9999));
+            Assert.Throws<ArgumentException>(TownRestoreOf(cut, data => data.elapsed = float.NaN));
+            Assert.Throws<ArgumentException>(TownRestoreOf(cut, data => data.has_slot = false));
+            Assert.Throws<ArgumentException>(TownRestoreOf(cut, data => data.bubble = null));
+            Assert.Throws<ArgumentException>(TownRestoreOf(cut, data =>
+            {
+                data.bubble.has_bubble = true;
+                data.bubble.gauge = 99;
+                data.bubble.remaining = 1f;
+            }));
+        }
+
+        [Test]
+        public void BadTownDataIsReportedAsKnownExceptions()
+        {
+            Rig cut = NewRig("place");
+            TickDays(cut.Loop, 3);
+            Assert.Throws<KeyNotFoundException>(TownRestoreOf(cut, data => data.pick_id = "없는_보기"));
+            Assert.Throws<InvalidOperationException>(() => cut.Loop.Restore(cut.Loop.ToSave()));
+            var fresh = new TownLoop(NewSession(), _rules);
+            Assert.Throws<ArgumentNullException>(() => fresh.Restore(null));
+            Assert.Throws<ArgumentException>(() => fresh.Restore(new TownSaveData { has_slot = true }));
+            Assert.Throws<ArgumentException>(() => fresh.Restore(new TownSaveData { accruing = true }));
+        }
+
+        [Test]
+        public void BadBubbleDataIsReportedAsKnownExceptions()
+        {
+            var bubbles = new BubbleDirector();
+            var notAbility = new BubbleSaveData { has_bubble = true, gauge = (int)GaugeType.Mental, remaining = 1f };
+            Assert.Throws<ArgumentException>(() => bubbles.Restore(notAbility));
+            Assert.Throws<ArgumentException>(() => bubbles.Restore(new BubbleSaveData { has_bubble = true }));
+            Assert.Throws<ArgumentException>(() => bubbles.Restore(new BubbleSaveData { cooldown_left = -1f }));
+            Assert.Throws<ArgumentException>(() => bubbles.Restore(new BubbleSaveData { cooldown_left = float.NaN }));
+            Assert.Throws<ArgumentNullException>(() => bubbles.Restore(null));
+            bubbles.Restore(new BubbleSaveData { cooldown_left = 3f });
+            Assert.That(bubbles.CooldownLeft, Is.EqualTo(3f));
+            Assert.Throws<InvalidOperationException>(() => bubbles.Restore(new BubbleSaveData()));
+        }
+
+        private static TestDelegate SpanResumeOf(SpanSaveData data, bool running = true)
+        {
+            return () =>
+            {
+                SchoolLifeSession session = new SchoolLifeSession(
+                    TestData.Choices(), TestData.Schools(), TestData.Rules(), new FakeRandom());
+                session.Start(2, "male", TestData.GeneralHigh);
+                PlayFirst(session, 12);
+                if (running)
+                {
+                    session.BeginSpanAccrual(EffectPlan.Of(GaugeType.Language, 30, -500));
+                }
+
+                SpanLoop.Resume(session, data, null);
+            };
+        }
+
+        private static SpanSaveData Mid(Action<SpanSaveData> spoil = null)
+        {
+            var data = new SpanSaveData { has_span = true, day_index = 5, elapsed = 3f };
+            spoil?.Invoke(data);
+            return data;
+        }
+
+        [Test]
+        public void BadSpanDataIsReportedAsKnownExceptions()
+        {
+            Assert.DoesNotThrow(SpanResumeOf(Mid()));
+            Assert.Throws<ArgumentException>(SpanResumeOf(new SpanSaveData()));
+            Assert.Throws<ArgumentException>(SpanResumeOf(Mid(data => data.owner = 99)));
+            Assert.Throws<ArgumentException>(SpanResumeOf(Mid(data => data.leave_kind = 99)));
+            Assert.Throws<ArgumentException>(SpanResumeOf(Mid(data => data.day_index = -1)));
+            Assert.Throws<ArgumentException>(SpanResumeOf(Mid(data => data.day_index = SpanLoop.DaysInSpan + 1)));
+            Assert.Throws<ArgumentException>(SpanResumeOf(Mid(data => data.elapsed = -1f)));
+            Assert.Throws<ArgumentException>(SpanResumeOf(Mid(data => data.done = true)));
+            Assert.Throws<ArgumentException>(SpanResumeOf(Mid(data => data.day_index = SpanLoop.DaysInSpan)));
+        }
+
+        [Test]
+        public void SpanResumeNeedsAMatchingSession()
+        {
+            Assert.Throws<InvalidOperationException>(SpanResumeOf(Mid(), false));
+            SpanSaveData finished = Mid(data => { data.done = true; data.day_index = SpanLoop.DaysInSpan; });
+            Assert.Throws<InvalidOperationException>(SpanResumeOf(finished));
+            Assert.DoesNotThrow(SpanResumeOf(finished, false));
+            Assert.Throws<ArgumentNullException>(SpanResumeOf(null));
+            Assert.Throws<ArgumentNullException>(() => SpanLoop.Resume(null, Mid(), null));
+        }
+
+        [Test]
+        public void SpanningSaveWithoutPlanIsRejected()
+        {
+            SchoolSaveData data = NewSession().ToSave();
+            data.spanning = true;
+            SchoolLifeSession revived = Blank();
+            revived.Restore(data);
+            Assert.Throws<ArgumentException>(() => revived.RestoreSlot(new SchoolSlotSaveData()));
+            Assert.That(revived.IsSpanRunning, Is.True);
+        }
+
+        [Test]
+        public void WealthTierOutOfRangeIsRejected()
+        {
+            foreach (int tier in new[] { -1, _rules.allowance_per_slot.Length })
+            {
+                SchoolSaveData data = NewSession().ToSave();
+                data.wealth_tier = tier;
+                Assert.Throws<ArgumentException>(() => Blank().Restore(data), "형편 등급 " + tier);
+            }
+        }
+
+        private LifeSections TownSectionsFor(SchoolLifeSession session, TownLoop loop)
+        {
+            LifeSections sections = SectionsFor(session);
+            sections.Add(new TownSection(loop));
+            return sections;
+        }
+
+        [Test]
+        public void TownSectionRoundTripsThroughLifeData()
+        {
+            Rig cut = NewRig("outing");
+            TickDays(cut.Loop, 5);
+            var life = new LifeData();
+            TownSectionsFor(cut.Session, cut.Loop).CaptureAll(life);
+            Assert.That(life.town.has_slot, Is.True);
+            SchoolLifeSession session = Blank();
+            var loop = new TownLoop(session, _rules);
+            Assert.That(TownSectionsFor(session, loop).RestoreAll(life), Is.Null);
+            AssertSameSave(cut.Loop.ToSave(), loop.ToSave());
+            life.town.place = 99;
+            SchoolLifeSession other = Blank();
+            Assert.That(TownSectionsFor(other, new TownLoop(other, _rules)).RestoreAll(life), Is.EqualTo("마을"));
+        }
+
+        [Test]
+        public void SpanSectionRoundTripsThroughLifeData()
+        {
+            SchoolLifeSession cut = NewSession();
+            PlayFirst(cut, 12);
+            SpanLoop part = NewSpan(cut, null);
+            part.TickDay();
+            var life = new LifeData();
+            SectionsFor(cut).CaptureAll(life);
+            new SpanSection(() => part, data => { }).Capture(life);
+            Assert.That(life.span.has_span, Is.True);
+            SchoolLifeSession session = Blank();
+            SpanLoop resumed = null;
+            LifeSections sections = SectionsFor(session);
+            sections.Add(new SpanSection(() => resumed, data => resumed = SpanLoop.Resume(session, data, null)));
+            Assert.That(sections.RestoreAll(life), Is.Null);
+            AssertSameSave(part.ToSave(), resumed.ToSave());
+        }
+
+        [Test]
+        public void SpanSectionWithoutASpanIsFresh()
+        {
+            var life = new LifeData();
+            bool resumed = false;
+            var section = new SpanSection(() => null, data => resumed = true);
+            section.Capture(life);
+            LifeSaveAssert.IsFresh(life.span);
+            section.Restore(life);
+            Assert.That(resumed, Is.False);
+            Assert.That(section.Name, Is.EqualTo("기간"));
+        }
     }
 }

@@ -6,7 +6,7 @@ namespace NthLife.Save
 {
     /// <summary>
     /// 판 저장의 섹션 하나예요 (구현계획_저장 S14, 결정 357·382). 시스템 하나의 상태를 <see cref="LifeData"/>의
-    /// 칸 하나에 담고(<see cref="Capture"/>) 되살려요(<see cref="Restore"/>). 구현은 UI 쪽(<c>LifeSectionKinds</c>)이에요.
+    /// 칸 하나에 담고(<see cref="Capture"/>) 되살려요(<see cref="Restore"/>). 구현은 <c>LifeSectionKinds.cs</c>(Core)에 있어요.
     /// </summary>
     public interface ILifeSection
     {
