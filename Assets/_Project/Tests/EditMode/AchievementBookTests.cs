@@ -60,6 +60,27 @@ namespace NthLife.Tests
             Assert.IsFalse(book.Has("ACH-01"));
         }
 
+        // 받은 칭호만 달 수 있어요. 업적 이름이어도 칭호가 아니면(첫 월급) 안 돼요 (결정 381).
+        [Test]
+        public void WearOwnedOnly()
+        {
+            var account = new AccountData();
+            var book = new AchievementBook(account);
+            Assert.IsFalse(book.Wear("회사의 등불"));
+            Assert.AreEqual("", book.WornTitle);
+
+            book.Grant(AchievementTable.CompanyLamp);
+            Assert.IsTrue(book.Wear("회사의 등불"));
+            Assert.AreEqual("회사의 등불", book.WornTitle);
+            Assert.AreEqual("회사의 등불", account.equipped_title);
+
+            book.Grant(AchievementTable.FirstPay);
+            Assert.IsFalse(book.Wear("첫 월급"));
+            Assert.AreEqual("회사의 등불", book.WornTitle, "못 단 칭호는 단 칭호를 바꾸지 않아요");
+            book.TakeOff();
+            Assert.AreEqual("", book.WornTitle);
+        }
+
         [Test]
         public void UnknownIdThrows()
         {

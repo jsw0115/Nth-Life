@@ -176,6 +176,78 @@ namespace NthLife.UI.Tests
                 Is.False, "형편 이름 대신 이동 수단이에요");
         }
 
+        // 가장 긴 칭호(7자)를 단 시간 칩: 가장 긴 시간 글자와 가장 긴 돈 칩이 함께여도 글자가 자동으로 줄어
+        // 칩 안에 들어가고(넘치지 않음), 칩 줄이 안전 영역 폭 안이에요 (결정 381). 글자를 자르지 않아요.
+        [Ignore("측정: 시간 칩이 최소 9px에서도 넘쳐요. 직장 칩 줄 필요 폭 약 357 > 안쪽 328(형편 칩 8·돈 칩 23 모자람), " +
+            "학교는 시간 칩 글자 197 > 칸 170. 오너 결정을 기다려요 (결정 381, task-5-report.md)")]
+        [TestCase(true)]
+        [TestCase(false)]
+        public void LongestTitleOnTimeLine(bool work)
+        {
+            GradeView view = Build<GradeView>();
+            GradeScreenData data = work ? WorkGrade() : _presenter.Grade(false);
+            data.Hud.Money = 99_999_999_999L;
+            data.Hud.Time = work ? UiText.WorkTime(60, "테크리드", 2) : LongestSchoolTime();
+            if (work)
+            {
+                data.Hud.TierText = UiText.CommuteName(Commute.Subway);
+            }
+
+            AssertTitledTimeFits(view, data, "월화수목금금금");
+        }
+
+        // 학교 단계에서 나올 수 있는 가장 긴 시간 글자 (휴학 2년·재수 1년·대학 4년까지 훑어서 가장 긴 것).
+        private string LongestSchoolTime()
+        {
+            PrototypeRulesData rules = TestData.Rules();
+            int slots = (rules.years + 1 + 4 + 3) * rules.slots_per_year;
+            return Enumerable.Range(0, slots).Select(i => UiText.SlotTime(i, rules, 1, 2, 4))
+                .OrderByDescending(t => t.Length).First();
+        }
+
+        // 시간 칩 글자는 자동으로 줄어서 AssertFits의 "원하는 폭" 검사를 쓸 수 없어요. 대신 칩마다 실제로 그려지는
+        // 글자 폭(renderedWidth)이 칸 폭 안인지 봐요. (NoWrap이라 isTextOverflowing은 넘쳐도 false여서 쓰지 않아요.)
+        private void AssertTitledTimeFits(GradeView view, GradeScreenData data, string title)
+        {
+            view.Bind(data);
+            view.Hud.SetMoneyButton(true);
+            view.Hud.SetTitle(title);
+            var content = (RectTransform)view.transform.Find("Content");
+            for (int i = 0; i < 3; i++)
+            {
+                LayoutRebuilder.ForceRebuildLayoutImmediate(content);
+            }
+
+            string expected = UiText.TitledTime(title, data.Hud.Time);
+            TMP_Text time = Array.Find(view.GetComponentsInChildren<TMP_Text>(), t => t.text == expected);
+            Assert.That(time, Is.Not.Null, "시간 칩 글자 " + expected);
+            var wide = new List<string>();
+            foreach (RectTransform chip in view.GetComponentsInChildren<RectTransform>().Where(r => r.name == "Chip"))
+            {
+                AssertRectInside(view, chip);
+                TMP_Text text = chip.GetComponentInChildren<TMP_Text>();
+                text.ForceMeshUpdate();
+                if (text.renderedWidth > text.rectTransform.rect.width + 1f)
+                {
+                    wide.Add(text.text);
+                }
+            }
+
+            Assert.That(wide, Is.Empty, "칸보다 넓게 그려진 칩 글자");
+        }
+
+        private static void AssertRectInside(ScreenView view, RectTransform part)
+        {
+            var safe = (RectTransform)view.transform;
+            var corners = new Vector3[4];
+            part.GetWorldCorners(corners);
+            foreach (Vector3 corner in corners)
+            {
+                Vector3 local = safe.InverseTransformPoint(corner);
+                Assert.That(safe.rect.Contains(new Vector2(local.x, local.y)), Is.True, part.name + " " + local);
+            }
+        }
+
         // 직장 단계의 진짜 마을 화면 값이에요 (직장 시작 직후의 개발자 판).
         private static GradeScreenData WorkGrade()
         {

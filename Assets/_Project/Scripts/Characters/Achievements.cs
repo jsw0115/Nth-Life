@@ -171,6 +171,12 @@ namespace NthLife.Characters
             get { return _account.titles; }
         }
 
+        /// <summary>지금 단 칭호. 안 달았으면 빈 글자예요 (결정 381).</summary>
+        public string WornTitle
+        {
+            get { return _account.equipped_title ?? ""; }
+        }
+
         /// <summary>이미 받은 업적인지.</summary>
         public bool Has(string id)
         {
@@ -202,6 +208,26 @@ namespace NthLife.Characters
             }
 
             return row;
+        }
+
+        /// <summary>
+        /// 받은 칭호를 달아요 (한 번에 하나, 결정 381). 받은 칭호가 아니면 아무것도 바꾸지 않고 false예요.
+        /// </summary>
+        public bool Wear(string title)
+        {
+            if (!_account.titles.Contains(title))
+            {
+                return false;
+            }
+
+            _account.equipped_title = title;
+            return true;
+        }
+
+        /// <summary>단 칭호를 벗어요.</summary>
+        public void TakeOff()
+        {
+            _account.equipped_title = "";
         }
     }
 }

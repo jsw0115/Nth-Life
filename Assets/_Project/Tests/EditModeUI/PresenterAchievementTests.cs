@@ -80,6 +80,34 @@ namespace NthLife.UI.Tests
         }
 
         [Test]
+        public void TitleChips()
+        {
+            Assert.That(AchievementPresenter.Screen(_account).TitleChips, Is.Empty);
+            Assert.That(AchievementPresenter.Screen(_account).Titles, Is.EqualTo("아직 없어요"));
+            var book = new AchievementBook(_account);
+            book.Grant(AchievementTable.CompanyLamp);
+            book.Grant(AchievementTable.KaltoeGod);
+            book.Wear("칼퇴의 신");
+
+            var tapped = new System.Collections.Generic.List<string>();
+            AchievementScreenData data = AchievementPresenter.Screen(_account, tapped.Add);
+
+            Assert.That(data.TitleChips.Select(c => c.Name), Is.EqualTo(new[] { "회사의 등불", "칼퇴의 신" }));
+            Assert.That(data.TitleChips.Select(c => c.Worn), Is.EqualTo(new[] { false, true }));
+            data.TitleChips[0].Tap();
+            Assert.That(tapped, Is.EqualTo(new[] { "회사의 등불" }));
+            Assert.DoesNotThrow(() => AchievementPresenter.Screen(_account).TitleChips[0].Tap());
+        }
+
+        [Test]
+        public void TitledTimeFormat()
+        {
+            Assert.That(UiText.TitledTime("", "17세 · 고1 · 1학기"), Is.EqualTo("17세 · 고1 · 1학기"));
+            Assert.That(UiText.TitledTime("칼퇴의 신", "34세 · 과장 · 상반기"),
+                Is.EqualTo("칼퇴의 신 · 34세 · 과장 · 상반기"));
+        }
+
+        [Test]
         public void AttendanceFloatNamesTheStampAndDay()
         {
             var normal = new AttendanceResult(true, 3, 1, false);

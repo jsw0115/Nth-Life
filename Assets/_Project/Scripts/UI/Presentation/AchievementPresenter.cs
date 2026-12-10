@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using NthLife.Characters;
 using NthLife.DataModels;
@@ -23,7 +24,20 @@ namespace NthLife.UI
         public bool Locked;
     }
 
-    /// <summary>업적·출석 화면(SCR-22)에 보여 줄 값이에요. 칭호 칩은 Task 5에서 더해요.</summary>
+    /// <summary>가진 칭호 칩 하나예요 (결정 381). 누르면 달고, 단 칭호를 누르면 벗어요.</summary>
+    public sealed class TitleChip
+    {
+        /// <summary>칭호 이름.</summary>
+        public string Name;
+
+        /// <summary>지금 달고 있는지.</summary>
+        public bool Worn;
+
+        /// <summary>눌렀을 때 (없으면 null).</summary>
+        public Action Tap;
+    }
+
+    /// <summary>업적·출석 화면(SCR-22)에 보여 줄 값이에요.</summary>
     public sealed class AchievementScreenData
     {
         /// <summary>출석 줄 ("연속 출석 3일 · 보너스까지 4일").</summary>
@@ -34,6 +48,9 @@ namespace NthLife.UI
 
         /// <summary>가진 칭호 줄. 없으면 "아직 없어요"예요.</summary>
         public string Titles;
+
+        /// <summary>가진 칭호 칩. 칭호가 없으면 비어 있고 그때는 <see cref="Titles"/>가 "아직 없어요"예요.</summary>
+        public List<TitleChip> TitleChips = new List<TitleChip>();
 
         /// <summary>업적 18줄.</summary>
         public List<AchievementLine> Lines = new List<AchievementLine>();
@@ -47,8 +64,13 @@ namespace NthLife.UI
         /// <summary>칭호가 하나도 없을 때의 글 (제안 문구).</summary>
         public const string NoTitles = "아직 없어요";
 
-        /// <summary>계정의 출석·환생석·칭호·업적 18줄이에요.</summary>
-        public static AchievementScreenData Screen(AccountData account)
+        /// <summary>계정의 출석·환생석·칭호·업적 18줄이에요. 칭호 칩을 눌러도 아무 일도 없어요.</summary>
+        public static AchievementScreenData Screen(AccountData account) => Screen(account, null);
+
+        /// <summary>
+        /// 계정의 출석·환생석·칭호·업적 18줄이에요. 칭호 칩을 누르면 tapTitle(칭호 이름)을 불러요 (결정 381).
+        /// </summary>
+        public static AchievementScreenData Screen(AccountData account, Action<string> tapTitle)
         {
             var attendance = new Attendance(account);
             var book = new AchievementBook(account);
@@ -58,12 +80,22 @@ namespace NthLife.UI
                 Stones = $"환생석 {account.rebirth_stones}개", // 문구는 제안
                 Titles = book.Titles.Count == 0 ? NoTitles : string.Join(" · ", book.Titles),
             };
+            foreach (string title in book.Titles)
+            {
+                data.TitleChips.Add(Chip(title, title == book.WornTitle, tapTitle));
+            }
+
             foreach (AchievementRow row in AchievementTable.All)
             {
                 data.Lines.Add(Line(row, book.Has(row.Id)));
             }
 
             return data;
+        }
+
+        private static TitleChip Chip(string name, bool worn, Action<string> tapTitle)
+        {
+            return new TitleChip { Name = name, Worn = worn, Tap = () => tapTitle?.Invoke(name) };
         }
 
         private static AchievementLine Line(AchievementRow row, bool done)

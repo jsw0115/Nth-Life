@@ -367,6 +367,10 @@ namespace NthLife.UI
         public static string WorkTime(int age, string rank, int slotInYear) =>
             $"{age}세 · {rank} · {WorkTerm(slotInYear)}";
 
+        /// <summary>시간 칩 글자 앞에 단 칭호를 붙여요: "칼퇴의 신 · 34세 · 과장 · 상반기". 칭호가 비면 시간만이에요 (결정 381).</summary>
+        public static string TitledTime(string title, string time) =>
+            string.IsNullOrEmpty(title) ? time : $"{title} · {time}";
+
         /// <summary>+3, −3, 0 (빼기는 U+2212).</summary>
         public static string Signed(int value)
         {

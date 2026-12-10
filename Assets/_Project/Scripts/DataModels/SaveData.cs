@@ -53,6 +53,8 @@ namespace NthLife.DataModels
         public List<string> achievements = new List<string>();
         /// <summary>얻은 칭호 이름. 예전 세이브에 없으면 빈 목록이에요.</summary>
         public List<string> titles = new List<string>();
+        /// <summary>지금 단 칭호 (결정 381). 예전 세이브에 없으면 빈 글자(안 담)예요.</summary>
+        public string equipped_title = "";
     }
 
     /// <summary>출석 기록 (결정 6, 358). 예전 세이브에 없으면 처음이에요 (형식 번호는 그대로).</summary>

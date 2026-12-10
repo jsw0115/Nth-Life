@@ -11,12 +11,14 @@ namespace NthLife.UI
     /// 월급날에는 돈 칩 바로 아래에서 "+₩"가 떠올라요 (구현계획_직장후속 F8). 직장 재직 중 마을 화면에서는 시간 칩을 눌러
     /// 회사 카드를 열고(결정 412, 칩 크기와 줄 수는 그대로예요), 돈 칩을 눌러 [돈] 메뉴를 열어요 (결정 370, SetMoneyButton).
     /// 돈 칩이 눌리는 동안에는 글자 끝에 작은 "›"가 붙어요 (결정 422: 폰트에 없는 "▸" 대신).
+    /// 단 칭호는 시간 칩 글자 앞에 붙고(결정 381), 길어지면 시간 칩 글자가 줄어들어요 (글자를 자르지 않아요).
     /// </summary>
     public sealed class HudBar : MonoBehaviour
     {
         private const float FloatStartBelow = 4f; // 칩 아래 끝에서 글자 위쪽까지 처음 간격 (시안 단위)
         private const float FloatRise = 14f; // 떠오르는 높이 (시안 단위)
         private const int FloatSortingOrder = 1; // 뒤에 오는 상태 카드보다 위에 그려요
+        private const float TimeMinSize = 9f; // 칭호가 붙은 시간 칩 글자의 가장 작은 크기 (시안 단위, 제안)
         private const string MoneyMark = " ›"; // 돈 칩이 눌리는 칩일 때 글자 끝에 붙어요 (결정 370, 결정 422: U+203A, 폰트에 있어요)
 
         [SerializeField] private TextMeshProUGUI _time;
@@ -29,6 +31,8 @@ namespace NthLife.UI
         [SerializeField] private Button _moneyButton;
         private bool _moneyOn;
         private string _moneyValue;
+        private string _title = "";
+        private string _timeValue = "";
 
         /// <summary>시간 칩을 눌렀을 때. 직전 Show가 TimeTappable일 때만 불려요 (결정 412).</summary>
         public event Action TimeTapped;
@@ -53,6 +57,9 @@ namespace NthLife.UI
             RectTransform row = ui.RowNode(parent, "HUD", 6);
             HudBar hud = row.gameObject.AddComponent<HudBar>();
             hud._time = ui.Chip(row, string.Empty, UiTheme.Surface);
+            hud._time.enableAutoSizing = true;
+            hud._time.fontSizeMin = UiFactory.Px(TimeMinSize);
+            hud._time.fontSizeMax = hud._time.fontSize;
             hud._timeButton = ui.Pressable(hud._time.transform.parent.GetComponent<ClayBox>());
             hud._timeButton.onClick.AddListener(hud.OnTimeTapped);
             hud._tier = ui.Chip(row, string.Empty, UiTheme.Wealth);
@@ -88,11 +95,22 @@ namespace NthLife.UI
         }
 
         /// <summary>
+        /// 시간 칩 글자 앞에 붙일 칭호를 정해요. 빈 글자면 칭호 없이 시간만 보여요. 지금 글자도 바로 바뀌고
+        /// 다음 Show부터도 써요 (결정 381).
+        /// </summary>
+        public void SetTitle(string title)
+        {
+            _title = title ?? "";
+            ShowTime();
+        }
+
+        /// <summary>
         /// 값을 보여 줘요.
         /// </summary>
         public void Show(HudData data)
         {
-            _time.text = data.Time;
+            _timeValue = data.Time;
+            ShowTime();
             _timeTappable = data.TimeTappable;
             _timeButton.interactable = data.TimeTappable; // 눌러도 소용없는 화면에서는 눌림 색도 안 나요
             _tier.text = string.IsNullOrEmpty(data.TierText) ? UiText.Tier(data.Tier) : data.TierText;
@@ -121,6 +139,8 @@ namespace NthLife.UI
             _floatLeft = Mathf.Max(0f, _floatLeft - seconds);
             Apply();
         }
+
+        private void ShowTime() => _time.text = UiText.TitledTime(_title, _timeValue);
 
         private void ShowMoney()
         {
