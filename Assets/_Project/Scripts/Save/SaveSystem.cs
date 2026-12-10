@@ -151,20 +151,14 @@ namespace NthLife.Save
 
         private SaveLoadResult TryLoad(string name, SaveLoadStatus status, ref bool sawBad)
         {
-            string text;
-            try
+            if (!TryReadText(name, out string text, out bool missing))
             {
-                if (!_store.Exists(name))
-                {
-                    return null;
-                }
-
-                text = _store.Read(name);
+                return Block(SaveLoadStatus.Unreadable, NewData()); // 읽지 못한 세이브 위에 쓰지 않아요 (결정 425)
             }
-            catch (Exception)
+
+            if (missing)
             {
-                _locked = true; // 읽지 못한 세이브 위에 쓰지 않아요 (결정 425)
-                return new SaveLoadResult(SaveLoadStatus.Unreadable, NewData());
+                return null;
             }
 
             SaveData data = Decode(text);
@@ -175,14 +169,43 @@ namespace NthLife.Save
                 return null;
             }
 
+            return Accept(data, status);
+        }
+
+        // 앱보다 새로운 세이브면 막고, 아니면 마이그레이션해서 돌려줘요.
+        private SaveLoadResult Accept(SaveData data, SaveLoadStatus status)
+        {
             if (data.header.save_version > _migrator.CurrentVersion)
             {
-                _locked = true;
-                return new SaveLoadResult(SaveLoadStatus.NewerVersion, null);
+                return Block(SaveLoadStatus.NewerVersion, null);
             }
 
             _migrator.Migrate(data);
             return new SaveLoadResult(status, data);
+        }
+
+        // 이 세이브 위에는 더 쓰지 않도록 잠그고 결과를 돌려줘요 (새 버전·읽기 실패).
+        private SaveLoadResult Block(SaveLoadStatus status, SaveData data)
+        {
+            _locked = true;
+            return new SaveLoadResult(status, data);
+        }
+
+        // 파일 내용을 읽어요. 읽는 일이 어떤 예외로든 실패하면 false예요 (결정 425). 파일이 없으면 true이고 missing이 true예요.
+        private bool TryReadText(string name, out string text, out bool missing)
+        {
+            text = null;
+            missing = false;
+            try
+            {
+                missing = !_store.Exists(name);
+                text = missing ? null : _store.Read(name);
+                return true;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
         }
 
         // 깨진 파일을 .bad로 치워요. 치우지 못해도 그냥 넘어가요 (다음 저장이 덮어써요).
