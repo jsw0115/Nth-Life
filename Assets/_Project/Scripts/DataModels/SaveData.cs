@@ -96,20 +96,94 @@ namespace NthLife.DataModels
         public bool missed_overtime_accept;
     }
 
-    /// <summary>현재 인생 (2단계 확인에 필요한 필드만).</summary>
+    /// <summary>
+    /// 현재 인생이에요. 위쪽 4칸(age~career)은 로드맵 2단계 자리 칸이고, 아래는 판 저장(구현계획_저장)의 칸이에요.
+    /// 새 칸은 예전 세이브에 없으면 기본값이라 형식 번호는 그대로예요 (S10). <c>in_progress == false</c>면 판이 없는 거예요.
+    /// </summary>
     [Serializable]
     public sealed class LifeData
     {
-        /// <summary>나이.</summary>
+        /// <summary>나이 (예전 칸, S17: 판 저장에는 쓰지 않아요).</summary>
         public int age;
-        /// <summary>1년 진행 게이지가 찬 시간(밀리초). AgeClock.Progress와 같은 값이에요.</summary>
+        /// <summary>1년 진행 게이지가 찬 시간(밀리초). AgeClock.Progress와 같은 값이에요 (예전 칸, S17).</summary>
         public long year_progress_ms;
-        /// <summary>생존 게이지.</summary>
+        /// <summary>생존 게이지 (예전 칸, S17).</summary>
         public SurvivalData survival = new SurvivalData();
-        /// <summary>돈.</summary>
+        /// <summary>돈 (예전 칸, S17).</summary>
         public WalletData wallet = new WalletData();
-        /// <summary>진로 (2단계에서는 실적만).</summary>
+        /// <summary>진로: 실적(예전 칸)에 직장 칸을 더해 써요 (S17).</summary>
         public CareerData career = new CareerData();
+
+        /// <summary>판이 진행 중인지 (S10). 예전 세이브 기본값 false = 판 없음.</summary>
+        public bool in_progress;
+        /// <summary>이 판에서 지난 플레이 시간 (초, S18). 엔딩 화면에 보여요.</summary>
+        public long play_seconds;
+        /// <summary>학교 세션 칸 사이 상태 (Task 2a).</summary>
+        public SchoolSaveData school = new SchoolSaveData();
+        /// <summary>학교 세션 칸 중간 상태 (Task 2a).</summary>
+        public SchoolSlotSaveData school_slot = new SchoolSlotSaveData();
+        /// <summary>마을 루프 (Task 2b).</summary>
+        public TownSaveData town = new TownSaveData();
+        /// <summary>휴학·병역 기간 루프 (Task 2b).</summary>
+        public SpanSaveData span = new SpanSaveData();
+        /// <summary>입시·대학 (Task 3a).</summary>
+        public EducationSaveData education = new EducationSaveData();
+        /// <summary>대출 장부 (Task 3a).</summary>
+        public LoanSaveData loans = new LoanSaveData();
+        /// <summary>겉모습 (Task 3a).</summary>
+        public LookSaveData look = new LookSaveData();
+        /// <summary>판 코인 지급 기록 (Task 3a).</summary>
+        public LifeCoinsSaveData life_coins = new LifeCoinsSaveData();
+        /// <summary>취업 준비 (Task 3b).</summary>
+        public JobSaveData job = new JobSaveData();
+        /// <summary>입사 때 정해진 값 (Task 4a).</summary>
+        public WorkStartSaveData work_start = new WorkStartSaveData();
+        /// <summary>워라밸·주말 출근 (Task 4a).</summary>
+        public WorkLifeSaveData work_life = new WorkLifeSaveData();
+        /// <summary>개발자 특화 (Task 4a).</summary>
+        public DevSaveData dev = new DevSaveData();
+        /// <summary>직장 사건 (Task 4a·5b).</summary>
+        public WorkEventsSaveData pending_events = new WorkEventsSaveData();
+        /// <summary>돈 세션 (Task 4b).</summary>
+        public FinanceSaveData finance = new FinanceSaveData();
+        /// <summary>컨트롤러 하루 흐름 (Task 5a·5b).</summary>
+        public DayFlowSaveData day_flow = new DayFlowSaveData();
+
+        /// <summary>
+        /// 모든 칸을 새 기본값으로 되돌려요 (S10: 새 판·엔딩·조기 종료). 예전 칸도 같이 되돌려요.
+        /// 칸을 더하면 여기도 더해요 (<c>LifeSectionsTests.ClearResets</c>가 확인해요).
+        /// </summary>
+        public void Reset()
+        {
+            var fresh = new LifeData();
+            age = fresh.age;
+            year_progress_ms = fresh.year_progress_ms;
+            survival = fresh.survival;
+            wallet = fresh.wallet;
+            career = fresh.career;
+            ResetSlots(fresh);
+        }
+
+        private void ResetSlots(LifeData fresh)
+        {
+            in_progress = fresh.in_progress;
+            play_seconds = fresh.play_seconds;
+            school = fresh.school;
+            school_slot = fresh.school_slot;
+            town = fresh.town;
+            span = fresh.span;
+            education = fresh.education;
+            loans = fresh.loans;
+            look = fresh.look;
+            life_coins = fresh.life_coins;
+            job = fresh.job;
+            work_start = fresh.work_start;
+            work_life = fresh.work_life;
+            dev = fresh.dev;
+            pending_events = fresh.pending_events;
+            finance = fresh.finance;
+            day_flow = fresh.day_flow;
+        }
     }
 
     /// <summary>생존 게이지 (체력·건강·멘탈).</summary>
@@ -134,11 +208,79 @@ namespace NthLife.DataModels
         public long money_purchased;
     }
 
-    /// <summary>진로 (실적만).</summary>
+    /// <summary>
+    /// 진로예요. <c>performance</c>는 로드맵 2단계 칸이고, 나머지는 직장 칸이에요 (S17, 구현계획_저장 Task 4a).
+    /// <c>performance</c>는 <c>long</c> 그대로 <c>WorkSession.Performance</c>를 담아요.
+    /// 직장이 안 붙었으면(<c>attached == false</c>) 나머지는 기본값이에요.
+    /// </summary>
     [Serializable]
     public sealed class CareerData
     {
-        /// <summary>실적.</summary>
+        /// <summary>실적 (예전 칸).</summary>
         public long performance;
+        /// <summary>직장 세션이 붙었는지 (<c>_attached</c>).</summary>
+        public bool attached;
+        /// <summary>직장을 시작한 칸 번호 (<c>_startSlot</c>).</summary>
+        public int start_slot;
+        /// <summary>올해 월급 합계 (<c>_yearPay</c>).</summary>
+        public int year_pay;
+        /// <summary>올해 생활비 합계 (<c>_yearLiving</c>).</summary>
+        public int year_living;
+        /// <summary>실적 이월 (<c>_performanceCarry</c>, S11).</summary>
+        public int performance_carry;
+        /// <summary>올해 앱 수입 (<c>_yearApp</c>).</summary>
+        public int year_app;
+        /// <summary>직급 단계 (<c>Level</c>).</summary>
+        public int level;
+        /// <summary>받은 월급 합계 (<c>PaidTotal</c>).</summary>
+        public long paid_total;
+        /// <summary>월급 받은 횟수.</summary>
+        public int pay_count;
+        /// <summary>지금 직급에서 보낸 해 수.</summary>
+        public int years_in_rank;
+        /// <summary>일한 해 합계.</summary>
+        public int total_years;
+        /// <summary>대출 상환 비율 (%).</summary>
+        public int repay_percent;
+        /// <summary>평판.</summary>
+        public int reputation;
+        /// <summary>상사 호감.</summary>
+        public int boss_favor;
+        /// <summary>번아웃 연속 횟수.</summary>
+        public int burnout_streak;
+        /// <summary>대기 중인 휴직 원인 (<c>LeaveCause</c>).</summary>
+        public int pending_leave;
+        /// <summary>정년으로 끝났는지 (<c>IsRetired</c>).</summary>
+        public bool retired;
+        /// <summary>승진 트랙 (<c>WorkTrack</c>).</summary>
+        public int track;
+        /// <summary>승진 탈락 연속 횟수.</summary>
+        public int miss_streak;
+        /// <summary>독기 (<c>Grit</c>).</summary>
+        public bool grit;
+        /// <summary>승진 시험을 봤는지.</summary>
+        public bool exam_taken;
+        /// <summary>승진 시험 점수.</summary>
+        public int exam_score;
+        /// <summary>특급 주사위에 이겼는지 (<c>_specialWon</c>).</summary>
+        public bool special_won;
+        /// <summary>올해 이직을 알아봤는지 (<c>_soughtThisYear</c>, S12).</summary>
+        public bool sought_this_year;
+        /// <summary>이직 시즌 중인지 (<c>_seeking</c>).</summary>
+        public bool seeking;
+        /// <summary>이직 제안이 있는지 (<c>_transferOffer</c>).</summary>
+        public bool transfer_offer;
+        /// <summary>지금 회사에서 보낸 해 수.</summary>
+        public int company_years;
+        /// <summary>사직이 대기 중인지.</summary>
+        public bool resign_pending;
+        /// <summary>사직했는지.</summary>
+        public bool resigned;
+        /// <summary>이직 횟수.</summary>
+        public int company_changes;
+        /// <summary>승진 시험 문항이 있는지 (<c>_examRun</c>, S16).</summary>
+        public bool has_exam_run;
+        /// <summary>승진 시험 문항 (S16, 결정 386).</summary>
+        public QuizSaveData exam_run = new QuizSaveData();
     }
 }
