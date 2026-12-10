@@ -151,6 +151,9 @@ namespace NthLife.UI.Tests
             {
                 Assert.That(rig.Get<Closet>("_closet").Coins, Is.EqualTo(450));
                 Assert.That(rig.Grade.CoinsText, Is.EqualTo("메뉴 · 450코인"));
+                Assert.That(rig.Saves.Data.account.settings.missed_overtime_accept, Is.True, "설정도 불러와요");
+                Assert.That(SettingsRules.MissedOvertime(rig.Saves.Data.account.settings),
+                    Is.EqualTo(OvertimeAnswer.Accept));
             }
         }
 
@@ -167,6 +170,84 @@ namespace NthLife.UI.Tests
                 rig.Call("OnOutfitChanged");
                 rig.Call("OnApplicationPause", true);
                 Assert.That(newer.Read(SaveSystem.MainFile), Is.EqualTo(before), "새 세이브를 덮어쓰지 않아요");
+            }
+        }
+
+        [Test]
+        public void CorruptSaveShowsTheNoticeOnTheStatusLine()
+        {
+            var files = new MemorySaveStore();
+            files.Write(SaveSystem.MainFile, "깨진 파일");
+            using (TownRig rig = TownRig.AtAcademy(files))
+            {
+                Assert.That(rig.Saves.Status, Is.EqualTo(SaveLoadStatus.Corrupt));
+                Assert.That(rig.Grade.StatusText, Does.Contain("저장 파일이 깨져서 새로 시작해요"));
+            }
+        }
+
+        [Test]
+        public void RecoveredSaveShowsTheNoticeOnTheStatusLine()
+        {
+            var files = new MemorySaveStore();
+            GameSaveStore first = TownRig.NewSaves(files, true);
+            Assert.That(first.Commit(), Is.True);
+            Assert.That(first.Commit(), Is.True); // 두 번째 저장이 첫 저장을 save.bak으로 남겨요
+            files.Corrupt(SaveSystem.MainFile);
+            using (TownRig rig = TownRig.AtAcademy(files))
+            {
+                Assert.That(rig.Saves.Status, Is.EqualTo(SaveLoadStatus.RecoveredFromBackup));
+                Assert.That(rig.Grade.StatusText, Does.Contain("저장 파일을 백업에서 불러왔어요"));
+            }
+        }
+
+        [Test]
+        public void SaveNoticeGoesAwayAfterTheFirstSlotButUpdateNoticeStays()
+        {
+            var broken = new MemorySaveStore();
+            broken.Write(SaveSystem.MainFile, "깨진 파일");
+            using (TownRig rig = TownRig.AtWork(WorkPlay.Begin(), broken))
+            {
+                Assert.That(rig.Grade.StatusText, Does.Contain("저장 파일이 깨져서 새로 시작해요"));
+                Assert.That(StatusAfterNextSlot(rig), Does.Not.Contain("저장 파일"));
+            }
+
+            using (TownRig rig = TownRig.AtWork(WorkPlay.Begin(), NewerThanApp()))
+            {
+                Assert.That(StatusAfterNextSlot(rig), Does.Contain("앱을 업데이트해 주세요"));
+            }
+        }
+
+        // 첫 칸을 끝내고 다음 칸이 시작된 뒤의 상태 줄이에요.
+        private static string StatusAfterNextSlot(TownRig rig)
+        {
+            rig.Refill();
+            rig.PassDaysUntil(() => rig.Loop.Slot == null);
+            rig.WaitForNextSlot();
+            rig.Frame(0.01f);
+            return rig.Grade.StatusText;
+        }
+
+        [Test]
+        public void YearCoinsAreSavedWhenTheYearEnds()
+        {
+            var files = new MemorySaveStore();
+            using (TownRig rig = TownRig.AtWork(WorkPlay.Begin(), files))
+            {
+                Assert.That(files.Exists(SaveSystem.MainFile), Is.False, "아직 저장하지 않았어요");
+                for (int slot = 0; slot < GameCalendar.SlotsPerYear; slot++)
+                {
+                    rig.Refill();
+                    rig.PassDaysUntil(() => rig.Loop.Slot == null);
+                    if (slot < GameCalendar.SlotsPerYear - 1)
+                    {
+                        rig.WaitForNextSlot();
+                    }
+                }
+
+                Assert.That(rig.Session.IsYearComplete, Is.True, "한 해가 끝났어요");
+                int coins = rig.Get<Closet>("_closet").Coins;
+                Assert.That(coins, Is.GreaterThan(0));
+                Assert.That(rig.Reload().Data.account.closet.coins, Is.EqualTo(coins), "해마다 코인을 받은 뒤 저장해요");
             }
         }
     }

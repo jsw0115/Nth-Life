@@ -13,8 +13,10 @@ namespace NthLife.UI
     /// </summary>
     public sealed partial class PrototypeGameController
     {
-        // 앱보다 새로운 세이브면 안내 글자를 상태 줄 앞에 계속 붙여요 (M9, 제안 문구). 아니면 비어 있어요.
+        // 상태 줄 앞에 붙이는 저장 안내예요 (M9, 제안 문구). 앱보다 새로운 세이브면 계속 붙이고, 백업·새로 시작 안내는
+        // 첫 칸이 끝날 때까지만 붙여요 (시작 화면에 낸 글자는 곧 다른 안내가 덮어써서 플레이어가 못 봐요).
         private string _saveNotice = string.Empty;
+        private bool _saveNoticeStays;
         private GameSaveStore _saves;
 
         // 놓친 강제 야근의 기본 대답이에요. 값은 설정 한 곳에만 있고 설정 카드·야근 카드가 같이 봐요 (결정 352).
@@ -39,22 +41,32 @@ namespace NthLife.UI
                 case SaveLoadStatus.NewerVersion:
                     Debug.LogWarning("[Prototype] 앱보다 새로운 세이브예요. 덮어쓰지 않아요 (저장 설계 7장)");
                     _saveNotice = "앱을 업데이트해 주세요";
+                    _saveNoticeStays = true;
                     _grade.SetStatus(_saveNotice);
                     break;
                 case SaveLoadStatus.RecoveredFromBackup:
                     Debug.LogWarning("[Prototype] 세이브가 깨져서 백업에서 불러왔어요");
-                    _grade.SetStatus("저장 파일을 백업에서 불러왔어요");
+                    _saveNotice = "저장 파일을 백업에서 불러왔어요";
                     break;
                 case SaveLoadStatus.Corrupt:
                     Debug.LogWarning("[Prototype] 세이브가 둘 다 깨져서 새로 시작해요");
-                    _grade.SetStatus("저장 파일이 깨져서 새로 시작해요");
+                    _saveNotice = "저장 파일이 깨져서 새로 시작해요";
                     break;
             }
         }
 
-        // 상태 줄 글자에 업데이트 안내를 붙여요 (안내가 없으면 그대로예요).
+        // 상태 줄 글자에 저장 안내를 붙여요 (안내가 없으면 그대로예요).
         private string WithSaveNotice(string status) =>
             _saveNotice.Length == 0 ? status : _saveNotice + " · " + status;
+
+        // 첫 칸이 끝나면 한 번만 보이던 저장 안내를 거둬요. 업데이트 안내는 계속 남아요.
+        private void ClearOneShotSaveNotice()
+        {
+            if (!_saveNoticeStays)
+            {
+                _saveNotice = string.Empty;
+            }
+        }
 
         // 계정(코인·옷·설정)을 저장해요. 앱보다 새로운 세이브면 아무것도 쓰지 않아요 (결정 299, M3).
         private void SaveAccount()
