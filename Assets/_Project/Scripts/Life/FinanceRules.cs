@@ -1,7 +1,7 @@
 namespace NthLife.Life
 {
     /// <summary>
-    /// [돈] 메뉴의 금융 수치예요 (인생 초안 5장·5-1·5-2, 결정 141·354). 모두 초안이에요 (확인 필요).
+    /// [돈] 메뉴의 금융 수치예요 (인생 초안 5장·5-1·5-2, 결정 128·141·143·242·243·354·372). 모두 초안이에요 (확인 필요).
     /// 돈 비율은 부동소수 대신 정수 퍼센트로 계산해요 (예금 3%, 기여금 6%). 아래 Rate 상수는 화면 표시용이에요.
     /// </summary>
     public static class FinanceRules
@@ -35,5 +35,56 @@ namespace NthLife.Life
 
         /// <summary>파이어족 목표 자산(원).</summary>
         public const long FireGoal = 500_000_000L;
+
+        /// <summary>가상 기업 수 (결정 128, 인생 초안 5장).</summary>
+        public const int StockCount = 10;
+
+        /// <summary>처음 주가(원). 제안값이에요.</summary>
+        public const int StartPrice = 10_000;
+
+        /// <summary>주가가 내려갈 수 있는 가장 낮은 값(원). 제안값이에요.</summary>
+        public const int MinPrice = 100;
+
+        /// <summary>기업 한 해 변동의 아래 끝. 위아래 끝 사이를 고르게 뽑아요 (결정 143, 제안값).</summary>
+        public const double YearLow = -0.30;
+
+        /// <summary>기업 한 해 변동의 위 끝.</summary>
+        public const double YearHigh = 0.40;
+
+        /// <summary>업종 뉴스 변동 폭. -10%~+10%를 고르게 뽑아요.</summary>
+        public const double NewsRange = 0.10;
+
+        /// <summary>한 해가 폭락일 확률 (7년에 한 번쯤).</summary>
+        public const double CrashChance = 1.0 / 7;
+
+        /// <summary>폭락 해 모든 기업의 목표 변동.</summary>
+        public const double CrashDrop = -0.35;
+
+        /// <summary>폭락 다음 해 모든 기업 목표에 더하는 변동 (결정 372).</summary>
+        public const double RecoveryBoost = 0.20;
+
+        /// <summary>폭락 뒤 이 값만큼의 해 동안 RecoveryBoost를 더해요 (결정 372).</summary>
+        public const int RecoveryYears = 2;
+
+        /// <summary>소문이 나쁜 소식일 확률. 아니면 좋은 소식이에요 (결정 242).</summary>
+        public const double RumorDownChance = 0.8;
+
+        /// <summary>소문 기업의 목표 변동 (나쁜 소식은 -, 좋은 소식은 +).</summary>
+        public const double RumorMove = 0.30;
+
+        /// <summary>내 회사 성과가 이 값 이상이면 연말 가격에 EmployerMove를 더해요.</summary>
+        public const int EmployerHigh = 70;
+
+        /// <summary>내 회사 성과가 이 값 미만이면 연말 가격에서 EmployerMove를 빼요.</summary>
+        public const int EmployerLow = 40;
+
+        /// <summary>내 회사 성과에 따른 연말 가격 변동.</summary>
+        public const double EmployerMove = 0.03;
+
+        /// <summary>신문 구독료(월, 원) (결정 243).</summary>
+        public const int NewspaperFee = 30_000;
+
+        /// <summary>신문 힌트가 맞을 확률 (결정 243).</summary>
+        public const double NewspaperHit = 0.6;
     }
 }
