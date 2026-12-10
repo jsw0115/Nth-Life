@@ -58,6 +58,29 @@ namespace NthLife.Tests
         }
 
         [Test]
+        public void RankExactEdgeBelongsToNextRank()
+        {
+            Assert.AreEqual(2, LotteryBox.Rank(FinanceRules.RankOdds[0]));
+            Assert.AreEqual(0, LotteryBox.Rank(0.999));
+        }
+
+        [Test]
+        public void DrawSameRankSumsAndTotalAccumulates()
+        {
+            var box = new LotteryBox();
+            box.Buy();
+            box.Buy();
+            var first = box.Draw(new FakeRandom(0.05, 0.05));
+            Assert.AreEqual(2, first.RankCounts[4]);
+            Assert.AreEqual(20000L, first.Prize);
+            Assert.AreEqual(4, first.BestRank);
+            box.Buy();
+            box.Draw(new FakeRandom(0.05));
+            Assert.AreEqual(30000L, box.TotalWon);
+            Assert.AreEqual(3, box.BoughtTotal);
+        }
+
+        [Test]
         public void DrawNothing()
         {
             var random = new FakeRandom(0.05, 0.9);
