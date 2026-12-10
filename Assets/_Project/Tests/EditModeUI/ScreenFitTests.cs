@@ -883,7 +883,7 @@ namespace NthLife.UI.Tests
         [TestCase("check")]
         public void EveryIconIsBuilt(string name) => Assert.That(_ui.Icon(name), Is.Not.Null);
 
-        // 업적·출석 화면(SCR-22): 머리와 [닫기]가 안전 영역 안이고, 칭호가 여섯 개 다 있어도 넘치지 않아요 (결정 32).
+        // 업적·출석 화면(SCR-22): 머리와 [닫기]가 안전 영역 안이고, 칭호 여섯 개와 업적 18줄이 다 있어도 넘치지 않아요 (결정 32).
         [Test]
         public void AchievementScreenHeaderAndCloseAreInsideTheSafeArea()
         {
@@ -894,21 +894,25 @@ namespace NthLife.UI.Tests
                 book.Grant(row.Id);
             }
 
+            Assert.That(account.titles.Count, Is.EqualTo(6), "칭호가 여섯 개예요");
             account.attendance.streak = 29;
             AchievementView view = Build<AchievementView>();
             view.Bind(AchievementPresenter.Screen(account));
             AssertFits(view);
+            AssertInside(view, AchievementView.HeaderName);
+            AssertInside(view, AchievementView.CloseName);
+        }
+
+        private static void AssertInside(ScreenView view, string partName)
+        {
             var safe = (RectTransform)view.transform;
-            foreach (string name in new[] { AchievementView.HeaderName, AchievementView.CloseName })
+            var part = (RectTransform)view.GetComponentsInChildren<RectTransform>().First(r => r.name == partName);
+            var corners = new Vector3[4];
+            part.GetWorldCorners(corners);
+            foreach (Vector3 corner in corners)
             {
-                var part = (RectTransform)view.GetComponentsInChildren<RectTransform>().First(r => r.name == name);
-                var corners = new Vector3[4];
-                part.GetWorldCorners(corners);
-                foreach (Vector3 corner in corners)
-                {
-                    Vector3 local = safe.InverseTransformPoint(corner);
-                    Assert.That(safe.rect.Contains(new Vector2(local.x, local.y)), Is.True, name + " " + local);
-                }
+                Vector3 local = safe.InverseTransformPoint(corner);
+                Assert.That(safe.rect.Contains(new Vector2(local.x, local.y)), Is.True, partName + " " + local);
             }
         }
     }

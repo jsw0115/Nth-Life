@@ -17,6 +17,8 @@ namespace NthLife.UI
         /// <summary>[닫기] 알약 이름.</summary>
         public const string CloseName = "닫기";
 
+        private const float LockedAlpha = 0.55f;
+
         [SerializeField] private TextMeshProUGUI _attendance;
         [SerializeField] private TextMeshProUGUI _stones;
         [SerializeField] private TextMeshProUGUI _titles;
@@ -72,7 +74,7 @@ namespace NthLife.UI
             _close = ui.Pressable(close);
         }
 
-        // 받은 줄은 연두 바탕, 아직 켜지지 않은 줄은 흐리게 보여요.
+        // 받은 줄은 연두 바탕, 아직 켜지지 않은 줄은 이름과 조건만 흐리게 해서 "준비 중" 꼬리표는 또렷해요.
         private void Row(AchievementLine line)
         {
             ClayBox card = Ui.Box(_list, line.Name, BoxStyle.Card(line.Done ? UiTheme.Wealth : UiTheme.Surface));
@@ -81,7 +83,8 @@ namespace NthLife.UI
             UiFactory.Flex(Ui.Text(top, line.Name, TextStyle.Heading(15)), 1f, 0f);
             Ui.Tag(top, line.Reward, UiTheme.Money, UiTheme.Ink);
             RectTransform bottom = Ui.RowNode(card.Rect, "조건", 6);
-            UiFactory.Flex(Ui.Text(bottom, line.Condition, TextStyle.Body(11, UiTheme.SubInk)), 1f, 0f);
+            TextMeshProUGUI condition = Ui.Text(bottom, line.Condition, TextStyle.Body(11, UiTheme.SubInk));
+            UiFactory.Flex(condition, 1f, 0f);
             if (line.Done)
             {
                 Ui.Tag(bottom, "받았어요", UiTheme.GoodSoft, UiTheme.Good);
@@ -89,7 +92,8 @@ namespace NthLife.UI
             else if (line.Locked)
             {
                 Ui.Tag(bottom, "준비 중", UiTheme.Disabled, UiTheme.DisabledInk);
-                card.gameObject.AddComponent<CanvasGroup>().alpha = 0.55f;
+                top.gameObject.AddComponent<CanvasGroup>().alpha = LockedAlpha;
+                condition.gameObject.AddComponent<CanvasGroup>().alpha = LockedAlpha;
             }
         }
     }
