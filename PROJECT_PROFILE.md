@@ -8,7 +8,7 @@
 | 작성 책임 역할 | Claude Code (조사 보조) |
 | 검토·승인 역할 | 프로젝트 오너 |
 | 상태 | Approved (결정 104) |
-| 버전 | 0.4.52 |
+| 버전 | 0.4.53 |
 | 조사일 | 2026-11-28 (갱신 2026-12-10) |
 | 조사 기준 | `main` 브랜치, 커밋 `85f6a2f` (최초 조사). 병합 커밋 `c5abed9` 기준으로 갱신. 2026-11-29 갱신은 커밋 `1790946`에서 시작한 작업을 마친 뒤의 상태 |
 
@@ -308,6 +308,7 @@ cd tools/prototype_sim && python3 sim.py params_draft_v2.json
 | MISMATCH-065 | [`docs/결정사항.md`](docs/결정사항.md) 결정 381 "마을 시간 줄 앞에 보임", [`docs/구현계획_출석업적.md`](docs/구현계획_출석업적.md) A14·목표·Task 6 Step 4의 "시간 칩 앞"(A14와 Task 5는 0.2.2에서 결정 427로 고침) | 단 칭호가 HUD 시간 칩 앞에 붙음 | 결정 427: 단 칭호는 칩 줄 바로 아래 칭호 줄에 보임(시간 칩 앞은 가장 작은 글자에서도 칩 줄이 넘침). 구현은 427대로 만듦. 결정 381 글자와 계획의 남은 "시간 칩 앞" 글자(목표, Task 6 Step 4)는 이번 작업 범위 밖이라 고치지 않고 기록만 함. 화면 명세 11-8에는 칭호 자리 글자가 없음. 어느 쪽을 정답으로 하지 않음 (2026-12-10, feature/attendance) |
 | MISMATCH-066 | [`docs/생애_스토리보드.md`](docs/생애_스토리보드.md) P-21 "열림 (TBD-013)", 같은 문서 TBD-013 "Open", [`docs/직장_뼈대_설계.md`](docs/직장_뼈대_설계.md) 2장 "지금 컨트롤러도 판 중간 저장을 하지 않음" | 앱을 꺼 둔 동안의 규칙이 없고 판 중간 저장도 없음 | 결정 357(꺼 둔 동안 8시간까지 진행)과 382~384(모든 단계·날마다 저장, 꺼 둔 진행은 따로)로 정해졌고, 판 저장·이어 하기는 [`docs/구현계획_저장.md`](docs/구현계획_저장.md) Task 1~5b로 구현함(feature/life-save, 2026-12-10). 꺼 둔 동안 진행은 아직 구현 전([`docs/구현계획_오프라인.md`](docs/구현계획_오프라인.md)). 스토리보드·직장 뼈대 설계 글자는 이번 작업 범위 밖이라 고치지 않고 기록만 함. P-21·TBD-013은 결정 432로 WU-20 ②(오프라인)가 끝난 뒤 닫음 |
 | MISMATCH-067 | [`CLAUDE.md`](CLAUDE.md) 7장 `prototype_code/` 동기화 (MISMATCH-041에 이어서) | `prototype_code/Scripts/DataModels/SaveData.cs`와 `Assets/_Project/Scripts/DataModels/SaveData.cs`가 같음 | 판 저장(결정 357·382·383·428·429)으로 `Assets` 쪽 `SaveData.cs`에 판 칸(`LifeData`의 `in_progress`·학교·입시·대학·취준·직장·사건·돈·마을·기간·흐름 칸 등)과 `LifeSaveData*.cs`가 더해졌고 `prototype_code/`는 그대로임 ([`docs/구현계획_저장.md`](docs/구현계획_저장.md) Global Constraints). 2026-12-10 이 맥에 .NET SDK가 없어 `dotnet test`를 돌리지 못함 (`확인 필요`) |
+| MISMATCH-068 | [`docs/구현계획_어른메뉴.md`](docs/구현계획_어른메뉴.md) 메뉴 카드 버튼 목록, [`docs/화면_명세.md`](docs/화면_명세.md) 메뉴 화면 | 메뉴 카드에 [이 판 포기하기]가 없음 | 결정 433(판이 진행 중일 때 메뉴에 [이 판 포기하기], 확인 카드)과 444(마을 메뉴에만 둠)로 메뉴에 버튼이 더해짐(`e896048`, PR #26). 두 문서는 고치지 않음 (오너가 요청하면 고침, [`docs/구현항목_뼈대이후.md`](docs/구현항목_뼈대이후.md) 8-4) |
 
 ---
 
@@ -646,3 +647,4 @@ cd tools/prototype_sim && python3 sim.py params_draft_v2.json
 | 0.4.50 | 2026-12-10 | Claude Code | 출석·업적·칭호 구현(feature/attendance, WU-17): MISMATCH-041에 출석·업적 코드 미동기화 이어 적기, 칭호 4개(구현항목)와 6개(콘텐츠 목록) MISMATCH-062, ACH-04 연차 장인을 켜는 WU 없음 MISMATCH-063, 학교·취준 HUD 칩 줄이 칭호 없이도 넘치는 기존 한계 MISMATCH-064, 칭호 자리가 화면 명세·계획 글자(시간 칩 앞)와 결정 427(칩 줄 아래)로 다른 점 MISMATCH-065 기록 (7-2) |
 | 0.4.51 | 2026-12-10 | Claude Code | 판 저장 Task 5b(feature/life-save, WU-20 ①): 스토리보드 P-21·TBD-013(열림)·직장 뼈대 설계 2장과 결정 357·382~384·판 저장 구현이 다른 점 MISMATCH-066, `prototype_code` `SaveData.cs` 미동기화와 `dotnet` 없음 MISMATCH-067 |
 | 0.4.52 | 2026-12-10 | Claude Code | MISMATCH-066에 결정 432(P-21·TBD-013은 WU-20 ② 뒤 닫음)를 적음 |
+| 0.4.53 | 2026-12-11 | Claude Code | 결정 433·444의 [이 판 포기하기]가 어른 메뉴 계획·화면 명세에 없는 점 MISMATCH-068 |
