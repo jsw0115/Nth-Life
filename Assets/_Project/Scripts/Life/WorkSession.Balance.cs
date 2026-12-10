@@ -33,6 +33,15 @@ namespace NthLife.Life
         /// <summary>지금까지 쌓은 워라밸 포인트 합계. 쓴 점수도 셈해요. 칼퇴 문화 조건이에요.</summary>
         public int LifePointsEarned { get; private set; }
 
+        /// <summary>야근을 한 횟수예요. 받은 강제 야근(놓쳐서 받은 것 포함)과 마감 야근을 세고 거절은 안 세요 (업적 회사의 등불, 결정 32).</summary>
+        public int OvertimeCount { get; private set; }
+
+        /// <summary>강제 야근을 받은 횟수예요. 놓쳐서 받은 것도 세요 (업적 칼퇴의 신, 결정 32).</summary>
+        public int ForcedAccepted { get; private set; }
+
+        /// <summary>서버 장애에 바로 대응한 횟수예요. 놓친 장애는 안 세요 (업적 첫 장애, 결정 32).</summary>
+        public int OutagesHandled { get; private set; }
+
         /// <summary>칼퇴 문화가 열렸는지.</summary>
         public bool KaltoeUnlocked { get; private set; }
 
@@ -54,6 +63,8 @@ namespace NthLife.Life
             WorkRules.ApplySnack(_school, snack, WorkRules.ForcedAcceptMental);
             BossFavor = Clamp100(BossFavor + WorkRules.ForcedAcceptFavor);
             _school.AddMoney(WorkRules.TaxiFare);
+            OvertimeCount++;
+            ForcedAccepted++;
         }
 
         /// <summary>강제 야근을 거절해요. 상사 호감 -5, 워라밸 포인트 +1이고, 칼퇴 문화가 열릴 수 있어요.</summary>
@@ -93,6 +104,7 @@ namespace NthLife.Life
 
             _school.AddMoney(WorkRules.TaxiFare);
             WorkRules.ApplySnack(_school, snack);
+            OvertimeCount++;
         }
 
         /// <summary>서버 장애를 대응했어요. 실적 +3, 평판 +2 (인생 초안 3-7).</summary>
@@ -100,6 +112,7 @@ namespace NthLife.Life
         {
             AddPerformance(WorkRules.OutageFixPerformance);
             Reputation = Clamp100(Reputation + WorkRules.OutageFixReputation);
+            OutagesHandled++;
         }
 
         /// <summary>서버 장애를 놓쳤어요. 실적 -5, 멘탈 -5 (인생 초안 3-7).</summary>

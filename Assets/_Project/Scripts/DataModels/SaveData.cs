@@ -45,6 +45,26 @@ namespace NthLife.DataModels
         public SettingsData settings = new SettingsData();
         /// <summary>옷장: 코인, 가진 옷, 입은 옷 (결정 299).</summary>
         public ClosetData closet = new ClosetData();
+        /// <summary>환생석: 출석·업적으로 받아요 (결정 6, 358). 예전 세이브에 없으면 0이에요.</summary>
+        public int rebirth_stones;
+        /// <summary>출석 기록 (결정 6, 358). 예전 세이브에 없으면 처음이에요.</summary>
+        public AttendanceData attendance = new AttendanceData();
+        /// <summary>달성한 업적 이름. 예전 세이브에 없으면 빈 목록이에요.</summary>
+        public List<string> achievements = new List<string>();
+        /// <summary>얻은 칭호 이름. 예전 세이브에 없으면 빈 목록이에요.</summary>
+        public List<string> titles = new List<string>();
+        /// <summary>지금 단 칭호 (결정 381). 예전 세이브에 없으면 빈 글자(안 담)예요.</summary>
+        public string equipped_title = "";
+    }
+
+    /// <summary>출석 기록 (결정 6, 358). 예전 세이브에 없으면 처음이에요 (형식 번호는 그대로).</summary>
+    [Serializable]
+    public sealed class AttendanceData
+    {
+        /// <summary>마지막으로 도장을 찍은 기기 날짜 ("yyyy-MM-dd"). 처음은 빈 글자예요.</summary>
+        public string last_date = "";
+        /// <summary>이어서 출석한 날 수.</summary>
+        public int streak;
     }
 
     /// <summary>옷장 (결정 299). 예전 세이브에 없으면 빈 옷장이에요 (형식 번호는 그대로).</summary>

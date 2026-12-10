@@ -11,6 +11,7 @@ namespace NthLife.UI
     /// 월급날에는 돈 칩 바로 아래에서 "+₩"가 떠올라요 (구현계획_직장후속 F8). 직장 재직 중 마을 화면에서는 시간 칩을 눌러
     /// 회사 카드를 열고(결정 412, 칩 크기와 줄 수는 그대로예요), 돈 칩을 눌러 [돈] 메뉴를 열어요 (결정 370, SetMoneyButton).
     /// 돈 칩이 눌리는 동안에는 글자 끝에 작은 "›"가 붙어요 (결정 422: 폰트에 없는 "▸" 대신).
+    /// 단 칭호는 칩 줄 바로 아래 작은 칭호 줄에 보여요. 칭호를 달았을 때만 보이고 칩 줄은 그대로예요 (결정 427).
     /// </summary>
     public sealed class HudBar : MonoBehaviour
     {
@@ -23,6 +24,7 @@ namespace NthLife.UI
         [SerializeField] private TextMeshProUGUI _tier;
         [SerializeField] private TextMeshProUGUI _money;
         [SerializeField] private TextMeshProUGUI _moneyFloat;
+        [SerializeField] private TextMeshProUGUI _titleLine;
         private float _floatLeft;
         [SerializeField] private Button _timeButton;
         private bool _timeTappable;
@@ -45,13 +47,20 @@ namespace NthLife.UI
         /// <summary>월급 글자가 지금 보이는지.</summary>
         public bool MoneyFloatShown => _floatLeft > 0f && _moneyFloat.transform.parent.gameObject.activeSelf;
 
+        /// <summary>단 칭호 줄 이름.</summary>
+        public const string TitleLineName = "칭호 줄";
+
+        /// <summary>지금 보이는 칭호 줄 글자. 칭호를 안 달았으면 빈 글자예요.</summary>
+        public string TitleLineText => _titleLine.gameObject.activeSelf ? _titleLine.text : string.Empty;
+
         /// <summary>
-        /// parent 아래에 칩 줄을 만들어요.
+        /// parent 아래에 칩 줄(과 그 아래 칭호 줄)을 만들어요.
         /// </summary>
         public static HudBar Create(UiFactory ui, Transform parent)
         {
-            RectTransform row = ui.RowNode(parent, "HUD", 6);
-            HudBar hud = row.gameObject.AddComponent<HudBar>();
+            RectTransform stack = ui.ColumnNode(parent, "HUD 묶음", 0);
+            HudBar hud = stack.gameObject.AddComponent<HudBar>();
+            RectTransform row = ui.RowNode(stack, "HUD", 6);
             hud._time = ui.Chip(row, string.Empty, UiTheme.Surface);
             hud._timeButton = ui.Pressable(hud._time.transform.parent.GetComponent<ClayBox>());
             hud._timeButton.onClick.AddListener(hud.OnTimeTapped);
@@ -62,6 +71,7 @@ namespace NthLife.UI
             hud._moneyButton.onClick.AddListener(hud.OnMoneyTapped);
             hud._moneyButton.interactable = false;
             hud._moneyFloat = BuildFloat(ui, hud._money.transform.parent);
+            hud._titleLine = BuildTitleLine(ui, stack);
             return hud;
         }
 
@@ -85,6 +95,15 @@ namespace NthLife.UI
             _moneyOn = on;
             _moneyButton.interactable = on;
             ShowMoney();
+        }
+
+        /// <summary>
+        /// 칩 줄 아래 칭호 줄에 단 칭호를 보여 줘요. 빈 글자면 줄이 사라져요 (결정 427).
+        /// </summary>
+        public void SetTitle(string title)
+        {
+            _titleLine.text = UiText.TitleLine(title);
+            _titleLine.gameObject.SetActive(!string.IsNullOrEmpty(title));
         }
 
         /// <summary>
@@ -152,6 +171,16 @@ namespace NthLife.UI
             {
                 Step(Mathf.Min(Time.unscaledDeltaTime, TownLoop.MaxStep));
             }
+        }
+
+        // 칭호 줄은 칩 줄 아래에 따로 한 줄이에요. 칭호가 없으면 꺼 둬서 칩 줄 아래 자리를 안 차지해요.
+        private static TextMeshProUGUI BuildTitleLine(UiFactory ui, Transform stack)
+        {
+            TextStyle style = TextStyle.Strong(11, UiTheme.SubInk).Aligned(TextAlignmentOptions.Left);
+            TextMeshProUGUI line = UiFactory.NoWrap(ui.Text(stack, string.Empty, style));
+            line.gameObject.name = TitleLineName;
+            line.gameObject.SetActive(false);
+            return line;
         }
 
         // 칩 줄 배치를 밀지 않게 칩의 자식으로 두고 배치에서 빼요. 칩 아래에서 시작해 칩 쪽으로 올라가며 투명해져요.

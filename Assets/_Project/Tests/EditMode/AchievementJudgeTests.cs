@@ -1,0 +1,299 @@
+using System;
+using NUnit.Framework;
+using NthLife.Characters;
+using NthLife.Core;
+using NthLife.DataModels;
+using NthLife.Gauges;
+using NthLife.Life;
+
+namespace NthLife.Tests
+{
+    /// <summary>
+    /// 업적 판정과 직장 횟수 6개 (구현계획_출석업적 Task 3, 결정 6·32, 콘텐츠 목록 4장).
+    /// 세션 만들기와 칸 진행은 뼈대 WorkSessionTests의 도우미를 써요.
+    /// </summary>
+    public sealed class AchievementJudgeTests
+    {
+        private static readonly DateTime s_sat = new DateTime(2026, 12, 12);
+        private PrototypeRulesData _rules;
+
+        [SetUp]
+        public void SetUp() => _rules = TestData.Rules();
+
+        // 진로 능력치를 ability로 맞추고 세션 난수를 늘 0으로 해서 직장을 시작해요.
+        private (SchoolLifeSession school, WorkSession work) Begun(
+            int ability = 50, int firstYears = 4, Career career = Career.Office, LoanLedger loan = null)
+        {
+            SchoolLifeSession school = WorkSessionTests.FinishedJobPrep(_rules);
+            WorkSessionTests.Refill(school);
+            WorkStart start = WorkSessionTests.Start(career, firstYears);
+            GaugeType type = JobPrepRules.CareerAbility(start.Career, start.Education);
+            school.AddGauge(type, ability - school.Gauges.Get(type));
+            var work = new WorkSession(school, start, loan ?? new LoanLedger(), new FakeRandom());
+            work.Begin();
+            return (school, work);
+        }
+
+        // [집]으로 한 해를 지나 결산해요. 시험 해면 그해 실적을 점수로 넣어요.
+        private static void SettleYear(SchoolLifeSession school, WorkSession work)
+        {
+            WorkSessionTests.Year(school, Place.Home);
+            WorkSessionTests.ChooseCards(work, WorkTrack.Tech);
+            WorkSessionTests.SettleWithExam(work);
+        }
+
+        // 3단계까지 올라 둔 세션이에요 (첫 승진 1년, 다음 승진 4년 근속). 실적을 100으로 시작해서, 먼저 한 야근 거절의
+        // 호감 -5가 있어도 승진 점수가 모자라지 않아요.
+        private (SchoolLifeSession school, WorkSession work) AtLevel3(Action<WorkSession> beforePromotion = null)
+        {
+            (SchoolLifeSession school, WorkSession work) = Begun(100, 1);
+            beforePromotion?.Invoke(work);
+            for (var year = 0; year < 5; year++)
+            {
+                SettleYear(school, work);
+            }
+
+            Assert.That(work.Level, Is.EqualTo(3));
+            return (school, work);
+        }
+
+        private static void Weekend(WorkSession work, params DateTime[] days)
+        {
+            foreach (DateTime day in days)
+            {
+                Assert.That(work.WorkWeekend(day, false), Is.True);
+            }
+        }
+
+        [Test]
+        public void CountersStartZero()
+        {
+            var (_, work) = Begun();
+            Assert.That(work.OvertimeCount, Is.EqualTo(0));
+            Assert.That(work.ForcedAccepted, Is.EqualTo(0));
+            Assert.That(work.PayCount, Is.EqualTo(0));
+            Assert.That(work.OutagesHandled, Is.EqualTo(0));
+            Assert.That(work.CompanyChanges, Is.EqualTo(0));
+            Assert.That(work.WeekendWeekStreak, Is.EqualTo(0));
+            Assert.That(AchievementJudge.Work(work), Is.Empty);
+        }
+
+        [Test]
+        public void OvertimeCountRule()
+        {
+            var (_, work) = Begun();
+            work.AcceptOvertime(LateSnack.None);
+            Assert.That(work.OvertimeCount, Is.EqualTo(1));
+            work.MissedOvertime = OvertimeAnswer.Accept;
+            work.MissOvertime();
+            Assert.That(work.OvertimeCount, Is.EqualTo(2));
+            work.FinishDeadline(false, LateSnack.None);
+            Assert.That(work.OvertimeCount, Is.EqualTo(3));
+            work.DeclineOvertime();
+            work.MissedOvertime = OvertimeAnswer.Decline;
+            work.MissOvertime();
+            Assert.That(work.OvertimeCount, Is.EqualTo(3), "거절은 세지 않아요");
+            Assert.That(work.ForcedAccepted, Is.EqualTo(2), "마감 야근은 강제 야근이 아니에요");
+        }
+
+        [Test]
+        public void FirstPay()
+        {
+            var (_, work) = Begun();
+            Assert.That(AchievementJudge.Work(work), Does.Not.Contain(AchievementTable.FirstPay));
+            Assert.That(WorkSessionTests.PassWholeYear(work), Is.GreaterThan(0));
+            Assert.That(work.PayCount, Is.EqualTo(12));
+            Assert.That(AchievementJudge.Work(work), Does.Contain(AchievementTable.FirstPay));
+        }
+
+        [Test]
+        public void KaltoeGodNeedsNoForced()
+        {
+            var (_, work) = AtLevel3(w => w.DeclineOvertime());
+            Assert.That(work.ForcedAccepted, Is.EqualTo(0));
+            Assert.That(AchievementJudge.Work(work), Is.SupersetOf(new[]
+            {
+                AchievementTable.KaltoeGod, AchievementTable.FirstPromotion,
+            }));
+        }
+
+        [Test]
+        public void KaltoeGodBrokenByMissedAccept()
+        {
+            var (_, work) = AtLevel3(w =>
+            {
+                w.MissedOvertime = OvertimeAnswer.Accept;
+                w.MissOvertime();
+            });
+            Assert.That(work.ForcedAccepted, Is.EqualTo(1));
+            Assert.That(AchievementJudge.Work(work), Does.Contain(AchievementTable.FirstPromotion));
+            Assert.That(AchievementJudge.Work(work), Does.Not.Contain(AchievementTable.KaltoeGod));
+        }
+
+        [Test]
+        public void KaltoeGodIgnoresDeadline()
+        {
+            var (_, work) = AtLevel3(w => w.FinishDeadline(true, LateSnack.None));
+            Assert.That(work.OvertimeCount, Is.EqualTo(1));
+            Assert.That(AchievementJudge.Work(work), Does.Contain(AchievementTable.KaltoeGod));
+        }
+
+        [Test]
+        public void KaltoeGodNeedsLevel3()
+        {
+            var (school, work) = Begun(84, 1);
+            SettleYear(school, work);
+            Assert.That(work.Level, Is.EqualTo(2));
+            Assert.That(AchievementJudge.Work(work), Does.Not.Contain(AchievementTable.KaltoeGod));
+        }
+
+        [Test]
+        public void OvertimeFifty()
+        {
+            var (_, work) = Begun();
+            for (var i = 0; i < 49; i++)
+            {
+                work.FinishDeadline(true, LateSnack.None);
+            }
+
+            Assert.That(AchievementJudge.Work(work), Does.Not.Contain(AchievementTable.CompanyLamp));
+            work.AcceptOvertime(LateSnack.None);
+            Assert.That(work.OvertimeCount, Is.EqualTo(50));
+            Assert.That(AchievementJudge.Work(work), Does.Contain(AchievementTable.CompanyLamp));
+        }
+
+        [Test]
+        public void WorkLifeTen()
+        {
+            var (_, work) = Begun();
+            for (var i = 0; i < 9; i++)
+            {
+                work.DeclineOvertime();
+            }
+
+            Assert.That(AchievementJudge.Work(work), Does.Not.Contain(AchievementTable.WorkLifeBalance));
+            work.DeclineOvertime();
+            Assert.That(AchievementJudge.Work(work), Does.Contain(AchievementTable.WorkLifeBalance));
+        }
+
+        [Test]
+        public void LoanPaidOff()
+        {
+            var loan = new LoanLedger();
+            var (_, work) = Begun(50, 4, Career.Office, loan);
+            Assert.That(AchievementJudge.Work(work), Does.Not.Contain(AchievementTable.DebtFree), "빌린 적이 없어요");
+            loan.Borrow(1000000);
+            Assert.That(AchievementJudge.Work(work), Does.Not.Contain(AchievementTable.DebtFree), "아직 빚이 있어요");
+            loan.Repay(loan.Balance);
+            Assert.That(AchievementJudge.Work(work), Does.Contain(AchievementTable.DebtFree));
+        }
+
+        [Test]
+        public void FirstDeployDeveloperOnly()
+        {
+            var (devSchool, dev) = Begun(50, 4, Career.Developer);
+            Assert.That(AchievementJudge.Work(dev), Does.Not.Contain(AchievementTable.FirstDeploy), "결산 전");
+            SettleYear(devSchool, dev);
+            Assert.That(dev.TotalYears, Is.EqualTo(1));
+            Assert.That(AchievementJudge.Work(dev), Does.Contain(AchievementTable.FirstDeploy));
+
+            var (officeSchool, office) = Begun(50, 4, Career.Office);
+            SettleYear(officeSchool, office);
+            Assert.That(office.TotalYears, Is.EqualTo(1));
+            Assert.That(AchievementJudge.Work(office), Does.Not.Contain(AchievementTable.FirstDeploy));
+        }
+
+        [Test]
+        public void FirstOutage()
+        {
+            var (_, work) = Begun(50, 4, Career.Developer);
+            work.MissOutage();
+            Assert.That(work.OutagesHandled, Is.EqualTo(0));
+            Assert.That(AchievementJudge.Work(work), Does.Not.Contain(AchievementTable.FirstOutage));
+            work.HandleOutage();
+            Assert.That(work.OutagesHandled, Is.EqualTo(1));
+            Assert.That(AchievementJudge.Work(work), Does.Contain(AchievementTable.FirstOutage));
+        }
+
+        [Test]
+        public void FirstTransfer()
+        {
+            var (school, work) = Begun();
+            SettleYear(school, work);
+            Assert.That(AchievementJudge.Work(work), Does.Not.Contain(AchievementTable.FirstTransfer));
+            work.BeginTransfer();
+            Assert.That(work.CompanyChanges, Is.EqualTo(0), "알아보기만으로는 안 세요");
+            work.ChangeCompany(WorkSessionTests.Start(Career.Office, 4, "A"));
+            Assert.That(work.CompanyChanges, Is.EqualTo(1));
+            Assert.That(AchievementJudge.Work(work), Does.Contain(AchievementTable.FirstTransfer));
+        }
+
+        [Test]
+        public void WeekendWeeks()
+        {
+            var (_, work) = Begun();
+            Weekend(work, s_sat, new DateTime(2026, 12, 19), new DateTime(2026, 12, 26));
+            Assert.That(work.WeekendWeekStreak, Is.EqualTo(3));
+            Assert.That(AchievementJudge.Work(work), Does.Not.Contain(AchievementTable.WeekendStreak));
+            Weekend(work, new DateTime(2027, 1, 2));
+            Assert.That(work.WeekendWeekStreak, Is.EqualTo(4));
+            Assert.That(AchievementJudge.Work(work), Does.Contain(AchievementTable.WeekendStreak));
+        }
+
+        [Test]
+        public void WeekendSameWeekDoesNotCount()
+        {
+            var (_, work) = Begun();
+            Weekend(work, s_sat, s_sat.AddDays(1));
+            Assert.That(work.WeekendWeekStreak, Is.EqualTo(1), "토·일은 같은 주예요");
+            Assert.That(work.WorkWeekend(s_sat.AddDays(2), false), Is.False, "월요일은 막혀요");
+            Assert.That(work.WeekendWeekStreak, Is.EqualTo(1), "막힌 출근은 세지 않아요");
+        }
+
+        [Test]
+        public void WeekendSkippedWeekRestarts()
+        {
+            var (_, work) = Begun();
+            Weekend(work, s_sat, new DateTime(2026, 12, 19));
+            Assert.That(work.WeekendWeekStreak, Is.EqualTo(2));
+            Weekend(work, new DateTime(2027, 1, 2));
+            Assert.That(work.WeekendWeekStreak, Is.EqualTo(1), "12-26 주를 건너뛰었어요");
+
+            var (_, other) = Begun();
+            Weekend(other, s_sat, new DateTime(2026, 12, 26));
+            Assert.That(other.WeekendWeekStreak, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void WeekendSundayThenNextSaturdayContinues()
+        {
+            var (_, work) = Begun();
+            Weekend(work, new DateTime(2026, 12, 13), new DateTime(2026, 12, 19));
+            Assert.That(work.WeekendWeekStreak, Is.EqualTo(2), "일요일(12-13) 다음 토요일(12-19)은 바로 다음 주예요");
+        }
+
+        [Test]
+        public void SuneungAndAttendance()
+        {
+            Assert.That(AchievementJudge.Suneung("S"), Is.EqualTo(new[] { AchievementTable.SuneungS }));
+            Assert.That(AchievementJudge.Suneung("A"), Is.Empty);
+            Assert.That(AchievementJudge.Attendance(29), Is.Empty);
+            Assert.That(AchievementJudge.Attendance(30), Is.EqualTo(new[] { AchievementTable.PerfectAttendance }));
+        }
+
+        [Test]
+        public void NewLifeDoesNotRegrant()
+        {
+            var book = new AchievementBook(new AccountData());
+            var (_, first) = Begun();
+            WorkSessionTests.PassWholeYear(first);
+            Assert.That(AchievementJudge.Work(first), Does.Contain(AchievementTable.FirstPay));
+            Assert.That(book.Grant(AchievementTable.FirstPay), Is.Not.Null);
+
+            var (_, second) = Begun();
+            WorkSessionTests.PassWholeYear(second);
+            Assert.That(AchievementJudge.Work(second), Does.Contain(AchievementTable.FirstPay));
+            Assert.That(book.Grant(AchievementTable.FirstPay), Is.Null);
+        }
+    }
+}

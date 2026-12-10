@@ -72,13 +72,35 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // [업적]을 누르면 카드가 닫히고 업적 화면이 덮어요. 떠 있는 동안 시간이 멈추고 [닫기]로 돌아와요 (결정 377).
+        [Test]
+        public void MenuAchievementsOpensTheScreenAndStopsTime()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                var screen = rig.Get<AchievementView>("_achievements");
+                typeof(AchievementView).GetMethod("Wire", BindingFlags.Instance | BindingFlags.NonPublic)
+                    .Invoke(screen, null); // 편집 모드에서는 버튼을 직접 이어야 해요
+                rig.Call("OpenMenu");
+                Click(rig, "업적");
+                Assert.That(CardTitle(rig), Is.Null, "카드는 닫혀요");
+                Assert.That(screen.gameObject.activeSelf, Is.True);
+                Assert.That((bool)rig.Call("TimeRuns"), Is.False, "업적 화면이 떠 있으면 시간이 멈춰요");
+                rig.Set("_locked", false);
+                screen.GetComponentsInChildren<Button>(true).First(b => b.name == AchievementView.CloseName)
+                    .onClick.Invoke();
+                Assert.That(screen.gameObject.activeSelf, Is.False);
+                Assert.That((bool)rig.Call("PopupOpen"), Is.False);
+            }
+        }
+
         [Test]
         public void MenuShopAndSettingsCardsLinkToEachOther()
         {
             using (TownRig rig = TownRig.AtAcademy())
             {
                 rig.Call("OpenMenu");
-                Assert.That(Texts(rig), Does.Not.Contain("업적"), "업적 화면은 아직 없어요 (WU-17)");
+                Assert.That(Texts(rig), Does.Contain("업적"), "메뉴에 [업적]이 있어요 (결정 377)");
                 Click(rig, "상점");
                 Assert.That(CardTitle(rig), Is.EqualTo("상점"));
                 Click(rig, "옷장 열기");
@@ -297,7 +319,7 @@ namespace NthLife.UI.Tests
                 Assert.That(session.IsEarlyEnded, Is.True);
                 rig.Set("_session", session);
                 rig.Set("_presenter", new PrototypePresenter(session, rules, TestData.Schools()));
-                Assert.That(rig.Files.Exists(SaveSystem.MainFile), Is.False, "아직 저장하지 않았어요");
+                Assert.That(rig.Reload().Data.account.closet.coins, Is.EqualTo(0), "코인은 아직 저장하지 않았어요");
                 rig.Call("ShowFinal");
                 int coins = rig.Get<Closet>("_closet").Coins;
                 Assert.That(coins, Is.EqualTo(LifeCoins.EndingBonus), "엔딩 코인을 받았어요");
@@ -311,7 +333,7 @@ namespace NthLife.UI.Tests
             var files = new MemorySaveStore();
             using (TownRig rig = TownRig.AtWork(WorkPlay.Begin(), files))
             {
-                Assert.That(files.Exists(SaveSystem.MainFile), Is.False, "아직 저장하지 않았어요");
+                Assert.That(rig.Reload().Data.account.closet.coins, Is.EqualTo(0), "코인은 아직 저장하지 않았어요");
                 for (int slot = 0; slot < GameCalendar.SlotsPerYear; slot++)
                 {
                     rig.Refill();

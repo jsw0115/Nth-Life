@@ -367,6 +367,9 @@ namespace NthLife.UI
         public static string WorkTime(int age, string rank, int slotInYear) =>
             $"{age}세 · {rank} · {WorkTerm(slotInYear)}";
 
+        /// <summary>칩 줄 아래 칭호 줄 글자: "★ 칼퇴의 신". 칭호가 비면 빈 글자예요 (결정 427, "★ " 꾸밈은 제안).</summary>
+        public static string TitleLine(string title) => string.IsNullOrEmpty(title) ? string.Empty : "★ " + title;
+
         /// <summary>+3, −3, 0 (빼기는 U+2212).</summary>
         public static string Signed(int value)
         {
@@ -445,6 +448,19 @@ namespace NthLife.UI
 
             return result.BestRank == 0 ? "복권 꽝" : $"복권 {result.BestRank}등 +₩{Number(result.Prize)}";
         }
+
+        /// <summary>
+        /// 출석 도장을 찍었을 때 떠오르는 글자: "출근 도장 · 환생석 +1 (3일째)". 직장 전에는 "등교 도장"이고,
+        /// 7일째 보너스 날은 "+4"예요 (결정 6, 358). 글자는 제안이에요.
+        /// </summary>
+        public static string AttendanceFloat(AttendanceResult r, bool working)
+        {
+            string stamp = working ? "출근 도장" : "등교 도장";
+            return $"{stamp} · 환생석 +{r.Stones} ({r.Streak}일째)";
+        }
+
+        /// <summary>업적을 받았을 때 떠오르는 글자: "업적 · 첫 월급 · 환생석 +1" (결정 32). 글자는 제안이에요.</summary>
+        public static string AchievementFloat(AchievementRow row) => $"업적 · {row.Name} · 환생석 +{row.Stones}";
 
         /// <summary>천 단위 쉼표.</summary>
         public static string Number(long value) => value.ToString("N0", CultureInfo.InvariantCulture);

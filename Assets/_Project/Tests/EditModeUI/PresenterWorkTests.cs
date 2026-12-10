@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using NthLife.Characters;
 using NthLife.Core;
 using NthLife.DataModels;
 using NthLife.Gauges;
@@ -677,7 +678,9 @@ namespace NthLife.UI.Tests
                 Assert.That(loop.Asleep, Is.True);
                 Assert.That(play.School.Money, Is.GreaterThan(before));
                 Assert.That(rig.Grade.Hud.MoneyFloatText, Does.StartWith("+₩"));
-                Assert.That(rig.Map.FloatText, Is.Empty, "월급 글자는 캐릭터 위가 아니라 돈 칩에서 떠요");
+                // 첫 월급날이라 업적 글자만 캐릭터 위에 떠요 (구현계획_출석업적 Task 6). 월급 글자는 돈 칩에서만 떠요.
+                string firstPay = UiText.AchievementFloat(AchievementTable.Find(AchievementTable.FirstPay));
+                Assert.That(rig.Map.FloatText, Is.EqualTo(firstPay), "월급 글자는 캐릭터 위가 아니라 돈 칩에서 떠요");
             }
         }
 

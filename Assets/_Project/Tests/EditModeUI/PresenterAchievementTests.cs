@@ -1,0 +1,127 @@
+using System.Linq;
+using NthLife.Characters;
+using NthLife.DataModels;
+using NUnit.Framework;
+
+namespace NthLife.UI.Tests
+{
+    /// <summary>
+    /// 업적·출석 화면(SCR-22)에 보여 줄 값과 떠오르는 글자예요 (구현계획_출석업적 Task 4, 결정 6·32).
+    /// </summary>
+    public sealed class PresenterAchievementTests
+    {
+        private AccountData _account;
+
+        [SetUp]
+        public void SetUp() => _account = new AccountData();
+
+        [Test]
+        public void ScreenHasEighteenLinesInOrder()
+        {
+            AchievementScreenData data = AchievementPresenter.Screen(_account);
+            Assert.That(data.Lines.Count, Is.EqualTo(18));
+            Assert.That(data.Lines[0].Name, Is.EqualTo("회사의 등불"));
+            Assert.That(data.Lines[0].Condition, Is.EqualTo("누적 야근 50번"));
+            Assert.That(data.Lines.Any(l => l.Done), Is.False);
+        }
+
+        [Test]
+        public void GrantedLineIsDoneAndRewardShowsStonesAndTitle()
+        {
+            new AchievementBook(_account).Grant(AchievementTable.CompanyLamp);
+            AchievementScreenData data = AchievementPresenter.Screen(_account);
+            Assert.That(data.Lines[0].Done, Is.True);
+            Assert.That(data.Lines[0].Reward, Is.EqualTo("환생석 5 · 칭호"));
+            Assert.That(data.Lines.Count(l => l.Done), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void RewardWithoutTitleHasOnlyStones()
+        {
+            AchievementLine firstPay = AchievementPresenter.Screen(_account).Lines[4];
+            Assert.That(firstPay.Name, Is.EqualTo("첫 월급"));
+            Assert.That(firstPay.Reward, Is.EqualTo("환생석 1"));
+        }
+
+        [Test]
+        public void LineNotTurnedOnYetIsLocked()
+        {
+            AchievementScreenData data = AchievementPresenter.Screen(_account);
+            Assert.That(data.Lines[6].Name, Is.EqualTo("첫 주식 매수"));
+            Assert.That(data.Lines[6].Locked, Is.True);
+            Assert.That(data.Lines[0].Locked, Is.False);
+            Assert.That(data.Lines.Select(l => l.Locked),
+                Is.EqualTo(AchievementTable.All.Select(r => r.TurnedOnBy != null)));
+        }
+
+        [Test]
+        public void AttendanceLineShowsStreakAndDaysToBonus()
+        {
+            _account.attendance.streak = 3;
+            Assert.That(AchievementPresenter.Screen(_account).Attendance,
+                Is.EqualTo("연속 출석 3일 · 보너스까지 4일"));
+        }
+
+        [Test]
+        public void StonesLineShowsTheCount()
+        {
+            _account.rebirth_stones = 12;
+            Assert.That(AchievementPresenter.Screen(_account).Stones, Is.EqualTo("환생석 12개"));
+        }
+
+        [Test]
+        public void TitlesLineJoinsOwnedTitlesOrSaysNone()
+        {
+            Assert.That(AchievementPresenter.Screen(_account).Titles, Is.EqualTo("아직 없어요"));
+            var book = new AchievementBook(_account);
+            book.Grant(AchievementTable.CompanyLamp);
+            book.Grant(AchievementTable.WeekendStreak);
+            Assert.That(AchievementPresenter.Screen(_account).Titles, Is.EqualTo("회사의 등불 · 월화수목금금금"));
+        }
+
+        [Test]
+        public void TitleChips()
+        {
+            Assert.That(AchievementPresenter.Screen(_account).TitleChips, Is.Empty);
+            Assert.That(AchievementPresenter.Screen(_account).Titles, Is.EqualTo("아직 없어요"));
+            var book = new AchievementBook(_account);
+            book.Grant(AchievementTable.CompanyLamp);
+            book.Grant(AchievementTable.KaltoeGod);
+            book.Wear("칼퇴의 신");
+
+            var tapped = new System.Collections.Generic.List<string>();
+            AchievementScreenData data = AchievementPresenter.Screen(_account, tapped.Add);
+
+            Assert.That(data.TitleChips.Select(c => c.Name), Is.EqualTo(new[] { "회사의 등불", "칼퇴의 신" }));
+            Assert.That(data.TitleChips.Select(c => c.Worn), Is.EqualTo(new[] { false, true }));
+            data.TitleChips[0].Tap();
+            Assert.That(tapped, Is.EqualTo(new[] { "회사의 등불" }));
+            Assert.DoesNotThrow(() => AchievementPresenter.Screen(_account).TitleChips[0].Tap());
+        }
+
+        [Test]
+        public void TitleLineFormat()
+        {
+            Assert.That(UiText.TitleLine(""), Is.EqualTo(""));
+            Assert.That(UiText.TitleLine(null), Is.EqualTo(""));
+            Assert.That(UiText.TitleLine("칼퇴의 신"), Is.EqualTo("★ 칼퇴의 신"));
+        }
+
+        [Test]
+        public void AttendanceFloatNamesTheStampAndDay()
+        {
+            var normal = new AttendanceResult(true, 3, 1, false);
+            Assert.That(UiText.AttendanceFloat(normal, true), Is.EqualTo("출근 도장 · 환생석 +1 (3일째)"));
+            Assert.That(UiText.AttendanceFloat(normal, false), Is.EqualTo("등교 도장 · 환생석 +1 (3일째)"));
+            var bonus = new AttendanceResult(true, 7, 4, true);
+            Assert.That(UiText.AttendanceFloat(bonus, true), Is.EqualTo("출근 도장 · 환생석 +4 (7일째)"));
+        }
+
+        [Test]
+        public void AchievementFloatNamesTheAchievementAndStones()
+        {
+            Assert.That(UiText.AchievementFloat(AchievementTable.Find(AchievementTable.FirstPay)),
+                Is.EqualTo("업적 · 첫 월급 · 환생석 +1"));
+        }
+    }
+}

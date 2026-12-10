@@ -36,6 +36,7 @@ namespace NthLife.UI
         [SerializeField] private GraduationView _graduation;
         [SerializeField] private FinalView _final;
         [SerializeField] private ClosetView _closetView;
+        [SerializeField] private AchievementView _achievements;
 
         private SchoolLifeSession _session;
         private PrototypePresenter _presenter;
@@ -59,7 +60,8 @@ namespace NthLife.UI
         private const float RestSeconds = 3f; // 칸이 끝난 뒤 결과를 읽는 시간 (결정 313, 초안)
         // 옷장은 세이브(SaveData.account.closet)를 감싸요. Start의 OpenSaves가 불러온 값으로 바꿔요 (결정 299).
         private Closet _closet = new Closet(new ClosetData());
-        private readonly IClock _clock = new SystemClock(); // 기기 날짜예요. 주말 출근이 읽어요 (결정 358)
+        // 기기 날짜예요. 주말 출근과 출석이 읽어요 (결정 358). 테스트는 가짜 시계로 바꿔요.
+        private IClock _clock = new SystemClock();
         private LifeCoins _coins = new LifeCoins();
         private Appearance _look = new Appearance();
         private int _yearCoins;
@@ -93,6 +95,8 @@ namespace NthLife.UI
 
             BuildViews();
             OpenSaves();
+            StampAttendance(); // 앱을 켠 날의 출석 도장 (결정 6, 358)
+            ApplyWornTitle();
             Subscribe();
             _grade.Map.Tapped += OnPlaceTapped;
             _grade.Map.Arrived += OnArrived;
@@ -105,7 +109,7 @@ namespace NthLife.UI
             var school = new ScreenView[]
             {
                 _start, _grade, _choice, _result, _hospital, _earlyEnd, _admission, _trackPick, _examResult, _pathPick,
-                _enrollResult, _leavePick, _termBill, _familyEvent, _graduation, _final, _closetView,
+                _enrollResult, _leavePick, _termBill, _familyEvent, _graduation, _final, _closetView, _achievements,
             };
             return school.Concat(JobViews()).Concat(WorkViews()).ToArray();
         }
@@ -146,6 +150,7 @@ namespace NthLife.UI
             _grade.MenuPressed += () => Guarded(OpenMenu);
             _grade.SpeedPressed += () => Guarded(OnSpeedPressed);
             _closetView.Closed += () => Guarded(_closetView.Hide);
+            _achievements.Closed += () => Guarded(_achievements.Hide);
             _closetView.Changed += OnOutfitChanged;
             SubscribeWork();
         }
@@ -212,6 +217,7 @@ namespace NthLife.UI
             _startedAt = Time.realtimeSinceStartup;
             Debug.Log($"[Prototype] 새 인생 시작: 성별 {gender}, 집안 형편 {tier + 1}단계, 학교 {schoolId}");
             NewLook(gender);
+            ApplyWornTitle();
             RefreshTown();
             _grade.Map.Teleport(Place.Home);
             ShowOnly(_grade);
@@ -254,7 +260,8 @@ namespace NthLife.UI
         private bool PopupOpen() =>
             _hospital.gameObject.activeSelf || _earlyEnd.gameObject.activeSelf || _closetView.gameObject.activeSelf
             || _familyEvent.gameObject.activeSelf || _workCard.gameObject.activeSelf || _tapRush.gameObject.activeSelf
-            || _moneyMenu.gameObject.activeSelf; // [돈] 메뉴가 떠 있으면 시간이 멈춰요 (결정 370)
+            || _moneyMenu.gameObject.activeSelf // [돈] 메뉴가 떠 있으면 시간이 멈춰요 (결정 370)
+            || _achievements.gameObject.activeSelf; // 업적·출석 화면도 옷장처럼 시간이 멈춰요
 
         private void NextSlot()
         {
@@ -635,6 +642,7 @@ namespace NthLife.UI
         private void OnTrackPicked(string track)
         {
             _admissionSession.ChooseTrack(track);
+            GrantAll(AchievementJudge.Suneung(_admissionSession.Exam.Grade)); // 수능 S (ACH-10, 결정 32)
             _examResult.Bind(_admissionPresenter.ExamResult());
             ShowOnly(_examResult);
         }

@@ -40,6 +40,7 @@ namespace NthLife.UI
             }
 
             _closet = new Closet(_saves.Data.account.closet);
+            _book = new AchievementBook(_saves.Data.account);
             _grade.SetCoins(_closet.Coins);
             AnnounceSaveStatus();
         }
@@ -99,20 +100,23 @@ namespace NthLife.UI
             }
         }
 
-        // 앱이 백그라운드로 가면 저장해요 (저장 설계 2장, M3).
+        // 앱이 백그라운드로 가면 저장해요 (저장 설계 2장, M3). 돌아오면 그날 도장을 한 번 찍어 봐요 (결정 358).
         private void OnApplicationPause(bool paused)
         {
             if (paused)
             {
                 SaveAccount();
+                return;
             }
+
+            StampAttendance();
         }
 
-        // [메뉴 · N코인] 알약: 옷장·상점·설정 카드를 한 곳에서 골라요. 업적은 WU-17이 채워요 (결정 377).
+        // [메뉴 · N코인] 알약: 옷장·상점·업적·설정 카드를 한 곳에서 골라요 (결정 377).
         private void OpenMenu()
         {
             ShowCard(MenuPresenter.Menu(_closet.Coins, () => Guarded(OpenClosetFromCard), () => Guarded(OpenShop),
-                null, () => Guarded(OpenSettings), () => Guarded(CloseWorkCard)));
+                () => Guarded(OpenAchievements), () => Guarded(OpenSettings), () => Guarded(CloseWorkCard)));
         }
 
         // 카드를 닫고 옷장을 열어요. 옷장을 닫으면 마을로 돌아가요.

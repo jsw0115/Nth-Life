@@ -11,6 +11,11 @@ namespace NthLife.Core
         /// 기기의 오늘 날짜예요. 시간은 0시로 버려요.
         /// </summary>
         DateTime Today { get; }
+
+        /// <summary>
+        /// 지금의 UTC 시각이에요. 꺼 둔 시간처럼 기기 지역과 상관없는 시간 차에 써요 (WU-20).
+        /// </summary>
+        DateTime UtcNow { get; }
     }
 
     /// <summary>
@@ -22,6 +27,12 @@ namespace NthLife.Core
         public DateTime Today
         {
             get { return DateTime.Now.Date; }
+        }
+
+        /// <inheritdoc />
+        public DateTime UtcNow
+        {
+            get { return DateTime.UtcNow; }
         }
     }
 }

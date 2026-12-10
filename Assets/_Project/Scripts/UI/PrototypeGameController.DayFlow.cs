@@ -97,6 +97,7 @@ namespace NthLife.UI
             ShowKaltoeIfPending(); // 다른 화면에 가려 못 띄운 칼퇴 안내를 마을이 보일 때 다시 띄워요
             ShowLotteryFloat(); // 칸의 마지막 날이라 기다린 복권 글자·돈 소식도 마을이 보일 때 띄워요
             ShowFinanceNews();
+            ShowAchievementNews(); // 출석 도장·새 업적 글자도 마을이 보일 때 한 번 띄워요
         }
 
         // 직장 사건 말풍선이 떠 있으면 그것을, 아니면 능력치 말풍선을 보여 줘요 (구현계획_직장말풍선 E7).

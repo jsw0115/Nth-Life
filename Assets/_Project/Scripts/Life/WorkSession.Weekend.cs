@@ -40,6 +40,12 @@ namespace NthLife.Life
         /// </summary>
         public DateTime? LastWeekendWork { get; private set; }
 
+        /// <summary>
+        /// 주말 출근을 이어 한 주(월~일) 수예요. 바로 앞 주에 이어 출근하면 1 늘고, 같은 주는 그대로, 한 주라도 건너뛰면 1부터예요
+        /// (업적 월화수목금금금, 결정 32).
+        /// </summary>
+        public int WeekendWeekStreak { get; private set; }
+
         /// <summary>그 날짜에 주말 출근을 이미 했는지 봐요. 출근한 날짜를 모두 기억해요 (결정 420).</summary>
         public bool WorkedWeekendOn(DateTime day) => _weekendDays.Contains(day.Date);
 
@@ -81,10 +87,29 @@ namespace NthLife.Life
             AddPerformance(WorkRules.WeekendPerformance);
             WeekendTokenCount += WorkRules.WeekendTokens;
             WeekendWorkTotal++;
+            CountWeekendWeek(today.Date);
             LastWeekendWork = today.Date;
             _weekendDays.Add(today.Date);
             return true;
         }
+
+        // 이번 출근이 바로 앞 주에 이어지면 주 수를 늘려요. LastWeekendWork를 덮어쓰기 전에 불러요.
+        private void CountWeekendWeek(DateTime day)
+        {
+            DateTime monday = MondayOf(day);
+            DateTime? lastMonday = LastWeekendWork == null ? (DateTime?)null : MondayOf(LastWeekendWork.Value);
+            if (lastMonday == monday.AddDays(-7))
+            {
+                WeekendWeekStreak++;
+            }
+            else if (lastMonday != monday)
+            {
+                WeekendWeekStreak = 1;
+            }
+        }
+
+        // 그 날이 든 주(월~일)의 월요일이에요.
+        private static DateTime MondayOf(DateTime day) => day.Date.AddDays(-(((int)day.DayOfWeek + 6) % 7));
 
         /// <summary>수당이 모자라지 않은지 봐요. 요일과 재직 여부는 보지 않아요 (바꾸기는 아무 날이나 돼요).</summary>
         public bool CanExchange(WeekendItem item) => WeekendTokenCount >= WorkRules.Cost(item);
