@@ -46,7 +46,12 @@ namespace NthLife.UI.Tests
             ("_saves", false), ("_closet", false), ("OpenMenu", true), ("OpenShop", true), ("OpenSettings", true),
             ("OnSettingToggled", true), ("OnMissedToggled", true), ("OnOutfitChanged", true),
             ("OnApplicationPause", true), ("_closetView", false), ("_start", false), ("ShowFinal", true),
+            ("_clock", false), ("_achievements", false), ("_attendanceNews", false), ("_achievementNews", false),
+            ("OpenAchievements", true), ("OnTitleTapped", true), ("CheckWorkAchievements", true),
         };
+
+        /// <summary>시계를 따로 주지 않을 때 쓰는 날짜예요 (2026-12-09 수요일). 테스트가 실제 날짜에 기대지 않게 해요.</summary>
+        public static readonly DateTime DefaultDay = new DateTime(2026, 12, 9);
 
         private GameObject _canvas;
 
@@ -85,7 +90,7 @@ namespace NthLife.UI.Tests
         /// 컨트롤러와 화면을 만들고 Start까지 불러요 (시작 화면). 반사로 쓸 멤버를 먼저 모두 확인해요.
         /// 세이브는 항상 메모리 저장소(files, 없으면 빈 것)에 이어서, 실제 폴더에는 쓰지 않아요.
         /// </summary>
-        public static TownRig Build(MemorySaveStore files = null)
+        public static TownRig Build(MemorySaveStore files = null, IClock clock = null)
         {
             CheckMembers();
             var assets = AssetDatabase.LoadAssetAtPath<UiAssets>("Assets/_Project/Art/UI/UiAssets.asset");
@@ -95,6 +100,7 @@ namespace NthLife.UI.Tests
             var controller = (PrototypeGameController)create.Invoke(null, new object[] { assets });
             var rig = new TownRig { Controller = controller, Files = files ?? new MemorySaveStore() };
             rig.Set("_saves", NewSaves(rig.Files, false));
+            rig.Set("_clock", clock ?? new FakeClock { Today = DefaultDay, UtcNow = DefaultDay }); // 실제 날짜는 안 써요
             rig.Controller.BuildViews();
             rig._canvas = rig.Get<GradeView>("_grade").transform.root.gameObject;
             rig.Call("Start");
@@ -105,9 +111,9 @@ namespace NthLife.UI.Tests
         /// 새 인생(일반고, 가장 넉넉한 형편)을 시작하고, 첫 칸에서 학원 보기를 골라 학원에 도착해요. 보기를 뽑는 난수는
         /// 고정 시드라서, 첫 칸에 학원 보기가 나오는 첫 시드를 차례로 찾아요(매번 같은 시드).
         /// </summary>
-        public static TownRig AtAcademy(MemorySaveStore files = null)
+        public static TownRig AtAcademy(MemorySaveStore files = null, IClock clock = null)
         {
-            TownRig rig = Build(files);
+            TownRig rig = Build(files, clock);
             ChoiceData academy = null;
             for (int seed = 0; seed < MaxSeeds && academy == null; seed++)
             {

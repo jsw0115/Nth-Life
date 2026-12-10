@@ -54,6 +54,7 @@ namespace NthLife.UI
             if (_work.WorkWeekend(_clock.Today, WorkFlow.OnLeave(_loop.Kind)))
             {
                 _grade.Map.Float(UiText.WeekendWorked());
+                CheckWorkAchievements(); // 월화수목금금금
                 Debug.Log($"[Prototype] 주말 출근: 수당 {_work.WeekendTokenCount}개, 누적 {_work.WeekendWorkTotal}번");
             }
 
@@ -145,6 +146,7 @@ namespace NthLife.UI
             int severance = _work.ChangeCompany(WorkStart.From(_job.Hire));
             Debug.Log($"[Prototype] 이직: {_work.CompanyName} {_work.CompanyGrade}급, 월급 {oldPay} → {_work.MonthlyPay}원, "
                 + $"퇴직금 {severance}원");
+            CheckWorkAchievements(); // 이직 성공
             ShowMoved(severance, oldPay);
         }
 

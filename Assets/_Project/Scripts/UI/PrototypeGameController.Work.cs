@@ -100,6 +100,7 @@ namespace NthLife.UI
             (string company, int performance) = BeforeWorkSettle();
             YearEndReport report = _work.Settle();
             AfterWorkSettle(company, performance, report);
+            CheckWorkAchievements(); // 승진·첫 배포·완납은 결산에서 정해져요
             RejoinJobSearchIfResigned(report);
             Debug.Log($"[Prototype] 연말 결산: {report.Promotion}, {_work.RankName}, 근속 {_work.TotalYears}년, "
                 + $"승진 점수 {report.Score:F1}");
@@ -229,10 +230,7 @@ namespace NthLife.UI
 
             int slotInYear = _session.SlotsDone % _rules.slots_per_year;
             int net = _work.PassDay(slotInYear, dayInSlot);
-            if (net > 0)
-            {
-                _grade.Hud.FloatMoney(UiText.PayFloat(net));
-            }
+            ShowPay(net);
 
             // 돈 세션도 하루를 지나요: 월급날 적금 납입·신문값, 월말 이자 쌓기·그래프·추첨. 소식은 카드로 차례로 떠요 (결정 140·141·143).
             ShowLotteryResult(_finance?.PassDay(slotInYear, dayInSlot, net > 0));
@@ -242,6 +240,16 @@ namespace NthLife.UI
             // 밤에도 기다렸다가 아침 첫날에 떠요 (결정 388, 달력 개편 1-3).
             int day = GameCalendar.DayOfYear(slotInYear, dayInSlot);
             _work.Events.PassDay(day, WorkFlow.EventsOpen(_loop.Kind, _loop.Place) && !_loop.Asleep);
+        }
+
+        // 월급이 들어온 날이면 돈 칩에 띄우고 첫 월급·누적 야근 같은 업적을 살펴요 (결정 32).
+        private void ShowPay(int net)
+        {
+            if (net > 0)
+            {
+                _grade.Hud.FloatMoney(UiText.PayFloat(net));
+                CheckWorkAchievements();
+            }
         }
 
         // 새 칸 아침(BeginSlotAtDawn): 앞 칸 마지막 밤까지 날짜가 된 사건을 줄에 세워요. 밤에는 기다렸으니 깬 지금 떠요

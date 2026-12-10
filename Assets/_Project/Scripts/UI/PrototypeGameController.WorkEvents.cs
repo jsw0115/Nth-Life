@@ -59,6 +59,7 @@ namespace NthLife.UI
 
             _grade.Map.Float(UiText.WorkEventMissed(kind, _work.MissedOvertime));
             _dayPassed = true;
+            CheckWorkAchievements();
             ShowKaltoeIfPending();
         }
 
@@ -118,6 +119,7 @@ namespace NthLife.UI
         {
             _workCard.Hide();
             _dayPassed = true; // 게이지·돈을 바로 새로 보여 줘요
+            CheckWorkAchievements(); // 사건을 마치면 야근·장애·워라밸 업적을 살펴요
         }
 
         private void ShowOvertimeCard()
