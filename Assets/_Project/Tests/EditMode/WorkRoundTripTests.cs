@@ -295,6 +295,24 @@ namespace NthLife.Tests
             AssertSameWork(source, revived);
         }
 
+        // 4a 리뷰 지적: 번아웃 4칸째에 조기 종료가 나면 연속이 BurnoutSlots로 남는데 그 판도 되살아나요.
+        [Test]
+        public void EarlyEndAtBurnoutLimitRestores()
+        {
+            Run source = Begin();
+            for (var i = 0; i < WorkRules.BurnoutSlots - 1; i++)
+            {
+                WorkLeaveTests.EndSlot(source.School, Place.Home, WorkRules.BurnoutMental - 1);
+            }
+
+            WorkLeaveTests.EndSlot(source.School, Place.Home, 0, stamina: 0);
+            Assert.That(source.School.IsEarlyEnded, Is.True);
+            Assert.That(source.Work.BurnoutStreak, Is.EqualTo(WorkRules.BurnoutSlots));
+            Run revived = Revive(source);
+            Assert.That(revived.Work.BurnoutStreak, Is.EqualTo(WorkRules.BurnoutSlots));
+            AssertSameWork(source, revived);
+        }
+
         // 개발자가 4단계까지 오르는 판이에요 (둘째 해 끝에 앱을 출시하고, 서버 증설 제안이 결산 직후 서요).
         private Run LevelFour()
         {
@@ -386,6 +404,7 @@ namespace NthLife.Tests
             Run source = DeveloperPlayed();
             Assert.That(source.Work.StackTotal, Is.GreaterThan(0));
             Assert.That(Capture(source).career.year_app, Is.GreaterThan(0));
+            Assert.That(Capture(source).dev.stack_carry, Is.Not.EqualTo(0), "이월이 0이면 저장을 못 봐요");
             Run revived = Revive(source);
             AssertSameWork(source, revived);
             Assert.That(revived.Work.TakeNews(), Is.EqualTo(source.Work.TakeNews()));
@@ -399,13 +418,36 @@ namespace NthLife.Tests
             AssertSameReport(source.Work.Preview(), revived.Work.Preview());
         }
 
+        // 4a 리뷰 지적: 해 중간의 이월(실적·스택·앱)이 저장돼요. 한 해를 다 채우면 이월이 0으로 돌아오고 앱은 출시하면 더 안
+        // 쌓여서, 해 끝 판(WorkRoundTrip·DeveloperKept)으로는 이월이 저장되는지 볼 수 없어요.
+        [Test]
+        public void MidYearCarriesKept()
+        {
+            Run source = Begin(WorkSessionTests.Start(Career.Developer, 1), ability: 100);
+            WorkSessionTests.Slot(source.School, Place.Work);
+            DoChoice(source, WorkSession.StudyCodingId);
+            DoChoice(source, WorkSession.AppId);
+            CareerData career = Capture(source).career;
+            Assert.That(career.performance_carry, Is.Not.EqualTo(0));
+            Assert.That(Capture(source).dev.stack_carry, Is.Not.EqualTo(0));
+            Assert.That(Capture(source).dev.app_carry, Is.Not.EqualTo(0));
+            Run revived = Revive(source);
+            AssertSameWork(source, revived);
+            DoChoice(source, WorkSession.AppId);
+            DoChoice(revived, WorkSession.AppId);
+            AssertSameWork(source, revived);
+            Assert.That(revived.Work.AppProgress, Is.EqualTo(source.Work.AppProgress));
+        }
+
         // 8-4 WU-04 지적 ③: 서버 증설을 고른 뒤에는 해 중간에 불러와도 카드가 다시 오지 않고, 장애가 이미 뜬 해에 고르면
         // 올해 일정에서 뺄 것이 없어서 false예요.
         [Test]
         public void ServerCardNotAgainAfterRestore()
         {
             Run source = LevelFour();
-            Assert.That(source.Work.ChooseServers(true), Is.True, "올해 아직 안 뜬 장애 하나를 뺐어요");
+            int waiting = source.Work.Events.Waiting;
+            source.Work.ChooseServers(true);
+            Assert.That(source.Work.Events.Waiting, Is.EqualTo(waiting - 1), "올해 아직 안 뜬 장애 하나를 뺐어요");
             Assert.That(source.Work.ServersExpanded, Is.True);
             WorkSessionTests.Slot(source.School, Place.Home);
             Run revived = Revive(source);
@@ -420,7 +462,9 @@ namespace NthLife.Tests
         {
             Run run = LevelFour();
             run.Work.Events.PassDay(WorkEvents.DaysPerYear - 1, true);
-            Assert.That(run.Work.ChooseServers(true), Is.False, "올해 장애는 이미 줄을 섰어요");
+            int waiting = run.Work.Events.Waiting;
+            run.Work.ChooseServers(true);
+            Assert.That(run.Work.Events.Waiting, Is.EqualTo(waiting), "올해 장애는 이미 줄을 섰어요");
             Run revived = Revive(run);
             Assert.That(revived.Work.ServerOfferPending, Is.False);
             AssertSameWork(run, revived);

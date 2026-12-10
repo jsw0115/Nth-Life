@@ -65,7 +65,12 @@ namespace NthLife.Life
         private readonly Queue<FinanceNews> _news = new Queue<FinanceNews>();
 
         /// <summary>세션을 만들고 첫 해를 계획해요 (무작위 21번, M19).</summary>
-        public FinanceSession(SchoolLifeSession school, IRandom random)
+        public FinanceSession(SchoolLifeSession school, IRandom random) : this(school, random, true)
+        {
+        }
+
+        // plan이 false면 첫 해를 계획하지 않아요 (저장한 판을 되살릴 때, 무작위를 뽑지 않아요).
+        private FinanceSession(SchoolLifeSession school, IRandom random, bool plan)
         {
             _school = school ?? throw new ArgumentNullException(nameof(school));
             _random = random ?? throw new ArgumentNullException(nameof(random));
@@ -73,7 +78,10 @@ namespace NthLife.Life
             Saving = new YouthSaving();
             Market = new StockMarket();
             Lottery = new LotteryBox();
-            Market.PlanYear(_random);
+            if (plan)
+            {
+                Market.PlanYear(_random);
+            }
         }
 
         /// <summary>예금 통장.</summary>

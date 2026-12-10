@@ -253,6 +253,41 @@ namespace NthLife.UI.Tests
             AssertWorkRevives(play, loaded);
         }
 
+        // 돈 세션(double[]·long[] 주식 칸, 소식 배열, 신문 글자)이 JSON을 거쳐도 같아요 (S15, 구현계획_저장 Task 4b).
+        [Test]
+        public void FinanceThroughJson()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            play.School.AddMoney(5_000_000 - play.School.Money);
+            var values = Enumerable.Range(0, 40).Select(i => 0.05 + i * 0.0233).ToArray();
+            var finance = new FinanceSession(play.School, new FakeRandom(values));
+            finance.BuyStock(4, 100_000);
+            finance.PutDeposit(1_000_000);
+            finance.JoinSaving(100_000);
+            finance.PassDay(0, 24, true);
+            finance.PassDay(0, 30, false);
+            var data = new SaveData();
+            data.life.finance = finance.ToSave();
+            data.life.finance.lottery_float = "+10,000원";
+            FinanceSaveData loaded = RoundTrip(data).life.finance;
+            LifeSaveAssert.AreSame(data.life.finance, loaded);
+            Assert.That(loaded.stock.closed, Has.Length.EqualTo(130));
+            Assert.That(loaded.stock.move[0], Is.Not.EqualTo(0.0));
+            Assert.That(loaded.news, Is.EqualTo(new[] { (int)FinanceNews.Crash }), "첫 값이 폭락 해예요");
+            AssertFinanceRevives(play, finance, loaded);
+        }
+
+        private static void AssertFinanceRevives(WorkPlay play, FinanceSession finance, FinanceSaveData loaded)
+        {
+            var spare = new FakeRandom(0.9);
+            FinanceSession revived = FinanceSession.Resume(play.School, spare, loaded);
+            Assert.That(spare.Remaining, Is.EqualTo(1), "되살리기는 무작위를 뽑지 않아요");
+            Assert.That(revived.Market.Value, Is.EqualTo(finance.Market.Value));
+            Assert.That(revived.Market.Price(4), Is.EqualTo(finance.Market.Price(4)));
+            Assert.That(revived.Deposit.Balance, Is.EqualTo(finance.Deposit.Balance));
+            LifeSaveAssert.AreSame(finance.ToSave(), revived.ToSave());
+        }
+
         private static void AssertSameWork(LifeData expected, LifeData actual)
         {
             LifeSaveAssert.AreSame(expected.work_start, actual.work_start);

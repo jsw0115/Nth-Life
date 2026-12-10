@@ -81,11 +81,11 @@ namespace NthLife.Life
 
         /// <summary>
         /// 서버 증설 제안에 답해요. 제안이 있을 때 한 번만 되고 되돌릴 수 없어요. 증설하면 올해 아직 안 뜬 장애 하나를 빼고,
-        /// 다음 해부터 장애가 1번이에요 (Q2 A, D8). 올해 일정에서 장애 하나를 뺐으면 true예요. 증설하지 않았거나 올해 장애가
-        /// 이미 모두 뜬 뒤(해 중간에 불러온 판)에 골랐으면 false예요. 어느 쪽이든 고른 것은 <c>_serversChosen</c>에 남고
-        /// 저장해서, 불러온 뒤에도 카드가 해 중간에 다시 오지 않아요 (8-4 WU-04, 구현계획_저장 Task 4a).
+        /// 다음 해부터 장애가 1번이에요 (Q2 A, D8). 올해 장애가 이미 모두 뜬 뒤(해 중간에 불러온 판)에 골라도 고른 것은
+        /// <c>_serversChosen</c>에 남고 저장해서, 불러온 뒤에도 카드가 해 중간에 다시 오지 않아요 (8-4 WU-04, 구현계획_저장
+        /// Task 4a).
         /// </summary>
-        public bool ChooseServers(bool expand)
+        public void ChooseServers(bool expand)
         {
             if (!ServerOfferPending)
             {
@@ -94,7 +94,10 @@ namespace NthLife.Life
 
             _serversChosen = true;
             ServersExpanded = expand;
-            return expand && Events.Drop(WorkEventKind.ServerOutage);
+            if (expand)
+            {
+                Events.Drop(WorkEventKind.ServerOutage);
+            }
         }
 
         // 칸을 마친 보기 id로 개발자 처리를 나눠요. 회사원이면 각 처리가 아무것도 안 해요.

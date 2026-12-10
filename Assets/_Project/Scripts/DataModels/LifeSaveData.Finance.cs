@@ -12,8 +12,6 @@ namespace NthLife.DataModels
     {
         /// <summary>돈 세션이 있는지 (첫 출근 전에는 없어요, S15).</summary>
         public bool has_finance;
-        /// <summary>돈 칩이 눌리는지 (사직한 해는 꺼져요).</summary>
-        public bool chip_on;
         /// <summary>신문을 보고 있는지.</summary>
         public bool newspaper;
         /// <summary>올해 신문값을 냈는지.</summary>

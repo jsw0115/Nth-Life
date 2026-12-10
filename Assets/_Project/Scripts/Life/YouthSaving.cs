@@ -1,4 +1,5 @@
 using System;
+using NthLife.DataModels;
 
 namespace NthLife.Life
 {
@@ -79,6 +80,53 @@ namespace NthLife.Life
             long total = Paid;
             End();
             return total;
+        }
+
+        /// <summary>적금 상태를 저장 칸에 담아요 (구현계획_저장 Task 4b).</summary>
+        public SavingSaveData ToSave() => new SavingSaveData
+        {
+            joined = Joined,
+            used = Used,
+            monthly = Monthly,
+            months_paid = MonthsPaid,
+            paid = Paid,
+        };
+
+        /// <summary>
+        /// 저장한 상태로 되살려요. 들어 있는데 가입 기록·월 납입액·납입 달·넣은 돈이 서로 안 맞거나, 안 들어 있는데 값이 남아
+        /// 있으면 ArgumentException이고 그때는 아무것도 바꾸지 않아요 (S9).
+        /// </summary>
+        public void Restore(SavingSaveData data)
+        {
+            if (data == null)
+            {
+                throw new ArgumentNullException(nameof(data));
+            }
+
+            if (!IsConsistent(data))
+            {
+                throw new ArgumentException("적금 세이브의 가입·납입 값이 맞지 않아요.", nameof(data));
+            }
+
+            Joined = data.joined;
+            Used = data.used;
+            Monthly = data.monthly;
+            MonthsPaid = data.months_paid;
+            Paid = data.paid;
+        }
+
+        // 가입 중이면 평생 한 번 들었다는 기록(used)이 있고 납입은 만기(36번째)에 이르기 전이에요. 끝나면 값이 모두 0이에요.
+        private static bool IsConsistent(SavingSaveData data)
+        {
+            if (!data.joined)
+            {
+                return data.monthly == 0 && data.months_paid == 0 && data.paid == 0;
+            }
+
+            bool unit = data.monthly > 0 && data.monthly <= FinanceRules.SavingMax
+                && data.monthly % FinanceRules.SavingStep == 0;
+            bool months = data.months_paid >= 0 && data.months_paid < FinanceRules.SavingMonths;
+            return data.used && unit && months && data.paid == (long)data.monthly * data.months_paid;
         }
 
         private void End()

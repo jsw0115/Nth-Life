@@ -110,10 +110,11 @@ namespace NthLife.Life
             bool money = career.paid_total >= 0 && career.year_pay >= 0 && career.year_living >= 0
                 && career.year_app >= 0 && career.pay_count >= 0;
             bool years = career.years_in_rank >= 0 && career.years_in_rank <= career.total_years;
+            // 번아웃 연속은 휴직 칸이 잡히면 0이지만, 판이 조기 종료된 칸에서는 4(BurnoutSlots)로 남아요.
             bool values = career.performance >= 0 && career.performance <= MaxPerformance
                 && career.reputation >= 0 && career.reputation <= MaxPerformance
                 && career.boss_favor >= 0 && career.boss_favor <= MaxPerformance
-                && career.burnout_streak >= 0 && career.burnout_streak < WorkRules.BurnoutSlots
+                && career.burnout_streak >= 0 && career.burnout_streak <= WorkRules.BurnoutSlots
                 && Math.Abs(career.performance_carry) < SlotWeight.Denominator;
             bool kinds = Enum.IsDefined(typeof(LeaveCause), career.pending_leave)
                 && Enum.IsDefined(typeof(WorkTrack), career.track)

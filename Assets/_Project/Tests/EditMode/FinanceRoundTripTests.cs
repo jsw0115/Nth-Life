@@ -1,0 +1,338 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using NthLife.DataModels;
+using NthLife.Life;
+using NthLife.Save;
+
+namespace NthLife.Tests
+{
+    /// <summary>
+    /// 돈 세션(예금·적금·복권·주식·신문·소식)의 저장·되살리기 왕복이에요 (구현계획_저장 Task 4b, S8·S9·S15, 결정 357·370).
+    /// 값을 바꾼 세션을 저장해 새 세션에 되살리면 끊지 않은 세션과 같아야 하고, 되살리기는 무작위를 뽑지 않아요.
+    /// 해 시작 뽑기는 21번이에요: 폭락 1, 뉴스 5, 기업 10, 소문 3, 힌트 2 (StockMarketTests와 같아요).
+    /// </summary>
+    public sealed class FinanceRoundTripTests
+    {
+        private const int Slot = 0;
+        private const int Payday = 24;
+
+        private PrototypeRulesData _rules;
+
+        [SetUp]
+        public void SetUp() => _rules = TestData.Rules();
+
+        // 해 시작 뽑기 21개(소문 기업 3, 오름, 힌트 업종 1)와 그 뒤에 쓸 값이에요.
+        private static double[] YearDraws(double crash, params double[] after)
+        {
+            var values = new List<double> { crash };
+            values.AddRange(Enumerable.Repeat(0.5, 5));
+            values.AddRange(Enumerable.Range(0, 10).Select(i => 0.05 + i * 0.09));
+            values.AddRange(new[] { 0.3, 0.9, 0.5, 0.2, 0.0 });
+            return values.Concat(after).ToArray();
+        }
+
+        // 달마다 기업 10곳이 한 번씩 쓰는 흔들림 뽑기예요 (값이 달라서 가격이 기업마다 달라요).
+        private static double[] Wobbles(int months) =>
+            Enumerable.Range(0, months * FinanceRules.StockCount).Select(i => (i * 37 % 100) / 100.0).ToArray();
+
+        private FinanceSession Begin(double[] draws, long money, out SchoolLifeSession school)
+        {
+            school = WorkSessionTests.BeginWork(_rules, 50).school;
+            school.AddMoney(money - school.Money);
+            return new FinanceSession(school, new FakeRandom(draws));
+        }
+
+        // 한 해 안 월말(칸, 날) 목록이에요. n번째를 부르면 그 달말을 지나요.
+        private static void MonthEnd(FinanceSession finance, int n)
+        {
+            var ends = new List<(int slot, int day)>();
+            for (int slot = 0; slot < GameCalendar.SlotsPerYear; slot++)
+            {
+                for (int day = 0; day < GameCalendar.DaysIn(slot); day++)
+                {
+                    if (GameCalendar.IsMonthEnd(slot, day))
+                    {
+                        ends.Add((slot, day));
+                    }
+                }
+            }
+
+            finance.PassDay(ends[n].slot, ends[n].day, false);
+        }
+
+        private static FinanceSession Revive(SchoolLifeSession school, FinanceSession source, double[] draws = null)
+        {
+            FinanceSaveData saved = source.ToSave();
+            FinanceSession revived = FinanceSession.Resume(school, new FakeRandom(draws ?? new double[0]), saved);
+            LifeSaveAssert.AreSame(saved, revived.ToSave());
+            return revived;
+        }
+
+        // 폭락 해에 예금·적금(2번 납입)·신문·복권을 쓰고, 첫 달말에 소식 둘(폭락, 복권 1등)이 쌓인 판이에요.
+        private FinanceSession CrashYearPlayed(out SchoolLifeSession school)
+        {
+            double[] draws = YearDraws(0.0, Wobbles(1).Concat(new[] { 0.0 }).ToArray());
+            FinanceSession finance = Begin(draws, 5_000_000, out school);
+            Assert.That(finance.PutDeposit(1_000_000) && finance.JoinSaving(100_000), Is.True);
+            finance.SetNewspaper(true);
+            finance.PassDay(Slot, Payday, true);
+            finance.PassDay(Slot, Payday, true);
+            Assert.That(finance.BuyTicket(), Is.True);
+            MonthEnd(finance, 0);
+            Assert.That(finance.BuyTicket(), Is.True);
+            return finance;
+        }
+
+        [Test]
+        public void FinanceRoundTrip()
+        {
+            FinanceSession finance = CrashYearPlayed(out SchoolLifeSession school);
+            FinanceSession revived = Revive(school, finance);
+            Assert.That(revived.Deposit.Balance, Is.EqualTo(1_000_000));
+            Assert.That(revived.Deposit.Accrued, Is.EqualTo(finance.Deposit.Accrued).And.GreaterThan(0));
+            Assert.That(revived.Saving.MonthsPaid, Is.EqualTo(2));
+            Assert.That(revived.Lottery.BoughtThisMonth, Is.EqualTo(1));
+            Assert.That(revived.Lottery.TotalWon, Is.EqualTo(finance.Lottery.TotalWon).And.GreaterThan(0));
+            Assert.That(revived.Newspaper && revived.NewspaperPaid, Is.True);
+            Assert.That(revived.TakeNews(), Is.EqualTo(finance.TakeNews()).And.EqualTo(FinanceNews.Crash));
+            Assert.That(revived.TakeNews(), Is.EqualTo(finance.TakeNews()).And.EqualTo(FinanceNews.LotteryFirst));
+            Assert.That(revived.TakeNews(), Is.EqualTo(FinanceNews.None));
+        }
+
+        [Test]
+        public void MaturedSavingKeepsPayoutAndUsed()
+        {
+            FinanceSession finance = Begin(YearDraws(0.5), 9_000_000, out SchoolLifeSession school);
+            Assert.That(finance.JoinSaving(100_000), Is.True);
+            for (int i = 0; i < FinanceRules.SavingMonths; i++)
+            {
+                finance.PassDay(Slot, Payday, true);
+            }
+
+            Assert.That(finance.LastPayout, Is.GreaterThan(0));
+            FinanceSession revived = Revive(school, finance);
+            Assert.That(revived.LastPayout, Is.EqualTo(finance.LastPayout));
+            Assert.That(revived.Saving.Used && !revived.Saving.Joined, Is.True);
+            Assert.That(revived.JoinSaving(100_000), Is.False, "평생 한 번이에요");
+            Assert.That(revived.TakeNews(), Is.EqualTo(FinanceNews.SavingMatured));
+        }
+
+        // 주식을 사고 석 달이 지난 판이에요 (주식 일부는 판 뒤).
+        private FinanceSession ThreeMonthsHeld(double crash, double[] future, out SchoolLifeSession school)
+        {
+            FinanceSession finance = Begin(YearDraws(crash, Wobbles(3).Concat(future).ToArray()), 5_000_000,
+                out school);
+            Assert.That(finance.BuyStock(0, 100_000) + finance.BuyStock(5, 50_000), Is.GreaterThan(0));
+            for (int month = 0; month < 3; month++)
+            {
+                MonthEnd(finance, month);
+            }
+
+            finance.SellStock(0, 3);
+            return finance;
+        }
+
+        // 주식을 사고 석 달이 지난 판을 되살리면 다음 달말 가격과 평가액이 끊지 않은 것과 같아요 (S8: 주가 계획은 저장).
+        [TestCase(0.5, TestName = "StockRoundTrip_Normal")]
+        [TestCase(0.0, TestName = "StockRoundTrip_CrashYear")]
+        public void StockRoundTrip(double crash)
+        {
+            double[] future = Wobbles(4);
+            FinanceSession finance = ThreeMonthsHeld(crash, future, out SchoolLifeSession school);
+            Assert.That(finance.Market.CrashYear, Is.EqualTo(crash == 0.0));
+            FinanceSession revived = Revive(school, finance, future);
+            AssertSameMarket(finance.Market, revived.Market);
+            for (int month = 3; month < 7; month++)
+            {
+                MonthEnd(finance, month);
+                MonthEnd(revived, month);
+                AssertSameMarket(finance.Market, revived.Market);
+            }
+
+            Assert.That(revived.Market.Value, Is.EqualTo(finance.Market.Value));
+            Assert.That(revived.Market.RealizedGain, Is.EqualTo(finance.Market.RealizedGain));
+        }
+
+        private static void AssertSameMarket(StockMarket expected, StockMarket actual)
+        {
+            LifeSaveAssert.AreSame(expected.ToSave(), actual.ToSave());
+            Assert.That(actual.Month, Is.EqualTo(expected.Month));
+            for (int i = 0; i < FinanceRules.StockCount; i++)
+            {
+                Assert.That(actual.Price(i), Is.EqualTo(expected.Price(i)), "기업 " + i);
+                Assert.That(actual.Shares(i), Is.EqualTo(expected.Shares(i)), "기업 " + i);
+            }
+
+            Assert.That(actual.UnrealizedGain, Is.EqualTo(expected.UnrealizedGain));
+        }
+
+        // 반년 지난 판을 되살려 연말 결산을 하면 같은 결산 카드와 같은 다음 해 계획이 나와요.
+        [Test]
+        public void StockPlanSurvivesYearEnd()
+        {
+            double[] next = YearDraws(0.5);
+            FinanceSession finance = Begin(YearDraws(0.5, Wobbles(12).Concat(next).ToArray()), 5_000_000,
+                out SchoolLifeSession school);
+            finance.BuyStock(3, 200_000);
+            for (int month = 0; month < 6; month++)
+            {
+                MonthEnd(finance, month);
+            }
+
+            FinanceSession revived = Revive(school, finance, Wobbles(12).Skip(60).Concat(next).ToArray());
+            Assert.That(revived.Market.RumorStock, Is.EqualTo(3));
+            for (int month = 6; month < 12; month++)
+            {
+                MonthEnd(finance, month);
+                MonthEnd(revived, month);
+            }
+
+            AssertSameYearEnd(finance.Settle("없는회사", 50), revived.Settle("없는회사", 50));
+            AssertSameMarket(finance.Market, revived.Market);
+        }
+
+        private static void AssertSameYearEnd(FinanceYearEnd expected, FinanceYearEnd actual)
+        {
+            foreach (System.Reflection.PropertyInfo property in typeof(FinanceYearEnd).GetProperties())
+            {
+                Assert.That(property.GetValue(actual), Is.EqualTo(property.GetValue(expected)), property.Name);
+            }
+        }
+
+        [Test]
+        public void ResumeDrawsNothing()
+        {
+            FinanceSession finance = Begin(YearDraws(0.5), 1_000_000, out SchoolLifeSession school);
+            var spare = new FakeRandom(0.1, 0.2, 0.3);
+            FinanceSession revived = FinanceSession.Resume(school, spare, finance.ToSave());
+            Assert.That(spare.Remaining, Is.EqualTo(3), "되살리기는 무작위를 뽑지 않아요");
+            Assert.That(revived.Market.Target(0), Is.EqualTo(finance.Market.Target(0)));
+        }
+
+        // 해를 계획하기 전의 시장(소문 -1, 힌트 기본값)과 저장에 힌트가 없다고 적힌 시장이 그대로 되살아나요.
+        [Test]
+        public void NoHintNoRumor()
+        {
+            var fresh = new StockMarket();
+            var revived = new StockMarket();
+            StockSaveData saved = fresh.ToSave();
+            Assert.That(saved.rumor_stock == -1 && saved.rumor_day == -1, Is.True);
+            saved.has_hint = false;
+            revived.Restore(saved);
+            Assert.That(revived.RumorStock, Is.EqualTo(-1));
+            Assert.That(revived.RumorDay, Is.EqualTo(-1));
+            Assert.That(revived.Hint.Sector, Is.EqualTo(fresh.Hint.Sector));
+            Assert.That(revived.Hint.Up, Is.EqualTo(fresh.Hint.Up));
+            LifeSaveAssert.AreSame(fresh.ToSave(), revived.ToSave());
+        }
+
+        private TestDelegate Spoiled(Action<FinanceSaveData> spoil)
+        {
+            FinanceSession finance = Begin(YearDraws(0.5, Wobbles(2)), 5_000_000, out SchoolLifeSession school);
+            finance.PutDeposit(100_000);
+            finance.JoinSaving(100_000);
+            finance.PassDay(Slot, Payday, true);
+            finance.BuyStock(1, 100_000);
+            MonthEnd(finance, 0);
+            FinanceSaveData data = finance.ToSave();
+            spoil(data);
+            return () => FinanceSession.Resume(school, new FakeRandom(), data);
+        }
+
+        [Test]
+        public void BadFinanceDataIsReportedAsArgumentExceptions()
+        {
+            Assert.DoesNotThrow(Spoiled(d => { }));
+            Assert.Throws<ArgumentException>(Spoiled(d => d.has_finance = false));
+            Assert.Throws<ArgumentException>(Spoiled(d => d.last_payout = -1));
+            Assert.Throws<ArgumentException>(Spoiled(d => d.news.Add(0)));
+            Assert.Throws<ArgumentException>(Spoiled(d => d.news.Add(99)));
+            Assert.Throws<ArgumentException>(Spoiled(d => d.news = null));
+            Assert.Throws<ArgumentException>(Spoiled(d => d.deposit.balance = -1));
+            Assert.Catch<ArgumentException>(Spoiled(d => d.deposit = null));
+            Assert.Throws<ArgumentException>(Spoiled(d => d.lottery.bought_this_month = 6));
+            Assert.Throws<ArgumentException>(Spoiled(d => d.lottery.bought_total = -1));
+        }
+
+        [Test]
+        public void BadSavingAndStockDataIsReported()
+        {
+            Assert.Throws<ArgumentException>(Spoiled(d => d.saving.monthly = 150_000));
+            Assert.Throws<ArgumentException>(Spoiled(d => d.saving.months_paid = FinanceRules.SavingMonths));
+            Assert.Throws<ArgumentException>(Spoiled(d => d.saving.paid += 1));
+            Assert.Throws<ArgumentException>(Spoiled(d => d.saving.used = false));
+            Assert.Throws<ArgumentException>(Spoiled(d => d.stock.shares[0] = -1));
+            Assert.Throws<ArgumentException>(Spoiled(d => d.stock.closed = new long[5]));
+            Assert.Throws<ArgumentException>(Spoiled(d => d.stock.move[2] = double.NaN));
+            Assert.Throws<ArgumentException>(Spoiled(d => d.stock.start[0] = 0));
+            Assert.Throws<ArgumentException>(Spoiled(d => d.stock.month = 13));
+            Assert.Throws<ArgumentException>(Spoiled(d => d.stock.rumor_stock = 10));
+            Assert.Throws<ArgumentException>(Spoiled(d => d.stock.rumor_day = -1));
+            Assert.Throws<ArgumentException>(Spoiled(d => d.stock.hint_sector = 9));
+            Assert.Throws<ArgumentException>(Spoiled(d => d.stock.closed[1] = 5));
+        }
+
+        [Test]
+        public void FailedRestoreChangesNothing()
+        {
+            var market = new StockMarket();
+            market.Buy(0, 50_000);
+            StockSaveData before = market.ToSave();
+            StockSaveData bad = new StockMarket().ToSave();
+            bad.month = 99;
+            bad.shares[0] = 7;
+            Assert.Throws<ArgumentException>(() => market.Restore(bad));
+            LifeSaveAssert.AreSame(before, market.ToSave());
+        }
+
+        private SchoolLifeSession NewSchool() =>
+            new SchoolLifeSession(TestData.Choices(), TestData.Schools(), _rules, new FakeRandom());
+
+        private sealed class Spy
+        {
+            public FinanceSession Finance;
+            public FinanceSaveData Data;
+        }
+
+        private static LifeSections SectionsFor(SchoolLifeSession school, Spy spy)
+        {
+            var sections = new LifeSections();
+            sections.Add(new SchoolSection(school));
+            sections.Add(new FinanceSection(school, new FakeRandom(), () => spy.Finance, (f, d) =>
+            {
+                spy.Finance = f;
+                spy.Data = d;
+            }));
+            return sections;
+        }
+
+        [Test]
+        public void FinanceSectionRoundTrip()
+        {
+            FinanceSession finance = Begin(YearDraws(0.5), 3_000_000, out SchoolLifeSession school);
+            finance.BuyStock(2, 100_000);
+            var source = new Spy { Finance = finance };
+            var life = new LifeData();
+            SectionsFor(school, source).CaptureAll(life);
+            Assert.That(life.finance.has_finance, Is.True);
+            var target = new Spy();
+            Assert.That(SectionsFor(NewSchool(), target).RestoreAll(life), Is.Null);
+            LifeSaveAssert.AreSame(finance.ToSave(), target.Finance.ToSave());
+            Assert.That(target.Data, Is.SameAs(life.finance));
+        }
+
+        [Test]
+        public void NoFinanceSectionKeepsEmpty()
+        {
+            SchoolLifeSession school = WorkSessionTests.BeginWork(_rules, 50).school;
+            var life = new LifeData();
+            var none = new Spy();
+            SectionsFor(school, none).CaptureAll(life);
+            Assert.That(life.finance.has_finance, Is.False);
+            Assert.That(SectionsFor(NewSchool(), none).RestoreAll(life), Is.Null);
+            Assert.That(none.Finance, Is.Null);
+        }
+    }
+}

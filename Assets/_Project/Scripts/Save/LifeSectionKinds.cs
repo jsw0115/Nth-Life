@@ -1,5 +1,6 @@
 using System;
 using NthLife.Characters;
+using NthLife.Core;
 using NthLife.DataModels;
 using NthLife.Life;
 
@@ -300,6 +301,50 @@ namespace NthLife.Save
             if (data.has_active || data.pending_days.Count > 0 || data.queue.Count > 0)
             {
                 throw new InvalidOperationException("직장이 없는데 직장 사건이 저장되어 있어요.");
+            }
+        }
+    }
+
+    /// <summary>
+    /// 돈 세션(예금·적금·복권·주식·신문·소식, <c>life.finance</c>)을 담고 되살려요. 돈 세션은 있을 때만 있어서(<c>has_finance</c>)
+    /// 지금 돈 세션(없으면 null)을 돌려주는 함수와, 되살린 돈 세션과 저장 칸을 받아 컨트롤러에 잇는 동작을 받아요. 돈 세션은
+    /// 학교 세션의 돈·나이를 쓰니 학교 다음, 칸 중간(<see cref="SlotSection"/>)보다 앞이에요 (S14). 되살릴 때 무작위를 뽑지
+    /// 않아요. 컨트롤러가 들고 있는 당첨 카드 상금·돈 칩 글자(<c>lottery_prize</c>·<c>lottery_float</c>)는 받는 동작이 저장
+    /// 칸에서 읽어요 (Task 5a).
+    /// </summary>
+    public sealed class FinanceSection : ILifeSection
+    {
+        private readonly SchoolLifeSession _school;
+        private readonly IRandom _random;
+        private readonly Func<FinanceSession> _current;
+        private readonly Action<FinanceSession, FinanceSaveData> _attach;
+
+        /// <summary>학교 세션·난수(되살린 돈 세션이 쓸 것), 지금 돈 세션, 되살린 돈 세션을 받는 동작을 받아요.</summary>
+        public FinanceSection(SchoolLifeSession school, IRandom random, Func<FinanceSession> current,
+            Action<FinanceSession, FinanceSaveData> attach)
+        {
+            _school = school ?? throw new ArgumentNullException(nameof(school));
+            _random = random ?? throw new ArgumentNullException(nameof(random));
+            _current = current ?? throw new ArgumentNullException(nameof(current));
+            _attach = attach ?? throw new ArgumentNullException(nameof(attach));
+        }
+
+        /// <inheritdoc />
+        public string Name => "돈";
+
+        /// <inheritdoc />
+        public void Capture(LifeData life)
+        {
+            FinanceSession finance = _current();
+            life.finance = finance != null ? finance.ToSave() : new FinanceSaveData();
+        }
+
+        /// <inheritdoc />
+        public void Restore(LifeData life)
+        {
+            if (life.finance.has_finance)
+            {
+                _attach(FinanceSession.Resume(_school, _random, life.finance), life.finance);
             }
         }
     }

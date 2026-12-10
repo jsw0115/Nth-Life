@@ -93,10 +93,13 @@ namespace NthLife.Life
                 _target[i] = FinanceRules.StartPrice;
             }
 
-            Hint = new StockHint(StockSector.It, true);
+            Hint = DefaultHint();
             RumorStock = -1;
             RumorDay = -1;
         }
+
+        // 해를 계획하기 전의 힌트예요. 저장한 힌트가 없을 때도 이 값으로 돌아가요 (구현계획_저장 Task 4b).
+        private static StockHint DefaultHint() => new StockHint(StockSector.It, true);
 
         /// <summary>기업 10곳 (이름·업종 순서는 M7).</summary>
         public IReadOnlyList<StockInfo> Stocks => Companies;
