@@ -34,7 +34,10 @@ namespace NthLife.Life
         /// <summary>지금까지 주말에 출근한 횟수예요.</summary>
         public int WeekendWorkTotal { get; private set; }
 
-        /// <summary>가장 나중에 주말 출근한 날짜예요 (날짜만). 아직 없으면 null이에요. 하루 한 번 판정은 WorkedWeekendOn이 해요.</summary>
+        /// <summary>
+        /// 마지막으로 출근 처리된 날짜예요 (날짜만). 기기 시계를 되돌리면 더 이른 날짜일 수 있어요. 아직 없으면 null이에요.
+        /// 하루 한 번 판정은 날짜 기록 전체를 쓰는 WorkedWeekendOn이 해요 (결정 420).
+        /// </summary>
         public DateTime? LastWeekendWork { get; private set; }
 
         /// <summary>그 날짜에 주말 출근을 이미 했는지 봐요. 출근한 날짜를 모두 기억해요 (결정 420).</summary>

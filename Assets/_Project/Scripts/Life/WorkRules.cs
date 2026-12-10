@@ -286,7 +286,7 @@ namespace NthLife.Life
         /// <summary>주말 출근 한 번에 오르는 성과예요. 인생 초안 3-5.</summary>
         public const int WeekendPerformance = 2;
 
-        /// <summary>주말 출근 한 번에 쓰는 토큰이에요. 인생 초안 3-5.</summary>
+        /// <summary>주말 출근 한 번에 받는 토큰이에요. 인생 초안 3-5.</summary>
         public const int WeekendTokens = 1;
 
         /// <summary>커피 한 잔의 토큰 값이에요. 인생 초안 3-5.</summary>

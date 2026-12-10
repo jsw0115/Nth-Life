@@ -248,6 +248,30 @@ namespace NthLife.Tests
             work.ChangeCompany(WorkSessionTests.Start(Career.Office, 1, "A"));
 
             Assert.That(work.WeekendTokenCount, Is.EqualTo(3));
+            Assert.That(work.WeekendWorkTotal, Is.EqualTo(3));
+            Assert.That(work.WorkedWeekendOn(s_sat), Is.True);
+        }
+
+        // 사직 → 취준 해 → 재입사를 해도 수당·누적 횟수·출근한 날짜 기록이 그대로예요 (W8, 결정 420).
+        [Test]
+        public void TokensSurviveRejoin()
+        {
+            var (school, work) = Begun();
+            Earn(work, 2);
+            WorkSessionTests.Year(school, Place.Home);
+            work.RequestResign();
+            WorkSessionTests.SettleWithExam(work);
+            Assert.That(work.Resigned, Is.True);
+            school.AddJobPrepYear();
+            WorkSessionTests.Year(school, Place.Home);
+
+            work.Rejoin(WorkSessionTests.Start(Career.Office, 1, "E"));
+
+            Assert.That(work.Resigned, Is.False);
+            Assert.That(work.WeekendTokenCount, Is.EqualTo(2 * WorkRules.WeekendTokens));
+            Assert.That(work.WeekendWorkTotal, Is.EqualTo(2));
+            Assert.That(work.WorkedWeekendOn(s_sat), Is.True);
+            Assert.That(work.WorkedWeekendOn(s_sun), Is.True);
         }
     }
 }
