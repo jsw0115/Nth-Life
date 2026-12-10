@@ -212,6 +212,99 @@ namespace NthLife.Save
     }
 
     /// <summary>
+    /// 직장 세션(입사 값·뼈대·승진·워라밸·주말·개발자·승진 시험 문항)을 담고 되살려요 (<c>life.work_start</c>·<c>career</c>·
+    /// <c>work_life</c>·<c>dev</c>). 직장은 있을 때만 있어서(<c>work_start.has_start</c>) 지금 직장(없으면 null)을 돌려주는 함수와,
+    /// 입사 값으로 막 만든 세션을 컨트롤러에 붙여 돌려주는 함수를 받아요. 만드는 쪽은 대학을 시작했으면 대학의 장부와 같은
+    /// 객체를, 아니면 새 장부를 학자금으로 줘야 해요(대출 섹션 <see cref="LoanSection"/>이 그 객체를 한 번만 되살려서,
+    /// 그 뒤 차례예요). 취준 다음, 사건(<see cref="EventsSection"/>)·칸 중간(<see cref="SlotSection"/>)보다 앞 차례예요 (S14).
+    /// </summary>
+    public sealed class WorkSection : ILifeSection
+    {
+        private readonly Func<WorkSession> _current;
+        private readonly Func<WorkStart, WorkSession> _create;
+
+        /// <summary>지금 직장과, 입사 값으로 직장을 만들어 붙이는 동작을 받아요.</summary>
+        public WorkSection(Func<WorkSession> current, Func<WorkStart, WorkSession> create)
+        {
+            _current = current ?? throw new ArgumentNullException(nameof(current));
+            _create = create ?? throw new ArgumentNullException(nameof(create));
+        }
+
+        /// <inheritdoc />
+        public string Name => "직장";
+
+        /// <inheritdoc />
+        public void Capture(LifeData life)
+        {
+            WorkSession work = _current();
+            life.career = new CareerData();
+            life.work_life = new WorkLifeSaveData();
+            life.dev = new DevSaveData();
+            life.work_start = new WorkStartSaveData();
+            if (work != null)
+            {
+                work.ToSave(life.career, life.work_life, life.dev);
+                life.work_start = work.StartToSave();
+            }
+        }
+
+        /// <inheritdoc />
+        public void Restore(LifeData life)
+        {
+            if (!life.work_start.has_start)
+            {
+                return;
+            }
+
+            WorkSession work = _create(WorkStart.From(life.work_start))
+                ?? throw new InvalidOperationException("직장 세션을 만들지 못했어요.");
+            work.Restore(life.career, life.work_life, life.dev);
+        }
+    }
+
+    /// <summary>
+    /// 직장 사건 일정·줄·떠 있는 사건(<c>life.pending_events</c>)을 담고 되살려요. 직장 세션의 <see cref="WorkSession.Events"/>에
+    /// 넣으니 직장(<see cref="WorkSection"/>) 다음 차례예요 (S14). 직장이 없는데 사건이 있으면 InvalidOperationException이에요.
+    /// </summary>
+    public sealed class EventsSection : ILifeSection
+    {
+        private readonly Func<WorkSession> _current;
+
+        /// <summary>지금 직장(없으면 null)을 돌려주는 함수를 받아요.</summary>
+        public EventsSection(Func<WorkSession> current)
+        {
+            _current = current ?? throw new ArgumentNullException(nameof(current));
+        }
+
+        /// <inheritdoc />
+        public string Name => "사건";
+
+        /// <inheritdoc />
+        public void Capture(LifeData life)
+        {
+            WorkSession work = _current();
+            life.pending_events = work != null ? work.Events.ToSave() : new WorkEventsSaveData();
+        }
+
+        /// <inheritdoc />
+        public void Restore(LifeData life)
+        {
+            WorkSession work = _current();
+            if (work != null)
+            {
+                work.Events.Restore(life.pending_events);
+                return;
+            }
+
+            WorkEventsSaveData data = life.pending_events;
+            if (data.has_active || data.pending_days.Count > 0 || data.queue.Count > 0)
+            {
+                throw new InvalidOperationException("직장이 없는데 직장 사건이 저장되어 있어요.");
+            }
+        }
+    }
+
+    /// <summary>
     /// 겉모습(<c>life.look</c>)을 담고 되살려요. <see cref="Appearance"/>는 되살릴 때 새로 만들어 컨트롤러에 넘겨서,
     /// 지금 값을 돌려주는 함수와 새 값을 받는 동작을 받아요 (S14).
     /// </summary>

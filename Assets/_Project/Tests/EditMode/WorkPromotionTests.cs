@@ -199,6 +199,24 @@ namespace NthLife.Tests
             Assert.That(other.Preview().Special, Is.False);
         }
 
+        // 8-4 WU-02 첫 줄(구현계획_저장 Task 4a): 시험을 본 뒤 사건이 와서 점수가 90 아래로 내려가면 주사위를 이겼어도
+        // 특급이 되지 않아요. 판정이 지금 점수로 SpecialPasses를 다시 봐서, 미리 보기·결산이 주사위 때의 점수와 어긋나지 않아요.
+        [Test]
+        public void NoEventsAfterExam()
+        {
+            WorkSession work = SpecialBoard(Education.University);
+            work.RecordExam(100, new FakeRandom(0.29));
+            Assert.That(work.Preview().Special, Is.True);
+            work.MissOutage();
+            YearEndReport preview = work.Preview();
+            Assert.That(preview.Score, Is.LessThan(WorkRules.SpecialScore));
+            Assert.That(preview.Promotion, Is.EqualTo(PromotionOutcome.NotYet));
+            Assert.That(preview.Special, Is.False);
+            YearEndReport report = work.Settle();
+            Assert.That(report.Special, Is.False);
+            Assert.That(work.Level, Is.EqualTo(1));
+        }
+
         // 확률 대졸 30%·전문대 20%·고졸 15% (결정 149). 난수가 확률보다 작으면 붙어요.
         [TestCase(Education.HighSchool, 0.149, true)]
         [TestCase(Education.HighSchool, 0.15, false)]

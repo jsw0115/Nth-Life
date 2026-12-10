@@ -127,7 +127,7 @@ namespace NthLife.UI.Tests
             Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.None));
         }
 
-        // 정년 결산에서 4단계가 됐으면 증설 대신 정년이 먼저예요. 그해까지는 시험 0점으로 누락하다가 정년 해에 만점이에요.
+        // 정년 결산에서 4단계가 됐어도 증설은 묻지 않고 정년이 먼저예요. 그해까지는 시험 0점으로 누락하다가 정년 해에 만점이에요.
         [Test]
         public void WorkFlowRetireBeforeServers()
         {
@@ -145,7 +145,8 @@ namespace NthLife.UI.Tests
             }
 
             Assert.That(play.Work.IsRetired, Is.True);
-            Assert.That(play.Work.ServerOfferPending, Is.True, "정년 결산에서 4단계가 됐어요");
+            Assert.That(play.Work.Level, Is.EqualTo(4), "정년 결산에서 4단계가 됐어요");
+            Assert.That(play.Work.ServerOfferPending, Is.False, "정년퇴직한 뒤에는 증설을 묻지 않아요 (8-4 WU-04)");
             Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.Retire));
         }
 

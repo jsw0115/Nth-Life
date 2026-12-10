@@ -43,6 +43,12 @@ namespace NthLife.Life
         /// <summary>올해 승진 시험 점수 (0~100). 안 봤으면 0이에요.</summary>
         public int ExamScore { get; private set; }
 
+        /// <summary>
+        /// 지금 풀고 있는 승진 시험 문항이에요. 없으면 null이고, 컨트롤러가 시험을 열 때 정하고 결과 카드를 닫을 때 비워요.
+        /// 문항 그대로 저장하고 되살려요 (S16, 결정 386). 새 해가 시작되면 비워요.
+        /// </summary>
+        public InterviewSession ExamRun { get; set; }
+
         /// <summary>누락 독기가 켜져 있는지. 다음 결산 때 실적 × 1.2를 점수와 성과급에 써요 (결정 361, Q1 A).</summary>
         public bool Grit { get; private set; }
 
@@ -136,7 +142,10 @@ namespace NthLife.Life
         }
 
         // 심사: 가장 높은 직급 → 근속(정규 해 / 특급 해 / NotYet) → 점수 순서예요. 정규 해는 70.0 이상 합격,
-        // 특급 해는 RecordExam에서 정한 결과예요 (인생 초안 3-2, 결정 149).
+        // 특급 해는 RecordExam에서 정한 주사위 결과에 점수 90 이상을 지금 점수로도 다시 봐요 (인생 초안 3-2, 결정 149).
+        // 시험을 본 뒤 사건이 실적·평판·호감을 바꿔도 90 아래에서 특급이 되지 않아요. 저장·불러오기 때문에 시험 뒤 사건
+        // 카드(결정 429)가 올 수 있어서 이 쪽을 골랐어요 (제안: 8-4 WU-02 첫 줄의 두 제안 중 "Judge가 SpecialPasses도
+        // 본다". 사건을 막는 쪽은 이미 꺼낸 카드의 보상·벌을 못 받게 해서 고르지 않았어요).
         private PromotionOutcome Judge()
         {
             if (Level >= TopLevel)
@@ -149,7 +158,8 @@ namespace NthLife.Life
                 return WorkRules.Passes(ReviewScore()) ? PromotionOutcome.Promoted : PromotionOutcome.Missed;
             }
 
-            return IsSpecialYear && _specialWon ? PromotionOutcome.Promoted : PromotionOutcome.NotYet;
+            return IsSpecialYear && _specialWon && WorkRules.SpecialPasses(ReviewScore())
+                ? PromotionOutcome.Promoted : PromotionOutcome.NotYet;
         }
 
         // 사직 결산은 심사가 없어서 직급·직급 근속·연속 누락·독기가 그대로예요 (결정 418).
@@ -187,6 +197,46 @@ namespace NthLife.Life
             ExamTaken = false;
             ExamScore = 0;
             _specialWon = false;
+            ExamRun = null;
+        }
+
+        // ---- 저장·불러오기 (구현계획_저장 Task 4a, 결정 382) ----
+
+        private void PromotionToSave(CareerData career)
+        {
+            career.track = (int)Track;
+            career.miss_streak = MissStreak;
+            career.grit = Grit;
+            career.exam_taken = ExamTaken;
+            career.exam_score = ExamScore;
+            career.special_won = _specialWon;
+            career.has_exam_run = ExamRun != null;
+            career.exam_run = ExamRun != null ? ExamRun.ToSave() : new QuizSaveData();
+        }
+
+        // 트랙은 개발자가 시니어(3단계) 이상에서만 골랐고, 시험을 안 봤으면 점수도 특급 주사위 결과도 없어요.
+        private void CheckPromotionSave(CareerData career)
+        {
+            bool track = Enum.IsDefined(typeof(WorkTrack), career.track)
+                && (career.track == (int)WorkTrack.None
+                    || (_start.Career == Career.Developer && career.level >= TrackLevel));
+            bool exam = career.exam_score >= MinExamScore && career.exam_score <= MaxExamScore
+                && (career.exam_taken || (career.exam_score == 0 && !career.special_won));
+            if (!track || !exam || career.miss_streak < 0)
+            {
+                throw new ArgumentException("직장 세이브의 승진 값이 맞지 않아요.", nameof(career));
+            }
+        }
+
+        // 시험 문항(ExamRun)은 WorkSession.Save.cs의 Restore가 검사하며 먼저 만들어 마지막에 넣어요.
+        private void RestorePromotion(CareerData career)
+        {
+            Track = (WorkTrack)career.track;
+            MissStreak = career.miss_streak;
+            Grit = career.grit;
+            ExamTaken = career.exam_taken;
+            ExamScore = career.exam_score;
+            _specialWon = career.special_won;
         }
     }
 }

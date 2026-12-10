@@ -40,6 +40,48 @@ namespace NthLife.Life
                 Education = hire.Education, BasePay = hire.MonthlyPay, FirstPromotionYears = hire.FirstPromotionYears,
             };
         }
+
+        /// <summary>
+        /// 입사 값을 저장 칸에 담아요 (구현계획_저장 Task 4a). 이직·재입사 뒤에는 입사 기록이 아니라 직장이 지금 들고 있는
+        /// 값이라 이 객체를 담아요.
+        /// </summary>
+        public WorkStartSaveData ToSave()
+        {
+            return new WorkStartSaveData
+            {
+                has_start = true, company_grade = CompanyGrade ?? string.Empty,
+                company_name = CompanyName ?? string.Empty, career = (int)Career, education = (int)Education,
+                base_pay = BasePay, first_promotion_years = FirstPromotionYears,
+            };
+        }
+
+        /// <summary>
+        /// 저장한 값으로 입사 값을 만들어요. 입사 값이 없거나(<c>has_start == false</c>) 등급·진로·학력·월급이 맞지 않으면
+        /// ArgumentException이에요 (S9).
+        /// </summary>
+        public static WorkStart From(WorkStartSaveData data)
+        {
+            if (data == null)
+            {
+                throw new ArgumentNullException(nameof(data));
+            }
+
+            bool valid = data.has_start && data.company_grade != null && data.company_name != null
+                && Array.IndexOf(SuneungRules.Grades, data.company_grade) >= 0
+                && Enum.IsDefined(typeof(Career), data.career) && Enum.IsDefined(typeof(Education), data.education)
+                && data.base_pay > 0 && data.first_promotion_years >= 0;
+            if (!valid)
+            {
+                throw new ArgumentException("입사 세이브의 값이 맞지 않아요.", nameof(data));
+            }
+
+            return new WorkStart
+            {
+                CompanyGrade = data.company_grade, CompanyName = data.company_name, Career = (Career)data.career,
+                Education = (Education)data.education, BasePay = data.base_pay,
+                FirstPromotionYears = data.first_promotion_years,
+            };
+        }
     }
 
     /// <summary>연말 승진 심사 결과예요 (직장 뼈대 설계 3-6).</summary>

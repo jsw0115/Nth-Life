@@ -1,5 +1,7 @@
+using System;
 using System.Linq;
 using NUnit.Framework;
+using NthLife.Core;
 using NthLife.DataModels;
 using NthLife.Gauges;
 using NthLife.Life;
@@ -222,6 +224,57 @@ namespace NthLife.UI.Tests
             AssertStepKept(play, JobStep.Join);
             play.Job.ConfirmHire();
             AssertStepKept(play, JobStep.Join);
+        }
+
+        // 직장 판(사건 튜플 → 나란한 배열, 날짜 글자, 시험 문항 has_exam_run, 떠 있는 사건 3.5초)이 JSON을 거쳐도 같아요
+        // (S15·S16, 구현계획_저장 Task 4a).
+        [Test]
+        public void WorkThroughJson()
+        {
+            var random = new FakeRandom(0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8);
+            WorkPlay play = WorkPlay.Begin(Career.Developer, random: random);
+            Assert.That(play.Work.WorkWeekend(new DateTime(2026, 12, 12), false), Is.True);
+            play.Work.ExamRun = InterviewSession.PromotionExam(
+                TestData.Bank(), Career.Developer, "C", 2, new SystemRandom(3));
+            play.Work.ExamRun.Answer(0);
+            WorkEvents events = play.Work.Events;
+            events.Schedule(WorkEventKind.StockRumor, 200);
+            events.PassDay(100, true);
+            events.Tick(4.5f);
+            var data = new SaveData();
+            play.Work.ToSave(data.life.career, data.life.work_life, data.life.dev);
+            data.life.work_start = play.Work.StartToSave();
+            data.life.pending_events = events.ToSave();
+            LifeData loaded = RoundTrip(data).life;
+            AssertSameWork(data.life, loaded);
+            Assert.That(loaded.work_life.weekend_days, Is.EqualTo(new[] { "2026-12-12" }));
+            Assert.That(loaded.career.has_exam_run, Is.True);
+            Assert.That(loaded.pending_events.active_remaining, Is.EqualTo(3.5f));
+            AssertWorkRevives(play, loaded);
+        }
+
+        private static void AssertSameWork(LifeData expected, LifeData actual)
+        {
+            LifeSaveAssert.AreSame(expected.work_start, actual.work_start);
+            LifeSaveAssert.AreSame(expected.career, actual.career);
+            LifeSaveAssert.AreSame(expected.work_life, actual.work_life);
+            LifeSaveAssert.AreSame(expected.dev, actual.dev);
+            LifeSaveAssert.AreSame(expected.pending_events, actual.pending_events);
+        }
+
+        private static void AssertWorkRevives(WorkPlay play, LifeData loaded)
+        {
+            var school = new SchoolLifeSession(TestData.Choices(), TestData.Schools(), play.Rules, new FakeRandom());
+            school.Restore(play.School.ToSave());
+            var spare = new FakeRandom(0.9);
+            var work = new WorkSession(school, WorkStart.From(loaded.work_start), new LoanLedger(), spare);
+            work.Restore(loaded.career, loaded.work_life, loaded.dev);
+            work.Events.Restore(loaded.pending_events);
+            Assert.That(spare.Remaining, Is.EqualTo(1), "되살리기는 무작위를 뽑지 않아요");
+            Assert.That(work.ExamRun.Index, Is.EqualTo(1));
+            Assert.That(work.Events.Active.Remaining, Is.EqualTo(3.5f));
+            Assert.That(work.LastWeekendWork, Is.EqualTo(new DateTime(2026, 12, 12)));
+            LifeSaveAssert.AreSame(play.Work.Events.ToSave(), work.Events.ToSave());
         }
     }
 }

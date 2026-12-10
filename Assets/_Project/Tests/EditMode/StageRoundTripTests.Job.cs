@@ -289,7 +289,7 @@ namespace NthLife.Tests
         }
 
         // 사무직으로 E에 합격해 입사한 판이에요 (합격 굴림은 0.0).
-        private static Stage JoinedStage(string gender = "female")
+        internal static Stage JoinedStage(string gender = "female")
         {
             Stage stage = JobStage(gender, true, new FakeRandom(0.0));
             ReachSeason(stage, Career.Office);

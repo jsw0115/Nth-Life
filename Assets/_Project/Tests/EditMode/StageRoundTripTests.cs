@@ -19,7 +19,7 @@ namespace NthLife.Tests
     public sealed partial class StageRoundTripTests
     {
         // 학교·입시·대학이 한 판을 이루는 묶음이에요 (겉모습·코인은 컨트롤러가 들고 있던 값이라 같이 둬요).
-        private sealed class Stage
+        internal sealed class Stage
         {
             public SchoolLifeSession School;
             public AdmissionSession Admission;
@@ -86,7 +86,7 @@ namespace NthLife.Tests
         private static JobSearchSession NewJobSession(Stage stage, IRandom random = null) => new JobSearchSession(
             stage.School, stage.Admission, stage.University, TestData.Bank(), random ?? new SystemRandom(7));
 
-        private static Stage Blank(ChoiceTable table = null)
+        internal static Stage Blank(ChoiceTable table = null)
         {
             var stage = new Stage { School = BlankSchool(table), Table = table };
             stage.Admission = new AdmissionSession(stage.School, TestData.Schools(), TestData.Universities(),
