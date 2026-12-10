@@ -153,7 +153,7 @@ namespace NthLife.UI
             catch (Exception e)
             {
                 _lifeActive = false;
-                Debug.LogWarning("[Prototype] 저장한 판을 이어 하다 오류가 나서 판을 버려요 (S9): " + e.Message);
+                Debug.LogWarning($"[Prototype] 저장한 판을 이어 하다 오류가 나서 판을 버려요 (S9): {e}");
                 return false;
             }
         }

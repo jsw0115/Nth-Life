@@ -12,18 +12,21 @@ namespace NthLife.UI
     /// </summary>
     public static class MenuPresenter
     {
+        private const string AbandonLabel = "이 판 포기하기"; // 제안 문구 (결정 433)
+
         private static readonly SettingKey[] s_settingKeys =
         {
             SettingKey.Sound, SettingKey.Vibration, SettingKey.Notification, SettingKey.MissedOvertime,
         };
 
         /// <summary>
-        /// 메뉴 카드: [옷장][상점][업적][설정][닫기]. achievements가 null이면 [업적]은 넣지 않아요
-        /// (업적 화면은 WU-17이 채워요, 결정 377).
+        /// 메뉴 카드: [옷장][상점][업적][설정][이 판 포기하기][닫기]. achievements가 null이면 [업적]은 넣지 않아요
+        /// (업적 화면은 WU-17이 채워요, 결정 377). abandon이 null이면(판이 진행 중이 아니면) [이 판 포기하기]도 넣지 않아요
+        /// (결정 433).
         /// </summary>
-        /// <remarks>"…코인을 가지고 있어요" 문장은 제안 문구예요.</remarks>
+        /// <remarks>"…코인을 가지고 있어요" 문장과 "이 판 포기하기"는 제안 문구예요.</remarks>
         public static WorkCardData Menu(int coins, Action closet, Action shop, Action achievements, Action settings,
-            Action close)
+            Action close, Action abandon = null)
         {
             var buttons = new List<CardButton> { Button("옷장", closet), Button("상점", shop) };
             if (achievements != null)
@@ -32,8 +35,27 @@ namespace NthLife.UI
             }
 
             buttons.Add(Button("설정", settings));
+            if (abandon != null)
+            {
+                buttons.Add(Button(AbandonLabel, abandon));
+            }
+
             buttons.Add(Button("닫기", close));
             return new WorkCardData { Title = "메뉴", Message = $"{coins}코인을 가지고 있어요", Buttons = buttons };
+        }
+
+        /// <summary>
+        /// 판 포기 확인 카드: [포기하기]는 지금 판만 버리고 계정(코인·옷·업적)은 남겨요. [취소]는 메뉴로 돌아가요 (결정 433).
+        /// 제목·문장·버튼 글자는 제안 문구예요.
+        /// </summary>
+        public static WorkCardData AbandonLife(Action confirm, Action cancel)
+        {
+            return new WorkCardData
+            {
+                Title = AbandonLabel,
+                Message = "이 판을 포기할까요?\n코인과 업적은 남아요",
+                Buttons = new List<CardButton> { Button("포기하기", confirm), Button("취소", cancel) },
+            };
         }
 
         /// <summary>

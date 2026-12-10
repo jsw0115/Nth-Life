@@ -1930,4 +1930,22 @@ namespace NthLife.UI.Tests
             return jobs;
         }
     }
+
+    // 최종 리뷰 수정: 새 판·버린 판(BuildSessions) 뒤에는 앞 판의 안내 팝업·이직 시즌 동작이 남지 않아요.
+    public sealed partial class JobFlowTests
+    {
+        // 남은 _afterPopup은 새 판의 저장을 막고(CanSaveLife) 다음 팝업 [확인]에서 앞 판의 동작을 돌려요.
+        [Test]
+        public void BuildSessionsClearsLeftoverActions()
+        {
+            using (TownRig rig = TownRig.Build())
+            {
+                rig.Set("_afterPopup", (System.Action)(() => { }));
+                rig.Set("_afterTransfer", (System.Action)(() => { }));
+                rig.Call("BuildSessions");
+                Assert.That(rig.Get<System.Action>("_afterPopup"), Is.Null, "안내 팝업 동작을 비워요");
+                Assert.That(rig.Get<System.Action>("_afterTransfer"), Is.Null, "이직 시즌 동작을 비워요");
+            }
+        }
+    }
 }

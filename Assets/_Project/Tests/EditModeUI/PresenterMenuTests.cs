@@ -46,6 +46,35 @@ namespace NthLife.UI.Tests
             Assert.That(log, Is.EqualTo("CSATX"));
         }
 
+        // 판이 진행 중이면 [닫기] 앞에 [이 판 포기하기]가 붙어요. 버튼은 여섯이 넘지 않아요 (결정 433).
+        [Test]
+        public void MenuCardAddsAbandonBeforeCloseWhenGiven()
+        {
+            string log = string.Empty;
+            WorkCardData card = MenuPresenter.Menu(
+                0, s_none, s_none, s_none, s_none, () => log += "X", () => log += "G");
+            Assert.That(card.Buttons.Select(b => b.Label),
+                Is.EqualTo(new[] { "옷장", "상점", "업적", "설정", "이 판 포기하기", "닫기" }));
+            Assert.That(card.Buttons.Count, Is.LessThanOrEqualTo(WorkCardData.MaxButtons));
+            card.Buttons[4].Click();
+            card.Buttons[5].Click();
+            Assert.That(log, Is.EqualTo("GX"));
+        }
+
+        // 판 포기 확인 카드: 계정은 남는다고 알리고 [포기하기][취소]를 줘요 (결정 433).
+        [Test]
+        public void AbandonCardAsksAndSaysTheAccountStays()
+        {
+            string log = string.Empty;
+            WorkCardData card = MenuPresenter.AbandonLife(() => log += "Y", () => log += "N");
+            Assert.That(card.Title, Is.EqualTo("이 판 포기하기"));
+            Assert.That(card.Message, Is.EqualTo("이 판을 포기할까요?\n코인과 업적은 남아요"));
+            Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "포기하기", "취소" }));
+            card.Buttons[0].Click();
+            card.Buttons[1].Click();
+            Assert.That(log, Is.EqualTo("YN"));
+        }
+
         [Test]
         public void ShopCardPointsToTheCloset()
         {

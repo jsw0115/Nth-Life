@@ -304,6 +304,65 @@ namespace NthLife.UI.Tests
             }
         }
 
+        private const string AbandonLabel = "이 판 포기하기";
+
+        // 판이 진행 중이면 메뉴의 [이 판 포기하기]가 확인 카드를 띄우고, 확인하면 판만 버려요. 코인은 남기고 시작 화면이에요
+        // (결정 433).
+        [Test]
+        public void AbandonLifeDropsTheLifeAndKeepsTheCoins()
+        {
+            using (TownRig rig = FirstLife())
+            {
+                Assert.That(rig.Reload().Data.life.in_progress, Is.True, "첫 칸을 시작하며 판을 저장했어요");
+                rig.Get<Closet>("_closet").Earn(30);
+                rig.Call("OpenMenu");
+                Click(rig, AbandonLabel);
+                Assert.That(CardTitle(rig), Is.EqualTo(AbandonLabel), "확인 카드가 먼저 떠요");
+                Assert.That(string.Concat(Texts(rig)), Does.Contain("코인과 업적은 남아요"));
+                Click(rig, "포기하기");
+                GameSaveStore reloaded = rig.Reload();
+                Assert.That(reloaded.Data.life.in_progress, Is.False, "판을 버리고 저장했어요");
+                Assert.That(reloaded.Data.account.closet.coins, Is.EqualTo(30), "코인은 남아요");
+                Assert.That(rig.Get<StartView>("_start").gameObject.activeSelf, Is.True, "시작 화면이에요");
+                Assert.That(rig.Get<bool>("_lifeActive"), Is.False);
+                Assert.That(CardTitle(rig), Is.Null);
+            }
+        }
+
+        // 확인 카드에서 [취소]를 누르면 메뉴로 돌아가고 판은 그대로예요 (결정 433).
+        [Test]
+        public void AbandonCancelGoesBackToTheMenuAndKeepsTheLife()
+        {
+            using (TownRig rig = FirstLife())
+            {
+                rig.Call("OpenMenu");
+                Click(rig, AbandonLabel);
+                Click(rig, "취소");
+                Assert.That(CardTitle(rig), Is.EqualTo("메뉴"), "메뉴로 돌아가요");
+                Assert.That(rig.Get<bool>("_lifeActive"), Is.True);
+                Assert.That(rig.Get<StartView>("_start").gameObject.activeSelf, Is.False, "시작 화면으로 가지 않아요");
+                Assert.That(rig.Reload().Data.life.in_progress, Is.True, "판은 그대로예요");
+            }
+        }
+
+        // [이 판 포기하기]는 판이 진행 중일 때만 보여요 (결정 433).
+        [Test]
+        public void AbandonShowsOnlyWhileALifeIsActive()
+        {
+            using (TownRig rig = TownRig.Build())
+            {
+                rig.Call("OpenMenu");
+                Assert.That(CardTitle(rig), Is.EqualTo("메뉴"));
+                Assert.That(Texts(rig), Does.Not.Contain(AbandonLabel), "판이 없으면 없어요");
+            }
+
+            using (TownRig rig = FirstLife())
+            {
+                rig.Call("OpenMenu");
+                Assert.That(Texts(rig), Does.Contain(AbandonLabel), "판이 진행 중이면 있어요");
+            }
+        }
+
         [Test]
         public void EndingCoinsAreSavedWhenTheLifeEnds()
         {

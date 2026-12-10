@@ -62,7 +62,7 @@ namespace NthLife.UI.Tests
             ("_careerPick", false), ("_hire", false), ("_leavePick", false),
             ("ClaimWorkEvent", true), ("OnDeadlineStart", true), ("OnOvertimeDeclined", true),
             ("OnLeaveTaken", true), ("OnServeMilitary", true), ("OnEnrollNext", true), ("OnPopupConfirmed", true),
-            ("OnApplied", true), ("RefreshTown", true),
+            ("OnApplied", true), ("RefreshTown", true), ("_afterTransfer", false),
         };
 
         /// <summary>시계를 따로 주지 않을 때 쓰는 날짜예요 (2026-12-09 수요일). 테스트가 실제 날짜에 기대지 않게 해요.</summary>
@@ -230,11 +230,9 @@ namespace NthLife.UI.Tests
         {
             TownRig rig = Build(files);
             rig.Call("BeginLife", 0, "male", TestData.GeneralHigh); // 모습·화면을 갖춘 뒤 세션을 바꿔요
-            var presenter = new PrototypePresenter(school, rules, TestData.Schools());
-            presenter.SetWork(work);
-            rig.Set("_session", school);
             rig.Set("_rules", rules);
-            rig.Set("_presenter", presenter);
+            rig.UseSchool(school, rules);
+            rig.Get<PrototypePresenter>("_presenter").SetWork(work);
             rig.Set("_work", work);
             rig.Set("_workPresenter", workPresenter);
             rig.Set("_job", job);
