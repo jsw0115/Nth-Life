@@ -172,6 +172,14 @@ namespace NthLife.Life
         /// </summary>
         public void SetSlotChoiceFilter(Func<ChoiceData, int, bool> allowed) => _choiceSystem.SetSlotFilter(allowed);
 
+        /// <summary>
+        /// id로 보기를 찾아요 (표·외출·더한 보기·대체 보기). 판 저장이 뽑은 보기를 되살릴 때 써요. 없으면 KeyNotFoundException.
+        /// </summary>
+        public ChoiceData FindChoice(string id) => _choiceSystem.FindById(id);
+
+        /// <summary>지금 칸 (BeginSlot 뒤 칸이 끝날 때까지, 없으면 null). 마을 루프가 같은 객체를 써요 (구현계획_저장 Task 2b).</summary>
+        internal SlotStart CurrentSlot => _current;
+
         /// <summary>그 장소·단계에 허용된 보기가 있는지. 돈은 보지 않아요.</summary>
         public bool HasAnyAt(Place place, string stage) => _choiceSystem.HasAnyAt(place, stage);
 
@@ -736,6 +744,253 @@ namespace NthLife.Life
             {
                 _technicalAtGraduation = Gauges.Get(GaugeType.Technical);
             }
+        }
+
+        /// <summary>
+        /// 칸 사이의 값을 저장 칸에 담아요 (구현계획_저장 Task 2a, S11). 게이지·성향·성장 이월·0 횟수도 같이 담아요.
+        /// 칸 중간 값(_current·_plan)은 ToSlotSave가 따로 담아요.
+        /// </summary>
+        public SchoolSaveData ToSave()
+        {
+            var data = new SchoolSaveData
+            {
+                gender = Gender ?? string.Empty,
+                wealth_tier = WealthTier,
+                school_id = EnrolledSchoolId ?? string.Empty,
+                slots_done = SlotsDone,
+                money = Money,
+                early_ended = IsEarlyEnded,
+                carry = (int[])_carry.Clone(),
+                slot_decay = (int[])_slotDecay.Clone(),
+            };
+            CaptureHistory(data);
+            CaptureProgress(data);
+            CaptureGauges(data);
+            return data;
+        }
+
+        private void CaptureHistory(SchoolSaveData data)
+        {
+            foreach (SlotRecord record in _history)
+            {
+                data.history.Add(new SlotRecordSaveData { slot_index = record.SlotIndex, label = record.Label });
+            }
+        }
+
+        private void CaptureProgress(SchoolSaveData data)
+        {
+            data.retake_years = _retakeYears;
+            data.university_years = _universityYears;
+            data.leave_years = _leaveYears;
+            data.job_prep_years = _jobPrepYears;
+            data.working = _working;
+            data.work_start_slot = _workStartSlot;
+            data.work_slots = _workSlots;
+            data.technical_at_graduation = _technicalAtGraduation;
+            data.hospital_pending = _hospitalPending;
+            data.spanning = _spanning;
+            data.slot_allowance = SlotAllowance;
+        }
+
+        private void CaptureGauges(SchoolSaveData data)
+        {
+            foreach (GaugeType type in Enum.GetValues(typeof(GaugeType)))
+            {
+                data.gauges[(int)type] = Gauges.Get(type);
+                data.caps[(int)type] = Gauges.MaxOf(type, 0);
+            }
+
+            data.zero_count = _gaugeSystem.ZeroCount;
+            data.tendency_score = Tendency.Score;
+            data.talent_count = Tendency.TalentCount;
+            data.growth_carry = _growth.CarryArray();
+        }
+
+        /// <summary>
+        /// 저장한 칸 사이 값으로 되살려요 (구현계획_저장 Task 2a, S14). 막 만든 세션에만 불러요. 진행 중이면
+        /// InvalidOperationException, 모르는 학교나 길이가 맞지 않는 배열은 ArgumentException이에요 (S9). 칸을 시작하거나
+        /// 기간을 만들지 않고 값만 넣어요. 학교 성장 값은 학교 id로 다시 읽어요. 대학·직장이 더한 보기와 거르기는
+        /// 그 세션이 다시 붙여요 (S14).
+        /// </summary>
+        public void Restore(SchoolSaveData data)
+        {
+            if (data == null)
+            {
+                throw new ArgumentNullException(nameof(data));
+            }
+
+            if (EnrolledSchoolId != null || SlotsDone != 0 || _current != null || _plan != null || _spanning)
+            {
+                throw new InvalidOperationException("진행 중인 세션에는 되살릴 수 없어요.");
+            }
+
+            SchoolData school = _schoolSystem.Find(data.school_id)
+                ?? throw new ArgumentException("알 수 없는 학교예요.", nameof(data));
+            CheckSaveArrays(data);
+            _growth.Reset(school);
+            _growth.RestoreCarry(data.growth_carry);
+            Gauges = new GaugeSet(_rules.start_ability, _rules.start_survival);
+            RestoreGauges(data);
+            RestoreProgress(data);
+            EnrolledSchoolId = school.id;
+        }
+
+        private static void CheckSaveArrays(SchoolSaveData data)
+        {
+            bool sized = data.carry != null && data.carry.Length == LifeSaveSizes.Carry
+                && data.slot_decay != null && data.slot_decay.Length == LifeSaveSizes.Gauges
+                && data.gauges != null && data.gauges.Length == LifeSaveSizes.Gauges
+                && data.caps != null && data.caps.Length == LifeSaveSizes.Gauges
+                && data.history != null && data.slots_done >= 0;
+            if (!sized)
+            {
+                throw new ArgumentException("학교 세이브의 배열 길이나 칸 수가 맞지 않아요.", nameof(data));
+            }
+        }
+
+        private void RestoreGauges(SchoolSaveData data)
+        {
+            foreach (GaugeType type in Enum.GetValues(typeof(GaugeType)))
+            {
+                Gauges.Set(type, data.gauges[(int)type]);
+                Gauges.SetMax(type, data.caps[(int)type]);
+            }
+
+            Tendency = new Tendency();
+            Tendency.Restore(data.tendency_score, data.talent_count);
+            _gaugeSystem.RestoreZeroCount(data.zero_count);
+        }
+
+        private void RestoreProgress(SchoolSaveData data)
+        {
+            Gender = string.IsNullOrEmpty(data.gender) ? null : data.gender;
+            WealthTier = data.wealth_tier;
+            SlotsDone = data.slots_done;
+            Money = data.money;
+            IsEarlyEnded = data.early_ended;
+            Array.Copy(data.carry, _carry, _carry.Length);
+            Array.Copy(data.slot_decay, _slotDecay, _slotDecay.Length);
+            _history.Clear();
+            foreach (SlotRecordSaveData record in data.history)
+            {
+                _history.Add(new SlotRecord { SlotIndex = record.slot_index, Label = record.label ?? string.Empty });
+            }
+
+            RestoreYears(data);
+        }
+
+        private void RestoreYears(SchoolSaveData data)
+        {
+            _retakeYears = data.retake_years;
+            _universityYears = data.university_years;
+            _leaveYears = data.leave_years;
+            _jobPrepYears = data.job_prep_years;
+            _working = data.working;
+            _workStartSlot = data.work_start_slot;
+            _workSlots = data.work_slots;
+            _technicalAtGraduation = data.technical_at_graduation;
+            _hospitalPending = data.hospital_pending;
+            _spanning = data.spanning;
+            SlotAllowance = data.slot_allowance;
+        }
+
+        /// <summary>
+        /// 칸 중간 값(지금 칸의 보기 id들, 쌓는 효과, 고른 보기, 이미 쌓은 날)을 담아요 (S2·S3 ②). 보기는 id만 남겨요.
+        /// 한 해짜리 기간(휴학·병역)이 흐르는 중이면 칸은 없고 쌓는 효과만 있어요.
+        /// </summary>
+        public SchoolSlotSaveData ToSlotSave()
+        {
+            var data = new SchoolSlotSaveData();
+            if (_current != null)
+            {
+                data.has_slot = true;
+                data.is_hospital = _current.IsHospital;
+                data.forced_rest_available = _current.ForcedRestAvailable;
+                data.option_ids.AddRange(_current.Options.ConvertAll(choice => choice.id));
+                data.affordable_ids.AddRange(_current.Affordable.ConvertAll(choice => choice.id));
+            }
+
+            if (_plan != null)
+            {
+                CapturePlan(data);
+            }
+
+            return data;
+        }
+
+        private void CapturePlan(SchoolSlotSaveData data)
+        {
+            int[] values = _plan.ToArray();
+            data.has_plan = true;
+            Array.Copy(values, data.plan_gauges, data.plan_gauges.Length);
+            data.plan_money = values[values.Length - 1];
+            data.plan_choice_id = _planChoice?.id ?? string.Empty;
+            data.plan_label = _planLabel ?? string.Empty;
+            data.accrued_day = _accruedDay;
+            data.accrual_days = _accrualDays;
+        }
+
+        /// <summary>
+        /// 저장한 칸 중간 값으로 되살려요 (구현계획_저장 Task 2a, S14). Restore 뒤, 대학·취준·직장이 보기를 더하고 거른 뒤에
+        /// 불러요. 칸이나 쌓는 효과가 이미 있으면 InvalidOperationException, 모르는 보기 id는 KeyNotFoundException,
+        /// 배열 길이가 맞지 않으면 ArgumentException이에요. 쌓기를 다시 시작하지 않고 값만 넣어요.
+        /// </summary>
+        public void RestoreSlot(SchoolSlotSaveData data)
+        {
+            if (data == null)
+            {
+                throw new ArgumentNullException(nameof(data));
+            }
+
+            if (_current != null || _plan != null)
+            {
+                throw new InvalidOperationException("진행 중인 칸에는 되살릴 수 없어요.");
+            }
+
+            SlotStart slot = data.has_slot ? RebuildSlot(data) : null;
+            EffectPlan plan = null;
+            if (data.has_plan)
+            {
+                plan = RebuildPlan(data);
+            }
+
+            _current = slot;
+            _plan = plan;
+        }
+
+        private SlotStart RebuildSlot(SchoolSlotSaveData data)
+        {
+            if (data.option_ids == null || data.affordable_ids == null)
+            {
+                throw new ArgumentException("칸 세이브의 보기 목록이 없어요.", nameof(data));
+            }
+
+            return new SlotStart
+            {
+                IsHospital = data.is_hospital,
+                ForcedRestAvailable = data.forced_rest_available,
+                Options = data.option_ids.ConvertAll(FindChoice),
+                Affordable = data.affordable_ids.ConvertAll(FindChoice),
+            };
+        }
+
+        // 쌓는 효과와 함께 고른 보기·이름·쌓은 날을 되돌려요. 실패해도 세션이 반쯤 바뀌지 않게 값을 다 만든 뒤 넣어요.
+        private EffectPlan RebuildPlan(SchoolSlotSaveData data)
+        {
+            if (data.plan_gauges == null || data.plan_gauges.Length != LifeSaveSizes.Gauges)
+            {
+                throw new ArgumentException("쌓는 효과의 게이지 배열 길이가 맞지 않아요.", nameof(data));
+            }
+
+            var values = new int[EffectPlan.CarrySize];
+            Array.Copy(data.plan_gauges, values, data.plan_gauges.Length);
+            values[values.Length - 1] = data.plan_money;
+            EffectPlan plan = EffectPlan.FromArray(values);
+            _planChoice = string.IsNullOrEmpty(data.plan_choice_id) ? null : FindChoice(data.plan_choice_id);
+            _planLabel = data.plan_label ?? string.Empty;
+            _accruedDay = data.accrued_day;
+            _accrualDays = data.accrual_days;
+            return plan;
         }
 
         private void EnsurePlayable()

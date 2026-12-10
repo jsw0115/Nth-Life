@@ -41,6 +41,13 @@ namespace NthLife.Life
             TalentCount++;
         }
 
+        /// <summary>저장한 값으로 되돌려요 (판 저장, 구현계획_저장 Task 2a). 새 객체에만 불러요.</summary>
+        public void Restore(int score, int talentCount)
+        {
+            Score = score;
+            TalentCount = talentCount;
+        }
+
         /// <summary>모범생인지 알려 줘요.</summary>
         public bool IsDiligent(int threshold)
         {

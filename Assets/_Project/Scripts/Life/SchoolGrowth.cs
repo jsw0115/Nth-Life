@@ -59,6 +59,36 @@ namespace NthLife.Life
             }
         }
 
+        /// <summary>모아 둔 소수를 GaugeType 차례 배열로 돌려줘요 (판 저장, 없는 게이지는 0).</summary>
+        public double[] CarryArray()
+        {
+            var values = new double[Enum.GetValues(typeof(GaugeType)).Length];
+            foreach (KeyValuePair<GaugeType, double> pair in _carry)
+            {
+                values[(int)pair.Key] = pair.Value;
+            }
+
+            return values;
+        }
+
+        /// <summary>저장한 소수 이월로 되돌려요. 길이가 맞지 않으면 ArgumentException이에요. Reset 뒤에 불러요.</summary>
+        public void RestoreCarry(double[] carry)
+        {
+            if (carry == null || carry.Length != Enum.GetValues(typeof(GaugeType)).Length)
+            {
+                throw new ArgumentException("성장 이월 배열은 게이지 수 길이예요.", nameof(carry));
+            }
+
+            _carry.Clear();
+            for (int i = 0; i < carry.Length; i++)
+            {
+                if (carry[i] != 0.0)
+                {
+                    _carry[(GaugeType)i] = carry[i];
+                }
+            }
+        }
+
         private bool Grows(GaugeType type)
         {
             foreach (string key in _growth.abilities)
