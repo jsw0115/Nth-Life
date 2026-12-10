@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using NthLife.Characters;
 using NthLife.DataModels;
 using NthLife.Gauges;
 using NthLife.Life;
@@ -24,6 +25,23 @@ namespace NthLife.UI
 
         /// <summary>밤에 아래 버튼 위 안내. 자는 동안에도 다음 칸 예약은 받아요 (결정 388, 제안 문구).</summary>
         public const string SleepHint = "잘 시간이에요 · 다음 칸 예약은 돼요";
+
+        /// <summary>
+        /// 설정 카드 버튼 글자 ("소리: 켜짐", "놓친 강제 야근: 거절"). 놓친 강제 야근은 값이 거절이면 "거절",
+        /// 받기이면 "받기"예요 (결정 352, 구현계획_어른메뉴 Task 3).
+        /// </summary>
+        public static string SettingLabel(SettingKey key, SettingsData s)
+        {
+            switch (key)
+            {
+                case SettingKey.Sound: return "소리: " + OnOff(s.sound_on);
+                case SettingKey.Vibration: return "진동: " + OnOff(s.vibration_on);
+                case SettingKey.Notification: return "알림: " + OnOff(s.notification_on);
+                default: return "놓친 강제 야근: " + (s.missed_overtime_accept ? "받기" : "거절");
+            }
+        }
+
+        private static string OnOff(bool on) => on ? "켜짐" : "꺼짐";
 
         /// <summary>하려는 일의 이름 (마을 아래 버튼 6개와 같아요, 결정 310).</summary>
         public static string PlaceName(Place place)

@@ -659,6 +659,20 @@ namespace NthLife.UI.Tests
             AssertCardFits(popup);
         }
 
+        // 어른 메뉴 카드 (결정 377·378): 업적까지 버튼 다섯, 설정 버튼 다섯, 상점 안내가 한 카드에 들어가요.
+        [Test]
+        public void MenuShopAndSettingsCardsFit()
+        {
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            popup.Bind(MenuPresenter.Menu(450, () => { }, () => { }, () => { }, () => { }, () => { }));
+            AssertCardFits(popup);
+            popup.Bind(MenuPresenter.Shop(() => { }, () => { }));
+            AssertCardFits(popup);
+            var settings = new SettingsData { missed_overtime_accept = true };
+            popup.Bind(MenuPresenter.Settings(settings, key => { }, () => { }));
+            AssertCardFits(popup);
+        }
+
         // 사직서 확인 카드의 경고 줄(31자)이 카드 안에서 줄바꿈으로 들어가요.
         [Test]
         public void ResignCardFits()
