@@ -1,0 +1,152 @@
+using System;
+
+namespace NthLife.Life
+{
+    /// <summary>
+    /// 하루가 지날 때 돈이 하는 일이에요. 월급날에는 적금 납입과 신문값, 월말에는 예금 이자 쌓기·그래프 한 칸·
+    /// 복권 추첨이에요. 연말에는 이자 지급 → 주식 확정 → 다음 해 계획 순서예요 (결정 140·141·143·371).
+    /// </summary>
+    public sealed partial class FinanceSession
+    {
+        /// <summary>
+        /// 하루를 보내요. 월급날이면 적금 납입 → 신문값을 내고, 월말이면 예금 이자 쌓기 → 그래프 한 칸 →
+        /// 복권 추첨 순서예요. 복권을 추첨했으면 그 결과를, 아니면 null을 돌려줘요.
+        /// </summary>
+        public LotteryResult PassDay(int slotInYear, int dayInSlot, bool payday)
+        {
+            if (payday)
+            {
+                PaySaving();
+                PayNewspaper();
+            }
+
+            return GameCalendar.IsMonthEnd(slotInYear, dayInSlot) ? CloseMonth() : null;
+        }
+
+        /// <summary>올해를 마칠 때 모습을 미리 봐요. 아무것도 바꾸지 않아요.</summary>
+        public FinanceYearEnd Preview(string companyName, int performance)
+        {
+            int employer = Market.EmployerIndex(companyName);
+            double change = Market.PreviewYear(employer, performance);
+            long before = 0;
+            for (int i = 0; i < Market.Stocks.Count; i++)
+            {
+                before += Market.Shares(i) * Market.StartPrice(i);
+            }
+
+            long value = (long)Math.Round(before * (1 + change), MidpointRounding.AwayFromZero);
+            return YearEnd(Deposit.Accrued, Deposit.Balance + Deposit.Accrued, change, value);
+        }
+
+        /// <summary>
+        /// 연말 결산이에요. 예금 이자를 잔액에 더하고, 주식 가격을 확정하고, 다음 해를 계획해요
+        /// (무작위 21번). 정산 카드에 보여 줄 값을 돌려줘요.
+        /// </summary>
+        public FinanceYearEnd Settle(string companyName, int performance)
+        {
+            int employer = Market.EmployerIndex(companyName);
+            long interest = Deposit.PayInterest();
+            double change = Market.SettleYear(employer, performance);
+            var end = YearEnd(interest, Deposit.Balance, change, Market.Value);
+            Market.PlanYear(_random);
+            return end;
+        }
+
+        private FinanceYearEnd YearEnd(long interest, long balance, double change, long value)
+        {
+            return new FinanceYearEnd
+            {
+                Interest = interest,
+                DepositBalance = balance,
+                HasStocks = HasStocks(),
+                StockChange = change,
+                StockValue = value,
+                SavingJoined = Saving.Joined,
+                SavingMonths = Saving.MonthsPaid,
+                SavingPaid = Saving.Paid,
+            };
+        }
+
+        private bool HasStocks()
+        {
+            for (int i = 0; i < Market.Stocks.Count; i++)
+            {
+                if (Market.Shares(i) > 0)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // 월급날 적금 납입. 돈이 모자라면 이번 달은 건너뛰어요. 만기(36번째)면 바로 받아요.
+        private void PaySaving()
+        {
+            if (!Saving.Joined || _school.Money < Saving.Monthly)
+            {
+                return;
+            }
+
+            _school.AddMoney(-Saving.Monthly);
+            if (!Saving.Pay())
+            {
+                return;
+            }
+
+            LastPayout = Saving.Payout();
+            _school.AddMoney(LastPayout);
+            _news.Enqueue(FinanceNews.SavingMatured);
+        }
+
+        // 월급날 신문값. 돈이 모자라면 신문을 끊어요.
+        private void PayNewspaper()
+        {
+            if (!Newspaper)
+            {
+                return;
+            }
+
+            if (_school.Money < FinanceRules.NewspaperFee)
+            {
+                Newspaper = false;
+                return;
+            }
+
+            _school.AddMoney(-FinanceRules.NewspaperFee);
+        }
+
+        private LotteryResult CloseMonth()
+        {
+            Deposit.CloseMonth();
+            Market.CloseMonth();
+            if (Market.CrashYear && Market.Month == 1)
+            {
+                _news.Enqueue(FinanceNews.Crash);
+            }
+
+            return DrawLottery();
+        }
+
+        private LotteryResult DrawLottery()
+        {
+            LotteryResult result = Lottery.Draw(_random);
+            if (result == null)
+            {
+                return null;
+            }
+
+            _school.AddMoney(result.Prize);
+            if (result.BestRank == 1)
+            {
+                _news.Enqueue(FinanceNews.LotteryFirst);
+            }
+            else if (result.BestRank == 2)
+            {
+                _news.Enqueue(FinanceNews.LotterySecond);
+            }
+
+            return result;
+        }
+    }
+}
