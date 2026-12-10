@@ -91,6 +91,12 @@ namespace NthLife.Life
         /// <summary>신문을 보고 있는지 (월급날 30,000원).</summary>
         public bool Newspaper { get; private set; }
 
+        /// <summary>
+        /// 올해 신문값을 월급날에 한 번이라도 냈는지. 낸 뒤부터 그해 힌트를 보여 줘요. 해가 바뀌면(Settle) 다시 false예요
+        /// (결정 424).
+        /// </summary>
+        public bool NewspaperPaid { get; private set; }
+
         /// <summary>가장 최근 적금 만기로 받은 금액(원).</summary>
         public long LastPayout { get; private set; }
 

@@ -35,11 +35,17 @@ namespace NthLife.Life
             }
 
             long received = count * Price(i);
-            long cost = _cost[i] * count / _shares[i];
+            long cost = CostShare(_cost[i], count, _shares[i]);
             _shares[i] -= count;
             _cost[i] -= cost;
             RealizedGain += received - cost;
             return received;
+        }
+
+        // cost × count ÷ shares를 넘치지 않게 계산해요: 몫 × count에 나머지 × count ÷ shares를 더해요 (count <= shares).
+        private static long CostShare(long cost, int count, int shares)
+        {
+            return cost / shares * count + cost % shares * count / shares;
         }
 
         /// <summary>가진 주식을 모두 팔고 받은 돈을 돌려줘요.</summary>

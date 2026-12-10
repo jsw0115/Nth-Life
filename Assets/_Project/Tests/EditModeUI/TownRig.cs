@@ -32,7 +32,7 @@ namespace NthLife.UI.Tests
             ("_grade", false), ("_result", false), ("_loop", false), ("_session", false), ("_rules", false), ("_presenter", false),
             ("_work", false), ("_workPresenter", false), ("_speed", false), ("_locked", false),
             ("_workCard", false), ("_moneyMenu", false), ("_moneyTab", false), ("_moneyPresenter", false),
-            ("_finance", false),
+            ("_finance", false), ("_job", false),
             ("Start", true), ("BeginLife", true), ("OnChoicePicked", true), ("NewLoop", true), ("ShowOnly", true),
             ("NextSlot", true), ("Advance", true), ("ShowDay", true), ("ShowHint", true), ("TapPlace", true),
             ("OnResultConfirmed", true), ("OnSpeedPressed", true), ("StartSpan", true), ("FinishPlaceSlot", true),
@@ -40,7 +40,8 @@ namespace NthLife.UI.Tests
             ("OpenWorkEvent", true), ("AttachFinance", true), ("OpenMoneyMenu", true), ("CloseMoneyMenu", true),
             ("ShowFinanceNews", true), ("ShowLotteryResult", true), ("OnMoneyPut", true), ("OnMoneyTake", true),
             ("OnMoneyJoin", true), ("OnMoneyCancel", true), ("OnMoneyBuy", true), ("OnMoneySell", true),
-            ("OnMoneyNewspaper", true), ("OnMoneyTicket", true),
+            ("OnMoneyNewspaper", true), ("OnMoneyTicket", true), ("OnRejoinHired", true), ("NewMoneyActions", true),
+            ("BeforeWorkSettle", true), ("AfterWorkSettle", true), ("RejoinJobSearchIfResigned", true),
         };
 
         private GameObject _canvas;
@@ -106,7 +107,7 @@ namespace NthLife.UI.Tests
         /// <summary>직장 판(WorkPlay)의 세션을 컨트롤러에 넣고 첫 직장 칸을 시작해 집에 도착해요.</summary>
         public static TownRig AtWork(WorkPlay play)
         {
-            TownRig rig = Enter(play, null);
+            TownRig rig = Enter(play.School, play.Rules, play.Work, play.Presenter(), null, null);
             rig.StepMap();
             Assert.That(rig.Loop.Arrived, Is.True);
             return rig;
@@ -115,19 +116,29 @@ namespace NthLife.UI.Tests
         /// <summary>
         /// 한 해를 마친 직장 판을 돈 세션과 함께 컨트롤러에 넣고 결산 카드를 띄운 채로 둬요 (칸은 시작하지 않아요).
         /// </summary>
-        public static TownRig AtYearEnd(WorkPlay play, FinanceSession finance) => Enter(play, finance);
+        public static TownRig AtYearEnd(WorkPlay play, FinanceSession finance) =>
+            Enter(play.School, play.Rules, play.Work, play.Presenter(), finance, null);
 
-        private static TownRig Enter(WorkPlay play, FinanceSession finance)
+        /// <summary>
+        /// 취업 세션까지 이은 판이에요: 사직을 내고 한 해를 마친 직장을 돈 세션과 함께 넣어요. 연말 결산 뒤 취준 해로 돌아가는
+        /// 재입사 흐름(OnRejoinHired)을 돌려 볼 수 있어요.
+        /// </summary>
+        public static TownRig AtYearEnd(JobPlay jobs, WorkSession work, FinanceSession finance) =>
+            Enter(jobs.School, jobs.Rules, work, new WorkPresenter(jobs.School, work, jobs.Rules), finance, jobs.Job);
+
+        private static TownRig Enter(SchoolLifeSession school, PrototypeRulesData rules, WorkSession work,
+            WorkPresenter workPresenter, FinanceSession finance, JobSearchSession job)
         {
             TownRig rig = Build();
             rig.Call("BeginLife", 0, "male", TestData.GeneralHigh); // 모습·화면을 갖춘 뒤 세션을 바꿔요
-            var presenter = new PrototypePresenter(play.School, play.Rules, TestData.Schools());
-            presenter.SetWork(play.Work);
-            rig.Set("_session", play.School);
-            rig.Set("_rules", play.Rules);
+            var presenter = new PrototypePresenter(school, rules, TestData.Schools());
+            presenter.SetWork(work);
+            rig.Set("_session", school);
+            rig.Set("_rules", rules);
             rig.Set("_presenter", presenter);
-            rig.Set("_work", play.Work);
-            rig.Set("_workPresenter", play.Presenter());
+            rig.Set("_work", work);
+            rig.Set("_workPresenter", workPresenter);
+            rig.Set("_job", job);
             rig.Set("_loop", rig.Call("NewLoop"));
             if (finance != null)
             {

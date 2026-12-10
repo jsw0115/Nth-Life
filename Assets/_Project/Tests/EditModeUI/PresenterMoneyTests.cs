@@ -192,7 +192,7 @@ namespace NthLife.UI.Tests
             Assert.AreEqual(30_000, _finance.BuyStock(0, 30_000));
             for (int i = 0; i < 12; i++)
             {
-                _finance.Market.CloseMonth();
+                _finance.Market.CloseMonth(new FakeRandom());
             }
 
             MoneyMenuData data = Menu(MoneyTab.Stock);
@@ -210,8 +210,8 @@ namespace NthLife.UI.Tests
         public void StockTabGraphHasOneBarPerMonthPlusStart()
         {
             Begin(8, 50_000_000);
-            _finance.Market.CloseMonth();
-            _finance.Market.CloseMonth();
+            _finance.Market.CloseMonth(new FakeRandom());
+            _finance.Market.CloseMonth(new FakeRandom());
 
             MoneyMenuData data = Menu(MoneyTab.Stock);
 
@@ -234,7 +234,8 @@ namespace NthLife.UI.Tests
             first.Rows[3].Buttons[1].Click(); // 느티나무금융 (7번)
 
             Assert.That(picked, Is.EqualTo(new[] { 7 }));
-            Assert.That(_presenter.SelectedStock, Is.EqualTo(7));
+            Assert.That(_presenter.SelectedStock, Is.EqualTo(0), "고르는 일은 컨트롤러가 Guarded 안에서 해요");
+            _presenter.SelectedStock = 7;
             MoneyMenuData second = Menu(MoneyTab.Stock);
             Assert.That(second.Rows[5].Text, Does.StartWith("느티나무금융 "));
             Assert.That(second.Rows[3].Buttons[1].Selected, Is.True);
@@ -298,11 +299,29 @@ namespace NthLife.UI.Tests
             off.Buttons[0].Click();
 
             _finance.SetNewspaper(true);
+            _finance.PassDay(0, 24, true); // 월급날에 신문값을 내요 (결정 424)
             MoneyRow on = Menu(MoneyTab.Stock, actions).Rows[7];
             Assert.That(on.Text, Is.EqualTo("전문가들은 내년 식품 업종을 밝게 보고 있어요. (항상 맞지는 않아요)"));
             Assert.That(on.Buttons.Single().Label, Is.EqualTo("구독 끊기"));
             on.Buttons[0].Click();
             Assert.That(toggled, Is.EqualTo(new[] { true, false }));
+        }
+
+        // 켜기만 해서는 힌트를 공짜로 볼 수 없어요. 월급날에 신문값을 낸 뒤부터 보여요 (결정 424).
+        [Test]
+        public void NewspaperHintWaitsForTheFirstPayday()
+        {
+            Begin(8, 5_000_000);
+            _finance.SetNewspaper(true);
+
+            MoneyRow waiting = Menu(MoneyTab.Stock).Rows[7];
+
+            Assert.That(waiting.Text, Is.EqualTo("다음 월급날부터 신문이 와요"));
+            Assert.That(waiting.Text, Does.Not.Contain("식품"));
+            Assert.That(waiting.Buttons.Single().Label, Is.EqualTo("구독 끊기"));
+
+            _finance.PassDay(0, 24, true);
+            Assert.That(Menu(MoneyTab.Stock).Rows[7].Text, Does.Contain("식품 업종을 밝게"));
         }
 
         [Test]

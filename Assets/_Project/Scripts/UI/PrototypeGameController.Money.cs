@@ -17,6 +17,7 @@ namespace NthLife.UI
         private MoneyPresenter _moneyPresenter;
         private MoneyTab _moneyTab = MoneyTab.Saving; // 마지막으로 연 탭이에요
         private long _lotteryPrize; // 가장 최근 1·2등 추첨의 상금 합계 (당첨 카드가 보여 줘요)
+        private string _lotteryFloat; // 마을이 안 보여서 못 띄운 꽝·3·4등 돈 칩 글자 (다음 ShowDay에 띄워요)
 
         private void SubscribeMoney()
         {
@@ -46,6 +47,7 @@ namespace NthLife.UI
             _moneyPresenter = null;
             _moneyTab = MoneyTab.Saving;
             _lotteryPrize = 0;
+            _lotteryFloat = null;
             _grade.Hud.SetMoneyButton(false);
         }
 
@@ -125,12 +127,19 @@ namespace NthLife.UI
                 Take = amount => Guarded(() => OnMoneyTake(amount)),
                 Join = monthly => Guarded(() => OnMoneyJoin(monthly)),
                 Cancel = () => Guarded(OnMoneyCancel),
-                Select = stock => Guarded(RefreshMoneyMenu), // 고른 기업은 MoneyPresenter가 이미 기억해요
+                Select = stock => Guarded(() => OnMoneySelect(stock)),
                 Buy = budget => Guarded(() => OnMoneyBuy(budget)),
                 SellHalfOrAll = all => Guarded(() => OnMoneySell(all)),
                 Newspaper = on => Guarded(() => OnMoneyNewspaper(on)),
                 Ticket = () => Guarded(OnMoneyTicket),
             };
+        }
+
+        // 기업 버튼: 고른 기업을 바꾸고 메뉴를 새로 그려요. Guarded 안이라 안 처리된 누름은 고른 기업도 안 바꿔요.
+        private void OnMoneySelect(int stock)
+        {
+            _moneyPresenter.SelectedStock = stock;
+            RefreshMoneyMenu();
         }
 
         private void OnMoneyPut(long amount) => AfterMoneyAction(_finance.PutDeposit(amount));
@@ -181,6 +190,7 @@ namespace NthLife.UI
         }
 
         // 월말 추첨 결과. 꽝·3·4등은 돈 칩에 글자만 띄우고, 1·2등은 소식 줄의 당첨 카드가 떠요 (M16). 안 샀으면 null이에요.
+        // 칸의 마지막 날 월말이면 곧 결산·결과 화면이 돈 칩 글자를 지우니, 마을이 보일 때까지 기다렸다가 ShowDay가 띄워요.
         private void ShowLotteryResult(LotteryResult result)
         {
             if (result == null)
@@ -197,17 +207,34 @@ namespace NthLife.UI
             string text = UiText.LotteryFloat(result);
             if (text.Length > 0)
             {
-                _grade.Hud.FloatMoney(text);
+                _lotteryFloat = text;
+                ShowLotteryFloat();
             }
+        }
+
+        // 기다리던 추첨 글자를 마을이 보일 때 띄워요 (없으면 아무것도 안 해요).
+        private void ShowLotteryFloat()
+        {
+            if (_lotteryFloat != null && TownOpen())
+            {
+                _grade.Hud.FloatMoney(_lotteryFloat);
+                _lotteryFloat = null;
+            }
+        }
+
+        // 돈 소식·글자를 띄워도 되는지: 마을이 보이고 팝업이 없고 칸이 진행 중이에요. 칸의 마지막 날이거나 칸이 끝난 사이면(곧 결산
+        // 화면이 마을을 덮어요) 아니에요.
+        private bool TownOpen()
+        {
+            return Employed != null && _finance != null && _loop != null && _grade.gameObject.activeSelf
+                && !PopupOpen() && _loop.Slot != null && _loop.DayIndex < _loop.DaysInSlot;
         }
 
         // 쌓인 돈 소식을 하나 꺼내 카드로 띄워요. 카드를 닫으면 다음 소식이 이어서 떠요. 다른 팝업이 떠 있거나 마을이 안 보이거나
         // 칸의 마지막 날이거나 칸이 끝난 사이면(곧 결산 화면이 마을을 덮어요) 꺼내지 않고 기다렸다가 ShowDay가 다시 불러요.
         private void ShowFinanceNews()
         {
-            bool townOpen = Employed != null && _finance != null && _loop != null && _grade.gameObject.activeSelf
-                && !PopupOpen() && _loop.Slot != null && _loop.DayIndex < _loop.DaysInSlot;
-            if (!townOpen)
+            if (!TownOpen())
             {
                 return;
             }

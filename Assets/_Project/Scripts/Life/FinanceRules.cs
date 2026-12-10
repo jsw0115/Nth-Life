@@ -51,6 +51,9 @@ namespace NthLife.Life
         /// <summary>기업 한 해 변동의 위 끝.</summary>
         public const double YearHigh = 0.40;
 
+        /// <summary>달말 가격이 직선에서 흔들리는 폭: 직선 가격 × (1 ± 이 값)을 고르게 뽑아요 (결정 423, 제안값).</summary>
+        public const double MonthWobble = 0.10;
+
         /// <summary>업종 뉴스 변동 폭. -10%~+10%를 고르게 뽑아요.</summary>
         public const double NewsRange = 0.10;
 

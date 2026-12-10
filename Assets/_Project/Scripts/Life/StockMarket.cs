@@ -59,8 +59,9 @@ namespace NthLife.Life
 
     /// <summary>
     /// 가상 기업 10곳 주식 시장이에요 (결정 128·143·242·243·372, 인생 초안 5장·5-1). 수치는 모두 초안이에요.
-    /// 한 해를 PlanYear로 정하고(목표 가격), 달마다 CloseMonth로 그래프를 한 칸씩 그려요(제안: 12칸 선형).
-    /// 연말 SettleYear가 결산 가격을 다음 해 처음 가격으로 넘기고 Month를 0으로 되돌려요.
+    /// 한 해를 PlanYear로 정하고(목표 가격), 달마다 CloseMonth로 그래프를 한 칸씩 그려요. 달말 가격은 처음 가격에서
+    /// 목표까지 12등분한 직선 위에 달마다 무작위 흔들림(±MonthWobble)을 더한 값이고, 12번째 달말은 목표예요
+    /// (결정 423, 제안). 연말 SettleYear가 결산 가격을 다음 해 처음 가격으로 넘기고 Month를 0으로 되돌려요.
     /// </summary>
     public sealed partial class StockMarket
     {
@@ -80,6 +81,7 @@ namespace NthLife.Life
         private readonly double[] _move = new double[FinanceRules.StockCount];
         private readonly int[] _shares = new int[FinanceRules.StockCount];
         private readonly long[] _cost = new long[FinanceRules.StockCount];
+        private readonly long[] _closed = new long[FinanceRules.StockCount * (MonthsInYear + 1)]; // 달말 가격 (결정 423)
         private int _recoveryLeft;
 
         /// <summary>처음 가격(10,000원)에서 시작하는 시장을 만들어요.</summary>
@@ -120,24 +122,18 @@ namespace NthLife.Life
         /// <summary>판 돈에서 산 값을 뺀 누적 이익(원).</summary>
         public long RealizedGain { get; private set; }
 
-        /// <summary>지금 그래프 가격이에요. 폭락 해는 첫 달말에 한 번에 내려요.</summary>
+        /// <summary>지금 가격이에요: 가장 최근에 닫은 달말 가격이에요. 폭락 해는 첫 달말에 한 번에 내려요.</summary>
         public long Price(int i) => PriceAt(i, Month);
 
-        /// <summary>올해 month번째 달말(0은 처음 가격)의 그래프 가격이에요. 돈 메뉴 그래프가 지난 달을 그릴 때 써요.</summary>
+        /// <summary>
+        /// 올해 month번째 달말(0은 처음 가격)의 가격이에요. 닫지 않은 달은 가장 최근에 닫은 달말 가격을 돌려줘요.
+        /// 돈 메뉴 그래프가 지난 달을 그릴 때 써요 (결정 423).
+        /// </summary>
         public long PriceAt(int i, int month)
         {
             CheckIndex(i);
-            if (month <= 0)
-            {
-                return _start[i];
-            }
-
-            if (CrashYear)
-            {
-                return _target[i];
-            }
-
-            return _start[i] + (_target[i] - _start[i]) * Math.Min(month, MonthsInYear) / MonthsInYear;
+            int closed = Math.Min(month, Month);
+            return closed <= 0 ? _start[i] : _closed[i * (MonthsInYear + 1) + closed];
         }
 
         /// <summary>올해 처음 가격.</summary>
@@ -205,13 +201,37 @@ namespace NthLife.Life
             return -1;
         }
 
-        /// <summary>한 달을 보내 그래프를 한 칸 그려요. 12달 뒤에는 더 안 가요.</summary>
-        public void CloseMonth()
+        /// <summary>
+        /// 한 달을 보내 그래프를 한 칸 그려요. 1~11번째 달말은 직선 가격에 -MonthWobble~+MonthWobble 흔들림을 더해요
+        /// (기업마다 NextDouble 한 번, 폭락 해는 내려앉은 가격에 더해요). 12번째 달말은 목표 가격이에요. 12달 뒤에는
+        /// 더 안 가고 무작위도 안 뽑아요 (결정 423).
+        /// </summary>
+        public void CloseMonth(IRandom random)
         {
-            if (Month < MonthsInYear)
+            if (Month >= MonthsInYear)
             {
-                Month++;
+                return;
             }
+
+            Month++;
+            for (int i = 0; i < FinanceRules.StockCount; i++)
+            {
+                long line = LinePrice(i, Month);
+                long price = Month == MonthsInYear ? line : Wobble(line, random.NextDouble());
+                _closed[i * (MonthsInYear + 1) + Month] = price;
+            }
+        }
+
+        // 직선 위의 달말 가격: 처음 → 목표 12등분. 폭락 해는 첫 달말부터 목표예요.
+        private long LinePrice(int i, int month)
+        {
+            return CrashYear ? _target[i] : _start[i] + (_target[i] - _start[i]) * month / MonthsInYear;
+        }
+
+        private static long Wobble(long line, double draw)
+        {
+            double w = (draw * 2 - 1) * FinanceRules.MonthWobble;
+            return Math.Max(FinanceRules.MinPrice, (long)Math.Round(line * (1 + w), MidpointRounding.AwayFromZero));
         }
 
         private static void CheckIndex(int i)

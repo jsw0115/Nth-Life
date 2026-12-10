@@ -54,11 +54,8 @@ namespace NthLife.UI
                 label += $" · {UiText.Number(market.Shares(i))}주";
             }
 
-            CardButton button = WorkEventPresenter.Button(label, () =>
-            {
-                SelectedStock = i;
-                a.Select(i);
-            });
+            // 고른 기업은 컨트롤러가 Guarded 안에서 바꿔요 (둘이 어긋나지 않게).
+            CardButton button = WorkEventPresenter.Button(label, () => a.Select(i));
             button.Selected = i == SelectedStock;
             return button;
         }
@@ -98,13 +95,16 @@ namespace NthLife.UI
             return Row(string.Empty, buttons.ToArray());
         }
 
-        // 구독 중이면 올해 힌트(HINT-01 모양), 아니면 안내. 힌트는 60%만 맞아요 (M12).
+        // 신문값을 낸 해에는 올해 힌트(HINT-01 모양), 켰지만 아직 안 냈으면 배달 안내, 끄면 소개. 힌트는 60%만 맞아요
+        // (M12, 결정 424: 켜기만 해서 공짜로 보지 못하게 월급날에 한 번 낸 뒤부터 보여 줘요).
         private MoneyRow NewspaperRow(MoneyActions a)
         {
             bool on = _finance.Newspaper;
-            string text = on ? HintText() : $"경제 신문 · 월 {UiText.Number(FinanceRules.NewspaperFee)}원 · 업종 힌트를 줘요";
+            string text = on ? NewspaperText() : $"경제 신문 · 월 {UiText.Number(FinanceRules.NewspaperFee)}원 · 업종 힌트를 줘요";
             return Row(text, WorkEventPresenter.Button(on ? "구독 끊기" : "구독하기", () => a.Newspaper(!on)));
         }
+
+        private string NewspaperText() => _finance.NewspaperPaid ? HintText() : "다음 월급날부터 신문이 와요"; // 제안
 
         private string HintText()
         {

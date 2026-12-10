@@ -96,7 +96,8 @@ namespace NthLife.UI
     /// <summary>
     /// [돈] 메뉴(SB-11)에 보여 줄 값을 만들어요. 값은 읽기만 해요: 버튼을 누르면 <see cref="MoneyActions"/>를 부르고,
     /// 돈이 바뀌는 일은 컨트롤러가 FinanceSession에 시켜요. 글자는 모두 초안이에요 (구현계획_돈메뉴 Task 5).
-    /// 탭마다 줄을 만드는 코드는 MoneyPresenter.Stock.cs(주식), MoneyPresenter.Lottery.cs(복권)에 있어요.
+    /// 탭마다 줄을 만드는 코드는 MoneyPresenter.Saving.cs(예금·적금), MoneyPresenter.Stock.cs(주식),
+    /// MoneyPresenter.Lottery.cs(복권)에 있어요.
     /// </summary>
     public sealed partial class MoneyPresenter
     {

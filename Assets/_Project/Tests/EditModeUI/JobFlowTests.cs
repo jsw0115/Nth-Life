@@ -298,7 +298,7 @@ namespace NthLife.UI.Tests
         }
 
         // 첫 지원 시즌에 E급에 합격해 직장을 시작해요.
-        private static WorkSession HiredWork(JobPlay play)
+        internal static WorkSession HiredWork(JobPlay play)
         {
             play.ReachSeason(Career.Office);
             Assert.That(play.ApplyAndDecide("E", true).Hired, Is.True);
@@ -309,7 +309,7 @@ namespace NthLife.UI.Tests
         }
 
         // 한 해 칸 4개를 쉬기로 지나요.
-        private static void PrepSlots(JobPlay play)
+        internal static void PrepSlots(JobPlay play)
         {
             for (var i = 0; i < GameCalendar.SlotsPerYear; i++)
             {
@@ -696,6 +696,94 @@ namespace NthLife.UI.Tests
                 Assert.That(finance.Newspaper, Is.True);
                 rig.Call("OnMoneyTicket");
                 Assert.That(finance.Lottery.BoughtThisMonth, Is.EqualTo(1));
+            }
+        }
+
+        // 사직 결산이면 돈 칩이 꺼지고 소문이 없어요. 재입사하면 칩이 켜지고 새 해 소문이 한 번만 잡혀요 (결정 143·370).
+        [Test]
+        public void ResignedYearTurnsTheChipOffAndRejoinTurnsItOn()
+        {
+            JobPlay jobs = JobPlay.HighSchoolOnly("female");
+            WorkSession work = JobFlowTests.HiredWork(jobs);
+            work.Events.Clear();
+            work.RequestResign();
+            JobFlowTests.PrepSlots(jobs);
+            double[] draws = Draws(0.5, 0.0, 0.5).Concat(Draws(0.5, 0.35, 0.25)).ToArray();
+            var finance = new FinanceSession(jobs.School, new FakeRandom(draws));
+            using (TownRig rig = TownRig.AtYearEnd(jobs, work, finance))
+            {
+                Assert.That(rig.Grade.Hud.MoneyButtonOn, Is.True, "사직서를 낸 해는 아직 직장이에요");
+
+                // OnYearEndConfirmed는 결산 뒤 취준 칸까지 시작해서, 결산 앞뒤 단계만 차례로 불러요.
+                var (company, performance) = ((string, int))rig.Call("BeforeWorkSettle");
+                YearEndReport report = work.Settle();
+                rig.Call("AfterWorkSettle", company, performance, report);
+                rig.Call("RejoinJobSearchIfResigned", report);
+
+                Assert.That(work.Resigned, Is.True);
+                Assert.That(rig.Grade.Hud.MoneyButtonOn, Is.False, "사직 결산 뒤 돈 칩이 꺼져요");
+                Assert.That(Drained(work.Events, 364).Count(k => k == WorkEventKind.StockRumor), Is.EqualTo(0));
+
+                jobs.ReachSeason(Career.Office);
+                Assert.That(jobs.ApplyAndDecide("E", true).Hired, Is.True);
+                rig.Call("OnRejoinHired");
+
+                Assert.That(work.Resigned, Is.False);
+                Assert.That(rig.Grade.Hud.MoneyButtonOn, Is.True, "재입사하면 돈 칩이 켜져요");
+                Assert.That(Drained(work.Events, 364).Count(k => k == WorkEventKind.StockRumor), Is.EqualTo(1));
+            }
+        }
+
+        // 기업 버튼은 컨트롤러의 Guarded 안에서 고른 기업을 바꿔요. 잠겨 있으면(빨리 두 번 누름) 고른 기업도 안 바뀌어요.
+        [Test]
+        public void StockButtonSelectsThroughTheGuard()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            using (TownRig rig = AtWorkWith(play, Finance(play, Draws(0.5, 0.0, 0.5))))
+            {
+                rig.Call("OpenMoneyMenu", MoneyTab.Stock);
+                var presenter = rig.Get<MoneyPresenter>("_moneyPresenter");
+
+                rig.Set("_locked", true);
+                ClickMenu(rig, "구름다리소프트");
+                Assert.That(presenter.SelectedStock, Is.EqualTo(0), "잠겨 있으면 안 바뀌어요");
+
+                rig.Set("_locked", false);
+                ClickMenu(rig, "구름다리소프트");
+                Assert.That(presenter.SelectedStock, Is.EqualTo(1));
+                Assert.That(rig.Get<MoneyMenuView>("_moneyMenu").GetComponentsInChildren<TMP_Text>()
+                    .Any(t => t.text.StartsWith("구름다리소프트 ") && t.text.Contains("주 · 평가")), Is.True,
+                    "메뉴가 새로 그려져 고른 기업 줄이 바뀌어요");
+            }
+        }
+
+        // 돈 메뉴에서 그 글자로 시작하는 버튼을 눌러요.
+        private static void ClickMenu(TownRig rig, string labelStart)
+        {
+            ClayButton button = rig.Get<MoneyMenuView>("_moneyMenu").GetComponentsInChildren<ClayButton>()
+                .First(b => b.GetComponentInChildren<TMP_Text>().text.StartsWith(labelStart));
+            button.GetComponentInChildren<Button>().onClick.Invoke();
+        }
+
+        // 칸의 마지막 날 월말에 꽝이면 곧 결산·결과 화면이 돈 칩 글자를 지워요. 그래서 마을이 다시 보일 때 띄워요 (M16).
+        [Test]
+        public void LotteryFloatOnTheLastDayWaitsForTheNextSlot()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            play.School.AddMoney(1_000_000);
+            double[] wobbles = Enumerable.Repeat(0.5, 4 * FinanceRules.StockCount).ToArray();
+            FinanceSession finance = Finance(play, Draws(0.5, 0.0, 0.5).Concat(wobbles).Append(0.99).ToArray());
+            using (TownRig rig = AtWorkWith(play, finance))
+            {
+                TownLoop loop = rig.Loop;
+                rig.PassDaysUntil(() => loop.DayIndex == loop.DaysInSlot - 1);
+                Assert.That(finance.BuyTicket(), Is.True);
+                rig.PassDay();
+                Assert.That(loop.Slot, Is.Null, "칸이 끝났어요");
+                Assert.That(rig.Grade.Hud.MoneyFloatText, Is.Not.EqualTo("복권 꽝"), "마을이 안 보이면 기다려요");
+                rig.Refill();
+                rig.WaitForNextSlot();
+                Assert.That(rig.Grade.Hud.MoneyFloatText, Is.EqualTo("복권 꽝"), "다음 칸이 시작되자 떠요");
             }
         }
 

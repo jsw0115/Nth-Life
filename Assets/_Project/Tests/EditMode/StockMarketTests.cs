@@ -28,11 +28,13 @@ namespace NthLife.Tests
             return new FakeRandom(values.ToArray());
         }
 
-        private static void CloseMonths(StockMarket market, int count)
+        // 흔들림이 없는 달말 (값 0.5 → 흔들림 0)로 닫아요. random을 주면 그 값으로 닫아요 (결정 423).
+        private static void CloseMonths(StockMarket market, int count, IRandom random = null)
         {
+            random = random ?? new FakeRandom(Enumerable.Repeat(0.5, count * FinanceRules.StockCount).ToArray());
             for (int i = 0; i < count; i++)
             {
-                market.CloseMonth();
+                market.CloseMonth(random);
             }
         }
 
@@ -137,7 +139,7 @@ namespace NthLife.Tests
                 Assert.That(market.Price(i), Is.EqualTo(10_000));
             }
 
-            market.CloseMonth();
+            CloseMonths(market, 1);
             for (int i = 0; i < 10; i++)
             {
                 Assert.That(market.Price(i), Is.EqualTo(6_500));
@@ -283,6 +285,163 @@ namespace NthLife.Tests
             Assert.That(market.Target(0), Is.EqualTo(100));
             CloseMonths(market, 1);
             Assert.That(market.Price(0), Is.EqualTo(100));
+        }
+
+        // 달말 가격은 직선 위에 -10%~+10% 흔들림이 얹혀요 (결정 423). 0.0은 -10%, 1.0에 가까우면 +10%, 0.5는 흔들림 없음이에요.
+        [Test]
+        public void MonthCloseWobblesTheLine()
+        {
+            var market = new StockMarket();
+            market.PlanYear(Draws());
+            var wobble = new FakeRandom(0.0, 1.0 - 1e-9, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5);
+
+            market.CloseMonth(wobble);
+
+            Assert.That(wobble.Remaining, Is.EqualTo(0), "기업마다 한 번씩 10번 뽑아요");
+            Assert.That(market.Month, Is.EqualTo(1));
+            Assert.That(market.Price(0), Is.EqualTo(9_225), "직선 10,250 -10%");
+            Assert.That(market.Price(1), Is.EqualTo(11_045), "직선 10,041 +10%");
+            Assert.That(market.Price(2), Is.EqualTo(10_041), "흔들림 없음");
+        }
+
+        [Test]
+        public void WobbleStaysWithinTenPercentOfTheLine()
+        {
+            var market = new StockMarket();
+            var random = new SystemRandom(11);
+            market.PlanYear(Draws());
+
+            for (int month = 1; month < 12; month++)
+            {
+                market.CloseMonth(random);
+                for (int i = 0; i < 10; i++)
+                {
+                    double line = market.StartPrice(i) + (market.Target(i) - market.StartPrice(i)) * month / 12;
+                    Assert.That(market.Price(i), Is.InRange(System.Math.Max(100, line * 0.9 - 1), line * 1.1 + 1),
+                        $"{month}월 {i}번");
+                }
+            }
+        }
+
+        [Test]
+        public void YearEndMonthIsExactlyTheTarget()
+        {
+            var market = new StockMarket();
+            var random = new FakeRandom(Enumerable.Repeat(0.9, 110).ToArray());
+            market.PlanYear(Draws());
+
+            for (int month = 0; month < 12; month++)
+            {
+                market.CloseMonth(random);
+            }
+
+            Assert.That(random.Remaining, Is.EqualTo(0), "12번째 달말은 뽑지 않아요 (11 x 10)");
+            for (int i = 0; i < 10; i++)
+            {
+                Assert.That(market.Price(i), Is.EqualTo(market.Target(i)));
+            }
+
+            market.CloseMonth(new FakeRandom(0.0));
+            Assert.That(market.Month, Is.EqualTo(12), "12달 뒤에는 더 안 가요");
+            Assert.That(market.Price(0), Is.EqualTo(market.Target(0)));
+        }
+
+        [Test]
+        public void SameSeedGivesSamePrices()
+        {
+            StockMarket first = Played(5);
+            StockMarket second = Played(5);
+            StockMarket other = Played(6);
+
+            for (int month = 0; month <= 12; month++)
+            {
+                Assert.That(first.PriceAt(3, month), Is.EqualTo(second.PriceAt(3, month)));
+            }
+
+            Assert.That(Enumerable.Range(0, 13).Select(m => first.PriceAt(3, m)),
+                Is.Not.EqualTo(Enumerable.Range(0, 13).Select(m => other.PriceAt(3, m))));
+        }
+
+        private static StockMarket Played(int seed)
+        {
+            var market = new StockMarket();
+            var random = new SystemRandom(seed);
+            market.PlanYear(random);
+            for (int month = 0; month < 12; month++)
+            {
+                market.CloseMonth(random);
+            }
+
+            return market;
+        }
+
+        [Test]
+        public void GraphKeepsEachClosedMonthEndPrice()
+        {
+            var market = new StockMarket();
+            market.PlanYear(Draws());
+            CloseMonths(market, 1, new FakeRandom(Enumerable.Repeat(0.0, 10).ToArray()));
+            long first = market.Price(1);
+            CloseMonths(market, 1, new FakeRandom(Enumerable.Repeat(0.9, 10).ToArray()));
+
+            Assert.That(market.PriceAt(1, 0), Is.EqualTo(10_000));
+            Assert.That(market.PriceAt(1, 1), Is.EqualTo(first), "지난 달말 가격은 그대로예요");
+            Assert.That(market.Price(1), Is.EqualTo(market.PriceAt(1, 2)));
+            Assert.That(market.Price(1), Is.Not.EqualTo(first));
+            Assert.That(market.PriceAt(1, 9), Is.EqualTo(market.Price(1)), "아직 안 닫은 달은 지금 가격이에요");
+        }
+
+        [Test]
+        public void CrashStillShowsAtFirstMonthEndWithWobbleOnTop()
+        {
+            var calm = new StockMarket();
+            var low = new StockMarket();
+            calm.PlanYear(Draws(crash: 0.1));
+            low.PlanYear(Draws(crash: 0.1));
+
+            CloseMonths(calm, 1);
+            CloseMonths(low, 1, new FakeRandom(Enumerable.Repeat(0.0, 10).ToArray()));
+
+            Assert.That(calm.Price(0), Is.EqualTo(6_500));
+            Assert.That(low.Price(0), Is.EqualTo(5_850), "내려앉은 가격 6,500의 -10%");
+        }
+
+        [Test]
+        public void WobbleNeverGoesBelowMinPrice()
+        {
+            var market = new StockMarket();
+            for (int year = 0; year < 15; year++)
+            {
+                market.PlanYear(Draws(crash: 0.0));
+                market.SettleYear(-1, 50);
+            }
+
+            market.PlanYear(Draws(crash: 0.0));
+            CloseMonths(market, 1, new FakeRandom(Enumerable.Repeat(0.0, 10).ToArray()));
+
+            Assert.That(market.Price(0), Is.EqualTo(100));
+        }
+
+        [Test]
+        public void SellingHugeHoldingDoesNotOverflowTheCost()
+        {
+            var market = new StockMarket();
+            for (int year = 0; year < 15; year++)
+            {
+                market.PlanYear(Draws(crash: 0.0));
+                market.SettleYear(-1, 50);
+            }
+
+            Assert.That(market.Price(0), Is.EqualTo(100));
+            Assert.That(market.Buy(0, 99_900_000_000L), Is.EqualTo(99_900_000_000L));
+            Assert.That(market.Shares(0), Is.EqualTo(999_000_000));
+
+            long received = market.Sell(0, 499_500_000);
+
+            Assert.That(received, Is.EqualTo(49_950_000_000L));
+            Assert.That(market.RealizedGain, Is.EqualTo(0), "산 값도 절반만 덜어요");
+            Assert.That(market.UnrealizedGain, Is.EqualTo(0));
+            Assert.That(market.Shares(0), Is.EqualTo(499_500_000));
         }
 
         [Test]

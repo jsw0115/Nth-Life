@@ -539,18 +539,23 @@ namespace NthLife.UI.Tests
         {
             WorkPlay play = WorkPlay.DebtThirty(borrowed: 30000000);
             play.School.AddMoney(99_999_999_999L);
-            var finance = new FinanceSession(play.School, new FakeRandom(Enumerable.Repeat(0.5, 21).ToArray()));
+            // 가장 긴 신문 힌트 "반도체 … 어둡게"가 나오는 해 (힌트 업종 0.25 = 반도체, 맞음 0.9 = 틀림 → 어둡게).
+            double[] draws = Enumerable.Repeat(0.5, 19).Concat(new[] { 0.25, 0.9 }).ToArray();
+            var finance = new FinanceSession(play.School, new FakeRandom(draws));
             finance.SetNewspaper(true);
+            finance.PassDay(0, 24, true); // 월급날에 신문값을 내야 힌트가 보여요 (결정 424)
             finance.BuyStock(0, 500_000_000L);
             finance.BuyStock(1, 500_000_000L);
             finance.PutDeposit(50_000_000_000L);
             for (int i = 0; i < 12; i++)
             {
-                finance.Market.CloseMonth();
+                finance.Market.CloseMonth(new FakeRandom());
             }
 
             var presenter = new MoneyPresenter(play.School, finance, () => 123_456_789L);
             MoneyMenuView view = Build<MoneyMenuView>();
+            string hint = presenter.Menu(MoneyTab.Stock, new MoneyActions()).Rows[7].Text;
+            Assert.That(hint, Does.Contain("반도체").And.Contain("어둡게"), "가장 긴 힌트로 맞춰 봐요");
             foreach (MoneyTab tab in new[] { MoneyTab.Stock, MoneyTab.Saving, MoneyTab.Lottery, MoneyTab.House })
             {
                 view.Bind(presenter.Menu(tab, new MoneyActions()));

@@ -38,6 +38,9 @@ namespace NthLife.Tests
             return values.ToArray();
         }
 
+        // 월말 주가 흔들림 뽑기 10개 (기업마다 하나, 0.5는 흔들림 없음). 월말에 복권 뽑기보다 먼저 써요 (결정 423).
+        private static double[] Wobble() => Enumerable.Repeat(0.5, FinanceRules.StockCount).ToArray();
+
         private FinanceSession Begin(FakeRandom random, long money, out SchoolLifeSession school)
         {
             school = WorkSessionTests.BeginWork(_rules, 50).school;
@@ -220,9 +223,51 @@ namespace NthLife.Tests
         }
 
         [Test]
+        public void NewspaperHintNeedsAPaidPayday()
+        {
+            var finance = Begin(1_000_000, out _);
+            Assert.IsFalse(finance.NewspaperPaid);
+
+            finance.SetNewspaper(true);
+            Assert.IsFalse(finance.NewspaperPaid, "켜기만 하면 아직이에요");
+            finance.PassDay(Slot, Payday, false);
+            Assert.IsFalse(finance.NewspaperPaid, "월급날이 아니에요");
+            finance.PassDay(Slot, Payday, true);
+            Assert.IsTrue(finance.NewspaperPaid, "신문값을 낸 뒤부터예요");
+        }
+
+        [Test]
+        public void NewspaperPaidIsFalseWhenTheFeeWasNotTaken()
+        {
+            var finance = Begin(29_999, out _);
+            finance.SetNewspaper(true);
+
+            finance.PassDay(Slot, Payday, true);
+
+            Assert.IsFalse(finance.Newspaper);
+            Assert.IsFalse(finance.NewspaperPaid, "돈이 모자라 못 냈어요");
+        }
+
+        [Test]
+        public void NewspaperPaidResetsInTheNewYear()
+        {
+            var finance = Begin(Year(0.5, YearValues(0.5)), 5_000_000, out _);
+            finance.SetNewspaper(true);
+            finance.PassDay(Slot, Payday, true);
+            Assert.IsTrue(finance.NewspaperPaid);
+
+            finance.Settle("없는회사", 50);
+
+            Assert.IsTrue(finance.Newspaper, "구독은 이어져요");
+            Assert.IsFalse(finance.NewspaperPaid, "새 해 힌트는 다시 내야 봐요");
+            finance.PassDay(Slot, Payday, true);
+            Assert.IsTrue(finance.NewspaperPaid);
+        }
+
+        [Test]
         public void MonthEndDraw()
         {
-            var finance = Begin(Year(0.5, 0.0, 0.9), 1_000_000, out var school);
+            var finance = Begin(Year(0.5, Wobble().Concat(new[] { 0.0, 0.9 }).ToArray()), 1_000_000, out var school);
             Assert.GreaterOrEqual(school.Age, FinanceRules.LotteryMinAge);
 
             Assert.IsTrue(finance.BuyTicket());
@@ -244,7 +289,8 @@ namespace NthLife.Tests
         [Test]
         public void SecondPrizeNewsAndNoNewsForLowRanks()
         {
-            var finance = Begin(Year(0.5, 0.00001, 0.05, 0.05), 1_000_000, out _);
+            double[] extra = Wobble().Concat(new[] { 0.00001, 0.05 }).Concat(Wobble()).Append(0.05).ToArray();
+            var finance = Begin(Year(0.5, extra), 1_000_000, out _);
             finance.BuyTicket();
             finance.BuyTicket();
 

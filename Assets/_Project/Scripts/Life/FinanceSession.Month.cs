@@ -49,6 +49,7 @@ namespace NthLife.Life
             double change = Market.SettleYear(employer, performance);
             var end = YearEnd(interest, Deposit.Balance, change, Market.Value);
             Market.PlanYear(_random);
+            NewspaperPaid = false;
             return end;
         }
 
@@ -99,7 +100,7 @@ namespace NthLife.Life
             _news.Enqueue(FinanceNews.SavingMatured);
         }
 
-        // 월급날 신문값. 돈이 모자라면 신문을 끊어요.
+        // 월급날 신문값. 돈이 모자라면 신문을 끊어요. 낸 해에는 그해 힌트를 볼 수 있어요 (결정 424).
         private void PayNewspaper()
         {
             if (!Newspaper)
@@ -114,12 +115,13 @@ namespace NthLife.Life
             }
 
             _school.AddMoney(-FinanceRules.NewspaperFee);
+            NewspaperPaid = true;
         }
 
         private LotteryResult CloseMonth()
         {
             Deposit.CloseMonth();
-            Market.CloseMonth();
+            Market.CloseMonth(_random);
             if (Market.CrashYear && Market.Month == 1)
             {
                 _news.Enqueue(FinanceNews.Crash);
