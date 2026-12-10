@@ -1,4 +1,6 @@
 using System;
+using System.Linq;
+using NthLife.DataModels;
 
 namespace NthLife.Life
 {
@@ -56,10 +58,10 @@ namespace NthLife.Life
 
         /// <summary>
         /// 4단계 개발자가 서버 증설을 아직 안 골랐는지. 고를 때까지 결산할 수 없어요 (Q2 A). 이직·재입사한 회사에서는
-        /// 그 회사 결산을 한 번 마친 뒤에 다시 물어요 (결정 413).
+        /// 그 회사 결산을 한 번 마친 뒤에 다시 물어요 (결정 413). 정년퇴직한 뒤에는 묻지 않아요 (8-4 WU-04, 제안).
         /// </summary>
         public bool ServerOfferPending =>
-            !_serversChosen && CompanyYears >= 1 && WorkRules.ServersOffered(_start.Career, Level);
+            !_serversChosen && !IsRetired && CompanyYears >= 1 && WorkRules.ServersOffered(_start.Career, Level);
 
         /// <summary>개발자인지. 업적 첫 배포가 읽어요 (결정 32).</summary>
         public bool IsDeveloper => _start.Career == Career.Developer;
@@ -79,7 +81,9 @@ namespace NthLife.Life
 
         /// <summary>
         /// 서버 증설 제안에 답해요. 제안이 있을 때 한 번만 되고 되돌릴 수 없어요. 증설하면 올해 아직 안 뜬 장애 하나를 빼고,
-        /// 다음 해부터 장애가 1번이에요 (Q2 A, D8).
+        /// 다음 해부터 장애가 1번이에요 (Q2 A, D8). 올해 장애가 이미 모두 뜬 뒤(해 중간에 불러온 판)에 골라도 고른 것은
+        /// <c>_serversChosen</c>에 남고 저장해서, 불러온 뒤에도 카드가 해 중간에 다시 오지 않아요 (8-4 WU-04, 구현계획_저장
+        /// Task 4a).
         /// </summary>
         public void ChooseServers(bool expand)
         {
@@ -210,6 +214,78 @@ namespace NthLife.Life
 
             App = WorkRules.AppHits(_random.NextDouble()) ? AppState.Hit : AppState.Flop;
             _news = App == AppState.Hit ? WorkNews.AppHit : WorkNews.AppFlop;
+        }
+
+        // ---- 저장·불러오기 (구현계획_저장 Task 4a, 결정 382) ----
+
+        private void DeveloperToSave(DevSaveData dev)
+        {
+            Array.Copy(_stacks, dev.stacks, _stacks.Length);
+            dev.stack_carry = _stackCarry;
+            dev.app_carry = _appCarry;
+            dev.servers_chosen = _serversChosen;
+            dev.news = (int)_news;
+            dev.tech_debt = TechDebt;
+            dev.refactor_bonus = RefactorBonus;
+            dev.last_debt_cut = LastDebtCut;
+            dev.refactored_this_year = RefactoredThisYear;
+            dev.last_stack = (int)LastStack;
+            dev.app_progress = AppProgress;
+            dev.app = (int)App;
+            dev.servers_expanded = ServersExpanded;
+        }
+
+        // 카드 수·부채·앱 진행은 범위 안이고, 증설은 고른 뒤에만 있고, 회사원은 이 값이 모두 처음 그대로예요.
+        private void CheckDeveloperSave(DevSaveData dev)
+        {
+            bool shaped = dev.stacks != null && dev.stacks.Length == _stacks.Length
+                && dev.stacks.All(count => count >= 0 && count <= WorkRules.StackPerKind)
+                && Enum.IsDefined(typeof(WorkNews), dev.news) && Enum.IsDefined(typeof(StackKind), dev.last_stack)
+                && Enum.IsDefined(typeof(AppState), dev.app);
+            bool ranges = shaped && dev.tech_debt >= 0 && dev.tech_debt <= WorkRules.DebtMax
+                && dev.refactor_bonus >= 0 && dev.refactor_bonus <= WorkRules.RefactorBonusMax
+                && dev.last_debt_cut >= 0 && dev.last_debt_cut <= WorkRules.RefactorDebt
+                && Math.Abs(dev.stack_carry) < SlotWeight.Denominator
+                && Math.Abs(dev.app_carry) < SlotWeight.Denominator
+                && (dev.servers_chosen || !dev.servers_expanded);
+            if (!ranges || !IsAppProgressValid(dev) || (!IsDeveloper && !IsDeveloperBlank(dev)))
+            {
+                throw new ArgumentException("직장 세이브의 개발자 값이 맞지 않아요.", nameof(dev));
+            }
+        }
+
+        // 앱은 만드는 중이면 진행이 칸 수 미만이고, 출시했으면 칸 수와 같고, 시작 전이면 0이에요 (OnApp).
+        private static bool IsAppProgressValid(DevSaveData dev)
+        {
+            var state = (AppState)dev.app;
+            return state == AppState.None ? dev.app_progress == 0
+                : state == AppState.Building ? dev.app_progress >= 0 && dev.app_progress < WorkRules.AppSlots
+                : dev.app_progress == WorkRules.AppSlots;
+        }
+
+        private static bool IsDeveloperBlank(DevSaveData dev)
+        {
+            return dev.stacks.All(count => count == 0) && dev.stack_carry == 0 && dev.app_carry == 0
+                && !dev.servers_chosen && dev.news == (int)WorkNews.None && dev.tech_debt == 0
+                && dev.refactor_bonus == 0 && dev.last_debt_cut == 0 && !dev.refactored_this_year
+                && dev.app_progress == 0 && dev.app == (int)AppState.None && !dev.servers_expanded;
+        }
+
+        private void RestoreDeveloper(DevSaveData dev)
+        {
+            Array.Copy(dev.stacks, _stacks, _stacks.Length);
+            _stackCarry = dev.stack_carry;
+            _appCarry = dev.app_carry;
+            _serversChosen = dev.servers_chosen;
+            _news = (WorkNews)dev.news;
+            TechDebt = dev.tech_debt;
+            RefactorBonus = dev.refactor_bonus;
+            LastDebtCut = dev.last_debt_cut;
+            RefactoredThisYear = dev.refactored_this_year;
+            LastStack = (StackKind)dev.last_stack;
+            AppProgress = dev.app_progress;
+            App = (AppState)dev.app;
+            ServersExpanded = dev.servers_expanded;
         }
 
         // 3장이 안 찬 종류 가운데 (int)(NextDouble() × 남은 종류 수)번째를 골라요. 다 찼으면 굴리지 않고 알림도 없어요

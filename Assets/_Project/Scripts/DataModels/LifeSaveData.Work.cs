@@ -1,0 +1,116 @@
+using System;
+using System.Collections.Generic;
+
+namespace NthLife.DataModels
+{
+    /// <summary>
+    /// 입사 때 정해진 값이에요 (<c>life.work_start</c>, <c>WorkStart</c>, Task 4a). 이직 뒤에는 취업 준비 쪽
+    /// 입사 기록이 아니라 직장이 지금 들고 있는 값을 담아요 (표).
+    /// </summary>
+    [Serializable]
+    public sealed class WorkStartSaveData
+    {
+        /// <summary>입사 값이 있는지 (첫 출근 전에는 없어요).</summary>
+        public bool has_start;
+        /// <summary>회사 등급.</summary>
+        public string company_grade = "";
+        /// <summary>회사 이름.</summary>
+        public string company_name = "";
+        /// <summary>진로 (<c>Career</c>).</summary>
+        public int career;
+        /// <summary>학력 (<c>Education</c>).</summary>
+        public int education;
+        /// <summary>기본 월급.</summary>
+        public int base_pay;
+        /// <summary>첫 승진까지 해 수.</summary>
+        public int first_promotion_years;
+    }
+
+    /// <summary>
+    /// 워라밸·주말 출근 상태예요 (<c>life.work_life</c>, <c>WorkSession.Balance</c>·<c>.Weekend</c>, Task 4a).
+    /// </summary>
+    [Serializable]
+    public sealed class WorkLifeSaveData
+    {
+        /// <summary>삶의 점수.</summary>
+        public int life_points;
+        /// <summary>번 삶의 점수 합계.</summary>
+        public int life_points_earned;
+        /// <summary>야근 횟수.</summary>
+        public int overtime_count;
+        /// <summary>강제 야근을 받아들인 횟수.</summary>
+        public int forced_accepted;
+        /// <summary>서버 장애를 처리한 횟수.</summary>
+        public int outages_handled;
+        /// <summary>칼퇴가 열렸는지.</summary>
+        public bool kaltoe_unlocked;
+        /// <summary>칼퇴 소식이 대기 중인지.</summary>
+        public bool kaltoe_news_pending;
+        /// <summary>가진 취미 id (<c>_hobbies</c>).</summary>
+        public List<string> hobbies = new List<string>();
+        /// <summary>주말 출근한 날짜 ("yyyy-MM-dd", <c>HashSet&lt;DateTime&gt;</c> → 글자 목록, S15).</summary>
+        public List<string> weekend_days = new List<string>();
+        /// <summary>주말 수당(토큰) 수.</summary>
+        public int weekend_token_count;
+        /// <summary>주말 출근 합계.</summary>
+        public int weekend_work_total;
+        /// <summary>마지막 주말 출근 날짜 ("yyyy-MM-dd", <c>DateTime?</c>이라 없으면 빈 글자).</summary>
+        public string last_weekend_work = "";
+        /// <summary>주말 출근을 이은 주 수.</summary>
+        public int weekend_week_streak;
+    }
+
+    /// <summary>개발자 특화 상태예요 (<c>life.dev</c>, <c>WorkSession.Developer</c>, Task 4a).</summary>
+    [Serializable]
+    public sealed class DevSaveData
+    {
+        /// <summary>스택 카드 수 (<c>StackKind</c> 차례).</summary>
+        public int[] stacks = new int[LifeSaveSizes.Stacks];
+        /// <summary>스택 이월 (<c>_stackCarry</c>, S11).</summary>
+        public int stack_carry;
+        /// <summary>앱 이월 (<c>_appCarry</c>, S11).</summary>
+        public int app_carry;
+        /// <summary>서버 증설을 거절한 상태 (<c>_serversChosen</c>).</summary>
+        public bool servers_chosen;
+        /// <summary>알림 (<c>WorkNews</c>).</summary>
+        public int news;
+        /// <summary>기술 부채.</summary>
+        public int tech_debt;
+        /// <summary>리팩토링 보너스.</summary>
+        public int refactor_bonus;
+        /// <summary>마지막으로 줄인 부채.</summary>
+        public int last_debt_cut;
+        /// <summary>올해 리팩토링했는지.</summary>
+        public bool refactored_this_year;
+        /// <summary>마지막으로 받은 스택 종류 (<c>StackKind</c>).</summary>
+        public int last_stack;
+        /// <summary>앱 진행도.</summary>
+        public int app_progress;
+        /// <summary>앱 상태 (<c>AppState</c>).</summary>
+        public int app;
+        /// <summary>서버를 증설했는지.</summary>
+        public bool servers_expanded;
+    }
+
+    /// <summary>
+    /// 직장 사건 상태예요 (<c>life.pending_events</c>, <c>WorkEvents</c>, Task 4a·5b). 튜플 대신 나란한 배열을 써요 (S15).
+    /// </summary>
+    [Serializable]
+    public sealed class WorkEventsSaveData
+    {
+        /// <summary>날이 안 된 사건의 날 (<c>_pending</c>, 한 해 안 0~364). <c>pending_kinds</c>와 나란해요.</summary>
+        public List<int> pending_days = new List<int>();
+        /// <summary>날이 안 된 사건의 종류 (<c>WorkEventKind</c>).</summary>
+        public List<int> pending_kinds = new List<int>();
+        /// <summary>줄 선 사건 종류 (<c>_queue</c>, 앞에서부터).</summary>
+        public List<int> queue = new List<int>();
+        /// <summary>떠 있는 사건이 있는지 (<c>Active</c>).</summary>
+        public bool has_active;
+        /// <summary>떠 있는 사건의 종류 (<c>WorkEventKind</c>).</summary>
+        public int active_kind;
+        /// <summary>떠 있는 사건의 남은 시간 (초).</summary>
+        public float active_remaining;
+        /// <summary>꺼낸 사건 종류 (<c>Claim()</c>으로 꺼낸 카드, 없으면 -1, S13·결정 429).</summary>
+        public int claimed_kind = -1;
+    }
+}

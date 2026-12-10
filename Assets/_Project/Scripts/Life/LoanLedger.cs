@@ -1,4 +1,5 @@
 using System;
+using NthLife.DataModels;
 
 namespace NthLife.Life
 {
@@ -19,6 +20,38 @@ namespace NthLife.Life
 
         /// <summary>대출 금리(연).</summary>
         public double Rate => UniversityRules.LoanRate;
+
+        /// <summary>장부를 저장 칸에 담아요 (구현계획_저장 Task 3a). 직장은 같은 객체를 받으니 한 번만 담아요.</summary>
+        public LoanSaveData ToSave()
+        {
+            return new LoanSaveData { borrowed = Borrowed, balance = Balance, repaid = Repaid };
+        }
+
+        /// <summary>
+        /// 저장한 장부 값으로 되살려요. 아직 쓰지 않은 장부에만 되고(아니면 InvalidOperationException), 음수는
+        /// ArgumentException이에요 (S9). 이자·상환을 다시 계산하지 않고 세 값만 넣어요.
+        /// </summary>
+        public void Restore(LoanSaveData data)
+        {
+            if (data == null)
+            {
+                throw new ArgumentNullException(nameof(data));
+            }
+
+            if (Borrowed != 0 || Balance != 0 || Repaid != 0)
+            {
+                throw new InvalidOperationException("이미 쓴 장부에는 되살릴 수 없어요.");
+            }
+
+            if (data.borrowed < 0 || data.balance < 0 || data.repaid < 0)
+            {
+                throw new ArgumentException("대출 세이브의 값이 음수예요.", nameof(data));
+            }
+
+            Borrowed = data.borrowed;
+            Balance = data.balance;
+            Repaid = data.repaid;
+        }
 
         /// <summary>
         /// 학자금을 더 받아요. 음수는 받을 수 없어요.

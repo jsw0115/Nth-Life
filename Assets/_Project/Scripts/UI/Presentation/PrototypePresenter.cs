@@ -71,6 +71,30 @@ namespace NthLife.UI
         }
 
         /// <summary>
+        /// 칸 시작 값(<see cref="Snapshot"/>이 기억한 게이지·돈·낸 돈)을 저장 칸에 담아요. 칸 중간에 저장했다 켜도 결과 화면의 바뀐
+        /// 값이 끊지 않은 것과 같게 해요 (구현계획_저장 S18).
+        /// </summary>
+        public void CaptureSlotStart(DayFlowSaveData data)
+        {
+            data.before = (int[])_before.Clone();
+            data.money_before = _moneyBefore;
+            data.paid_before = _paidBefore;
+        }
+
+        /// <summary>저장한 칸 시작 값으로 되돌려요. 직장을 붙인 뒤(<see cref="SetWork"/> 뒤)에 불러요.</summary>
+        public void RestoreSlotStart(DayFlowSaveData data)
+        {
+            if (data.before == null || data.before.Length != _before.Length || data.paid_before < 0)
+            {
+                throw new ArgumentException("칸 시작 값의 꼴이 맞지 않아요.", nameof(data));
+            }
+
+            Array.Copy(data.before, _before, _before.Length);
+            _moneyBefore = data.money_before;
+            _paidBefore = data.paid_before;
+        }
+
+        /// <summary>
         /// SCR-02 마을. yearDone이면 방금 끝난 해를 보여 줘요.
         /// </summary>
         public GradeScreenData Grade(bool yearDone)

@@ -14,9 +14,10 @@ namespace NthLife.UI
     {
         private SpanLoop _span;
         private LeaveKind _spanKind;
-        private Action _afterSpan;
+        private SpanEnd _spanEnd; // 기간이 끝나면 할 일 (함수 대신 열거라 저장돼요, 구현계획_저장 S6)
         private int _speed = 1;
         private bool _dayPassed;
+        private bool _daySaveDue; // 이번 프레임에 날이 지나서 판을 저장할 차례예요 (S3 ①, Tick이 끝난 뒤 저장)
         private string _runningTitle; // 선택·입원 칸의 이름 (장소 칸은 null)
         private string _resultCategory; // 선택·입원 칸이 끝나면 띄울 결과 화면의 계열 (장소 칸은 null)
 
@@ -47,6 +48,16 @@ namespace NthLife.UI
 
         private void Advance(float seconds)
         {
+            TickTown(seconds);
+
+            // 직장 사건 말풍선은 배속과 관계없이 실제 시간으로 줄어요 (구현계획_직장말풍선 E5). 멈칫하거나 앱으로 돌아온
+            // 프레임에 말풍선이 한꺼번에 사라지지 않게 한 번에 MaxStep까지만 흘려요.
+            TickWorkEvents(Mathf.Min(seconds, TownLoop.MaxStep));
+            SaveIfDayPassed();
+        }
+
+        private void TickTown(float seconds)
+        {
             if (_span != null)
             {
                 TickSpan(seconds);
@@ -63,17 +74,26 @@ namespace NthLife.UI
             {
                 ShowStatus();
             }
+        }
 
-            // 직장 사건 말풍선은 배속과 관계없이 실제 시간으로 줄어요 (구현계획_직장말풍선 E5). 멈칫하거나 앱으로 돌아온
-            // 프레임에 말풍선이 한꺼번에 사라지지 않게 한 번에 MaxStep까지만 흘려요.
-            TickWorkEvents(Mathf.Min(seconds, TownLoop.MaxStep));
+        // 날이 지났으면 판을 저장해요 (S3 ①, 결정 383). Tick이 다 끝난 뒤라 칸·마을 상태가 맞아요 (DayPassed 안에서는 안 함).
+        // 한 프레임에 여러 날이 지나도 한 번이에요. 저장할 수 없는 때(S4)에 지난 날은 다음 날 저장에 담겨요.
+        private void SaveIfDayPassed()
+        {
+            if (!_daySaveDue)
+            {
+                return;
+            }
+
+            _daySaveDue = false;
+            SaveLifeIfAllowed();
         }
 
         // 말풍선을 굴릴 난수는 세션 것과 따로 써요(세션의 난수 순서가 바뀌지 않게). 시드 규칙은 세션과 같아요.
         private TownLoop NewLoop()
         {
             var loop = new TownLoop(_session, _rules, new SystemRandom(Environment.TickCount)) { Speed = _speed };
-            loop.DayPassed += _ => _dayPassed = true;
+            loop.DayPassed += _ => _dayPassed = _daySaveDue = true;
             loop.DayPassed += OnWorkDay; // 직장이면 25일마다 월급 (직장 뼈대 설계 3-3)
             loop.SleepChanged += OnSleepChanged; // 밤에는 집에 가서 자요 (결정 388)
             _grade.SetSpeed(_speed);
@@ -157,6 +177,12 @@ namespace NthLife.UI
         private void OnSpeedPressed()
         {
             _speed = GameSpeed.Next(_speed);
+            ApplySpeed();
+        }
+
+        // 배속을 마을·기간·버튼에 알려요. 이어 하기는 흐름 섹션이 배속을 되살린 뒤 불러요 (S18).
+        private void ApplySpeed()
+        {
             if (_loop != null)
             {
                 _loop.Speed = _speed;
@@ -170,15 +196,11 @@ namespace NthLife.UI
             _grade.SetSpeed(_speed);
         }
 
-        // 한 해짜리 기간(휴학·병역·어학연수·워킹홀리데이·유학)을 마을에서 하루씩 흘려요. 끝나면 after를 불러요.
-        private void StartSpan(SpanLoop span, LeaveKind kind, Action after)
+        // 한 해짜리 기간(휴학·병역·어학연수·워킹홀리데이·유학)을 마을에서 하루씩 흘려요. 끝나면 after가 정한 동작을 해요.
+        // 기간을 시작한 바로 뒤 저장해요 (S3 ③: 휴학을 고름).
+        private void StartSpan(SpanLoop span, LeaveKind kind, SpanEnd after)
         {
-            _span = span;
-            _spanKind = kind;
-            _afterSpan = after;
-            span.Speed = _speed;
-            span.DayPassed += _ => _dayPassed = true;
-            span.SleepChanged += OnSleepChanged;
+            HookSpan(span, kind, after);
             WakeIfStillAsleep(); // 기간은 3월 1일 아침에 시작해요
             RefreshTown();
             ShowOnly(_grade);
@@ -186,6 +208,87 @@ namespace NthLife.UI
             _grade.Map.SetAction("idle");
             _grade.Map.Bubble(string.Empty);
             _grade.Map.SetTapBubble(null);
+            SaveLifeIfAllowed();
+        }
+
+        private void HookSpan(SpanLoop span, LeaveKind kind, SpanEnd after)
+        {
+            _span = span;
+            _spanKind = kind;
+            _spanEnd = after;
+            span.Speed = _speed;
+            span.DayPassed += _ => _dayPassed = _daySaveDue = true;
+            span.SleepChanged += OnSleepChanged;
+        }
+
+        // 이어 하기: 저장한 기간을 주인(S6)으로 다시 만들어 이어요. 취준 병역은 취준이, 휴학·대학 병역은 대학이 세션 쪽 끝
+        // 동작을 다시 만들어요. 컨트롤러 쪽 끝 동작(SpanEnd)은 뒤의 흐름 섹션이 되살려요 (S14).
+        private void ResumeSpan(SpanSaveData data)
+        {
+            SpanLoop span = data.owner == (int)SpanOwner.JobMilitary
+                ? _job.ResumeMilitary(data)
+                : _university.ResumeSpan((SpanOwner)data.owner, (LeaveKind)data.leave_kind, data);
+            HookSpan(span, span.LeaveKind, SpanEnd.None);
+        }
+
+        // 기간이 끝난 뒤 할 동작이에요 (S6). 휴학 안내는 끝난 기간의 종류를 지금 읽어 둬요(기간을 비운 뒤 불러요).
+        private Action AfterSpanOf(SpanEnd end)
+        {
+            LeaveKind kind = _spanKind;
+            switch (end)
+            {
+                case SpanEnd.LeavePopup:
+                    return () => ShowLeavePopup(kind);
+                case SpanEnd.Graduation:
+                    return ShowGraduation;
+                case SpanEnd.CareerPick:
+                    return ShowCareerPick;
+                case SpanEnd.Join:
+                    return ShowJoin;
+                default:
+                    return null;
+            }
+        }
+
+        // 이어 하기: 되살린 마을을 그려요. 기간이면 집에 있고, 칸이면 그 장소에서 하던 일을 보여요(걷던 중이면 다시 걸어가요:
+        // 도착해야 날이 흘러요). 밤이면 자러 가요 (S11).
+        private void ShowResumedTown()
+        {
+            RefreshTown();
+            _grade.SetStatus(string.Empty);
+            ShowOnly(_grade);
+            _grade.Map.Bubble(string.Empty);
+            _grade.Map.SetTapBubble(null);
+            if (_span != null)
+            {
+                _grade.Map.Teleport(Place.Home);
+                _grade.Map.SetNext(null);
+            }
+            else
+            {
+                ShowSlotTown();
+            }
+
+            GoToBedIfNight();
+        }
+
+        private void ShowSlotTown()
+        {
+            bool here = _loop.Slot != null && _loop.Arrived;
+            _grade.Map.Teleport(here ? _loop.Place : Place.Home);
+            _grade.Map.SetNext(_loop.Queued);
+            if (_loop.Slot == null || _loop.Asleep)
+            {
+                return;
+            }
+
+            if (here)
+            {
+                ShowActivity();
+                return;
+            }
+
+            _grade.Map.WalkTo(_loop.Place);
         }
 
         private void TickSpan(float seconds)
@@ -202,7 +305,7 @@ namespace NthLife.UI
 
         private void FinishSpan()
         {
-            Action next = _afterSpan;
+            Action next = AfterSpanOf(_spanEnd);
             ClearSpan();
             _grade.SetStatus(string.Empty);
             next?.Invoke();
@@ -211,7 +314,7 @@ namespace NthLife.UI
         private void ClearSpan()
         {
             _span = null;
-            _afterSpan = null;
+            _spanEnd = SpanEnd.None;
         }
 
         private void OnChoicePicked(ChoiceData choice)
@@ -239,6 +342,7 @@ namespace NthLife.UI
             ShowOnly(_grade);
             _grade.SetStatus(string.Empty);
             _grade.Map.SetNext(_loop.Queued);
+            SaveLifeIfAllowed(); // 고른 보기·입원을 세션에 적용한 바로 뒤예요 (S3 ③)
             if (_loop.Arrived)
             {
                 ShowActivity();

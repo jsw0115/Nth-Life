@@ -56,6 +56,28 @@ namespace NthLife.Life
             return new EffectPlan(gauges, SlotWeight.Apply(Money, slotInYear, ref carry[Types.Length]));
         }
 
+        /// <summary>게이지 9개(GaugeType 순서)와 돈(끝)을 길이 CarrySize 배열로 돌려줘요 (판 저장).</summary>
+        public int[] ToArray()
+        {
+            var values = new int[CarrySize];
+            Array.Copy(_gauges, values, _gauges.Length);
+            values[Types.Length] = Money;
+            return values;
+        }
+
+        /// <summary>ToArray로 만든 배열에서 되살려요. 길이가 CarrySize가 아니면 ArgumentException이에요.</summary>
+        public static EffectPlan FromArray(int[] values)
+        {
+            if (values == null || values.Length != CarrySize)
+            {
+                throw new ArgumentException("쌓는 효과 배열은 게이지 수 + 1 길이예요.", nameof(values));
+            }
+
+            var gauges = new int[Types.Length];
+            Array.Copy(values, gauges, gauges.Length);
+            return new EffectPlan(gauges, values[Types.Length]);
+        }
+
         /// <summary>게이지를 하나라도 바꾸는지.</summary>
         public bool ChangesGauges => Array.Exists(_gauges, value => value != 0);
 

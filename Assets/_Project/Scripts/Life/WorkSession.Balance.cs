@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using NthLife.DataModels;
 using NthLife.Gauges;
 
 namespace NthLife.Life
@@ -175,6 +177,48 @@ namespace NthLife.Life
                 KaltoeUnlocked = true;
                 KaltoeNewsPending = true;
             }
+        }
+
+        // ---- 저장·불러오기 (구현계획_저장 Task 4a, 결정 382) ----
+
+        private void BalanceToSave(WorkLifeSaveData life)
+        {
+            life.life_points = LifePoints;
+            life.life_points_earned = LifePointsEarned;
+            life.overtime_count = OvertimeCount;
+            life.forced_accepted = ForcedAccepted;
+            life.outages_handled = OutagesHandled;
+            life.kaltoe_unlocked = KaltoeUnlocked;
+            life.kaltoe_news_pending = KaltoeNewsPending;
+            life.hobbies = new List<string>(_hobbies);
+        }
+
+        // 쓴 점수(남은 점수 아래)와 취미 값(3점씩)은 번 점수를 넘지 않아요. 받은 강제 야근은 야근 횟수에 들어가요.
+        private static void CheckBalanceSave(WorkLifeSaveData life)
+        {
+            bool counts = life.life_points >= 0 && life.overtime_count >= 0 && life.outages_handled >= 0
+                && life.forced_accepted >= 0 && life.forced_accepted <= life.overtime_count;
+            bool hobbies = life.hobbies != null && life.hobbies.All(id => Array.IndexOf(s_hobbyIds, id) >= 0)
+                && life.hobbies.Distinct().Count() == life.hobbies.Count;
+            bool points = hobbies && life.life_points + life.hobbies.Count * WorkRules.HobbyCost
+                <= life.life_points_earned;
+            bool kaltoe = life.kaltoe_unlocked || !life.kaltoe_news_pending;
+            if (!counts || !points || !kaltoe)
+            {
+                throw new ArgumentException("직장 세이브의 워라밸 값이 맞지 않아요.", nameof(life));
+            }
+        }
+
+        private void RestoreBalance(WorkLifeSaveData life)
+        {
+            LifePoints = life.life_points;
+            LifePointsEarned = life.life_points_earned;
+            OvertimeCount = life.overtime_count;
+            ForcedAccepted = life.forced_accepted;
+            OutagesHandled = life.outages_handled;
+            KaltoeUnlocked = life.kaltoe_unlocked;
+            KaltoeNewsPending = life.kaltoe_news_pending;
+            _hobbies.AddRange(life.hobbies);
         }
 
         private static int Clamp100(int value) => Math.Max(0, Math.Min(100, value));

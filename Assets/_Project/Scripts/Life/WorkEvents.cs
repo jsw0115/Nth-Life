@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using NthLife.Core;
+using NthLife.DataModels;
 
 namespace NthLife.Life
 {
@@ -192,6 +193,80 @@ namespace NthLife.Life
             _queue.Clear();
             _pending.Clear();
         }
+
+        /// <summary>
+        /// 사건 일정·줄·떠 있는 사건을 저장 칸에 담아요 (구현계획_저장 Task 4a, S13·S15). 튜플은 나란한 배열로 바꿔요.
+        /// 꺼낸 사건 칸(<c>claimed_kind</c>, 결정 429)은 컨트롤러 몫이라 여기서는 건드리지 않아요 (Task 5b).
+        /// </summary>
+        public WorkEventsSaveData ToSave()
+        {
+            var data = new WorkEventsSaveData();
+            foreach ((int day, WorkEventKind kind) in _pending)
+            {
+                data.pending_days.Add(day);
+                data.pending_kinds.Add((int)kind);
+            }
+
+            data.queue.AddRange(_queue.Select(kind => (int)kind));
+            if (Active != null)
+            {
+                data.has_active = true;
+                data.active_kind = (int)Active.Kind;
+                data.active_remaining = Active.Remaining;
+            }
+
+            return data;
+        }
+
+        /// <summary>
+        /// 저장한 사건 상태로 되살려요. 비어 있는 객체에만 돼요(아니면 InvalidOperationException). 값이 맞지 않으면
+        /// ArgumentException이고 이때 객체는 바뀌지 않아요 (S9). <c>PlanYear</c>를 다시 부르지 않고 무작위도 뽑지 않아서
+        /// 날이 안 된 사건의 날은 저장 때 그대로예요 (S8).
+        /// </summary>
+        public void Restore(WorkEventsSaveData data)
+        {
+            if (data == null)
+            {
+                throw new ArgumentNullException(nameof(data));
+            }
+
+            if (Active != null || Waiting > 0)
+            {
+                throw new InvalidOperationException("이미 사건이 있는 대기열에는 되살릴 수 없어요.");
+            }
+
+            CheckSave(data);
+            for (int i = 0; i < data.pending_days.Count; i++)
+            {
+                _pending.Add((data.pending_days[i], (WorkEventKind)data.pending_kinds[i]));
+            }
+
+            data.queue.ForEach(kind => _queue.Enqueue((WorkEventKind)kind));
+            Active = data.has_active
+                ? new WorkEvent((WorkEventKind)data.active_kind) { Remaining = data.active_remaining } : null;
+        }
+
+        // 일정은 한 해 안의 날이고, 줄에 사건이 있으면 떠 있는 사건도 있어요 (줄은 늘 떠 있는 사건 뒤에 서요).
+        private static void CheckSave(WorkEventsSaveData data)
+        {
+            bool shaped = data.pending_days != null && data.pending_kinds != null && data.queue != null
+                && data.pending_days.Count == data.pending_kinds.Count
+                && data.pending_days.TrueForAll(day => day >= 0 && day < DaysPerYear)
+                && data.pending_kinds.TrueForAll(IsKind) && data.queue.TrueForAll(IsKind);
+            if (!shaped || !IsActiveValid(data))
+            {
+                throw new ArgumentException("직장 사건 세이브의 값이 맞지 않아요.", nameof(data));
+            }
+        }
+
+        private static bool IsActiveValid(WorkEventsSaveData data)
+        {
+            return !data.has_active
+                ? data.queue.Count == 0
+                : IsKind(data.active_kind) && data.active_remaining > 0f && data.active_remaining <= LifeSeconds;
+        }
+
+        private static bool IsKind(int kind) => Enum.IsDefined(typeof(WorkEventKind), kind);
 
         private void ActivateNext()
         {

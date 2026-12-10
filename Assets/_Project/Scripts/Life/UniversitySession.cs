@@ -138,9 +138,7 @@ namespace NthLife.Life
             University = _table.universities.First(u => u.id == _admission.EnrolledUniversityId);
             Major = FindMajor();
             _school.BeginUniversity(University.junior ? UniversityRules.JuniorYears : UniversityRules.CollegeYears);
-            _school.AddChoice(UniversityRules.MajorStudy(University, Major));
-            _school.AddChoice(UniversityRules.SeasonalTerm(University, Major));
-            _school.SetSlotChoiceFilter(CampusAllows);
+            ApplyCampus();
             Started = true;
         }
 
@@ -268,7 +266,11 @@ namespace NthLife.Life
                 throw new ArgumentException("지금 고를 수 없는 휴학이에요.", nameof(kind));
             }
 
-            var span = new SpanLoop(_school, LeavePlan(kind), () => FinishLeave(kind, true));
+            var span = new SpanLoop(_school, LeavePlan(kind), () => FinishLeave(kind, true))
+            {
+                Owner = SpanOwner.UniversityLeave,
+                LeaveKind = kind,
+            };
             _offerSlot = _school.SlotsDone;
             return span;
         }
@@ -310,7 +312,126 @@ namespace NthLife.Life
                 throw new InvalidOperationException("지금은 병역을 갈 수 없어요.");
             }
 
-            return new SpanLoop(_school, LeavePlan(LeaveKind.Military), () => FinishLeave(LeaveKind.Military, false));
+            return new SpanLoop(_school, LeavePlan(LeaveKind.Military), () => FinishLeave(LeaveKind.Military, false))
+            {
+                Owner = SpanOwner.UniversityMilitary,
+                LeaveKind = LeaveKind.Military,
+            };
+        }
+
+        /// <summary>
+        /// 대학 상태를 저장 칸에 담아요 (구현계획_저장 Task 3a). 대학·전공은 id만 담고, 대학이 더한 보기·거르기와 등록금
+        /// 계산 값은 담지 않아요(되살릴 때 다시 붙이고 다시 계산해요). 연애·이별도 같이 담아요. 학자금 장부는 직장이 같은
+        /// 객체를 받아서 <c>LoanSection</c>이 따로 한 번만 담아요.
+        /// </summary>
+        public UniversitySaveData ToSave()
+        {
+            return new UniversitySaveData
+            {
+                started = Started,
+                university_id = University?.id ?? string.Empty,
+                major_id = Major?.id ?? string.Empty,
+                leave_count = LeaveCount,
+                military_served = MilitaryServed,
+                offer_slot = _offerSlot,
+                bill_slot = _billSlot,
+                dating = Dating,
+                breakups = Breakups,
+            };
+        }
+
+        /// <summary>
+        /// 저장한 대학 상태로 되살려요 (S14). 막 만든 세션에만, 학교·입시가 되살아난 뒤에 불러요. <c>Begin()</c>은 부르지
+        /// 않고(대학 해를 다시 열지 않아요) 대학·전공을 표에서 id로 찾아, 시작했으면 전공 공부·계절 학기 보기와 칸 거르기를
+        /// 다시 붙여요. 값이 맞지 않으면 ArgumentException, 진행 중이거나 학교가 대학 단계가 아니면 InvalidOperationException
+        /// 이고 이때 세션은 바뀌지 않아요 (S9).
+        /// </summary>
+        public void Restore(UniversitySaveData data)
+        {
+            CheckRestorable(data);
+            if (!data.started)
+            {
+                return;
+            }
+
+            University = _table.universities.First(u => u.id == data.university_id);
+            Major = _table.majors.First(m => m.id == data.major_id);
+            ApplyCampus();
+            Started = true;
+            LeaveCount = data.leave_count;
+            MilitaryServed = data.military_served;
+            _offerSlot = data.offer_slot;
+            _billSlot = data.bill_slot;
+            _family.Restore(data.dating, data.breakups);
+        }
+
+        private void CheckRestorable(UniversitySaveData data)
+        {
+            if (data == null)
+            {
+                throw new ArgumentNullException(nameof(data));
+            }
+
+            if (Started || LeaveCount != 0 || MilitaryServed || _offerSlot != -1 || _billSlot != -1 || Dating
+                || Breakups != 0)
+            {
+                throw new InvalidOperationException("진행 중인 대학에는 되살릴 수 없어요.");
+            }
+
+            CheckSave(data);
+        }
+
+        // 시작하지 않은 대학은 다른 값이 모두 기본값이어야 하고, 시작했으면 표에 있는 대학·전공과 대학 단계의 학교가 있어야 해요.
+        private void CheckSave(UniversitySaveData data)
+        {
+            bool counted = data.leave_count >= 0 && data.leave_count <= UniversityRules.MaxLeaves && data.breakups >= 0
+                && data.offer_slot >= -1 && data.bill_slot >= -1;
+            bool fresh = data.leave_count == 0 && !data.military_served && data.offer_slot == -1
+                && data.bill_slot == -1 && !data.dating && data.breakups == 0
+                && string.IsNullOrEmpty(data.university_id) && string.IsNullOrEmpty(data.major_id);
+            bool known = _table.universities.Any(u => u.id == data.university_id)
+                && _table.majors.Any(m => m.id == data.major_id);
+            if (!counted || (data.started ? !known : !fresh))
+            {
+                throw new ArgumentException("대학 세이브의 값이 맞지 않아요.", nameof(data));
+            }
+
+            if (data.started && !_school.IsUniversityPhase)
+            {
+                throw new InvalidOperationException("학교 세션이 대학 단계가 아니라 대학을 되살릴 수 없어요.");
+            }
+        }
+
+        // 대학이 더하는 칸 보기(전공 공부·계절 학기)와 캠퍼스 거르기를 붙여요 (Begin과 Restore가 같이 써요).
+        private void ApplyCampus()
+        {
+            _school.AddChoice(UniversityRules.MajorStudy(University, Major));
+            _school.AddChoice(UniversityRules.SeasonalTerm(University, Major));
+            _school.SetSlotChoiceFilter(CampusAllows);
+        }
+
+        /// <summary>
+        /// 저장한 휴학·병역 기간을 이어 갈 루프로 되살려요 (S6·S14). 끝난 뒤 동작은 주인으로 다시 만들어요:
+        /// 대학 휴학은 <c>FinishLeave(kind, true)</c>, 대학 병역은 <c>FinishLeave(Military, false)</c>예요. 시작하지 않은
+        /// 대학이거나 이 대학의 주인이 아니면 InvalidOperationException·ArgumentException이에요 (S9).
+        /// </summary>
+        public SpanLoop ResumeSpan(SpanOwner owner, LeaveKind kind, SpanSaveData data)
+        {
+            if (!Started)
+            {
+                throw new InvalidOperationException("시작하지 않은 대학은 기간을 이어 갈 수 없어요.");
+            }
+
+            bool military = owner == SpanOwner.UniversityMilitary;
+            bool mine = military || owner == SpanOwner.UniversityLeave;
+            bool kindOk = Enum.IsDefined(typeof(LeaveKind), kind) && (!military || kind == LeaveKind.Military);
+            if (data == null || !mine || !kindOk
+                || data.owner != (int)owner || data.leave_kind != (int)kind)
+            {
+                throw new ArgumentException("이 대학의 기간 주인이나 종류가 저장과 맞지 않아요.", nameof(owner));
+            }
+
+            return SpanLoop.Resume(_school, data, () => FinishLeave(kind, !military));
         }
 
         /// <summary>

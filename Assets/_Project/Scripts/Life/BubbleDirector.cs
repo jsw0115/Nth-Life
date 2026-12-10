@@ -98,6 +98,56 @@ namespace NthLife.Life
         /// <summary>칸이 끝나거나 장소가 바뀔 때 떠 있는 말풍선을 없애요. 있었으면 쉬는 시간이 시작돼요.</summary>
         public void Clear() => Remove();
 
+        /// <summary>떠 있는 말풍선과 쉬는 시간을 저장 칸에 담아요 (구현계획_저장 Task 2b). 난수는 담지 않아요 (S8).</summary>
+        public BubbleSaveData ToSave()
+        {
+            return new BubbleSaveData
+            {
+                has_bubble = Active != null,
+                gauge = Active != null ? (int)Active.Gauge : 0,
+                remaining = Active != null ? Active.Remaining : 0f,
+                cooldown_left = CooldownLeft,
+            };
+        }
+
+        /// <summary>
+        /// 저장한 말풍선과 쉬는 시간으로 되살려요. 막 만든 감독에만 불러요(진행 중이면 InvalidOperationException).
+        /// 능력치가 아닌 게이지, 남은 시간이 0 이하이거나 숫자가 아니면 ArgumentException이에요 (S9).
+        /// 수명·쉬는 시간은 지금 상수의 최대로 잘라요. 굴리지 않아서 난수를 쓰지 않아요.
+        /// </summary>
+        public void Restore(BubbleSaveData data)
+        {
+            if (data == null)
+            {
+                throw new ArgumentNullException(nameof(data));
+            }
+
+            if (Active != null || CooldownLeft > 0f)
+            {
+                throw new InvalidOperationException("진행 중인 말풍선 감독에는 되살릴 수 없어요.");
+            }
+
+            if (!(data.cooldown_left >= 0f) || float.IsInfinity(data.cooldown_left))
+            {
+                throw new ArgumentException("말풍선 쉬는 시간이 맞지 않아요.", nameof(data));
+            }
+
+            Active = data.has_bubble ? Rebuild(data) : null;
+            CooldownLeft = Math.Min(data.cooldown_left, CooldownSeconds);
+        }
+
+        private static Bubble Rebuild(BubbleSaveData data)
+        {
+            bool valid = Array.IndexOf(GaugeTypes.Abilities, (GaugeType)data.gauge) >= 0
+                && data.remaining > 0f && !float.IsInfinity(data.remaining);
+            if (!valid)
+            {
+                throw new ArgumentException("말풍선 게이지나 남은 시간이 맞지 않아요.", nameof(data));
+            }
+
+            return new Bubble((GaugeType)data.gauge, Math.Min(data.remaining, LifeSeconds));
+        }
+
         // 떠 있던 말풍선을 없애고 쉬는 시간을 시작해요. 없었으면 아무것도 하지 않아요.
         private void Remove()
         {

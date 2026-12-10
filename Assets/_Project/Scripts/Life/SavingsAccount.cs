@@ -1,4 +1,5 @@
 using System;
+using NthLife.DataModels;
 
 namespace NthLife.Life
 {
@@ -49,6 +50,28 @@ namespace NthLife.Life
             Balance += paid;
             Accrued = 0;
             return paid;
+        }
+
+        /// <summary>통장 상태를 저장 칸에 담아요 (구현계획_저장 Task 4b).</summary>
+        public DepositSaveData ToSave() => new DepositSaveData { balance = Balance, accrued = Accrued };
+
+        /// <summary>
+        /// 저장한 상태로 되살려요. 음수면 ArgumentException이고 그때는 아무것도 바꾸지 않아요 (S9).
+        /// </summary>
+        public void Restore(DepositSaveData data)
+        {
+            if (data == null)
+            {
+                throw new ArgumentNullException(nameof(data));
+            }
+
+            if (data.balance < 0 || data.accrued < 0)
+            {
+                throw new ArgumentException("예금 세이브의 잔액·이자가 맞지 않아요.", nameof(data));
+            }
+
+            Balance = data.balance;
+            Accrued = data.accrued;
         }
     }
 }

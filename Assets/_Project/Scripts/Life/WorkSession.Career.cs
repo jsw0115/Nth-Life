@@ -1,5 +1,6 @@
 using System;
 using NthLife.Core;
+using NthLife.DataModels;
 
 namespace NthLife.Life
 {
@@ -182,6 +183,46 @@ namespace NthLife.Life
 
             Detach();
             _school.EndWork();
+        }
+
+        // ---- 저장·불러오기 (구현계획_저장 Task 4a, 결정 382) ----
+
+        private void CareerToSave(CareerData career)
+        {
+            career.sought_this_year = _soughtThisYear;
+            career.seeking = _seeking;
+            career.transfer_offer = _transferOffer;
+            career.company_years = CompanyYears;
+            career.resign_pending = ResignPending;
+            career.resigned = Resigned;
+            career.company_changes = CompanyChanges;
+        }
+
+        // 일하는 중이거나 사직해서 떠난 상태 둘 중 하나예요. 이직 알아보기는 재직 중에만, 사직서는 재직 중에만 있어요.
+        private static void CheckCareerSave(CareerData career)
+        {
+            bool counts = career.company_years >= 0 && career.company_years <= career.total_years
+                && career.company_changes >= 0;
+            bool working = career.attached && !career.resigned;
+            bool left = !career.attached && career.resigned && !career.resign_pending && !career.seeking
+                && !career.retired;
+            bool seeking = !career.seeking || (working && career.sought_this_year);
+            bool pending = !career.resign_pending || (working && !career.retired);
+            if (!counts || !(working || left) || !seeking || !pending)
+            {
+                throw new ArgumentException("직장 세이브의 회사·이직 값이 맞지 않아요.", nameof(career));
+            }
+        }
+
+        private void RestoreCareer(CareerData career)
+        {
+            _soughtThisYear = career.sought_this_year;
+            _seeking = career.seeking;
+            _transferOffer = career.transfer_offer;
+            CompanyYears = career.company_years;
+            ResignPending = career.resign_pending;
+            Resigned = career.resigned;
+            CompanyChanges = career.company_changes;
         }
 
         // 직급·트랙이 진로에 딸려서 이직·재입사는 같은 진로만 돼요.

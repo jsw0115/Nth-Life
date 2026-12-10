@@ -79,12 +79,14 @@ namespace NthLife.UI
             StartTransfer();
         }
 
-        // 올해 한 번으로 표시하고 이직 시즌(지금 회사 카드는 닫힘)을 열어요. 날짜는 흐르지 않아요.
+        // 올해 한 번으로 표시하고 이직 시즌(지금 회사 카드는 닫힘)을 열어요. 날짜는 흐르지 않아요. "올해 알아봄"이 남도록 연
+        // 바로 뒤 저장해요: 시즌 중에 꺼지면 켤 때 시즌을 닫아요 (S12, 결정 428).
         private void StartTransfer()
         {
             _workCard.Hide();
             _work.BeginTransfer();
             _job.OpenTransfer(_work.TotalYears, _work.CompanyGrade);
+            SaveLifeIfAllowed();
             Debug.Log($"[Prototype] 이직 알아보기: {_work.CompanyName} {_work.CompanyGrade}급, 근속 {_work.TotalYears}년");
             ShowCompanyPick();
         }
@@ -117,6 +119,31 @@ namespace NthLife.UI
                 _job.Rejoin(_work.TotalYears);
                 Debug.Log($"[Prototype] 사직: 퇴직금 {report.Severance}원, 다시 취업 준비 (근속 {_work.TotalYears}년)");
             }
+        }
+
+        // 이어 하기 (S12, 결정 428): 이직 시즌(Season) 중에 꺼졌으면 시즌을 닫고 그해 시도로 셈해요([그만 알아보기]와 같음).
+        private void CloseTransferSeason()
+        {
+            if (_job.IsTransfer && _job.Phase == JobPhase.Season)
+            {
+                _job.EndSeason();
+            }
+        }
+
+        // 이어 하기: 이직 합격 판정을 본 뒤(Hired)에 꺼졌으면 정해진 결과라 회사를 옮기고 옮김 카드를 띄워요 (Task 5a 판정: 결정
+        // 428은 시즌만 닫음). 칸·쉬는 시간·기간이 없던 때(결산 뒤 이직 제안)면 카드를 닫은 뒤 다음 칸으로 가요.
+        private bool ResumeTransferHire()
+        {
+            if (!_job.IsTransfer || _job.Phase != JobPhase.Hired)
+            {
+                return false;
+            }
+
+            ShowResumedTown();
+            bool busy = _loop.Slot != null || _delay > 0f || _span != null;
+            _afterTransfer = busy ? null : (Action)NextAfterYearEnd;
+            OnTransferHired();
+            return true;
         }
 
         // 두 번째 누락부터 결산 뒤에 떠요 (C9). 고를 때까지 다음 칸이 시작되지 않아요.
@@ -162,8 +189,10 @@ namespace NthLife.UI
             ShowMoved(0, oldPay);
         }
 
+        // 옮김 카드예요. 회사를 바꾼(이직·재입사) 바로 뒤라 먼저 저장해요 (S3 ③).
         private void ShowMoved(int severance, int oldPay)
         {
+            SaveLifeIfAllowed();
             RefreshTown();
             ShowOnly(_grade);
             ShowCard(_workPresenter.Moved(severance, () => Guarded(CloseTransfer), oldPay));

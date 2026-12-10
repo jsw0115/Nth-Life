@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using NthLife.DataModels;
 
 namespace NthLife.Life
 {
@@ -276,6 +278,203 @@ namespace NthLife.Life
             IsTransfer = false;
             Phase = JobPhase.Joined;
             return Hire;
+        }
+
+        // 되살릴 시즌 값이에요. 검증을 다 마치고 한꺼번에 넣으려고 객체를 먼저 만들어 둬요 (S9).
+        private sealed class SeasonState
+        {
+            public HashSet<string> Applied;
+            public JobApplication Current;
+            public Company Hired;
+            public HireRecord Hire;
+            public HireRecord FirstHire;
+            public string CurrentGrade;
+        }
+
+        private bool IsSeasonFresh => _appliedThisSeason.Count == 0 && _currentGrade == null && !IsTransfer
+            && !CareerFixed && CareerYears == 0 && Current == null && HiredCompany == null && Hire == null
+            && FirstHire == null;
+
+        // 지원 시즌 상태를 담아요. 이직 시즌이 한창이면 지원(Current)은 비워 담아요: 켤 때 시즌을 닫고 하던 회사를 그대로
+        // 다니니 고르던 회사·코딩 테스트·면접은 이어 가지 않아요 (S12, 결정 428).
+        private JobSeasonSaveData SeasonToSave()
+        {
+            var data = new JobSeasonSaveData
+            {
+                has_hired_company = HiredCompany != null,
+                hired_company_grade = HiredCompany?.Grade ?? string.Empty,
+                has_hire = Hire != null,
+                has_first_hire = FirstHire != null,
+                is_transfer = IsTransfer,
+                career_fixed = CareerFixed,
+                career_years = CareerYears,
+                current_grade = _currentGrade ?? string.Empty,
+            };
+            data.applied_this_season.AddRange(_appliedThisSeason.OrderBy(grade => grade, StringComparer.Ordinal));
+            data.has_current = Current != null && !(IsTransfer && Phase == JobPhase.Season);
+            data.current = data.has_current ? ApplicationToSave(Current) : new JobApplicationSaveData();
+            data.hire = Hire != null ? RecordToSave(Hire) : new HireRecordSaveData();
+            data.first_hire = FirstHire != null ? RecordToSave(FirstHire) : new HireRecordSaveData();
+            return data;
+        }
+
+        private static JobApplicationSaveData ApplicationToSave(JobApplication app)
+        {
+            return new JobApplicationSaveData
+            {
+                company_grade = app.Company.Grade,
+                shown_rate = app.ShownRate,
+                coding_score = app.CodingScore ?? -1,
+                has_coding_test = app.CodingTest != null,
+                coding_test = app.CodingTest != null ? app.CodingTest.ToSave() : new QuizSaveData(),
+                has_interview = app.Interview != null,
+                interview = app.Interview != null ? app.Interview.ToSave() : new QuizSaveData(),
+            };
+        }
+
+        private static HireRecordSaveData RecordToSave(HireRecord record)
+        {
+            return new HireRecordSaveData
+            {
+                company_grade = record.CompanyGrade,
+                company_name = record.CompanyName,
+                rank = record.Rank,
+                monthly_pay = record.MonthlyPay,
+                age_at_hire = record.AgeAtHire,
+                education = (int)record.Education,
+                career = (int)record.Career,
+                first_promotion_years = record.FirstPromotionYears,
+                loan_balance = record.LoanBalance,
+            };
+        }
+
+        // 저장한 시즌 값을 검증해 객체로 만들어요 (아무것도 바꾸지 않아요). 맞지 않으면 ArgumentException이에요.
+        private static SeasonState ReadSeason(JobSaveData job)
+        {
+            JobSeasonSaveData data = job.season;
+            CheckSeasonShape(job.phase, data);
+            var state = new SeasonState
+            {
+                Applied = ReadApplied(data.applied_this_season),
+                CurrentGrade = ReadGrade(data.current_grade, true),
+                Hired = data.has_hired_company ? Companies.Of(data.hired_company_grade) : null,
+                Hire = data.has_hire ? ReadRecord(data.hire) : null,
+                FirstHire = data.has_first_hire ? ReadRecord(data.first_hire) : null,
+            };
+            state.Current = data.has_current ? ReadApplication(data.current, (Career)job.career) : null;
+            return state;
+        }
+
+        // 단계에 맞는 칸만 있어야 해요. 지원은 시즌부터(입사한 뒤에도 마지막 지원이 남아요), 이직은 시즌이나 합격 대기 중에만,
+        // 합격 회사는 합격 대기부터, 입사 기록은 입사한 뒤에 있어요.
+        private static void CheckSeasonShape(int phase, JobSeasonSaveData data)
+        {
+            bool valid = data.applied_this_season != null && data.current_grade != null && data.career_years >= 0;
+            bool transferable = phase == (int)JobPhase.Season || phase == (int)JobPhase.Hired;
+            bool applied = transferable || phase == (int)JobPhase.Joined;
+            valid = valid && (!data.has_current || applied) && (!data.is_transfer || transferable)
+                && (!applied || phase == (int)JobPhase.Season || data.has_hired_company)
+                && (phase != (int)JobPhase.Joined || (data.has_first_hire && data.has_hire))
+                && (phase != (int)JobPhase.NotStarted || IsUnstarted(data));
+            if (!valid)
+            {
+                throw new ArgumentException("지원 시즌 세이브의 칸이 단계와 맞지 않아요.", nameof(data));
+            }
+        }
+
+        // 시작하지 않은 판에는 시즌 값이 아무것도 없어요.
+        private static bool IsUnstarted(JobSeasonSaveData data) => !data.has_current && !data.has_hired_company
+            && !data.has_hire && !data.has_first_hire && !data.is_transfer && !data.career_fixed
+            && data.career_years == 0 && data.applied_this_season.Count == 0;
+
+        private static HashSet<string> ReadApplied(List<string> grades)
+        {
+            var applied = new HashSet<string>();
+            foreach (string grade in grades)
+            {
+                if (!applied.Add(ReadGrade(grade, false)))
+                {
+                    throw new ArgumentException("이번 시즌 지원 기록에 같은 회사가 두 번 있어요: " + grade);
+                }
+            }
+
+            return applied;
+        }
+
+        // 회사 등급 글자를 확인해요. 빈 글자를 허용하면 null(없음)이에요.
+        private static string ReadGrade(string grade, bool allowEmpty)
+        {
+            if (allowEmpty && grade != null && grade.Length == 0)
+            {
+                return null;
+            }
+
+            return Companies.Of(grade).Grade;
+        }
+
+        private static HireRecord ReadRecord(HireRecordSaveData data)
+        {
+            bool valid = data != null && data.company_name != null && data.rank != null && data.monthly_pay >= 0
+                && data.age_at_hire >= 0 && data.first_promotion_years >= 0 && data.loan_balance >= 0
+                && Enum.IsDefined(typeof(Education), data.education) && Enum.IsDefined(typeof(Career), data.career);
+            if (!valid)
+            {
+                throw new ArgumentException("입사 기록 세이브의 값이 맞지 않아요.", nameof(data));
+            }
+
+            return new HireRecord
+            {
+                CompanyGrade = ReadGrade(data.company_grade, false), CompanyName = data.company_name, Rank = data.rank,
+                MonthlyPay = data.monthly_pay, AgeAtHire = data.age_at_hire, Education = (Education)data.education,
+                Career = (Career)data.career, FirstPromotionYears = data.first_promotion_years,
+                LoanBalance = data.loan_balance,
+            };
+        }
+
+        // 개발자는 코딩 테스트(점수가 나온 뒤에만 면접)를, 회사원은 면접만 가져요. 점수는 코딩 테스트를 다 푼 뒤에만 있어요.
+        private static JobApplication ReadApplication(JobApplicationSaveData data, Career career)
+        {
+            if (!IsApplicationShaped(data, career == Career.Developer))
+            {
+                throw new ArgumentException("지원 세이브의 시험이 진로와 맞지 않아요.", nameof(data));
+            }
+
+            bool scored = data.coding_score >= 0;
+            var app = new JobApplication
+            {
+                Company = Companies.Of(data.company_grade), ShownRate = data.shown_rate,
+                CodingTest = data.has_coding_test ? InterviewSession.Restore(data.coding_test) : null,
+                CodingScore = scored ? data.coding_score : (int?)null,
+                Interview = data.has_interview ? InterviewSession.Restore(data.interview) : null,
+            };
+            if (scored && !app.CodingTest.Done)
+            {
+                throw new ArgumentException("코딩 테스트를 다 풀지 않았는데 점수가 있어요.", nameof(data));
+            }
+
+            return app;
+        }
+
+        private static bool IsApplicationShaped(JobApplicationSaveData data, bool developer)
+        {
+            bool scored = data != null && data.coding_score >= 0;
+            return data != null && data.shown_rate >= 0 && data.coding_score >= -1
+                && data.has_coding_test == developer && (data.has_interview || developer)
+                && (!scored || developer) && (!developer || scored || !data.has_interview);
+        }
+
+        private void ApplySeason(SeasonState state, JobSeasonSaveData data)
+        {
+            _appliedThisSeason.Clear();
+            _appliedThisSeason.UnionWith(state.Applied);
+            _currentGrade = state.CurrentGrade;
+            IsTransfer = data.is_transfer;
+            CareerFixed = data.career_fixed;
+            CareerYears = data.career_years;
+            Current = state.Current;
+            HiredCompany = state.Hired;
+            Hire = state.Hire;
+            FirstHire = state.FirstHire;
         }
 
         private HireRecord BuildRecord(Company company)

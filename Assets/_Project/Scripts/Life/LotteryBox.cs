@@ -1,5 +1,6 @@
 using System;
 using NthLife.Core;
+using NthLife.DataModels;
 
 namespace NthLife.Life
 {
@@ -82,6 +83,35 @@ namespace NthLife.Life
             var result = Summarize(counts);
             TotalWon += result.Prize;
             return result;
+        }
+
+        /// <summary>복권 기록을 저장 칸에 담아요 (구현계획_저장 Task 4b).</summary>
+        public LotterySaveData ToSave() => new LotterySaveData
+        {
+            bought_this_month = BoughtThisMonth,
+            bought_total = BoughtTotal,
+            total_won = TotalWon,
+        };
+
+        /// <summary>
+        /// 저장한 기록으로 되살려요. 장 수가 한도를 넘거나 음수면 ArgumentException이고 그때는 아무것도 바꾸지 않아요 (S9).
+        /// </summary>
+        public void Restore(LotterySaveData data)
+        {
+            if (data == null)
+            {
+                throw new ArgumentNullException(nameof(data));
+            }
+
+            bool month = data.bought_this_month >= 0 && data.bought_this_month <= FinanceRules.TicketsPerMonth;
+            if (!month || data.bought_total < data.bought_this_month || data.total_won < 0)
+            {
+                throw new ArgumentException("복권 세이브의 장 수·상금이 맞지 않아요.", nameof(data));
+            }
+
+            BoughtThisMonth = data.bought_this_month;
+            BoughtTotal = data.bought_total;
+            TotalWon = data.total_won;
         }
 
         private static LotteryResult Summarize(int[] counts)

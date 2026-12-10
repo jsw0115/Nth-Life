@@ -19,6 +19,7 @@ namespace NthLife.Life
         private readonly PrototypeRulesData _rules;
         private readonly IRandom _random;
         private Func<ChoiceData, int, bool> _allowed;
+        private ChoiceData _fallback;
 
         /// <summary>
         /// 선택지 데이터, 규칙, 무작위 수를 받아 만들어요.
@@ -133,6 +134,22 @@ namespace NthLife.Life
             _added.Add(choice);
         }
 
+        /// <summary>
+        /// id로 보기를 찾아요 (판 저장이 뽑은 보기를 id로 남기고 되살릴 때 써요, 구현계획_저장 Task 2a). 더한 보기, 표(마을 풀에
+        /// 표 보기가 모두 들어 있어요)와 외출 보기, 대체 보기("집에서 쉬기") 차례로 봐요. 없으면 KeyNotFoundException이에요.
+        /// </summary>
+        public ChoiceData FindById(string id)
+        {
+            ChoiceData found = id == null ? null : _added.Find(choice => choice.id == id)
+                ?? _townPool.Find(choice => choice.id == id);
+            if (found == null && id == Places.FallbackId)
+            {
+                found = Fallback();
+            }
+
+            return found ?? throw new KeyNotFoundException($"알 수 없는 보기 id예요: {id}");
+        }
+
         /// <summary>더한 보기를 모두 지워요 (새 판을 시작할 때).</summary>
         public void ClearAdded() => _added.Clear();
 
@@ -191,17 +208,18 @@ namespace NthLife.Life
             }
         }
 
+        // 한 번 만들어 계속 써요. 저장한 칸을 되살릴 때 보기 목록이 같은 객체를 가리키게 해요 (판 저장).
         private ChoiceData Fallback()
         {
             FallbackChoiceData fallback = _rules.fallback_choice;
-            return new ChoiceData
+            return _fallback ?? (_fallback = new ChoiceData
             {
                 id = Places.FallbackId,
                 category = fallback.category,
                 title = fallback.title,
                 tendency = fallback.tendency,
                 effects = fallback.effects,
-            };
+            });
         }
     }
 }

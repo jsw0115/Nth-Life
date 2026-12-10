@@ -37,17 +37,24 @@ namespace NthLife.UI
         // [첫 출근하기]: 취업 세션을 먼저 떼어 낸 뒤 직장을 시작해요 (WorkFlow.Start). 학자금은 대학 장부를 이어 써요.
         private void StartWork()
         {
-            LoanLedger loan = _university.Started ? _university.Loan : new LoanLedger();
-            _work = new WorkSession(_session, WorkStart.From(_job.Hire), loan) { MissedOvertime = MissedOvertime };
+            NewWork(WorkStart.From(_job.Hire), _university.Started ? _university.Loan : new LoanLedger());
             WorkFlow.Start(_job, _work);
-            _workPresenter = new WorkPresenter(_session, _work, _rules);
-            _presenter.SetWork(_work);
             BeginFinance();
             Debug.Log($"[Prototype] 첫 출근: {_work.CompanyName} {_work.RankName}, 월급 {_work.MonthlyPay}원");
             _grade.SetStatus(string.Empty);
             RefreshTown();
             ShowOnly(_grade);
             NextSlot();
+        }
+
+        // 입사 값과 학자금 장부로 직장 세션·발표자를 만들어 붙여요. 새 직장(StartWork)과 이어 하기(직장 섹션)가 같이 써요.
+        // 이어 하기는 일을 시작하지(Begin) 않고 직장 섹션이 값을 되살려요 (S14).
+        private WorkSession NewWork(WorkStart start, LoanLedger loan)
+        {
+            _work = new WorkSession(_session, start, loan) { MissedOvertime = MissedOvertime };
+            _workPresenter = new WorkPresenter(_session, _work, _rules);
+            _presenter.SetWork(_work);
+            return _work;
         }
 
         // 칸을 시작하기 전에 직장 쪽 화면(트랙, 서버 증설, 승진 시험, 연말 결산, 정년 마무리)이 있으면 띄우고 true예요.
@@ -102,6 +109,7 @@ namespace NthLife.UI
             AfterWorkSettle(company, performance, report);
             CheckWorkAchievements(); // 승진·첫 배포·완납은 결산에서 정해져요
             RejoinJobSearchIfResigned(report);
+            SaveLifeIfAllowed(); // 결산 확인 (S3 ③)
             Debug.Log($"[Prototype] 연말 결산: {report.Promotion}, {_work.RankName}, 근속 {_work.TotalYears}년, "
                 + $"승진 점수 {report.Score:F1}");
             _grade.SetStatus(string.Empty);
@@ -131,10 +139,28 @@ namespace NthLife.UI
         }
 
         // 오를 직급(Level + 1)의 난이도로 10문항을 뽑아요. 보기 수는 회사 등급대로예요 (결정 263).
+        // 문항은 직장 세션이 들고 있어서 판 저장에 같이 담겨요 (결정 386, 구현계획_저장 S16).
         private void StartExam()
         {
             _examRun = InterviewSession.PromotionExam(
                 _quizBank, _work.Career, _work.CompanyGrade, _work.Level + 1, _random);
+            _work.ExamRun = _examRun;
+            SaveLifeIfAllowed(); // 뽑은 문항 (S16)
+            ShowExamQuestion();
+        }
+
+        // 이어 하기: 승진 시험을 풀다 꺼졌어요 (점수를 아직 넣지 않음). 되살린 문항을 다시 가리켜 다음 문항부터 이어요.
+        private bool ExamPending => _work?.ExamRun != null && !_work.ExamTaken;
+
+        private void ResumeExam()
+        {
+            _examRun = _work.ExamRun;
+            if (_examRun.Done)
+            {
+                FinishExam();
+                return;
+            }
+
             ShowExamQuestion();
         }
 
@@ -144,17 +170,25 @@ namespace NthLife.UI
             ShowOnly(_quiz);
         }
 
-        // 마지막 문항을 풀면 점수를 넣고(특급 주사위는 여기서 한 번, P11) 결과 카드를 마을 위에 띄워요.
+        // 마지막 문항을 풀면 점수를 넣고(특급 주사위는 여기서 한 번, P11) 결과 카드를 마을 위에 띄워요. 문항마다 답 바로 뒤
+        // 저장해요 (결정 386).
         private void OnExamAnswered(int index)
         {
             _examRun.Answer(index);
+            SaveLifeIfAllowed();
             if (!_examRun.Done)
             {
                 ShowExamQuestion();
                 return;
             }
 
+            FinishExam();
+        }
+
+        private void FinishExam()
+        {
             _work.RecordExam(_examRun.Score, _random);
+            SaveLifeIfAllowed(); // 특급 주사위를 굴린 바로 뒤 (S3 ③)
             Debug.Log($"[Prototype] 승진 시험: {_examRun.Score}점");
             ShowOnly(_grade);
             ShowCard(_workPresenter.ExamResult(_examRun.Score, () => Guarded(OnExamResultClosed)));
@@ -214,6 +248,7 @@ namespace NthLife.UI
         private void ResumeAfterWorkStep()
         {
             _workCard.Hide();
+            SaveLifeIfAllowed(); // 트랙·증설·제안 거절 (S3 ③)
             RefreshTown();
             NextSlot();
             ShowKaltoeIfPending();

@@ -100,23 +100,40 @@ namespace NthLife.UI
             }
         }
 
-        // 앱이 백그라운드로 가면 저장해요 (저장 설계 2장, M3). 돌아오면 그날 도장을 한 번 찍어 봐요 (결정 358).
+        // 앱이 백그라운드로 가면 저장해요 (저장 설계 2장, M3). 판을 저장할 수 있으면 판도 함께예요 (구현계획_저장 S3 ④·S4).
+        // 돌아오면 그날 도장을 한 번 찍어 봐요 (결정 358).
         private void OnApplicationPause(bool paused)
         {
             if (paused)
             {
-                SaveAccount();
+                SaveLifeOrAccount();
                 return;
             }
 
             StampAttendance();
         }
 
-        // [메뉴 · N코인] 알약: 옷장·상점·업적·설정 카드를 한 곳에서 골라요 (결정 377).
+        // [메뉴 · N코인] 알약: 옷장·상점·업적·설정 카드를 한 곳에서 골라요 (결정 377). 판이 진행 중이면 [이 판 포기하기]도
+        // 있어요 (결정 433).
         private void OpenMenu()
         {
+            Action abandon = LifeStarted ? () => Guarded(AskAbandonLife) : (Action)null;
             ShowCard(MenuPresenter.Menu(_closet.Coins, () => Guarded(OpenClosetFromCard), () => Guarded(OpenShop),
-                () => Guarded(OpenAchievements), () => Guarded(OpenSettings), () => Guarded(CloseWorkCard)));
+                () => Guarded(OpenAchievements), () => Guarded(OpenSettings), () => Guarded(CloseWorkCard), abandon));
+        }
+
+        // 판 포기 확인 카드예요. [포기하기]는 판을 버리고, [취소]는 메뉴로 돌아가요 (결정 433).
+        private void AskAbandonLife()
+        {
+            ShowCard(MenuPresenter.AbandonLife(() => Guarded(AbandonLife), () => Guarded(OpenMenu)));
+        }
+
+        // 이어 한 판이 나중에 깨져도 빠져나갈 길이에요 (결정 433, 구현계획_저장 S9). 세이브의 판만 비워(in_progress = false)
+        // 계정과 함께 쓰고, 코인·옷·업적은 그대로 둔 채 시작 화면으로 가요. 엔딩 코인은 주지 않아요.
+        private void AbandonLife()
+        {
+            Debug.Log("[Prototype] 이 판을 포기해요 (결정 433)");
+            DropLife();
         }
 
         // 카드를 닫고 옷장을 열어요. 옷장을 닫으면 마을로 돌아가요.

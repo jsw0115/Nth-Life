@@ -218,7 +218,32 @@ namespace NthLife.Life
                 return _university.StartMilitaryForJobSearch();
             }
 
-            return new SpanLoop(_school, EffectPlan.Of(UniversityRules.MilitaryPay), FinishMilitary);
+            return new SpanLoop(_school, EffectPlan.Of(UniversityRules.MilitaryPay), FinishMilitary)
+            {
+                Owner = SpanOwner.JobMilitary,
+                LeaveKind = LeaveKind.Military,
+            };
+        }
+
+        /// <summary>
+        /// 저장한 취준 병역 기간을 이어 갈 루프로 되살려요 (S6·S14). 끝난 뒤 동작은 주인(<c>JobMilitary</c>)으로 다시 만든
+        /// <c>FinishMilitary</c>예요. 대학에 다녔으면 병역은 대학 쪽이라(<c>UniversitySession.ResumeSpan</c>) 여기서는 안 돼요.
+        /// 주인·종류가 맞지 않으면 ArgumentException, 취준 단계(해 시작·입사 확정 전)나 대학 여부가 맞지 않으면
+        /// InvalidOperationException이에요 (S9).
+        /// </summary>
+        public SpanLoop ResumeMilitary(SpanSaveData data)
+        {
+            if (data == null || data.owner != (int)SpanOwner.JobMilitary || data.leave_kind != (int)LeaveKind.Military)
+            {
+                throw new ArgumentException("취준 병역 기간의 주인이나 종류가 저장과 맞지 않아요.", nameof(data));
+            }
+
+            if (UniversityStarted || (Phase != JobPhase.PickCareer && Phase != JobPhase.Hired))
+            {
+                throw new InvalidOperationException("지금 단계에서는 취준 병역을 이어 갈 수 없어요.");
+            }
+
+            return SpanLoop.Resume(_school, data, FinishMilitary);
         }
 
         private void FinishMilitary()
@@ -268,6 +293,136 @@ namespace NthLife.Life
             for (var i = 0; i < JobPrepRules.PracticeIds.Count; i++)
             {
                 _school.AddChoice(JobPrepRules.Practice(i, Career, Education));
+            }
+        }
+
+        /// <summary>
+        /// 취업 준비 상태와 지원 시즌을 저장 칸에 담아요 (구현계획_저장 Task 3b, 결정 382·386). 회사 표는 데이터에서 다시
+        /// 읽고, 보기 거르기·칸 알림은 <c>attached</c>만 담아 되살릴 때 다시 붙여요 (S14).
+        /// </summary>
+        public JobSaveData ToSave()
+        {
+            return new JobSaveData
+            {
+                phase = (int)Phase,
+                has_career = HasCareer,
+                career = (int)Career,
+                education = (int)Education,
+                university_grade = UniversityGrade ?? string.Empty,
+                prep_years = PrepYears,
+                certificate_progress = CertificateProgress,
+                certificates = Certificates,
+                practice_level = PracticeLevel,
+                interview_study_pending = InterviewStudyPending,
+                has_suit = HasSuit,
+                intern_done = InternDone,
+                served_here = _servedHere,
+                attached = _attached,
+                practice_carry = _practiceCarry,
+                certificate_carry = _certificateCarry,
+                season = SeasonToSave(),
+            };
+        }
+
+        /// <summary>
+        /// 저장한 취업 준비 상태로 되살려요 (S14). 막 만든 세션에만, 학교·입시·대학이 되살아난 뒤 학교 칸 중간보다 앞에
+        /// 불러요. <c>Begin()</c>은 부르지 않고(진로 고르기를 다시 열지 않아요) 진로 보기를 다시 더하고, 붙어 있었으면
+        /// 칸 알림과 보기 거르기를 다시 붙여요. 값이 맞지 않으면 ArgumentException, 진행 중이거나 대학·학교 상태가 저장과
+        /// 어긋나면 InvalidOperationException이고 이때 세션은 바뀌지 않아요 (S9).
+        /// </summary>
+        public void Restore(JobSaveData data)
+        {
+            if (data == null)
+            {
+                throw new ArgumentNullException(nameof(data));
+            }
+
+            if (!IsFresh)
+            {
+                throw new InvalidOperationException("진행 중인 취업 준비에는 되살릴 수 없어요.");
+            }
+
+            CheckSave(data);
+            SeasonState season = ReadSeason(data);
+            CheckEducationMatchesUniversity(data);
+            Apply(data, season);
+        }
+
+        // 막 만든 세션인지 (Begin도, 진로도, 시즌도 아직 없어요).
+        private bool IsFresh => Phase == JobPhase.NotStarted && !_attached && !HasCareer && !_servedHere
+            && PrepYears == 0 && CertificateProgress == 0 && Certificates == 0 && PracticeLevel == 0
+            && !InterviewStudyPending && !HasSuit && !InternDone && _practiceCarry == 0 && _certificateCarry == 0
+            && UniversityGrade == null && Education == Education.HighSchool && IsSeasonFresh;
+
+        private static void CheckSave(JobSaveData data)
+        {
+            bool valid = data.season != null && data.university_grade != null
+                && Enum.IsDefined(typeof(JobPhase), data.phase) && Enum.IsDefined(typeof(Career), data.career)
+                && Enum.IsDefined(typeof(Education), data.education)
+                && (data.education != (int)Education.HighSchool) == (data.university_grade.Length > 0)
+                && data.prep_years >= 0 && data.certificates >= 0 && data.certificates <= JobPrepRules.MaxCertificates
+                && data.certificate_progress >= 0 && data.certificate_progress < JobPrepRules.CertificateStepsPerCert
+                && data.practice_level >= 0 && data.practice_level <= JobPrepRules.MaxPracticeLevel
+                && Math.Abs(data.practice_carry) < SlotWeight.Denominator
+                && Math.Abs(data.certificate_carry) < SlotWeight.Denominator;
+            // 진로를 고른 뒤의 단계에는 진로가 있고, 시작하지 않은 판에는 붙은 것도 군 다녀온 것도 없어요.
+            bool staged = data.phase == (int)JobPhase.NotStarted
+                ? !data.has_career && !data.attached && !data.served_here && data.prep_years == 0
+                : data.phase < (int)JobPhase.Preparing || data.has_career;
+            if (!valid || !staged)
+            {
+                throw new ArgumentException("취업 준비 세이브의 값이 맞지 않아요.", nameof(data));
+            }
+        }
+
+        // 대졸·전문대졸 판은 되살린 대학이 시작해 있고 등급·전문대 여부가 맞아야 해요 (전공 일치가 대학 전공을 읽어요).
+        private void CheckEducationMatchesUniversity(JobSaveData data)
+        {
+            if (data.education == (int)Education.HighSchool)
+            {
+                return;
+            }
+
+            bool junior = data.education == (int)Education.JuniorCollege;
+            if (!UniversityStarted || _university.University.grade != data.university_grade
+                || _university.University.junior != junior)
+            {
+                throw new InvalidOperationException("취업 준비 세이브의 학력이 되살린 대학과 맞지 않아요.");
+            }
+        }
+
+        private void Apply(JobSaveData data, SeasonState season)
+        {
+            Phase = (JobPhase)data.phase;
+            HasCareer = data.has_career;
+            Career = (Career)data.career;
+            Education = (Education)data.education;
+            UniversityGrade = data.university_grade.Length == 0 ? null : data.university_grade;
+            PrepYears = data.prep_years;
+            CertificateProgress = data.certificate_progress;
+            Certificates = data.certificates;
+            PracticeLevel = data.practice_level;
+            InterviewStudyPending = data.interview_study_pending;
+            HasSuit = data.has_suit;
+            InternDone = data.intern_done;
+            _servedHere = data.served_here;
+            _practiceCarry = data.practice_carry;
+            _certificateCarry = data.certificate_carry;
+            ApplySeason(season, data.season);
+            RestoreHooks(data);
+        }
+
+        // 진로를 골랐다면 더해 둔 보기를 다시 더하고(같은 id는 바꿔 끼워요), 붙어 있었다면 알림·거르기를 다시 붙여요.
+        private void RestoreHooks(JobSaveData data)
+        {
+            if (HasCareer)
+            {
+                AddCareerChoices();
+            }
+
+            if (data.attached)
+            {
+                Reattach();
             }
         }
 

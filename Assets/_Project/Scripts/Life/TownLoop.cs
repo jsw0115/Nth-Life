@@ -480,6 +480,128 @@ namespace NthLife.Life
             _bubbles.Clear();
         }
 
+        /// <summary>
+        /// 마을 진행을 저장 칸에 담아요 (구현계획_저장 Task 2b, S7·S11). 칸 자체는 세션의 칸과 같은 객체라 있는지만
+        /// 담고, 고른 보기는 id로 담아요. <c>Asleep</c>·배속·걷는 그림은 담지 않아요 (날짜에서 다시 만들거나 컨트롤러 몫).
+        /// </summary>
+        public TownSaveData ToSave()
+        {
+            return new TownSaveData
+            {
+                place = (int)Place,
+                queued = Queued.HasValue ? (int)Queued.Value : -1,
+                has_slot = Slot != null,
+                kind = (int)Kind,
+                arrived = Arrived,
+                paused = Paused,
+                pick_id = Pick != null ? Pick.id : string.Empty,
+                elapsed = Elapsed,
+                day_index = DayIndex,
+                accruing = _accruing,
+                choice_year = _choiceYear,
+                picked_for_slot = _pickedForSlot,
+                bubble = _bubbles.ToSave(),
+            };
+        }
+
+        /// <summary>
+        /// 저장한 마을 진행으로 되살려요 (S14, 결정 383·405). 막 만든 마을에만, 세션이 <c>Restore</c>·<c>RestoreSlot</c>으로
+        /// 되살아난 뒤에 불러요. <c>Begin</c>·<c>Draw</c>처럼 보기를 뽑거나 칸을 시작하지 않고 값만 넣어요. 칸은 세션의
+        /// 지금 칸과 같은 객체를 받고, 보기는 id로 찾고(모르는 id는 KeyNotFoundException), <c>Asleep</c>은 날짜로 다시
+        /// 계산해요(<c>SleepChanged</c>는 부르지 않아요, S11). 맞지 않는 값은 ArgumentException, 진행 중이면
+        /// InvalidOperationException이에요 (S9).
+        /// </summary>
+        public void Restore(TownSaveData data)
+        {
+            if (data == null)
+            {
+                throw new ArgumentNullException(nameof(data));
+            }
+
+            if (!IsFresh)
+            {
+                throw new InvalidOperationException("진행 중인 마을에는 되살릴 수 없어요.");
+            }
+
+            CheckSave(data);
+            ChoiceData pick = string.IsNullOrEmpty(data.pick_id) ? null : _session.FindChoice(data.pick_id);
+            _bubbles.Restore(data.bubble);
+            Apply(data, pick);
+            Asleep = AsleepFromDate();
+        }
+
+        // 막 만든 마을인지 (아직 칸도 장소 이동도 말풍선도 없어요).
+        private bool IsFresh => Slot == null && Pick == null && Queued == null && Place == Place.Home
+            && !_accruing && !Arrived && !Paused && Elapsed == 0f && DayIndex == 0
+            && _choiceYear == -1 && _pickedForSlot == -1 && _bubbles.Active == null && _bubbles.CooldownLeft == 0f;
+
+        private void CheckSave(TownSaveData data)
+        {
+            bool known = Enum.IsDefined(typeof(Place), data.place) && Enum.IsDefined(typeof(SlotKind), data.kind)
+                && (data.queued == -1 || Enum.IsDefined(typeof(Place), data.queued))
+                && data.bubble != null && data.choice_year >= -1 && data.picked_for_slot >= -1;
+            if (!known)
+            {
+                throw new ArgumentException("마을 세이브의 장소·종류·번호가 맞지 않아요.", nameof(data));
+            }
+
+            if (data.has_slot != (_session.CurrentSlot != null) || (data.accruing && !_session.IsAccruing))
+            {
+                throw new ArgumentException("마을 세이브의 칸이 세션의 칸과 맞지 않아요.", nameof(data));
+            }
+
+            CheckClock(data);
+        }
+
+        // 칸 안이면 오늘이 칸 안의 날이고 시간은 오늘이 끝나기 전이에요(Tick이 넘어간 날을 곧바로 지나요). 칸 사이면 시간이 0이에요
+        // (Complete·MoveTo가 비워요).
+        private void CheckClock(TownSaveData data)
+        {
+            bool finite = data.elapsed >= 0f && !float.IsInfinity(data.elapsed);
+            bool inSlot = data.has_slot && data.day_index >= 0 && data.day_index < DaysInSlot
+                && data.elapsed < (data.day_index + 1) * GameCalendar.DaySeconds; // 지난 날 수에 맞는 시간이에요
+            bool between = !data.has_slot && data.day_index == 0 && data.elapsed == 0f;
+            if (!finite || !(inSlot || between))
+            {
+                throw new ArgumentException("마을 세이브의 시간이나 날 번호가 맞지 않아요.", nameof(data));
+            }
+        }
+
+        private void Apply(TownSaveData data, ChoiceData pick)
+        {
+            Place = (Place)data.place;
+            Queued = data.queued == -1 ? (Place?)null : (Place)data.queued;
+            Slot = data.has_slot ? _session.CurrentSlot : null;
+            Kind = (SlotKind)data.kind;
+            Arrived = data.arrived;
+            Paused = data.paused;
+            Pick = pick;
+            Elapsed = data.elapsed;
+            DayIndex = data.day_index;
+            _accruing = data.accruing;
+            _choiceYear = data.choice_year;
+            _pickedForSlot = data.picked_for_slot;
+        }
+
+        // 자는지는 날짜로 다시 계산해요 (S11): 칸 안이면 오늘이 밤인지, 칸 사이면 방금 끝난 칸의 마지막 날이 밤인지
+        // (칸은 모두 달 끝에서 끝나 칸 사이에는 다음 칸을 시작할 때까지 자고 있어요, 달력 개편 C3).
+        private bool AsleepFromDate()
+        {
+            if (Slot != null)
+            {
+                return NightOn(DayIndex);
+            }
+
+            int done = _session.SlotsDone;
+            if (done == 0)
+            {
+                return false;
+            }
+
+            int last = (done - 1) % _rules.slots_per_year;
+            return GameCalendar.IsNight(GameCalendar.DayOfYear(last, GameCalendar.DaysIn(last) - 1));
+        }
+
         // 그해의 첫 칸(입원이면 다음 칸)이 선택 칸이에요.
         private SlotKind KindOf(SlotStart slot)
         {

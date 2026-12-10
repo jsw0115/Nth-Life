@@ -53,6 +53,16 @@ namespace NthLife.UI
             _grade.Map.WalkHome();
         }
 
+        // 이어 하기: 되살린 날이 밤이면 자러 가요. 되살릴 때는 SleepChanged가 불리지 않아서 직접 불러요 (구현계획_저장 S11).
+        private void GoToBedIfNight()
+        {
+            bool asleep = _span != null ? _span.Asleep : _loop.Asleep;
+            if (asleep)
+            {
+                GoToBed();
+            }
+        }
+
         // 일어나서 칸의 장소로 가요. 한 해 기간에는 갈 장소가 없어 집에 있어요. 입원 칸은 입원 안내 뒤에서 앞 칸의
         // 장소로 나가지 않게 그대로 둬요 (입원은 집에서 지내요).
         private void WakeUp()

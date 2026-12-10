@@ -1,5 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using NthLife.DataModels;
 using NthLife.Gauges;
 
 namespace NthLife.Life
@@ -110,6 +113,67 @@ namespace NthLife.Life
 
         // 그 날이 든 주(월~일)의 월요일이에요.
         private static DateTime MondayOf(DateTime day) => day.Date.AddDays(-(((int)day.DayOfWeek + 6) % 7));
+
+        // ---- 저장·불러오기 (구현계획_저장 Task 4a, 결정 382, S15: 날짜는 "yyyy-MM-dd" 글자) ----
+
+        private const string DayFormat = "yyyy-MM-dd";
+
+        private void WeekendToSave(WorkLifeSaveData life)
+        {
+            life.weekend_days = _weekendDays.OrderBy(day => day)
+                .Select(day => day.ToString(DayFormat, CultureInfo.InvariantCulture)).ToList();
+            life.weekend_token_count = WeekendTokenCount;
+            life.weekend_work_total = WeekendWorkTotal;
+            life.last_weekend_work = LastWeekendWork == null
+                ? string.Empty : LastWeekendWork.Value.ToString(DayFormat, CultureInfo.InvariantCulture);
+            life.weekend_week_streak = WeekendWeekStreak;
+        }
+
+        // 출근한 날은 모두 다르고 횟수와 같아요. 마지막 출근은 그 날들 가운데 하나(없으면 빈 글자)이고,
+        // 한 번이라도 했으면 주 수가 1 이상이에요.
+        private static void CheckWeekendSave(WorkLifeSaveData life)
+        {
+            bool parsed = TryParseDays(life.weekend_days, out List<DateTime> days);
+            bool counts = parsed && life.weekend_token_count >= 0 && life.weekend_week_streak >= 0
+                && life.weekend_work_total == days.Count && days.Distinct().Count() == days.Count
+                && (days.Count > 0) == (life.weekend_week_streak > 0);
+            bool last = counts && (life.last_weekend_work == string.Empty
+                ? days.Count == 0
+                : TryParseDay(life.last_weekend_work, out DateTime day) && days.Contains(day));
+            if (!last)
+            {
+                throw new ArgumentException("직장 세이브의 주말 출근 값이 맞지 않아요.", nameof(life));
+            }
+        }
+
+        private void RestoreWeekend(WorkLifeSaveData life)
+        {
+            TryParseDays(life.weekend_days, out List<DateTime> days);
+            days.ForEach(day => _weekendDays.Add(day));
+            WeekendTokenCount = life.weekend_token_count;
+            WeekendWorkTotal = life.weekend_work_total;
+            LastWeekendWork = TryParseDay(life.last_weekend_work, out DateTime last) ? last : (DateTime?)null;
+            WeekendWeekStreak = life.weekend_week_streak;
+        }
+
+        private static bool TryParseDays(List<string> texts, out List<DateTime> days)
+        {
+            days = new List<DateTime>();
+            foreach (string text in texts ?? new List<string>())
+            {
+                if (!TryParseDay(text, out DateTime day))
+                {
+                    return false;
+                }
+
+                days.Add(day);
+            }
+
+            return texts != null;
+        }
+
+        private static bool TryParseDay(string text, out DateTime day) =>
+            DateTime.TryParseExact(text, DayFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out day);
 
         /// <summary>수당이 모자라지 않은지 봐요. 요일과 재직 여부는 보지 않아요 (바꾸기는 아무 날이나 돼요).</summary>
         public bool CanExchange(WeekendItem item) => WeekendTokenCount >= WorkRules.Cost(item);
