@@ -114,6 +114,8 @@ namespace NthLife.Tests
         {
             var account = new AccountData();
             var attendance = new Attendance(account);
+            attendance.Stamp(Dec8);
+            attendance.Stamp(Dec8.AddDays(1));
             attendance.Stamp(Dec8.AddDays(2));
 
             AttendanceResult result = attendance.Stamp(Dec8.AddDays(1));
@@ -121,8 +123,8 @@ namespace NthLife.Tests
             Assert.IsFalse(result.Stamped);
             Assert.AreEqual(0, result.Stones);
             Assert.AreEqual("2026-12-10", account.attendance.last_date);
-            Assert.AreEqual(1, attendance.Streak);
-            Assert.AreEqual(1, account.rebirth_stones);
+            Assert.AreEqual(3, attendance.Streak);
+            Assert.AreEqual(3, account.rebirth_stones);
         }
 
         [Test]

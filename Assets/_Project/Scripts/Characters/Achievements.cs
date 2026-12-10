@@ -13,7 +13,10 @@ namespace NthLife.Characters
         /// <summary>업적 이름.</summary>
         public string Name { get; }
 
-        /// <summary>달성 조건 (사람이 읽는 글).</summary>
+        /// <summary>
+        /// 업적 화면에 보여 주는 짧은 한 줄 글이에요. 전체 규칙은 콘텐츠 목록 4장이고,
+        /// 달성 판정은 이 글이 아니라 계획 A6(<c>AchievementJudge</c>)를 따라요.
+        /// </summary>
         public string Condition { get; }
 
         /// <summary>달성하면 받는 환생석.</summary>
