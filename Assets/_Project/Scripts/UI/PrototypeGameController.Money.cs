@@ -1,4 +1,5 @@
 using System;
+using NthLife.DataModels;
 using NthLife.Life;
 using UnityEngine;
 
@@ -33,11 +34,36 @@ namespace NthLife.UI
         // 직장 사건 일정(PlanYear)을 먼저 뽑은 뒤에 불러요. 재입사 때도 불러요.
         private void AttachFinance(FinanceSession finance)
         {
+            LinkFinance(finance);
+            ScheduleRumor();
+            _grade.Hud.SetMoneyButton(true);
+        }
+
+        private void LinkFinance(FinanceSession finance)
+        {
             _finance = finance;
             _moneyPresenter = new MoneyPresenter(_session, finance, () => _work?.Loan.Balance ?? 0);
             _workPresenter?.SetFinance(finance);
-            ScheduleRumor();
-            _grade.Hud.SetMoneyButton(true);
+        }
+
+        // 이어 하기: 되살린 돈 세션을 이어요 (구현계획_저장 S14). 소문은 사건 섹션이 이미 되살려서 다시 잡지 않아요(두 번 뜨지 않게).
+        // 돈 칩은 저장하지 않고 사직한 해가 아니면 켜요. 당첨 카드 상금과 못 띄운 복권 글자는 저장 칸에서 읽어요 (Task 4b).
+        private void AttachSavedFinance(FinanceSession finance, FinanceSaveData data)
+        {
+            if (_work == null)
+            {
+                throw new InvalidOperationException("직장이 없는데 돈 세션이 저장되어 있어요.");
+            }
+
+            if (data.lottery_prize < 0)
+            {
+                throw new ArgumentException("복권 상금이 음수예요.", nameof(data));
+            }
+
+            LinkFinance(finance);
+            _lotteryPrize = data.lottery_prize;
+            _lotteryFloat = string.IsNullOrEmpty(data.lottery_float) ? null : data.lottery_float;
+            _grade.Hud.SetMoneyButton(!_work.Resigned);
         }
 
         // 새 판·새 직장에서 돈 세션을 비우고 돈 칩을 눌리지 않게 해요 (직장 단계에서만 눌려요, 결정 370).

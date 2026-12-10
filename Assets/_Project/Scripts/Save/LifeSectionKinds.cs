@@ -404,4 +404,44 @@ namespace NthLife.Save
             _apply(new LifeCoins(data.paid_years, data.ending_paid));
         }
     }
+
+    /// <summary>
+    /// 컨트롤러의 하루 흐름(배속·기간 종류·칸 쉬는 시간·돌고 있는 칸 이름·결과 계열·발표자의 칸 시작 값, <c>life.day_flow</c>)을
+    /// 담고 되살려요 (S14·S18). 컨트롤러가 들고 있는 값이라 담는 함수와 받는 동작을 받아요. 맨 마지막 차례예요: 직장이 붙은 뒤의
+    /// 발표자 값을 덮어써야 해요. 값의 꼴(배열 길이, 시간, 기간 종류)은 여기서 보고, 배속처럼 화면이 정하는 값은 받는 쪽이 봐요.
+    /// 기간이 끝난 뒤 동작(<c>span_end</c>)은 Task 5b예요.
+    /// </summary>
+    public sealed class FlowSection : ILifeSection
+    {
+        private readonly Func<DayFlowSaveData> _capture;
+        private readonly Action<DayFlowSaveData> _restore;
+
+        /// <summary>지금 흐름을 담아 돌려주는 함수와 저장한 흐름을 받는 동작을 받아요.</summary>
+        public FlowSection(Func<DayFlowSaveData> capture, Action<DayFlowSaveData> restore)
+        {
+            _capture = capture ?? throw new ArgumentNullException(nameof(capture));
+            _restore = restore ?? throw new ArgumentNullException(nameof(restore));
+        }
+
+        /// <inheritdoc />
+        public string Name => "흐름";
+
+        /// <inheritdoc />
+        public void Capture(LifeData life) => life.day_flow = _capture();
+
+        /// <inheritdoc />
+        public void Restore(LifeData life)
+        {
+            DayFlowSaveData data = life.day_flow ?? throw new ArgumentNullException(nameof(life));
+            bool shaped = data.before != null && data.before.Length == LifeSaveSizes.Gauges
+                && data.running_title != null && data.result_category != null && data.paid_before >= 0;
+            bool timed = data.delay >= 0f && !float.IsInfinity(data.delay) && !float.IsNaN(data.delay);
+            if (!shaped || !timed || !Enum.IsDefined(typeof(LeaveKind), data.span_kind))
+            {
+                throw new ArgumentException("하루 흐름 세이브의 값이 맞지 않아요.", nameof(life));
+            }
+
+            _restore(data);
+        }
+    }
 }

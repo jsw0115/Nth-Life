@@ -16,6 +16,9 @@ namespace NthLife.UI
             }
         }
 
+        /// <summary>버튼이 고를 수 있는 배속(1·2·4)인지. 이어 하기가 저장한 배속을 볼 때 써요 (구현계획_저장 S18).</summary>
+        public static bool IsSpeed(int speed) => speed == 1 || speed == 2 || speed == 4;
+
         /// <summary>버튼 글자 "1x".</summary>
         public static string Label(int speed) => speed + "x";
     }

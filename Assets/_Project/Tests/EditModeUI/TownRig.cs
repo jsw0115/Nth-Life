@@ -48,6 +48,14 @@ namespace NthLife.UI.Tests
             ("OnApplicationPause", true), ("_closetView", false), ("_start", false), ("ShowFinal", true),
             ("_clock", false), ("_achievements", false), ("_attendanceNews", false), ("_achievementNews", false),
             ("OpenAchievements", true), ("OnTitleTapped", true), ("CheckWorkAchievements", true),
+            ("TryResumeLife", true), ("SaveLife", true), ("LifeSectionsFor", true), ("BuildSessions", true),
+            ("_admissionSession", false), ("_admissionPresenter", false), ("_university", false),
+            ("_universityPresenter", false), ("_jobPresenter", false), ("_quizRun", false), ("_examRun", false),
+            ("_span", false), ("_nightWalk", false), ("_quiz", false), ("_examResult", false), ("_trackPick", false),
+            ("_applyResult", false), ("StartWork", true), ("ShowJoin", true), ("ShowCompanyPick", true),
+            ("OnCompanyApply", true), ("OnQuizAnswered", true), ("ShowInterviewResult", true), ("StartExam", true),
+            ("OnExamAnswered", true), ("OnSeekTransfer", true), ("ShowTrackPick", true), ("ShowExamResult", true),
+            ("OnJobMilitary", true), ("StartJobSearch", true),
         };
 
         /// <summary>시계를 따로 주지 않을 때 쓰는 날짜예요 (2026-12-09 수요일). 테스트가 실제 날짜에 기대지 않게 해요.</summary>
@@ -160,6 +168,55 @@ namespace NthLife.UI.Tests
         /// </summary>
         public static TownRig AtYearEnd(JobPlay jobs, WorkSession work, FinanceSession finance) =>
             Enter(jobs.School, jobs.Rules, work, new WorkPresenter(jobs.School, work, jobs.Rules), finance, jobs.Job);
+
+        /// <summary>
+        /// 취업 판(JobPlay)의 세션 모두(학교·입시·대학·취준, 있으면 직장)를 컨트롤러에 넣고 마을을 띄워요. 칸은 시작하지
+        /// 않아요. 판 저장·이어 하기 테스트가 실제 판과 같은 짝(대학 장부·취준·직장)으로 저장하게 해요 (구현계획_저장 Task 5a).
+        /// </summary>
+        public static TownRig WithPlay(JobPlay jobs, WorkSession work = null)
+        {
+            TownRig rig = Build();
+            rig.Call("BeginLife", 0, "male", TestData.GeneralHigh); // 모습·화면을 갖춘 뒤 세션을 바꿔요
+            rig.Set("_rules", jobs.Rules);
+            rig.UseSchool(jobs.School, jobs.Rules);
+            rig.Set("_admissionSession", jobs.Admission);
+            rig.Set("_admissionPresenter", new AdmissionPresenter(
+                jobs.School, jobs.Admission, jobs.Rules, TestData.Schools(), TestData.Universities()));
+            rig.Set("_university", jobs.Univ);
+            rig.Set("_universityPresenter", new UniversityPresenter(jobs.School, jobs.Univ, jobs.Rules));
+            rig.Set("_job", jobs.Job);
+            rig.Set("_jobPresenter", new JobPresenter(jobs.School, jobs.Job, jobs.Rules));
+            rig.UseWork(work, jobs.Rules);
+            rig.Set("_loop", rig.Call("NewLoop"));
+            rig.Call("ShowOnly", rig.Grade);
+            return rig;
+        }
+
+        /// <summary>그 학교 세션과 발표자를 넣어요.</summary>
+        public void UseSchool(SchoolLifeSession school, PrototypeRulesData rules)
+        {
+            Set("_session", school);
+            Set("_presenter", new PrototypePresenter(school, rules, TestData.Schools()));
+        }
+
+        private void UseWork(WorkSession work, PrototypeRulesData rules)
+        {
+            Get<PrototypePresenter>("_presenter").SetWork(work);
+            Set("_work", work);
+            Set("_workPresenter", work != null ? new WorkPresenter(Session, work, rules) : null);
+        }
+
+        /// <summary>
+        /// 그 저장소의 판을 새 컨트롤러로 이어 해요 (앱을 껐다 켠 것과 같아요). 빈 저장소로 켠 뒤 저장소를 바꿔 이어 하기를
+        /// 직접 불러요. 이어 하기에 성공해야 해요.
+        /// </summary>
+        public static TownRig Resumed(MemorySaveStore files)
+        {
+            TownRig rig = Build();
+            rig.Set("_saves", NewSaves(files, true));
+            Assert.That((bool)rig.Call("TryResumeLife"), Is.True, "저장한 판을 이어 해요");
+            return rig;
+        }
 
         private static TownRig Enter(SchoolLifeSession school, PrototypeRulesData rules, WorkSession work,
             WorkPresenter workPresenter, FinanceSession finance, JobSearchSession job, MemorySaveStore files = null)

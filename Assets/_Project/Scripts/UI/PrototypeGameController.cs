@@ -101,7 +101,10 @@ namespace NthLife.UI
             _grade.Map.Tapped += OnPlaceTapped;
             _grade.Map.Arrived += OnArrived;
             _grade.Map.BubbleTapped += OnBubbleTapped;
-            ShowOnlyStart();
+            if (!TryResumeLife()) // 저장한 판이 있으면 그 판의 화면으로 켜요 (구현계획_저장 S5·S9)
+            {
+                ShowOnlyStart();
+            }
         }
 
         private ScreenView[] Views()
@@ -131,8 +134,8 @@ namespace NthLife.UI
 
             _random = new SystemRandom(Environment.TickCount);
             _schools = schools;
-            _session = new SchoolLifeSession(choices, schools, _rules, _random);
-            _presenter = new PrototypePresenter(_session, _rules, schools);
+            _choices = choices;
+            NewSchoolSession();
             return true;
         }
 
@@ -201,19 +204,11 @@ namespace NthLife.UI
             Guarded(() => BeginLife(_pendingTier, _pendingGender, schoolId));
         }
 
+        // 새 판: 판의 세션을 새로 만든 뒤 학교 세션을 시작하고 첫 칸으로 가요 (구현계획_저장 Task 5a).
         private void BeginLife(int tier, string gender, string schoolId)
         {
+            BuildSessions();
             _session.Start(tier, gender, schoolId);
-            _admissionSession = new AdmissionSession(_session, _schools, _universities, _random);
-            _admissionPresenter = new AdmissionPresenter(_session, _admissionSession, _rules, _schools, _universities);
-            _university = new UniversitySession(_session, _admissionSession, _universities, _random);
-            _universityPresenter = new UniversityPresenter(_session, _university, _rules);
-            NewJob();
-            _loop = NewLoop();
-            ClearSpan();
-            ClearNight();
-            _touring = false;
-            _delay = 0f;
             _startedAt = Time.realtimeSinceStartup;
             Debug.Log($"[Prototype] 새 인생 시작: 성별 {gender}, 집안 형편 {tier + 1}단계, 학교 {schoolId}");
             NewLook(gender);
@@ -223,6 +218,22 @@ namespace NthLife.UI
             ShowOnly(_grade);
             NextSlot();
             ShowSaveNoticeOnce(); // 앱을 켜고 첫 인생에서만 (결정 426)
+        }
+
+        // 학교 세션 위에 이 판의 세션(입시·대학·취준·마을)과 발표자를 새로 만들고 직장·돈·기간·밤을 비워요. 학교 세션을
+        // 시작하거나(Start) 칸을 시작하지(NextSlot) 않아요: 새 판(BeginLife)과 이어 하기(TryResumeLife)가 같이 써요.
+        private void BuildSessions()
+        {
+            _admissionSession = new AdmissionSession(_session, _schools, _universities, _random);
+            _admissionPresenter = new AdmissionPresenter(_session, _admissionSession, _rules, _schools, _universities);
+            _university = new UniversitySession(_session, _admissionSession, _universities, _random);
+            _universityPresenter = new UniversityPresenter(_session, _university, _rules);
+            NewJob(); // 직장·돈을 비우고 발표자의 직장도 비워요
+            _loop = NewLoop();
+            ClearSpan();
+            ClearNight();
+            _touring = false;
+            _delay = 0f;
         }
 
         // 아래 버튼 위 안내: 다음에 할 일을 고르라고 하고, 예약한 뒤에는 무엇이 예약됐는지 알려 줘요 (결정 310).
@@ -394,20 +405,27 @@ namespace NthLife.UI
             _presenter.Snapshot();
             RefreshTown();
             _grade.Map.SetNext(_loop.Queued);
-            if (kind == SlotKind.Hospital)
+            if (kind == SlotKind.Place)
+            {
+                BeginPlaceSlot();
+                return;
+            }
+
+            ShowWaitingSlot();
+        }
+
+        // 고르기를 기다리는 칸: 입원 칸은 입원 안내를, 선택 칸은 뽑은 보기의 선택 화면을 띄워요. 이어 하기도 불러요 (S5 ④).
+        private void ShowWaitingSlot()
+        {
+            if (_loop.Kind == SlotKind.Hospital)
             {
                 BindHospital();
                 _hospital.Show();
+                return;
             }
-            else if (kind == SlotKind.Choice)
-            {
-                _choice.Bind(_presenter.Choice(_loop.Slot, OnChoicePicked, OnForcedRestPicked));
-                ShowOnly(_choice);
-            }
-            else
-            {
-                BeginPlaceSlot();
-            }
+
+            _choice.Bind(_presenter.Choice(_loop.Slot, OnChoicePicked, OnForcedRestPicked));
+            ShowOnly(_choice);
         }
 
         // 직장의 입원 칸은 휴직 안내(쓰러짐·번아웃), 그 밖에는 학창 시절 입원 안내예요 (결정 238·346). 사직 해 마지막
@@ -643,8 +661,30 @@ namespace NthLife.UI
         {
             _admissionSession.ChooseTrack(track);
             GrantAll(AchievementJudge.Suneung(_admissionSession.Exam.Grade)); // 수능 S (ACH-10, 결정 32)
+            ShowExamResult();
+        }
+
+        private void ShowExamResult()
+        {
             _examResult.Bind(_admissionPresenter.ExamResult());
             ShowOnly(_examResult);
+        }
+
+        // 이어 하기: 입시 화면 단계면 그 화면을 다시 띄워요 (S5 ⑤). 결과는 이미 세션에 있어서 다시 굴리지 않아요.
+        private void ShowAdmissionScreen()
+        {
+            switch (ResumeRules.AdmissionScreenOf(_admissionSession.Phase, _university.Started, JobStarted))
+            {
+                case AdmissionScreen.ExamResult:
+                    ShowExamResult();
+                    break;
+                case AdmissionScreen.PathPick:
+                    ShowPathPick();
+                    break;
+                case AdmissionScreen.EnrollResult:
+                    ShowEnrollResult();
+                    break;
+            }
         }
 
         private void ShowPathPick()

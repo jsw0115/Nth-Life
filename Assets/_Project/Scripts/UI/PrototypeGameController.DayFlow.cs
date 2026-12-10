@@ -157,6 +157,12 @@ namespace NthLife.UI
         private void OnSpeedPressed()
         {
             _speed = GameSpeed.Next(_speed);
+            ApplySpeed();
+        }
+
+        // 배속을 마을·기간·버튼에 알려요. 이어 하기는 흐름 섹션이 배속을 되살린 뒤 불러요 (S18).
+        private void ApplySpeed()
+        {
             if (_loop != null)
             {
                 _loop.Speed = _speed;
@@ -173,12 +179,7 @@ namespace NthLife.UI
         // 한 해짜리 기간(휴학·병역·어학연수·워킹홀리데이·유학)을 마을에서 하루씩 흘려요. 끝나면 after를 불러요.
         private void StartSpan(SpanLoop span, LeaveKind kind, Action after)
         {
-            _span = span;
-            _spanKind = kind;
-            _afterSpan = after;
-            span.Speed = _speed;
-            span.DayPassed += _ => _dayPassed = true;
-            span.SleepChanged += OnSleepChanged;
+            HookSpan(span, kind, after);
             WakeIfStillAsleep(); // 기간은 3월 1일 아침에 시작해요
             RefreshTown();
             ShowOnly(_grade);
@@ -186,6 +187,67 @@ namespace NthLife.UI
             _grade.Map.SetAction("idle");
             _grade.Map.Bubble(string.Empty);
             _grade.Map.SetTapBubble(null);
+        }
+
+        private void HookSpan(SpanLoop span, LeaveKind kind, Action after)
+        {
+            _span = span;
+            _spanKind = kind;
+            _afterSpan = after;
+            span.Speed = _speed;
+            span.DayPassed += _ => _dayPassed = true;
+            span.SleepChanged += OnSleepChanged;
+        }
+
+        // 이어 하기: 저장한 기간을 주인(S6)으로 다시 만들어 이어요. 취준 병역은 취준이, 휴학·대학 병역은 대학이 끝 동작을 다시
+        // 만들어요. 기간이 끝난 뒤 컨트롤러 동작(SpanEnd)은 Task 5b라 아직 없어요.
+        private void ResumeSpan(SpanSaveData data)
+        {
+            SpanLoop span = data.owner == (int)SpanOwner.JobMilitary
+                ? _job.ResumeMilitary(data)
+                : _university.ResumeSpan((SpanOwner)data.owner, (LeaveKind)data.leave_kind, data);
+            HookSpan(span, span.LeaveKind, null);
+        }
+
+        // 이어 하기: 되살린 마을을 그려요. 기간이면 집에 있고, 칸이면 그 장소에서 하던 일을 보여요(걷던 중이면 다시 걸어가요:
+        // 도착해야 날이 흘러요). 밤이면 자러 가요 (S11).
+        private void ShowResumedTown()
+        {
+            RefreshTown();
+            _grade.SetStatus(string.Empty);
+            ShowOnly(_grade);
+            _grade.Map.Bubble(string.Empty);
+            _grade.Map.SetTapBubble(null);
+            if (_span != null)
+            {
+                _grade.Map.Teleport(Place.Home);
+                _grade.Map.SetNext(null);
+            }
+            else
+            {
+                ShowSlotTown();
+            }
+
+            GoToBedIfNight();
+        }
+
+        private void ShowSlotTown()
+        {
+            bool here = _loop.Slot != null && _loop.Arrived;
+            _grade.Map.Teleport(here ? _loop.Place : Place.Home);
+            _grade.Map.SetNext(_loop.Queued);
+            if (_loop.Slot == null || _loop.Asleep)
+            {
+                return;
+            }
+
+            if (here)
+            {
+                ShowActivity();
+                return;
+            }
+
+            _grade.Map.WalkTo(_loop.Place);
         }
 
         private void TickSpan(float seconds)

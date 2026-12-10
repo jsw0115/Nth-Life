@@ -176,9 +176,62 @@ namespace NthLife.UI
         private void ShowCodingResult()
         {
             _job.FinishCodingTest();
+            ShowCodingResultScreen();
+        }
+
+        private void ShowCodingResultScreen()
+        {
             _applyResult.Bind(_jobPresenter.CodingResult(
                 () => Guarded(StartInterviewQuiz), () => Guarded(OnWithdraw)));
             ShowOnly(_applyResult);
+        }
+
+        // 이어 하기: 시험을 푸는 중(승진 시험, 또는 지원 시즌의 진행 중인 지원)이에요 (S5 ①).
+        private bool QuizPending => ExamPending || (_job.Phase == JobPhase.Season && _job.Current != null);
+
+        // 이어 하기: 진행 중인 시험을 다음 문항부터 이어요 (결정 386). 되살린 시험 객체를 _quizRun·_examRun이 다시 가리켜서
+        // 마지막 답 뒤의 흐름(_quizRun == Current.CodingTest)이 같아요 (S16). 문항을 다 푼 채 꺼졌으면 그다음 단계로 가요.
+        private void ResumeQuiz()
+        {
+            JobApplication app = _job.Current;
+            if (ExamPending)
+            {
+                ResumeExam();
+            }
+            else if (app.Interview != null)
+            {
+                ResumeInterview(app);
+            }
+            else
+            {
+                ResumeCodingTest(app);
+            }
+        }
+
+        // 코딩 테스트: 다음 문항, 다 풀었으면 점수를 매겨(아직 안 매겼을 때만) 결과 화면이에요.
+        private void ResumeCodingTest(JobApplication app)
+        {
+            if (!app.CodingTest.Done)
+            {
+                ShowQuiz(app.CodingTest, JobPresenter.CodingTitle);
+                return;
+            }
+
+            System.Action show = app.CodingScore.HasValue ? (System.Action)ShowCodingResultScreen : ShowCodingResult;
+            show();
+        }
+
+        // 면접을 다 풀고 판정 전에 꺼졌으면 지금 처음으로 판정해요 (판정 뒤에는 Phase가 바뀌어 여기로 오지 않아요).
+        private void ResumeInterview(JobApplication app)
+        {
+            if (!app.Interview.Done)
+            {
+                ShowQuiz(app.Interview, JobPresenter.InterviewTitle(app.Company));
+                return;
+            }
+
+            _quizRun = app.Interview;
+            ShowInterviewResult(_job.Decide());
         }
 
         private void StartInterviewQuiz()

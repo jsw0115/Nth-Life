@@ -31,6 +31,9 @@ namespace NthLife.Save
         /// <summary>등록한 섹션 수예요.</summary>
         public int Count => _sections.Count;
 
+        /// <summary>등록한 차례대로의 섹션 이름이에요 (S14 차례를 확인할 때 써요).</summary>
+        public IReadOnlyList<string> Names => _sections.ConvertAll(section => section.Name);
+
         /// <summary>섹션을 맨 뒤에 등록해요.</summary>
         public void Add(ILifeSection section)
         {
