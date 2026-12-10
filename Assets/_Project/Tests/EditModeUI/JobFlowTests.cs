@@ -1854,4 +1854,80 @@ namespace NthLife.UI.Tests
             return 0;
         }
     }
+
+    // Task 5b 리뷰 수정: 이어 하기 첫 화면이 저장한 뒤 오류가 나도 판을 버리고, 재입사 옮김 카드에서 꺼져도 이어져요.
+    public sealed partial class JobFlowTests
+    {
+        // 이어 하기 첫 화면이 판을 저장(해 코인)한 뒤 오류가 나면, 저장으로 바뀐 지금 판을 버려요 (S9).
+        [Test]
+        public void ResumeErrorAfterSaveDropsLife()
+        {
+            using (TownRig saved = TownRig.Build())
+            {
+                EnterAfterHighSchool(saved, "female");
+                saved.Get<AdmissionSession>("_admissionSession").ChooseTrack("science");
+                saved.Call("SaveLife");
+                saved.Saves.Data.life.life_coins.paid_years = 2; // 켜면 고3 코인을 주며 저장해요
+                Assert.That(saved.Saves.Commit(), Is.True);
+                using (TownRig resumed = TownRig.Build())
+                {
+                    resumed.Set("_saves", TownRig.NewSaves(saved.Files, true));
+                    LifeData before = resumed.Saves.Data.life;
+                    BreakExamResultView(resumed); // 코인 저장 뒤 첫 화면(수능 결과)에서 오류가 나게 해요
+                    Assert.That((bool)resumed.Call("TryResumeLife"), Is.False);
+                    Assert.That(resumed.Saves.Data.life, Is.Not.SameAs(before), "첫 화면이 판을 저장했어요");
+                    Assert.That(saved.Reload().Data.life.in_progress, Is.False, "저장으로 바뀐 판도 버렸어요");
+                }
+            }
+        }
+
+        // 재입사 옮김 카드에서 저장한 뒤([확인] 전) 꺼져도, 켜면 새 회사로 직장 칸이 이어져요 (S12: _afterTransfer는 안 남김).
+        [Test]
+        public void ResumeAfterRejoinMoveCard()
+        {
+            JobPlay jobs = RejoinHiredPlay(out WorkSession work);
+            using (TownRig saved = TownRig.WithPlay(jobs, work))
+            {
+                saved.Call("OnRejoinHired");
+                Assert.That(CardTitle(saved), Is.Not.Empty, "옮김 카드");
+                using (TownRig resumed = TownRig.Resumed(saved.Files))
+                {
+                    var again = resumed.Get<WorkSession>("_work");
+                    Assert.That(resumed.Get<JobSearchSession>("_job").Phase, Is.EqualTo(JobPhase.Joined));
+                    Assert.That(again.Resigned, Is.False);
+                    Assert.That(again.CompanyGrade, Is.EqualTo("E"));
+                    Assert.That(resumed.Loop.Slot, Is.Not.Null, "다음 직장 칸을 시작했어요 (StageStep → NextSlot)");
+                    Assert.That(resumed.Grade.gameObject.activeSelf, Is.True);
+                    string date = resumed.Loop.DateText;
+                    resumed.StepMap();
+                    resumed.PassDay();
+                    Assert.That(resumed.Loop.DateText, Is.Not.EqualTo(date), "날짜가 흘러요");
+                }
+            }
+        }
+
+        // 수능 결과 화면의 점수 글자를 비워 Bind에서 오류가 나게 해요 (시작 화면으로 돌아가는 데는 쓰지 않는 화면).
+        private static void BreakExamResultView(TownRig rig)
+        {
+            var view = rig.Get<ExamResultView>("_examResult");
+            FieldInfo score = typeof(ExamResultView).GetField("_score", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.That(score, Is.Not.Null);
+            score.SetValue(view, null);
+        }
+
+        // 사직서를 내고 결산한 뒤 취준 해에 E급에 다시 합격한 판이에요 (재입사 직전).
+        private static JobPlay RejoinHiredPlay(out WorkSession work)
+        {
+            JobPlay jobs = JobPlay.HighSchoolOnly("female");
+            work = HiredWork(jobs);
+            work.Events.Clear();
+            work.RequestResign();
+            PrepSlots(jobs);
+            Assert.That(work.Settle().Resigned, Is.True);
+            jobs.Job.Rejoin(work.TotalYears);
+            jobs.ReachSeason(Career.Office);
+            Assert.That(jobs.ApplyAndDecide("E", true).Hired, Is.True);
+            return jobs;
+        }
+    }
 }

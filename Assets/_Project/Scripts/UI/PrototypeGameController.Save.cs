@@ -82,6 +82,7 @@ namespace NthLife.UI
 
         // 판을 담아 계정과 함께 한 번에 써요 (S10). 칸과 마을은 한 번에 담아야 맞아요 (Task 2b). DayPassed 안에서 부르지 않아요.
         // 새 칸에 다 담은 뒤에만 세이브의 판을 바꿔요: 담다가 오류가 나면 앞 저장을 그대로 두고 계정만 써요(게임은 멈추지 않음).
+        // 담기 오류는 버그라 오류 로그로 남겨요(테스트에서는 실패로 보여요).
         private void SaveLife()
         {
             try
@@ -95,7 +96,7 @@ namespace NthLife.UI
             }
             catch (Exception e)
             {
-                Debug.LogWarning($"[Prototype] 판을 담지 못해 앞 저장을 그대로 둬요: {e.GetType().Name} {e.Message}");
+                Debug.LogError($"[Prototype] 판을 담지 못해 앞 저장을 그대로 둬요: {e}");
             }
 
             SaveAccount();
@@ -129,7 +130,7 @@ namespace NthLife.UI
                 return true;
             }
 
-            DropLife(life);
+            DropLife();
             return false;
         }
 
@@ -193,11 +194,12 @@ namespace NthLife.UI
             }
         }
 
-        // 깨진 판을 비워 계정과 함께 쓰고, 다음 새 판을 위해 세션을 새로 만든 뒤 시작 화면을 보여요 (S9·S10).
-        private void DropLife(LifeData life)
+        // 깨진 판을 비워 계정과 함께 쓰고, 다음 새 판을 위해 세션을 새로 만든 뒤 시작 화면을 보여요 (S9·S10). 첫 화면이
+        // 저장한 뒤(SaveLife가 판 객체를 바꿈) 오류가 났을 수 있어 받은 판이 아니라 지금 세이브의 판을 비워요.
+        private void DropLife()
         {
             _lifeActive = false;
-            LifeSections.Clear(life);
+            ClearSavedLife();
             SaveAccount();
             NewSchoolSession();
             BuildSessions();

@@ -238,6 +238,8 @@ namespace NthLife.UI.Tests
             rig.Set("_work", work);
             rig.Set("_workPresenter", workPresenter);
             rig.Set("_job", job);
+            // 취준 세션이 없는 직장 판은 게임에서 생기지 않는 판이라 저장할 수 없어요. 판 저장은 끄고 계정만 써요 (Task 5b).
+            rig.Set("_lifeActive", job != null);
             rig.Set("_loop", rig.Call("NewLoop"));
             if (finance != null)
             {
