@@ -14,13 +14,16 @@ namespace NthLife.UI
     {
         private ChoiceTable _choices; // 이어 하기가 막 만든 학교 세션에 되살려요 (Restore는 새 세션에만 돼요)
 
+        // 판이 진행 중인지예요 (S1). 새 판(BeginLife)과 이어 하기 성공 때 켜고, 마무리 화면(ShowFinal)과 판 버리기(DropLife) 때
+        // 꺼요. 끝난 판의 세션은 [처음으로] 뒤에도 학교 id를 들고 있어서 세션 값으로는 알 수 없어요 (Task 5a 리뷰 1).
+        private bool _lifeActive;
+
         // 판을 저장해도 되는지 (S4): 마감 탭 연타 중이거나 안내 팝업의 이어 갈 동작이 남았으면 아니에요. _locked는 보지 않아요:
         // Guarded는 한 번에 끝나 백그라운드 저장이 반쯤 돈 동작을 볼 수 없고, 결정 뒤 저장(5b)은 Guarded 안에서 불러요 (S4와 다름).
         private bool CanSaveLife => LifeStarted && !_tapRush.gameObject.activeSelf && _afterPopup == null;
 
-        // 판이 진행 중인지: 학교를 고른 뒤부터 마무리 화면(구경 포함) 전까지예요 (S1).
-        private bool LifeStarted => _loop != null && _session.EnrolledSchoolId != null && !_touring
-            && !_final.gameObject.activeSelf;
+        // 판이 진행 중인지: 학교를 고른 뒤부터 마무리 화면 전까지예요 (S1). 구경은 마무리 뒤라 늘 아니에요.
+        private bool LifeStarted => _lifeActive && !_touring;
 
         // 취업을 시작했는지 (입시 화면을 다시 띄울지 정할 때 써요, S5 ⑤).
         private bool JobStarted => _job.Phase != JobPhase.NotStarted;
@@ -107,11 +110,13 @@ namespace NthLife.UI
                     return false;
                 }
 
+                _lifeActive = true; // 첫 화면이 곧바로 마무리(정년)로 가면 ShowFinal이 다시 꺼요
                 ShowResumed(life);
                 return true;
             }
             catch (Exception e)
             {
+                _lifeActive = false;
                 Debug.LogWarning("[Prototype] 저장한 판을 이어 하다 오류가 나서 판을 버려요 (S9): " + e.Message);
                 return false;
             }
@@ -134,6 +139,7 @@ namespace NthLife.UI
         // 깨진 판을 비워 계정과 함께 쓰고, 다음 새 판을 위해 세션을 새로 만든 뒤 시작 화면을 보여요 (S9·S10).
         private void DropLife(LifeData life)
         {
+            _lifeActive = false;
             LifeSections.Clear(life);
             SaveAccount();
             NewSchoolSession();

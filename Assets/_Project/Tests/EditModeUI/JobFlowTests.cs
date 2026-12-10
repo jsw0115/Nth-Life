@@ -1214,6 +1214,101 @@ namespace NthLife.UI.Tests
             school.Choose(slot.Affordable[0]);
         }
 
+        // 끝난 판은 [처음으로] 뒤 시작 화면·다음 판의 학교 고르기에서도, 구경 중에도 저장하지 않아요 (S1·S4, Task 5a 리뷰 1).
+        [Test]
+        public void EndedLifeIsNotSaved()
+        {
+            using (TownRig rig = EndedRig())
+            {
+                Assert.That(CanSave(rig), Is.False, "마무리 화면");
+                rig.Controller.ShowOnlyStart();
+                Assert.That(CanSave(rig), Is.False, "[처음으로] 뒤 시작 화면");
+                rig.Call("StartLife", "male");
+                Assert.That(CanSave(rig), Is.False, "다음 판의 학교 고르기");
+            }
+
+            using (TownRig rig = EndedRig())
+            {
+                rig.Call("StartTour");
+                Assert.That(CanSave(rig), Is.False, "구경");
+            }
+        }
+
+        // 결산 뒤 이직 제안의 [면접 보기]로 연 시즌에 저장했으면, 켤 때 시즌을 닫고 제안을 다시 띄우지 않은 채 다음 칸을
+        // 시작해요 (S12, 결정 428, Task 5a 리뷰 2).
+        [Test]
+        public void OfferedTransferSeasonClosedOnResume()
+        {
+            JobPlay jobs = JobPlay.HighSchoolOnly("female");
+            using (TownRig saved = TownRig.WithPlay(jobs, OfferPendingWork(jobs)))
+            {
+                saved.Call("NextSlot");
+                Assert.That(saved.Get<WorkCardPopup>("_workCard").gameObject.activeSelf, Is.True, "이직 제안");
+                saved.Call("OnOfferInterview");
+                Assert.That(saved.Get<CompanyPickView>("_companyPick").gameObject.activeSelf, Is.True);
+                saved.Call("SaveLife");
+                using (TownRig resumed = TownRig.Resumed(saved.Files))
+                {
+                    var work = resumed.Get<WorkSession>("_work");
+                    Assert.That(resumed.Get<JobSearchSession>("_job").Phase, Is.EqualTo(JobPhase.Joined));
+                    Assert.That(work.TransferOfferPending || work.CanSeekTransfer, Is.False, "올해는 이미 알아봤어요");
+                    Assert.That(resumed.Get<WorkCardPopup>("_workCard").gameObject.activeSelf, Is.False);
+                    Assert.That(resumed.Get<CompanyPickView>("_companyPick").gameObject.activeSelf, Is.False);
+                    Assert.That(resumed.Grade.gameObject.activeSelf, Is.True, "마을");
+                    Assert.That(resumed.Loop.Slot, Is.Not.Null, "다음 칸이 시작돼요");
+                }
+            }
+        }
+
+        private static bool CanSave(TownRig rig) => (bool)rig.Call("get_CanSaveLife");
+
+        // 진행 중인 판을 조기 종료해 마무리 화면을 띄워요.
+        private static TownRig EndedRig()
+        {
+            TownRig rig = TownRig.AtAcademy();
+            Assert.That(CanSave(rig), Is.True, "진행 중인 판");
+            EndEarly(rig);
+            rig.Call("ShowFinal");
+            return rig;
+        }
+
+        // 생존 게이지 둘이 한 칸에 0이 되는 학교 세션으로 바꿔 조기 종료한 판으로 만들어요 (MenuFlowTests와 같은 방법).
+        private static void EndEarly(TownRig rig)
+        {
+            PrototypeRulesData rules = TestData.Rules();
+            var school = new SchoolLifeSession(
+                TestTables.Uniform(0, new GaugeValues()), TestData.Schools(), rules, new FakeRandom());
+            school.Start(2, "male", TestData.GeneralHigh);
+            school.Gauges.Set(GaugeType.Stamina, 3);
+            school.Gauges.Set(GaugeType.Mental, 2);
+            school.Choose(school.BeginSlot().Affordable[0]);
+            Assert.That(school.IsEarlyEnded, Is.True);
+            rig.UseSchool(school, rules);
+        }
+
+        // 첫 승진 한 해짜리 사원이 해마다 시험 0점으로 누락해, 두 번째 누락 결산 뒤 이직 제안을 기다리는 직장이에요 (C9).
+        private static WorkSession OfferPendingWork(JobPlay jobs)
+        {
+            WorkSession work = ExamYearWork(jobs);
+            for (var year = 0; year < 10 && !work.TransferOfferPending; year++)
+            {
+                if (year > 0)
+                {
+                    PrepSlots(jobs);
+                }
+
+                if (work.ExamDue)
+                {
+                    work.RecordExam(0, new FakeRandom(0.99));
+                }
+
+                work.Settle();
+            }
+
+            Assert.That(work.TransferOfferPending, Is.True);
+            return work;
+        }
+
         // 첫 승진 한 해짜리 회사에 들어가 한 해를 마쳐 승진 시험을 기다리는 직장이에요.
         private static WorkSession ExamYearWork(JobPlay jobs)
         {

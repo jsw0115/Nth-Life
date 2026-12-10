@@ -209,6 +209,7 @@ namespace NthLife.UI
         {
             BuildSessions();
             _session.Start(tier, gender, schoolId);
+            _lifeActive = true;
             _startedAt = Time.realtimeSinceStartup;
             Debug.Log($"[Prototype] 새 인생 시작: 성별 {gender}, 집안 형편 {tier + 1}단계, 학교 {schoolId}");
             NewLook(gender);
@@ -759,6 +760,7 @@ namespace NthLife.UI
 
         private void ShowFinal()
         {
+            _lifeActive = false; // 판이 끝났어요: [처음으로]·구경 뒤에도 판을 저장하지 않아요 (Task 5a 리뷰 1)
             float seconds = Time.realtimeSinceStartup - _startedAt;
             string result = _session.IsEarlyEnded ? "조기 종료" : _session.EnrolledSchoolId;
             Debug.Log($"[Prototype] 한 판 끝: {result}, {_session.SlotsDone}칸, 플레이 {seconds:F1}초 (결정 46, 102)");

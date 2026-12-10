@@ -55,7 +55,8 @@ namespace NthLife.UI.Tests
             ("_applyResult", false), ("StartWork", true), ("ShowJoin", true), ("ShowCompanyPick", true),
             ("OnCompanyApply", true), ("OnQuizAnswered", true), ("ShowInterviewResult", true), ("StartExam", true),
             ("OnExamAnswered", true), ("OnSeekTransfer", true), ("ShowTrackPick", true), ("ShowExamResult", true),
-            ("OnJobMilitary", true), ("StartJobSearch", true),
+            ("OnJobMilitary", true), ("StartJobSearch", true), ("get_CanSaveLife", true), ("StartTour", true),
+            ("StartLife", true), ("OnOfferInterview", true), ("_companyPick", false),
         };
 
         /// <summary>시계를 따로 주지 않을 때 쓰는 날짜예요 (2026-12-09 수요일). 테스트가 실제 날짜에 기대지 않게 해요.</summary>
