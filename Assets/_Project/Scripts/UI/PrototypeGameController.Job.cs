@@ -79,6 +79,7 @@ namespace NthLife.UI
         {
             _job.Begin();
             Debug.Log($"[Prototype] 취업 시작: 학력 {_job.Education}");
+            SaveLifeIfAllowed(); // 취업을 시작했어요 (S3 ③)
             ShowCareerPick();
         }
 
@@ -109,13 +110,14 @@ namespace NthLife.UI
         // 해 시작 병역: 마을에서 3월 1일부터 2월 28일까지 하루씩 지나고 다시 진로 고르기로 와요 (R2).
         private void OnJobMilitary()
         {
-            StartSpan(_job.StartMilitary(), LeaveKind.Military, ShowCareerPick);
+            StartSpan(_job.StartMilitary(), LeaveKind.Military, SpanEnd.CareerPick);
         }
 
         // 그 해 칸 4개가 끝났어요. 지원 시즌은 날짜가 흐르지 않는 사건이에요 (R1).
         private void ShowSeason()
         {
             _job.OpenSeason();
+            SaveLifeIfAllowed();
             ShowCompanyPick();
         }
 
@@ -131,6 +133,7 @@ namespace NthLife.UI
         {
             bool transfer = _job.IsTransfer;
             _job.EndSeason();
+            SaveLifeIfAllowed();
             if (transfer)
             {
                 CloseTransfer();
@@ -140,10 +143,11 @@ namespace NthLife.UI
             ShowCareerPick();
         }
 
-        // 개발자는 코딩 테스트부터, 회사원은 곧바로 면접이에요.
+        // 개발자는 코딩 테스트부터, 회사원은 곧바로 면접이에요. 뽑은 문항을 바로 저장해요 (S3 ③, S16).
         private void OnCompanyApply(string grade)
         {
             JobApplication app = _job.Apply(grade);
+            SaveLifeIfAllowed();
             bool coding = app.CodingTest != null;
             ShowQuiz(coding ? app.CodingTest : app.Interview,
                 coding ? JobPresenter.CodingTitle : JobPresenter.InterviewTitle(app.Company));
@@ -156,9 +160,11 @@ namespace NthLife.UI
             ShowOnly(_quiz);
         }
 
+        // 문항마다 답 바로 뒤 저장해요: 꺼도 다음 문항부터예요 (결정 386, S3 ③).
         private void OnQuizAnswered(string title, int index)
         {
             _quizRun.Answer(index);
+            SaveLifeIfAllowed();
             if (!_quizRun.Done)
             {
                 ShowQuiz(_quizRun, title);
@@ -169,14 +175,23 @@ namespace NthLife.UI
             }
             else
             {
-                ShowInterviewResult(_job.Decide());
+                DecideHire();
             }
         }
 
         private void ShowCodingResult()
         {
             _job.FinishCodingTest();
+            SaveLifeIfAllowed(); // 코딩 점수 (S3 ③)
             ShowCodingResultScreen();
+        }
+
+        // 채용 판정을 굴리고 바로 저장한 뒤 결과 화면이에요 (S3 ③: 꺼서 다시 굴리지 못해요).
+        private void DecideHire()
+        {
+            HireResult result = _job.Decide();
+            SaveLifeIfAllowed();
+            ShowInterviewResult(result);
         }
 
         private void ShowCodingResultScreen()
@@ -231,18 +246,20 @@ namespace NthLife.UI
             }
 
             _quizRun = app.Interview;
-            ShowInterviewResult(_job.Decide());
+            DecideHire();
         }
 
         private void StartInterviewQuiz()
         {
             _job.StartInterview();
+            SaveLifeIfAllowed(); // 면접 문항을 뽑았어요 (S16)
             ShowQuiz(_job.Current.Interview, JobPresenter.InterviewTitle(_job.Current.Company));
         }
 
         private void OnWithdraw()
         {
             _job.Withdraw();
+            SaveLifeIfAllowed();
             ShowCompanyPick();
         }
 
@@ -280,6 +297,7 @@ namespace NthLife.UI
             if (_job.Phase == JobPhase.Hired)
             {
                 _job.ConfirmHire();
+                SaveLifeIfAllowed();
             }
 
             ShowHire();
@@ -287,7 +305,7 @@ namespace NthLife.UI
 
         private void OnHireMilitary()
         {
-            StartSpan(_job.StartMilitary(), LeaveKind.Military, ShowJoin);
+            StartSpan(_job.StartMilitary(), LeaveKind.Military, SpanEnd.Join);
         }
 
         private void ShowHire()

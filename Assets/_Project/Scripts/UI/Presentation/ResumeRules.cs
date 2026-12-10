@@ -19,6 +19,24 @@ namespace NthLife.UI
         StageStep,
     }
 
+    /// <summary>
+    /// 한 해 기간(휴학·병역 등)이 끝난 뒤 컨트롤러가 할 일이에요 (구현계획_저장 S6). 함수는 저장할 수 없어서 열거로 들고 있다가
+    /// 기간이 끝날 때 동작으로 바꿔요. 저장 칸 <c>day_flow.span_end</c>에 정수로 담아요.
+    /// </summary>
+    public enum SpanEnd
+    {
+        /// <summary>할 일이 없어요 (기간이 없을 때).</summary>
+        None,
+        /// <summary>휴학 결과 안내 팝업 (<c>ShowLeavePopup</c>).</summary>
+        LeavePopup,
+        /// <summary>대학 졸업 화면 (졸업 뒤 병역, <c>ShowGraduation</c>).</summary>
+        Graduation,
+        /// <summary>진로 고르기 (취준 해 시작 병역, <c>ShowCareerPick</c>).</summary>
+        CareerPick,
+        /// <summary>입사 (합격 뒤 병역, <c>ShowJoin</c>).</summary>
+        Join,
+    }
+
     /// <summary>다시 띄울 입시 화면이에요 (S5 ⑤). None이면 입시 화면이 아니에요.</summary>
     public enum AdmissionScreen
     {

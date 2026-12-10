@@ -136,10 +136,12 @@ namespace NthLife.UI
             _moneyMenu.Show();
         }
 
+        // 메뉴를 닫아요. 메뉴에서 옮긴 돈(예금·적금·주식·복권·신문)을 바로 저장해요 (S3 ③).
         private void CloseMoneyMenu()
         {
             _moneyMenu.Hide();
             _dayPassed = true; // 닫으면 마을 게이지·돈을 다시 보여 줘요
+            SaveLifeIfAllowed();
         }
 
         private void RefreshMoneyMenu() => _moneyMenu.Bind(_moneyPresenter.Menu(_moneyTab, NewMoneyActions()));

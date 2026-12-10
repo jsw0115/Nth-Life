@@ -7,8 +7,9 @@ using UnityEngine;
 namespace NthLife.UI
 {
     /// <summary>
-    /// 판 저장과 이어 하기예요 (구현계획_저장 Task 5a, S4·S5·S9·S12·S14·S18, 결정 382·428). 판 상태는 섹션이 되살리는 차례(S14)로
-    /// 담고 되살리고, 켤 때 보여 줄 곳은 <see cref="ResumeRules"/>가 정해요. 언제 저장할지(날마다·결정 뒤·백그라운드)는 Task 5b예요.
+    /// 판 저장과 이어 하기예요 (구현계획_저장 Task 5a·5b, S3·S4·S5·S9·S12·S13·S14·S18, 결정 382·383·428·429). 판 상태는 섹션이
+    /// 되살리는 차례(S14)로 담고 되살리고, 켤 때 보여 줄 곳은 <see cref="ResumeRules"/>가 정해요. 저장은 날마다(S3 ①), 칸을
+    /// 시작한 뒤(②), 결정·굴림 바로 뒤(③), 백그라운드로 갈 때(④) <see cref="SaveLifeIfAllowed"/>로 해요.
     /// </summary>
     public sealed partial class PrototypeGameController
     {
@@ -57,21 +58,55 @@ namespace NthLife.UI
             sections.Add(new FlowSection(CaptureFlow, RestoreFlow));
         }
 
-        // 판을 담아 계정과 함께 한 번에 써요 (S10). 칸과 마을은 한 번에 담아야 맞아요 (Task 2b). DayPassed 안에서 부르지 않아요.
-        private void SaveLife()
+        // 판을 저장해도 되는 때(S4)만 판과 계정을 함께 저장해요 (S3). 결정·굴림 바로 뒤와 날마다 불러요.
+        private void SaveLifeIfAllowed()
         {
-            LifeData life = _saves.Data.life;
-            LifeSectionsFor().CaptureAll(life);
-            CaptureExtras(life);
-            DateTime now = DateTime.SpecifyKind(_clock.UtcNow, DateTimeKind.Utc);
-            _saves.Data.header.settled_until = new DateTimeOffset(now).ToUnixTimeMilliseconds();
+            if (CanSaveLife)
+            {
+                SaveLife();
+            }
+        }
+
+        // 판을 저장할 수 있으면 판과 계정을, 아니면 계정만 저장해요 (백그라운드·해 코인, S3 ④·S4). 계정만 쓰면 판은 앞 저장
+        // 그대로예요.
+        private void SaveLifeOrAccount()
+        {
+            if (CanSaveLife)
+            {
+                SaveLife();
+                return;
+            }
+
             SaveAccount();
         }
 
-        // 섹션 밖의 판 값: 지난 플레이 초(S18), 컨트롤러가 들고 있는 당첨 카드 상금·못 띄운 복권 글자 (Task 4b).
+        // 판을 담아 계정과 함께 한 번에 써요 (S10). 칸과 마을은 한 번에 담아야 맞아요 (Task 2b). DayPassed 안에서 부르지 않아요.
+        // 새 칸에 다 담은 뒤에만 세이브의 판을 바꿔요: 담다가 오류가 나면 앞 저장을 그대로 두고 계정만 써요(게임은 멈추지 않음).
+        private void SaveLife()
+        {
+            try
+            {
+                var life = new LifeData();
+                LifeSectionsFor().CaptureAll(life);
+                CaptureExtras(life);
+                _saves.Data.life = life;
+                DateTime now = DateTime.SpecifyKind(_clock.UtcNow, DateTimeKind.Utc);
+                _saves.Data.header.settled_until = new DateTimeOffset(now).ToUnixTimeMilliseconds();
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[Prototype] 판을 담지 못해 앞 저장을 그대로 둬요: {e.GetType().Name} {e.Message}");
+            }
+
+            SaveAccount();
+        }
+
+        // 섹션 밖의 판 값: 지난 플레이 초(S18), 꺼낸 사건 카드(S13), 컨트롤러가 들고 있는 당첨 카드 상금·못 띄운 복권 글자
+        // (Task 4b).
         private void CaptureExtras(LifeData life)
         {
             life.play_seconds = (long)Math.Max(0f, Time.realtimeSinceStartup - _startedAt);
+            life.pending_events.claimed_kind = _claimedEvent;
             if (life.finance.has_finance)
             {
                 life.finance.lottery_prize = _lotteryPrize;
@@ -131,9 +166,31 @@ namespace NthLife.UI
             if (failed == null)
             {
                 RestorePlaySeconds(life.play_seconds);
+                RestoreClaimed(life.pending_events.claimed_kind);
             }
 
             return failed;
+        }
+
+        // 꺼낸 사건 카드를 되살려요 (S13, 결정 429). 없으면 -1이고, 있으면 직장이 있어야 하고 사건 종류여야 해요.
+        private void RestoreClaimed(int kind)
+        {
+            bool fits = kind == -1 || (_work != null && Enum.IsDefined(typeof(WorkEventKind), kind));
+            if (!fits)
+            {
+                throw new ArgumentException("꺼낸 사건 카드가 맞지 않아요.", nameof(kind));
+            }
+
+            _claimedEvent = kind;
+        }
+
+        // 끝난 판(엔딩·조기 종료)을 세이브에서 비워요. 계정과 함께 쓰는 것은 부르는 쪽이에요 (S10).
+        private void ClearSavedLife()
+        {
+            if (_saves?.Data?.life != null)
+            {
+                LifeSections.Clear(_saves.Data.life);
+            }
         }
 
         // 깨진 판을 비워 계정과 함께 쓰고, 다음 새 판을 위해 세션을 새로 만든 뒤 시작 화면을 보여요 (S9·S10).
@@ -174,6 +231,7 @@ namespace NthLife.UI
                 ShowResumePoint(ResumeRules.PointOf(ResumeStateOf(life)));
             }
 
+            ShowSaveNoticeOnResume();
             Debug.Log($"[Prototype] 이어 하기: {_session.EnrolledSchoolId}, {_session.SlotsDone}칸");
         }
 
@@ -185,7 +243,8 @@ namespace NthLife.UI
                 _delay > 0f, inSlot && !running, _admissionSession.Phase, _university.Started, JobStarted);
         }
 
-        // 마을을 먼저 그린 뒤 그 위에 보여 줄 곳을 띄워요. 결과 화면·안내 팝업은 다시 띄우지 않아요 (이미 세션에 있음, S5).
+        // 마을을 먼저 그린 뒤 그 위에 보여 줄 곳을 띄워요(Town이면 마을 그대로). 결과 화면·안내 팝업은 다시 띄우지 않아요
+        // (이미 세션에 있음, S5).
         private void ShowResumePoint(ResumePoint point)
         {
             ShowResumedTown();
@@ -203,8 +262,29 @@ namespace NthLife.UI
                 case ResumePoint.StageStep:
                     NextSlot();
                     break;
-                default:
-                    break; // 마을 (꺼낸 사건 카드는 Task 5b)
+                case ResumePoint.EventCard:
+                    ShowClaimedCard();
+                    break;
+            }
+        }
+
+        // 꺼낸 사건 카드를 마을 위에 다시 띄워요 (S5 ②, 결정 429). 사건은 이미 꺼내서 다시 말풍선으로 뜨지 않아요.
+        private void ShowClaimedCard()
+        {
+            OpenWorkEvent(new WorkEvent((WorkEventKind)_claimedEvent));
+            if (!_workCard.gameObject.activeSelf)
+            {
+                _claimedEvent = -1; // 띄울 카드가 없어요 (폭락 해의 소문처럼)
+            }
+        }
+
+        // 이어 하기에서도 저장 안내(백업에서 불러옴 등)를 한 번 보여 줘요 (결정 426). 마을이 보이고 다른 카드가 없을 때만이고,
+        // 아니면 다음 새 판에서 보여 줘요 (시험·입시 화면이나 사건 카드 위에 겹치지 않게). 제안.
+        private void ShowSaveNoticeOnResume()
+        {
+            if (_grade.gameObject.activeSelf && !PopupOpen())
+            {
+                ShowSaveNoticeOnce();
             }
         }
 
@@ -212,27 +292,33 @@ namespace NthLife.UI
         {
             var data = new DayFlowSaveData
             {
-                speed = _speed, span_kind = (int)_spanKind, delay = _delay,
+                speed = _speed, span_kind = (int)_spanKind, span_end = (int)_spanEnd, delay = _delay,
                 running_title = _runningTitle ?? string.Empty, result_category = _resultCategory ?? string.Empty,
             };
             _presenter.CaptureSlotStart(data);
             return data;
         }
 
-        // 흐름 값을 되살려요. 배속은 버튼의 값이어야 하고, 기간이 있으면 기간 종류가 그 기간과 같아야 해요.
+        // 흐름 값을 되살려요. 배속은 버튼의 값이어야 하고, 기간이 있으면 기간 종류가 그 기간과 같고 끝 동작이 있어야 해요
+        // (기간이 없으면 끝 동작도 없음, S6).
         private void RestoreFlow(DayFlowSaveData data)
         {
-            if (!GameSpeed.IsSpeed(data.speed) || (_span != null && data.span_kind != (int)_span.LeaveKind))
+            if (!GameSpeed.IsSpeed(data.speed) || (_span != null && data.span_kind != (int)_span.LeaveKind)
+                || !SpanEndFits(data.span_end))
             {
-                throw new ArgumentException("하루 흐름의 배속이나 기간 종류가 맞지 않아요.", nameof(data));
+                throw new ArgumentException("하루 흐름의 배속이나 기간 종류·끝 동작이 맞지 않아요.", nameof(data));
             }
 
             _presenter.RestoreSlotStart(data);
             _speed = data.speed;
             _spanKind = (LeaveKind)data.span_kind;
+            _spanEnd = (SpanEnd)data.span_end;
             _delay = data.delay;
             _runningTitle = data.running_title.Length > 0 ? data.running_title : null;
             _resultCategory = data.result_category.Length > 0 ? data.result_category : null;
         }
+
+        private bool SpanEndFits(int end) =>
+            Enum.IsDefined(typeof(SpanEnd), end) && (_span == null) == (end == (int)SpanEnd.None);
     }
 }

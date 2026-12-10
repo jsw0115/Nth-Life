@@ -100,12 +100,13 @@ namespace NthLife.UI
             }
         }
 
-        // 앱이 백그라운드로 가면 저장해요 (저장 설계 2장, M3). 돌아오면 그날 도장을 한 번 찍어 봐요 (결정 358).
+        // 앱이 백그라운드로 가면 저장해요 (저장 설계 2장, M3). 판을 저장할 수 있으면 판도 함께예요 (구현계획_저장 S3 ④·S4).
+        // 돌아오면 그날 도장을 한 번 찍어 봐요 (결정 358).
         private void OnApplicationPause(bool paused)
         {
             if (paused)
             {
-                SaveAccount();
+                SaveLifeOrAccount();
                 return;
             }
 

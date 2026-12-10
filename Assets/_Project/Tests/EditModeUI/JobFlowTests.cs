@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using NthLife.Characters;
 using NthLife.Core;
 using NthLife.DataModels;
 using NthLife.Gauges;
@@ -1182,6 +1183,7 @@ namespace NthLife.UI.Tests
             Assert.That(school.IsSchoolLifeComplete, Is.True);
             rig.UseSchool(school, rules);
             rig.Call("BuildSessions");
+            rig.Set("_lifeActive", true); // 진행 중인 판이라 저장 시점마다 저장돼요 (Task 5b)
         }
 
         // 고교를 마친 남자가 진학하지 않고 취업을 시작해 해 시작 병역(365일)을 가요.
@@ -1362,6 +1364,494 @@ namespace NthLife.UI.Tests
             string header = $"{JobPresenter.CodingTitle} ";
             return quiz.GetComponentsInChildren<TMP_Text>(true).Select(t => t.text)
                 .FirstOrDefault(t => t.StartsWith(header));
+        }
+    }
+
+    /// <summary>
+    /// 판을 저장하는 때, 기간 끝 동작, 꺼낸 사건 카드예요 (구현계획_저장 Task 5b, S3·S4·S6·S10·S13, 결정 382·383·428·429).
+    /// 컨트롤러가 정해진 때(날마다·결정과 굴림 바로 뒤·백그라운드)에 스스로 저장해요. 그래서 이 테스트는 SaveLife를 직접
+    /// 부르지 않고, 저장소에 쓴 세이브(saved_count와 다시 읽은 값)와 그 세이브로 켠 판을 봐요.
+    /// </summary>
+    public sealed partial class JobFlowTests
+    {
+        // 기간 날 100에 저장된 판을 켜면 기간이 이어지고, 끝나면 그 기간의 끝 동작이 한 번 불려요 (S6).
+        [TestCase(SpanEnd.LeavePopup)]
+        [TestCase(SpanEnd.Graduation)]
+        [TestCase(SpanEnd.CareerPick)]
+        [TestCase(SpanEnd.Join)]
+        public void MidSpanResumesWithEnd(SpanEnd end)
+        {
+            using (TownRig saved = SpanRig(end))
+            {
+                SpanDays(saved, 100);
+                Assert.That(saved.Get<SpanLoop>("_span").DayIndex, Is.EqualTo(100));
+                using (TownRig resumed = TownRig.Resumed(saved.Files))
+                {
+                    AssertSameSpan(saved, resumed);
+                    Assert.That(resumed.Get<SpanEnd>("_spanEnd"), Is.EqualTo(end));
+                    int leaves = resumed.Get<UniversitySession>("_university").LeaveCount;
+                    SpanDays(resumed, SpanLoop.DaysInSpan);
+                    Assert.That(resumed.Get<SpanLoop>("_span"), Is.Null, "기간이 끝났어요");
+                    Assert.That(EndScreen(resumed, end).gameObject.activeSelf, Is.True, "끝 동작의 화면");
+                    int added = end == SpanEnd.LeavePopup ? 1 : 0;
+                    Assert.That(resumed.Get<UniversitySession>("_university").LeaveCount, Is.EqualTo(leaves + added));
+                }
+            }
+        }
+
+        // 꺼낸 사건 카드가 떠 있을 때 저장된 판을 켜면 마을 위에 같은 카드예요. 사건은 다시 나오지 않아요 (결정 429).
+        [TestCase(WorkEventKind.ForcedOvertime)]
+        [TestCase(WorkEventKind.DeadlineOvertime)]
+        [TestCase(WorkEventKind.ServerOutage)]
+        [TestCase(WorkEventKind.StockRumor)]
+        public void ClaimedCardReshown(WorkEventKind kind)
+        {
+            using (TownRig saved = WorkingRig())
+            {
+                ShowEventBubble(saved, kind);
+                Assert.That((bool)saved.Call("ClaimWorkEvent"), Is.True);
+                string title = CardTitle(saved);
+                Assert.That(title, Is.Not.Null, "카드가 떠 있어요");
+                using (TownRig resumed = TownRig.Resumed(saved.Files))
+                {
+                    WorkEvents events = resumed.Get<WorkSession>("_work").Events;
+                    Assert.That(CardTitle(resumed), Is.EqualTo(title), "같은 카드");
+                    Assert.That(resumed.Grade.gameObject.activeSelf, Is.True, "마을 위에 떠요");
+                    Assert.That(events.Active == null && events.Waiting == 0, Is.True, "사건이 다시 나오지 않아요");
+                    Assert.That(resumed.Get<int>("_claimedEvent"), Is.EqualTo((int)kind));
+                }
+            }
+        }
+
+        // 마감 탭 연타 중에는 판을 저장하지 않아요. 그때 꺼졌으면 켤 때 마감 카드부터 다시예요 (S4·S13).
+        [Test]
+        public void DeadlineRushRestartsAtCard()
+        {
+            using (TownRig saved = WorkingRig())
+            {
+                ShowEventBubble(saved, WorkEventKind.DeadlineOvertime);
+                saved.Call("ClaimWorkEvent");
+                string title = CardTitle(saved);
+                saved.Call("OnDeadlineStart");
+                Assert.That(CanSave(saved), Is.False, "탭 연타 중");
+                saved.Call("OnApplicationPause", true);
+                using (TownRig resumed = TownRig.Resumed(saved.Files))
+                {
+                    Assert.That(CardTitle(resumed), Is.EqualTo(title), "마감 카드부터");
+                    Assert.That(resumed.Get<TapRushPopup>("_tapRush").gameObject.activeSelf, Is.False);
+                }
+            }
+        }
+
+        // 꺼낸 사건은 꺼낸 바로 뒤 저장하고, 카드를 처리한 뒤에는 비워 저장해요 (S3 ③·S13).
+        [Test]
+        public void CardClearedAfterResolve()
+        {
+            using (TownRig rig = WorkingRig())
+            {
+                ShowEventBubble(rig, WorkEventKind.ForcedOvertime);
+                rig.Call("ClaimWorkEvent");
+                Assert.That(SavedLife(rig).pending_events.claimed_kind, Is.EqualTo((int)WorkEventKind.ForcedOvertime));
+                rig.Call("OnOvertimeDeclined");
+                Assert.That(CardTitle(rig), Is.Null, "카드를 닫았어요");
+                Assert.That(SavedLife(rig).pending_events.claimed_kind, Is.EqualTo(-1), "처리한 뒤 비워 저장해요");
+                Assert.That(rig.Get<int>("_claimedEvent"), Is.EqualTo(-1));
+            }
+        }
+
+        // 백그라운드로 가면 판과 계정을 함께 저장해요. 안내 팝업의 이어 갈 동작이 남아 있으면 계정만이에요 (S3 ④·S4).
+        [Test]
+        public void PauseSavesLife()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                long count = SavedCount(rig);
+                rig.Call("OnApplicationPause", true);
+                Assert.That(SavedCount(rig), Is.EqualTo(count + 1));
+                Assert.That(SavedLife(rig).in_progress, Is.True);
+                int day = SavedLife(rig).town.day_index;
+                rig.Set("_afterPopup", (System.Action)(() => { }));
+                PassDays(rig, 2);
+                rig.Call("OnApplicationPause", true);
+                Assert.That(SavedCount(rig), Is.EqualTo(count + 2), "계정은 저장해요");
+                Assert.That(SavedLife(rig).town.day_index, Is.EqualTo(day), "판은 앞 저장 그대로예요");
+            }
+        }
+
+        // 수능(진로 성향 고르기)을 보면 바로 저장해요. 그 세이브로 켜면 같은 수능 결과 화면이에요 (S3 ③).
+        [Test]
+        public void SavedRightAfterRollsSuneung()
+        {
+            using (TownRig saved = TownRig.Build())
+            {
+                EnterAfterHighSchool(saved, "female");
+                saved.Call("ShowTrackPick");
+                long count = SavedCount(saved);
+                PickFirstTrack(saved);
+                Assert.That(SavedCount(saved), Is.GreaterThan(count));
+                Assert.That(SavedLife(saved).education.admission.phase, Is.EqualTo((int)AdmissionPhase.ExamResult));
+                using (TownRig resumed = TownRig.Resumed(saved.Files))
+                {
+                    double score = saved.Get<AdmissionSession>("_admissionSession").Exam.Score;
+                    Assert.That(resumed.Get<AdmissionSession>("_admissionSession").Exam.Score, Is.EqualTo(score));
+                    Assert.That(resumed.Get<ExamResultView>("_examResult").gameObject.activeSelf, Is.True);
+                }
+            }
+        }
+
+        // 대학 지원 판정(OnApplied) 바로 뒤 저장해요. 켜면 같은 판정이에요 (붙었으면 입학 결과, 떨어졌으면 대학 고르기).
+        [Test]
+        public void SavedRightAfterRollsApply()
+        {
+            using (TownRig saved = TownRig.Build())
+            {
+                EnterAfterHighSchool(saved, "female");
+                var admission = saved.Get<AdmissionSession>("_admissionSession");
+                admission.ChooseTrack("science");
+                admission.ContinueToPath();
+                MajorOption option = admission.MajorOptions()[0];
+                long count = SavedCount(saved);
+                saved.Call("OnApplied", admission.Apply(option.Universities[0].id, option.Major.id));
+                Assert.That(SavedCount(saved), Is.EqualTo(count + 1));
+                using (TownRig resumed = TownRig.Resumed(saved.Files))
+                {
+                    var again = resumed.Get<AdmissionSession>("_admissionSession");
+                    Assert.That(again.Phase, Is.EqualTo(admission.Phase));
+                    Assert.That(again.EnrolledUniversityId, Is.EqualTo(admission.EnrolledUniversityId));
+                }
+            }
+        }
+
+        // 면접 마지막 답 뒤 채용 판정을 바로 저장해요. 켜면 같은 합격이고 입사 화면이에요.
+        [Test]
+        public void SavedRightAfterRollsHire()
+        {
+            JobPlay jobs = JobPlay.HighSchoolOnly("female");
+            jobs.ReachSeason(Career.Office);
+            using (TownRig saved = TownRig.WithPlay(jobs))
+            {
+                saved.Call("OnCompanyApply", "E");
+                AnswerInterviewRight(saved, jobs.Job.Current);
+                Assert.That(jobs.Job.Phase, Is.EqualTo(JobPhase.Hired));
+                Assert.That(SavedLife(saved).job.phase, Is.EqualTo((int)JobPhase.Hired), "판정 바로 뒤 저장해요");
+                using (TownRig resumed = TownRig.Resumed(saved.Files))
+                {
+                    Assert.That(resumed.Get<JobSearchSession>("_job").Hire.CompanyGrade, Is.EqualTo("E"));
+                    Assert.That(resumed.Get<HireView>("_hire").gameObject.activeSelf, Is.True, "입사 화면");
+                }
+            }
+        }
+
+        // 코딩 테스트는 문항마다 답 바로 뒤 저장해요 (결정 386). 켜면 다음 문항이에요.
+        [Test]
+        public void SavedRightAfterRollsCodingAnswer()
+        {
+            JobPlay jobs = JobPlay.HighSchoolOnly("female");
+            jobs.ReachSeason(Career.Developer);
+            using (TownRig saved = TownRig.WithPlay(jobs))
+            {
+                saved.Call("OnCompanyApply", "E");
+                long count = SavedCount(saved);
+                AnswerQuiz(saved, 4);
+                Assert.That(SavedCount(saved), Is.EqualTo(count + 4), "문항마다 저장해요");
+                using (TownRig resumed = TownRig.Resumed(saved.Files))
+                {
+                    Assert.That(resumed.Get<JobSearchSession>("_job").Current.CodingTest.Index, Is.EqualTo(4));
+                }
+            }
+        }
+
+        // 승진 시험도 문항마다 저장하고, 마지막 답 뒤 점수·특급 주사위(RecordExam)도 바로 저장해요.
+        [Test]
+        public void SavedRightAfterRollsExam()
+        {
+            JobPlay jobs = JobPlay.HighSchoolOnly("female");
+            using (TownRig saved = TownRig.WithPlay(jobs, ExamYearWork(jobs)))
+            {
+                saved.Call("NextSlot"); // 승진 시험 안내 카드
+                saved.Call("StartExam");
+                long count = SavedCount(saved);
+                int total = saved.Get<InterviewSession>("_examRun").Items.Count;
+                AnswerExam(saved, total);
+                Assert.That(SavedCount(saved), Is.EqualTo(count + total + 1), "문항마다, 그리고 점수 뒤");
+                var work = saved.Get<WorkSession>("_work");
+                Assert.That(SavedLife(saved).career.exam_taken, Is.True);
+                using (TownRig resumed = TownRig.Resumed(saved.Files))
+                {
+                    Assert.That(resumed.Get<WorkSession>("_work").ExamScore, Is.EqualTo(work.ExamScore));
+                }
+            }
+        }
+
+        // 칸에서 하루가 지날 때마다 한 번 저장해요. 밤에도 날이 지나면 저장해요 (S3 ①, 결정 383).
+        [Test]
+        public void DailySave()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                long count = SavedCount(rig);
+                PassDays(rig, 3);
+                Assert.That(SavedCount(rig), Is.EqualTo(count + 3), "하루마다 한 번");
+                Assert.That(SavedLife(rig).town.day_index, Is.EqualTo(rig.Loop.DayIndex));
+                rig.PassDaysUntil(() => rig.Loop.Asleep);
+                count = SavedCount(rig);
+                rig.PassDay();
+                Assert.That(SavedCount(rig), Is.EqualTo(count + 1), "밤에도");
+            }
+        }
+
+        // 엔딩·조기 종료 화면에서 판을 비워 저장해요. 다시 켜면 시작 화면이에요 (S10).
+        [Test]
+        public void ClearOnFinal()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                Assert.That(SavedLife(rig).in_progress, Is.True, "칸을 시작하면 저장해요");
+                EndEarly(rig);
+                rig.Call("ShowFinal");
+                Assert.That(SavedLife(rig).in_progress, Is.False);
+                using (TownRig again = TownRig.Build(rig.Files))
+                {
+                    Assert.That(again.Get<StartView>("_start").gameObject.activeSelf, Is.True, "시작 화면");
+                }
+            }
+        }
+
+        // [이직 알아보기] 직후 저장해요. 그 세이브로 켜면 시즌을 닫고 올해는 다시 알아볼 수 없어요 (S12, 결정 428).
+        [Test]
+        public void TransferStartSaved()
+        {
+            JobPlay jobs = JobPlay.HighSchoolOnly("female");
+            WorkSession work = HiredWork(jobs);
+            PrepSlots(jobs);
+            work.Settle();
+            using (TownRig saved = TownRig.WithPlay(jobs, work))
+            {
+                saved.Call("NextSlot");
+                saved.StepMap();
+                saved.PassDay();
+                long count = SavedCount(saved);
+                saved.Call("OnSeekTransfer");
+                Assert.That(SavedCount(saved), Is.EqualTo(count + 1), "이직 시즌을 연 직후");
+                using (TownRig resumed = TownRig.Resumed(saved.Files))
+                {
+                    Assert.That(resumed.Get<WorkSession>("_work").CanSeekTransfer, Is.False, "올해는 이미 알아봤어요");
+                    Assert.That(resumed.Get<JobSearchSession>("_job").Phase, Is.EqualTo(JobPhase.Joined));
+                }
+            }
+        }
+
+        // 해를 마쳐 받은 코인은 판(코인을 준 해)과 함께 저장해요. 따로 쓰면 켤 때 같은 해 코인을 또 받아요.
+        [Test]
+        public void YearCoinsSavedWithLife()
+        {
+            using (TownRig rig = TownRig.Build())
+            {
+                EnterAfterHighSchool(rig, "female");
+                rig.Call("RefreshTown");
+                GameSaveStore reloaded = rig.Reload();
+                Assert.That(reloaded.Data.life.life_coins.paid_years, Is.EqualTo(3), "고교 3년");
+                Assert.That(reloaded.Data.account.closet.coins, Is.EqualTo(rig.Get<Closet>("_closet").Coins));
+                Assert.That(reloaded.Data.account.closet.coins, Is.GreaterThan(0));
+            }
+        }
+
+        // 백업에서 불러온 판을 이어 하면 저장 안내 카드를 마을 위에 한 번 띄워요 (결정 426).
+        [Test]
+        public void ResumeShowsSaveNotice()
+        {
+            using (TownRig saved = TownRig.AtAcademy())
+            {
+                PassDays(saved, 2);
+                saved.Files.Corrupt(SaveSystem.MainFile);
+                using (TownRig resumed = TownRig.Build(saved.Files))
+                {
+                    Assert.That(resumed.Saves.Status, Is.EqualTo(SaveLoadStatus.RecoveredFromBackup));
+                    Assert.That(resumed.Grade.gameObject.activeSelf, Is.True, "백업의 판을 이어 해요");
+                    Assert.That(CardTitle(resumed), Is.EqualTo("저장 안내"));
+                }
+            }
+        }
+
+        private static long SavedCount(TownRig rig) => rig.Reload().Data.header.saved_count;
+
+        private static LifeData SavedLife(TownRig rig) => rig.Reload().Data.life;
+
+        private static string CardTitle(TownRig rig)
+        {
+            var popup = rig.Get<WorkCardPopup>("_workCard");
+            return popup.gameObject.activeSelf ? popup.GetComponentsInChildren<TMP_Text>()[0].text : null;
+        }
+
+        // 기간의 날을 한 프레임에 그만큼 지나요 (배속을 잠깐 올림). 끝까지 가면 끝 동작까지 불려요.
+        private static void SpanDays(TownRig rig, int days)
+        {
+            var span = rig.Get<SpanLoop>("_span");
+            float speed = span.Speed;
+            int target = System.Math.Min(span.DayIndex + days, SpanLoop.DaysInSpan);
+            float remaining = target * GameCalendar.DaySeconds - span.Elapsed;
+            span.Speed = System.Math.Max(remaining, 1e-3f) / TownLoop.MaxStep * 1.0001f;
+            rig.Frame(TownLoop.MaxStep);
+            span.Speed = speed;
+        }
+
+        // 끝 동작이 띄우는 화면: 휴학 안내 팝업, 졸업, 진로 고르기, 입사예요.
+        private static ScreenView EndScreen(TownRig rig, SpanEnd end)
+        {
+            string field = end == SpanEnd.LeavePopup ? "_familyEvent"
+                : end == SpanEnd.Graduation ? "_graduation"
+                : end == SpanEnd.CareerPick ? "_careerPick" : "_hire";
+            return rig.Get<ScreenView>(field);
+        }
+
+        // 그 끝 동작으로 가는 기간을 실제 흐름으로 시작한 판이에요.
+        private static TownRig SpanRig(SpanEnd end)
+        {
+            switch (end)
+            {
+                case SpanEnd.LeavePopup:
+                    return LeaveRig();
+                case SpanEnd.Graduation:
+                    return GraduateMilitaryRig();
+                case SpanEnd.CareerPick:
+                    TownRig rig = TownRig.Build();
+                    EnterJobMilitary(rig);
+                    return rig;
+                default:
+                    return HireMilitaryRig();
+            }
+        }
+
+        // 대학 첫 해의 휴학 제안에서 아르바이트 휴학을 골라요.
+        private static TownRig LeaveRig()
+        {
+            TownRig rig = TownRig.Build();
+            EnterUniversity(rig, "female");
+            rig.Call("OnLeaveTaken", LeaveKind.PartTimeYear);
+            return rig;
+        }
+
+        // 남자가 대학을 마치고 졸업 화면에서 병역을 가요.
+        private static TownRig GraduateMilitaryRig()
+        {
+            TownRig rig = TownRig.Build();
+            EnterUniversity(rig, "male");
+            Graduate(rig);
+            rig.Call("OnServeMilitary");
+            return rig;
+        }
+
+        // 고졸 남자가 회사에 붙었는데 병역이 남아, 병역 안내를 확인하고 병역 한 해를 시작해요.
+        private static TownRig HireMilitaryRig()
+        {
+            JobPlay jobs = JobPlay.HighSchoolOnly("male");
+            jobs.ReachSeason(Career.Office);
+            Assert.That(jobs.ApplyAndDecide("E", true).Hired, Is.True);
+            TownRig rig = TownRig.WithPlay(jobs);
+            rig.Call("ShowJoin"); // 병역 필요 안내
+            rig.Call("OnPopupConfirmed");
+            Assert.That(rig.Get<SpanLoop>("_span"), Is.Not.Null, "합격 뒤 병역");
+            return rig;
+        }
+
+        // 고교를 마친 판이 수능을 보고 첫 대학에 붙어 대학을 시작해요 (휴학 제안 화면). 입시 굴림은 정해 둬요.
+        private static void EnterUniversity(TownRig rig, string gender)
+        {
+            rig.Set("_random", new FakeRandom(0.5, 0.5, 0.5, 0.5, 0.0));
+            EnterAfterHighSchool(rig, gender);
+            var admission = rig.Get<AdmissionSession>("_admissionSession");
+            admission.ChooseTrack("science");
+            admission.ContinueToPath();
+            MajorOption option = admission.MajorOptions()[0];
+            Assert.That(admission.Apply(option.Universities[0].id, option.Major.id).Admitted, Is.True);
+            rig.Call("OnEnrollNext");
+            Assert.That(rig.Get<LeavePickView>("_leavePick").gameObject.activeSelf, Is.True, "휴학 제안");
+        }
+
+        // 대학을 학교 세션에서 바로 마쳐요 (휴학은 거절, 등록금은 대출). 마을 칸은 시작하지 않아요.
+        private static void Graduate(TownRig rig)
+        {
+            var university = rig.Get<UniversitySession>("_university");
+            for (var i = 0; i < 4 * GameCalendar.SlotsPerYear && !university.IsGraduated; i++)
+            {
+                DrainCampus(university);
+                PlaySchoolSlot(rig.Session);
+            }
+
+            Assert.That(university.IsGraduated, Is.True);
+        }
+
+        private static void DrainCampus(UniversitySession university)
+        {
+            for (CampusStep step = university.NextStep(); step != CampusStep.None; step = university.NextStep())
+            {
+                if (step == CampusStep.LeaveOffer)
+                {
+                    university.DeclineLeave();
+                }
+                else
+                {
+                    university.SettleTerm(true, false);
+                }
+            }
+        }
+
+        // 고졸로 E급 회사에 들어가 첫 직장 칸에 있는 판이에요. 돈 세션은 소문이 있는 해(폭락 아님)로 다시 붙여요.
+        private static TownRig WorkingRig()
+        {
+            JobPlay jobs = JobPlay.HighSchoolOnly("female");
+            jobs.ReachSeason(Career.Office);
+            Assert.That(jobs.ApplyAndDecide("E", true).Hired, Is.True);
+            TownRig rig = TownRig.WithPlay(jobs);
+            rig.Call("ShowJoin");
+            rig.Call("StartWork");
+            rig.StepMap();
+            double[] draws = Enumerable.Repeat(0.5, 21).ToArray();
+            rig.Call("AttachFinance", new FinanceSession(rig.Session, new FakeRandom(draws)));
+            return rig;
+        }
+
+        // 그 종류의 사건 말풍선 하나만 떠 있게 해요 (다른 일정·줄은 비움).
+        private static void ShowEventBubble(TownRig rig, WorkEventKind kind)
+        {
+            WorkEvents events = rig.Get<WorkSession>("_work").Events;
+            events.Clear();
+            events.Restore(new WorkEventsSaveData
+            {
+                has_active = true, active_kind = (int)kind, active_remaining = WorkEvents.LifeSeconds,
+            });
+        }
+
+        // 진로 성향 카드 가운데 첫 카드를 눌러요 (OnTrackPicked는 이름이 같은 메서드가 둘이라 반사로 부를 수 없어요).
+        private static void PickFirstTrack(TownRig rig)
+        {
+            rig.Set("_locked", false);
+            Transform list = rig.Get<TrackPickView>("_trackPick").GetComponentsInChildren<Transform>(true)
+                .First(t => t.name == "Tracks");
+            list.GetComponentInChildren<Button>().onClick.Invoke();
+        }
+
+        // 면접 문항에 모두 맞는 답(성향 문항은 회사 성향)을 컨트롤러로 골라요.
+        private static void AnswerInterviewRight(TownRig rig, JobApplication app)
+        {
+            string title = JobPresenter.InterviewTitle(app.Company);
+            while (!app.Interview.Done)
+            {
+                rig.Call("OnQuizAnswered", title, RightPick(app.Interview.Current, app.Company.Style));
+            }
+        }
+
+        private static int RightPick(QuizItem item, string style)
+        {
+            for (var i = 0; i < item.Options.Count; i++)
+            {
+                if (item.IsStyle ? item.Styles[i] == style : i == item.AnswerIndex)
+                {
+                    return i;
+                }
+            }
+
+            return 0;
         }
     }
 }

@@ -79,12 +79,14 @@ namespace NthLife.UI
             StartTransfer();
         }
 
-        // 올해 한 번으로 표시하고 이직 시즌(지금 회사 카드는 닫힘)을 열어요. 날짜는 흐르지 않아요.
+        // 올해 한 번으로 표시하고 이직 시즌(지금 회사 카드는 닫힘)을 열어요. 날짜는 흐르지 않아요. "올해 알아봄"이 남도록 연
+        // 바로 뒤 저장해요: 시즌 중에 꺼지면 켤 때 시즌을 닫아요 (S12, 결정 428).
         private void StartTransfer()
         {
             _workCard.Hide();
             _work.BeginTransfer();
             _job.OpenTransfer(_work.TotalYears, _work.CompanyGrade);
+            SaveLifeIfAllowed();
             Debug.Log($"[Prototype] 이직 알아보기: {_work.CompanyName} {_work.CompanyGrade}급, 근속 {_work.TotalYears}년");
             ShowCompanyPick();
         }
@@ -187,8 +189,10 @@ namespace NthLife.UI
             ShowMoved(0, oldPay);
         }
 
+        // 옮김 카드예요. 회사를 바꾼(이직·재입사) 바로 뒤라 먼저 저장해요 (S3 ③).
         private void ShowMoved(int severance, int oldPay)
         {
+            SaveLifeIfAllowed();
             RefreshTown();
             ShowOnly(_grade);
             ShowCard(_workPresenter.Moved(severance, () => Guarded(CloseTransfer), oldPay));

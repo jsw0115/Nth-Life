@@ -11,6 +11,10 @@ namespace NthLife.UI
     /// </summary>
     public sealed partial class PrototypeGameController
     {
+        // 말풍선에서 꺼내 카드로 띄운 사건 종류(WorkEventKind)예요. 없으면 -1. 카드를 끝내면(CloseWorkCard) 비워요. 판 세이브의
+        // pending_events.claimed_kind에 담아 켤 때 같은 카드를 다시 띄워요 (구현계획_저장 S13, 결정 429).
+        private int _claimedEvent = -1;
+
         private void SubscribeWork()
         {
             _tapRush.Finished += OnRushFinished; // 버튼이 아니라 한 번만 오는 알림이라 Guarded로 막지 않아요
@@ -76,7 +80,7 @@ namespace NthLife.UI
             return true;
         }
 
-        // 사건 말풍선을 눌렀으면 꺼내서 카드를 열고 true예요.
+        // 사건 말풍선을 눌렀으면 꺼내서 카드를 열고 true예요. 꺼낸 바로 뒤 저장해요: 꺼지면 켤 때 같은 카드예요 (S3 ③·S13).
         private bool ClaimWorkEvent()
         {
             if (ShownWorkEvent() == null || _touring || PopupOpen())
@@ -87,6 +91,8 @@ namespace NthLife.UI
             WorkEvent claimed = _work.Events.Claim();
             _grade.Map.SetTapBubble(null);
             OpenWorkEvent(claimed);
+            _claimedEvent = _workCard.gameObject.activeSelf ? (int)claimed.Kind : -1; // 폭락 해 소문은 카드가 없어요
+            SaveLifeIfAllowed();
             return true;
         }
 
@@ -115,11 +121,15 @@ namespace NthLife.UI
             _workCard.Show();
         }
 
+        // 카드를 닫아요. 꺼낸 사건 카드였으면 끝난 것이라 비우고, 카드에서 정한 것(사건 처리·주말 출근·사직서 등)과 함께
+        // 저장해요 (S3 ③·S13).
         private void CloseWorkCard()
         {
             _workCard.Hide();
+            _claimedEvent = -1;
             _dayPassed = true; // 게이지·돈을 바로 새로 보여 줘요
             CheckWorkAchievements(); // 사건을 마치면 야근·장애·워라밸 업적을 살펴요
+            SaveLifeIfAllowed();
         }
 
         private void ShowOvertimeCard()
@@ -156,7 +166,8 @@ namespace NthLife.UI
             ShowOvertimeCard();
         }
 
-        // [도전하기]: 카드를 닫고 탭 연타를 시작해요. 끝나면 OnRushFinished가 와요.
+        // [도전하기]: 카드를 닫고 탭 연타를 시작해요. 끝나면 OnRushFinished가 와요. 연타 중에는 저장하지 않고 꺼낸 사건도
+        // 그대로라, 그 사이 꺼지면 켤 때 마감 카드부터 다시예요 (S4·S13).
         private void OnDeadlineStart()
         {
             _workCard.Hide();
@@ -237,6 +248,7 @@ namespace NthLife.UI
         private void HideWorkPopups()
         {
             _workCard.Hide();
+            _claimedEvent = -1;
             _tapRush.Hide();
             _moneyMenu.Hide();
         }

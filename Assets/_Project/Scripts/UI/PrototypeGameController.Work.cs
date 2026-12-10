@@ -109,6 +109,7 @@ namespace NthLife.UI
             AfterWorkSettle(company, performance, report);
             CheckWorkAchievements(); // 승진·첫 배포·완납은 결산에서 정해져요
             RejoinJobSearchIfResigned(report);
+            SaveLifeIfAllowed(); // 결산 확인 (S3 ③)
             Debug.Log($"[Prototype] 연말 결산: {report.Promotion}, {_work.RankName}, 근속 {_work.TotalYears}년, "
                 + $"승진 점수 {report.Score:F1}");
             _grade.SetStatus(string.Empty);
@@ -144,6 +145,7 @@ namespace NthLife.UI
             _examRun = InterviewSession.PromotionExam(
                 _quizBank, _work.Career, _work.CompanyGrade, _work.Level + 1, _random);
             _work.ExamRun = _examRun;
+            SaveLifeIfAllowed(); // 뽑은 문항 (S16)
             ShowExamQuestion();
         }
 
@@ -168,10 +170,12 @@ namespace NthLife.UI
             ShowOnly(_quiz);
         }
 
-        // 마지막 문항을 풀면 점수를 넣고(특급 주사위는 여기서 한 번, P11) 결과 카드를 마을 위에 띄워요.
+        // 마지막 문항을 풀면 점수를 넣고(특급 주사위는 여기서 한 번, P11) 결과 카드를 마을 위에 띄워요. 문항마다 답 바로 뒤
+        // 저장해요 (결정 386).
         private void OnExamAnswered(int index)
         {
             _examRun.Answer(index);
+            SaveLifeIfAllowed();
             if (!_examRun.Done)
             {
                 ShowExamQuestion();
@@ -184,6 +188,7 @@ namespace NthLife.UI
         private void FinishExam()
         {
             _work.RecordExam(_examRun.Score, _random);
+            SaveLifeIfAllowed(); // 특급 주사위를 굴린 바로 뒤 (S3 ③)
             Debug.Log($"[Prototype] 승진 시험: {_examRun.Score}점");
             ShowOnly(_grade);
             ShowCard(_workPresenter.ExamResult(_examRun.Score, () => Guarded(OnExamResultClosed)));
@@ -243,6 +248,7 @@ namespace NthLife.UI
         private void ResumeAfterWorkStep()
         {
             _workCard.Hide();
+            SaveLifeIfAllowed(); // 트랙·증설·제안 거절 (S3 ③)
             RefreshTown();
             NextSlot();
             ShowKaltoeIfPending();
