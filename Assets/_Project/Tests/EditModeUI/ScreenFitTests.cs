@@ -121,6 +121,44 @@ namespace NthLife.UI.Tests
             AssertFits(view);
         }
 
+        // 눌리는 돈 칩의 "›"(결정 422)가 붙은 가장 긴 직장 칩 줄도 한 줄에 들어가요 (결정 370, Q1 A). 99억 9,999만까지는 들어가요.
+        [Test]
+        public void HudFitsBigMoneyWithMoneyMark()
+        {
+            AssertWorkHudFitsWithMark(9_999_999_999L, "₩ 99억 9,999만 ›");
+        }
+
+        // 가장 긴 글자 "₩ 999억 9,999만 ›"도 칩 줄에 들어가요 (결정 422).
+        [Test]
+        public void HudFitsHugeMoneyWithMoneyMark()
+        {
+            AssertWorkHudFitsWithMark(99_999_999_999L, "₩ 999억 9,999만 ›");
+        }
+
+        // 칩 글자의 모든 글자가 폰트에 있어요 ("▸"는 없어서 "›"로 바꿨어요, 결정 422).
+        [Test]
+        public void MoneyChipMarkIsInTheFont()
+        {
+            var assets = AssetDatabase.LoadAssetAtPath<UiAssets>("Assets/_Project/Art/UI/UiAssets.asset");
+            foreach (char c in UiText.Money(99_999_999_999L) + " ›")
+            {
+                Assert.That(assets.BodyFont.HasCharacter(c, true, true), Is.True, $"폰트에 없는 글자 U+{(int)c:X4}");
+            }
+        }
+
+        private void AssertWorkHudFitsWithMark(long money, string expected)
+        {
+            GradeView view = Build<GradeView>();
+            GradeScreenData data = WorkGrade();
+            data.Hud.Money = money;
+            data.Hud.Time = UiText.WorkTime(60, "테크리드", 2);
+            data.Hud.TierText = UiText.CommuteName(Commute.Subway);
+            view.Bind(data);
+            view.Hud.SetMoneyButton(true);
+            AssertFits(view);
+            Assert.That(Array.Exists(view.GetComponentsInChildren<TMP_Text>(), t => t.text == expected), Is.True);
+        }
+
         // 직장 단계의 진짜 마을 화면 값: 형편 칩 자리에 가장 긴 이동 수단 이름("지하철")이 들어가도 한 줄에 들어가요.
         [Test]
         public void HudFitsBigMoneyInWork()
@@ -470,6 +508,62 @@ namespace NthLife.UI.Tests
             AssertFits(view);
             data.ShowRepay = false;
             view.Bind(data);
+            AssertFits(view);
+        }
+
+        // 개발자 판의 가장 긴 결산(학자금·정년퇴직·기술 부채·스택 카드·앱 수입)에 돈 줄 둘(투자·예금, 적금)이 더해져도 들어가요
+        // (구현계획_돈메뉴 M18). 돈 줄은 학자금 줄 뒤, 한 해 월급 줄 앞이에요.
+        [Test]
+        public void YearEndCardFitsWithMoneyLines()
+        {
+            WorkPlay play = WorkPlay.DebtThirty(borrowed: 30000000);
+            WorkPresenter presenter = play.Presenter();
+            YearEndReport withApp = play.Work.Preview();
+            withApp.AppIncome = 1800000;
+            YearEndScreenData data = presenter.YearEnd(p => { }, () => { });
+            data.Lines.Insert(data.Lines.Count - 1, presenter.DeveloperLines(withApp).Last());
+            data.Lines.Insert(data.Lines.Count - 1, "투자 주식 −30% · 예금 이자 +123,456,789원");
+            data.Lines.Insert(data.Lines.Count - 1, "적금 36/36달 · 넣은 돈 18,000,000원");
+            data.Lines[data.Lines.Count - 1] += "\n정년퇴직이에요 · 퇴직금 +123,456,789원";
+            YearEndView view = Build<YearEndView>();
+            view.Bind(data);
+            AssertFits(view);
+            data.ShowRepay = false;
+            view.Bind(data);
+            AssertFits(view);
+        }
+
+        // 돈 메뉴: 가장 줄이 많은 주식 탭(8줄)과 가장 긴 적금 탭이 가장 작은 화면(360×640)에 들어가요 (구현계획_돈메뉴 Task 5).
+        [Test]
+        public void MoneyMenuFits()
+        {
+            WorkPlay play = WorkPlay.DebtThirty(borrowed: 30000000);
+            play.School.AddMoney(99_999_999_999L);
+            // 가장 긴 신문 힌트 "반도체 … 어둡게"가 나오는 해 (힌트 업종 0.25 = 반도체, 맞음 0.9 = 틀림 → 어둡게).
+            double[] draws = Enumerable.Repeat(0.5, 19).Concat(new[] { 0.25, 0.9 }).ToArray();
+            var finance = new FinanceSession(play.School, new FakeRandom(draws));
+            finance.SetNewspaper(true);
+            finance.PassDay(0, 24, true); // 월급날에 신문값을 내야 힌트가 보여요 (결정 424)
+            finance.BuyStock(0, 500_000_000L);
+            finance.BuyStock(1, 500_000_000L);
+            finance.PutDeposit(50_000_000_000L);
+            for (int i = 0; i < 12; i++)
+            {
+                finance.Market.CloseMonth(new FakeRandom());
+            }
+
+            var presenter = new MoneyPresenter(play.School, finance, () => 123_456_789L);
+            MoneyMenuView view = Build<MoneyMenuView>();
+            string hint = presenter.Menu(MoneyTab.Stock, new MoneyActions()).Rows[7].Text;
+            Assert.That(hint, Does.Contain("반도체").And.Contain("어둡게"), "가장 긴 힌트로 맞춰 봐요");
+            foreach (MoneyTab tab in new[] { MoneyTab.Stock, MoneyTab.Saving, MoneyTab.Lottery, MoneyTab.House })
+            {
+                view.Bind(presenter.Menu(tab, new MoneyActions()));
+                AssertFits(view);
+            }
+
+            Assert.That(finance.JoinSaving(500_000), Is.True);
+            view.Bind(presenter.Menu(MoneyTab.Saving, new MoneyActions()));
             AssertFits(view);
         }
 

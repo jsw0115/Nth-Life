@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using NthLife.Core;
 
 namespace NthLife.Life
@@ -15,6 +16,9 @@ namespace NthLife.Life
 
         /// <summary>서버 장애 (인생 초안 3-7, 개발자만).</summary>
         ServerOutage,
+
+        /// <summary>주식 급등 소문 (구현계획_돈메뉴 M10). 맨 뒤라 같은 날이면 다른 사건 뒤에 떠요.</summary>
+        StockRumor,
     }
 
     /// <summary>지금 말풍선으로 떠 있는 사건 하나예요.</summary>
@@ -83,6 +87,20 @@ namespace NthLife.Life
         }
 
         /// <summary>
+        /// 그 종류의 사건 하나를 그 날(한 해 안 0~364)에 더해요. PlanYear 뽑기와 따로예요(주식 소문, 구현계획_돈메뉴 M10).
+        /// 날이 0보다 작으면 아무것도 하지 않아요 (폭락 해는 소문이 없어요). 365 이상이면 마지막 날이에요.
+        /// </summary>
+        public void Schedule(WorkEventKind kind, int dayOfYear)
+        {
+            if (dayOfYear < 0)
+            {
+                return;
+            }
+
+            _pending.Add((Math.Min(DaysPerYear - 1, dayOfYear), kind));
+        }
+
+        /// <summary>
         /// 하루가 지났어요. 뜰 수 있는 칸이면 날짜가 된 사건을 줄에 세우고, 아무것도 안 떠 있으면 맨 앞 사건을 띄워요.
         /// 뜰 수 없는 칸(여행·입원)이면 아무것도 바꾸지 않아요.
         /// </summary>
@@ -146,6 +164,25 @@ namespace NthLife.Life
 
             _pending.RemoveAt(index);
             return true;
+        }
+
+        /// <summary>
+        /// 그 종류의 사건을 모두 빼요: 날이 안 된 것, 줄 선 것, 떠 있는 것이에요. 다른 종류는 그대로고, 떠 있던 것이 빠지면
+        /// 줄 선 다음 사건이 떠요. 해가 바뀔 때 못 뜬 주식 소문을 버려요 (그 해 시장 계획에 딸린 사건이라서요,
+        /// 구현계획_돈메뉴 Task 6).
+        /// </summary>
+        public void Cancel(WorkEventKind kind)
+        {
+            _pending.RemoveAll(e => e.kind == kind);
+            var keep = _queue.Where(k => k != kind).ToList();
+            _queue.Clear();
+            keep.ForEach(_queue.Enqueue);
+            if (Active != null && Active.Kind == kind)
+            {
+                Active = null;
+            }
+
+            ActivateNext();
         }
 
         /// <summary>떠 있는 사건, 줄, 앞으로 올 사건을 모두 비워요 (새 판·사직).</summary>

@@ -17,6 +17,7 @@ namespace NthLife.UI
         {
             _tapRush.Finished += OnRushFinished; // 버튼이 아니라 한 번만 오는 알림이라 Guarded로 막지 않아요
             SubscribeCareer();
+            SubscribeMoney();
         }
 
         // 지금 말풍선으로 보여 줄 사건이에요. 직장이 아니거나(사직 뒤 취준 해 포함) 여행·입원 칸이면 null이에요 (E1). 자는 동안(밤·칸 사이)도
@@ -99,6 +100,9 @@ namespace NthLife.UI
                     break;
                 case WorkEventKind.DeadlineOvertime:
                     ShowCard(WorkEventPresenter.Deadline(() => Guarded(OnDeadlineStart), () => Guarded(CloseWorkCard)));
+                    break;
+                case WorkEventKind.StockRumor:
+                    ShowRumorCard();
                     break;
                 default:
                     ShowCard(WorkEventPresenter.Outage(() => Guarded(OnOutageHandled)));
@@ -233,6 +237,7 @@ namespace NthLife.UI
         {
             _workCard.Hide();
             _tapRush.Hide();
+            _moneyMenu.Hide();
         }
     }
 }

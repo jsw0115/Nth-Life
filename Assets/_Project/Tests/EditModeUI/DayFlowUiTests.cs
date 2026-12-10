@@ -580,15 +580,61 @@ namespace NthLife.UI.Tests
         private static void ShowTime(GradeView view, bool tappable) =>
             view.Hud.Show(new HudData { Time = "30세 · 사원 · 상반기", TimeTappable = tappable });
 
+        // 시간 칩과 돈 칩만 누를 수 있어요 (결정 412, 370). 돈 칩이 생겨서 누를 수 있는 칩이 둘이에요 (구현계획_돈메뉴 Task 5).
         [Test]
-        public void TimeChipIsTheOnlyTappableChip()
+        public void TimeAndMoneyAreTheOnlyTappableChips()
         {
             GradeView view = BuildGrade();
             Button[] buttons = view.Hud.GetComponentsInChildren<Button>(true);
-            Assert.That(buttons.Length, Is.EqualTo(1));
+            Assert.That(buttons.Length, Is.EqualTo(2));
             TextMeshProUGUI label = buttons[0].GetComponentInChildren<TextMeshProUGUI>();
-            view.Hud.Show(new HudData { Time = "30세 · 사원 · 상반기", TimeTappable = true });
+            view.Hud.Show(new HudData { Time = "30세 · 사원 · 상반기", Money = 152_000, TimeTappable = true });
             Assert.That(label.text, Is.EqualTo("30세 · 사원 · 상반기"));
+            Assert.That(buttons[1].GetComponentInChildren<TextMeshProUGUI>().text, Is.EqualTo("₩ 152,000"));
+        }
+
+        // 돈 칩은 SetMoneyButton(true)일 때만 눌려서 MoneyPressed를 올리고, 눌리는 칩에는 "›"가 붙어요 (결정 370, Q1 A).
+        [Test]
+        public void HudMoneyChip()
+        {
+            GradeView view = BuildGrade();
+            var taps = 0;
+            view.Hud.MoneyPressed += () => taps++;
+            Button chip = view.Hud.GetComponentsInChildren<Button>(true)[1];
+            TextMeshProUGUI label = chip.GetComponentInChildren<TextMeshProUGUI>();
+            view.Hud.Show(new HudData { Time = "30세 · 사원 · 상반기", Money = 152_000 });
+
+            view.Hud.SetMoneyButton(false);
+            chip.onClick.Invoke();
+            Assert.That(taps, Is.EqualTo(0));
+            Assert.That(view.Hud.MoneyButtonOn, Is.False);
+            Assert.That(chip.interactable, Is.False);
+            Assert.That(label.text, Is.EqualTo("₩ 152,000"));
+
+            view.Hud.SetMoneyButton(true);
+            chip.onClick.Invoke();
+            Assert.That(taps, Is.EqualTo(1));
+            Assert.That(view.Hud.MoneyButtonOn, Is.True);
+            Assert.That(chip.interactable, Is.True);
+            Assert.That(label.text, Is.EqualTo("₩ 152,000 ›"));
+
+            view.Hud.Show(new HudData { Time = "30세 · 사원 · 하반기", Money = 2_452_000 });
+            Assert.That(label.text, Is.EqualTo("₩ 2,452,000 ›"), "새로 보여 줘도 눌리는 칩이에요");
+        }
+
+        [Test]
+        public void MoneyChipSurvivesSceneSaveAndGradeViewForwardsIt()
+        {
+            GradeView view = BuildGrade();
+            var saved = new UnityEditor.SerializedObject(view.Hud);
+            Assert.That(saved.FindProperty("_moneyButton")?.objectReferenceValue, Is.Not.Null, "씬에 저장돼요");
+            var taps = 0;
+            view.MoneyPressed += () => taps++;
+            typeof(GradeView).GetMethod("Wire", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(view, null);
+            typeof(GradeView).GetMethod("Wire", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(view, null);
+            view.Hud.SetMoneyButton(true);
+            view.Hud.GetComponentsInChildren<Button>(true)[1].onClick.Invoke();
+            Assert.That(taps, Is.EqualTo(1), "두 번 이어도 한 번 누르면 한 번이에요");
         }
 
         [Test]

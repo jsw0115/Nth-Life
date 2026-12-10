@@ -250,7 +250,8 @@ namespace NthLife.UI
 
         private bool PopupOpen() =>
             _hospital.gameObject.activeSelf || _earlyEnd.gameObject.activeSelf || _closetView.gameObject.activeSelf
-            || _familyEvent.gameObject.activeSelf || _workCard.gameObject.activeSelf || _tapRush.gameObject.activeSelf;
+            || _familyEvent.gameObject.activeSelf || _workCard.gameObject.activeSelf || _tapRush.gameObject.activeSelf
+            || _moneyMenu.gameObject.activeSelf; // [돈] 메뉴가 떠 있으면 시간이 멈춰요 (결정 370)
 
         private void NextSlot()
         {

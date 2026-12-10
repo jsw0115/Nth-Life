@@ -9,13 +9,15 @@ namespace NthLife.UI
     /// <summary>
     /// 화면 위쪽 칩 줄: 나이·학년·학기, 집안 형편(직장 단계에서는 이동 수단), 돈 (화면 명세 4장, 시안 HUD).
     /// 월급날에는 돈 칩 바로 아래에서 "+₩"가 떠올라요 (구현계획_직장후속 F8). 직장 재직 중 마을 화면에서는 시간 칩을 눌러
-    /// 회사 카드를 열어요 (결정 412, 칩 크기와 줄 수는 그대로예요).
+    /// 회사 카드를 열고(결정 412, 칩 크기와 줄 수는 그대로예요), 돈 칩을 눌러 [돈] 메뉴를 열어요 (결정 370, SetMoneyButton).
+    /// 돈 칩이 눌리는 동안에는 글자 끝에 작은 "›"가 붙어요 (결정 422: 폰트에 없는 "▸" 대신).
     /// </summary>
     public sealed class HudBar : MonoBehaviour
     {
         private const float FloatStartBelow = 4f; // 칩 아래 끝에서 글자 위쪽까지 처음 간격 (시안 단위)
         private const float FloatRise = 14f; // 떠오르는 높이 (시안 단위)
         private const int FloatSortingOrder = 1; // 뒤에 오는 상태 카드보다 위에 그려요
+        private const string MoneyMark = " ›"; // 돈 칩이 눌리는 칩일 때 글자 끝에 붙어요 (결정 370, 결정 422: U+203A, 폰트에 있어요)
 
         [SerializeField] private TextMeshProUGUI _time;
         [SerializeField] private TextMeshProUGUI _tier;
@@ -24,9 +26,18 @@ namespace NthLife.UI
         private float _floatLeft;
         [SerializeField] private Button _timeButton;
         private bool _timeTappable;
+        [SerializeField] private Button _moneyButton;
+        private bool _moneyOn;
+        private string _moneyValue;
 
         /// <summary>시간 칩을 눌렀을 때. 직전 Show가 TimeTappable일 때만 불려요 (결정 412).</summary>
         public event Action TimeTapped;
+
+        /// <summary>돈 칩을 눌렀을 때. 직전 SetMoneyButton이 true일 때만 불려요 (결정 370, Q1 A).</summary>
+        public event Action MoneyPressed;
+
+        /// <summary>돈 칩이 지금 눌리는 칩인지 ("›"가 붙어 있어요).</summary>
+        public bool MoneyButtonOn => _moneyOn;
 
         /// <summary>떠오르는 월급 글자.</summary>
         public string MoneyFloatText => _moneyFloat.text;
@@ -47,6 +58,9 @@ namespace NthLife.UI
             hud._tier = ui.Chip(row, string.Empty, UiTheme.Wealth);
             ui.Spacer(row);
             hud._money = ui.Chip(row, string.Empty, UiTheme.Money);
+            hud._moneyButton = ui.Pressable(hud._money.transform.parent.GetComponent<ClayBox>());
+            hud._moneyButton.onClick.AddListener(hud.OnMoneyTapped);
+            hud._moneyButton.interactable = false;
             hud._moneyFloat = BuildFloat(ui, hud._money.transform.parent);
             return hud;
         }
@@ -58,6 +72,19 @@ namespace NthLife.UI
         {
             _timeButton.onClick.RemoveAllListeners();
             _timeButton.onClick.AddListener(OnTimeTapped);
+            _moneyButton.onClick.RemoveAllListeners();
+            _moneyButton.onClick.AddListener(OnMoneyTapped);
+        }
+
+        /// <summary>
+        /// 돈 칩을 눌러 [돈] 메뉴를 열 수 있는지 정해요. 켜면 칩 글자 끝에 "›"가 붙고 눌림 색도 나요 (직장 단계만, 결정 370).
+        /// 칩 줄 크기와 칸 수는 그대로예요.
+        /// </summary>
+        public void SetMoneyButton(bool on)
+        {
+            _moneyOn = on;
+            _moneyButton.interactable = on;
+            ShowMoney();
         }
 
         /// <summary>
@@ -69,7 +96,8 @@ namespace NthLife.UI
             _timeTappable = data.TimeTappable;
             _timeButton.interactable = data.TimeTappable; // 눌러도 소용없는 화면에서는 눌림 색도 안 나요
             _tier.text = string.IsNullOrEmpty(data.TierText) ? UiText.Tier(data.Tier) : data.TierText;
-            _money.text = UiText.Money(data.Money);
+            _moneyValue = UiText.Money(data.Money);
+            ShowMoney();
         }
 
         /// <summary>돈 칩 아래에서 글자가 떠올랐다 사라져요.</summary>
@@ -92,6 +120,22 @@ namespace NthLife.UI
         {
             _floatLeft = Mathf.Max(0f, _floatLeft - seconds);
             Apply();
+        }
+
+        private void ShowMoney()
+        {
+            if (_moneyValue != null)
+            {
+                _money.text = _moneyOn ? _moneyValue + MoneyMark : _moneyValue;
+            }
+        }
+
+        private void OnMoneyTapped()
+        {
+            if (_moneyOn)
+            {
+                MoneyPressed?.Invoke();
+            }
         }
 
         private void OnTimeTapped()

@@ -1,0 +1,428 @@
+using System.Collections.Generic;
+using System.Linq;
+using NthLife.Life;
+using NthLife.Tests;
+using NUnit.Framework;
+
+namespace NthLife.UI.Tests
+{
+    /// <summary>
+    /// [돈] 메뉴에 보여 줄 값이에요: 머리 3줄, [집]·적금·주식·복권 탭 (구현계획_돈메뉴 Task 5, M2·M3·M12·M13·M15,
+    /// 결정 140·141·143·370). 글자는 모두 초안이에요.
+    /// </summary>
+    public sealed class PresenterMoneyTests
+    {
+        private const string NoAdvice = "게임 속 투자는 실제 투자 조언이 아닙니다";
+        private const string LottoNotice = "게임 속 복권은 실제 복권과 관계없어요. 1등 당첨 확률은 100만 분의 1이에요.";
+
+        private SchoolLifeSession _school;
+        private FinanceSession _finance;
+        private long _loan;
+        private MoneyPresenter _presenter;
+
+        // 나이는 17 + leaveYears예요 (휴학 해를 더해서 맞춰요). 해 시작 뽑기는 모두 0.5라 모든 기업이 +5%, 신문 힌트는 식품 밝음.
+        private void Begin(int leaveYears, long money)
+        {
+            _school = new SchoolLifeSession(TestData.Choices(), TestData.Schools(), TestData.Rules(), new FakeRandom());
+            _school.Start(4, "female", TestData.GeneralHigh);
+            for (int i = 0; i < leaveYears; i++)
+            {
+                _school.AddLeaveYear();
+            }
+
+            _school.AddMoney(money - _school.Money);
+            _finance = new FinanceSession(_school, new FakeRandom(Enumerable.Repeat(0.5, 21).ToArray()));
+            _loan = 0;
+            _presenter = new MoneyPresenter(_school, _finance, () => _loan);
+        }
+
+        private MoneyMenuData Menu(MoneyTab tab, MoneyActions actions = null)
+        {
+            return _presenter.Menu(tab, actions ?? new MoneyActions());
+        }
+
+        private void MonthEnds(int count)
+        {
+            int done = 0;
+            for (int slot = 0; slot < 4 && done < count; slot++)
+            {
+                for (int day = 0; day < GameCalendar.DaysIn(slot) && done < count; day++)
+                {
+                    if (GameCalendar.IsMonthEnd(slot, day))
+                    {
+                        _finance.PassDay(slot, day, false);
+                        done++;
+                    }
+                }
+            }
+        }
+
+        [Test]
+        public void MenuHeader()
+        {
+            Begin(8, 141_000_000);
+            Assert.IsTrue(_finance.PutDeposit(58_600_000));
+
+            MoneyMenuData data = Menu(MoneyTab.Stock);
+
+            Assert.That(data.Cash, Is.EqualTo("가진 돈 82,400,000원"));
+            Assert.That(data.NetWorth, Is.EqualTo("순자산 141,000,000원"));
+            Assert.That(data.FireText, Is.EqualTo("파이어족까지 1.4억 / 5억"));
+            Assert.That(data.FireFill, Is.EqualTo(0.282f).Within(0.001f));
+            Assert.That(data.Tab, Is.EqualTo(MoneyTab.Stock));
+        }
+
+        [Test]
+        public void NetWorthSubtractsLoan()
+        {
+            Begin(8, 20_000_000);
+            _loan = 4_000_000;
+
+            MoneyMenuData data = Menu(MoneyTab.Saving);
+
+            Assert.That(data.NetWorth, Is.EqualTo("순자산 16,000,000원"));
+            Assert.That(data.FireText, Is.EqualTo("파이어족까지 0.1억 / 5억"));
+        }
+
+        [Test]
+        public void HouseTabPlaceholder()
+        {
+            Begin(8, 1_000_000);
+
+            MoneyMenuData data = Menu(MoneyTab.House);
+
+            Assert.That(data.Rows.Count, Is.EqualTo(1));
+            Assert.That(data.Rows[0].Text, Does.Contain("준비 중"));
+            Assert.That(data.Rows[0].Buttons, Is.Empty);
+            Assert.That(data.Cash + data.NetWorth + data.FireText + data.Notice, Does.Not.Contain("신용"));
+        }
+
+        [Test]
+        public void SavingTabAt18HasNoJoin()
+        {
+            Begin(1, 5_000_000);
+
+            MoneyMenuData data = Menu(MoneyTab.Saving);
+
+            MoneyRow join = data.Rows.Single(r => r.Buttons.Count == 5);
+            Assert.That(join.Buttons.All(b => !b.Enabled), Is.True);
+            Assert.That(join.Text, Does.Contain("19세"));
+        }
+
+        [Test]
+        public void SavingTabAt25CanJoin()
+        {
+            Begin(8, 5_000_000);
+            var joined = new List<int>();
+
+            MoneyMenuData data = Menu(MoneyTab.Saving, new MoneyActions { Join = joined.Add });
+
+            MoneyRow join = data.Rows.Single(r => r.Buttons.Count == 5);
+            Assert.That(join.Buttons.All(b => b.Enabled), Is.True);
+            Assert.That(join.Buttons.Select(b => b.Label), Is.EqualTo(
+                new[] { "월 10만", "월 20만", "월 30만", "월 40만", "월 50만" }));
+            join.Buttons[2].Click();
+            Assert.That(joined, Is.EqualTo(new[] { 300_000 }));
+        }
+
+        [Test]
+        public void SavingTabWhileJoined()
+        {
+            Begin(8, 5_000_000);
+            Assert.IsTrue(_finance.JoinSaving(300_000));
+            for (int i = 0; i < 3; i++)
+            {
+                _finance.PassDay(0, 24, true);
+            }
+
+            int cancelled = 0;
+            MoneyMenuData data = Menu(MoneyTab.Saving, new MoneyActions { Cancel = () => cancelled++ });
+
+            MoneyRow row = data.Rows.Single(r => r.Text == "적금 3/36달 · 넣은 돈 900,000원");
+            Assert.That(row.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "해지" }));
+            row.Buttons[0].Click();
+            Assert.That(cancelled, Is.EqualTo(1));
+            Assert.That(data.Rows.Any(r => r.Text.Contains("648,000")), Is.True, "만기 기여금");
+        }
+
+        [Test]
+        public void SavingTabUsedCannotJoinAgain()
+        {
+            Begin(8, 5_000_000);
+            Assert.IsTrue(_finance.JoinSaving(100_000));
+            _finance.CancelSaving();
+
+            MoneyRow join = Menu(MoneyTab.Saving).Rows.Single(r => r.Buttons.Count == 5);
+
+            Assert.That(join.Buttons.All(b => !b.Enabled), Is.True);
+        }
+
+        [Test]
+        public void SavingTabDepositRowShowsRate()
+        {
+            Begin(8, 5_000_000);
+            Assert.IsTrue(_finance.PutDeposit(2_000_000));
+            var put = new List<long>();
+            var take = new List<long>();
+
+            MoneyMenuData data = Menu(MoneyTab.Saving, new MoneyActions { Put = put.Add, Take = take.Add });
+
+            Assert.That(data.Rows[0].Text, Is.EqualTo("예금 2,000,000원 · 연 3.0%"));
+            data.Rows[0].Buttons[1].Click();
+            data.Rows[1].Buttons[2].Click();
+            Assert.That(put, Is.EqualTo(new[] { 1_000_000L }));
+            Assert.That(take, Is.EqualTo(new[] { 2_000_000L }), "모두 빼기는 잔액 전부예요");
+        }
+
+        [Test]
+        public void SavingTabDisablesWhatMoneyCannotCover()
+        {
+            Begin(8, 500_000);
+
+            MoneyMenuData data = Menu(MoneyTab.Saving);
+
+            Assert.That(data.Rows[0].Buttons.Select(b => b.Enabled), Is.EqualTo(new[] { true, false, false }));
+            Assert.That(data.Rows[1].Buttons.All(b => !b.Enabled), Is.True, "예금이 없어요");
+        }
+
+        [Test]
+        public void StockTabHasEightRows()
+        {
+            Begin(8, 50_000_000);
+            Assert.AreEqual(30_000, _finance.BuyStock(0, 30_000));
+            for (int i = 0; i < 12; i++)
+            {
+                _finance.Market.CloseMonth(new FakeRandom());
+            }
+
+            MoneyMenuData data = Menu(MoneyTab.Stock);
+
+            Assert.That(data.Rows.Count, Is.EqualTo(8));
+            Assert.That(data.Rows.Take(5).All(r => r.Buttons.Count == 2), Is.True);
+            Assert.That(data.Rows.Take(5).Select(r => r.Text), Is.EqualTo(new[] { "IT", "반도체", "식품", "금융", "건설" }));
+            Assert.That(data.Rows[0].Buttons[0].Label, Is.EqualTo("반짝랩스 10,500원 ▲5% · 3주"));
+            Assert.That(data.Rows[0].Buttons[1].Label, Does.StartWith("구름다리소프트 10,500원 ▲5%"));
+            Assert.That(data.Rows[0].Buttons[1].Label, Does.Not.Contain("주"), "안 가진 기업은 주 수가 없어요");
+            Assert.That(data.Notice, Does.Contain(NoAdvice));
+        }
+
+        [Test]
+        public void StockTabGraphHasOneBarPerMonthPlusStart()
+        {
+            Begin(8, 50_000_000);
+            _finance.Market.CloseMonth(new FakeRandom());
+            _finance.Market.CloseMonth(new FakeRandom());
+
+            MoneyMenuData data = Menu(MoneyTab.Stock);
+
+            long[] bars = data.Rows[5].Bars;
+            Assert.That(bars.Length, Is.EqualTo(_finance.Market.Month + 1));
+            Assert.That(bars[0], Is.EqualTo(10_000));
+            Assert.That(bars[2], Is.EqualTo(_finance.Market.Price(0)));
+            Assert.That(data.Rows.Where(r => r.Bars != null).Count(), Is.EqualTo(1));
+            Assert.That(data.Rows[5].Text, Does.StartWith("반짝랩스 "));
+        }
+
+        [Test]
+        public void SelectedStockMovesTheGraphRow()
+        {
+            Begin(8, 50_000_000);
+            var picked = new List<int>();
+            MoneyMenuData first = Menu(MoneyTab.Stock, new MoneyActions { Select = picked.Add });
+            Assert.That(first.Rows[0].Buttons[0].Selected, Is.True, "처음엔 첫 기업이 골라져 있어요");
+
+            first.Rows[3].Buttons[1].Click(); // 느티나무금융 (7번)
+
+            Assert.That(picked, Is.EqualTo(new[] { 7 }));
+            Assert.That(_presenter.SelectedStock, Is.EqualTo(0), "고르는 일은 컨트롤러가 Guarded 안에서 해요");
+            _presenter.SelectedStock = 7;
+            MoneyMenuData second = Menu(MoneyTab.Stock);
+            Assert.That(second.Rows[5].Text, Does.StartWith("느티나무금융 "));
+            Assert.That(second.Rows[3].Buttons[1].Selected, Is.True);
+            Assert.That(second.Rows[0].Buttons[0].Selected, Is.False);
+        }
+
+        [Test]
+        public void StockTradeRowEnablesWhatCanBeDone()
+        {
+            Begin(8, 500_000);
+            var bought = new List<long>();
+            var sold = new List<bool>();
+            var actions = new MoneyActions { Buy = bought.Add, SellHalfOrAll = sold.Add };
+
+            MoneyRow none = Menu(MoneyTab.Stock, actions).Rows[6];
+
+            Assert.That(none.Buttons.Select(b => b.Label), Is.EqualTo(
+                new[] { "10만 사기", "100만 사기", "1,000만 사기", "절반 팔기", "모두 팔기" }));
+            Assert.That(none.Buttons.Select(b => b.Enabled), Is.EqualTo(new[] { true, true, true, false, false }),
+                "가진 돈 50만이면 돈이 모자란 큰 금액도 살 수 있는 만큼은 사요");
+
+            _finance.BuyStock(0, 100_000);
+            MoneyRow held = Menu(MoneyTab.Stock, actions).Rows[6];
+            Assert.That(held.Buttons.Select(b => b.Enabled), Is.EqualTo(new[] { true, true, true, true, true }));
+            held.Buttons[1].Click();
+            held.Buttons[3].Click();
+            held.Buttons[4].Click();
+            Assert.That(bought, Is.EqualTo(new[] { 1_000_000L }));
+            Assert.That(sold, Is.EqualTo(new[] { false, true }));
+        }
+
+        [Test]
+        public void StockBuyIsOffWhenNoShareIsAffordable()
+        {
+            Begin(8, 9_999);
+
+            MoneyRow trade = Menu(MoneyTab.Stock).Rows[6];
+
+            Assert.That(trade.Buttons.Take(3).All(b => !b.Enabled), Is.True);
+        }
+
+        [Test]
+        public void HalfRoundsUp()
+        {
+            Assert.That(MoneyPresenter.HalfShares(1), Is.EqualTo(1));
+            Assert.That(MoneyPresenter.HalfShares(3), Is.EqualTo(2));
+            Assert.That(MoneyPresenter.HalfShares(10), Is.EqualTo(5));
+        }
+
+        [Test]
+        public void NewspaperRowOffersAndShowsHint()
+        {
+            Begin(8, 5_000_000);
+            var toggled = new List<bool>();
+            var actions = new MoneyActions { Newspaper = toggled.Add };
+
+            MoneyRow off = Menu(MoneyTab.Stock, actions).Rows[7];
+            Assert.That(off.Text, Does.Contain("30,000원"));
+            Assert.That(off.Text, Does.Not.Contain("항상 맞지는 않아요"));
+            Assert.That(off.Buttons.Single().Label, Is.EqualTo("구독하기"));
+            off.Buttons[0].Click();
+
+            _finance.SetNewspaper(true);
+            _finance.PassDay(0, 24, true); // 월급날에 신문값을 내요 (결정 424)
+            MoneyRow on = Menu(MoneyTab.Stock, actions).Rows[7];
+            Assert.That(on.Text, Is.EqualTo("전문가들은 내년 식품 업종을 밝게 보고 있어요. (항상 맞지는 않아요)"));
+            Assert.That(on.Buttons.Single().Label, Is.EqualTo("구독 끊기"));
+            on.Buttons[0].Click();
+            Assert.That(toggled, Is.EqualTo(new[] { true, false }));
+        }
+
+        // 켜기만 해서는 힌트를 공짜로 볼 수 없어요. 월급날에 신문값을 낸 뒤부터 보여요 (결정 424).
+        [Test]
+        public void NewspaperHintWaitsForTheFirstPayday()
+        {
+            Begin(8, 5_000_000);
+            _finance.SetNewspaper(true);
+
+            MoneyRow waiting = Menu(MoneyTab.Stock).Rows[7];
+
+            Assert.That(waiting.Text, Is.EqualTo("다음 월급날부터 신문이 와요"));
+            Assert.That(waiting.Text, Does.Not.Contain("식품"));
+            Assert.That(waiting.Buttons.Single().Label, Is.EqualTo("구독 끊기"));
+
+            _finance.PassDay(0, 24, true);
+            Assert.That(Menu(MoneyTab.Stock).Rows[7].Text, Does.Contain("식품 업종을 밝게"));
+        }
+
+        [Test]
+        public void LotteryTabShowsLimitAndOdds()
+        {
+            Begin(3, 5_000_000);
+            for (int i = 0; i < 3; i++)
+            {
+                Assert.IsTrue(_finance.BuyTicket());
+            }
+
+            int tickets = 0;
+            MoneyMenuData data = Menu(MoneyTab.Lottery, new MoneyActions { Ticket = () => tickets++ });
+
+            Assert.That(data.Rows[0].Text, Is.EqualTo("1장 10,000원 · 이번 달 3 / 5장"));
+            Assert.That(data.Rows[0].Buttons.Select(b => b.Label), Is.EqualTo(new[] { "1장 사기" }));
+            Assert.That(data.Rows[0].Buttons[0].Enabled, Is.True);
+            data.Rows[0].Buttons[0].Click();
+            Assert.That(tickets, Is.EqualTo(1));
+            Assert.That(data.Rows.Count, Is.EqualTo(5));
+            string[] odds = { "100만 분의 1", "5만 분의 1", "500분의 1", "10분의 1" };
+            for (int i = 0; i < 4; i++)
+            {
+                Assert.That(data.Rows[i + 1].Text, Does.StartWith($"{i + 1}등 "));
+                Assert.That(data.Rows[i + 1].Text, Does.Contain(odds[i]));
+                Assert.That(data.Rows[i + 1].Buttons, Is.Empty);
+            }
+
+            Assert.That(data.Rows[1].Text, Does.Contain("1,000,000,000원"));
+            Assert.That(data.Notice, Is.EqualTo(LottoNotice));
+        }
+
+        [Test]
+        public void LotteryBuyIsOffAt19AndAtTheLimit()
+        {
+            Begin(2, 5_000_000); // 19세
+            Assert.That(Menu(MoneyTab.Lottery).Rows[0].Buttons[0].Enabled, Is.False);
+            Assert.That(Menu(MoneyTab.Lottery).Rows[0].Text, Does.Contain("20세부터"));
+
+            Begin(3, 5_000_000); // 20세
+            for (int i = 0; i < 5; i++)
+            {
+                Assert.IsTrue(_finance.BuyTicket());
+            }
+
+            MoneyRow limit = Menu(MoneyTab.Lottery).Rows[0];
+            Assert.That(limit.Text, Does.Contain("5 / 5장"));
+            Assert.That(limit.Buttons[0].Enabled, Is.False);
+        }
+
+        [Test]
+        public void LotteryTabHasNoAutoBuy()
+        {
+            Begin(3, 5_000_000);
+
+            MoneyMenuData data = Menu(MoneyTab.Lottery);
+
+            Assert.That(data.Rows.SelectMany(r => r.Buttons).Count(), Is.EqualTo(1));
+            Assert.That(data.Rows.Select(r => r.Text), Has.None.Contain("자동"));
+        }
+
+        [Test]
+        public void EokKeepsOneDecimal()
+        {
+            Assert.That(UiText.Eok(141_000_000), Is.EqualTo("1.4억"));
+            Assert.That(UiText.Eok(500_000_000), Is.EqualTo("5억"));
+            Assert.That(UiText.Eok(1_999_999_999), Is.EqualTo("19.9억"));
+            Assert.That(UiText.Eok(9_000_000), Is.EqualTo("0억"));
+            Assert.That(UiText.Eok(0), Is.EqualTo("0억"));
+            Assert.That(UiText.Eok(100_000_000_000L), Is.EqualTo("1,000억"));
+        }
+
+        [Test]
+        public void ChangeShowsArrowAndPercent()
+        {
+            Assert.That(UiText.Change(10_500, 10_000), Is.EqualTo("▲5%"));
+            Assert.That(UiText.Change(6_500, 10_000), Is.EqualTo("▼35%"));
+            Assert.That(UiText.Change(10_000, 10_000), Is.EqualTo("0%"));
+        }
+
+        [Test]
+        public void OneInTurnsOddsIntoWords()
+        {
+            Assert.That(UiText.OneIn(1e-6), Is.EqualTo("100만 분의 1"));
+            Assert.That(UiText.OneIn(1.0 / 50000), Is.EqualTo("5만 분의 1"));
+            Assert.That(UiText.OneIn(1.0 / 500), Is.EqualTo("500분의 1"));
+            Assert.That(UiText.OneIn(0.1), Is.EqualTo("10분의 1"));
+        }
+
+        // 복권 추첨 글자 (M16): 꽝·3·4등만 돈 칩에 떠요. 1·2등은 카드라 글자가 없어요. 산 장이 없으면(null) 아무것도 안 떠요.
+        [Test]
+        public void LotteryFloatForMissAndLowRanks()
+        {
+            Assert.That(UiText.LotteryFloat(null), Is.Empty);
+            Assert.That(UiText.LotteryFloat(new LotteryResult(2, 0, 0, new[] { 2, 0, 0, 0, 0 })), Is.EqualTo("복권 꽝"));
+            Assert.That(UiText.LotteryFloat(new LotteryResult(5, 4, 20_000, new[] { 3, 0, 0, 0, 2 })),
+                Is.EqualTo("복권 4등 +₩20,000"));
+            Assert.That(UiText.LotteryFloat(new LotteryResult(1, 3, 500_000, new[] { 0, 0, 0, 1, 0 })),
+                Is.EqualTo("복권 3등 +₩500,000"));
+            Assert.That(UiText.LotteryFloat(new LotteryResult(1, 2, 20_000_000, new[] { 0, 0, 1, 0, 0 })), Is.Empty);
+            Assert.That(UiText.LotteryFloat(new LotteryResult(1, 1, 1_000_000_000, new[] { 0, 1, 0, 0, 0 })), Is.Empty);
+        }
+    }
+}

@@ -154,6 +154,7 @@ namespace NthLife.UI
             int oldPay = _work.MonthlyPay;
             _job.ConfirmHire();
             WorkFlow.Rejoin(_job, _work, WorkStart.From(_job.Hire));
+            ResumeFinance(); // 사직한 해에 꺼 둔 돈 칩을 다시 켜고 새 해 소문을 잡아요
             Debug.Log($"[Prototype] 재입사: {_work.CompanyName} {_work.CompanyGrade}급, 월급 {_work.MonthlyPay}원");
             _afterTransfer = NextAfterYearEnd;
             ShowMoved(0, oldPay);

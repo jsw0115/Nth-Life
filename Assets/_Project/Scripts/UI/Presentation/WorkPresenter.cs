@@ -14,6 +14,7 @@ namespace NthLife.UI
     {
         private readonly SchoolLifeSession _session;
         private readonly WorkSession _work;
+        private FinanceSession _finance;
 
         /// <summary>세션들을 받아 만들어요.</summary>
         public WorkPresenter(SchoolLifeSession session, WorkSession work, PrototypeRulesData rules)
@@ -25,6 +26,11 @@ namespace NthLife.UI
 
         /// <summary>규칙.</summary>
         public PrototypeRulesData Rules { get; }
+
+        /// <summary>
+        /// 돈 세션을 이어요. 있으면 연말 결산 카드에 투자·예금·적금 줄이 더해져요 (구현계획_돈메뉴 M18). null이면 줄이 없어요.
+        /// </summary>
+        public void SetFinance(FinanceSession finance) => _finance = finance;
 
         /// <summary>
         /// 연말 결산 카드. 숫자는 Preview로 미리 계산해서 카드를 그려도 돈이 바뀌지 않아요.
@@ -49,6 +55,7 @@ namespace NthLife.UI
                 data.Lines.Add(LoanLine(report));
             }
 
+            data.Lines.AddRange(InvestLines());
             data.Lines.Add(MoneyLine(report));
             return data;
         }
@@ -399,6 +406,48 @@ namespace NthLife.UI
                     return report.Retired ? "승진 누락" : $"승진 누락 · 독기! 다음 심사까지 실적 +{WorkRules.GritPercent}%";
                 case PromotionOutcome.Top: return "승진 · 가장 높은 직급이에요";
                 default: return $"승진 · 아직 심사 전이에요 ({_work.RankName} {_work.YearsInRank + 1}년째)";
+            }
+        }
+
+        /// <summary>
+        /// 결산 카드의 돈 줄이에요 (M18): "투자 주식 +5% · 예금 이자 +36,000원"(가진 것만, 없으면 줄 없음)과
+        /// "적금 24/36달 · 넣은 돈 12,000,000원"(가입 중일 때만). 올해 결산을 미리 계산해서 돈은 바뀌지 않아요.
+        /// </summary>
+        private List<string> InvestLines()
+        {
+            var lines = new List<string>();
+            if (_finance == null)
+            {
+                return lines;
+            }
+
+            FinanceYearEnd end = _finance.Preview(_work.CompanyName, _work.Performance);
+            string holdings = string.Join(" · ", HoldingParts(end));
+            if (holdings.Length > 0)
+            {
+                lines.Add(holdings);
+            }
+
+            if (end.SavingJoined)
+            {
+                string paid = UiText.Number(end.SavingPaid);
+                lines.Add($"적금 {end.SavingMonths}/{FinanceRules.SavingMonths}달 · 넣은 돈 {paid}원");
+            }
+
+            return lines;
+        }
+
+        private static IEnumerable<string> HoldingParts(FinanceYearEnd end)
+        {
+            if (end.HasStocks)
+            {
+                int percent = (int)Math.Round(end.StockChange * 100, MidpointRounding.AwayFromZero);
+                yield return $"투자 주식 {UiText.Signed(percent)}%";
+            }
+
+            if (end.DepositBalance > 0)
+            {
+                yield return $"예금 이자 +{UiText.Number(end.Interest)}원";
             }
         }
 

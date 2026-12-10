@@ -12,6 +12,8 @@ namespace NthLife.UI
         public string Label { get; set; } = string.Empty;
         /// <summary>누를 수 있는지.</summary>
         public bool Enabled { get; set; } = true;
+        /// <summary>골라져 있는지 (돈 메뉴의 기업 버튼처럼 눌러서 고른 칸을 강조할 때). 카드에서는 쓰지 않아요.</summary>
+        public bool Selected { get; set; }
         /// <summary>눌렀을 때.</summary>
         public Action Click { get; set; } = () => { };
     }
@@ -103,6 +105,53 @@ namespace NthLife.UI
                 Title = UiText.WorkEventLabel(WorkEventKind.ServerOutage),
                 Message = fix + "\n" + miss,
                 Buttons = new List<CardButton> { Button("대응하기", handle) },
+            };
+        }
+
+        /// <summary>
+        /// 주식 급등 소문 카드: [사러 가기](돈 메뉴 주식 탭을 그 기업으로)·[넘기기]. 글자는 콘텐츠 목록 RUMOR-01이에요
+        /// (구현계획_돈메뉴 M10). 소문이 맞는지는 알려 주지 않아요.
+        /// </summary>
+        public static WorkCardData Rumor(string company, Action go, Action skip)
+        {
+            return new WorkCardData
+            {
+                Title = UiText.WorkEventLabel(WorkEventKind.StockRumor),
+                Message = $"야, {company} 다음 달에 두 배 간다더라. 아는 사람만 아는 거야.",
+                Buttons = new List<CardButton> { Button("사러 가기", go), Button("넘기기", skip) },
+            };
+        }
+
+        /// <summary>폭락장 카드: [버티기][팔기]. [팔기]는 가진 주식을 모두 팔아요. 글자는 CRASH-01이에요 (M9). 제목은 제안이에요.</summary>
+        public static WorkCardData Crash(Action hold, Action sell)
+        {
+            return new WorkCardData
+            {
+                Title = "폭락장!",
+                Message = "시장 전체가 크게 떨어졌어요. 지금 팔면 손실이 확정돼요. 버틸까요?",
+                Buttons = new List<CardButton> { Button("버티기", hold), Button("팔기", sell) },
+            };
+        }
+
+        /// <summary>청년미래적금 만기 카드. payout은 넣은 돈에 기여금을 더한 금액이에요 (M5). 문구는 제안이에요.</summary>
+        public static WorkCardData SavingMatured(long payout, Action ok)
+        {
+            return new WorkCardData
+            {
+                Title = "적금 만기!",
+                Message = $"청년미래적금이 끝났어요\n넣은 돈과 기여금 {UiText.Number(payout)}원을 받았어요",
+                Buttons = new List<CardButton> { Button("확인", ok) },
+            };
+        }
+
+        /// <summary>복권 1·2등 당첨 카드 (M16). 3·4등과 꽝은 카드 없이 돈 칩에 글자만 떠요. 문구는 제안이에요.</summary>
+        public static WorkCardData LotteryWin(int rank, long prize, Action ok)
+        {
+            return new WorkCardData
+            {
+                Title = $"복권 {rank}등 당첨!",
+                Message = $"상금 {UiText.Number(prize)}원을 받았어요",
+                Buttons = new List<CardButton> { Button("확인", ok) },
             };
         }
 
