@@ -199,6 +199,27 @@ namespace NthLife.UI.Tests
             Assert.That(status.isTextOverflowing, Is.False, "글자를 줄여 칸 안에 들어가요");
         }
 
+        // [메뉴 · 999코인] 알약이 가장 긴 안내 줄 옆에서도 한 줄로 안내 줄 안에 들어가요 (결정 377).
+        [Test]
+        public void MenuPillFitsBesideTheLongestStatusLine()
+        {
+            GradeView view = Build<GradeView>();
+            view.Bind(_presenter.Grade(false));
+            view.SetStatus("방학 · 집에서 쉬는 중 · 61일 남음 · 다음: 학원에서 공부하기");
+            view.SetCoins(999);
+            AssertFits(view);
+            Assert.That(view.CoinsText, Is.EqualTo("메뉴 · 999코인"));
+            var pill = (RectTransform)Array.Find(
+                view.GetComponentsInChildren<Button>(), b => b.name == GradeView.MenuName).transform;
+            var row = (RectTransform)pill.parent;
+            Assert.That(row.name, Is.EqualTo("안내 줄"));
+            var corners = new Vector3[4];
+            pill.GetWorldCorners(corners);
+            Assert.That(row.InverseTransformPoint(corners[2]).x, Is.LessThanOrEqualTo(row.rect.xMax + 1f),
+                "알약이 안내 줄 밖으로 나가지 않아요");
+            Assert.That(row.InverseTransformPoint(corners[0]).x, Is.GreaterThanOrEqualTo(row.rect.xMin - 1f));
+        }
+
         // 실제로 나오는 가장 긴 날짜 줄도 한 줄로 칩 안에 들어가고, 칩은 장면 틀 안에 있어요 (결정 396).
         [TestCase("12월 31일 · 2학기 · 새벽")]
         [TestCase("8월 31일 · 여름방학 · 새벽")]

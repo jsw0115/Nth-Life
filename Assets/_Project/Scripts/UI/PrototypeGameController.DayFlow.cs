@@ -290,7 +290,7 @@ namespace NthLife.UI
         {
             if (_loop.Slot != null)
             {
-                _grade.SetStatus(StatusText());
+                _grade.SetStatus(WithSaveNotice(StatusText()));
             }
         }
 

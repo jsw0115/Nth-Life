@@ -38,7 +38,7 @@ namespace NthLife.UI
         private void StartWork()
         {
             LoanLedger loan = _university.Started ? _university.Loan : new LoanLedger();
-            _work = new WorkSession(_session, WorkStart.From(_job.Hire), loan) { MissedOvertime = _missedOvertime };
+            _work = new WorkSession(_session, WorkStart.From(_job.Hire), loan) { MissedOvertime = MissedOvertime };
             WorkFlow.Start(_job, _work);
             _workPresenter = new WorkPresenter(_session, _work, _rules);
             _presenter.SetWork(_work);

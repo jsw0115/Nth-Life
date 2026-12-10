@@ -1,0 +1,173 @@
+using System;
+using System.Linq;
+using System.Reflection;
+using NthLife.Characters;
+using NthLife.DataModels;
+using NthLife.Life;
+using NthLife.Save;
+using NthLife.Tests;
+using NUnit.Framework;
+using TMPro;
+using UnityEngine.UI;
+
+namespace NthLife.UI.Tests
+{
+    /// <summary>
+    /// 어른 마을 메뉴·상점·설정과 계정 저장이 컨트롤러에 이어졌는지 봐요 (결정 299·352·377·378).
+    /// 세이브는 모두 메모리 저장소라서 실제 persistentDataPath는 건드리지 않아요.
+    /// </summary>
+    public sealed class MenuFlowTests
+    {
+        private static float s_now = 1e6f; // 카드마다 앞으로만 가는 시계 (입력 잠금 0.4초를 풀어요)
+
+        private static string[] Texts(TownRig rig) =>
+            rig.Get<WorkCardPopup>("_workCard").GetComponentsInChildren<TMP_Text>().Select(t => t.text).ToArray();
+
+        private static string CardTitle(TownRig rig)
+        {
+            var popup = rig.Get<WorkCardPopup>("_workCard");
+            return popup.gameObject.activeSelf ? popup.GetComponentsInChildren<TMP_Text>()[0].text : null;
+        }
+
+        // 보이는 버튼 중 그 글자의 버튼을 눌러요. 입력 잠금은 시계를 앞으로 돌려 풀어요.
+        private static void Click(TownRig rig, string label)
+        {
+            var popup = rig.Get<WorkCardPopup>("_workCard");
+            popup.Clock = () => s_now += 10f;
+            rig.Set("_locked", false);
+            popup.GetComponentsInChildren<ClayButton>()
+                .First(b => b.GetComponentInChildren<TMP_Text>().text == label)
+                .GetComponentInChildren<Button>().onClick.Invoke();
+        }
+
+        // 앱(형식 번호 1)보다 한 칸 새로운 세이브(형식 번호 2)를 가진 저장소예요.
+        private static MemorySaveStore NewerThanApp()
+        {
+            var files = new MemorySaveStore();
+            var newer = new SaveSystem(files, new TestSaveSerializer(), SaveKeys.App,
+                new SaveMigrator(new Action<SaveData>[] { d => { } }));
+            newer.Save(new SaveData());
+            return files;
+        }
+
+        [Test]
+        public void MenuPillOpensTheMenuAndStopsTime()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                Assert.That((bool)rig.Call("TimeRuns"), Is.True);
+                rig.Set("_locked", false);
+                typeof(GradeView).GetMethod("Wire", BindingFlags.Instance | BindingFlags.NonPublic)
+                    .Invoke(rig.Grade, null); // 편집 모드에서는 버튼을 직접 이어야 해요
+                rig.Grade.GetComponentsInChildren<Button>(true).First(b => b.name == GradeView.MenuName)
+                    .onClick.Invoke();
+                Assert.That(CardTitle(rig), Is.EqualTo("메뉴"));
+                Assert.That((bool)rig.Call("PopupOpen"), Is.True);
+                Assert.That((bool)rig.Call("TimeRuns"), Is.False, "메뉴가 떠 있으면 시간이 멈춰요");
+                Click(rig, "닫기");
+                Assert.That(CardTitle(rig), Is.Null);
+                Assert.That((bool)rig.Call("PopupOpen"), Is.False);
+            }
+        }
+
+        [Test]
+        public void MenuShopAndSettingsCardsLinkToEachOther()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                rig.Call("OpenMenu");
+                Assert.That(Texts(rig), Does.Not.Contain("업적"), "업적 화면은 아직 없어요 (WU-17)");
+                Click(rig, "상점");
+                Assert.That(CardTitle(rig), Is.EqualTo("상점"));
+                Click(rig, "옷장 열기");
+                Assert.That(CardTitle(rig), Is.Null, "옷장을 열면 카드는 닫혀요");
+                Assert.That(rig.Get<ClosetView>("_closetView").gameObject.activeSelf, Is.True);
+                rig.Call("OpenSettings");
+                Assert.That(CardTitle(rig), Is.EqualTo("설정"));
+                Click(rig, "닫기");
+                Assert.That(CardTitle(rig), Is.Null);
+            }
+        }
+
+        [Test]
+        public void SettingsToggleChangesTheOvertimeCardFooterAndCommits()
+        {
+            using (TownRig rig = TownRig.AtWork(WorkPlay.Begin(), new MemorySaveStore()))
+            {
+                rig.Call("OpenWorkEvent", new WorkEvent(WorkEventKind.ForcedOvertime));
+                Assert.That(Texts(rig), Does.Contain("놓쳤을 때: 거절"));
+                rig.Call("OpenMenu");
+                Click(rig, "설정");
+                Click(rig, "놓친 강제 야근: 거절");
+                Assert.That(CardTitle(rig), Is.EqualTo("설정"), "토글 뒤 카드를 다시 그려요");
+                Assert.That(Texts(rig), Does.Contain("놓친 강제 야근: 받기"));
+                Assert.That(rig.Get<WorkSession>("_work").MissedOvertime, Is.EqualTo(OvertimeAnswer.Accept));
+                Assert.That(rig.Reload().Data.account.settings.missed_overtime_accept, Is.True, "껐다 켜도 남아요");
+                Click(rig, "닫기");
+                rig.Call("OpenWorkEvent", new WorkEvent(WorkEventKind.ForcedOvertime));
+                Assert.That(Texts(rig), Does.Contain("놓쳤을 때: 받기"), "설정 값 하나가 두 곳에 보여요");
+            }
+        }
+
+        [Test]
+        public void OvertimeCardFooterToggleSavesTheSameSetting()
+        {
+            using (TownRig rig = TownRig.AtWork(WorkPlay.Begin(), new MemorySaveStore()))
+            {
+                rig.Call("OpenWorkEvent", new WorkEvent(WorkEventKind.ForcedOvertime));
+                rig.Call("OnMissedToggled");
+                Assert.That(Texts(rig), Does.Contain("놓쳤을 때: 받기"));
+                Assert.That(rig.Saves.Data.account.settings.missed_overtime_accept, Is.True);
+                Assert.That(rig.Reload().Data.account.settings.missed_overtime_accept, Is.True);
+            }
+        }
+
+        [Test]
+        public void ClosetChangeAndPauseCommitTheAccount()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                var closet = rig.Get<Closet>("_closet");
+                closet.Earn(70);
+                rig.Call("OnOutfitChanged");
+                Assert.That(rig.Reload().Data.account.closet.coins, Is.EqualTo(70), "옷장을 바꾸면 저장해요");
+                closet.Earn(5);
+                rig.Call("OnApplicationPause", false);
+                Assert.That(rig.Reload().Data.account.closet.coins, Is.EqualTo(70), "돌아올 때는 쓰지 않아요");
+                rig.Call("OnApplicationPause", true);
+                Assert.That(rig.Reload().Data.account.closet.coins, Is.EqualTo(75), "백그라운드로 가면 저장해요");
+            }
+        }
+
+        [Test]
+        public void StartLoadsTheSavedAccount()
+        {
+            var files = new MemorySaveStore();
+            GameSaveStore first = TownRig.NewSaves(files, true);
+            first.Data.account.closet.coins = 450;
+            first.Data.account.settings.missed_overtime_accept = true;
+            Assert.That(first.Commit(), Is.True);
+            using (TownRig rig = TownRig.Build(files))
+            {
+                Assert.That(rig.Get<Closet>("_closet").Coins, Is.EqualTo(450));
+                Assert.That(rig.Grade.CoinsText, Is.EqualTo("메뉴 · 450코인"));
+            }
+        }
+
+        [Test]
+        public void NewerSaveShowsTheUpdateNoticeAndNeverCommits()
+        {
+            MemorySaveStore newer = NewerThanApp();
+            string before = newer.Read(SaveSystem.MainFile);
+            using (TownRig rig = TownRig.AtAcademy(newer))
+            {
+                Assert.That(rig.Saves.Status, Is.EqualTo(SaveLoadStatus.NewerVersion));
+                Assert.That(rig.Grade.StatusText, Does.Contain("앱을 업데이트해 주세요"), "진행 중에도 안내가 남아요");
+                rig.Get<Closet>("_closet").Earn(40);
+                rig.Call("OnOutfitChanged");
+                rig.Call("OnApplicationPause", true);
+                Assert.That(newer.Read(SaveSystem.MainFile), Is.EqualTo(before), "새 세이브를 덮어쓰지 않아요");
+            }
+        }
+    }
+}
