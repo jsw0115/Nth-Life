@@ -16,5 +16,14 @@ namespace NthLife.Tests
             Assert.AreEqual(TimeSpan.Zero, today.TimeOfDay, "시간은 버리고 날짜만 돌려줘요");
             Assert.LessOrEqual(Math.Abs((today - DateTime.Now.Date).TotalDays), 1d);
         }
+
+        [Test]
+        public void SystemClockUtc()
+        {
+            DateTime utc = new SystemClock().UtcNow;
+
+            Assert.AreEqual(DateTimeKind.Utc, utc.Kind);
+            Assert.LessOrEqual(Math.Abs((utc - DateTime.UtcNow).TotalMinutes), 1d);
+        }
     }
 }

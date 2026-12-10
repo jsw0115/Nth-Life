@@ -44,6 +44,11 @@ namespace NthLife.UI.Tests
             Assert.That(noCloset.account.closet.coins, Is.EqualTo(0));
             Assert.That(noCloset.account.closet.owned, Is.Empty);
             Assert.That(noCloset.account.closet.equipped, Is.EqualTo(""));
+            Assert.That(noCloset.account.rebirth_stones, Is.EqualTo(0));
+            Assert.That(noCloset.account.attendance.last_date, Is.EqualTo(""));
+            Assert.That(noCloset.account.attendance.streak, Is.EqualTo(0));
+            Assert.That(noCloset.account.achievements, Is.Empty);
+            Assert.That(noCloset.account.titles, Is.Empty);
         }
 
         [Test]
