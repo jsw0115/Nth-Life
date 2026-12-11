@@ -9,8 +9,24 @@ namespace NthLife.Life
     /// </summary>
     public sealed class HouseMarket
     {
+        /// <summary>처음 집값(5억)으로 만들어요.</summary>
+        public HouseMarket() : this(HousingRules.HouseStartPrice)
+        {
+        }
+
+        /// <summary>그 집값(원)으로 만들어요 (저장한 판을 되살릴 때). 0 이하면 ArgumentException이에요.</summary>
+        public HouseMarket(long price)
+        {
+            if (price <= 0)
+            {
+                throw new ArgumentException("집값은 0보다 커야 해요.", nameof(price));
+            }
+
+            Price = price;
+        }
+
         /// <summary>지금 집값(원)이에요. 처음은 5억이에요.</summary>
-        public long Price { get; private set; } = HousingRules.HouseStartPrice;
+        public long Price { get; private set; }
 
         /// <summary>
         /// 0 이상 1 이하 수 r를 삼각 분포의 변동률로 바꿔요(역함수). 0이면 −5%, 8/13이면 +3%, 1이면 +8%예요.

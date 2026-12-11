@@ -9,12 +9,18 @@ namespace NthLife.Life
     public sealed class HomeLoan
     {
         private HomeLoan(long principal, double rate, int months, bool interestOnly)
+            : this(principal, rate, months, interestOnly ? InterestOf(principal, rate)
+                : MonthlyPayment(principal, rate, months), interestOnly)
         {
-            Balance = principal;
+        }
+
+        private HomeLoan(long balance, double rate, int monthsLeft, long monthly, bool interestOnly)
+        {
+            Balance = balance;
             Rate = rate;
-            MonthsLeft = months;
+            MonthsLeft = monthsLeft;
+            Monthly = monthly;
             InterestOnly = interestOnly;
-            Monthly = interestOnly ? InterestOf(principal, rate) : MonthlyPayment(principal, rate, months);
         }
 
         /// <summary>남은 빚(원)이에요.</summary>
@@ -71,6 +77,22 @@ namespace NthLife.Life
         public static HomeLoan Jeonse(long principal, int grade)
         {
             return new HomeLoan(principal, HousingRules.RateFor(grade), 0, true);
+        }
+
+        /// <summary>
+        /// 저장한 값으로 대출을 되살려요. 빚·월 상환액이 음수이거나, 남은 달이 0~360 밖이거나, 금리가 0~1 밖이면
+        /// ArgumentException이에요 (S9). 값을 초안 상수와 맞춰 보지는 않아요: 초안을 고쳐도 저장한 판이 버려지지 않아요.
+        /// </summary>
+        public static HomeLoan Restore(long balance, double rate, int monthsLeft, long monthly, bool interestOnly)
+        {
+            bool valid = balance >= 0 && monthly >= 0 && rate >= 0 && rate <= 1
+                && monthsLeft >= 0 && monthsLeft <= HousingRules.LoanMonths;
+            if (!valid)
+            {
+                throw new ArgumentException("대출 세이브의 빚·금리·남은 달·월 상환액이 맞지 않아요.");
+            }
+
+            return new HomeLoan(balance, rate, monthsLeft, monthly, interestOnly);
         }
 
         /// <summary>이번 달 낼 돈을 제때 냈어요. 이자를 뺀 만큼 빚이 줄고 남은 달이 하나 줄어요.</summary>

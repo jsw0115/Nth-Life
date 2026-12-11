@@ -64,7 +64,9 @@ namespace NthLife.Tests
             ledger.MoveTo(HomeStage.Officetel, 10_000_000L);
 
             Assert.IsTrue(ledger.CanMoveTo(HomeStage.Jeonse, 190_000_000L));
-            Assert.IsFalse(ledger.CanMoveTo(HomeStage.Jeonse, 189_999_999L));
+            // 전세는 모자란 만큼 보증금의 70%(1.4억)까지 빌려요 (결정 462): 돈 + 옛 보증금 + 1.4억 >= 2억이면 돼요.
+            Assert.IsTrue(ledger.CanMoveTo(HomeStage.Jeonse, 50_000_000L));
+            Assert.IsFalse(ledger.CanMoveTo(HomeStage.Jeonse, 49_999_999L));
             Assert.AreEqual(-190_000_000L, ledger.MoveTo(HomeStage.Jeonse, 190_000_000L));
             Assert.AreEqual(200_000_000L, ledger.Deposit);
             Assert.AreEqual(HomeStage.Jeonse, ledger.Stage);

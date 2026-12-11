@@ -173,7 +173,7 @@ namespace NthLife.Tests
         public void StockPlanSurvivesYearEnd()
         {
             double[] next = YearDraws(0.5);
-            FinanceSession finance = Begin(YearDraws(0.5, Wobbles(12).Concat(next).ToArray()), 5_000_000,
+            FinanceSession finance = Begin(YearDraws(0.5, Wobbles(12).Concat(next).Append(0.5).ToArray()), 5_000_000,
                 out SchoolLifeSession school);
             finance.BuyStock(3, 200_000);
             for (int month = 0; month < 6; month++)
@@ -181,7 +181,7 @@ namespace NthLife.Tests
                 MonthEnd(finance, month);
             }
 
-            FinanceSession revived = Revive(school, finance, Wobbles(12).Skip(60).Concat(next).ToArray());
+            FinanceSession revived = Revive(school, finance, Wobbles(12).Skip(60).Concat(next).Append(0.5).ToArray());
             Assert.That(revived.Market.RumorStock, Is.EqualTo(3));
             for (int month = 6; month < 12; month++)
             {
@@ -501,6 +501,134 @@ namespace NthLife.Tests
             Assert.Throws<ArgumentException>(() => target.Restore(source.ToSave(), bad));
             LifeSaveAssert.AreSame(new HousingLedger().ToSave(), target.ToSave());
             Assert.That(target.Credit.Grade, Is.EqualTo(HousingRules.StartGrade));
+        }
+
+        // 집을 사고 한 번 갚고 집값이 오른 판이에요 (대출 중, 쪽지: 없음).
+        private FinanceSession HouseOwned(out SchoolLifeSession school)
+        {
+            FinanceSession finance = Begin(YearDraws(0.5), 160_000_000, out school);
+            Assert.That(finance.BuyHouse(), Is.True);
+            school.AddMoney(3_000_000 - school.Money);
+            finance.PassDay(Slot, Payday, true);
+            finance.Housing.House.Roll(new FakeRandom(8.0 / 13));
+            return finance;
+        }
+
+        [Test]
+        public void HouseRoundTrip()
+        {
+            FinanceSession finance = HouseOwned(out SchoolLifeSession school);
+            var life = new LifeData();
+            HousingSectionsFor(school, new Spy { Finance = finance }).CaptureAll(life);
+            Assert.That(life.housing.has_loan, Is.True);
+            Assert.That(life.housing.house_price, Is.EqualTo(515_000_000L));
+            SchoolLifeSession fresh = NewSchool();
+            var target = new Spy();
+            Assert.That(HousingSectionsFor(fresh, target).RestoreAll(life), Is.Null);
+            LifeSaveAssert.AreSame(finance.Housing.ToSave(), target.Finance.Housing.ToSave());
+            HomeLoan expected = finance.Housing.Loan;
+            HomeLoan actual = target.Finance.Housing.Loan;
+            Assert.That(actual.Balance, Is.EqualTo(expected.Balance));
+            Assert.That(actual.MonthsLeft, Is.EqualTo(expected.MonthsLeft).And.EqualTo(359));
+            Assert.That(actual.Rate, Is.EqualTo(expected.Rate));
+            Assert.That(actual.Monthly, Is.EqualTo(expected.Monthly));
+            Assert.That(actual.InterestOnly, Is.False);
+            Assert.That(target.Finance.Housing.House.Price, Is.EqualTo(515_000_000L));
+            Assert.That(target.Finance.Housing.BoughtPrice, Is.EqualTo(500_000_000L));
+            Assert.That(fresh.RecoveryBonusPercent, Is.EqualTo(15));
+        }
+
+        [Test]
+        public void JeonseLoanRoundTrip()
+        {
+            FinanceSession finance = Begin(YearDraws(0.5), 60_000_000, out SchoolLifeSession school);
+            Assert.That(finance.MoveHome(HomeStage.Jeonse), Is.True);
+            var life = new LifeData();
+            HousingSectionsFor(school, new Spy { Finance = finance }).CaptureAll(life);
+            var target = new Spy();
+            Assert.That(HousingSectionsFor(NewSchool(), target).RestoreAll(life), Is.Null);
+            HomeLoan loan = target.Finance.Housing.Loan;
+            Assert.That(loan.InterestOnly, Is.True);
+            Assert.That(loan.Balance, Is.EqualTo(140_000_000L));
+            Assert.That(loan.Due, Is.EqualTo(583_333L));
+        }
+
+        [Test]
+        public void OldHousingSaveHasNoLoanAndTheStartPrice()
+        {
+            FinanceSession finance = Begin(YearDraws(0.5), 3_000_000, out SchoolLifeSession school);
+            var life = new LifeData();
+            SectionsFor(school, new Spy { Finance = finance }).CaptureAll(life);
+            life.housing = new HousingSaveData { has_housing = true }; // 대출·집값 칸이 없던 때의 주거 칸
+            var target = new Spy();
+            Assert.That(HousingSectionsFor(NewSchool(), target).RestoreAll(life), Is.Null);
+            Assert.That(target.Finance.Housing.Loan, Is.Null);
+            Assert.That(target.Finance.Housing.House.Price, Is.EqualTo(HousingRules.HouseStartPrice));
+            Assert.That(target.Finance.Housing.BoughtPrice, Is.EqualTo(0L));
+        }
+
+        // 대출이 있다고 적고 값 하나를 망가뜨려요.
+        private static void Loan(HousingSaveData housing, Action<HousingSaveData> spoil)
+        {
+            housing.has_loan = true;
+            spoil(housing);
+        }
+
+        [Test]
+        public void BadLoanDataIsReported()
+        {
+            Assert.DoesNotThrow(SpoiledHousing((h, c) => { }));
+            Assert.Throws<ArgumentException>(SpoiledHousing((h, c) => Loan(h, l => l.loan_balance = -1)));
+            Assert.Throws<ArgumentException>(SpoiledHousing((h, c) => Loan(h, l => l.loan_months_left = 361)));
+            Assert.Throws<ArgumentException>(SpoiledHousing((h, c) => Loan(h, l => l.loan_months_left = -1)));
+            Assert.Throws<ArgumentException>(SpoiledHousing((h, c) => Loan(h, l => l.loan_monthly = -1)));
+            Assert.Throws<ArgumentException>(SpoiledHousing((h, c) => Loan(h, l => l.loan_rate = -0.01)));
+            Assert.Throws<ArgumentException>(SpoiledHousing((h, c) => Loan(h, l => l.loan_rate = 1.5)));
+            Assert.Throws<ArgumentException>(SpoiledHousing((h, c) => h.house_price = 0));
+            Assert.Throws<ArgumentException>(SpoiledHousing((h, c) => h.bought_price = -1));
+            Assert.Throws<ArgumentException>(SpoiledHousing((h, c) => h.note_grades.Add(6)));
+            Assert.Throws<ArgumentException>(SpoiledHousing((h, c) => h.note_grades = null));
+        }
+
+        [Test]
+        public void LoanLimitsAreRangesNotDraftConstants()
+        {
+            var ledger = new HousingLedger();
+            HousingSaveData saved = ledger.ToSave();
+            saved.has_loan = true;
+            saved.loan_balance = 7_000_000_000L; // 초안 집값보다 큰 빚도, 월 상환액이 달라도 받아요
+            saved.loan_rate = 0.123;
+            saved.loan_months_left = HousingRules.LoanMonths;
+            saved.loan_monthly = 123;
+            Assert.DoesNotThrow(() => new HousingLedger().Restore(saved, ledger.Credit.ToSave()));
+        }
+
+        [Test]
+        public void BadLoanRestoreChangesNothing()
+        {
+            var target = new HousingLedger();
+            HousingSaveData bad = target.ToSave();
+            bad.deposit = 5;
+            bad.has_loan = true;
+            bad.loan_months_left = 361;
+            Assert.Throws<ArgumentException>(() => target.Restore(bad, new CreditSaveData()));
+            LifeSaveAssert.AreSame(new HousingLedger().ToSave(), target.ToSave());
+            Assert.That(target.Loan, Is.Null);
+        }
+
+        [Test]
+        public void NoteGradesSurviveTheRoundTrip()
+        {
+            var ledger = new HousingLedger();
+            ledger.NoteCredit(ledger.Credit.Missed());
+            ledger.NoteCredit(ledger.Credit.Missed());
+            HousingSaveData saved = ledger.ToSave();
+            Assert.That(saved.note_grades, Is.EqualTo(new[] { 4, 5 }));
+            var revived = new HousingLedger();
+            revived.Restore(saved, ledger.Credit.ToSave());
+            Assert.That(revived.PeekGrade(), Is.EqualTo(4));
+            revived.TakeNote();
+            Assert.That(revived.PeekGrade(), Is.EqualTo(5));
         }
     }
 }

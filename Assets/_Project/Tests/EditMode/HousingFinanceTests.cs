@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using NUnit.Framework;
 using NthLife.DataModels;
 using NthLife.Gauges;
@@ -22,9 +23,14 @@ namespace NthLife.Tests
 
         private FinanceSession Begin(long money, out SchoolLifeSession school)
         {
+            return Begin(money, FinanceSessionTests.Year(), out school);
+        }
+
+        private FinanceSession Begin(long money, FakeRandom random, out SchoolLifeSession school)
+        {
             school = WorkSessionTests.BeginWork(_rules, 50).school;
             school.AddMoney(money - school.Money);
-            return new FinanceSession(school, FinanceSessionTests.Year());
+            return new FinanceSession(school, random);
         }
 
         [Test]
@@ -341,6 +347,304 @@ namespace NthLife.Tests
             var finance = Begin(0, out _);
 
             Assert.Throws<ArgumentNullException>(() => finance.StudentLoanSettled(null));
+        }
+
+        // ---- 묶음 B: 집 사기·팔기, 전세 대출, 월급날 상환, 연말 집값 (구현계획_주거 Task 8) ----
+
+        private const long Price = 500_000_000L;
+
+        // 내 집 장부를 저장 칸으로 만들어요 (집값 price, 산 값 bought, 대출 잔액 balance와 남은 달, 3등급 금리 5%).
+        private static HousingSaveData OwnedSave(long price, long bought, long balance, int monthsLeft = 360)
+        {
+            return new HousingSaveData
+            {
+                has_housing = true,
+                stage = (int)HomeStage.Owned,
+                has_loan = balance > 0,
+                loan_balance = balance,
+                loan_rate = 0.05,
+                loan_months_left = monthsLeft,
+                loan_monthly = 1_878_876,
+                house_price = price,
+                bought_price = bought,
+            };
+        }
+
+        private static FinanceSession Owner(FinanceSession finance, HousingSaveData save)
+        {
+            finance.Housing.Restore(save, new CreditSaveData());
+            return finance;
+        }
+
+        [Test]
+        public void BuyHouse()
+        {
+            var finance = Begin(160_000_000, out var school);
+
+            HousePurchase preview = finance.PreviewPurchase();
+            Assert.IsTrue(preview.CanBuy);
+            Assert.AreEqual(Price, preview.Price);
+            Assert.AreEqual(150_000_000L, preview.Down);
+            Assert.AreEqual(350_000_000L, preview.Loan);
+            Assert.AreEqual(1_878_876L, preview.Monthly);
+            Assert.AreEqual(0.05, preview.Rate, 1e-12);
+
+            Assert.IsTrue(finance.BuyHouse());
+
+            Assert.AreEqual(10_000_000L, school.Money);
+            Assert.AreEqual(HomeStage.Owned, finance.Housing.Stage);
+            Assert.AreEqual(1_878_876L, finance.Housing.Loan.Monthly);
+            Assert.AreEqual(Price, finance.Housing.BoughtPrice);
+            Assert.AreEqual(15, school.RecoveryBonusPercent);
+            Assert.IsFalse(finance.PreviewPurchase().CanBuy, "한 판에 한 채예요");
+            Assert.IsFalse(finance.BuyHouse());
+        }
+
+        [Test]
+        public void BuyNeedsTheDownPayment()
+        {
+            var finance = Begin(149_999_999, out var school);
+
+            Assert.IsFalse(finance.PreviewPurchase().CanBuy);
+            Assert.IsFalse(finance.BuyHouse());
+            Assert.AreEqual(149_999_999L, school.Money);
+            Assert.AreEqual(HomeStage.Parents, finance.Housing.Stage);
+            Assert.IsNull(finance.Housing.Loan);
+        }
+
+        [Test]
+        public void BuyFromJeonse()
+        {
+            var finance = Begin(50_000_000, out var school);
+            finance.Housing.Restore(new HousingSaveData
+            {
+                has_housing = true, stage = (int)HomeStage.Jeonse, deposit = 200_000_000,
+                has_loan = true, loan_balance = 100_000_000, loan_rate = 0.05, loan_interest_only = true,
+                loan_monthly = 416_667, house_price = Price,
+            }, new CreditSaveData());
+
+            Assert.IsTrue(finance.BuyHouse());
+
+            Assert.AreEqual(0L, school.Money, "보증금 2억 - 전세 대출 1억 + 가진 돈 5천만 = 계약금 1.5억");
+            Assert.AreEqual(0L, finance.Housing.Deposit);
+            Assert.IsFalse(finance.Housing.Loan.InterestOnly, "전세 대출은 갚고 주택 대출만 남아요");
+            Assert.AreEqual(350_000_000L, finance.Housing.Loan.Balance);
+        }
+
+        [Test]
+        public void PaydayRepays()
+        {
+            var finance = Begin(160_000_000, out var school);
+            Assert.IsTrue(finance.BuyHouse());
+            school.AddMoney(2_000_000 - school.Money);
+
+            finance.PassDay(Slot, Payday, true);
+
+            Assert.AreEqual(2_000_000L - 1_878_876L, school.Money);
+            Assert.AreEqual(1, finance.Housing.Credit.Streak);
+            Assert.AreEqual(359, finance.Housing.Loan.MonthsLeft);
+        }
+
+        [Test]
+        public void PaydayShortMisses()
+        {
+            var finance = Begin(160_000_000, out var school);
+            Assert.IsTrue(finance.BuyHouse());
+            school.AddMoney(1_000_000 - school.Money);
+
+            finance.PassDay(Slot, Payday, true);
+
+            Assert.AreEqual(1_000_000L, school.Money, "못 낸 달은 돈이 그대로예요");
+            Assert.AreEqual(4, finance.Housing.Credit.Grade);
+            Assert.AreEqual(350_000_000L + 1_458_333L, finance.Housing.Loan.Balance, "이자만 더해져요");
+            Assert.AreEqual(360, finance.Housing.Loan.MonthsLeft);
+            Assert.AreEqual(HousingNote.CreditDown, finance.TakeHousingNote());
+        }
+
+        [Test]
+        public void TwelvePaymentsRaise()
+        {
+            var finance = Begin(160_000_000, out var school);
+            Assert.IsTrue(finance.BuyHouse());
+
+            for (int i = 0; i < HousingRules.OnTimeMonths; i++)
+            {
+                school.AddMoney(2_000_000 - school.Money);
+                finance.PassDay(Slot, Payday, true);
+            }
+
+            Assert.AreEqual(2, finance.Housing.Credit.Grade);
+            Assert.AreEqual(HousingNote.CreditUp, finance.TakeHousingNote());
+        }
+
+        [Test]
+        public void LastPaymentClearsTheLoan()
+        {
+            var finance = Owner(Begin(5_000_000, out var school), OwnedSave(Price, Price, 1_000_000, 1));
+
+            finance.PassDay(Slot, Payday, true);
+
+            Assert.IsNull(finance.Housing.Loan);
+            Assert.AreEqual(5_000_000L - 1_004_167L, school.Money);
+            Assert.AreEqual(HousingNote.LoanPaidOff, finance.TakeHousingNote());
+            Assert.AreEqual(HomeStage.Owned, finance.Housing.Stage);
+            finance.PassDay(Slot, Payday, true);
+            Assert.AreEqual(5_000_000L - 1_004_167L, school.Money, "빚이 없으면 더 안 내요");
+        }
+
+        [Test]
+        public void CreditNoteKeepsTheGradeOfTheMoment()
+        {
+            var finance = Begin(160_000_000, out var school);
+            Assert.IsTrue(finance.BuyHouse());
+            school.AddMoney(-school.Money);
+
+            finance.PassDay(Slot, Payday, true);
+            finance.PassDay(Slot, Payday, true);
+
+            Assert.AreEqual(5, finance.Housing.Credit.Grade);
+            Assert.AreEqual(4, finance.Housing.PeekGrade(), "첫 쪽지는 4등급으로 내려갈 때 값이에요");
+            Assert.AreEqual(HousingNote.CreditDown, finance.TakeHousingNote());
+            Assert.AreEqual(5, finance.Housing.PeekGrade());
+            Assert.AreEqual(HousingNote.CreditDown, finance.TakeHousingNote());
+        }
+
+        [Test]
+        public void SellHouse()
+        {
+            var finance = Owner(Begin(1_000_000, out var school), OwnedSave(600_000_000, Price, 340_000_000));
+
+            HouseSale sale = finance.PreviewSale();
+            Assert.AreEqual(20_000_000L, sale.Tax);
+            Assert.AreEqual(340_000_000L, sale.LoanLeft);
+            Assert.AreEqual(240_000_000L, sale.Receive);
+
+            Assert.IsTrue(finance.SellHouse());
+
+            Assert.AreEqual(241_000_000L, school.Money);
+            Assert.AreEqual(HomeStage.OneRoom, finance.Housing.Stage);
+            Assert.IsNull(finance.Housing.Loan);
+            Assert.AreEqual(0, school.RecoveryBonusPercent);
+            Assert.IsNull(finance.PreviewSale());
+            Assert.IsFalse(finance.SellHouse());
+        }
+
+        [Test]
+        public void SellAtALossPaysNoTax()
+        {
+            var finance = Owner(Begin(0, out var school), OwnedSave(450_000_000, Price, 300_000_000));
+
+            Assert.AreEqual(0L, finance.PreviewSale().Tax);
+            Assert.IsTrue(finance.SellHouse());
+            Assert.AreEqual(150_000_000L, school.Money);
+        }
+
+        [Test]
+        public void SellFailsWhenTheLoanIsBiggerThanThePrice()
+        {
+            var finance = Owner(Begin(0, out var school), OwnedSave(300_000_000, Price, 340_000_000));
+
+            Assert.IsFalse(finance.SellHouse());
+            Assert.AreEqual(0L, school.Money);
+            Assert.AreEqual(HomeStage.Owned, finance.Housing.Stage);
+        }
+
+        [Test]
+        public void BuySellSameYearConserves()
+        {
+            var finance = Begin(160_000_000, out var school);
+
+            Assert.IsTrue(finance.BuyHouse());
+            Assert.IsTrue(finance.SellHouse());
+
+            Assert.AreEqual(160_000_000L, school.Money);
+            Assert.AreEqual(HomeStage.OneRoom, finance.Housing.Stage);
+        }
+
+        [Test]
+        public void CannotMoveAwayFromOwnedHouse()
+        {
+            var finance = Begin(160_000_000, out var school);
+            Assert.IsTrue(finance.BuyHouse());
+
+            Assert.IsFalse(finance.MoveHome(HomeStage.OneRoom), "집은 팔아야 나가요");
+            Assert.AreEqual(HomeStage.Owned, finance.Housing.Stage);
+        }
+
+        // 해 시작 뽑기 21개 + 그다음 해 계획 21개 + 집값 뽑기 하나예요 (22번째, H13).
+        private static FakeRandom TwoYears(double house)
+        {
+            double[] next = FinanceSessionTests.YearValues(0.5).Concat(new[] { house }).ToArray();
+            return FinanceSessionTests.Year(0.5, next);
+        }
+
+        [Test]
+        public void SettleRollsHouse()
+        {
+            var random = TwoYears(8.0 / 13);
+            var finance = Begin(1_000_000, random, out _);
+            Assert.AreEqual(Price, finance.Housing.House.Price, "생성자는 집값을 안 움직여요");
+            Assert.AreEqual(22, random.Remaining);
+
+            finance.Settle("없는회사", 50);
+
+            Assert.AreEqual(515_000_000L, finance.Housing.House.Price);
+            Assert.AreEqual(0, random.Remaining, "다음 해 계획 21번 뒤에 집값 한 번이에요");
+            Assert.IsFalse(finance.Market.CrashYear, "21번 차례는 그대로예요");
+        }
+
+        [Test]
+        public void NetWorthWithHouse()
+        {
+            var finance = Owner(Begin(10_000_000, out _), OwnedSave(600_000_000, Price, 340_000_000));
+            finance.PutDeposit(2_000_000);
+
+            long expected = 8_000_000L + 2_000_000L + 600_000_000L - 340_000_000L - 1_000_000L;
+            Assert.AreEqual(expected, finance.NetWorth(1_000_000));
+        }
+
+        [Test]
+        public void JeonseLoanInterestOnly()
+        {
+            var finance = Begin(60_000_000, out var school);
+
+            Assert.IsTrue(finance.MoveHome(HomeStage.Jeonse));
+
+            Assert.AreEqual(0L, school.Money);
+            Assert.AreEqual(200_000_000L, finance.Housing.Deposit);
+            Assert.AreEqual(140_000_000L, finance.Housing.Loan.Balance);
+            Assert.IsTrue(finance.Housing.Loan.InterestOnly);
+            school.AddMoney(1_000_000);
+
+            finance.PassDay(Slot, Payday, true);
+
+            Assert.AreEqual(1_000_000L - 583_333L, school.Money);
+            Assert.AreEqual(140_000_000L, finance.Housing.Loan.Balance, "이자만 내서 원금은 그대로예요");
+        }
+
+        [Test]
+        public void JeonseBorrowsOnlyUpToSeventyPercent()
+        {
+            var finance = Begin(59_999_999, out var school);
+
+            Assert.IsFalse(finance.MoveHome(HomeStage.Jeonse));
+            Assert.AreEqual(59_999_999L, school.Money);
+            Assert.IsNull(finance.Housing.Loan);
+        }
+
+        [Test]
+        public void LeavingJeonseRepaysTheLoan()
+        {
+            var finance = Begin(60_000_000, out var school);
+            long before = finance.NetWorth(0);
+            Assert.IsTrue(finance.MoveHome(HomeStage.Jeonse));
+            Assert.AreEqual(before, finance.NetWorth(0), "보증금은 자산, 전세 대출은 빚이에요");
+
+            Assert.IsTrue(finance.MoveHome(HomeStage.OneRoom));
+
+            Assert.AreEqual(60_000_000L, school.Money);
+            Assert.IsNull(finance.Housing.Loan);
+            Assert.AreEqual(0L, finance.Housing.Deposit);
         }
     }
 }

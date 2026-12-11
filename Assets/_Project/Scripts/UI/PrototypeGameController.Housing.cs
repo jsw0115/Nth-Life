@@ -67,12 +67,12 @@ namespace NthLife.UI
         private string DrainHousingNotes(int maxChars)
         {
             string text = string.Empty;
-            int grade = _finance.Housing.Credit.Grade;
             for (HousingNote note = _finance.Housing.PeekNote(); note != HousingNote.None;
                 note = _finance.Housing.PeekNote())
             {
-                string joined = text.Length == 0 ? UiText.HousingNoteText(note, grade)
-                    : text + NoteJoin + UiText.HousingNoteText(note, grade);
+                // 등급은 쪽지를 쌓을 때 값이에요: 그새 더 바뀌었어도 그때 일을 알려요 (최종 리뷰 M-4).
+                string line = UiText.HousingNoteText(note, _finance.Housing.PeekGrade());
+                string joined = text.Length == 0 ? line : text + NoteJoin + line;
                 if (text.Length > 0 && joined.Length > maxChars)
                 {
                     break;

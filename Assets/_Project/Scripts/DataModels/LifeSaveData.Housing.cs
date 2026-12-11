@@ -25,6 +25,24 @@ namespace NthLife.DataModels
         public bool move_asked;
         /// <summary>쌓인 쪽지 (<c>HousingNote</c> 값, 먼저 쌓은 차례).</summary>
         public List<int> notes = new List<int>();
+        /// <summary>쪽지마다 쌓을 때의 신용 등급 (<c>notes</c>와 같은 차례, 모자라면 지금 등급으로 이어요).</summary>
+        public List<int> note_grades = new List<int>();
+        /// <summary>주택·전세 대출이 있는지.</summary>
+        public bool has_loan;
+        /// <summary>대출 잔액 (원).</summary>
+        public long loan_balance;
+        /// <summary>대출 연 금리 (0.05는 5%).</summary>
+        public double loan_rate;
+        /// <summary>대출 남은 상환 달 (0~360, 전세 대출은 0).</summary>
+        public int loan_months_left;
+        /// <summary>빌릴 때 정한 월 상환액 (원).</summary>
+        public long loan_monthly;
+        /// <summary>이자만 내는 대출 (전세 대출)인지.</summary>
+        public bool loan_interest_only;
+        /// <summary>지금 집값 (원). 처음은 5억이에요 (<c>HousingRules.HouseStartPrice</c>).</summary>
+        public long house_price = 500_000_000;
+        /// <summary>산 값 (원). 집이 없으면 0이에요.</summary>
+        public long bought_price;
     }
 
     /// <summary>신용 등급이에요 (<c>life.credit_grade</c>, <c>CreditGrade</c>). 처음 값은 3등급·연속 0이에요.</summary>

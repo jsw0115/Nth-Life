@@ -16,7 +16,7 @@ namespace NthLife.Life
         public int PaydaySubsidy { get; private set; }
 
         /// <summary>
-        /// 하루를 보내요. 월급날이면 청년월세 지원 → 적금 납입 → 신문값을 내고, 월말이면 본가 체력·멘탈 → 예금 이자 쌓기 →
+        /// 하루를 보내요. 월급날이면 대출 상환 → 청년월세 지원 → 적금 납입 → 신문값을 내고, 월말이면 본가 체력·멘탈 → 예금 이자 쌓기 →
         /// 그래프 한 칸 → 복권 추첨 순서예요. 복권을 추첨했으면 그 결과를, 아니면 null을 돌려줘요.
         /// </summary>
         public LotteryResult PassDay(int slotInYear, int dayInSlot, bool payday)
@@ -24,6 +24,7 @@ namespace NthLife.Life
             PaydaySubsidy = 0;
             if (payday)
             {
+                _school.AddMoney(-Housing.RepayMonth(_school.Money)); // 갚을 돈을 먼저 (H5)
                 PaydaySubsidy = Housing.Subsidy(_school.Age);
                 _school.AddMoney(PaydaySubsidy);
                 PaySaving();
@@ -71,7 +72,7 @@ namespace NthLife.Life
 
         /// <summary>
         /// 연말 결산이에요. 예금 이자를 잔액에 더하고, 주식 가격을 확정하고, 다음 해를 계획해요
-        /// (무작위 21번). 정산 카드에 보여 줄 값을 돌려줘요.
+        /// (무작위 21번), 마지막으로 집값을 한 번 움직여요 (22번째, H13). 정산 카드에 보여 줄 값을 돌려줘요.
         /// </summary>
         public FinanceYearEnd Settle(string companyName, int performance)
         {
@@ -80,6 +81,7 @@ namespace NthLife.Life
             double change = Market.SettleYear(employer, performance);
             var end = YearEnd(interest, Deposit.Balance, change, Market.Value);
             Market.PlanYear(_random);
+            Housing.House.Roll(_random);
             NewspaperPaid = false;
             return end;
         }
