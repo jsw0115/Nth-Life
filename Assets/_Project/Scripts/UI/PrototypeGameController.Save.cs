@@ -115,7 +115,8 @@ namespace NthLife.UI
         }
 
         // 저장한 판이 있으면 다시 만들어 켤 때 화면을 띄우고 true예요 (S5). 실패하면 판만 버리고 계정은 그대로 둔 채 시작
-        // 화면이에요 (S9).
+        // 화면이에요 (S9). 되살린 뒤 저장한 때부터 지난 시간만큼 진행해요 (구현계획_오프라인 Task 4). 저장한 때는 첫 화면이
+        // 저장하기 전에 읽어 둬요. 진행의 오류는 판을 버리지 않아요 (RunOfflineOrReload).
         private bool TryResumeLife()
         {
             LifeData life = _saves?.Data?.life;
@@ -124,20 +125,21 @@ namespace NthLife.UI
                 return false;
             }
 
-            if (ResumeSafely(life))
+            long settled = _saves.Data.header.settled_until;
+            if (!ResumeSafely(life))
             {
-                return true;
+                DropLife();
+                return false;
             }
 
-            DropLife();
-            return false;
+            RunOfflineOrReload(settled);
+            ShowSaveNoticeOnResume();
+            return true;
         }
 
         // 되살리기와 첫 화면을 모두 감싸요: 섹션이 알려 준 실패뿐 아니라 어떤 예외든 판을 버려요 (Task 1·2a 판정).
-        // 저장한 때(settled_until)는 첫 화면이 저장하기 전에 읽어 둬요 (꺼 둔 진행, 구현계획_오프라인 Task 4).
         private bool ResumeSafely(LifeData life)
         {
-            long settled = _saves.Data.header.settled_until;
             try
             {
                 string failed = RestoreLife(life);
@@ -148,7 +150,7 @@ namespace NthLife.UI
                 }
 
                 _lifeActive = true; // 첫 화면이 곧바로 마무리(정년)로 가면 ShowFinal이 다시 꺼요
-                ShowResumed(life, settled);
+                ShowResumed(life);
                 return true;
             }
             catch (Exception e)
@@ -224,8 +226,7 @@ namespace NthLife.UI
         }
 
         // 되살린 판을 화면에 이어요. 이직 시즌은 판정 전에 닫고(S12), 이직 합격 뒤면 옮김 카드, 아니면 S5대로 정해요.
-        // 보여 준 곳이 시간이 흐르는 마을이면 저장한 때부터 지난 시간만큼 진행해요 (구현계획_오프라인 Task 4).
-        private void ShowResumed(LifeData life, long settledUntil)
+        private void ShowResumed(LifeData life)
         {
             ApplySpeed();
             _grade.Map.SetPerson(_look, _closet);
@@ -235,8 +236,6 @@ namespace NthLife.UI
                 ShowResumePoint(ResumeRules.PointOf(ResumeStateOf(life.pending_events.claimed_kind >= 0)));
             }
 
-            RunOfflineSince(settledUntil);
-            ShowSaveNoticeOnResume();
             Debug.Log($"[Prototype] 이어 하기: {_session.EnrolledSchoolId}, {_session.SlotsDone}칸");
         }
 

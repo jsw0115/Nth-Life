@@ -1,7 +1,11 @@
+using System.Text.RegularExpressions;
+using NthLife.Core;
 using NthLife.Life;
 using NthLife.Tests;
 using NUnit.Framework;
 using TMPro;
+using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace NthLife.UI.Tests
 {
@@ -123,6 +127,76 @@ namespace NthLife.UI.Tests
                 rig.Call("OnPopupConfirmed");
                 Assert.That(FamilyTitle(rig), Is.Not.Null.And.Not.EqualTo(OfflinePresenter.Title), "휴학 안내");
                 Assert.That(rig.Get<System.Action>("_afterPopup"), Is.Not.Null, "확인하면 대학으로 돌아가요");
+            }
+        }
+
+        // 켤 때 꺼 둔 진행이 오류를 내도 판은 버리지 않아요: 오류 로그를 남기고 진행 없이 저장한 판 그대로 이어 해요.
+        [Test]
+        public void OfflineErrorKeepsLifeOnResume()
+        {
+            using (TownRig saved = TownRig.AtAcademy())
+            {
+                saved.Get<FakeClock>("_clock").UtcNow = TownRig.DefaultDay.AddMinutes(-3);
+                saved.Call("OnApplicationPause", true);
+                var clock = new ArmedClock();
+                using (TownRig rig = TownRig.Build(null, clock))
+                {
+                    rig.Set("_saves", TownRig.NewSaves(saved.Files, true));
+                    clock.Armed = true;
+                    LogAssert.Expect(LogType.Error, new Regex("꺼 둔 진행에서 오류"));
+                    Assert.That((bool)rig.Call("TryResumeLife"), Is.True, "이어 해요");
+                    Assert.That(rig.Get<bool>("_lifeActive"), Is.True);
+                    Assert.That(rig.Loop.Elapsed, Is.EqualTo(saved.Loop.Elapsed), "진행 없이 저장한 판 그대로");
+                    Assert.That(FamilyTitle(rig), Is.Null, "요약 팝업이 없어요");
+                    Assert.That(saved.Reload().Data.life.in_progress, Is.True, "저장한 판을 버리지 않아요");
+                }
+            }
+        }
+
+        // 백그라운드에서 돌아와 꺼 둔 진행이 칸 끝에서 오류를 내면(반쯤 진행한 판) 마지막 저장(백그라운드로 갈 때)에서 다시
+        // 되살려요. 진행 표시와 배속도 돌아와요.
+        [Test]
+        public void OfflineErrorKeepsLifeOnReturn()
+        {
+            using (TownRig rig = WorkingRig())
+            {
+                rig.Call("OnApplicationPause", true);
+                long money = rig.Session.Money;
+                float elapsed = rig.Loop.Elapsed;
+                rig.Set("_university", null); // 칸이 끝나 가족 사건을 굴릴 때 오류가 나요
+                rig.Get<FakeClock>("_clock").UtcNow = TownRig.DefaultDay.AddMinutes(10);
+                LogAssert.Expect(LogType.Error, new Regex("꺼 둔 진행에서 오류"));
+                rig.Call("OnApplicationPause", false);
+                Assert.That(rig.Get<UniversitySession>("_university"), Is.Not.Null, "판을 다시 되살렸어요");
+                Assert.That(rig.Get<bool>("_lifeActive"), Is.True);
+                Assert.That(rig.Session.Money, Is.EqualTo(money), "진행 없이 백그라운드로 갈 때 그대로");
+                Assert.That(rig.Loop.Elapsed, Is.EqualTo(elapsed));
+                Assert.That(rig.Get<bool>("_offlineRunning"), Is.False);
+                Assert.That(rig.Loop.Speed, Is.EqualTo((float)rig.Get<int>("_speed")));
+                Assert.That(FamilyTitle(rig), Is.Null);
+                Assert.That(SavedLife(rig).in_progress, Is.True, "저장한 판을 버리지 않아요");
+            }
+        }
+
+        // 켜 두면 UtcNow를 한 번 읽을 때 오류를 내는 시계예요 (꺼 둔 진행이 맨 먼저 읽어요).
+        private sealed class ArmedClock : IClock
+        {
+            public bool Armed { get; set; }
+
+            public System.DateTime Today => TownRig.DefaultDay;
+
+            public System.DateTime UtcNow
+            {
+                get
+                {
+                    if (!Armed)
+                    {
+                        return TownRig.DefaultDay;
+                    }
+
+                    Armed = false;
+                    throw new System.InvalidOperationException("시험용 오류");
+                }
             }
         }
 

@@ -1,5 +1,7 @@
 using System;
+using NthLife.DataModels;
 using NthLife.Life;
+using UnityEngine;
 
 namespace NthLife.UI
 {
@@ -25,7 +27,32 @@ namespace NthLife.UI
             _pausedAtUtc = 0;
             if (since > 0)
             {
-                RunOfflineSince(since);
+                RunOfflineOrReload(since);
+            }
+        }
+
+        // 꺼 둔 진행에서 오류가 나도 판을 버리지 않아요: 오류 로그를 남기고, 반쯤 바뀌었을 수 있는 판을 마지막 저장에서
+        // 진행 없이 다시 되살려요 (저장은 진행이 끝난 뒤에만 해서 마지막 저장은 멀쩡해요). 되살리지 못하면 S9대로 버려요.
+        // 켤 때와 백그라운드에서 돌아올 때가 같은 길이에요. 진행 표시·배속·구독은 RunOffline·OfflineRun의 finally가 되돌려요.
+        private void RunOfflineOrReload(long settledUntil)
+        {
+            try
+            {
+                RunOfflineSince(settledUntil);
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"[Prototype] 꺼 둔 진행에서 오류가 나서 진행 없이 마지막 저장으로 이어 해요: {e}");
+                ReloadLastSave();
+            }
+        }
+
+        private void ReloadLastSave()
+        {
+            LifeData life = _saves.Data.life;
+            if (life == null || !life.in_progress || !ResumeSafely(life))
+            {
+                DropLife();
             }
         }
 
