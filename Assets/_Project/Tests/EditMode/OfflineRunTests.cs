@@ -57,6 +57,9 @@ namespace NthLife.Tests
         [SetUp]
         public void SetUp() => _rules = TestData.Rules();
 
+        // 경고 기준보다 낮아 위험한 멘탈 (기준 값은 데이터에서 읽어요).
+        private int DangerMental => _rules.warning_threshold - 10;
+
         private static long Millis(double days) => (long)Math.Ceiling(days * GameCalendar.DaySeconds * 1000.0);
 
         private static void Refill(SchoolLifeSession school)
@@ -454,6 +457,21 @@ namespace NthLife.Tests
             _loop.Finish(Place.School);
             SetGauge(_school, GaugeType.Mental, 20);
             _loop.Tap(Place.Academy); // 여름방학 칸에는 학교가 쉬어서 학원으로 가요
+            Assert.That(_loop.Begin(), Is.EqualTo(SlotKind.Place));
+            _loop.Arrive();
+            Assert.That(_loop.Paused, Is.True, "위험해서 멈춘 칸이에요");
+            OfflineReport report = Run(Millis(5));
+            Assert.That(report.Stop, Is.EqualTo(OfflineStop.NeedsChoice));
+            Assert.That(report.Days, Is.EqualTo(0));
+        }
+
+        // 직장 단계도 같아요: 위험해서 멈춘 장소 칸은 꺼 둔 진행이 골라야 하는 곳으로 보고 멈춰요 (결정 348).
+        [Test]
+        public void WorkPausedSlotStops()
+        {
+            WorkRig();
+            SetGauge(_school, GaugeType.Mental, DangerMental);
+            _loop.Tap(Place.School); // 직장 단계에서 학교 버튼은 회사예요
             Assert.That(_loop.Begin(), Is.EqualTo(SlotKind.Place));
             _loop.Arrive();
             Assert.That(_loop.Paused, Is.True, "위험해서 멈춘 칸이에요");

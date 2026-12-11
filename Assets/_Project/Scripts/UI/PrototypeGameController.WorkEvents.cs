@@ -7,7 +7,7 @@ namespace NthLife.UI
     /// <summary>
     /// 직장 사건 말풍선과 워라밸을 마을에 이어요 (구현계획_직장말풍선 Task 5, 결정 340~343·349~353).
     /// 말풍선(강제 야근·마감 야근·서버 장애)을 누르면 시간이 멈추는 카드가 뜨고, [취미] 버튼은 워라밸 카드를 열어요.
-    /// 사건은 여행·입원 칸에서는 뜨지도 줄지도 않고 기다려요 (E1).
+    /// 사건은 여행·입원 칸에서는 뜨지도 줄지도 않고 기다려요 (E1). 위험해 멈춘 동안에도 줄지 않고 기다려요 (결정 453).
     /// </summary>
     public sealed partial class PrototypeGameController
     {
@@ -23,10 +23,12 @@ namespace NthLife.UI
         }
 
         // 지금 말풍선으로 보여 줄 사건이에요. 직장이 아니거나(사직 뒤 취준 해 포함) 여행·입원 칸이면 null이에요 (E1). 자는 동안(밤·칸 사이)도
-        // null이라 남은 시간이 멈췄다가 아침에 이어져요 (결정 388, 결정 349와 같은 멈춤).
+        // null이라 남은 시간이 멈췄다가 아침에 이어져요 (결정 388, 결정 349와 같은 멈춤). 위험해 시간이 멈춘 마을(_loop.Paused)도
+        // null이라 말풍선이 감춰지고 남은 시간이 멈췄다가, 장소를 눌러 풀면 이어져요 (결정 453).
         private WorkEvent ShownWorkEvent()
         {
-            if (Employed == null || _span != null || _loop.Asleep || !WorkFlow.EventsOpen(_loop.Kind, _loop.Place))
+            if (Employed == null || _span != null || _loop.Asleep || _loop.Paused
+                || !WorkFlow.EventsOpen(_loop.Kind, _loop.Place))
             {
                 return null;
             }
