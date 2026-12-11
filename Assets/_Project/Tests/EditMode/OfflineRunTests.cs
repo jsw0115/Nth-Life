@@ -57,6 +57,9 @@ namespace NthLife.Tests
         [SetUp]
         public void SetUp() => _rules = TestData.Rules();
 
+        // 경고 기준보다 낮아 위험한 멘탈 (기준 값은 데이터에서 읽어요).
+        private int DangerMental => _rules.warning_threshold - 10;
+
         private static long Millis(double days) => (long)Math.Ceiling(days * GameCalendar.DaySeconds * 1000.0);
 
         private static void Refill(SchoolLifeSession school)
@@ -467,7 +470,7 @@ namespace NthLife.Tests
         public void WorkPausedSlotStops()
         {
             WorkRig();
-            SetGauge(_school, GaugeType.Mental, _rules.warning_threshold - 10);
+            SetGauge(_school, GaugeType.Mental, DangerMental);
             _loop.Tap(Place.School); // 직장 단계에서 학교 버튼은 회사예요
             Assert.That(_loop.Begin(), Is.EqualTo(SlotKind.Place));
             _loop.Arrive();

@@ -16,6 +16,9 @@ namespace NthLife.Tests
         private TownLoop _loop;
         private int _days;
 
+        // 경고 기준보다 낮아 위험한 멘탈 (기준 값은 데이터에서 읽어요).
+        private int Danger => _rules.warning_threshold - 10;
+
         [SetUp]
         public void SetUp()
         {
@@ -56,7 +59,7 @@ namespace NthLife.Tests
         [Test]
         public void AwayFromHomePauses()
         {
-            Rig(_rules.warning_threshold - 10);
+            Rig(Danger);
             GoTo(Place.School); // 직장 단계에서 학교 버튼은 회사예요
             Assert.That(_loop.Place, Is.EqualTo(Place.Work));
             Assert.That(_loop.Paused, Is.True);
@@ -68,7 +71,7 @@ namespace NthLife.Tests
         [Test]
         public void TapResumes()
         {
-            Rig(_rules.warning_threshold - 10);
+            Rig(Danger);
             GoTo(Place.School);
             Assert.That(_loop.Paused, Is.True, "멈춘 채 도착해요");
             _loop.Tap(Place.School);
@@ -79,7 +82,7 @@ namespace NthLife.Tests
         [Test]
         public void AtHomeRests()
         {
-            Rig(_rules.warning_threshold - 10);
+            Rig(Danger);
             GoTo(Place.Home);
             Assert.That(_loop.Paused, Is.False);
             Assert.That(_loop.Resting, Is.True);
