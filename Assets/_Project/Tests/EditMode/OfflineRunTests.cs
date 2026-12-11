@@ -33,6 +33,9 @@ namespace NthLife.Tests
 
             public Func<int> Watch { get; set; }
 
+            /// <summary>날마다 불릴 때 호스트가 직접 하는 일이에요 (주거가 체력을 깎는 것처럼).</summary>
+            public Action DayEffect { get; set; }
+
             public OfflineStop BeforeNextSlot() => _before != null ? _before() : OfflineStop.TimeUsed;
 
             public void AfterSlot(OfflineReport report)
@@ -44,6 +47,7 @@ namespace NthLife.Tests
             public void AfterDay(OfflineReport report)
             {
                 Days++;
+                DayEffect?.Invoke();
                 LinesPerDay.Add(report.Lines.Count);
                 WatchedPerDay.Add(Watch != null ? Watch() : 0);
             }
@@ -543,6 +547,19 @@ namespace NthLife.Tests
             Assert.That(host.Days, Is.EqualTo(report.Days));
             Assert.That(host.Slots, Is.EqualTo(0), "기간에는 칸이 없어요");
             Assert.That(host.WatchedPerDay, Is.All.GreaterThanOrEqualTo(OfflineRules.SurvivalFloor));
+        }
+
+        // 호스트의 하루 처리(본가 월말 체력 -1 같은 것)가 바닥 아래로 내려도 하루가 끝나면 바닥이에요: 바닥은 호스트 뒤에
+        // 맞춰요 (구현계획_주거 Task 6, 결정 236).
+        [Test]
+        public void AfterDayKeepsFloor()
+        {
+            WorkSlotRig();
+            SetGauge(_school, GaugeType.Stamina, 12);
+            var host = new FakeHost { Watch = () => _school.Gauges.Get(GaugeType.Stamina) };
+            host.DayEffect = () => _school.AddGauge(GaugeType.Stamina, -5);
+            Run(Millis(1), host);
+            Assert.That(_school.Gauges.Get(GaugeType.Stamina), Is.EqualTo(OfflineRules.SurvivalFloor));
         }
 
         // 줄지 않는 기간이면 3인 게이지는 3 그대로예요 (바닥까지 올리지 않아요).

@@ -1,0 +1,78 @@
+using System;
+using System.Collections.Generic;
+using NthLife.Life;
+
+namespace NthLife.UI
+{
+    /// <summary>
+    /// 주거(집)를 컨트롤러에 이어요 (구현계획_주거 Task 6, 결정 434·435·455~464, H7·H12). 첫 입사에 "독립할까요?" 이사 카드가
+    /// 마을 위에 떠서 날짜가 멈추고, [돈] 메뉴 [집] 탭에서는 언제든 옮겨요. 신용·청년월세·잔소리 쪽지는 멈춤 없이 돈 칩 글자로
+    /// 떠요 (꺼 둔 동안이면 요약 줄). 쪽지는 주거 장부 대기열에 쌓여 저장에 함께 담겨요.
+    /// </summary>
+    public sealed partial class PrototypeGameController
+    {
+        private const string NoteJoin = " · ";
+
+        // 이사를 아직 안 물었어요 (첫 입사 카드가 남았어요, 예전 세이브는 물은 것으로 되살려요).
+        private bool MoveCardDue => _finance != null && !_finance.Housing.MoveAsked;
+
+        // 첫 입사 이사 카드를 마을 위에 띄워요. 카드가 떠 있는 동안은 PopupOpen이라 첫 날이 흐르지 않아요. 직장이 아니거나
+        // 마을이 안 보이거나 다른 팝업이 떠 있으면 띄우지 않아요 (이어 하기가 다시 불러요).
+        private void ShowMoveCardIfDue()
+        {
+            if (!MoveCardDue || Employed == null || !_grade.gameObject.activeSelf || PopupOpen())
+            {
+                return;
+            }
+
+            ShowCard(WorkEventPresenter.MoveCard(
+                _finance.Housing, _session.Money, stage => Guarded(() => OnMovePicked(stage))));
+        }
+
+        // 카드 버튼: 그 단계로 옮기고(지금 사는 곳이면 그대로) 물은 것으로 적고 카드를 닫아요(저장). 못 옮기면(보증금이 모자람,
+        // 버튼이 꺼져 있어서 누를 수 없어요) 카드를 그대로 둬요.
+        private void OnMovePicked(HomeStage stage)
+        {
+            if (stage != _finance.Housing.Stage && !_finance.MoveHome(stage))
+            {
+                return;
+            }
+
+            _finance.Housing.AskMove();
+            CloseWorkCard();
+        }
+
+        // [집] 탭의 이사 버튼: 옮겼으면 돈 칩과 메뉴를 새로 그려요 (메뉴를 닫을 때 저장해요).
+        private void OnHouseMove(HomeStage stage) => AfterMoneyAction(_finance.MoveHome(stage));
+
+        // 쌓인 주거 쪽지를 모두 꺼내 돈 칩 글자로 띄워요. 마을이 안 보이거나 다른 돈 칩 글자(월급·복권)가 떠 있으면 꺼내지 않고
+        // 기다렸다가 ShowDay가 다시 불러요 (쪽지는 장부에 남아 있어요).
+        private void ShowHousingNotes()
+        {
+            if (_finance == null || !TownOpen() || _grade.Hud.MoneyFloatShown)
+            {
+                return;
+            }
+
+            string text = DrainHousingNotes();
+            if (text.Length > 0)
+            {
+                _grade.Hud.FloatMoney(text);
+            }
+        }
+
+        // 쪽지를 먼저 쌓은 차례로 모두 꺼내 한 줄로 이어요 (없으면 빈 글자).
+        private string DrainHousingNotes()
+        {
+            var texts = new List<string>();
+            int grade = _finance.Housing.Credit.Grade;
+            for (HousingNote note = _finance.TakeHousingNote(); note != HousingNote.None;
+                note = _finance.TakeHousingNote())
+            {
+                texts.Add(UiText.HousingNoteText(note, grade));
+            }
+
+            return string.Join(NoteJoin, texts);
+        }
+    }
+}

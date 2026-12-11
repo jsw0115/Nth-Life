@@ -45,6 +45,7 @@ namespace NthLife.UI
             RefreshTown();
             ShowOnly(_grade);
             NextSlot();
+            ShowMoveCardIfDue(); // 첫 입사에만 "독립할까요?" (구현계획_주거 H7)
         }
 
         // 입사 값과 학자금 장부로 직장 세션·발표자를 만들어 붙여요. 새 직장(StartWork)과 이어 하기(직장 섹션)가 같이 써요.

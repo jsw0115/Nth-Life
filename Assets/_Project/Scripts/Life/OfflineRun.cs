@@ -218,7 +218,7 @@ namespace NthLife.Life
             }
         }
 
-        // 하루가 지났어요. 직장 하루 처리, 생존 바닥, 호스트 순서예요.
+        // 하루가 지났어요. 직장 하루 처리, 생존 바닥, 호스트, 생존 바닥 순서예요 (호스트가 깎은 값도 바닥에서 멈춰요).
         private void OnDayPassed(int dayInSlot)
         {
             if (_work != null && !_work.Resigned)
@@ -237,6 +237,7 @@ namespace NthLife.Life
             _report.Days++;
             ApplyFloor();
             _host.AfterDay(_report);
+            ApplyFloor(); // 호스트의 하루 처리(본가 월말 체력 -1)도 바닥 밑으로 내리지 못해요
         }
 
         // 컨트롤러의 OnWorkDay와 같은 규칙이에요: 월급날 순수입, 사건 날짜 넘기기(여행·입원·밤에는 기다려요, O11).

@@ -54,6 +54,32 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 월급날을 지나는 꺼 둔 진행에서도 청년월세 지원금이 한 번 들어와요: 본가와 달리 원룸은 돈이 20만원 더 늘고
+        // 남은 달이 하나 줄어요 (OfflineRun의 날마다 호스트가 FinanceSession.PassDay를 불러요, 구현계획_주거 Task 6).
+        [Test]
+        public void OfflineSubsidyPaid()
+        {
+            using (TownRig room = WorkingRig())
+            using (TownRig home = WorkingRig())
+            {
+                Assert.That(room.Get<FinanceSession>("_finance").MoveHome(HomeStage.OneRoom), Is.True);
+                room.Get<WorkSession>("_work").Events.Clear();
+                home.Get<WorkSession>("_work").Events.Clear();
+                long roomStart = room.Session.Money;
+                long homeStart = home.Session.Money;
+                long millis = (long)(30 * GameCalendar.DaySeconds * 1000f) + 1;
+                var roomRun = ((OfflineReport, System.Action))room.Call("RunOffline", millis);
+                var homeRun = ((OfflineReport, System.Action))home.Call("RunOffline", millis);
+                Assert.That(roomRun.Item1.Pays, Is.EqualTo(1), "25일에 한 번");
+                Assert.That(homeRun.Item1.Pays, Is.EqualTo(1));
+                Assert.That(home.Session.Money - homeStart, Is.GreaterThan(0), "순수입이 들어와요");
+                Assert.That(room.Session.Money - roomStart - (home.Session.Money - homeStart),
+                    Is.EqualTo(HousingRules.SubsidyMonthly), "지원금 한 달치");
+                Assert.That(room.Get<FinanceSession>("_finance").Housing.SubsidyLeft,
+                    Is.EqualTo(HousingRules.SubsidyMonths - 1));
+            }
+        }
+
         // 켤 때: 저장한 뒤 지난 시간만큼 진행해요. 학원 칸이 끝나면 결과 화면 앞에서 멈추고, 요약을 띄운 뒤 저장해요.
         [Test]
         public void ResumeRunsOffline()

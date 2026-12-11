@@ -864,6 +864,28 @@ namespace NthLife.UI.Tests
                 Assert.That(Drained(play.Work.Events, 364).Count(k => k == WorkEventKind.StockRumor), Is.EqualTo(0));
             }
         }
+
+        // 연말 결산에서 학자금을 덜 갚으면 신용이 한 칸 내려가고, 마을이 보이면 돈 칩에 글자로 알려요 (결정 458, H12).
+        [Test]
+        public void StudentLoanCreditAtYearEnd()
+        {
+            WorkPlay play = WorkPlay.Begin(borrowed: 10_000_000);
+            play.Work.Events.Clear();
+            play.Year();
+            play.School.AddMoney(-play.School.Money);
+            double[] draws = Draws(0.5, 0.0, 0.5).Concat(Draws(0.5, 0.0, 0.5)).ToArray();
+            FinanceSession finance = Finance(play, draws);
+            using (TownRig rig = TownRig.AtYearEnd(play, finance))
+            {
+                rig.Call("OnYearEndConfirmed");
+                Assert.That(finance.Housing.Credit.Grade, Is.EqualTo(4), "덜 갚아서 한 칸 내려가요");
+                rig.Refill();
+                rig.WaitForNextSlot();
+                rig.Frame(TownLoop.MaxStep);
+                Assert.That(rig.Grade.Hud.MoneyFloatText, Is.EqualTo("신용 4등급으로 내려갔어요"));
+                Assert.That(finance.TakeHousingNote(), Is.EqualTo(HousingNote.None), "쪽지를 모두 꺼냈어요");
+            }
+        }
     }
 
     /// <summary>
@@ -997,6 +1019,7 @@ namespace NthLife.UI.Tests
             {
                 saved.Call("ShowJoin");
                 saved.Call("StartWork");
+                saved.Call("OnMovePicked", HomeStage.Parents); // 첫 입사 이사 카드
                 saved.StepMap();
                 PassDays(saved, 5);
                 var work = saved.Get<WorkSession>("_work");
@@ -1819,6 +1842,18 @@ namespace NthLife.UI.Tests
         // 고졸로 E급 회사에 들어가 첫 직장 칸에 있는 판이에요. 돈 세션은 소문이 있는 해(폭락 아님)로 다시 붙여요.
         private static TownRig WorkingRig()
         {
+            TownRig rig = HiredRig();
+            rig.Call("OnMovePicked", HomeStage.Parents); // 첫 입사 이사 카드를 닫아요 (본가에 남기)
+            double[] draws = Enumerable.Repeat(0.5, 21).ToArray();
+            var finance = new FinanceSession(rig.Session, new FakeRandom(draws));
+            finance.Housing.AskMove(); // 다시 붙인 돈 세션도 이사를 물은 판이에요
+            rig.Call("AttachFinance", finance);
+            return rig;
+        }
+
+        // 고졸로 E급 회사에 들어가 [첫 출근하기]를 누른 판이에요: 첫 입사 이사 카드가 떠 있어요 (구현계획_주거 H7).
+        private static TownRig HiredRig()
+        {
             JobPlay jobs = JobPlay.HighSchoolOnly("female");
             jobs.ReachSeason(Career.Office);
             Assert.That(jobs.ApplyAndDecide("E", true).Hired, Is.True);
@@ -1826,8 +1861,6 @@ namespace NthLife.UI.Tests
             rig.Call("ShowJoin");
             rig.Call("StartWork");
             rig.StepMap();
-            double[] draws = Enumerable.Repeat(0.5, 21).ToArray();
-            rig.Call("AttachFinance", new FinanceSession(rig.Session, new FakeRandom(draws)));
             return rig;
         }
 
@@ -1965,6 +1998,126 @@ namespace NthLife.UI.Tests
                 rig.Call("BuildSessions");
                 Assert.That(rig.Get<System.Action>("_afterPopup"), Is.Null, "안내 팝업 동작을 비워요");
                 Assert.That(rig.Get<System.Action>("_afterTransfer"), Is.Null, "이직 시즌 동작을 비워요");
+            }
+        }
+    }
+
+    // 묶음 A 끝 (구현계획_주거 Task 6): 첫 입사 이사 카드, 이어 하기, 이사 뒤 저장.
+    public sealed partial class JobFlowTests
+    {
+        private const string MoveTitle = "독립할까요?";
+
+        // 카드의 그 글자 버튼을 눌러요. 입력 잠금(0.4초)은 시계를 앞으로 돌려 풀어요.
+        private static void ClickCard(TownRig rig, string label)
+        {
+            var popup = rig.Get<WorkCardPopup>("_workCard");
+            popup.Clock = () => s_cardNow += 10f;
+            rig.Set("_locked", false);
+            ClayButton button = popup.GetComponentsInChildren<ClayButton>()
+                .First(b => b.GetComponentInChildren<TMP_Text>().text == label);
+            button.GetComponentInChildren<Button>().onClick.Invoke();
+        }
+
+        private static float s_cardNow = 2e6f;
+
+        // 첫 출근하면 이사 카드가 떠서 날짜·돈이 흐르지 않아요.
+        [Test]
+        public void MoveCardAtFirstHire()
+        {
+            using (TownRig rig = HiredRig())
+            {
+                Assert.That(CardTitle(rig), Is.EqualTo(MoveTitle));
+                string date = rig.Loop.DateText;
+                long money = rig.Session.Money;
+                Assert.That((bool)rig.Call("TimeRuns"), Is.False, "카드가 떠 있으면 시간이 멈춰요");
+                Assert.That(rig.Get<FinanceSession>("_finance").Housing.MoveAsked, Is.False);
+                Assert.That(rig.Loop.DateText, Is.EqualTo(date));
+                Assert.That(rig.Session.Money, Is.EqualTo(money));
+            }
+        }
+
+        // [원룸 구하기]: 원룸으로 옮기고, 물은 것으로 적고, 카드를 닫고, 저장해요.
+        [Test]
+        public void PickOneRoomMoves()
+        {
+            using (TownRig rig = HiredRig())
+            {
+                long count = SavedCount(rig);
+                ClickCard(rig, "원룸 구하기");
+                HousingLedger housing = rig.Get<FinanceSession>("_finance").Housing;
+                Assert.That(housing.Stage, Is.EqualTo(HomeStage.OneRoom));
+                Assert.That(housing.MoveAsked, Is.True);
+                Assert.That(CardTitle(rig), Is.Null, "카드가 닫혀요");
+                Assert.That((bool)rig.Call("TimeRuns"), Is.True);
+                Assert.That(SavedCount(rig), Is.GreaterThan(count), "저장해요");
+                Assert.That(SavedLife(rig).housing.stage, Is.EqualTo((int)HomeStage.OneRoom));
+            }
+        }
+
+        // [본가에 남기]도 물은 것으로 적고 카드를 닫아요 (주거는 그대로 본가).
+        [Test]
+        public void StayAtParentsClosesTheCard()
+        {
+            using (TownRig rig = HiredRig())
+            {
+                ClickCard(rig, "본가에 남기");
+                HousingLedger housing = rig.Get<FinanceSession>("_finance").Housing;
+                Assert.That(housing.Stage, Is.EqualTo(HomeStage.Parents));
+                Assert.That(housing.MoveAsked, Is.True);
+                Assert.That(CardTitle(rig), Is.Null);
+            }
+        }
+
+        // 사직한 뒤 다시 들어가도 이사 카드는 없어요 (첫 입사에만, H7).
+        [Test]
+        public void NoMoveCardOnRejoin()
+        {
+            JobPlay jobs = RejoinHiredPlay(out WorkSession work);
+            using (TownRig rig = TownRig.WithPlay(jobs, work))
+            {
+                var finance = new FinanceSession(rig.Session, new FakeRandom(Enumerable.Repeat(0.5, 21).ToArray()));
+                finance.Housing.AskMove(); // 첫 입사 때 이미 물었어요
+                rig.Call("AttachFinance", finance);
+                rig.Call("OnRejoinHired");
+                Assert.That(CardTitle(rig), Is.Not.EqualTo(MoveTitle), "재입사에는 이사 카드가 없어요");
+            }
+        }
+
+        // 카드가 떠 있는 채 저장하고 한 시간 뒤에 켜면 꺼 둔 진행 없이 카드부터 떠요 (H7).
+        [Test]
+        public void MoveCardShownAgainOnResume()
+        {
+            using (TownRig saved = HiredRig())
+            {
+                saved.Get<FakeClock>("_clock").UtcNow = TownRig.DefaultDay.AddHours(-1);
+                saved.Call("OnApplicationPause", true);
+                string date = saved.Loop.DateText;
+                using (TownRig resumed = TownRig.Resumed(saved.Files))
+                {
+                    Assert.That(CardTitle(resumed), Is.EqualTo(MoveTitle));
+                    Assert.That(FamilyTitle(resumed), Is.Null, "꺼 둔 진행 요약이 없어요");
+                    Assert.That(resumed.Loop.DateText, Is.EqualTo(date), "꺼 둔 진행을 하지 않았어요");
+                    ClickCard(resumed, "원룸 구하기");
+                    Assert.That(CardTitle(resumed), Is.Null);
+                }
+            }
+        }
+
+        // 이사한 판을 저장하고 이어 하면 원룸 그대로이고 이사 카드가 다시 뜨지 않아요.
+        [Test]
+        public void MovedPlayerResumesWithoutCard()
+        {
+            using (TownRig saved = HiredRig())
+            {
+                ClickCard(saved, "원룸 구하기");
+                saved.Call("SaveLife");
+                using (TownRig resumed = TownRig.Resumed(saved.Files))
+                {
+                    HousingLedger housing = resumed.Get<FinanceSession>("_finance").Housing;
+                    Assert.That(housing.Stage, Is.EqualTo(HomeStage.OneRoom));
+                    Assert.That(housing.MoveAsked, Is.True);
+                    Assert.That(CardTitle(resumed), Is.Null, "이사 카드가 다시 뜨지 않아요");
+                }
             }
         }
     }

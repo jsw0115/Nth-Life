@@ -168,7 +168,7 @@ namespace NthLife.UI
         }
 
         // 꺼 둔 동안의 돈 하루: 월급날 적금 납입·신문값, 월말 이자·그래프·추첨이에요 (OnWorkDay의 돈 부분). 기간에는 없어요.
-        private void PassFinanceDayOffline(bool payday)
+        private void PassFinanceDayOffline(bool payday, OfflineReport report)
         {
             if (Employed == null || _span != null)
             {
@@ -177,6 +177,14 @@ namespace NthLife.UI
 
             int slotInYear = _session.SlotsDone % _rules.slots_per_year;
             ShowLotteryResult(_finance?.PassDay(slotInYear, _loop.DayIndex - 1, payday)); // 하루가 지난 뒤라 날 번호 - 1
+            if (_finance != null)
+            {
+                string notes = DrainHousingNotes(); // 잔소리·청년월세 끝은 요약 줄로 (구현계획_주거 H12)
+                if (notes.Length > 0)
+                {
+                    report.Lines.Add(notes);
+                }
+            }
         }
 
         /// <summary>
@@ -249,7 +257,7 @@ namespace NthLife.UI
             {
                 bool payday = report.Pays > _pays;
                 _pays = report.Pays;
-                _c.PassFinanceDayOffline(payday);
+                _c.PassFinanceDayOffline(payday, report);
             }
         }
     }
