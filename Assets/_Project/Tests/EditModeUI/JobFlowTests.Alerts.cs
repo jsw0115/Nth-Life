@@ -85,8 +85,8 @@ namespace NthLife.UI.Tests
             play.Work.Events.Clear();
             using (TownRig rig = TownRig.AtWork(play))
             {
-                rig.PassDaysUntil(() => rig.Loop.Asleep);
-                rig.Session.Gauges.Set(GaugeType.Stamina, -100); // 밤에는 효과가 쌓이지 않아서 칸 끝에 입원이 잡혀요
+                rig.PassDaysUntil(() => rig.Loop.DayIndex == rig.Loop.DaysInSlot - 1);
+                rig.Session.Gauges.Set(GaugeType.Stamina, -100); // 겨울 칸 마지막 날(밤)에 낮춰야 칸 끝에 입원이 잡혀요
                 rig.PassDaysUntil(() => rig.Loop.Slot == null);
                 FramesUntil(rig, () => YearEndShown(rig));
                 Assert.That(rig.Get<HospitalPopup>("_hospital").gameObject.activeSelf, Is.False, "결산이 먼저예요");
