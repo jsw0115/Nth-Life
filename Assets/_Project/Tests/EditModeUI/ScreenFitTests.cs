@@ -773,7 +773,7 @@ namespace NthLife.UI.Tests
             withApp.AppIncome = 1800000;
             YearEndScreenData data = presenter.YearEnd(p => { }, () => { });
             int money = data.Lines.FindIndex(l => l.StartsWith("한 해 월급"));
-            Assert.That(data.Lines[money + 1], Does.StartWith("집값 +"));
+            Assert.That(data.Lines[money + 1], Does.StartWith("내 집 ").And.Contain("산 값보다 +"));
             data.Lines.Insert(money, presenter.DeveloperLines(withApp).Last());
             data.Lines.Insert(money, "투자 주식 −30% · 예금 이자 +123,456,789원");
             data.Lines.Insert(money, "적금 36/36달 · 넣은 돈 18,000,000원");

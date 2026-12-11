@@ -61,8 +61,8 @@ namespace NthLife.UI
             return data;
         }
 
-        // 내 집이 있으면 돈 줄 뒤에 "집값 +3% · 515,000,000원"이에요. 퍼센트는 산 값 기준이고(해마다 값은 결산을 확인할 때
-        // 무작위로 정해져서 미리 알 수 없어요), 집이 없으면 줄이 없어요 (구현계획_주거 H13, 줄 글자는 제안).
+        // 내 집이 있으면 돈 줄 뒤에 "내 집 515,000,000원 · 산 값보다 +3%"예요. 퍼센트는 산 뒤 누적 변화예요(올해 변동은 결산을 확인할 때
+        // 무작위로 정해져서 카드에서 미리 알 수 없어요), 집이 없으면 줄이 없어요 (구현계획_주거 H13, 줄 글자는 제안).
         private void AddHouseLine(List<string> lines)
         {
             HousingLedger housing = _finance?.Housing;
@@ -74,7 +74,7 @@ namespace NthLife.UI
             long price = housing.House.Price;
             double change = (price - housing.BoughtPrice) * 100.0 / housing.BoughtPrice;
             int percent = (int)Math.Round(change, MidpointRounding.AwayFromZero);
-            lines.Add($"집값 {UiText.Signed(percent)}% · {UiText.Number(price)}원");
+            lines.Add($"내 집 {UiText.Number(price)}원 · 산 값보다 {UiText.Signed(percent)}%");
         }
 
         /// <summary>
