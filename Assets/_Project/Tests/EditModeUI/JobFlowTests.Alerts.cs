@@ -34,6 +34,27 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 위험해 멈춘 마을에서는 직장 말풍선이 감춰지고 남은 시간이 안 줄어요. 장소를 눌러 풀면 말풍선이 다시 떠서 멈춘
+        // 시간부터 줄어요 (결정 453). 사건은 앞 칸 마지막 밤 주에 날짜가 돼 새 칸 아침(멈춘 채)에 줄에 서요.
+        [Test]
+        public void WorkBubbleWhileDangerPaused()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            PlanOneEvent(play, GameCalendar.DayOfYear(0, GameCalendar.DaysIn(0) - 3));
+            using (TownRig rig = TownRig.AtWork(play))
+            {
+                rig.Call("TapPlace", Place.School); // 다음 칸 예약
+                rig.PassDaysUntil(() => rig.Loop.Slot == null);
+                rig.Session.Gauges.Set(GaugeType.Mental, play.Rules.warning_threshold - DangerBelow);
+                rig.WaitForNextSlot();
+                rig.StepMap();
+                AssertBubbleHeld(rig, play.Work.Events);
+                rig.Call("TapPlace", Place.School);
+                Assert.That(rig.Loop.Paused, Is.False);
+                AssertBubbleShownAndCounting(rig, play.Work.Events);
+            }
+        }
+
         // 떠 있던 직장 말풍선은 칸이 끝나 연말 결산 카드가 뜨는 동안 남은 시간이 멈췄다가, 다음 칸 아침에 이어서 줄어요
         // (결정 349). 겨울 칸의 마지막 밤 며칠 앞에 사건 하나를 둬서 밤 → 칸 끝 → 결산 카드로 이어 가요.
         [Test]
@@ -158,6 +179,36 @@ namespace NthLife.UI.Tests
             }
 
             Assert.That(rig.Loop.DayIndex, Is.EqualTo(0), "멈춘 동안 날이 안 가요");
+        }
+
+        // 멈춘 마을: 사건은 떠 있는데 말풍선은 감춰지고, 8초가 넘게 프레임을 돌려도 남은 시간이 그대로예요.
+        private static void AssertBubbleHeld(TownRig rig, WorkEvents events)
+        {
+            Assert.That(rig.Loop.Paused, Is.True);
+            Assert.That(events.Active, Is.Not.Null, "아침에 사건이 줄에 서요");
+            float left = events.Active.Remaining;
+            for (var i = 0; i < (int)(WorkEvents.LifeSeconds / TownLoop.MaxStep) + 10; i++)
+            {
+                rig.Frame(TownLoop.MaxStep);
+            }
+
+            Assert.That(rig.Map.TapBubbleShown, Is.False, "멈춘 동안 말풍선이 감춰져요");
+            Assert.That(events.Active, Is.Not.Null, "놓치지 않아요");
+            Assert.That(events.Active.Remaining, Is.EqualTo(left), "남은 시간이 그대로예요");
+            Assert.That(rig.Map.FloatText, Is.Not.EqualTo(MissedText(OvertimeAnswer.Decline)), "놓친 글자가 안 떠요");
+            Assert.That(rig.Map.FloatText, Is.Not.EqualTo(MissedText(OvertimeAnswer.Accept)), "놓친 글자가 안 떠요");
+        }
+
+        private static string MissedText(OvertimeAnswer answer) =>
+            UiText.WorkEventMissed(WorkEventKind.ForcedOvertime, answer);
+
+        // 풀린 마을: 같은 사건의 말풍선이 보이고 남은 시간이 다시 줄어요.
+        private static void AssertBubbleShownAndCounting(TownRig rig, WorkEvents events)
+        {
+            float left = events.Active.Remaining;
+            rig.Frame(TownLoop.MaxStep);
+            Assert.That(rig.Map.TapBubbleShown, Is.True, "풀리면 말풍선이 떠요");
+            Assert.That(events.Active.Remaining, Is.LessThan(left), "풀리면 다시 줄어요");
         }
     }
 }
