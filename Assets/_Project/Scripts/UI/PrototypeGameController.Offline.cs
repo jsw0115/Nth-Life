@@ -65,6 +65,11 @@ namespace NthLife.UI
                 return;
             }
 
+            if (ShowMoveCardIfDue())
+            {
+                return; // 이사 카드를 못 본 채면 진행하지 않고 카드부터 띄워요 (이어 하기와 같아요, H7)
+            }
+
             (OfflineReport report, Action showStop) = RunOffline(millis);
             report.ClockBack = clockBack;
             FinishOffline(report, showStop);

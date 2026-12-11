@@ -87,6 +87,9 @@ namespace NthLife.Life
             return change;
         }
 
+        /// <summary>화면에 알릴 쪽지가 쌓여 있는지예요.</summary>
+        public bool HasNotes => notes.Count > 0;
+
         /// <summary>이사 물음을 했다고 적어요.</summary>
         public void AskMove()
         {

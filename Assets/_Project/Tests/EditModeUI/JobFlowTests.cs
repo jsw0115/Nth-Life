@@ -1852,15 +1852,24 @@ namespace NthLife.UI.Tests
         }
 
         // 고졸로 E급 회사에 들어가 [첫 출근하기]를 누른 판이에요: 첫 입사 이사 카드가 떠 있어요 (구현계획_주거 H7).
-        private static TownRig HiredRig()
+        private static TownRig HiredRig(bool scheduleLeave = false)
         {
             JobPlay jobs = JobPlay.HighSchoolOnly("female");
             jobs.ReachSeason(Career.Office);
             Assert.That(jobs.ApplyAndDecide("E", true).Hired, Is.True);
+            if (scheduleLeave)
+            {
+                jobs.School.ScheduleLeave(); // 첫 직장 칸이 입원 칸이에요 (취준 마지막 칸에 게이지가 0이 된 것과 같아요)
+            }
+
             TownRig rig = TownRig.WithPlay(jobs);
             rig.Call("ShowJoin");
             rig.Call("StartWork");
-            rig.StepMap();
+            if (!scheduleLeave)
+            {
+                rig.StepMap();
+            }
+
             return rig;
         }
 
@@ -2029,8 +2038,16 @@ namespace NthLife.UI.Tests
                 Assert.That(CardTitle(rig), Is.EqualTo(MoveTitle));
                 string date = rig.Loop.DateText;
                 long money = rig.Session.Money;
-                Assert.That((bool)rig.Call("TimeRuns"), Is.False, "카드가 떠 있으면 시간이 멈춰요");
                 Assert.That(rig.Get<FinanceSession>("_finance").Housing.MoveAsked, Is.False);
+                for (var i = 0; i < 3; i++)
+                {
+                    if ((bool)rig.Call("TimeRuns")) // Update와 같은 문: 시간이 흐를 때만 한 프레임
+                    {
+                        rig.PassDay();
+                    }
+                }
+
+                Assert.That((bool)rig.Call("TimeRuns"), Is.False, "카드가 떠 있으면 시간이 멈춰요");
                 Assert.That(rig.Loop.DateText, Is.EqualTo(date));
                 Assert.That(rig.Session.Money, Is.EqualTo(money));
             }
@@ -2075,11 +2092,33 @@ namespace NthLife.UI.Tests
             JobPlay jobs = RejoinHiredPlay(out WorkSession work);
             using (TownRig rig = TownRig.WithPlay(jobs, work))
             {
+                // 물음을 안 한 돈 세션을 그대로 둬요 (AttachFinance는 AskMove를 대신 해 주는 테스트 도우미라 쓰지 않아요).
+                // 재입사 경로(OnRejoinHired)는 이사 카드를 부르지 않아요. 물음을 안 한 판은 Update·이어 하기가 띄우는 것이
+                // 설계이고, 실제 판의 재입사는 첫 입사에서 이미 물어서 카드가 없어요.
                 var finance = new FinanceSession(rig.Session, new FakeRandom(Enumerable.Repeat(0.5, 21).ToArray()));
-                finance.Housing.AskMove(); // 첫 입사 때 이미 물었어요
-                rig.Call("AttachFinance", finance);
+                rig.Set("_finance", finance);
                 rig.Call("OnRejoinHired");
-                Assert.That(CardTitle(rig), Is.Not.EqualTo(MoveTitle), "재입사에는 이사 카드가 없어요");
+                Assert.That(finance.Housing.MoveAsked, Is.False);
+                Assert.That(CardTitle(rig), Is.Not.EqualTo(MoveTitle), "재입사 경로는 이사 카드를 띄우지 않아요");
+            }
+        }
+
+        // 취준 마지막 칸 끝에 입원이 잡힌 채 입사하면 입원 안내가 먼저 떠서 이사 카드가 밀려요. 안내를 확인하면 날이 흐르기
+        // 전에(다음 Update에서) 이사 카드가 떠요 (H7).
+        [Test]
+        public void MoveCardAfterHospitalPopup()
+        {
+            using (TownRig rig = HiredRig(scheduleLeave: true))
+            {
+                Assert.That(rig.Get<ScreenView>("_hospital").gameObject.activeSelf, Is.True, "입원 안내가 먼저예요");
+                Assert.That(CardTitle(rig), Is.Null);
+                rig.Call("OnHospitalConfirmed");
+                Assert.That(CardTitle(rig), Is.Null, "아직 Update가 안 돌았어요");
+                string date = rig.Loop.DateText;
+                rig.Call("Update");
+                Assert.That(CardTitle(rig), Is.EqualTo(MoveTitle), "날이 흐르기 전에 이사 카드");
+                Assert.That(rig.Loop.DateText, Is.EqualTo(date));
+                Assert.That((bool)rig.Call("TimeRuns"), Is.False);
             }
         }
 

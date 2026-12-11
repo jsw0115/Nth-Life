@@ -80,6 +80,21 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 이사 카드를 못 본 채(카드만 닫힌 판) 백그라운드에서 돌아오면 꺼 둔 진행을 하지 않고 카드부터 띄워요 (H7).
+        [Test]
+        public void OfflineWaitsForMoveCard()
+        {
+            using (TownRig rig = HiredRig())
+            {
+                rig.Get<WorkCardPopup>("_workCard").Hide(); // 카드만 가려져 있고 물음은 아직이에요
+                string date = rig.Loop.DateText;
+                BackgroundFor(rig, 10 * Minute);
+                Assert.That(CardTitle(rig), Is.EqualTo(MoveTitle));
+                Assert.That(FamilyTitle(rig), Is.Null, "꺼 둔 진행 요약이 없어요");
+                Assert.That(rig.Loop.DateText, Is.EqualTo(date));
+            }
+        }
+
         // 켤 때: 저장한 뒤 지난 시간만큼 진행해요. 학원 칸이 끝나면 결과 화면 앞에서 멈추고, 요약을 띄운 뒤 저장해요.
         [Test]
         public void ResumeRunsOffline()

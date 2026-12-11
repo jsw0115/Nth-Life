@@ -30,6 +30,11 @@ namespace NthLife.UI
                 return;
             }
 
+            if (ShowMoveCardIfDue())
+            {
+                return; // 입원 안내 등에 밀린 이사 카드는 마을이 다시 흐르기 전에 띄워요 (구현계획_주거 H7)
+            }
+
             Advance(Time.unscaledDeltaTime);
             ShowDay();
             ShowHint();

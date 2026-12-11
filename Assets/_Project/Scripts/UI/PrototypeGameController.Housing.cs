@@ -16,17 +16,19 @@ namespace NthLife.UI
         // 이사를 아직 안 물었어요 (첫 입사 카드가 남았어요, 예전 세이브는 물은 것으로 되살려요).
         private bool MoveCardDue => _finance != null && !_finance.Housing.MoveAsked;
 
-        // 첫 입사 이사 카드를 마을 위에 띄워요. 카드가 떠 있는 동안은 PopupOpen이라 첫 날이 흐르지 않아요. 직장이 아니거나
-        // 마을이 안 보이거나 다른 팝업이 떠 있으면 띄우지 않아요 (이어 하기가 다시 불러요).
-        private void ShowMoveCardIfDue()
+        // 첫 입사 이사 카드를 마을 위에 띄우고 true예요. 카드가 떠 있는 동안은 PopupOpen이라 날이 흐르지 않아요. 직장이 아니거나
+        // 마을이 안 보이거나 다른 팝업(입원 안내 등)이 떠 있으면 띄우지 않고 false예요: 첫 입사·이어 하기·매 프레임(Update)·
+        // 돌아올 때(RunOfflineSince)가 다시 불러서 팝업이 닫히면 곧바로 떠요.
+        private bool ShowMoveCardIfDue()
         {
             if (!MoveCardDue || Employed == null || !_grade.gameObject.activeSelf || PopupOpen())
             {
-                return;
+                return false;
             }
 
             ShowCard(WorkEventPresenter.MoveCard(
                 _finance.Housing, _session.Money, stage => Guarded(() => OnMovePicked(stage))));
+            return true;
         }
 
         // 카드 버튼: 그 단계로 옮기고(지금 사는 곳이면 그대로) 물은 것으로 적고 카드를 닫아요(저장). 못 옮기면(보증금이 모자람,
@@ -49,7 +51,7 @@ namespace NthLife.UI
         // 기다렸다가 ShowDay가 다시 불러요 (쪽지는 장부에 남아 있어요).
         private void ShowHousingNotes()
         {
-            if (_finance == null || !TownOpen() || _grade.Hud.MoneyFloatShown)
+            if (_finance == null || !_finance.Housing.HasNotes || !TownOpen() || _grade.Hud.MoneyFloatShown)
             {
                 return;
             }
