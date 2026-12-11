@@ -462,6 +462,21 @@ namespace NthLife.Tests
             Assert.That(report.Days, Is.EqualTo(0));
         }
 
+        // 직장 단계도 같아요: 위험해서 멈춘 장소 칸은 꺼 둔 진행이 골라야 하는 곳으로 보고 멈춰요 (결정 348).
+        [Test]
+        public void WorkPausedSlotStops()
+        {
+            WorkRig();
+            SetGauge(_school, GaugeType.Mental, _rules.warning_threshold - 10);
+            _loop.Tap(Place.School); // 직장 단계에서 학교 버튼은 회사예요
+            Assert.That(_loop.Begin(), Is.EqualTo(SlotKind.Place));
+            _loop.Arrive();
+            Assert.That(_loop.Paused, Is.True, "위험해서 멈춘 칸이에요");
+            OfflineReport report = Run(Millis(5));
+            Assert.That(report.Stop, Is.EqualTo(OfflineStop.NeedsChoice));
+            Assert.That(report.Days, Is.EqualTo(0));
+        }
+
         // 기간 앞의 판이에요: 일반고 시작 판에서 효과 없는 기간을 시작해 요청한 날까지 지나 둬요.
         private SpanLoop SpanRig(EffectPlan plan, int startDay = 0)
         {
