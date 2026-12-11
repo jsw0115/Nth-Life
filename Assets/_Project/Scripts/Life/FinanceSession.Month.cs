@@ -1,4 +1,5 @@
 using System;
+using NthLife.Gauges;
 
 namespace NthLife.Life
 {
@@ -9,18 +10,40 @@ namespace NthLife.Life
     public sealed partial class FinanceSession
     {
         /// <summary>
-        /// 하루를 보내요. 월급날이면 적금 납입 → 신문값을 내고, 월말이면 예금 이자 쌓기 → 그래프 한 칸 →
-        /// 복권 추첨 순서예요. 복권을 추첨했으면 그 결과를, 아니면 null을 돌려줘요.
+        /// 하루를 보내요. 월급날이면 청년월세 지원 → 적금 납입 → 신문값을 내고, 월말이면 본가 체력·멘탈 → 예금 이자 쌓기 →
+        /// 그래프 한 칸 → 복권 추첨 순서예요. 복권을 추첨했으면 그 결과를, 아니면 null을 돌려줘요.
         /// </summary>
         public LotteryResult PassDay(int slotInYear, int dayInSlot, bool payday)
         {
             if (payday)
             {
+                _school.AddMoney(Housing.Subsidy(_school.Age));
                 PaySaving();
                 PayNewspaper();
             }
 
-            return GameCalendar.IsMonthEnd(slotInYear, dayInSlot) ? CloseMonth() : null;
+            if (!GameCalendar.IsMonthEnd(slotInYear, dayInSlot))
+            {
+                return null;
+            }
+
+            HousingMonthEnd();
+            return CloseMonth();
+        }
+
+        // 월말 본가 효과: 체력·멘탈을 깎아요 (결정 464). 값은 이미 음수예요.
+        private void HousingMonthEnd()
+        {
+            HousingMonth month = Housing.MonthEnd();
+            if (month.Stamina != 0)
+            {
+                _school.AddGauge(GaugeType.Stamina, month.Stamina);
+            }
+
+            if (month.Mental != 0)
+            {
+                _school.AddGauge(GaugeType.Mental, month.Mental);
+            }
         }
 
         /// <summary>올해를 마칠 때 모습을 미리 봐요. 아무것도 바꾸지 않아요.</summary>

@@ -78,6 +78,7 @@ namespace NthLife.Life
             Saving = new YouthSaving();
             Market = new StockMarket();
             Lottery = new LotteryBox();
+            Housing = new HousingLedger();
             if (plan)
             {
                 Market.PlanYear(_random);
@@ -95,6 +96,9 @@ namespace NthLife.Life
 
         /// <summary>행운 복권.</summary>
         public LotteryBox Lottery { get; }
+
+        /// <summary>주거 장부: 사는 곳, 보증금, 청년월세, 신용 등급 (결정 127·435·455~464).</summary>
+        public HousingLedger Housing { get; }
 
         /// <summary>신문을 보고 있는지 (월급날 30,000원).</summary>
         public bool Newspaper { get; private set; }
@@ -213,10 +217,63 @@ namespace NthLife.Life
         /// <summary>쌓인 소식을 하나 꺼내요. 꺼내면 빠지고, 없으면 None이에요.</summary>
         public FinanceNews TakeNews() => _news.Count > 0 ? _news.Dequeue() : FinanceNews.None;
 
-        /// <summary>순자산: 가진 돈 + 예금 + 적금 넣은 돈 + 주식 값 - 학자금 잔액.</summary>
+        /// <summary>순자산: 가진 돈 + 예금 + 적금 넣은 돈 + 주식 값 + 맡긴 보증금 - 학자금 잔액.</summary>
         public long NetWorth(long loanBalance)
         {
-            return _school.Money + Deposit.Balance + Saving.Paid + Market.Value - loanBalance;
+            return _school.Money + Deposit.Balance + Saving.Paid + Market.Value + Housing.Deposit - loanBalance;
+        }
+
+        /// <summary>
+        /// 그 단계로 이사해요. 가진 돈과 돌려받을 보증금으로 새 보증금을 못 내면 false이고 아무것도 안 바꿔요.
+        /// 옮기면 돈과 보증금을 맞바꾸고 [집 쉬기] 회복 배율을 그 단계 값으로 바꿔요 (결정 456·457).
+        /// </summary>
+        public bool MoveHome(HomeStage to)
+        {
+            if (!Housing.CanMoveTo(to, _school.Money))
+            {
+                return false;
+            }
+
+            _school.AddMoney(Housing.MoveTo(to, _school.Money));
+            _school.SetRecoveryBonus(WorkSession.RestId, HousingRules.RestBonusPercent[(int)to]);
+            return true;
+        }
+
+        /// <summary>주거 쪽지를 하나 꺼내요. 꺼내면 빠지고, 없으면 None이에요.</summary>
+        public HousingNote TakeHousingNote() => Housing.TakeNote();
+
+        /// <summary>
+        /// 연말 결산 뒤 학자금이 신용에 미치는 일이에요: 덜 갚았으면 한 칸 내리고, 다 갚았으면(이번에 갚은 돈이 있을 때) 한 칸
+        /// 올려요. 바뀌면 쪽지를 쌓아요 (결정 458).
+        /// </summary>
+        public void StudentLoanSettled(YearEndReport report)
+        {
+            if (report == null)
+            {
+                throw new ArgumentNullException(nameof(report));
+            }
+
+            CreditChange change = CreditChange.None;
+            if (report.RepayShort)
+            {
+                change = Housing.Credit.StudentLoanShort();
+            }
+            else if (report.LoanLeft == 0 && report.Repaid > 0)
+            {
+                change = Housing.Credit.StudentLoanCleared();
+            }
+
+            Housing.Note(CreditNote(change));
+        }
+
+        private static HousingNote CreditNote(CreditChange change)
+        {
+            switch (change)
+            {
+                case CreditChange.Down: return HousingNote.CreditDown;
+                case CreditChange.Up: return HousingNote.CreditUp;
+                default: return HousingNote.None;
+            }
         }
 
         /// <summary>파이어족 목표(5억)까지 얼마나 왔는지 (0~1, 결정 354).</summary>

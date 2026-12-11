@@ -623,12 +623,50 @@ namespace NthLife.Life
             PlanChoice(pick);
         }
 
+        /// <summary>회복 배율을 받는 보기 id예요 (없으면 null).</summary>
+        public string RecoveryBonusId { get; private set; }
+
+        /// <summary>회복 배율(%)이에요. 0이면 배율이 없어요.</summary>
+        public int RecoveryBonusPercent { get; private set; }
+
+        /// <summary>
+        /// 그 보기를 고를 때 체력·멘탈·건강의 늘어나는 몫만 (100 + percent) / 100배로 해요. 소수점은 버려요. 줄어드는 몫과
+        /// 다른 게이지, 다른 보기는 그대로예요. 집 단계마다 쉬기 회복이 달라져요 (결정 456, 초안).
+        /// </summary>
+        public void SetRecoveryBonus(string choiceId, int percent)
+        {
+            if (percent < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(percent), percent, "회복 배율은 0 이상이에요");
+            }
+
+            RecoveryBonusId = choiceId;
+            RecoveryBonusPercent = percent;
+        }
+
         private void PlanChoice(ChoiceData choice)
         {
             int[] before = EffectPlan.Snapshot(Gauges);
-            _effects.Apply(Gauges, choice.effects, Tendency);
+            _effects.Apply(Gauges, EffectsOf(choice), Tendency);
             SetPlan(before, choice.earn_money - choice.cost.money, choice.title, choice);
         }
+
+        // 회복 배율을 받는 보기면 늘어나는 체력·멘탈·건강만 키운 복사본을, 아니면 원래 효과를 돌려줘요.
+        private GaugeValues EffectsOf(ChoiceData choice)
+        {
+            if (RecoveryBonusPercent == 0 || choice.id != RecoveryBonusId)
+            {
+                return choice.effects;
+            }
+
+            GaugeValues boosted = choice.effects.Copy();
+            boosted.stamina = Boosted(boosted.stamina);
+            boosted.mental = Boosted(boosted.mental);
+            boosted.health = Boosted(boosted.health);
+            return boosted;
+        }
+
+        private int Boosted(int value) => value > 0 ? value * (100 + RecoveryBonusPercent) / 100 : value;
 
         // 적용해 본 게이지와 before의 차이를 합으로 기억하고 게이지는 before로 되돌려요. 보기·강제 휴식은 칸 하나의
         // 값이라 칸 날수에 비례해 나눠요 (결정 390). 입원 회복은 나누지 않아요 (제안, 달력 개편 Task 2 보고).

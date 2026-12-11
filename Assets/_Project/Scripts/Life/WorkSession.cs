@@ -151,6 +151,12 @@ namespace NthLife.Life
         /// <summary>결산 뒤 남은 학자금(원).</summary>
         public int LoanLeft { get; set; }
 
+        /// <summary>
+        /// 학자금을 덜 갚았는지. 갚은 돈이 고른 비율 금액과 이자를 더한 잔액 가운데 작은 쪽보다 적을 때 true예요
+        /// (신용 등급이 내려요, 결정 458).
+        /// </summary>
+        public bool RepayShort { get; set; }
+
         /// <summary>한 해 월급 합계(원, 생활비를 떼기 전).</summary>
         public int YearPay { get; set; }
 
@@ -544,6 +550,7 @@ namespace NthLife.Life
             report.Interest = interest;
             report.Repaid = (int)Math.Min(Math.Min(wanted, balance), canPay);
             report.LoanLeft = balance - report.Repaid;
+            report.RepayShort = report.Repaid < Math.Min(wanted, balance);
         }
 
         // 결산을 확인했을 때 나이가 정년 이상이면 퇴직, 아니고 사직 예약이 있으면 사직해요 (정년이 먼저, C10). 퇴직금은

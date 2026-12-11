@@ -31,6 +31,9 @@ namespace NthLife.DataModels
         /// <summary>지금 가장 높은 능력치에 더할 값.</summary>
         public int highest_ability;
 
+        /// <summary>값을 그대로 옮긴 새 객체를 돌려줘요. 원본은 안 바꾸고 일부만 고쳐 쓸 때 써요.</summary>
+        public GaugeValues Copy() => (GaugeValues)MemberwiseClone();
+
         /// <summary>
         /// 게이지 하나의 값을 돌려줘요.
         /// </summary>

@@ -25,7 +25,7 @@ namespace NthLife.Tests
         public void SetUp() => _rules = TestData.Rules();
 
         // 해 시작 뽑기 21개 (StockMarketTests.Draws와 같은 순서). 뒤에 extra를 이어 붙여요.
-        private static FakeRandom Year(double crash = 0.5, params double[] extra)
+        internal static FakeRandom Year(double crash = 0.5, params double[] extra)
         {
             return new FakeRandom(YearValues(crash).Concat(extra).ToArray());
         }
@@ -50,7 +50,7 @@ namespace NthLife.Tests
 
         private FinanceSession Begin(long money, out SchoolLifeSession school) => Begin(Year(), money, out school);
 
-        private static void MonthEnds(FinanceSession finance, int count)
+        internal static void MonthEnds(FinanceSession finance, int count)
         {
             int done = 0;
             for (int slot = 0; slot < 4 && done < count; slot++)
