@@ -101,16 +101,19 @@ namespace NthLife.UI
         }
 
         // 꺼 둔 동안 받은 청년월세 지원금과 낸 대출 상환액을 요약 줄로 더해요 (구현계획_주거 H5·H12). 번 돈 줄에는 이미 셈해져 있어요.
+        // 사건 줄이 많아 "그 밖에 N건"으로 잘려도 남게 맨 앞에 두고, 지원금 줄이 상환 줄 앞이에요 (최종 리뷰 B M-1).
         private void AddHousingLines(OfflineReport report)
         {
-            if (_offlineSubsidy > 0)
-            {
-                report.Lines.Add(OfflinePresenter.SubsidyLine(_offlineSubsidy));
-            }
-
             if (_offlineRepaid > 0)
             {
-                report.Lines.Add(OfflinePresenter.LoanLine(_offlineRepaid, _finance.Housing.LoanBalance));
+                HomeLoan loan = _finance.Housing.Loan;
+                report.Lines.Insert(0, OfflinePresenter.LoanLine(_offlineRepaid, _finance.Housing.LoanBalance,
+                    loan != null && loan.InterestOnly));
+            }
+
+            if (_offlineSubsidy > 0)
+            {
+                report.Lines.Insert(0, OfflinePresenter.SubsidyLine(_offlineSubsidy));
             }
         }
 

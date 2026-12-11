@@ -113,6 +113,35 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 상환·지원금 합계 줄은 줄 맨 앞이에요: 사건이 많아 "그 밖에 N건"으로 잘려도 이 줄은 남아요. 전세 대출은 이자만 내서
+        // "대출 이자"예요 (최종 리뷰 B M-1, Task 9 M-3).
+        [TestCase(HomeStage.Owned, "대출 상환")]
+        [TestCase(HomeStage.Jeonse, "대출 이자")]
+        public void OfflineLoanLineComesFirst(HomeStage stage, string word)
+        {
+            using (TownRig rig = WorkingRig())
+            {
+                long cash = stage == HomeStage.Owned ? 300_000_000 : 100_000_000; // 전세는 모자란 만큼 빌려요
+                rig.Session.AddMoney(-rig.Session.Money + cash);
+                FinanceSession finance = rig.Get<FinanceSession>("_finance");
+                Assert.That(stage == HomeStage.Owned ? finance.BuyHouse() : finance.MoveHome(HomeStage.Jeonse), Is.True);
+                rig.Get<WorkSession>("_work").Events.Clear();
+                long millis = (long)(30 * GameCalendar.DaySeconds * 1000f) + 1;
+                var run = ((OfflineReport, System.Action))rig.Call("RunOffline", millis);
+                OfflineReport report = run.Item1;
+                Assert.That(report.Lines, Has.Some.StartsWith(word + " "));
+                var many = new OfflineReport { Days = 30 };
+                for (int i = 0; i < 10; i++)
+                {
+                    many.Lines.Add("놓친 사건 " + i);
+                }
+
+                rig.Call("AddHousingLines", many); // 꺼 둔 진행이 남긴 상환 합계를 앞에 더해요
+                Assert.That(many.Lines[0], Does.StartWith(word + " "));
+                Assert.That(OfflinePresenter.Summary(many).Message, Does.Contain(word + " "), "그 밖에 N건에 잘리지 않아요");
+            }
+        }
+
         // 월급날 낼 돈이 모자라면 요약에 "신용 4등급으로 내려갔어요"(쪽지를 쌓을 때 등급)가 있고 상환 줄은 없어요.
         [Test]
         public void OfflineMissedPaymentLowersCredit()

@@ -701,6 +701,18 @@ namespace NthLife.UI.Tests
             Assert.That(UiText.PayFloat(2400000, 200000), Is.EqualTo("+₩2,400,000 · 청년월세 +₩200,000"));
         }
 
+        // 대출이 있는 월급날 글자: 상환액, 전세는 "대출 이자", 못 냈으면 "대출 못 냈어요" (최종 리뷰 B I-1).
+        [Test]
+        public void PayFloatLoanPart()
+        {
+            Assert.That(UiText.PayFloat(900000, 0, 1878876, false, false), Is.EqualTo("+₩900,000 · 대출 −₩1,878,876"));
+            Assert.That(UiText.PayFloat(900000, 0, 583333, true, false), Is.EqualTo("+₩900,000 · 대출 이자 −₩583,333"));
+            Assert.That(UiText.PayFloat(900000, 0, 0, false, true), Is.EqualTo("+₩900,000 · 대출 못 냈어요"));
+            Assert.That(UiText.PayFloat(900000, 0, 0, false, false), Is.EqualTo("+₩900,000"), "대출이 없으면 월급만");
+            Assert.That(UiText.PayFloat(900000, 200000, 1878876, false, false),
+                Is.EqualTo("+₩900,000 · 청년월세 +₩200,000 · 대출 −₩1,878,876"), "둘이 함께여도 안전해요");
+        }
+
         private GradeView BuildGrade()
         {
             _root = new GameObject("root", typeof(RectTransform), typeof(Canvas));

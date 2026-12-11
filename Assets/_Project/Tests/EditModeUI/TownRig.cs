@@ -66,7 +66,8 @@ namespace NthLife.UI.Tests
             ("RunOffline", true), ("_yearEnd", false), ("_offlineRunning", false), ("_choice", false),
             ("_hospital", false), ("_delay", false), ("_resultCategory", false), ("OnLeaveDeclined", true),
             ("OnTermSettled", true), ("OnMovePicked", true), ("OnHospitalConfirmed", true), ("Update", true),
-            ("OnHouseBuy", true), ("OnHouseSell", true),
+            ("OnHouseBuy", true), ("OnHouseSell", true), ("AddHousingLines", true), ("_offlineRepaid", false),
+            ("_offlineSubsidy", false),
         };
 
         /// <summary>시계를 따로 주지 않을 때 쓰는 날짜예요 (2026-12-09 수요일). 테스트가 실제 날짜에 기대지 않게 해요.</summary>

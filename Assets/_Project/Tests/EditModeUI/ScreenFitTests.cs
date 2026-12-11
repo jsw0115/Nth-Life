@@ -814,6 +814,9 @@ namespace NthLife.UI.Tests
 
             Assert.That(fitted, Is.GreaterThan(0));
             AssertMoneyFloatFits(UiText.PayFloat(9_999_999, HousingRules.SubsidyMonthly));
+            AssertMoneyFloatFits(UiText.PayFloat(9_999_999, 0, 9_999_999, false, false)); // 5등급 최대 월급 + 대출 상환
+            AssertMoneyFloatFits(UiText.PayFloat(9_999_999, 0, 9_999_999, true, false));
+            AssertMoneyFloatFits(UiText.PayFloat(9_999_999, 0, 0, true, true));
         }
 
         private void AssertMoneyFloatFits(string text)

@@ -707,6 +707,41 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 대출이 있는 월급날에는 돈 칩 글자에 상환액이 함께 떠요: 내 집은 "대출 −₩…", 전세는 "대출 이자 −₩…", 낼 돈이 모자라면
+        // "대출 못 냈어요". 돈 칩은 월급에서 상환액만큼 덜 늘어요 (최종 리뷰 B I-1, 결정 462).
+        [TestCase(HomeStage.Owned, false, false)]
+        [TestCase(HomeStage.Jeonse, true, false)]
+        [TestCase(HomeStage.Owned, false, true)]
+        public void PaydayFloatShowsTheLoanRepayment(HomeStage stage, bool interestOnly, bool broke)
+        {
+            int payDay = Enumerable.Range(0, GameCalendar.DaysIn(0))
+                .First(d => GameCalendar.Date(0, d).day == WorkRules.PayDay);
+            WorkPlay play = WorkPlay.Begin();
+            FinanceSession finance = Finance(play, Draws(0.5, 0.0, 0.5));
+            long cash = stage == HomeStage.Owned ? 300_000_000 : 100_000_000; // 전세는 모자란 만큼 빌려요
+            play.School.AddMoney(-play.School.Money + cash);
+            Assert.That(stage == HomeStage.Owned ? finance.BuyHouse() : finance.MoveHome(HomeStage.Jeonse), Is.True);
+            long due = finance.Housing.Loan.Due;
+            Assert.That(finance.Housing.Loan.InterestOnly, Is.EqualTo(interestOnly));
+            if (broke)
+            {
+                play.School.AddMoney(-play.School.Money);
+            }
+
+            using (TownRig rig = AtWorkWith(play, finance))
+            {
+                TownLoop loop = rig.Loop;
+                rig.PassDaysUntil(() => loop.DayIndex > payDay - 1);
+                long before = rig.Session.Money;
+                rig.PassDay();
+                string text = rig.Grade.Hud.MoneyFloatText;
+                long net = long.Parse(text.Split(' ')[0].Substring(2).Replace(",", ""));
+                Assert.That(text, broke ? Does.EndWith(" · 대출 못 냈어요")
+                    : Does.EndWith((interestOnly ? " · 대출 이자 −₩" : " · 대출 −₩") + UiText.Number(due)), text);
+                Assert.That(rig.Session.Money - before, Is.EqualTo(broke ? net : net - due), "돈 칩이 상환액만큼 덜 늘어요");
+            }
+        }
+
         // 돈 칩 글자는 한 줄이라 쪽지를 글자 수 한계(UiText.NoteFloatChars)까지만 이어요. 넘치는 쪽지는 대기열에 남았다가
         // 앞 글자가 지나간 뒤 따로 떠요 (최종 리뷰 M-6).
         [Test]

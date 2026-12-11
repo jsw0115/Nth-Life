@@ -459,6 +459,21 @@ namespace NthLife.UI
             subsidy > 0 ? PayFloat(net) + " · 청년월세 " + PayFloat(subsidy) : PayFloat(net);
 
         /// <summary>
+        /// 대출이 있는 월급날 글자: "+₩900,000 · 대출 −₩1,878,876". 전세 대출(이자만 내요)은 "대출 이자", 낼 돈이 모자라 못 냈으면
+        /// "대출 못 냈어요"예요 (최종 리뷰 B I-1, 글자는 제안). 청년월세와 대출은 함께 나올 일이 없지만 둘 다 있어도 이어 붙여요.
+        /// </summary>
+        public static string PayFloat(int net, int subsidy, long repaid, bool interestOnly, bool missed)
+        {
+            string text = PayFloat(net, subsidy);
+            if (repaid > 0)
+            {
+                return text + (interestOnly ? " · 대출 이자 −₩" : " · 대출 −₩") + Number(repaid);
+            }
+
+            return missed ? text + " · 대출 못 냈어요" : text;
+        }
+
+        /// <summary>
         /// 복권 추첨 때 돈 칩에서 떠오르는 글자 (구현계획_돈메뉴 M16): 꽝은 "복권 꽝", 3·4등은 "복권 4등 +₩10,000". 1·2등은
         /// 카드가 떠서 글자가 없어요. 산 장이 없으면(null) 빈 글자예요. 글자는 제안이에요.
         /// </summary>
