@@ -90,5 +90,34 @@ namespace NthLife.Life
 
         /// <summary>청년월세 지원은 한 판에 이만큼(달)까지예요 (결정 463, 초안).</summary>
         public const int SubsidyMonths = 24;
+
+        /// <summary>
+        /// [집 쉬기]처럼 늘어나는 몫(gain)에 percent%를 더할 때, slotInYear번째 칸에 얹는 덤이에요. 한 칸마다 gain에 퍼센트를
+        /// 곱해 버리면 gain이 작을 때(체력 15의 5%는 0.75) 덤이 통째로 사라져서, 한 해 합이 3 × gain × percent / 100(버림)이
+        /// 되도록 칸마다 나눠요. 덤의 누적은 한 해 날수 비례예요 (결정 456, 초안, 구현계획_주거 Task 3 수정 1).
+        /// gain이 0 이하거나 percent가 0 이하면 0이에요.
+        /// </summary>
+        public static int RecoveryExtra(int gain, int percent, int slotInYear)
+        {
+            if (gain <= 0 || percent <= 0)
+            {
+                return 0;
+            }
+
+            return RecoveryCumulative(gain, percent, slotInYear + 1) - RecoveryCumulative(gain, percent, slotInYear);
+        }
+
+        // 앞 slots칸까지 쌓인 덤: 3 × gain × percent × (지난 날수) / (100 × 365)를 버린 값이에요.
+        private static int RecoveryCumulative(int gain, int percent, int slots)
+        {
+            int days = 0;
+            for (int i = 0; i < slots; i++)
+            {
+                days += GameCalendar.DaysIn(i);
+            }
+
+            long scaled = (long)gain * percent * SlotWeight.BaseSlots * days;
+            return (int)(scaled / (100L * GameCalendar.DaysInYear));
+        }
     }
 }

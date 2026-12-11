@@ -154,49 +154,101 @@ namespace NthLife.Tests
             school.Start(2, "male", TestData.GeneralHigh);
             int mental = school.Gauges.Get(GaugeType.Mental);
             int language = school.Gauges.Get(GaugeType.Language);
-            int stamina = 0;
-            int health = 0;
+            var gains = new int[2];
             for (int i = 0; i < GameCalendar.SlotsPerYear; i++)
             {
-                school.Gauges.Set(GaugeType.Stamina, 40);
-                school.Gauges.Set(GaugeType.Health, 40);
-                ChoiceData pick = school.BeginSlot().Affordable[0];
-                school.SetRecoveryBonus(onPick ? pick.id : "other", bonus);
-                school.Choose(pick);
-                stamina += school.Gauges.Get(GaugeType.Stamina) - 40;
-                health += school.Gauges.Get(GaugeType.Health) - 40;
+                int[] slot = PlaySlot(school, bonus, onPick);
+                gains[0] += slot[0];
+                gains[1] += slot[1];
             }
 
-            return new[]
-            {
-                stamina, health, school.Gauges.Get(GaugeType.Mental) - mental,
-                school.Gauges.Get(GaugeType.Language) - language,
-            };
+            int mentalChange = school.Gauges.Get(GaugeType.Mental) - mental;
+            return new[] { gains[0], gains[1], mentalChange, school.Gauges.Get(GaugeType.Language) - language };
+        }
+
+        // 체력·건강을 40으로 맞추고 첫 보기를 고른 뒤 두 게이지가 늘어난 몫을 돌려줘요.
+        private static int[] PlaySlot(SchoolLifeSession school, int bonus, bool onPick)
+        {
+            school.Gauges.Set(GaugeType.Stamina, 40);
+            school.Gauges.Set(GaugeType.Health, 40);
+            ChoiceData pick = school.BeginSlot().Affordable[0];
+            school.SetRecoveryBonus(onPick ? pick.id : "other", bonus);
+            school.Choose(pick);
+            return new[] { school.Gauges.Get(GaugeType.Stamina) - 40, school.Gauges.Get(GaugeType.Health) - 40 };
         }
 
         [Test]
         public void RecoveryBonusRaisesRestAtWork()
         {
-            int plain = RestGain(0);
-            int boosted = RestGain(40);
+            int plain = RestGain(0, GaugeType.Stamina);
+            int boosted = RestGain(40, GaugeType.Stamina);
 
             Assert.Greater(plain, 0);
-            Assert.AreEqual(3 * (21 - 15), boosted - plain, "체력 15 -> 21 (15 x 140 / 100)이 한 해에 3배로 쌓여요");
+            Assert.AreEqual(18, boosted - plain, "체력 15의 40%는 한 해에 3 x 15 x 40 / 100 = 18");
         }
 
-        private int RestGain(int percent)
+        [Test]
+        public void SmallRestBonusStillCounts()
+        {
+            int stamina = RestGain(5, GaugeType.Stamina) - RestGain(0, GaugeType.Stamina);
+            int health = RestGain(15, GaugeType.Health) - RestGain(0, GaugeType.Health);
+
+            Assert.AreEqual(2, stamina, "오피스텔 5%: 3 x 15 x 5 / 100 = 2.25 -> 2");
+            Assert.AreEqual(1, health, "내 집 15%: 3 x 3 x 15 / 100 = 1.35 -> 1");
+        }
+
+        [Test]
+        public void RecoveryExtraSplitsTheYear()
+        {
+            foreach (var (gain, percent) in new[] { (15, 5), (15, 10), (15, 15), (3, 15), (3, 5), (10, 50) })
+            {
+                int sum = 0;
+                for (int slot = 0; slot < GameCalendar.SlotsPerYear; slot++)
+                {
+                    int upTo = ExpectedCumulative(gain, percent, slot + 1);
+                    int expected = upTo - ExpectedCumulative(gain, percent, slot);
+                    int extra = HousingRules.RecoveryExtra(gain, percent, slot);
+                    Assert.AreEqual(expected, extra, $"{gain} {percent}% {slot}번 칸");
+                    sum += extra;
+                }
+
+                Assert.AreEqual(3 * gain * percent / 100, sum, $"{gain} {percent}% 한 해 합");
+            }
+        }
+
+        // 앞 slots칸까지 덤의 누적: 3 x gain x percent x (그 칸들의 날수 합) / (100 x 365)를 버려요.
+        private static int ExpectedCumulative(int gain, int percent, int slots)
+        {
+            int days = 0;
+            for (int i = 0; i < slots; i++)
+            {
+                days += GameCalendar.DaysIn(i);
+            }
+
+            return (int)(3L * gain * percent * days / (100L * 365));
+        }
+
+        [Test]
+        public void RecoveryExtraIgnoresLossesAndZero()
+        {
+            Assert.AreEqual(0, HousingRules.RecoveryExtra(-5, 50, 0));
+            Assert.AreEqual(0, HousingRules.RecoveryExtra(0, 50, 1));
+            Assert.AreEqual(0, HousingRules.RecoveryExtra(15, 0, 2));
+        }
+
+        private int RestGain(int percent, GaugeType type)
         {
             SchoolLifeSession school = WorkSessionTests.BeginWork(_rules, 50).school;
             school.SetRecoveryBonus(WorkSession.RestId, percent);
             int gain = 0;
             for (int i = 0; i < GameCalendar.SlotsPerYear; i++)
             {
-                school.Gauges.Set(GaugeType.Stamina, 20);
+                school.Gauges.Set(type, 20);
                 school.BeginSlot();
                 ChoiceData rest = school.PickForPlace(Place.Home);
                 Assert.AreEqual(WorkSession.RestId, rest.id);
                 school.ChooseAtPlace(Place.Home, rest);
-                gain += school.Gauges.Get(GaugeType.Stamina) - 20;
+                gain += school.Gauges.Get(type) - 20;
             }
 
             return gain;

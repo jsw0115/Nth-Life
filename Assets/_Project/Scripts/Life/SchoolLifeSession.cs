@@ -630,8 +630,8 @@ namespace NthLife.Life
         public int RecoveryBonusPercent { get; private set; }
 
         /// <summary>
-        /// 그 보기를 고를 때 체력·멘탈·건강의 늘어나는 몫만 (100 + percent) / 100배로 해요. 소수점은 버려요. 줄어드는 몫과
-        /// 다른 게이지, 다른 보기는 그대로예요. 집 단계마다 쉬기 회복이 달라져요 (결정 456, 초안).
+        /// 그 보기를 고를 때 체력·멘탈·건강의 늘어나는 몫에 percent%를 더해요. 줄어드는 몫과 다른 게이지, 다른 보기는 그대로예요.
+        /// 칸마다 얼마를 더할지는 HousingRules.RecoveryExtra가 정해요 (결정 456, 초안).
         /// </summary>
         public void SetRecoveryBonus(string choiceId, int percent)
         {
@@ -647,26 +647,29 @@ namespace NthLife.Life
         private void PlanChoice(ChoiceData choice)
         {
             int[] before = EffectPlan.Snapshot(Gauges);
-            _effects.Apply(Gauges, EffectsOf(choice), Tendency);
+            _effects.Apply(Gauges, choice.effects, Tendency);
             SetPlan(before, choice.earn_money - choice.cost.money, choice.title, choice);
+            AddRecoveryBonus(choice);
         }
 
-        // 회복 배율을 받는 보기면 늘어나는 체력·멘탈·건강만 키운 복사본을, 아니면 원래 효과를 돌려줘요.
-        private GaugeValues EffectsOf(ChoiceData choice)
+        // 회복 배율을 받는 보기면 칸 몫을 나눈 뒤의 계획에 체력·멘탈·건강의 덤을 더해요. 덤은 칸마다 정수로 나눠 한 해 합이
+        // 3 × 값 × 배율 / 100이 되게 해요 (결정 456, 이 판단은 구현계획_주거 Task 3 수정 1). 범위는 날마다 쌓은 뒤 잘라요.
+        private void AddRecoveryBonus(ChoiceData choice)
         {
             if (RecoveryBonusPercent == 0 || choice.id != RecoveryBonusId)
             {
-                return choice.effects;
+                return;
             }
 
-            GaugeValues boosted = choice.effects.Copy();
-            boosted.stamina = Boosted(boosted.stamina);
-            boosted.mental = Boosted(boosted.mental);
-            boosted.health = Boosted(boosted.health);
-            return boosted;
+            foreach (GaugeType type in s_recoveryGauges)
+            {
+                int extra = HousingRules.RecoveryExtra(choice.effects.Get(type), RecoveryBonusPercent, SlotInYear);
+                _plan = _plan.Plus(type, extra);
+            }
         }
 
-        private int Boosted(int value) => value > 0 ? value * (100 + RecoveryBonusPercent) / 100 : value;
+        private static readonly GaugeType[] s_recoveryGauges =
+            { GaugeType.Stamina, GaugeType.Mental, GaugeType.Health };
 
         // 적용해 본 게이지와 before의 차이를 합으로 기억하고 게이지는 before로 되돌려요. 보기·강제 휴식은 칸 하나의
         // 값이라 칸 날수에 비례해 나눠요 (결정 390). 입원 회복은 나누지 않아요 (제안, 달력 개편 Task 2 보고).
