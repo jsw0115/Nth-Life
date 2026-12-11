@@ -590,6 +590,26 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 휴직(입원) 안내가 떠 있을 때도 돈 소식은 기다려요. 돈은 맨 뒤예요 (결정 451). 안내를 닫으면 소식이 떠요.
+        [Test]
+        public void NewsWaitsForLeavePopup()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            play.School.AddMoney(1_000_000);
+            FinanceSession finance = Finance(play, Draws(0.1, 0.0, 0.5));
+            using (TownRig rig = AtWorkWith(play, finance))
+            {
+                var hospital = rig.Get<HospitalPopup>("_hospital");
+                hospital.Show();
+                finance.PassDay(Slot, MonthEnd, false);
+                rig.Call("ShowFinanceNews");
+                Assert.That(CardTitle(rig), Is.Null, "휴직 안내가 떠 있으면 소식은 기다려요");
+                hospital.Hide();
+                rig.Call("ShowFinanceNews");
+                Assert.That(CardTitle(rig), Is.EqualTo("폭락장!"));
+            }
+        }
+
         // 칸의 마지막 날 월말에 당첨되면 곧 결산·결과 화면이 마을을 덮어서 카드가 사라져요. 그래서 소식을 꺼내지 않고 있다가
         // 다음 칸이 시작되어 마을이 다시 보일 때 띄워요.
         [Test]
