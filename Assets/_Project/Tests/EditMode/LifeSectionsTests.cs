@@ -115,6 +115,11 @@ namespace NthLife.Tests
             life.job.season.has_current = true;
             life.finance.has_finance = true;
             life.finance.stock.closed[5] = 1;
+            life.housing.has_housing = true;
+            life.housing.stage = 2;
+            life.housing.notes.Add(1);
+            life.credit_grade.grade = 1;
+            life.credit_grade.streak = 7;
         }
 
         [Test]
@@ -128,6 +133,10 @@ namespace NthLife.Tests
             Assert.That(life.school_slot.has_slot, Is.False);
             Assert.That(life.town.queued, Is.EqualTo(-1));
             Assert.That(life.finance.stock.closed[5], Is.EqualTo(0));
+            Assert.That(life.housing.stage, Is.EqualTo(0));
+            Assert.That(life.housing.subsidy_left, Is.EqualTo(HousingRules.SubsidyMonths));
+            Assert.That(life.credit_grade.grade, Is.EqualTo(HousingRules.StartGrade));
+            Assert.That(life.credit_grade.streak, Is.EqualTo(0));
             LifeSaveAssert.IsFresh(life);
         }
 

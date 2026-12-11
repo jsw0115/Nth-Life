@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using NthLife.DataModels;
 
 namespace NthLife.Life
 {
@@ -147,6 +148,82 @@ namespace NthLife.Life
         public HousingNote TakeNote()
         {
             return notes.Count > 0 ? notes.Dequeue() : HousingNote.None;
+        }
+
+        /// <summary>장부를 저장 칸에 담아요 (<c>has_housing</c>은 참, 구현계획_주거 Task 5). 신용은 <see cref="Credit"/>이 따로 담아요.</summary>
+        public HousingSaveData ToSave()
+        {
+            var data = new HousingSaveData
+            {
+                has_housing = true,
+                stage = (int)Stage,
+                deposit = Deposit,
+                subsidy_left = SubsidyLeft,
+                parent_months = ParentMonths,
+                move_asked = MoveAsked,
+            };
+            foreach (HousingNote note in notes)
+            {
+                data.notes.Add((int)note);
+            }
+
+            return data;
+        }
+
+        /// <summary>
+        /// 저장한 값으로 되살려요. 처음 그대로인 장부에만 되고(아니면 InvalidOperationException), 값이 맞지 않으면
+        /// ArgumentException이고 그때는 아무것도 바꾸지 않아요: 단계·등급·연속·쪽지 종류가 범위 밖이거나, 보증금이 단계의 값과
+        /// 다르거나, 청년월세 남은 달이 0~24 밖이거나, 음수가 있을 때예요 (S9).
+        /// </summary>
+        public void Restore(HousingSaveData housing, CreditSaveData credit)
+        {
+            if (housing == null)
+            {
+                throw new ArgumentNullException(nameof(housing));
+            }
+
+            EnsureFresh();
+            HousingNote[] queued = Check(housing);
+            CreditGrade.Check(credit);
+            Credit.Restore(credit);
+            Stage = (HomeStage)housing.stage;
+            Deposit = housing.deposit;
+            SubsidyLeft = housing.subsidy_left;
+            ParentMonths = housing.parent_months;
+            MoveAsked = housing.move_asked;
+            Array.ForEach(queued, notes.Enqueue);
+        }
+
+        private void EnsureFresh()
+        {
+            if (Stage != HomeStage.Parents || Deposit != 0 || SubsidyLeft != HousingRules.SubsidyMonths
+                || ParentMonths != 0 || MoveAsked || notes.Count != 0)
+            {
+                throw new InvalidOperationException("이미 쓴 장부에는 되살릴 수 없어요.");
+            }
+        }
+
+        // 값이 맞는지 보고 쪽지를 종류로 바꿔요.
+        private static HousingNote[] Check(HousingSaveData data)
+        {
+            bool stage = Enum.IsDefined(typeof(HomeStage), data.stage);
+            if (!data.has_housing || !stage || data.notes == null || data.deposit != HousingRules.Deposit[data.stage]
+                || data.subsidy_left < 0 || data.subsidy_left > HousingRules.SubsidyMonths || data.parent_months < 0)
+            {
+                throw new ArgumentException("주거 세이브가 없거나 단계·보증금·청년월세·본가 달 값이 맞지 않아요.", nameof(data));
+            }
+
+            return data.notes.ConvertAll(ToNote).ToArray();
+        }
+
+        private static HousingNote ToNote(int kind)
+        {
+            if (kind == (int)HousingNote.None || !Enum.IsDefined(typeof(HousingNote), kind))
+            {
+                throw new ArgumentException("주거 쪽지 종류가 맞지 않아요.");
+            }
+
+            return (HousingNote)kind;
         }
     }
 }

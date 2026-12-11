@@ -350,6 +350,61 @@ namespace NthLife.Save
     }
 
     /// <summary>
+    /// 주거 장부와 신용 등급(<c>life.housing</c>·<c>life.credit_grade</c>)을 담고 되살려요. 장부는 돈 세션 안에 있어서 돈 섹션
+    /// (<see cref="FinanceSection"/>) 바로 다음 차례예요. 돈 세션이 없으면 기본 칸을 담고, <c>has_housing</c>인데 돈 세션이 없으면
+    /// InvalidOperationException이에요. 돈 세션이 있는데 <c>has_housing</c>이 거짓이면 예전 세이브라서 본가·3등급에 이사 물음을
+    /// 이미 한 것으로 이어요 (H11). 되살린 뒤 [집 쉬기] 회복 배율은 단계대로 학교 세션에 다시 걸어요 (구현계획_주거 Task 5).
+    /// </summary>
+    public sealed class HousingSection : ILifeSection
+    {
+        private readonly SchoolLifeSession _school;
+        private readonly Func<FinanceSession> _current;
+
+        /// <summary>회복 배율을 걸 학교 세션과 지금 돈 세션(없으면 null)을 돌려주는 함수를 받아요.</summary>
+        public HousingSection(SchoolLifeSession school, Func<FinanceSession> current)
+        {
+            _school = school ?? throw new ArgumentNullException(nameof(school));
+            _current = current ?? throw new ArgumentNullException(nameof(current));
+        }
+
+        /// <inheritdoc />
+        public string Name => "주거";
+
+        /// <inheritdoc />
+        public void Capture(LifeData life)
+        {
+            FinanceSession finance = _current();
+            life.housing = finance != null ? finance.Housing.ToSave() : new HousingSaveData();
+            life.credit_grade = finance != null ? finance.Housing.Credit.ToSave() : new CreditSaveData();
+        }
+
+        /// <inheritdoc />
+        public void Restore(LifeData life)
+        {
+            FinanceSession finance = _current();
+            if (finance == null && life.housing.has_housing)
+            {
+                throw new InvalidOperationException("돈 세션이 없는데 주거 장부가 저장되어 있어요.");
+            }
+
+            if (finance == null)
+            {
+                return;
+            }
+
+            if (!life.housing.has_housing)
+            {
+                finance.Housing.AskMove();
+                return;
+            }
+
+            finance.Housing.Restore(life.housing, life.credit_grade);
+            int stage = (int)finance.Housing.Stage;
+            _school.SetRecoveryBonus(WorkSession.RestId, HousingRules.RestBonusPercent[stage]);
+        }
+    }
+
+    /// <summary>
     /// 겉모습(<c>life.look</c>)을 담고 되살려요. <see cref="Appearance"/>는 되살릴 때 새로 만들어 컨트롤러에 넘겨서,
     /// 지금 값을 돌려주는 함수와 새 값을 받는 동작을 받아요 (S14).
     /// </summary>
