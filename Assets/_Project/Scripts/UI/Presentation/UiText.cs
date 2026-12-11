@@ -470,6 +470,40 @@ namespace NthLife.UI
         /// <summary>"포근한 집" (형편 0~4의 이름, 결정 331). 번호는 화면에 보이지 않아요.</summary>
         public static string Tier(int tier) => s_homes[tier];
 
+        /// <summary>
+        /// 꺼 둔 시간 글자: "2시간 5분", "1시간", "5분", "40초". 1분이 넘으면 초는 버리고, 1분 아래만 초로 써요
+        /// (구현계획_오프라인 Task 3, 자릿수는 제안).
+        /// </summary>
+        public static string Duration(long millis)
+        {
+            long seconds = Math.Max(0L, millis) / 1000L;
+            long hours = seconds / 3600L;
+            long minutes = seconds % 3600L / 60L;
+            if (hours > 0)
+            {
+                return minutes > 0 ? $"{hours}시간 {minutes}분" : $"{hours}시간";
+            }
+
+            return minutes > 0 ? $"{minutes}분" : $"{seconds}초";
+        }
+
+        /// <summary>
+        /// 꺼 둔 진행이 멈춘 까닭 한 줄이에요 (O5). 시간을 다 쓴 경우는 따로 알릴 일이 없어서 빈 글자예요.
+        /// 가족 사건 같은 팝업은 제안 문구예요.
+        /// </summary>
+        public static string OfflineStopText(OfflineStop stop)
+        {
+            switch (stop)
+            {
+                case OfflineStop.StageStep: return "할 일이 기다리고 있어요";
+                case OfflineStop.NeedsChoice: return "고를 차례예요";
+                case OfflineStop.Hospital: return "입원했어요";
+                case OfflineStop.Popup: return "확인할 일이 기다리고 있어요";
+                case OfflineStop.SpanEnded: return "기간이 끝났어요";
+                default: return string.Empty;
+            }
+        }
+
         /// <summary>"12분 34초".</summary>
         public static string PlayTime(float seconds)
         {
