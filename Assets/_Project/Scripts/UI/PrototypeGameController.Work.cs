@@ -266,10 +266,12 @@ namespace NthLife.UI
 
             int slotInYear = _session.SlotsDone % _rules.slots_per_year;
             int net = _work.PassDay(slotInYear, dayInSlot);
-            ShowPay(net);
 
-            // 돈 세션도 하루를 지나요: 월급날 적금 납입·신문값, 월말 이자 쌓기·그래프·추첨. 소식은 카드로 차례로 떠요 (결정 140·141·143).
-            ShowLotteryResult(_finance?.PassDay(slotInYear, dayInSlot, net > 0));
+            // 돈 세션도 하루를 지나요: 월급날 청년월세·적금 납입·신문값, 월말 이자 쌓기·그래프·추첨. 소식은 카드로 차례로 떠요
+            // (결정 140·141·143). 월급 글자에 청년월세가 함께 떠야 해서 돈 세션이 먼저 지나요 (최종 리뷰 M-2).
+            LotteryResult lottery = _finance?.PassDay(slotInYear, dayInSlot, net > 0);
+            ShowPay(net, _finance?.PaydaySubsidy ?? 0);
+            ShowLotteryResult(lottery);
             ShowFinanceNews();
 
             // 사건은 날마다 차례로 날짜를 넘겨요. 여행·입원 칸이면 줄에서 기다려요 (구현계획_직장말풍선 E1).
@@ -279,11 +281,11 @@ namespace NthLife.UI
         }
 
         // 월급이 들어온 날이면 돈 칩에 띄우고 첫 월급·누적 야근 같은 업적을 살펴요 (결정 32).
-        private void ShowPay(int net)
+        private void ShowPay(int net, int subsidy)
         {
             if (net > 0)
             {
-                _grade.Hud.FloatMoney(UiText.PayFloat(net));
+                _grade.Hud.FloatMoney(UiText.PayFloat(net, subsidy));
                 CheckWorkAchievements();
             }
         }

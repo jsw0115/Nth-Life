@@ -184,7 +184,7 @@ namespace NthLife.UI
             ShowLotteryResult(_finance?.PassDay(slotInYear, _loop.DayIndex - 1, payday)); // 하루가 지난 뒤라 날 번호 - 1
             if (_finance != null)
             {
-                string notes = DrainHousingNotes(); // 잔소리·청년월세 끝은 요약 줄로 (구현계획_주거 H12)
+                string notes = DrainHousingNotes(int.MaxValue); // 잔소리·청년월세 끝은 요약 줄로 (구현계획_주거 H12)
                 if (notes.Length > 0)
                 {
                     report.Lines.Add(notes);

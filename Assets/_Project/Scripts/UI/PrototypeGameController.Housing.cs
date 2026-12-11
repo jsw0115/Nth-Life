@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using NthLife.Life;
 
 namespace NthLife.UI
@@ -56,25 +55,34 @@ namespace NthLife.UI
                 return;
             }
 
-            string text = DrainHousingNotes();
+            string text = DrainHousingNotes(UiText.NoteFloatChars);
             if (text.Length > 0)
             {
                 _grade.Hud.FloatMoney(text);
             }
         }
 
-        // 쪽지를 먼저 쌓은 차례로 모두 꺼내 한 줄로 이어요 (없으면 빈 글자).
-        private string DrainHousingNotes()
+        // 쪽지를 먼저 쌓은 차례로 꺼내 한 줄로 이어요 (없으면 빈 글자). 글자 수가 maxChars를 넘기게 되는 쪽지부터는 대기열에 남겨요:
+        // 돈 칩 글자가 한 줄이라 길면 화면 밖으로 나가요. 남은 쪽지는 이 글자가 지나간 뒤 ShowDay가 다시 꺼내요. 첫 쪽지는 늘 꺼내요.
+        private string DrainHousingNotes(int maxChars)
         {
-            var texts = new List<string>();
+            string text = string.Empty;
             int grade = _finance.Housing.Credit.Grade;
-            for (HousingNote note = _finance.TakeHousingNote(); note != HousingNote.None;
-                note = _finance.TakeHousingNote())
+            for (HousingNote note = _finance.Housing.PeekNote(); note != HousingNote.None;
+                note = _finance.Housing.PeekNote())
             {
-                texts.Add(UiText.HousingNoteText(note, grade));
+                string joined = text.Length == 0 ? UiText.HousingNoteText(note, grade)
+                    : text + NoteJoin + UiText.HousingNoteText(note, grade);
+                if (text.Length > 0 && joined.Length > maxChars)
+                {
+                    break;
+                }
+
+                _finance.TakeHousingNote();
+                text = joined;
             }
 
-            return string.Join(NoteJoin, texts);
+            return text;
         }
     }
 }

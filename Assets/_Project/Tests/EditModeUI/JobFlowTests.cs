@@ -681,6 +681,56 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 청년월세 지원금이 들어오는 월급날에는 돈 칩 글자에 월급과 함께 "청년월세 +₩200,000"이 떠요. 본가는 월급만이에요
+        // (결정 463, 최종 리뷰 M-2).
+        [TestCase(HomeStage.OneRoom, true)]
+        [TestCase(HomeStage.Parents, false)]
+        public void PaydayFloatShowsTheYouthRentSubsidy(HomeStage stage, bool subsidy)
+        {
+            int payDay = Enumerable.Range(0, GameCalendar.DaysIn(0))
+                .First(d => GameCalendar.Date(0, d).day == WorkRules.PayDay);
+            WorkPlay play = WorkPlay.Begin();
+            FinanceSession finance = Finance(play, Draws(0.5, 0.0, 0.5));
+            if (stage != HomeStage.Parents)
+            {
+                Assert.That(finance.MoveHome(stage), Is.True);
+            }
+
+            using (TownRig rig = AtWorkWith(play, finance))
+            {
+                TownLoop loop = rig.Loop;
+                rig.PassDaysUntil(() => loop.DayIndex > payDay - 1);
+                rig.PassDay();
+                string text = rig.Grade.Hud.MoneyFloatText;
+                Assert.That(text, Does.StartWith("+₩"));
+                Assert.That(text.EndsWith(" · 청년월세 +₩200,000"), Is.EqualTo(subsidy), text);
+            }
+        }
+
+        // 돈 칩 글자는 한 줄이라 쪽지를 글자 수 한계(UiText.NoteFloatChars)까지만 이어요. 넘치는 쪽지는 대기열에 남았다가
+        // 앞 글자가 지나간 뒤 따로 떠요 (최종 리뷰 M-6).
+        [Test]
+        public void LongHousingNotesFloatInTwoTurns()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            FinanceSession finance = Finance(play, Draws(0.5, 0.0, 0.5));
+            finance.Housing.Note(HousingNote.SubsidyEnded);
+            finance.Housing.Note(HousingNote.Nag);
+            finance.Housing.Note(HousingNote.CreditDown);
+            using (TownRig rig = AtWorkWith(play, finance))
+            {
+                rig.Call("ShowDay");
+                Assert.That(rig.Grade.Hud.MoneyFloatText, Is.EqualTo("청년월세 지원이 끝났어요 · 부모님 잔소리… 멘탈 −2"));
+                Assert.That(finance.Housing.HasNotes, Is.True, "셋째 쪽지는 남아요");
+                rig.Call("ShowDay");
+                Assert.That(rig.Grade.Hud.MoneyFloatText, Does.StartWith("청년월세"), "앞 글자가 떠 있는 동안은 기다려요");
+                rig.Grade.Hud.ClearFloat();
+                rig.Call("ShowDay");
+                Assert.That(rig.Grade.Hud.MoneyFloatText, Is.EqualTo("신용 3등급으로 내려갔어요"));
+                Assert.That(finance.Housing.HasNotes, Is.False);
+            }
+        }
+
         [Test]
         public void DepositAndSavingButtonsMoveMoney()
         {

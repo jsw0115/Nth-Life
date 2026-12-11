@@ -456,7 +456,6 @@ namespace NthLife.Tests
             Assert.Throws<ArgumentException>(SpoiledHousing((h, c) => c.grade = 6));
             Assert.Throws<ArgumentException>(SpoiledHousing((h, c) => c.streak = HousingRules.OnTimeMonths));
             Assert.Throws<ArgumentException>(SpoiledHousing((h, c) => c.streak = -1));
-            Assert.Throws<ArgumentException>(SpoiledHousing((h, c) => h.deposit = 5_000_000));
             Assert.Throws<ArgumentException>(SpoiledHousing((h, c) => h.deposit = -1));
             Assert.Throws<ArgumentException>(SpoiledHousing((h, c) => h.subsidy_left = 25));
             Assert.Throws<ArgumentException>(SpoiledHousing((h, c) => h.subsidy_left = -1));
@@ -464,6 +463,28 @@ namespace NthLife.Tests
             Assert.Throws<ArgumentException>(SpoiledHousing((h, c) => h.notes.Add((int)HousingNote.None)));
             Assert.Throws<ArgumentException>(SpoiledHousing((h, c) => h.notes.Add(99)));
             Assert.Throws<ArgumentException>(SpoiledHousing((h, c) => h.notes = null));
+        }
+
+        // 보증금은 낸 만큼이 진실이에요: 초안 값(HousingRules.Deposit)을 고쳐도 저장한 판이 버려지지 않고, 이사하면 낸 만큼 돌려받아요
+        // (최종 리뷰 M-1, 계획 Task 5의 "보증금 == 단계 값" 검사에서 일부러 벗어나요).
+        [Test]
+        public void HousingKeepsSavedDepositWhenTheDraftChanges()
+        {
+            var ledger = new HousingLedger();
+            HousingSaveData housing = SavedHousing(ledger, out CreditSaveData credit);
+            housing.deposit = 5_000_000; // 저장할 때 오피스텔 보증금이 지금 초안(1,000만)과 달랐어요
+            var restored = new HousingLedger();
+            Assert.DoesNotThrow(() => restored.Restore(housing, credit));
+            Assert.That(restored.Stage, Is.EqualTo(HomeStage.Officetel));
+            Assert.That(restored.Deposit, Is.EqualTo(5_000_000L));
+            Assert.That(restored.MoveTo(HomeStage.Parents, 0), Is.EqualTo(5_000_000L), "낸 만큼 돌려받아요");
+        }
+
+        private static HousingSaveData SavedHousing(HousingLedger ledger, out CreditSaveData credit)
+        {
+            ledger.MoveTo(HomeStage.Officetel, 20_000_000);
+            credit = ledger.Credit.ToSave();
+            return ledger.ToSave();
         }
 
         [Test]

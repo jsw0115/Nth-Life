@@ -114,6 +114,20 @@ namespace NthLife.Tests
         }
 
         [Test]
+        public void PeekNoteLeavesTheQueue()
+        {
+            var ledger = new HousingLedger();
+            Assert.AreEqual(HousingNote.None, ledger.PeekNote());
+            ledger.Note(HousingNote.Nag);
+            ledger.Note(HousingNote.CreditUp);
+
+            Assert.AreEqual(HousingNote.Nag, ledger.PeekNote());
+            Assert.AreEqual(HousingNote.Nag, ledger.PeekNote(), "보기만 해서 그대로예요");
+            Assert.AreEqual(HousingNote.Nag, ledger.TakeNote());
+            Assert.AreEqual(HousingNote.CreditUp, ledger.PeekNote());
+        }
+
+        [Test]
         public void SubsidyEndsAfterTwentyFour()
         {
             var ledger = new HousingLedger();

@@ -263,6 +263,33 @@ namespace NthLife.Tests
             Assert.AreEqual(0, school.RecoveryBonusPercent);
         }
 
+        // 새 인생(Start)은 집 쉬기 덤을 지워요: 앞 인생이 전세로 끝나도 다음 인생은 본가(0%)로 시작해요 (결정 456, 최종 리뷰 I-1).
+        [Test]
+        public void NewLifeClearsRecoveryBonus()
+        {
+            var school = WorkSessionTests.BeginWork(_rules, 50).school;
+            school.SetRecoveryBonus(WorkSession.RestId, HousingRules.RestBonusPercent[(int)HomeStage.Jeonse]);
+            Assert.AreEqual(10, school.RecoveryBonusPercent);
+
+            school.Start(4, "female", TestData.GeneralHigh);
+
+            Assert.AreEqual(0, school.RecoveryBonusPercent);
+            Assert.IsNull(school.RecoveryBonusId);
+        }
+
+        [Test]
+        public void PaydaySubsidyIsRemembered()
+        {
+            var finance = Begin(100_000, out _);
+            Assert.IsTrue(finance.MoveHome(HomeStage.OneRoom));
+
+            finance.PassDay(Slot, Payday, true);
+            Assert.AreEqual(HousingRules.SubsidyMonthly, finance.PaydaySubsidy);
+
+            finance.PassDay(Slot, Payday - 1, false);
+            Assert.AreEqual(0, finance.PaydaySubsidy, "월급날이 아닌 날은 0이에요");
+        }
+
         [Test]
         public void NetWorthCountsDeposit()
         {

@@ -147,6 +147,12 @@ namespace NthLife.Life
             }
         }
 
+        /// <summary>다음에 꺼낼 쪽지를 꺼내지 않고 봐요. 없으면 None이에요.</summary>
+        public HousingNote PeekNote()
+        {
+            return notes.Count > 0 ? notes.Peek() : HousingNote.None;
+        }
+
         /// <summary>쌓인 쪽지를 먼저 쌓은 차례로 하나 꺼내요. 없으면 None이에요.</summary>
         public HousingNote TakeNote()
         {
@@ -175,8 +181,9 @@ namespace NthLife.Life
 
         /// <summary>
         /// 저장한 값으로 되살려요. 처음 그대로인 장부에만 되고(아니면 InvalidOperationException), 값이 맞지 않으면
-        /// ArgumentException이고 그때는 아무것도 바꾸지 않아요: 단계·등급·연속·쪽지 종류가 범위 밖이거나, 보증금이 단계의 값과
-        /// 다르거나, 청년월세 남은 달이 0~24 밖이거나, 음수가 있을 때예요 (S9).
+        /// ArgumentException이고 그때는 아무것도 바꾸지 않아요: 단계·등급·연속·쪽지 종류가 범위 밖이거나, 청년월세 남은 달이
+        /// 0~24 밖이거나, 음수가 있을 때예요 (S9). 보증금은 낸 만큼이 진실이라 0 이상이면 받아요: 초안 값(HousingRules.Deposit)을
+        /// 고쳐도 저장한 판이 버려지지 않아요 (최종 리뷰 M-1).
         /// </summary>
         public void Restore(HousingSaveData housing, CreditSaveData credit)
         {
@@ -210,7 +217,7 @@ namespace NthLife.Life
         private static HousingNote[] Check(HousingSaveData data)
         {
             bool stage = Enum.IsDefined(typeof(HomeStage), data.stage);
-            if (!data.has_housing || !stage || data.notes == null || data.deposit != HousingRules.Deposit[data.stage]
+            if (!data.has_housing || !stage || data.notes == null || data.deposit < 0
                 || data.subsidy_left < 0 || data.subsidy_left > HousingRules.SubsidyMonths || data.parent_months < 0)
             {
                 throw new ArgumentException("주거 세이브가 없거나 단계·보증금·청년월세·본가 달 값이 맞지 않아요.", nameof(data));

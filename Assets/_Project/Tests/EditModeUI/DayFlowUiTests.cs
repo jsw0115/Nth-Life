@@ -697,6 +697,8 @@ namespace NthLife.UI.Tests
         public void PayFloatText()
         {
             Assert.That(UiText.PayFloat(2400000), Is.EqualTo("+₩2,400,000"));
+            Assert.That(UiText.PayFloat(2400000, 0), Is.EqualTo("+₩2,400,000"));
+            Assert.That(UiText.PayFloat(2400000, 200000), Is.EqualTo("+₩2,400,000 · 청년월세 +₩200,000"));
         }
 
         private GradeView BuildGrade()

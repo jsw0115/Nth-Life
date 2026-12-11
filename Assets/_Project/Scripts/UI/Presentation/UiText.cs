@@ -452,6 +452,13 @@ namespace NthLife.UI
         public static string PayFloat(int net) => "+₩" + Number(net);
 
         /// <summary>
+        /// 청년월세 지원금(결정 463)도 들어온 월급날 글자: "+₩2,400,000 · 청년월세 +₩200,000". 지원금이 0이면 월급 글자와
+        /// 같아요 (최종 리뷰 M-2).
+        /// </summary>
+        public static string PayFloat(int net, int subsidy) =>
+            subsidy > 0 ? PayFloat(net) + " · 청년월세 " + PayFloat(subsidy) : PayFloat(net);
+
+        /// <summary>
         /// 복권 추첨 때 돈 칩에서 떠오르는 글자 (구현계획_돈메뉴 M16): 꽝은 "복권 꽝", 3·4등은 "복권 4등 +₩10,000". 1·2등은
         /// 카드가 떠서 글자가 없어요. 산 장이 없으면(null) 빈 글자예요. 글자는 제안이에요.
         /// </summary>
@@ -670,6 +677,12 @@ namespace NthLife.UI
             int bonus = HousingRules.RestBonusPercent[(int)stage];
             return bonus > 0 ? $"쉬기 회복 {Signed(bonus)}%" : string.Empty;
         }
+
+        /// <summary>
+        /// 돈 칩 글자 하나에 이어 붙이는 주거 쪽지 글자 수의 위 한계예요. 이보다 길어지면 나머지는 다음 글자로 미뤄요
+        /// (가장 작은 화면에 한 줄로 들어가는 길이, ScreenFitTests.HousingFloatFits, 최종 리뷰 M-6).
+        /// </summary>
+        public const int NoteFloatChars = 36;
 
         /// <summary>주거 쪽지를 돈 칩에 띄울 글자로 바꿔요. grade는 바뀐 뒤 신용 등급이에요 (구현계획_주거 H12, 글자는 제안).</summary>
         public static string HousingNoteText(HousingNote note, int grade)
