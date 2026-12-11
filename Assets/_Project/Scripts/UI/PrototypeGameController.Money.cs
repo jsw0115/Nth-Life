@@ -162,6 +162,8 @@ namespace NthLife.UI
                 Newspaper = on => Guarded(() => OnMoneyNewspaper(on)),
                 Ticket = () => Guarded(OnMoneyTicket),
                 Move = stage => Guarded(() => OnHouseMove(stage)),
+                BuyHouse = () => Guarded(OnHouseBuy),
+                SellHouse = () => Guarded(OnHouseSell),
             };
         }
 

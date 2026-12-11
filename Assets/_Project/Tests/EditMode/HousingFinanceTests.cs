@@ -518,6 +518,7 @@ namespace NthLife.Tests
             Assert.AreEqual(20_000_000L, sale.Tax);
             Assert.AreEqual(340_000_000L, sale.LoanLeft);
             Assert.AreEqual(240_000_000L, sale.Receive);
+            Assert.IsTrue(sale.CanSell);
 
             Assert.IsTrue(finance.SellHouse());
 
@@ -544,9 +545,21 @@ namespace NthLife.Tests
         {
             var finance = Owner(Begin(0, out var school), OwnedSave(300_000_000, Price, 340_000_000));
 
+            Assert.IsFalse(finance.PreviewSale().CanSell, "받는 돈이 음수인데 가진 돈이 모자라요");
             Assert.IsFalse(finance.SellHouse());
             Assert.AreEqual(0L, school.Money);
             Assert.AreEqual(HomeStage.Owned, finance.Housing.Stage);
+        }
+
+        // 받는 돈이 음수여도 가진 돈으로 메우면 팔 수 있어요 (CanSell은 SellHouse와 같은 규칙).
+        [Test]
+        public void CanSellCountsTheCashOnHand()
+        {
+            var finance = Owner(Begin(40_000_000, out var school), OwnedSave(300_000_000, Price, 340_000_000));
+
+            Assert.IsTrue(finance.PreviewSale().CanSell);
+            Assert.IsTrue(finance.SellHouse());
+            Assert.AreEqual(0L, school.Money);
         }
 
         [Test]

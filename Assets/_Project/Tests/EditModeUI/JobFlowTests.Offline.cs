@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Text.RegularExpressions;
 using NthLife.Characters;
 using NthLife.Core;
@@ -77,6 +78,75 @@ namespace NthLife.UI.Tests
                     Is.EqualTo(HousingRules.SubsidyMonthly), "지원금 한 달치");
                 Assert.That(room.Get<FinanceSession>("_finance").Housing.SubsidyLeft,
                     Is.EqualTo(HousingRules.SubsidyMonths - 1));
+            }
+        }
+
+        // 월급날을 지나는 꺼 둔 진행에서 대출 상환액만큼 돈이 줄고 요약에 상환·남은 대출 줄이 있어요. 지원금이 없는 본가·내 집이라
+        // 둘의 차이는 상환액뿐이에요 (구현계획_주거 Task 9, H5).
+        [Test]
+        public void OfflineRepaysOnPayday()
+        {
+            using (TownRig owner = WorkingRig())
+            using (TownRig renter = WorkingRig())
+            {
+                owner.Session.AddMoney(200_000_000);
+                renter.Session.AddMoney(200_000_000);
+                FinanceSession finance = owner.Get<FinanceSession>("_finance");
+                Assert.That(finance.BuyHouse(), Is.True);
+                long monthly = finance.Housing.Loan.Monthly;
+                owner.Get<WorkSession>("_work").Events.Clear();
+                renter.Get<WorkSession>("_work").Events.Clear();
+                long ownerStart = owner.Session.Money;
+                long renterStart = renter.Session.Money;
+                long millis = (long)(30 * GameCalendar.DaySeconds * 1000f) + 1;
+                var ownerRun = ((OfflineReport, System.Action))owner.Call("RunOffline", millis);
+                var renterRun = ((OfflineReport, System.Action))renter.Call("RunOffline", millis);
+                Assert.That(ownerRun.Item1.Pays, Is.EqualTo(1));
+                long ownerGain = owner.Session.Money - ownerStart;
+                long renterGain = renter.Session.Money - renterStart;
+                Assert.That(renterGain - ownerGain, Is.EqualTo(monthly), "월급날 상환액만큼 덜 늘어요");
+                long left = finance.Housing.LoanBalance;
+                Assert.That(left, Is.LessThan(350_000_000L));
+                Assert.That(ownerRun.Item1.Lines,
+                    Does.Contain($"대출 상환 {UiText.Number(monthly)}원 · 남은 대출 {UiText.Number(left)}원"));
+                Assert.That(renterRun.Item1.Lines.Any(l => l.StartsWith("대출")), Is.False);
+            }
+        }
+
+        // 월급날 낼 돈이 모자라면 요약에 "신용 4등급으로 내려갔어요"(쪽지를 쌓을 때 등급)가 있고 상환 줄은 없어요.
+        [Test]
+        public void OfflineMissedPaymentLowersCredit()
+        {
+            using (TownRig rig = WorkingRig())
+            {
+                rig.Session.AddMoney(200_000_000);
+                FinanceSession finance = rig.Get<FinanceSession>("_finance");
+                Assert.That(finance.BuyHouse(), Is.True);
+                rig.Session.AddMoney(-rig.Session.Money); // 월급 말고는 돈이 없어요
+                rig.Get<WorkSession>("_work").Events.Clear();
+                long millis = (long)(30 * GameCalendar.DaySeconds * 1000f) + 1;
+                var run = ((OfflineReport, System.Action))rig.Call("RunOffline", millis);
+                Assert.That(finance.Housing.Credit.Grade, Is.EqualTo(4));
+                Assert.That(run.Item1.Lines, Does.Contain("신용 4등급으로 내려갔어요"));
+                Assert.That(run.Item1.Lines.Any(l => l.StartsWith("대출 상환")), Is.False);
+            }
+        }
+
+        // 꺼 둔 동안 받은 청년월세 지원금도 요약 줄이에요 (본가는 줄이 없어요).
+        [Test]
+        public void OfflineSubsidyLine()
+        {
+            using (TownRig room = WorkingRig())
+            using (TownRig home = WorkingRig())
+            {
+                Assert.That(room.Get<FinanceSession>("_finance").MoveHome(HomeStage.OneRoom), Is.True);
+                room.Get<WorkSession>("_work").Events.Clear();
+                home.Get<WorkSession>("_work").Events.Clear();
+                long millis = (long)(30 * GameCalendar.DaySeconds * 1000f) + 1;
+                var roomRun = ((OfflineReport, System.Action))room.Call("RunOffline", millis);
+                var homeRun = ((OfflineReport, System.Action))home.Call("RunOffline", millis);
+                Assert.That(roomRun.Item1.Lines, Does.Contain("청년월세 지원 +200,000원"));
+                Assert.That(homeRun.Item1.Lines.Any(l => l.StartsWith("청년월세")), Is.False);
             }
         }
 

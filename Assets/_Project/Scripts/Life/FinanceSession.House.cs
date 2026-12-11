@@ -32,15 +32,16 @@ namespace NthLife.Life
         public bool CanBuy { get; }
     }
 
-    /// <summary>집 팔기 미리보기예요: 집값, 남은 대출, 세금, 받는 돈 (인생 초안 4-2, 초안).</summary>
+    /// <summary>집 팔기 미리보기예요: 집값, 남은 대출, 세금, 받는 돈, 팔 수 있는지 (인생 초안 4-2, 초안).</summary>
     public sealed class HouseSale
     {
-        public HouseSale(long price, long loanLeft, long tax, long receive)
+        public HouseSale(long price, long loanLeft, long tax, long receive, bool canSell)
         {
             Price = price;
             LoanLeft = loanLeft;
             Tax = tax;
             Receive = receive;
+            CanSell = canSell;
         }
 
         /// <summary>집값(원).</summary>
@@ -54,6 +55,11 @@ namespace NthLife.Life
 
         /// <summary>집값 - 남은 대출 - 세금 (원).</summary>
         public long Receive { get; }
+
+        /// <summary>
+        /// 지금 팔 수 있는지예요. 받는 돈이 음수여도(대출이 집값보다 큼) 가진 돈으로 메우면 돼요 (가진 돈 + 받는 돈이 0 이상).
+        /// </summary>
+        public bool CanSell { get; }
     }
 
     /// <summary>
@@ -101,16 +107,18 @@ namespace NthLife.Life
             long price = Housing.House.Price;
             long left = Housing.LoanBalance;
             long tax = HouseMarket.SaleTax(price, Housing.BoughtPrice);
-            return new HouseSale(price, left, tax, price - left - tax);
+            long receive = price - left - tax;
+            return new HouseSale(price, left, tax, receive, _school.Money + receive >= 0);
         }
 
         /// <summary>
-        /// 집을 팔아요. 내 집이 아니거나, 대출이 집값보다 커서 가진 돈이 음수가 되면 false예요. 팔면 원룸에 살고 회복 배율도 바뀌어요.
+        /// 집을 팔아요. 내 집이 아니거나 팔 수 없으면(<see cref="HouseSale.CanSell"/>, 대출이 집값보다 커서 가진 돈이 음수가
+        /// 되는 경우) false예요. 팔면 원룸에 살고 회복 배율도 바뀌어요.
         /// </summary>
         public bool SellHouse()
         {
             HouseSale sale = PreviewSale();
-            if (sale == null || _school.Money + sale.Receive < 0)
+            if (sale == null || !sale.CanSell)
             {
                 return false;
             }

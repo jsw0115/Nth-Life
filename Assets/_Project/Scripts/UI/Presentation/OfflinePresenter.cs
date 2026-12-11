@@ -38,6 +38,13 @@ namespace NthLife.UI
             return new FamilyPopupData { Title = Title, Message = string.Join("\n", lines) };
         }
 
+        /// <summary>꺼 둔 동안 낸 대출 상환액 줄: "대출 상환 1,878,876원 · 남은 대출 340,000,000원" (구현계획_주거 H5, 제안 문구).</summary>
+        public static string LoanLine(long repaid, long left) =>
+            $"대출 상환 {UiText.Number(repaid)}원 · 남은 대출 {UiText.Number(left)}원";
+
+        /// <summary>꺼 둔 동안 받은 청년월세 지원금 줄: "청년월세 지원 +200,000원" (결정 463, 제안 문구).</summary>
+        public static string SubsidyLine(long received) => $"청년월세 지원 +{UiText.Number(received)}원";
+
         private static void AddTime(List<string> lines, OfflineReport r)
         {
             if (r.ClockBack)
