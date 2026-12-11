@@ -405,6 +405,22 @@ namespace NthLife.UI
             return tenths % 10 == 0 ? whole + "억" : $"{whole}.{tenths % 10}억";
         }
 
+        /// <summary>
+        /// 큰 돈을 짧게: "1,000만", "2억", "1억 5,000만". 만 원 아래는 버려요 ([집] 탭 보증금 글자, 구현계획_주거 H10, 제안).
+        /// </summary>
+        public static string ManEok(long value)
+        {
+            long eok = value / 100_000_000L;
+            long man = value % 100_000_000L / 10_000L;
+            string manText = Number(man) + "만";
+            if (eok == 0)
+            {
+                return manText;
+            }
+
+            return Number(eok) + "억" + (man > 0 ? " " + manText : string.Empty);
+        }
+
         /// <summary>주가 변동 글자: "▲5%", "▼35%", 같으면 "0%" (처음 가격 대비, 반올림, 구현계획_돈메뉴 M8·13 제안).</summary>
         public static string Change(long price, long start)
         {
@@ -434,6 +450,13 @@ namespace NthLife.UI
 
         /// <summary>월급날 돈 칩에서 떠오르는 글자: "+₩2,400,000". 한 번에 받는 금액이라 int예요 (계획 F2).</summary>
         public static string PayFloat(int net) => "+₩" + Number(net);
+
+        /// <summary>
+        /// 청년월세 지원금(결정 463)도 들어온 월급날 글자: "+₩2,400,000 · 청년월세 +₩200,000". 지원금이 0이면 월급 글자와
+        /// 같아요 (최종 리뷰 M-2).
+        /// </summary>
+        public static string PayFloat(int net, int subsidy) =>
+            subsidy > 0 ? PayFloat(net) + " · 청년월세 " + PayFloat(subsidy) : PayFloat(net);
 
         /// <summary>
         /// 복권 추첨 때 돈 칩에서 떠오르는 글자 (구현계획_돈메뉴 M16): 꽝은 "복권 꽝", 3·4등은 "복권 4등 +₩10,000". 1·2등은
@@ -624,6 +647,54 @@ namespace NthLife.UI
                     return "소문은 흘려들었어요"; // 놓쳐도 아무 일 없어요 (M10)
                 default:
                     return $"장애 놓침 · 실적 {Signed(WorkRules.OutageMissPerformance)}";
+            }
+        }
+
+        /// <summary>사는 곳 이름 (구현계획_주거 H1·H10, 글자는 제안).</summary>
+        public static string HomeStageName(HomeStage stage)
+        {
+            switch (stage)
+            {
+                case HomeStage.Parents: return "본가";
+                case HomeStage.OneRoom: return "원룸 월세";
+                case HomeStage.Officetel: return "오피스텔";
+                case HomeStage.Jeonse: return "전세";
+                default: return "내 집";
+            }
+        }
+
+        /// <summary>
+        /// 사는 곳의 효과 글자: 본가는 "체력 −1/달", 쉬기 회복이 있으면 "쉬기 회복 +5%", 없으면 빈 글자예요
+        /// (결정 456·464, 구현계획_주거 H10).
+        /// </summary>
+        public static string HomeEffect(HomeStage stage)
+        {
+            if (stage == HomeStage.Parents)
+            {
+                return $"체력 {Signed(HousingRules.ParentsStaminaPerMonth)}/달";
+            }
+
+            int bonus = HousingRules.RestBonusPercent[(int)stage];
+            return bonus > 0 ? $"쉬기 회복 {Signed(bonus)}%" : string.Empty;
+        }
+
+        /// <summary>
+        /// 돈 칩 글자 하나에 이어 붙이는 주거 쪽지 글자 수의 위 한계예요. 이보다 길어지면 나머지는 다음 글자로 미뤄요
+        /// (가장 작은 화면에 한 줄로 들어가는 길이, ScreenFitTests.HousingFloatFits, 최종 리뷰 M-6).
+        /// </summary>
+        public const int NoteFloatChars = 36;
+
+        /// <summary>주거 쪽지를 돈 칩에 띄울 글자로 바꿔요. grade는 바뀐 뒤 신용 등급이에요 (구현계획_주거 H12, 글자는 제안).</summary>
+        public static string HousingNoteText(HousingNote note, int grade)
+        {
+            switch (note)
+            {
+                case HousingNote.Nag: return $"부모님 잔소리… 멘탈 {Signed(HousingRules.NagMental)}";
+                case HousingNote.SubsidyEnded: return "청년월세 지원이 끝났어요";
+                case HousingNote.CreditDown: return $"신용 {grade}등급으로 내려갔어요";
+                case HousingNote.CreditUp: return $"신용 {grade}등급으로 올랐어요";
+                case HousingNote.LoanPaidOff: return "대출을 다 갚았어요";
+                default: return string.Empty;
             }
         }
 

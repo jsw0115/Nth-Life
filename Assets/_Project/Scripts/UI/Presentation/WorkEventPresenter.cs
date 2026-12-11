@@ -181,6 +181,48 @@ namespace NthLife.UI
             };
         }
 
+        /// <summary>
+        /// 첫 입사 이사 카드: [본가에 남기][원룸 구하기][오피스텔] (결정 434·459, 구현계획_주거 H7). 보증금이 모자라면 그 버튼이
+        /// 꺼져요. 전세는 [집] 탭에서만 옮겨요. 글자는 제안이에요.
+        /// </summary>
+        public static WorkCardData MoveCard(HousingLedger housing, long money, Action<HomeStage> pick)
+        {
+            string note = $"월세·관리비는 생활비(월급의 {WorkRules.LivingPercent}%) 안에서 나가요";
+            var lines = new List<string> { "회사 생활이 시작됐어요. 본가에 남을까요, 나가서 살까요?" };
+            lines.AddRange(new[] { HomeStage.Parents, HomeStage.OneRoom, HomeStage.Officetel }.Select(MoveLine));
+            lines.Add(note);
+            return new WorkCardData
+            {
+                Title = "독립할까요?",
+                Message = string.Join("\n", lines),
+                Buttons = new List<CardButton>
+                {
+                    Button("본가에 남기", () => pick(HomeStage.Parents)),
+                    Button("원룸 구하기", () => pick(HomeStage.OneRoom), housing.CanMoveTo(HomeStage.OneRoom, money)),
+                    Button("오피스텔", () => pick(HomeStage.Officetel), housing.CanMoveTo(HomeStage.Officetel, money)),
+                },
+            };
+        }
+
+        // "오피스텔: 매달 800,000원 · 보증금 1,000만 · 쉬기 회복 +5%"
+        private static string MoveLine(HomeStage stage)
+        {
+            var parts = new List<string> { $"매달 {UiText.Number(HousingRules.MonthlyCost[(int)stage])}원" };
+            long deposit = HousingRules.Deposit[(int)stage];
+            if (deposit > 0)
+            {
+                parts.Add($"보증금 {UiText.ManEok(deposit)}");
+            }
+
+            string effect = UiText.HomeEffect(stage);
+            if (effect.Length > 0)
+            {
+                parts.Add(effect);
+            }
+
+            return $"{UiText.HomeStageName(stage)}: " + string.Join(Dot, parts);
+        }
+
         // [멘탈 +10 (1점)](멘탈이 이미 상한이면 닫힘), 취미 3개, 연 취미가 있으면 [취미하러 가기].
         private static List<CardButton> LifeButtons(WorkSession work, Action spend, Action<string> unlock, Action go)
         {

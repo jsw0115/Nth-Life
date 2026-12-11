@@ -43,6 +43,7 @@ namespace NthLife.UI
             sections.Add(new WorkSection(() => _work, start => NewWork(start, loan)));
             sections.Add(new EventsSection(() => _work));
             sections.Add(new FinanceSection(_session, _random, () => _finance, AttachSavedFinance));
+            sections.Add(new HousingSection(_session, () => _finance));
             AddSlotAndFlowSections(sections);
             return sections;
         }
@@ -236,6 +237,7 @@ namespace NthLife.UI
                 ShowResumePoint(ResumeRules.PointOf(ResumeStateOf(life.pending_events.claimed_kind >= 0)));
             }
 
+            ShowMoveCardIfDue(); // 이사 카드를 못 본 채 껐으면 다시 띄워요 (카드가 뜨면 꺼 둔 진행은 쉬어요)
             Debug.Log($"[Prototype] 이어 하기: {_session.EnrolledSchoolId}, {_session.SlotsDone}칸");
         }
 

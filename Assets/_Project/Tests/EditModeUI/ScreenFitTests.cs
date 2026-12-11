@@ -703,6 +703,77 @@ namespace NthLife.UI.Tests
             AssertFits(view);
         }
 
+        // [집] 탭(결정 434): 이사 버튼 셋이 모두 켜지고 청년월세·신용 줄이 있는 가장 긴 모양이 가장 작은 화면에 들어가요.
+        [Test]
+        public void HousingFits()
+        {
+            WorkPlay play = WorkPlay.DebtThirty(borrowed: 30000000);
+            play.School.AddMoney(99_999_999_999L);
+            var finance = new FinanceSession(play.School, new FakeRandom());
+            var presenter = new MoneyPresenter(play.School, finance, () => 123_456_789L);
+            MoneyMenuView view = Build<MoneyMenuView>();
+            MoneyMenuData data = presenter.Menu(MoneyTab.House, new MoneyActions());
+            Assert.That(data.Rows.Single(r => r.Buttons.Count > 0).Buttons.Select(b => b.Label),
+                Does.Contain("오피스텔 · 보증금 1,000만").And.Contain("전세 · 보증금 2억"));
+            view.Bind(data);
+            AssertFits(view);
+            Assert.That(finance.MoveHome(HomeStage.Jeonse), Is.True);
+            view.Bind(presenter.Menu(MoneyTab.House, new MoneyActions()));
+            AssertFits(view);
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            popup.Bind(WorkEventPresenter.MoveCard(new HousingLedger(), 99_999_999_999L, stage => { }));
+            AssertCardFits(popup);
+        }
+
+        // 돈 칩에서 떠오르는 주거 쪽지 글자(결정 434): 컨트롤러가 이어 붙이는 가장 긴 모양(글자 수 한계 UiText.NoteFloatChars까지,
+        // 쪽지 둘이나 셋의 모든 짝)과 청년월세가 함께 뜬 월급 글자가 가장 작은 화면의 장면 틀 안에 들어가요 (최종 리뷰 M-6).
+        // 쪽지 셋을 다 이으면(49자) 넘쳐서 한계가 필요해요 (그 모양은 JobFlowTests.LongHousingNotesFloatInTwoTurns가 둘로 나눠요).
+        [Test]
+        public void HousingFloatFits()
+        {
+            var notes = new[]
+            {
+                HousingNote.SubsidyEnded, HousingNote.Nag, HousingNote.CreditDown, HousingNote.CreditUp,
+                HousingNote.LoanPaidOff,
+            };
+            int fitted = 0;
+            foreach (HousingNote first in notes)
+            {
+                foreach (HousingNote second in notes)
+                {
+                    string joined = UiText.HousingNoteText(first, 4) + " · " + UiText.HousingNoteText(second, 4);
+                    if (joined.Length <= UiText.NoteFloatChars)
+                    {
+                        AssertMoneyFloatFits(joined);
+                        fitted++;
+                    }
+                }
+            }
+
+            Assert.That(fitted, Is.GreaterThan(0));
+            AssertMoneyFloatFits(UiText.PayFloat(9_999_999, HousingRules.SubsidyMonthly));
+        }
+
+        private void AssertMoneyFloatFits(string text)
+        {
+            GradeView view = Build<GradeView>();
+            view.Bind(WorkGrade());
+            view.Hud.SetMoneyButton(true);
+            view.Hud.FloatMoney(text);
+            LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)view.transform.Find("Content"));
+            TMP_Text label = Array.Find(view.GetComponentsInChildren<TMP_Text>(), t => t.text == text);
+            var pill = (RectTransform)label.transform.parent;
+            for (int i = 0; i < 3; i++)
+            {
+                LayoutRebuilder.ForceRebuildLayoutImmediate(pill);
+            }
+
+            var frame = (RectTransform)view.transform;
+            Assert.That(label.preferredWidth, Is.LessThanOrEqualTo(label.rectTransform.rect.width + 1f), text);
+            Assert.That(Left(pill), Is.GreaterThanOrEqualTo(Left(frame) - 0.5f), "왼쪽으로 넘쳐요: " + text);
+            Assert.That(Right(pill), Is.LessThanOrEqualTo(Right(frame) + 0.5f), "오른쪽으로 넘쳐요: " + text);
+        }
+
         // 가장 긴 코드 문항(이진 탐색 11줄)과 가장 긴 보기 5개예요.
         private static QuizScreenData LongestQuiz(JobPresenter presenter)
         {

@@ -146,6 +146,10 @@ namespace NthLife.DataModels
         public WorkEventsSaveData pending_events = new WorkEventsSaveData();
         /// <summary>돈 세션 (Task 4b).</summary>
         public FinanceSaveData finance = new FinanceSaveData();
+        /// <summary>주거 장부 (구현계획_주거 Task 5, 예전 세이브엔 없어요).</summary>
+        public HousingSaveData housing = new HousingSaveData();
+        /// <summary>신용 등급 (구현계획_주거 Task 5).</summary>
+        public CreditSaveData credit_grade = new CreditSaveData();
         /// <summary>컨트롤러 하루 흐름 (Task 5a·5b).</summary>
         public DayFlowSaveData day_flow = new DayFlowSaveData();
 
@@ -182,6 +186,8 @@ namespace NthLife.DataModels
             dev = fresh.dev;
             pending_events = fresh.pending_events;
             finance = fresh.finance;
+            housing = fresh.housing;
+            credit_grade = fresh.credit_grade;
             day_flow = fresh.day_flow;
         }
     }

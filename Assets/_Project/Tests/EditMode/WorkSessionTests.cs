@@ -538,6 +538,28 @@ namespace NthLife.Tests
             Assert.That(report.LoanLeft, Is.EqualTo(10070000));
         }
 
+        [TestCase(0L, true)]
+        [TestCase(5000000L, false)]
+        public void RepayShortFlag(long money, bool expectShort)
+        {
+            var loan = new LoanLedger();
+            loan.Borrow(10000000);
+            var (school, work) = Begun(50, null, loan);
+            Year(school, Place.Home);
+            SetMoney(school, money);
+            Assert.That(work.Preview().RepayShort, Is.EqualTo(expectShort), "미리 보기도 같은 값이에요");
+            Assert.That(work.Settle().RepayShort, Is.EqualTo(expectShort));
+        }
+
+        [Test]
+        public void RepayShortIsFalseWithoutLoan()
+        {
+            var (school, work) = Begun(50);
+            Year(school, Place.Home);
+            SetMoney(school, 0);
+            Assert.That(work.Settle().RepayShort, Is.False);
+        }
+
         [Test]
         public void RetireAt60()
         {

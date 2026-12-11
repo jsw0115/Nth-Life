@@ -277,6 +277,34 @@ namespace NthLife.UI.Tests
             AssertFinanceRevives(play, finance, loaded);
         }
 
+        // 주거 장부(쪽지 List<int>)와 신용 칸이 JSON을 거쳐도 같고, 되살린 장부도 같아요 (구현계획_주거 Task 5).
+        [Test]
+        public void HousingThroughJson()
+        {
+            var ledger = new HousingLedger();
+            ledger.MonthEnd();
+            ledger.MonthEnd();
+            ledger.MonthEnd();
+            ledger.MoveTo(HomeStage.Officetel, 20_000_000);
+            ledger.Subsidy(25);
+            for (int i = 0; i < 15; i++)
+            {
+                ledger.Credit.PaidOnTime();
+            }
+
+            var data = new SaveData();
+            data.life.housing = ledger.ToSave();
+            data.life.credit_grade = ledger.Credit.ToSave();
+            LifeData loaded = RoundTrip(data).life;
+            LifeSaveAssert.AreSame(data.life.housing, loaded.housing);
+            LifeSaveAssert.AreSame(data.life.credit_grade, loaded.credit_grade);
+            Assert.That(loaded.housing.notes, Is.EqualTo(new[] { (int)HousingNote.Nag }));
+            var revived = new HousingLedger();
+            revived.Restore(loaded.housing, loaded.credit_grade);
+            LifeSaveAssert.AreSame(ledger.ToSave(), revived.ToSave());
+            LifeSaveAssert.AreSame(ledger.Credit.ToSave(), revived.Credit.ToSave());
+        }
+
         private static void AssertFinanceRevives(WorkPlay play, FinanceSession finance, FinanceSaveData loaded)
         {
             var spare = new FakeRandom(0.9);

@@ -1,0 +1,39 @@
+using System;
+using System.Collections.Generic;
+
+namespace NthLife.DataModels
+{
+    /// <summary>
+    /// 주거 장부 상태예요 (<c>life.housing</c>, <c>HousingLedger</c>, 구현계획_주거 Task 5·H11). 돈은 <c>long</c>이에요 (결정 355).
+    /// 장부는 돈 세션 안에 있어서 <c>has_housing</c>이 거짓이면 예전 세이브예요: 본가·3등급에 이사 물음을 이미 한 것으로 이어요.
+    /// 쪽지 대기열(<c>notes</c>)은 앞에서부터 <c>HousingNote</c> 값을 담아요 (None은 없어요).
+    /// </summary>
+    [Serializable]
+    public sealed class HousingSaveData
+    {
+        /// <summary>주거 장부가 저장되어 있는지 (예전 세이브는 거짓, H11).</summary>
+        public bool has_housing;
+        /// <summary>사는 곳 (<c>HomeStage</c> 값, 0 본가).</summary>
+        public int stage;
+        /// <summary>맡긴 보증금 (원).</summary>
+        public long deposit;
+        /// <summary>청년월세 지원이 남은 달 (처음은 24).</summary>
+        public int subsidy_left = 24;
+        /// <summary>본가에서 맞은 월말 수.</summary>
+        public int parent_months;
+        /// <summary>이사 물음을 이미 했는지.</summary>
+        public bool move_asked;
+        /// <summary>쌓인 쪽지 (<c>HousingNote</c> 값, 먼저 쌓은 차례).</summary>
+        public List<int> notes = new List<int>();
+    }
+
+    /// <summary>신용 등급이에요 (<c>life.credit_grade</c>, <c>CreditGrade</c>). 처음 값은 3등급·연속 0이에요.</summary>
+    [Serializable]
+    public sealed class CreditSaveData
+    {
+        /// <summary>등급 (1~5, 1이 가장 좋아요).</summary>
+        public int grade = 3;
+        /// <summary>연속으로 제때 갚은 달 수 (0~11).</summary>
+        public int streak;
+    }
+}

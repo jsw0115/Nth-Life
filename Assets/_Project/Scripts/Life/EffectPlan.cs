@@ -78,6 +78,14 @@ namespace NthLife.Life
             return new EffectPlan(gauges, values[Types.Length]);
         }
 
+        /// <summary>그 게이지의 변화에 amount를 더한 새 계획이에요 (원래 계획은 안 바꿔요).</summary>
+        public EffectPlan Plus(GaugeType type, int amount)
+        {
+            var gauges = (int[])_gauges.Clone();
+            gauges[(int)type] += amount;
+            return new EffectPlan(gauges, Money);
+        }
+
         /// <summary>게이지를 하나라도 바꾸는지.</summary>
         public bool ChangesGauges => Array.Exists(_gauges, value => value != 0);
 

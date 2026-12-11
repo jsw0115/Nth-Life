@@ -259,6 +259,47 @@ namespace NthLife.UI.Tests
             Assert.That(popup.ButtonLabel, Is.EqualTo("확인"));
         }
 
+        // 첫 입사 이사 카드: 본가에 남기·원룸·오피스텔(보증금이 모자라면 꺼짐). 누르면 그 단계를 알려요 (결정 434·459).
+        [Test]
+        public void MoveCardButtons()
+        {
+            var housing = new HousingLedger();
+            HomeStage picked = HomeStage.Owned;
+
+            WorkCardData card = WorkEventPresenter.MoveCard(housing, 0, stage => picked = stage);
+
+            Assert.That(card.Title, Is.EqualTo("독립할까요?"));
+            Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "본가에 남기", "원룸 구하기", "오피스텔" }));
+            Assert.That(card.Buttons.Select(b => b.Enabled), Is.EqualTo(new[] { true, true, false }));
+            Assert.That(card.Message, Does.Contain("본가에 남을까요, 나가서 살까요?"));
+            Assert.That(card.Message, Does.Contain("생활비(월급의 70%) 안"));
+            card.Buttons[1].Click();
+            Assert.That(picked, Is.EqualTo(HomeStage.OneRoom));
+            card.Buttons[0].Click();
+            Assert.That(picked, Is.EqualTo(HomeStage.Parents));
+            Assert.That(WorkEventPresenter.MoveCard(housing, 10_000_000, stage => { }).Buttons[2].Enabled, Is.True);
+        }
+
+        [Test]
+        public void HousingNoteTexts()
+        {
+            Assert.That(UiText.HousingNoteText(HousingNote.CreditDown, 4), Is.EqualTo("신용 4등급으로 내려갔어요"));
+            Assert.That(UiText.HousingNoteText(HousingNote.CreditUp, 2), Is.EqualTo("신용 2등급으로 올랐어요"));
+            Assert.That(UiText.HousingNoteText(HousingNote.Nag, 3), Is.EqualTo("부모님 잔소리… 멘탈 −2"));
+            Assert.That(UiText.HousingNoteText(HousingNote.SubsidyEnded, 3), Is.EqualTo("청년월세 지원이 끝났어요"));
+            Assert.That(UiText.HousingNoteText(HousingNote.LoanPaidOff, 3), Is.EqualTo("대출을 다 갚았어요"));
+            Assert.That(UiText.HousingNoteText(HousingNote.None, 3), Is.EqualTo(string.Empty));
+        }
+
+        [Test]
+        public void HomeStageNames()
+        {
+            Assert.That(
+                new[] { HomeStage.Parents, HomeStage.OneRoom, HomeStage.Officetel, HomeStage.Jeonse, HomeStage.Owned }
+                    .Select(UiText.HomeStageName),
+                Is.EqualTo(new[] { "본가", "원룸 월세", "오피스텔", "전세", "내 집" }));
+        }
+
         private static WorkCardData Points(WorkPlay play)
         {
             return WorkEventPresenter.LifePoints(play.Work, s_none, id => { }, s_none, s_none);

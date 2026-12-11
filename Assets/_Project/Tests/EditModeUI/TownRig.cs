@@ -65,7 +65,7 @@ namespace NthLife.UI.Tests
             ("OnApplied", true), ("RefreshTown", true), ("_afterTransfer", false),
             ("RunOffline", true), ("_yearEnd", false), ("_offlineRunning", false), ("_choice", false),
             ("_hospital", false), ("_delay", false), ("_resultCategory", false), ("OnLeaveDeclined", true),
-            ("OnTermSettled", true),
+            ("OnTermSettled", true), ("OnMovePicked", true), ("OnHospitalConfirmed", true), ("Update", true),
         };
 
         /// <summary>시계를 따로 주지 않을 때 쓰는 날짜예요 (2026-12-09 수요일). 테스트가 실제 날짜에 기대지 않게 해요.</summary>
@@ -275,7 +275,15 @@ namespace NthLife.UI.Tests
 
         public void Set(string field, object value) => Field(field).SetValue(Controller, value);
 
-        public object Call(string method, params object[] args) => Method(method, args.Length).Invoke(Controller, args);
+        public object Call(string method, params object[] args)
+        {
+            if (method == "AttachFinance" && args.Length == 1 && args[0] is FinanceSession finance)
+            {
+                finance.Housing.AskMove(); // 미리 만든 돈 세션은 첫 입사를 거치지 않아서 이사 카드가 필요 없어요 (H7)
+            }
+
+            return Method(method, args.Length).Invoke(Controller, args);
+        }
 
         private static FieldInfo Field(string name)
         {

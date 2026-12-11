@@ -110,6 +110,7 @@ namespace NthLife.UI
                 return;
             }
 
+            _finance.StudentLoanSettled(report); // 학자금을 덜 갚으면 신용이 내려가요 (결정 458)
             _finance.Settle(company, performance);
             if (report.Resigned)
             {
@@ -160,6 +161,7 @@ namespace NthLife.UI
                 SellHalfOrAll = all => Guarded(() => OnMoneySell(all)),
                 Newspaper = on => Guarded(() => OnMoneyNewspaper(on)),
                 Ticket = () => Guarded(OnMoneyTicket),
+                Move = stage => Guarded(() => OnHouseMove(stage)),
             };
         }
 
