@@ -9,7 +9,9 @@ namespace NthLife.Life
         /// <summary>꺼 둔 시간의 상한(밀리초): 8시간이에요.</summary>
         public const long CapMillis = 28800000;
 
-        /// <summary>생존 게이지의 바닥 값이에요 (결정 236 "최저 10%").</summary>
+        /// <summary>
+        /// 생존 게이지의 바닥 값이에요 (결정 236 "최저 10%"). 시작할 때 이보다 낮던 게이지는 그 값이 바닥이에요 (올리지 않음).
+        /// </summary>
         public const int SurvivalFloor = 10;
 
         /// <summary>

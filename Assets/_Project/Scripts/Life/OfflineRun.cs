@@ -1,5 +1,6 @@
 using System;
-using NthLife.Idle;
+using System.Collections.Generic;
+using NthLife.Gauges;
 
 namespace NthLife.Life
 {
@@ -16,6 +17,7 @@ namespace NthLife.Life
         private readonly SchoolLifeSession _school;
         private readonly WorkSession _work;
         private readonly IOfflineHost _host;
+        private readonly Dictionary<GaugeType, int> _floors = new Dictionary<GaugeType, int>();
         private OfflineReport _report;
         private long _left;
 
@@ -86,6 +88,18 @@ namespace NthLife.Life
                 MoneyBefore = _school.Money,
             };
             _left = Math.Min(Math.Max(0L, offlineMillis), OfflineRules.CapMillis);
+            CaptureFloors();
+        }
+
+        // 게이지마다 바닥을 정해요: 10과 시작할 때 값 가운데 작은 쪽이에요. 꺼 둔 진행은 그 아래로 내리지 않고, 10보다
+        // 낮던 게이지를 올리지도 않아요 (결정 236 "최저 10%"의 오너 해석, 2026-12-11).
+        private void CaptureFloors()
+        {
+            _floors.Clear();
+            foreach (GaugeType type in GaugeTypes.Survival)
+            {
+                _floors[type] = Math.Min(OfflineRules.SurvivalFloor, _school.Gauges.Get(type));
+            }
         }
 
         private OfflineReport Close()
@@ -193,7 +207,16 @@ namespace NthLife.Life
             return null;
         }
 
-        private void ApplyFloor() => OfflineSettlement.ApplySurvivalFloor(_school.Gauges, OfflineRules.SurvivalFloor);
+        private void ApplyFloor()
+        {
+            foreach (KeyValuePair<GaugeType, int> floor in _floors)
+            {
+                if (_school.Gauges.Get(floor.Key) < floor.Value)
+                {
+                    _school.Gauges.Set(floor.Key, floor.Value);
+                }
+            }
+        }
 
         // 하루가 지났어요. 직장 하루 처리, 생존 바닥, 호스트 순서예요.
         private void OnDayPassed(int dayInSlot)
@@ -236,6 +259,9 @@ namespace NthLife.Life
             }
         }
 
+        // 화면 글자(UiText.Signed)와 같은 부호예요: 빼기는 "−"(U+2212)예요. UiText는 UI 쪽이라 여기 따로 둬요.
+        private static string Signed(int value) => value > 0 ? "+" + value : value < 0 ? "−" + (-value) : "0";
+
         private void Miss(WorkEventKind kind, string date)
         {
             switch (kind)
@@ -251,8 +277,8 @@ namespace NthLife.Life
                     break;
                 case WorkEventKind.ServerOutage:
                     _work.MissOutage();
-                    _report.OutageReports.Add($"{date} 서버 장애를 놓쳤어요 (실적 {WorkRules.OutageMissPerformance}, "
-                        + $"멘탈 {WorkRules.OutageMissMental})");
+                    _report.OutageReports.Add($"{date} 서버 장애를 놓쳤어요 (실적 {Signed(WorkRules.OutageMissPerformance)}, "
+                        + $"멘탈 {Signed(WorkRules.OutageMissMental)})");
                     break;
             }
         }

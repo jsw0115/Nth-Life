@@ -228,6 +228,7 @@ namespace NthLife.Tests
             Assert.That(missedPerformance - performance, Is.EqualTo(WorkRules.OutageMissPerformance));
             Assert.That(missedMental - mental, Is.EqualTo(WorkRules.OutageMissMental));
             Assert.That(report.OutageReports.Count, Is.EqualTo(1));
+            Assert.That(report.OutageReports[0], Does.EndWith("서버 장애를 놓쳤어요 (실적 −5, 멘탈 −5)"), "빼기는 −예요");
         }
 
         // 개발자가 장애 날(3일째)을 지난 뒤의 실적·멘탈이에요. 같은 판을 장애 없이 돌린 값과 견줘요.
@@ -268,6 +269,18 @@ namespace NthLife.Tests
             Assert.That(host.WatchedPerSlot, Has.All.EqualTo(OfflineRules.SurvivalFloor), "칸이 끝난 때도 바닥이에요");
             Assert.That(_school.Gauges.Get(GaugeType.Mental), Is.EqualTo(OfflineRules.SurvivalFloor));
             Assert.That(_school.IsEarlyEnded, Is.False);
+        }
+
+        // 꺼 둔 진행은 10보다 낮던 게이지를 올리지 않아요 (결정 236 오너 해석, 2026-12-11): 학원 칸에서 멘탈이 줄어도
+        // 시작한 3에서 멈춰요.
+        [Test]
+        public void FloorKeepsLowGaugeOnPlaceSlot()
+        {
+            SchoolPlaceSlot(Place.Academy);
+            SetGauge(_school, GaugeType.Mental, 3);
+            OfflineReport report = Run(Millis(30));
+            Assert.That(report.Days, Is.EqualTo(30));
+            Assert.That(_school.Gauges.Get(GaugeType.Mental), Is.EqualTo(3));
         }
 
         [Test]
@@ -512,6 +525,30 @@ namespace NthLife.Tests
             Assert.That(host.Days, Is.EqualTo(report.Days));
             Assert.That(host.Slots, Is.EqualTo(0), "기간에는 칸이 없어요");
             Assert.That(host.WatchedPerDay, Is.All.GreaterThanOrEqualTo(OfflineRules.SurvivalFloor));
+        }
+
+        // 줄지 않는 기간이면 3인 게이지는 3 그대로예요 (바닥까지 올리지 않아요).
+        [Test]
+        public void FloorDoesNotHeal()
+        {
+            SpanLoop span = SpanRig(EffectPlan.Of(0), 100);
+            SetGauge(_school, GaugeType.Stamina, 3);
+            OfflineReport report = RunSpan(span, Millis(30));
+            Assert.That(report.Days, Is.EqualTo(30));
+            Assert.That(_school.Gauges.Get(GaugeType.Stamina), Is.EqualTo(3));
+        }
+
+        // 바닥은 10과 시작할 때 값 가운데 작은 쪽이에요: 12에서 줄면 10, 3에서 줄면 3에서 멈춰요.
+        [TestCase(12, OfflineRules.SurvivalFloor)]
+        [TestCase(3, 3)]
+        public void FloorIsStartOrTen(int start, int floor)
+        {
+            SpanLoop span = SpanRig(EffectPlan.Of(GaugeType.Stamina, -15, 0));
+            SetGauge(_school, GaugeType.Stamina, start);
+            var host = new FakeHost { Watch = () => _school.Gauges.Get(GaugeType.Stamina) };
+            RunSpan(span, Millis(400), host);
+            Assert.That(host.WatchedPerDay, Is.All.GreaterThanOrEqualTo(floor));
+            Assert.That(_school.Gauges.Get(GaugeType.Stamina), Is.EqualTo(floor), "줄어서 바닥에 닿아요");
         }
 
         [Test]

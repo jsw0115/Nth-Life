@@ -89,10 +89,15 @@ namespace NthLife.UI
         }
 
         // 기간이 끝났으면 기간을 비우고 끝 동작을 돌려줘요. 기간의 끝(세션 쪽)은 RunSpan이 이미 했어요 (FinishSpan 한 번).
+        // 하루도 안 지났으면 다시 그릴 것이 없어요 (상태 줄을 지우지 않게).
         private (OfflineReport, Action) EndSpanRun(OfflineReport report)
         {
-            Action next = report.Stop == OfflineStop.SpanEnded ? EndSpan() : (Action)ShowResumedTown;
-            return (report, next);
+            if (report.Stop == OfflineStop.SpanEnded)
+            {
+                return (report, EndSpan());
+            }
+
+            return (report, report.Days > 0 ? ShowResumedTown : (Action)null);
         }
 
         // 칸 사이에서 멈췄으면 쉬는 시간을 맞춰 저장한 판이 같은 곳을 다시 띄우게 해요: 단계 화면이면 곧바로 NextSlot,
@@ -106,6 +111,11 @@ namespace NthLife.UI
             else if (_loop.Slot == null && _delay <= 0f)
             {
                 _delay = RestSeconds;
+            }
+
+            if (report.Days == 0 && report.Stop == OfflineStop.TimeUsed && !host.Began)
+            {
+                return (report, null); // 짧게 다녀왔어요: 걷던 길·상태 줄을 그대로 둬요 (다시 그리면 장소로 순간 이동해요)
             }
 
             bool resultDue = host.ResultDue;
@@ -130,6 +140,7 @@ namespace NthLife.UI
         private void FinishOffline(OfflineReport report, Action showStop)
         {
             CheckWorkAchievements();
+            EarnYearCoinsOffline();
             SaveLifeOrAccount();
             if (!OfflinePresenter.Worth(report))
             {
@@ -148,13 +159,12 @@ namespace NthLife.UI
             ? WorkFlow.BeforeSlot(_work) != WorkStep.None
             : JobFlow.BeforeSlot(_job) != JobStep.None || _university.NextStep() != CampusStep.None;
 
-        // 한 해가 끝난 칸이면 해마다 코인을 줘요 (RefreshTown과 같은 규칙). 끝에 판과 함께 저장해요.
+        // 진행이 끝난 뒤 지난 해만큼 해마다 코인을 줘요 (ForYears는 이미 준 해를 빼요). 판과 함께 저장해요. 진행 중에 주면
+        // 오류로 판을 다시 되살릴 때 계정의 코인만 남아 같은 해를 또 받아요.
         private void EarnYearCoinsOffline()
         {
-            if (_session.IsYearComplete)
-            {
-                _closet.Earn(_coins.ForYears(_session.SlotsDone / _rules.slots_per_year));
-            }
+            _closet.Earn(_coins.ForYears(_session.SlotsDone / _rules.slots_per_year));
+            _grade.SetCoins(_closet.Coins);
         }
 
         // 꺼 둔 동안의 돈 하루: 월급날 적금 납입·신문값, 월말 이자·그래프·추첨이에요 (OnWorkDay의 돈 부분). 기간에는 없어요.
@@ -189,8 +199,12 @@ namespace NthLife.UI
             // 칸이 끝나며 굴린 가족 사건이에요 (없으면 None).
             public FamilyEvent Family { get; private set; } = FamilyEvent.None;
 
+            // 진행 중에 새 칸을 시작했는지예요 (그러면 끝난 뒤 마을을 다시 그려요).
+            public bool Began { get; private set; }
+
             // 결과 화면·가족 팝업·단계 화면이 기다리면 멈춰요 (화면 흐름과 같은 차례: 가족 팝업 뒤 쉬는 시간이 끝나야 NextSlot이
-            // 단계 화면을 띄워요). 아니면 쉬는 시간을 건너뛰고 새 칸의 효과 기준을 잡아요 (StartSlot과 같음).
+            // 단계 화면을 띄워요). 아니면 쉬는 시간을 건너뛰고 StartSlot처럼 앞 칸의 이름·결과 계열을 비우고 새 칸의 효과 기준을
+            // 잡아요 (앞 진행이 결과 화면 전에 끝나 남은 값이 새 칸의 결과로 뜨지 않게).
             public OfflineStop BeforeNextSlot()
             {
                 if (ResultDue)
@@ -209,15 +223,18 @@ namespace NthLife.UI
                 }
 
                 _c._delay = 0f;
+                _c._runningTitle = null;
+                _c._resultCategory = null;
                 _c._presenter.Snapshot();
+                Began = true;
                 return OfflineStop.TimeUsed;
             }
 
-            // 칸 끝(OnSlotDone·FinishPlaceSlot의 화면 없는 몫): 개발자 소식은 글자뿐이라 버리고, 해 코인, 가족 사건 굴림이에요.
+            // 칸 끝(OnSlotDone·FinishPlaceSlot의 화면 없는 몫): 개발자 소식은 글자뿐이라 버리고 가족 사건을 굴려요. 해 코인은
+            // 진행이 끝난 뒤 한 번이에요 (FinishOffline).
             public void AfterSlot(OfflineReport report)
             {
                 _c._work?.TakeNews();
-                _c.EarnYearCoinsOffline();
                 if (_c._resultCategory != null)
                 {
                     ResultDue = true; // 가족 사건은 결과 화면을 닫을 때 굴려요 (OnResultConfirmed)

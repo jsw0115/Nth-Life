@@ -1,5 +1,7 @@
 using System.Text.RegularExpressions;
+using NthLife.Characters;
 using NthLife.Core;
+using NthLife.Gauges;
 using NthLife.Life;
 using NthLife.Tests;
 using NUnit.Framework;
@@ -198,6 +200,165 @@ namespace NthLife.UI.Tests
                     throw new System.InvalidOperationException("시험용 오류");
                 }
             }
+        }
+
+        // 새 해의 선택 칸에서 멈춤: 요약을 닫으면 선택 화면이고, 칸은 한 번만 시작해요 (프레임이 흘러도 다시 뽑지 않아요).
+        [Test]
+        public void OfflineChoiceStopShowsChoice()
+        {
+            using (TownRig rig = AcademyDoneRig(null))
+            {
+                rig.Refill();
+                BackgroundFor(rig, OfflineRules.CapMillis);
+                Assert.That(rig.Loop.Kind, Is.EqualTo(SlotKind.Choice));
+                Assert.That(FamilyTitle(rig), Is.EqualTo(OfflinePresenter.Title), "요약이 먼저예요");
+                SlotStart slot = rig.Loop.Slot;
+                int done = rig.Session.SlotsDone;
+                rig.Call("OnPopupConfirmed");
+                Assert.That(rig.Get<ScreenView>("_choice").gameObject.activeSelf, Is.True, "선택 화면");
+                rig.Frame(TownLoop.MaxStep);
+                rig.Frame(TownLoop.MaxStep);
+                Assert.That(rig.Loop.Slot, Is.SameAs(slot), "칸을 다시 시작하지 않아요");
+                Assert.That(rig.Session.SlotsDone, Is.EqualTo(done));
+            }
+        }
+
+        // 입원 칸에서 멈춤: 입원 안내가 떠요.
+        [Test]
+        public void OfflineHospitalStopShowsHospital()
+        {
+            using (TownRig rig = AcademyDoneRig(GaugeType.Health))
+            {
+                BackgroundFor(rig, Minute);
+                Assert.That(rig.Loop.Kind, Is.EqualTo(SlotKind.Hospital));
+                Assert.That(rig.Get<ScreenView>("_hospital").gameObject.activeSelf, Is.True, "입원 안내");
+                Assert.That(FamilyTitle(rig), Is.Null, "하루도 안 지나 요약이 없어요");
+            }
+        }
+
+        // 위험으로 멈춘 장소 칸: 마을에서 장소를 누르기를 기다려요 (시간이 멈춤).
+        [Test]
+        public void OfflinePausedStopWaitsInTown()
+        {
+            using (TownRig rig = AcademyDoneRig(null))
+            {
+                rig.Call("TapPlace", Place.Academy);
+                rig.Session.Gauges.Set(GaugeType.Stamina, 1);
+                BackgroundFor(rig, Minute);
+                Assert.That(rig.Loop.Paused, Is.True);
+                Assert.That(rig.Grade.gameObject.activeSelf, Is.True, "마을이에요");
+                Assert.That(rig.Get<ScreenView>("_choice").gameObject.activeSelf, Is.False);
+            }
+        }
+
+        // 대학 장소 칸이 끝나 가족 사건이 나면: 요약을 먼저, 닫으면 가족 팝업이고 칸 사이 쉬는 시간이 남아요. 가짜 난수가
+        // 값을 다 쓰면 0이라 굴릴 때마다 가족 사건이 나요.
+        [Test]
+        public void OfflineFamilyStopAfterSummary()
+        {
+            using (TownRig rig = UniversityPlaceRig())
+            {
+                BackgroundFor(rig, OfflineRules.CapMillis);
+                Assert.That(FamilyTitle(rig), Is.EqualTo(OfflinePresenter.Title), "요약이 먼저예요");
+                Assert.That(rig.Loop.Slot, Is.Null);
+                rig.Call("OnPopupConfirmed");
+                Assert.That(FamilyTitle(rig), Is.Not.Null.And.Not.EqualTo(OfflinePresenter.Title), "가족 팝업");
+                Assert.That(rig.Get<float>("_delay"), Is.EqualTo(3f), "닫으면 쉬는 시간 뒤 다음 칸");
+            }
+        }
+
+        // 대학 첫 해의 선택 칸을 화면에서 마치고 다음 장소 칸에 도착해요 (휴학은 거절).
+        private static TownRig UniversityPlaceRig()
+        {
+            TownRig rig = TownRig.Build();
+            EnterUniversity(rig, "female");
+            rig.Call("OnLeaveDeclined");
+            rig.Call("OnTermSettled", true, true);
+            Assert.That(rig.Loop.Kind, Is.EqualTo(SlotKind.Choice), "새 해의 선택 칸");
+            rig.Call("OnChoicePicked", rig.Loop.Slot.Affordable[0]);
+            rig.StepMap();
+            rig.Refill();
+            rig.PassDaysUntil(() => rig.Loop.Slot == null);
+            rig.Call("OnResultConfirmed");
+            if (FamilyTitle(rig) != null)
+            {
+                rig.Call("OnPopupConfirmed");
+            }
+
+            rig.WaitForNextSlot();
+            Assert.That(rig.Loop.Kind, Is.EqualTo(SlotKind.Place));
+            rig.StepMap();
+            return rig;
+        }
+
+        // 앞 진행이 결과 화면 전에 끝나 남은 칸 이름·결과 계열은 다음 칸을 시작할 때 비워요 (StartSlot과 같음).
+        [Test]
+        public void OfflineBeginClearsStaleResult()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                rig.Call("RunOffline", 3 * Minute);
+                Assert.That(rig.Get<string>("_resultCategory"), Is.Not.Null, "결과 화면을 기다려요");
+                rig.Call("RunOffline", Minute);
+                Assert.That(rig.Loop.Slot, Is.Not.Null, "새 칸을 시작했어요");
+                Assert.That(rig.Get<string>("_resultCategory"), Is.Null);
+            }
+        }
+
+        // 해 코인은 진행이 끝난 뒤에 줘요: 해를 넘긴 뒤 오류가 나 판을 다시 되살려도 코인이 늘지 않아요 (두 번 받지 않게).
+        [Test]
+        public void OfflineErrorKeepsCoins()
+        {
+            using (TownRig rig = WorkingRig())
+            {
+                int slot = rig.Session.SlotsDone % GameCalendar.SlotsPerYear;
+                int days = 5;
+                for (int k = slot; k < GameCalendar.SlotsPerYear - 1; k++)
+                {
+                    days += GameCalendar.DaysIn(k);
+                }
+
+                rig.Call("RunOffline", (long)(days * GameCalendar.DaySeconds * 1000f));
+                Assert.That(rig.Session.SlotsDone % GameCalendar.SlotsPerYear, Is.EqualTo(3), "해의 마지막 칸");
+                rig.Call("OnApplicationPause", true);
+                int coins = rig.Get<Closet>("_closet").Coins;
+                rig.Set("_university", null); // 해의 마지막 칸이 끝나 가족 사건을 굴릴 때 오류가 나요
+                rig.Get<FakeClock>("_clock").UtcNow = TownRig.DefaultDay.AddMinutes(10);
+                LogAssert.Expect(LogType.Error, new Regex("꺼 둔 진행에서 오류"));
+                rig.Call("OnApplicationPause", false);
+                Assert.That(rig.Get<Closet>("_closet").Coins, Is.EqualTo(coins));
+            }
+        }
+
+        // 하루도 안 지난 짧은 다녀옴은 마을을 다시 그리지 않아요: 걷던 길이 이어져요.
+        [Test]
+        public void ShortReturnKeepsWalk()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                rig.Map.WalkTo(Place.Home);
+                Assert.That(rig.Map.Walking, Is.True);
+                BackgroundFor(rig, 100);
+                Assert.That(rig.Map.Walking, Is.True, "순간 이동하지 않아요");
+            }
+        }
+
+        // 학원 칸을 화면에서 끝내고 결과를 확인해 칸 사이 쉬는 시간이에요. gauge를 주면 칸이 끝나기 전에 0으로 만들어요(입원).
+        private static TownRig AcademyDoneRig(GaugeType? zero)
+        {
+            TownRig rig = TownRig.AtAcademy();
+            TownLoop loop = rig.Loop;
+            rig.PassDaysUntil(() => loop.DayIndex == loop.DaysInSlot - 1);
+            if (zero.HasValue)
+            {
+                rig.Session.Gauges.Set(zero.Value, 0);
+            }
+
+            rig.PassDaysUntil(() => loop.Slot == null);
+            rig.Call("OnResultConfirmed");
+            rig.StepMap();
+            Assert.That(rig.Loop.Slot, Is.Null, "칸 사이 쉬는 시간");
+            return rig;
         }
 
         // 백그라운드로 갔다가 그만큼 지나 돌아와요.
