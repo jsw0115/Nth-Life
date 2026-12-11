@@ -66,7 +66,7 @@ namespace NthLife.UI.Tests
             MoneyMenuData data = Menu(MoneyTab.Stock);
 
             Assert.That(data.Cash, Is.EqualTo("가진 돈 82,400,000원"));
-            Assert.That(data.NetWorth, Is.EqualTo("순자산 141,000,000원"));
+            Assert.That(data.NetWorth, Is.EqualTo("순자산 141,000,000원 · 신용 3등급"));
             Assert.That(data.FireText, Is.EqualTo("파이어족까지 1.4억 / 5억"));
             Assert.That(data.FireFill, Is.EqualTo(0.282f).Within(0.001f));
             Assert.That(data.Tab, Is.EqualTo(MoneyTab.Stock));
@@ -80,21 +80,84 @@ namespace NthLife.UI.Tests
 
             MoneyMenuData data = Menu(MoneyTab.Saving);
 
-            Assert.That(data.NetWorth, Is.EqualTo("순자산 16,000,000원"));
+            Assert.That(data.NetWorth, Is.EqualTo("순자산 16,000,000원 · 신용 3등급"));
             Assert.That(data.FireText, Is.EqualTo("파이어족까지 0.1억 / 5억"));
         }
 
+        // 머리 둘째 줄에 신용 등급이 붙어요 (H9, 결정 434).
         [Test]
-        public void HouseTabPlaceholder()
+        public void HeaderShowsCredit()
         {
-            Begin(8, 1_000_000);
+            Begin(8, 141_000_000);
+            Assert.IsTrue(_finance.PutDeposit(58_600_000));
 
             MoneyMenuData data = Menu(MoneyTab.House);
 
-            Assert.That(data.Rows.Count, Is.EqualTo(1));
-            Assert.That(data.Rows[0].Text, Does.Contain("준비 중"));
-            Assert.That(data.Rows[0].Buttons, Is.Empty);
-            Assert.That(data.Cash + data.NetWorth + data.FireText + data.Notice, Does.Not.Contain("신용"));
+            Assert.That(data.Cash, Is.EqualTo("가진 돈 82,400,000원"));
+            Assert.That(data.NetWorth, Is.EqualTo("순자산 141,000,000원 · 신용 3등급"));
+        }
+
+        // 25세 본가, 돈 0: 지금 줄, 이사 줄(원룸만 켜짐), 청년월세, 신용, 인테리어 자리 (H10).
+        [Test]
+        public void HouseTabRows()
+        {
+            Begin(8, 0);
+
+            MoneyMenuData data = Menu(MoneyTab.House);
+
+            Assert.That(data.Rows.Count, Is.LessThanOrEqualTo(MoneyPresenter.MaxRows));
+            Assert.That(data.Rows[0].Text, Is.EqualTo("지금 본가 · 매달 0원 · 체력 −1/달"));
+            MoneyRow move = data.Rows.Single(r => r.Buttons.Count > 0);
+            Assert.That(move.Buttons.Select(b => b.Label),
+                Is.EqualTo(new[] { "원룸 월세", "오피스텔 · 보증금 1,000만", "전세 · 보증금 2억" }));
+            Assert.That(move.Buttons.Select(b => b.Enabled), Is.EqualTo(new[] { true, false, false }));
+            Assert.That(data.Rows.Select(r => r.Text), Does.Contain("청년월세 지원 남은 24달"));
+            Assert.That(data.Rows.Select(r => r.Text), Does.Contain("신용 3등급 · 제때 갚은 달 0/12"));
+            MoneyRow interior = data.Rows.Single(r => r.Text.StartsWith("인테리어"));
+            Assert.That(interior.Text, Is.EqualTo("인테리어 · 나중에 열려요"));
+            Assert.That(interior.Buttons, Is.Empty);
+            Assert.That(data.Notice, Does.Contain("생활비(월급의 70%) 안"));
+        }
+
+        [Test]
+        public void HouseTabHidesSubsidyAfter34()
+        {
+            Begin(19, 0);
+
+            MoneyMenuData data = Menu(MoneyTab.House);
+
+            Assert.That(data.Rows.Select(r => r.Text).Any(t => t.StartsWith("청년월세")), Is.False);
+        }
+
+        // 보증금이 모자라면 꺼지고, 이사 버튼을 누르면 그 단계를 알려요.
+        [Test]
+        public void HouseTabMoveButtonsCallBack()
+        {
+            Begin(8, 10_000_000);
+            HomeStage picked = HomeStage.Owned;
+
+            MoneyMenuData data = Menu(MoneyTab.House, new MoneyActions { Move = stage => picked = stage });
+
+            MoneyRow move = data.Rows.Single(r => r.Buttons.Count > 0);
+            Assert.That(move.Buttons.Select(b => b.Enabled), Is.EqualTo(new[] { true, true, false }));
+            move.Buttons[1].Click();
+            Assert.That(picked, Is.EqualTo(HomeStage.Officetel));
+        }
+
+        // 오피스텔에 살면 그 버튼은 없고 [본가]가 있어요. 쉬기 회복은 단계의 퍼센트 그대로예요 (결정 456).
+        [Test]
+        public void HouseTabCurrentStage()
+        {
+            Begin(8, 10_000_000);
+            Assert.That(_finance.MoveHome(HomeStage.Officetel), Is.True);
+
+            MoneyMenuData data = Menu(MoneyTab.House);
+
+            Assert.That(data.Rows[0].Text, Is.EqualTo("지금 오피스텔 · 매달 800,000원(생활비 안) · 쉬기 회복 +5%"));
+            MoneyRow move = data.Rows.Single(r => r.Buttons.Count > 0);
+            Assert.That(move.Buttons.Select(b => b.Label),
+                Is.EqualTo(new[] { "본가", "원룸 월세", "전세 · 보증금 2억" }));
+            Assert.That(move.Buttons.Select(b => b.Enabled), Is.EqualTo(new[] { true, true, false }));
         }
 
         [Test]

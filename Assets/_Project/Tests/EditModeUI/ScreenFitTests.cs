@@ -703,6 +703,28 @@ namespace NthLife.UI.Tests
             AssertFits(view);
         }
 
+        // [집] 탭(결정 434): 이사 버튼 셋이 모두 켜지고 청년월세·신용 줄이 있는 가장 긴 모양이 가장 작은 화면에 들어가요.
+        [Test]
+        public void HousingFits()
+        {
+            WorkPlay play = WorkPlay.DebtThirty(borrowed: 30000000);
+            play.School.AddMoney(99_999_999_999L);
+            var finance = new FinanceSession(play.School, new FakeRandom());
+            var presenter = new MoneyPresenter(play.School, finance, () => 123_456_789L);
+            MoneyMenuView view = Build<MoneyMenuView>();
+            MoneyMenuData data = presenter.Menu(MoneyTab.House, new MoneyActions());
+            Assert.That(data.Rows.Single(r => r.Buttons.Count > 0).Buttons.Select(b => b.Label),
+                Does.Contain("오피스텔 · 보증금 1,000만").And.Contain("전세 · 보증금 2억"));
+            view.Bind(data);
+            AssertFits(view);
+            Assert.That(finance.MoveHome(HomeStage.Jeonse), Is.True);
+            view.Bind(presenter.Menu(MoneyTab.House, new MoneyActions()));
+            AssertFits(view);
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            popup.Bind(WorkEventPresenter.MoveCard(new HousingLedger(), 99_999_999_999L, stage => { }));
+            AssertCardFits(popup);
+        }
+
         // 가장 긴 코드 문항(이진 탐색 11줄)과 가장 긴 보기 5개예요.
         private static QuizScreenData LongestQuiz(JobPresenter presenter)
         {

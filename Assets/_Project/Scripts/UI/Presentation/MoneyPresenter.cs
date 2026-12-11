@@ -8,7 +8,7 @@ namespace NthLife.UI
     /// <summary>[돈] 메뉴의 탭 넷이에요 (SB-11, 구현계획_돈메뉴 M1·M2).</summary>
     public enum MoneyTab
     {
-        /// <summary>[집]. 준비 중이에요 (M2).</summary>
+        /// <summary>[집]. 사는 곳·이사·신용 (구현계획_주거 H10).</summary>
         House,
 
         /// <summary>예금과 청년미래적금.</summary>
@@ -43,7 +43,7 @@ namespace NthLife.UI
         /// <summary>"가진 돈 82,400,000원".</summary>
         public string Cash { get; set; } = string.Empty;
 
-        /// <summary>"순자산 141,000,000원".</summary>
+        /// <summary>"순자산 141,000,000원 · 신용 3등급".</summary>
         public string NetWorth { get; set; } = string.Empty;
 
         /// <summary>"파이어족까지 1.4억 / 5억".</summary>
@@ -91,6 +91,9 @@ namespace NthLife.UI
 
         /// <summary>복권을 한 장 사요.</summary>
         public Action Ticket { get; set; } = () => { };
+
+        /// <summary>그 단계로 이사해요 ([집] 탭, 결정 457).</summary>
+        public Action<HomeStage> Move { get; set; } = stage => { };
     }
 
     /// <summary>
@@ -151,12 +154,6 @@ namespace NthLife.UI
             }
         }
 
-        // 신용 등급 줄은 WU-07에서 더해요 (M2).
-        private void HouseRows(MoneyMenuData data, MoneyActions a)
-        {
-            data.Rows.Add(Row("집·이사는 준비 중이에요"));
-        }
-
         private MoneyMenuData Header(MoneyTab tab)
         {
             long loan = _loanBalance();
@@ -164,7 +161,7 @@ namespace NthLife.UI
             return new MoneyMenuData
             {
                 Cash = $"가진 돈 {UiText.Number(_school.Money)}원",
-                NetWorth = $"순자산 {UiText.Number(net)}원",
+                NetWorth = $"순자산 {UiText.Number(net)}원 · 신용 {_finance.Housing.Credit.Grade}등급",
                 FireText = $"파이어족까지 {UiText.Eok(net)} / {UiText.Eok(FinanceRules.FireGoal)}",
                 FireFill = (float)_finance.FireProgress(loan),
                 Tab = tab,
