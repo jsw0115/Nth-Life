@@ -255,10 +255,10 @@ namespace NthLife.UI
         }
 
         // 하루가 지날 때마다 불려요. 25일이면 월급에서 생활비를 뗀 금액을 "+₩"로 띄워요 (설계 3-3).
-        // 직장 사건 일정도 하루 넘겨요.
+        // 직장 사건 일정도 하루 넘겨요. 꺼 둔 진행이 도는 동안은 그쪽이 하루를 처리해서 쉬어요 (구현계획_오프라인 Task 4).
         private void OnWorkDay(int dayInSlot)
         {
-            if (Employed == null)
+            if (Employed == null || _offlineRunning)
             {
                 return;
             }

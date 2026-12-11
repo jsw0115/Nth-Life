@@ -63,6 +63,7 @@ namespace NthLife.UI.Tests
             ("ClaimWorkEvent", true), ("OnDeadlineStart", true), ("OnOvertimeDeclined", true),
             ("OnLeaveTaken", true), ("OnServeMilitary", true), ("OnEnrollNext", true), ("OnPopupConfirmed", true),
             ("OnApplied", true), ("RefreshTown", true), ("_afterTransfer", false),
+            ("RunOffline", true), ("_yearEnd", false),
         };
 
         /// <summary>시계를 따로 주지 않을 때 쓰는 날짜예요 (2026-12-09 수요일). 테스트가 실제 날짜에 기대지 않게 해요.</summary>

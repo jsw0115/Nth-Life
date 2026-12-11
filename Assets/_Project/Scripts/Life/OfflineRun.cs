@@ -226,8 +226,8 @@ namespace NthLife.Life
                 _report.Pays++;
             }
 
-            // WorkFlow.EventsOpen(UI 쪽)과 같은 식: 입원 칸·여행에서는 사건이 뜨지 않아요.
-            bool open = _loop.Kind != SlotKind.Hospital && _loop.Place != Place.Outing && !_loop.Asleep;
+            // 화면(WorkFlow.EventsOpen)과 같은 규칙: 입원 칸·여행·밤에는 사건이 뜨지 않아요.
+            bool open = WorkEvents.OpenIn(_loop.Kind, _loop.Place) && !_loop.Asleep;
             _work.Events.PassDay(GameCalendar.DayOfYear(slotInYear, dayInSlot), open);
             WorkEvent shown;
             while (open && (shown = _work.Events.Claim()) != null)

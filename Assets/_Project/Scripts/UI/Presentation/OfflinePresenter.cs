@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using NthLife.Life;
 
@@ -12,28 +13,22 @@ namespace NthLife.UI
         /// <summary>요약 팝업의 제목이에요.</summary>
         public const string Title = "꺼 둔 동안";
 
+        /// <summary>사건·장애 리포트 줄을 이만큼까지만 보여 줘요. 팝업에 스크롤이 없어서예요 (제안값).</summary>
+        public const int MaxEventLines = 6;
+
         /// <summary>팝업을 띄울 만한지: 하루도 안 지났고 시계가 거꾸로 가지도 않았으면 띄우지 않아요 (O10).</summary>
         public static bool Worth(OfflineReport r) => r.Days > 0 || r.ClockBack;
 
         /// <summary>
         /// 요약 팝업 값이에요. 줄 순서: 꺼 둔 시간(시계가 거꾸로 가면 그 안내), 8시간 상한, 번 돈, 월급 횟수,
-        /// 놓친 사건, 장애 리포트, 멈춘 까닭. 월급 줄은 월급을 받았을 때(Pays &gt; 0)만 나와요.
+        /// 놓친 사건, 장애 리포트(둘을 합해 <see cref="MaxEventLines"/>줄까지), 멈춘 까닭. 월급 줄은 월급을 받았을 때(Pays &gt; 0)만 나와요.
         /// </summary>
         public static FamilyPopupData Summary(OfflineReport r)
         {
             var lines = new List<string>();
             AddTime(lines, r);
             AddMoney(lines, r);
-            foreach (string line in r.Lines)
-            {
-                lines.Add(line);
-            }
-
-            foreach (string report in r.OutageReports)
-            {
-                lines.Add("장애 리포트 · " + report);
-            }
-
+            AddEvents(lines, r);
             string stop = UiText.OfflineStopText(r.Stop);
             if (stop.Length > 0)
             {
@@ -55,6 +50,23 @@ namespace NthLife.UI
             if (r.Capped)
             {
                 lines.Add($"{OfflineRules.CapMillis / 3600000L}시간까지만 진행했어요");
+            }
+        }
+
+        // 놓친 사건 줄 다음에 장애 리포트 줄이에요. 넘치는 줄은 "그 밖에 N건 더 있었어요" 한 줄로 세요 (제안 문구).
+        private static void AddEvents(List<string> lines, OfflineReport r)
+        {
+            var events = new List<string>(r.Lines);
+            foreach (string report in r.OutageReports)
+            {
+                events.Add("장애 리포트 · " + report);
+            }
+
+            int shown = Math.Min(events.Count, MaxEventLines);
+            lines.AddRange(events.GetRange(0, shown));
+            if (events.Count > shown)
+            {
+                lines.Add($"그 밖에 {events.Count - shown}건 더 있었어요");
             }
         }
 

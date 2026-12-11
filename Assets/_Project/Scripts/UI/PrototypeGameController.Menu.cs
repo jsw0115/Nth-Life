@@ -100,17 +100,19 @@ namespace NthLife.UI
             }
         }
 
-        // 앱이 백그라운드로 가면 저장해요 (저장 설계 2장, M3). 판을 저장할 수 있으면 판도 함께예요 (구현계획_저장 S3 ④·S4).
-        // 돌아오면 그날 도장을 한 번 찍어 봐요 (결정 358).
+        // 앱이 백그라운드로 가면 간 때를 적고 저장해요 (저장 설계 2장, M3). 판을 저장할 수 있으면 판도 함께예요 (구현계획_저장
+        // S3 ④·S4). 돌아오면 그날 도장을 한 번 찍어 보고, 지난 시간만큼 진행해요 (결정 358, 구현계획_오프라인 O9).
         private void OnApplicationPause(bool paused)
         {
             if (paused)
             {
+                _pausedAtUtc = UnixNow();
                 SaveLifeOrAccount();
                 return;
             }
 
             StampAttendance();
+            RunOfflineAfterPause();
         }
 
         // [메뉴 · N코인] 알약: 옷장·상점·업적·설정 카드를 한 곳에서 골라요 (결정 377). 판이 진행 중이면 [이 판 포기하기]도

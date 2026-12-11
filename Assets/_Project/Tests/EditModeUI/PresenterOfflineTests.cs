@@ -93,6 +93,28 @@ namespace NthLife.UI.Tests
             Assert.That(lines[lines.Length - 1], Is.EqualTo("입원했어요"));
         }
 
+        // 팝업에 스크롤이 없어서 사건·장애 리포트 줄은 MaxEventLines줄까지만 보여 주고 나머지는 한 줄로 세요 (제안 문구).
+        [Test]
+        public void EventLinesCapped()
+        {
+            OfflineReport r = Report();
+            for (var i = 0; i < OfflinePresenter.MaxEventLines + 1; i++)
+            {
+                r.Lines.Add("사건 " + i);
+            }
+
+            r.OutageReports.Add("장애");
+            string[] lines = OfflinePresenter.Summary(r).Message.Split('\n');
+            Assert.That(lines[3], Is.EqualTo("사건 0"), "앞 세 줄은 시간·번 돈·월급");
+            const int max = OfflinePresenter.MaxEventLines;
+            Assert.That(lines[2 + max], Is.EqualTo("사건 " + (max - 1)));
+            Assert.That(lines[3 + max], Is.EqualTo("그 밖에 2건 더 있었어요"));
+            Assert.That(lines, Has.Length.EqualTo(4 + max));
+
+            r.Lines.RemoveRange(max - 1, 2);
+            Assert.That(OfflinePresenter.Summary(r).Message, Does.Not.Contain("그 밖에"), "꼭 맞으면 다 보여요");
+        }
+
         [Test]
         public void WorthNeedsADayOrClockBack()
         {
