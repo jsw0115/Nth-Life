@@ -6,7 +6,8 @@ namespace NthLife.UI
     /// <summary>
     /// 주거(집)를 컨트롤러에 이어요 (구현계획_주거 Task 6, 결정 434·435·455~464, H7·H12). 첫 입사에 "독립할까요?" 이사 카드가
     /// 마을 위에 떠서 날짜가 멈추고, [돈] 메뉴 [집] 탭에서는 언제든 옮겨요. 신용·청년월세·잔소리 쪽지는 멈춤 없이 돈 칩 글자로
-    /// 떠요 (꺼 둔 동안이면 요약 줄). 쪽지는 주거 장부 대기열에 쌓여 저장에 함께 담겨요.
+    /// 떠요 (꺼 둔 동안이면 요약 줄). 쪽지는 주거 장부 대기열에 쌓여 저장에 함께 담겨요. 묶음 B(Task 9): [집] 탭의 [사기]·[팔기]는
+    /// 메뉴를 가리고 카드를 띄워요 (카드가 떠 있는 동안 날이 안 흘러요). 닫으면 [집] 탭으로 돌아와요.
     /// </summary>
     public sealed partial class PrototypeGameController
     {
@@ -46,6 +47,55 @@ namespace NthLife.UI
         // [집] 탭의 이사 버튼: 옮겼으면 돈 칩과 메뉴를 새로 그려요 (메뉴를 닫을 때 저장해요).
         private void OnHouseMove(HomeStage stage) => AfterMoneyAction(_finance.MoveHome(stage));
 
+        // [집] 탭의 [사기]: 메뉴를 가리고 사기 카드를 띄워요 (카드가 떠 있는 동안 날이 안 흘러요). 살 수 없으면 아무 일도 안 해요
+        // (버튼이 꺼져 있어서 누를 일은 없어요).
+        private void OnHouseBuy()
+        {
+            HousePurchase purchase = _finance.PreviewPurchase();
+            if (purchase.CanBuy)
+            {
+                ShowHouseCard(WorkEventPresenter.BuyCard(purchase, _finance.Housing.Credit.Grade,
+                    () => Guarded(OnHouseBought), () => Guarded(CloseHouseCard)));
+            }
+        }
+
+        // [집] 탭의 [팔기]: 팔기 카드를 띄워요. 집이 없거나 못 팔면 아무 일도 안 해요.
+        private void OnHouseSell()
+        {
+            HouseSale sale = _finance.PreviewSale();
+            if (sale != null && sale.CanSell)
+            {
+                ShowHouseCard(WorkEventPresenter.SellCard(sale,
+                    () => Guarded(OnHouseSold), () => Guarded(CloseHouseCard)));
+            }
+        }
+
+        private void ShowHouseCard(WorkCardData card)
+        {
+            _moneyMenu.Hide();
+            ShowCard(card);
+        }
+
+        private void OnHouseBought()
+        {
+            _finance.BuyHouse();
+            CloseHouseCard();
+        }
+
+        private void OnHouseSold()
+        {
+            _finance.SellHouse();
+            CloseHouseCard();
+        }
+
+        // 카드를 닫고(저장) 돈 칩을 맞춘 뒤 [돈] 메뉴 [집] 탭으로 돌아와요.
+        private void CloseHouseCard()
+        {
+            CloseWorkCard();
+            RefreshHud();
+            OpenMoneyMenu(MoneyTab.House);
+        }
+
         // 쌓인 주거 쪽지를 모두 꺼내 돈 칩 글자로 띄워요. 마을이 안 보이거나 다른 돈 칩 글자(월급·복권)가 떠 있으면 꺼내지 않고
         // 기다렸다가 ShowDay가 다시 불러요 (쪽지는 장부에 남아 있어요).
         private void ShowHousingNotes()
@@ -67,12 +117,12 @@ namespace NthLife.UI
         private string DrainHousingNotes(int maxChars)
         {
             string text = string.Empty;
-            int grade = _finance.Housing.Credit.Grade;
             for (HousingNote note = _finance.Housing.PeekNote(); note != HousingNote.None;
                 note = _finance.Housing.PeekNote())
             {
-                string joined = text.Length == 0 ? UiText.HousingNoteText(note, grade)
-                    : text + NoteJoin + UiText.HousingNoteText(note, grade);
+                // 등급은 쪽지를 쌓을 때 값이에요: 그새 더 바뀌었어도 그때 일을 알려요 (최종 리뷰 M-4).
+                string line = UiText.HousingNoteText(note, _finance.Housing.PeekGrade());
+                string joined = text.Length == 0 ? line : text + NoteJoin + line;
                 if (text.Length > 0 && joined.Length > maxChars)
                 {
                     break;

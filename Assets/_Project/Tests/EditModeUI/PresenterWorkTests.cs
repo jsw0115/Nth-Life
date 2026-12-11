@@ -1182,6 +1182,26 @@ namespace NthLife.UI.Tests
             Assert.That(plain.Any(l => l.StartsWith("투자") || l.StartsWith("적금")), Is.False);
         }
 
+        // 집이 있으면 결산 카드 돈 줄 뒤에 "내 집 515,000,000원 · 산 값보다 +3%"(산 뒤 누적 변화)예요. 집이 없으면 줄이 없어요 (H13).
+        [Test]
+        public void YearEndHouseLine()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            play.Year();
+            FinanceSession finance = Finance(play);
+            Assert.That(Lines(play, finance).Any(l => l.StartsWith("내 집")), Is.False, "집이 없어요");
+
+            finance.Housing.BuyHome(500_000_000, 350_000_000);
+            finance.Housing.House.Roll(new FakeRandom(8.0 / 13)); // +3%
+            List<string> lines = Lines(play, finance);
+
+            int money = lines.FindIndex(l => l.StartsWith("한 해 월급"));
+            Assert.That(lines[money + 1], Is.EqualTo("내 집 515,000,000원 · 산 값보다 +3%"));
+            Assert.That(lines.Count, Is.EqualTo(money + 2), "돈 줄 바로 뒤가 마지막이에요");
+            finance.Housing.House.Roll(new FakeRandom(0.0)); // −5%
+            Assert.That(Lines(play, finance).Last(), Is.EqualTo("내 집 489,250,000원 · 산 값보다 −2%"));
+        }
+
         [Test]
         public void LinesDoNotChangeTheMoney()
         {

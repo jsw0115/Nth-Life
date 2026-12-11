@@ -30,7 +30,7 @@ namespace NthLife.Tests
             return new FakeRandom(YearValues(crash).Concat(extra).ToArray());
         }
 
-        private static double[] YearValues(double crash)
+        internal static double[] YearValues(double crash)
         {
             var values = new List<double> { crash };
             values.AddRange(Enumerable.Repeat(0.5, 15));
@@ -251,7 +251,7 @@ namespace NthLife.Tests
         [Test]
         public void NewspaperPaidResetsInTheNewYear()
         {
-            var finance = Begin(Year(0.5, YearValues(0.5)), 5_000_000, out _);
+            var finance = Begin(Year(0.5, YearValues(0.5).Append(0.5).ToArray()), 5_000_000, out _); // 22번째는 집값
             finance.SetNewspaper(true);
             finance.PassDay(Slot, Payday, true);
             Assert.IsTrue(finance.NewspaperPaid);
@@ -440,10 +440,10 @@ namespace NthLife.Tests
         [Test]
         public void SettleDrawsNextYear()
         {
-            var random = Year(0.5, YearValues(0.1));
+            var random = Year(0.5, YearValues(0.1).Append(0.5).ToArray()); // 22번째는 집값 (H13)
             var finance = Begin(random, 1_000_000, out _);
             Assert.IsFalse(finance.Market.CrashYear);
-            Assert.AreEqual(21, random.Remaining);
+            Assert.AreEqual(22, random.Remaining, "다음 해 계획 21개와 집값 하나");
 
             finance.Settle("없는회사", 50);
 

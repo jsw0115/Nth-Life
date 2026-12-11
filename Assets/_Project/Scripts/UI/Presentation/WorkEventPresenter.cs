@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using NthLife.Life;
 
@@ -201,6 +202,50 @@ namespace NthLife.UI
                     Button("원룸 구하기", () => pick(HomeStage.OneRoom), housing.CanMoveTo(HomeStage.OneRoom, money)),
                     Button("오피스텔", () => pick(HomeStage.Officetel), housing.CanMoveTo(HomeStage.Officetel, money)),
                 },
+            };
+        }
+
+        /// <summary>
+        /// 집 사기 카드: 집값, 계약금·대출, 월 상환액·기간, 금리(신용 등급 기준)와 [사기][그만두기] (H15, 결정 460). 살 수 없으면
+        /// [사기]가 꺼져요. 글자는 제안이에요.
+        /// </summary>
+        public static WorkCardData BuyCard(HousePurchase p, int grade, Action buy, Action cancel)
+        {
+            string rate = (p.Rate * 100).ToString("0.0", CultureInfo.InvariantCulture);
+            var lines = new[]
+            {
+                $"집값 {UiText.Number(p.Price)}원",
+                $"계약금 {UiText.Number(p.Down)}원{Dot}대출 {UiText.Number(p.Loan)}원",
+                $"월 상환액 {UiText.Number(p.Monthly)}원{Dot}{HousingRules.LoanMonths / 12}년",
+                $"연 {rate}% (신용 {grade}등급)",
+            };
+            return HouseCard("집 사기", lines, Button("사기", buy, p.CanBuy), cancel);
+        }
+
+        /// <summary>
+        /// 집 팔기 카드: 집값, 남은 대출, 세금(차익의 20%), 받는 돈과 [팔기][그만두기]. 팔 수 없으면 [팔기]가 꺼져요.
+        /// 받는 돈이 음수면 앞에 −를 붙여요. 글자는 제안이에요.
+        /// </summary>
+        public static WorkCardData SellCard(HouseSale s, Action sell, Action cancel)
+        {
+            string tax = s.Tax > 0
+                ? $"세금 {UiText.Number(s.Tax)}원 (차익의 {HousingRules.SaleTaxPercent}%)"
+                : "세금 0원 (차익이 없어요)";
+            string receive = (s.Receive < 0 ? "−" : string.Empty) + UiText.Number(Math.Abs(s.Receive));
+            var lines = new[]
+            {
+                $"집값 {UiText.Number(s.Price)}원", $"남은 대출 {UiText.Number(s.LoanLeft)}원", tax, $"받는 돈 {receive}원",
+            };
+            return HouseCard("집 팔기", lines, Button("팔기", sell, s.CanSell), cancel);
+        }
+
+        private static WorkCardData HouseCard(string title, string[] lines, CardButton ok, Action cancel)
+        {
+            return new WorkCardData
+            {
+                Title = title,
+                Message = string.Join("\n", lines),
+                Buttons = new List<CardButton> { ok, Button("그만두기", cancel) },
             };
         }
 

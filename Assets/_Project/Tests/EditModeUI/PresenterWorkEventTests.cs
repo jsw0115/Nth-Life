@@ -280,6 +280,49 @@ namespace NthLife.UI.Tests
             Assert.That(WorkEventPresenter.MoveCard(housing, 10_000_000, stage => { }).Buttons[2].Enabled, Is.True);
         }
 
+        // 집 사기 카드: 집값, 계약금·대출, 월 상환액·기간, 금리·신용 등급, [사기][그만두기] (H15, 결정 460).
+        [Test]
+        public void BuyCardShowsMonthly()
+        {
+            int bought = 0;
+            int cancelled = 0;
+            var purchase = new HousePurchase(500_000_000, 150_000_000, 350_000_000, 1_878_876, 0.05, true);
+
+            WorkCardData card = WorkEventPresenter.BuyCard(purchase, 3, () => bought++, () => cancelled++);
+
+            Assert.That(card.Title, Is.EqualTo("집 사기"));
+            Assert.That(card.Message, Is.EqualTo("집값 500,000,000원\n계약금 150,000,000원 · 대출 350,000,000원\n"
+                + "월 상환액 1,878,876원 · 30년\n연 5.0% (신용 3등급)"));
+            Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "사기", "그만두기" }));
+            Assert.That(card.Buttons.Select(b => b.Enabled), Is.EqualTo(new[] { true, true }));
+            card.Buttons[0].Click();
+            card.Buttons[1].Click();
+            Assert.That((bought, cancelled), Is.EqualTo((1, 1)));
+            var short_ = new HousePurchase(500_000_000, 150_000_000, 350_000_000, 1_878_876, 0.05, false);
+            Assert.That(WorkEventPresenter.BuyCard(short_, 3, s_none, s_none).Buttons[0].Enabled, Is.False);
+        }
+
+        // 집 팔기 카드: 집값, 남은 대출, 세금(차익의 20%), 받는 돈. 못 팔면 [팔기]가 꺼져요.
+        [Test]
+        public void SellCardShowsTax()
+        {
+            int sold = 0;
+            var sale = new HouseSale(600_000_000, 340_000_000, 20_000_000, 240_000_000, true);
+
+            WorkCardData card = WorkEventPresenter.SellCard(sale, () => sold++, s_none);
+
+            Assert.That(card.Title, Is.EqualTo("집 팔기"));
+            Assert.That(card.Message, Is.EqualTo("집값 600,000,000원\n남은 대출 340,000,000원\n"
+                + "세금 20,000,000원 (차익의 20%)\n받는 돈 240,000,000원"));
+            Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "팔기", "그만두기" }));
+            card.Buttons[0].Click();
+            Assert.That(sold, Is.EqualTo(1));
+            var loss = new HouseSale(450_000_000, 500_000_000, 0, -50_000_000, false);
+            WorkCardData lossCard = WorkEventPresenter.SellCard(loss, s_none, s_none);
+            Assert.That(lossCard.Message, Does.Contain("세금 0원 (차익이 없어요)").And.Contain("받는 돈 −50,000,000원"));
+            Assert.That(lossCard.Buttons[0].Enabled, Is.False);
+        }
+
         [Test]
         public void HousingNoteTexts()
         {

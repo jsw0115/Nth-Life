@@ -707,6 +707,41 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 대출이 있는 월급날에는 돈 칩 글자에 상환액이 함께 떠요: 내 집은 "대출 −₩…", 전세는 "대출 이자 −₩…", 낼 돈이 모자라면
+        // "대출 못 냈어요". 돈 칩은 월급에서 상환액만큼 덜 늘어요 (최종 리뷰 B I-1, 결정 462).
+        [TestCase(HomeStage.Owned, false, false)]
+        [TestCase(HomeStage.Jeonse, true, false)]
+        [TestCase(HomeStage.Owned, false, true)]
+        public void PaydayFloatShowsTheLoanRepayment(HomeStage stage, bool interestOnly, bool broke)
+        {
+            int payDay = Enumerable.Range(0, GameCalendar.DaysIn(0))
+                .First(d => GameCalendar.Date(0, d).day == WorkRules.PayDay);
+            WorkPlay play = WorkPlay.Begin();
+            FinanceSession finance = Finance(play, Draws(0.5, 0.0, 0.5));
+            long cash = stage == HomeStage.Owned ? 300_000_000 : 100_000_000; // 전세는 모자란 만큼 빌려요
+            play.School.AddMoney(-play.School.Money + cash);
+            Assert.That(stage == HomeStage.Owned ? finance.BuyHouse() : finance.MoveHome(HomeStage.Jeonse), Is.True);
+            long due = finance.Housing.Loan.Due;
+            Assert.That(finance.Housing.Loan.InterestOnly, Is.EqualTo(interestOnly));
+            if (broke)
+            {
+                play.School.AddMoney(-play.School.Money);
+            }
+
+            using (TownRig rig = AtWorkWith(play, finance))
+            {
+                TownLoop loop = rig.Loop;
+                rig.PassDaysUntil(() => loop.DayIndex > payDay - 1);
+                long before = rig.Session.Money;
+                rig.PassDay();
+                string text = rig.Grade.Hud.MoneyFloatText;
+                long net = long.Parse(text.Split(' ')[0].Substring(2).Replace(",", ""));
+                Assert.That(text, broke ? Does.EndWith(" · 대출 못 냈어요")
+                    : Does.EndWith((interestOnly ? " · 대출 이자 −₩" : " · 대출 −₩") + UiText.Number(due)), text);
+                Assert.That(rig.Session.Money - before, Is.EqualTo(broke ? net : net - due), "돈 칩이 상환액만큼 덜 늘어요");
+            }
+        }
+
         // 돈 칩 글자는 한 줄이라 쪽지를 글자 수 한계(UiText.NoteFloatChars)까지만 이어요. 넘치는 쪽지는 대기열에 남았다가
         // 앞 글자가 지나간 뒤 따로 떠요 (최종 리뷰 M-6).
         [Test]
@@ -2207,6 +2242,105 @@ namespace NthLife.UI.Tests
                     Assert.That(housing.MoveAsked, Is.True);
                     Assert.That(CardTitle(resumed), Is.Null, "이사 카드가 다시 뜨지 않아요");
                 }
+            }
+        }
+    }
+
+
+    // 묶음 B 끝 (구현계획_주거 Task 9): 집 사기·팔기 카드. 카드가 떠 있는 동안은 날이 흐르지 않아요.
+    public sealed partial class JobFlowTests
+    {
+        private const string BuyTitle = "집 사기";
+        private const string SellTitle = "집 팔기";
+
+        // 돈을 넉넉히 둔 직장 판에서 [돈] 메뉴 [집] 탭을 열어요.
+        private static TownRig HouseMenuRig()
+        {
+            TownRig rig = WorkingRig();
+            rig.Session.AddMoney(200_000_000);
+            rig.Call("OpenMoneyMenu", MoneyTab.House);
+            return rig;
+        }
+
+        // [사기]를 누르면 메뉴가 가려지고 카드가 떠서 날짜가 멈춰요. 카드의 [사기]로 사면 내 집이고 메뉴가 [집] 탭으로 돌아와요.
+        [Test]
+        public void BuyCardStopsTime()
+        {
+            using (TownRig rig = HouseMenuRig())
+            {
+                rig.Call("OnHouseBuy");
+                Assert.That(CardTitle(rig), Is.EqualTo(BuyTitle));
+                Assert.That(rig.Get<MoneyMenuView>("_moneyMenu").gameObject.activeSelf, Is.False, "카드 아래에 메뉴가 없어요");
+                string date = rig.Loop.DateText;
+                long money = rig.Session.Money;
+                for (var i = 0; i < 3; i++)
+                {
+                    if ((bool)rig.Call("TimeRuns"))
+                    {
+                        rig.PassDay();
+                    }
+                }
+
+                Assert.That((bool)rig.Call("TimeRuns"), Is.False, "카드가 떠 있으면 시간이 멈춰요");
+                Assert.That(rig.Loop.DateText, Is.EqualTo(date));
+                ClickCard(rig, "사기");
+                FinanceSession finance = rig.Get<FinanceSession>("_finance");
+                Assert.That(finance.Housing.Stage, Is.EqualTo(HomeStage.Owned));
+                Assert.That(rig.Session.Money, Is.EqualTo(money - 150_000_000));
+                Assert.That(CardTitle(rig), Is.Null);
+                Assert.That(rig.Get<MoneyMenuView>("_moneyMenu").gameObject.activeSelf, Is.True, "[집] 탭으로 돌아와요");
+                Assert.That(rig.Get<MoneyTab>("_moneyTab"), Is.EqualTo(MoneyTab.House));
+                Assert.That(SavedLife(rig).housing.stage, Is.EqualTo((int)HomeStage.Owned), "저장해요");
+            }
+        }
+
+        // [그만두기]는 아무것도 사지 않고 메뉴로 돌아가요.
+        [Test]
+        public void BuyCardCancelKeepsMoney()
+        {
+            using (TownRig rig = HouseMenuRig())
+            {
+                long money = rig.Session.Money;
+                rig.Call("OnHouseBuy");
+                ClickCard(rig, "그만두기");
+                Assert.That(rig.Get<FinanceSession>("_finance").Housing.Stage, Is.EqualTo(HomeStage.Parents));
+                Assert.That(rig.Session.Money, Is.EqualTo(money));
+                Assert.That(CardTitle(rig), Is.Null);
+                Assert.That(rig.Get<MoneyMenuView>("_moneyMenu").gameObject.activeSelf, Is.True);
+            }
+        }
+
+        // 산 집을 [팔기] 카드로 팔면 원룸이고, 받는 돈이 들어와요.
+        [Test]
+        public void SellCardSellsTheHouse()
+        {
+            using (TownRig rig = HouseMenuRig())
+            {
+                rig.Call("OnHouseBuy");
+                ClickCard(rig, "사기");
+                long money = rig.Session.Money;
+                rig.Call("OnHouseSell");
+                Assert.That(CardTitle(rig), Is.EqualTo(SellTitle));
+                Assert.That((bool)rig.Call("TimeRuns"), Is.False);
+                ClickCard(rig, "팔기");
+                Assert.That(rig.Get<FinanceSession>("_finance").Housing.Stage, Is.EqualTo(HomeStage.OneRoom));
+                Assert.That(rig.Session.Money, Is.EqualTo(money + 150_000_000), "대출을 갚고 계약금이 돌아와요");
+                Assert.That(CardTitle(rig), Is.Null);
+            }
+        }
+
+        // 집이 없거나 못 파는데 [팔기]·[사기]가 불려도 카드가 뜨지 않아요 (안 되는 일은 아무 일도 안 해요).
+        [Test]
+        public void HouseCardsNeedWhatTheyNeed()
+        {
+            using (TownRig rig = HouseMenuRig())
+            {
+                rig.Call("OnHouseSell");
+                Assert.That(CardTitle(rig), Is.Null, "집이 없어요");
+                rig.Session.AddMoney(-rig.Session.Money);
+                rig.Call("OnHouseBuy");
+                Assert.That(CardTitle(rig), Is.Null, "계약금이 모자라요");
+                Assert.That(rig.Get<MoneyMenuView>("_moneyMenu").gameObject.activeSelf, Is.True);
             }
         }
     }

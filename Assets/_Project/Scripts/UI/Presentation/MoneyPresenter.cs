@@ -94,6 +94,12 @@ namespace NthLife.UI
 
         /// <summary>그 단계로 이사해요 ([집] 탭, 결정 457).</summary>
         public Action<HomeStage> Move { get; set; } = stage => { };
+
+        /// <summary>집 사기 카드를 띄워요 ([집] 탭의 [사기], 결정 460).</summary>
+        public Action BuyHouse { get; set; } = () => { };
+
+        /// <summary>집 팔기 카드를 띄워요 ([집] 탭의 [팔기]).</summary>
+        public Action SellHouse { get; set; } = () => { };
     }
 
     /// <summary>
