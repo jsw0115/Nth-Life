@@ -4,7 +4,8 @@ using NthLife.Life;
 namespace NthLife.UI
 {
     /// <summary>
-    /// [돈] 메뉴 [집] 탭 줄이에요: 지금 사는 곳, 이사, 청년월세, 신용, 인테리어 자리 (구현계획_주거 H10, 결정 434·457).
+    /// [돈] 메뉴 [집] 탭 줄이에요: 지금 사는 곳, 이사 또는 집 사기·팔기, 대출, 청년월세, 신용, 인테리어 자리
+    /// (구현계획_주거 H10·H15, 결정 434·457·460).
     /// 글자는 모두 초안이에요. 월세·관리비는 보여 주기만 하고 따로 빼지 않아요 (결정 435).
     /// </summary>
     public sealed partial class MoneyPresenter
@@ -18,10 +19,13 @@ namespace NthLife.UI
         {
             HousingLedger housing = _finance.Housing;
             data.Rows.Add(Row(CurrentText(housing.Stage)));
-            data.Rows.Add(Row(MoveText(housing), MoveButtons(housing, a)));
-            if (SubsidyShown(housing))
+            if (housing.Stage == HomeStage.Owned)
             {
-                data.Rows.Add(Row($"청년월세 지원 남은 {housing.SubsidyLeft}달"));
+                OwnedRows(data, a);
+            }
+            else
+            {
+                RentRows(data, a);
             }
 
             CreditGrade credit = housing.Credit;
@@ -30,11 +34,59 @@ namespace NthLife.UI
             data.Notice = $"월세·관리비는 생활비(월급의 {WorkRules.LivingPercent}%) 안에서 나가요";
         }
 
-        // "지금 오피스텔 · 매달 800,000원(생활비 안) · 쉬기 회복 +5%"
+        // 본가·월세·전세: 이사 버튼, 청년월세, 전세 대출, 집값과 [사기].
+        private void RentRows(MoneyMenuData data, MoneyActions a)
+        {
+            HousingLedger housing = _finance.Housing;
+            data.Rows.Add(Row(MoveText(housing), MoveButtons(housing, a)));
+            if (SubsidyShown(housing))
+            {
+                data.Rows.Add(Row($"청년월세 지원 남은 {housing.SubsidyLeft}달"));
+            }
+
+            AddLoanRow(data, housing);
+            data.Rows.Add(BuyRow(a));
+        }
+
+        // 내 집: 집값·산 값과 [팔기], 대출 줄, 이사 안내. 이사 버튼은 없어요: 내 집에서는 팔아야 이사해요 (H8 예외).
+        private void OwnedRows(MoneyMenuData data, MoneyActions a)
+        {
+            HousingLedger housing = _finance.Housing;
+            HouseSale sale = _finance.PreviewSale();
+            string price = $"집값 {UiText.Number(sale.Price)}원 · 산 값 {UiText.Number(housing.BoughtPrice)}원";
+            data.Rows.Add(Row(price, WorkEventPresenter.Button("팔기", a.SellHouse, sale.CanSell)));
+            AddLoanRow(data, housing);
+            data.Rows.Add(Row(sale.CanSell ? "팔아야 이사할 수 있어요" : "받는 돈이 모자라서 못 팔아요"));
+        }
+
+        // 대출이 있으면 남은 돈과 이번 달 낼 돈이에요. 내 집이면 대출이 없을 때 "대출 없어요"도 보여요.
+        private static void AddLoanRow(MoneyMenuData data, HousingLedger housing)
+        {
+            if (housing.Loan != null)
+            {
+                string left = UiText.Number(housing.LoanBalance);
+                data.Rows.Add(Row($"대출 남은 {left}원 · 월 {UiText.Number(housing.Loan.Due)}원"));
+            }
+            else if (housing.Stage == HomeStage.Owned)
+            {
+                data.Rows.Add(Row("대출 없어요"));
+            }
+        }
+
+        // 집값과 계약금, [사기] (계약금이 모자라면 꺼요). 누르면 카드가 떠요.
+        private MoneyRow BuyRow(MoneyActions a)
+        {
+            HousePurchase p = _finance.PreviewPurchase();
+            string text = $"집값 {UiText.Number(p.Price)}원 · 계약금 {UiText.Number(p.Down)}원";
+            return Row(text, WorkEventPresenter.Button("사기", a.BuyHouse, p.CanBuy));
+        }
+
+        // "지금 오피스텔 · 매달 800,000원(생활비 안) · 쉬기 회복 +5%", 내 집은 "지금 내 집 · 관리비 200,000원(생활비 안) · …"
         private static string CurrentText(HomeStage stage)
         {
             int cost = HousingRules.MonthlyCost[(int)stage];
-            string text = $"지금 {UiText.HomeStageName(stage)} · 매달 {UiText.Number(cost)}원"
+            string word = stage == HomeStage.Owned ? "관리비" : "매달";
+            string text = $"지금 {UiText.HomeStageName(stage)} · {word} {UiText.Number(cost)}원"
                 + (cost > 0 ? "(생활비 안)" : string.Empty);
             string effect = UiText.HomeEffect(stage);
             return effect.Length > 0 ? text + " · " + effect : text;

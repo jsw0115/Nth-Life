@@ -107,7 +107,7 @@ namespace NthLife.UI.Tests
 
             Assert.That(data.Rows.Count, Is.LessThanOrEqualTo(MoneyPresenter.MaxRows));
             Assert.That(data.Rows[0].Text, Is.EqualTo("지금 본가 · 매달 0원 · 체력 −1/달"));
-            MoneyRow move = data.Rows.Single(r => r.Buttons.Count > 0);
+            MoneyRow move = data.Rows.Single(r => r.Text.StartsWith("이사"));
             Assert.That(move.Buttons.Select(b => b.Label),
                 Is.EqualTo(new[] { "원룸 월세", "오피스텔 · 보증금 1,000만", "전세 · 보증금 2억" }));
             Assert.That(move.Buttons.Select(b => b.Enabled), Is.EqualTo(new[] { true, false, false }));
@@ -138,7 +138,7 @@ namespace NthLife.UI.Tests
 
             MoneyMenuData data = Menu(MoneyTab.House, new MoneyActions { Move = stage => picked = stage });
 
-            MoneyRow move = data.Rows.Single(r => r.Buttons.Count > 0);
+            MoneyRow move = data.Rows.Single(r => r.Text.StartsWith("이사"));
             Assert.That(move.Buttons.Select(b => b.Enabled), Is.EqualTo(new[] { true, true, false }));
             move.Buttons[1].Click();
             Assert.That(picked, Is.EqualTo(HomeStage.Officetel));
@@ -154,10 +154,81 @@ namespace NthLife.UI.Tests
             MoneyMenuData data = Menu(MoneyTab.House);
 
             Assert.That(data.Rows[0].Text, Is.EqualTo("지금 오피스텔 · 매달 800,000원(생활비 안) · 쉬기 회복 +5%"));
-            MoneyRow move = data.Rows.Single(r => r.Buttons.Count > 0);
+            MoneyRow move = data.Rows.Single(r => r.Text.StartsWith("이사"));
             Assert.That(move.Buttons.Select(b => b.Label),
                 Is.EqualTo(new[] { "본가", "원룸 월세", "전세 · 보증금 2억" }));
             Assert.That(move.Buttons.Select(b => b.Enabled), Is.EqualTo(new[] { true, true, false }));
+        }
+
+        // 집이 없을 때: 집값·계약금 줄에 [사기]가 있고, 계약금이 모자라면 꺼져요. 누르면 사기를 알려요 (H15).
+        [Test]
+        public void HouseTabBuyRow()
+        {
+            Begin(8, 200_000_000);
+            int bought = 0;
+
+            MoneyMenuData data = Menu(MoneyTab.House, new MoneyActions { BuyHouse = () => bought++ });
+
+            Assert.That(data.Rows.Count, Is.LessThanOrEqualTo(MoneyPresenter.MaxRows));
+            MoneyRow row = data.Rows.Single(r => r.Buttons.Any(b => b.Label == "사기"));
+            Assert.That(row.Text, Is.EqualTo("집값 500,000,000원 · 계약금 150,000,000원"));
+            Assert.That(row.Buttons.Single().Enabled, Is.True);
+            row.Buttons.Single().Click();
+            Assert.That(bought, Is.EqualTo(1));
+            Begin(8, 149_999_999);
+            Assert.That(Menu(MoneyTab.House).Rows.Single(r => r.Buttons.Any(b => b.Label == "사기"))
+                .Buttons.Single().Enabled, Is.False, "계약금이 모자라요");
+        }
+
+        // 내 집이면 이사 버튼 넷 대신 "팔아야 이사" 한 줄이에요 (H8 예외). 대출·월 상환액 줄과 [팔기]가 있어요.
+        [Test]
+        public void HouseTabWithHome()
+        {
+            Begin(8, 200_000_000);
+            Assert.That(_finance.BuyHouse(), Is.True);
+            int sold = 0;
+
+            MoneyMenuData data = Menu(MoneyTab.House, new MoneyActions { SellHouse = () => sold++ });
+
+            string[] texts = data.Rows.Select(r => r.Text).ToArray();
+            Assert.That(data.Rows.Count, Is.LessThanOrEqualTo(MoneyPresenter.MaxRows));
+            Assert.That(texts[0], Does.StartWith("지금 내 집 · 관리비 200,000원(생활비 안)"));
+            Assert.That(texts, Does.Contain("집값 500,000,000원 · 산 값 500,000,000원"));
+            Assert.That(texts, Does.Contain("대출 남은 350,000,000원 · 월 1,878,876원"));
+            Assert.That(texts, Does.Contain("팔아야 이사할 수 있어요"));
+            MoneyRow sell = data.Rows.Single(r => r.Buttons.Count > 0);
+            Assert.That(sell.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "팔기" }));
+            Assert.That(sell.Buttons[0].Enabled, Is.True);
+            sell.Buttons[0].Click();
+            Assert.That(sold, Is.EqualTo(1));
+        }
+
+        // 대출이 다 끝나면 대출 줄은 "대출 없어요"예요.
+        [Test]
+        public void HouseTabWithoutLoan()
+        {
+            Begin(8, 200_000_000);
+            Assert.That(_finance.BuyHouse(), Is.True);
+            while (_finance.Housing.Loan != null)
+            {
+                _finance.Housing.RepayMonth(long.MaxValue / 2);
+            }
+
+            Assert.That(Menu(MoneyTab.House).Rows.Select(r => r.Text), Does.Contain("대출 없어요"));
+        }
+
+        // 대출이 집값보다 커서 못 팔면 [팔기]가 꺼지고 까닭 줄이 있어요 (CanSell).
+        [Test]
+        public void HouseTabCannotSell()
+        {
+            Begin(8, 0);
+            _finance.Housing.BuyHome(500_000_000, 600_000_000);
+
+            MoneyMenuData data = Menu(MoneyTab.House);
+
+            Assert.That(data.Rows.Single(r => r.Buttons.Count > 0).Buttons.Single().Enabled, Is.False);
+            Assert.That(data.Rows.Select(r => r.Text), Does.Contain("받는 돈이 모자라서 못 팔아요"));
+            Assert.That(data.Rows.Select(r => r.Text), Does.Not.Contain("팔아야 이사할 수 있어요"));
         }
 
         [Test]

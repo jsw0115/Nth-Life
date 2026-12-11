@@ -15,6 +15,8 @@ namespace NthLife.UI
     {
         private long _pausedAtUtc; // 백그라운드로 간 때(유닉스 밀리초). 0이면 간 적이 없어요
         private bool _offlineRunning; // 꺼 둔 진행이 하루를 처리하는 동안 OnWorkDay가 쉬어요
+        private long _offlineRepaid; // 꺼 둔 진행에서 낸 대출 상환액 합계 (끝에 요약 줄 하나로 보여요)
+        private long _offlineSubsidy; // 꺼 둔 진행에서 받은 청년월세 지원금 합계
 
         // 지금(_clock) 유닉스 밀리초예요. 저장의 settled_until과 같은 식이에요.
         private long UnixNow() =>
@@ -82,14 +84,36 @@ namespace NthLife.UI
             var host = new ControllerOfflineHost(this);
             var run = new OfflineRun(_loop, _session, _work, host);
             _offlineRunning = true;
+            _offlineRepaid = 0;
+            _offlineSubsidy = 0;
             try
             {
-                return _span != null ? EndSpanRun(run.RunSpan(_span, millis)) : EndTownRun(run.Run(millis), host);
+                (OfflineReport report, Action showStop) =
+                    _span != null ? EndSpanRun(run.RunSpan(_span, millis)) : EndTownRun(run.Run(millis), host);
+                AddHousingLines(report);
+                return (report, showStop);
             }
             finally
             {
                 _offlineRunning = false;
                 _daySaveDue = false; // 끝에 한 번 저장해요
+            }
+        }
+
+        // 꺼 둔 동안 받은 청년월세 지원금과 낸 대출 상환액을 요약 줄로 더해요 (구현계획_주거 H5·H12). 번 돈 줄에는 이미 셈해져 있어요.
+        // 사건 줄이 많아 "그 밖에 N건"으로 잘려도 남게 맨 앞에 두고, 지원금 줄이 상환 줄 앞이에요 (최종 리뷰 B M-1).
+        private void AddHousingLines(OfflineReport report)
+        {
+            if (_offlineRepaid > 0)
+            {
+                HomeLoan loan = _finance.Housing.Loan;
+                report.Lines.Insert(0, OfflinePresenter.LoanLine(_offlineRepaid, _finance.Housing.LoanBalance,
+                    loan != null && loan.InterestOnly));
+            }
+
+            if (_offlineSubsidy > 0)
+            {
+                report.Lines.Insert(0, OfflinePresenter.SubsidyLine(_offlineSubsidy));
             }
         }
 
@@ -184,6 +208,8 @@ namespace NthLife.UI
             ShowLotteryResult(_finance?.PassDay(slotInYear, _loop.DayIndex - 1, payday)); // 하루가 지난 뒤라 날 번호 - 1
             if (_finance != null)
             {
+                _offlineRepaid += _finance.PaydayRepaid;
+                _offlineSubsidy += _finance.PaydaySubsidy;
                 string notes = DrainHousingNotes(int.MaxValue); // 잔소리·청년월세 끝은 요약 줄로 (구현계획_주거 H12)
                 if (notes.Length > 0)
                 {

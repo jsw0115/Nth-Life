@@ -217,15 +217,20 @@ namespace NthLife.Life
         /// <summary>쌓인 소식을 하나 꺼내요. 꺼내면 빠지고, 없으면 None이에요.</summary>
         public FinanceNews TakeNews() => _news.Count > 0 ? _news.Dequeue() : FinanceNews.None;
 
-        /// <summary>순자산: 가진 돈 + 예금 + 적금 넣은 돈 + 주식 값 + 맡긴 보증금 - 학자금 잔액.</summary>
+        /// <summary>
+        /// 순자산: 가진 돈 + 예금 + 적금 넣은 돈 + 주식 값 + 맡긴 보증금 + 내 집값 - 주택·전세 대출 - 학자금 잔액
+        /// (인생 초안 4-2, 결정 462).
+        /// </summary>
         public long NetWorth(long loanBalance)
         {
-            return _school.Money + Deposit.Balance + Saving.Paid + Market.Value + Housing.Deposit - loanBalance;
+            long assets = _school.Money + Deposit.Balance + Saving.Paid + Market.Value + Housing.Deposit;
+            return assets + Housing.HouseValue - Housing.LoanBalance - loanBalance;
         }
 
         /// <summary>
-        /// 그 단계로 이사해요. 가진 돈과 돌려받을 보증금으로 새 보증금을 못 내면 false이고 아무것도 안 바꿔요.
-        /// 옮기면 돈과 보증금을 맞바꾸고 [집 쉬기] 회복 배율을 그 단계 값으로 바꿔요 (결정 456·457).
+        /// 그 단계로 이사해요. 가진 돈과 돌려받을 보증금(전세 대출을 갚은 뒤)으로 새 보증금을 못 내면 false이고 아무것도 안
+        /// 바꿔요. 전세로 가면 모자란 만큼 보증금 70%까지 빌려요. 옮기면 돈과 보증금을 맞바꾸고 [집 쉬기] 회복 배율을 그 단계
+        /// 값으로 바꿔요 (결정 456·457·462).
         /// </summary>
         public bool MoveHome(HomeStage to)
         {
@@ -263,17 +268,7 @@ namespace NthLife.Life
                 change = Housing.Credit.StudentLoanCleared();
             }
 
-            Housing.Note(CreditNote(change));
-        }
-
-        private static HousingNote CreditNote(CreditChange change)
-        {
-            switch (change)
-            {
-                case CreditChange.Down: return HousingNote.CreditDown;
-                case CreditChange.Up: return HousingNote.CreditUp;
-                default: return HousingNote.None;
-            }
+            Housing.NoteCredit(change);
         }
 
         /// <summary>파이어족 목표(5억)까지 얼마나 왔는지 (0~1, 결정 354).</summary>

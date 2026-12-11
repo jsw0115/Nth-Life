@@ -713,7 +713,7 @@ namespace NthLife.UI.Tests
             var presenter = new MoneyPresenter(play.School, finance, () => 123_456_789L);
             MoneyMenuView view = Build<MoneyMenuView>();
             MoneyMenuData data = presenter.Menu(MoneyTab.House, new MoneyActions());
-            Assert.That(data.Rows.Single(r => r.Buttons.Count > 0).Buttons.Select(b => b.Label),
+            Assert.That(data.Rows.Single(r => r.Text.StartsWith("이사")).Buttons.Select(b => b.Label),
                 Does.Contain("오피스텔 · 보증금 1,000만").And.Contain("전세 · 보증금 2억"));
             view.Bind(data);
             AssertFits(view);
@@ -723,6 +723,68 @@ namespace NthLife.UI.Tests
             WorkCardPopup popup = Build<WorkCardPopup>();
             popup.Bind(WorkEventPresenter.MoveCard(new HousingLedger(), 99_999_999_999L, stage => { }));
             AssertCardFits(popup);
+        }
+
+        // 내 집 [집] 탭(이사 버튼 넷 대신 "팔아야 이사" 한 줄)과 집 사기·팔기 카드의 가장 긴 모양이 가장 작은 화면에 들어가요
+        // (구현계획_주거 Task 9, H8 예외).
+        [Test]
+        public void HouseTabWithHomeFits()
+        {
+            WorkPlay play = WorkPlay.DebtThirty(borrowed: 30000000);
+            play.School.AddMoney(99_999_999_999L);
+            var finance = new FinanceSession(play.School, new FakeRandom());
+            var presenter = new MoneyPresenter(play.School, finance, () => 123_456_789L);
+            MoneyMenuView view = Build<MoneyMenuView>();
+            view.Bind(presenter.Menu(MoneyTab.House, new MoneyActions())); // [사기] 줄
+            AssertFits(view);
+            HousePurchase purchase = finance.PreviewPurchase();
+            Assert.That(finance.BuyHouse(), Is.True);
+            MoneyMenuData data = presenter.Menu(MoneyTab.House, new MoneyActions());
+            Assert.That(data.Rows.Count, Is.LessThanOrEqualTo(MoneyPresenter.MaxRows));
+            view.Bind(data);
+            AssertFits(view);
+            finance.Housing.BuyHome(500_000_000, 999_999_999_999L); // 못 파는 모양의 가장 긴 줄
+            finance.Housing.House.Roll(new FakeRandom(1.0));
+            view.Bind(presenter.Menu(MoneyTab.House, new MoneyActions()));
+            AssertFits(view);
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            popup.Bind(WorkEventPresenter.BuyCard(purchase, 5, () => { }, () => { }));
+            AssertCardFits(popup);
+            var sale = new HouseSale(999_999_999_999L, 999_999_999_999L, 99_999_999_999L, -99_999_999_999L, false);
+            popup.Bind(WorkEventPresenter.SellCard(sale, () => { }, () => { }));
+            AssertCardFits(popup);
+        }
+
+        // 개발자 판의 가장 긴 결산에 집값 줄까지 더해져도 들어가요 (돈 줄 뒤 마지막 줄, 구현계획_주거 Task 9).
+        [Test]
+        public void YearEndCardFitsWithHouseLine()
+        {
+            WorkPlay play = WorkPlay.DebtThirty(borrowed: 30000000);
+            WorkPresenter presenter = play.Presenter();
+            var finance = new FinanceSession(play.School, new FakeRandom());
+            finance.Housing.BuyHome(500_000_000, 350_000_000);
+            for (int i = 0; i < 12; i++)
+            {
+                finance.Housing.House.Roll(new FakeRandom(1.0)); // 해마다 +8%
+            }
+
+            presenter.SetFinance(finance);
+            YearEndReport withApp = play.Work.Preview();
+            withApp.AppIncome = 1800000;
+            YearEndScreenData data = presenter.YearEnd(p => { }, () => { });
+            int money = data.Lines.FindIndex(l => l.StartsWith("한 해 월급"));
+            Assert.That(data.Lines[money + 1], Does.StartWith("내 집 ").And.Contain("산 값보다 +"));
+            data.Lines.Insert(money, presenter.DeveloperLines(withApp).Last());
+            data.Lines.Insert(money, "투자 주식 −30% · 예금 이자 +123,456,789원");
+            data.Lines.Insert(money, "적금 36/36달 · 넣은 돈 18,000,000원");
+            int at = data.Lines.FindIndex(l => l.StartsWith("한 해 월급"));
+            data.Lines[at] += "\n정년퇴직이에요 · 퇴직금 +123,456,789원";
+            YearEndView view = Build<YearEndView>();
+            view.Bind(data);
+            AssertFits(view);
+            data.ShowRepay = false;
+            view.Bind(data);
+            AssertFits(view);
         }
 
         // 돈 칩에서 떠오르는 주거 쪽지 글자(결정 434): 컨트롤러가 이어 붙이는 가장 긴 모양(글자 수 한계 UiText.NoteFloatChars까지,
@@ -752,6 +814,9 @@ namespace NthLife.UI.Tests
 
             Assert.That(fitted, Is.GreaterThan(0));
             AssertMoneyFloatFits(UiText.PayFloat(9_999_999, HousingRules.SubsidyMonthly));
+            AssertMoneyFloatFits(UiText.PayFloat(9_999_999, 0, 9_999_999, false, false)); // 5등급 최대 월급 + 대출 상환
+            AssertMoneyFloatFits(UiText.PayFloat(9_999_999, 0, 9_999_999, true, false));
+            AssertMoneyFloatFits(UiText.PayFloat(9_999_999, 0, 0, true, true));
         }
 
         private void AssertMoneyFloatFits(string text)

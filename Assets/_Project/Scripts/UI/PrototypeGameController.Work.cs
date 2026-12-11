@@ -270,7 +270,7 @@ namespace NthLife.UI
             // 돈 세션도 하루를 지나요: 월급날 청년월세·적금 납입·신문값, 월말 이자 쌓기·그래프·추첨. 소식은 카드로 차례로 떠요
             // (결정 140·141·143). 월급 글자에 청년월세가 함께 떠야 해서 돈 세션이 먼저 지나요 (최종 리뷰 M-2).
             LotteryResult lottery = _finance?.PassDay(slotInYear, dayInSlot, net > 0);
-            ShowPay(net, _finance?.PaydaySubsidy ?? 0);
+            ShowPay(net);
             ShowLotteryResult(lottery);
             ShowFinanceNews();
 
@@ -281,13 +281,27 @@ namespace NthLife.UI
         }
 
         // 월급이 들어온 날이면 돈 칩에 띄우고 첫 월급·누적 야근 같은 업적을 살펴요 (결정 32).
-        private void ShowPay(int net, int subsidy)
+        private void ShowPay(int net)
         {
             if (net > 0)
             {
-                _grade.Hud.FloatMoney(UiText.PayFloat(net, subsidy));
+                _grade.Hud.FloatMoney(PayFloatText(net));
                 CheckWorkAchievements();
             }
+        }
+
+        // 월급 글자에 청년월세 지원금과 대출 상환액(전세는 이자, 못 냈으면 그 말)을 이어요 (최종 리뷰 B I-1).
+        private string PayFloatText(int net)
+        {
+            if (_finance == null)
+            {
+                return UiText.PayFloat(net);
+            }
+
+            HomeLoan loan = _finance.Housing.Loan;
+            long repaid = _finance.PaydayRepaid;
+            return UiText.PayFloat(net, _finance.PaydaySubsidy, repaid, loan != null && loan.InterestOnly,
+                loan != null && repaid == 0);
         }
 
         // 새 칸 아침(BeginSlotAtDawn): 앞 칸 마지막 밤까지 날짜가 된 사건을 줄에 세워요. 밤에는 기다렸으니 깬 지금 떠요
