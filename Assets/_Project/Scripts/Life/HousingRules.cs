@@ -91,6 +91,30 @@ namespace NthLife.Life
         /// <summary>청년월세 지원은 한 판에 이만큼(달)까지예요 (결정 463, 초안).</summary>
         public const int SubsidyMonths = 24;
 
+        /// <summary>집을 살 때 빌리는 몫(%)이에요. 나머지 30%는 계약금이에요 (인생 초안 4-2, 결정 460, 초안).</summary>
+        public const int LoanPercent = 70;
+
+        /// <summary>주택 대출 상환 기간(달)이에요. 30년이에요 (인생 초안 4-2, 초안).</summary>
+        public const int LoanMonths = 360;
+
+        /// <summary>전세 보증금에서 빌리는 몫(%)이에요. 이자만 내요 (결정 462, 초안).</summary>
+        public const int JeonseLoanPercent = 70;
+
+        /// <summary>집값이 처음 시작하는 값(원)이에요 (결정 460, 인생 초안 4-2, 초안).</summary>
+        public const long HouseStartPrice = 500_000_000L;
+
+        /// <summary>집값이 한 해에 가장 크게 떨어지는 비율이에요 (결정 461, 인생 초안 5장, 초안).</summary>
+        public const double HouseLow = -0.05;
+
+        /// <summary>집값 변동에서 가장 흔한 비율이에요 (삼각 분포의 꼭짓점, 결정 461, 초안).</summary>
+        public const double HouseMode = 0.03;
+
+        /// <summary>집값이 한 해에 가장 크게 오르는 비율이에요 (결정 461, 인생 초안 5장, 초안).</summary>
+        public const double HouseHigh = 0.08;
+
+        /// <summary>집을 팔 때 차익에 붙는 세금 비율(%)이에요 (인생 초안 4-2, 초안).</summary>
+        public const int SaleTaxPercent = 20;
+
         /// <summary>
         /// [집 쉬기]처럼 늘어나는 몫(gain)에 percent%를 더할 때, slotInYear번째 칸에 얹는 덤이에요. 한 칸마다 gain에 퍼센트를
         /// 곱해 버리면 gain이 작을 때(체력 15의 5%는 0.75) 덤이 통째로 사라져서, 한 해 합이 3 × gain × percent / 100(버림)이
