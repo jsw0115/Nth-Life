@@ -448,5 +448,169 @@ namespace NthLife.Tests
             Assert.That(report.Stop, Is.EqualTo(OfflineStop.NeedsChoice));
             Assert.That(report.Days, Is.EqualTo(0));
         }
+
+        // 기간 앞의 판이에요: 일반고 시작 판에서 효과 없는 기간을 시작해 요청한 날까지 지나 둬요.
+        private SpanLoop SpanRig(EffectPlan plan, int startDay = 0)
+        {
+            ChoiceRig();
+            var span = new SpanLoop(_school, plan);
+            for (var i = 0; i < startDay; i++)
+            {
+                span.TickDay();
+            }
+
+            return span;
+        }
+
+        private OfflineReport RunSpan(SpanLoop span, long millis, FakeHost host = null) =>
+            new OfflineRun(_loop, _school, _work, host ?? new FakeHost()).RunSpan(span, millis);
+
+        [Test]
+        public void SpanRuns()
+        {
+            SpanLoop span = SpanRig(EffectPlan.Of(0), 100);
+            Assert.That(span.DayIndex, Is.EqualTo(100));
+            OfflineReport report = RunSpan(span, Millis(30));
+            Assert.That(span.DayIndex, Is.EqualTo(130));
+            Assert.That(report.Days, Is.EqualTo(30));
+            Assert.That(report.Stop, Is.EqualTo(OfflineStop.TimeUsed));
+            Assert.That(span.Done, Is.False);
+        }
+
+        [Test]
+        public void SpanEndsWhenTheYearEnds()
+        {
+            SpanLoop span = SpanRig(EffectPlan.Of(0), 100);
+            OfflineReport report = RunSpan(span, Millis(400));
+            Assert.That(span.Done, Is.True);
+            Assert.That(span.DayIndex, Is.EqualTo(SpanLoop.DaysInSpan));
+            Assert.That(report.Stop, Is.EqualTo(OfflineStop.SpanEnded));
+            Assert.That(report.Days, Is.EqualTo(SpanLoop.DaysInSpan - 100));
+            Assert.That(report.UsedMillis, Is.LessThan(Millis(400)), "기간이 끝난 뒤의 시간은 쓰지 않아요");
+            Assert.That(_school.IsSpanRunning, Is.False);
+        }
+
+        [Test]
+        public void SpanCapsAndRestoresSpeed()
+        {
+            SpanLoop span = SpanRig(EffectPlan.Of(0));
+            span.Speed = 4f;
+            OfflineReport report = RunSpan(span, 10L * 3600 * 1000);
+            Assert.That(span.Speed, Is.EqualTo(4f));
+            Assert.That(report.Capped, Is.True);
+            Assert.That(report.Stop, Is.EqualTo(OfflineStop.SpanEnded), "한 해는 8시간보다 훨씬 짧아요");
+            Assert.That(span.Done, Is.True);
+        }
+
+        [Test]
+        public void SpanHostAndFloor()
+        {
+            SpanLoop span = SpanRig(EffectPlan.Of(GaugeType.Stamina, -15, 0));
+            SetGauge(_school, GaugeType.Stamina, OfflineRules.SurvivalFloor);
+            var host = new FakeHost { Watch = () => _school.Gauges.Get(GaugeType.Stamina) };
+            OfflineReport report = RunSpan(span, Millis(400), host);
+            Assert.That(host.Days, Is.EqualTo(report.Days));
+            Assert.That(host.Slots, Is.EqualTo(0), "기간에는 칸이 없어요");
+            Assert.That(host.WatchedPerDay, Is.All.GreaterThanOrEqualTo(OfflineRules.SurvivalFloor));
+        }
+
+        [Test]
+        public void SpanCleansUpWhenTheHostThrows()
+        {
+            SpanLoop span = SpanRig(EffectPlan.Of(0));
+            span.Speed = 2f;
+            var run = new OfflineRun(_loop, _school, _work, new ThrowingHost());
+            Assert.Throws<InvalidOperationException>(() => run.RunSpan(span, Millis(5)));
+            Assert.That(span.Speed, Is.EqualTo(2f));
+            int days = span.DayIndex;
+            span.TickDay();
+            Assert.That(span.DayIndex, Is.EqualTo(days + 1), "기간은 계속 흐르고, 구독은 풀렸어요");
+            Assert.That(ThrowingHost.Calls, Is.EqualTo(1), "풀린 뒤에는 호스트를 부르지 않아요");
+        }
+
+        private sealed class ThrowingHost : IOfflineHost
+        {
+            public static int Calls { get; private set; }
+
+            public ThrowingHost() => Calls = 0;
+
+            public OfflineStop BeforeNextSlot() => OfflineStop.TimeUsed;
+
+            public void AfterSlot(OfflineReport report)
+            {
+            }
+
+            public void AfterDay(OfflineReport report)
+            {
+                Calls++;
+                throw new InvalidOperationException("호스트 오류");
+            }
+        }
+
+        [Test]
+        public void StopsAtYearEnd()
+        {
+            WorkRig();
+            int yearEnd = _school.SlotsDone + GameCalendar.SlotsPerYear;
+            var host = new FakeHost(() => _school.SlotsDone >= yearEnd ? OfflineStop.StageStep : OfflineStop.TimeUsed);
+            OfflineReport report = Run(Millis(5 * GameCalendar.DaysInYear), host);
+            Assert.That(report.Stop, Is.EqualTo(OfflineStop.StageStep));
+            Assert.That(_school.SlotsDone, Is.EqualTo(yearEnd), "결산 앞에서 멈추고 다음 해로 넘어가지 않아요");
+            Assert.That(report.Days, Is.EqualTo(GameCalendar.DaysInYear));
+            Assert.That(host.Slots, Is.EqualTo(GameCalendar.SlotsPerYear));
+            Assert.That(_loop.Slot, Is.Null);
+        }
+
+        // 일반고 첫 해 장소 칸을 마치면 다음 칸이 고르는 칸이에요. 보기는 칸이 시작될 때 이미 뽑혀 있어요.
+        [Test]
+        public void StopsAtChoice()
+        {
+            SchoolPlaceSlot(Place.School);
+            OfflineReport report = Run(Millis(1000));
+            Assert.That(report.Stop, Is.EqualTo(OfflineStop.NeedsChoice));
+            Assert.That(_loop.Kind, Is.EqualTo(SlotKind.Choice));
+            Assert.That(_loop.SlotLocked, Is.False);
+            Assert.That(_loop.Slot.Options, Has.Count.EqualTo(3), "보기는 이미 뽑혀 있어요");
+            Assert.That(_loop.Slot.Affordable, Is.Not.Empty);
+            List<string> ids = _loop.Slot.Options.ConvertAll(choice => choice.id);
+
+            SchoolPlaceSlot(Place.School);
+            while (!_loop.Tick(TownLoop.MaxStep))
+            {
+            }
+
+            _loop.Begin();
+            Assert.That(ids, Is.EqualTo(_loop.Slot.Options.ConvertAll(choice => choice.id)),
+                "멈춘 칸의 보기는 끊김 없이 이어 간 판과 같아요");
+        }
+
+        // 게이지는 날마다 바닥으로 올라 가서, 꺼 둔 동안 새로 입원 칸이 오는 일은 없어요. 입원 칸 앞에서 시작한 판이에요.
+        [Test]
+        public void StopsAtHospital()
+        {
+            HospitalRig();
+            var host = new FakeHost();
+            long money = _school.Money;
+            OfflineReport report = Run(Millis(1000), host);
+            Assert.That(report.Stop, Is.EqualTo(OfflineStop.Hospital));
+            Assert.That(_loop.Kind, Is.EqualTo(SlotKind.Hospital));
+            Assert.That(report.UsedMillis, Is.EqualTo(0L), "입원 칸에서는 시간을 쓰지 않아요");
+            Assert.That(host.Days, Is.EqualTo(0));
+            Assert.That(host.Slots, Is.EqualTo(0));
+            Assert.That(report.MoneyAfter, Is.EqualTo(money));
+        }
+
+        [Test]
+        public void StopsAtFamilyPopup()
+        {
+            WorkSlotRig();
+            int popupAt = _school.SlotsDone + 2;
+            var host = new FakeHost(() => _school.SlotsDone >= popupAt ? OfflineStop.Popup : OfflineStop.TimeUsed);
+            OfflineReport report = Run(Millis(1000), host);
+            Assert.That(report.Stop, Is.EqualTo(OfflineStop.Popup));
+            Assert.That(_school.SlotsDone, Is.EqualTo(popupAt));
+            Assert.That(host.Slots, Is.EqualTo(2));
+            Assert.That(_loop.Slot, Is.Null, "팝업을 띄우기 전에 다음 칸을 시작하지 않아요");
+        }
     }
 }

@@ -1,109 +1,12 @@
 using System;
-using System.Collections.Generic;
 using NthLife.Idle;
 
 namespace NthLife.Life
 {
-    /// <summary>꺼 둔 동안 진행의 규칙 값이에요 (구현계획_오프라인 O1·O7, 결정 236·357).</summary>
-    public static class OfflineRules
-    {
-        /// <summary>꺼 둔 시간의 상한(밀리초): 8시간이에요.</summary>
-        public const long CapMillis = 28800000;
-
-        /// <summary>생존 게이지의 바닥 값이에요 (결정 236 "최저 10%").</summary>
-        public const int SurvivalFloor = 10;
-
-        /// <summary>
-        /// 꺼 둔 시간(밀리초)이에요: 지금 − settledUntil(유닉스 밀리초). 지금이 더 앞이면(시계 역행) 0이고 clockBack이 true예요.
-        /// 상한은 여기서 자르지 않고 <see cref="OfflineRun.Run"/>이 잘라요.
-        /// </summary>
-        public static long Elapsed(long settledUntil, DateTime nowUtc, out bool clockBack)
-        {
-            DateTime utc = DateTime.SpecifyKind(nowUtc, DateTimeKind.Utc);
-            long diff = new DateTimeOffset(utc).ToUnixTimeMilliseconds() - settledUntil;
-            clockBack = diff < 0;
-            return clockBack ? 0 : diff;
-        }
-    }
-
-    /// <summary>꺼 둔 진행이 멈춘 까닭이에요 (O5).</summary>
-    public enum OfflineStop
-    {
-        /// <summary>시간을 다 썼어요 (호스트가 멈출 일이 없을 때도 이 값을 돌려줘요).</summary>
-        TimeUsed,
-
-        /// <summary>단계 화면을 띄울 차례예요 (연말 결산, 트랙·증설·이직 제안, 시험, 입시·대학·취업 화면).</summary>
-        StageStep,
-
-        /// <summary>고르는 칸이 시작됐어요. 위험해서 멈춘 칸도 같아요.</summary>
-        NeedsChoice,
-
-        /// <summary>입원 칸이 시작됐어요.</summary>
-        Hospital,
-
-        /// <summary>가족 사건 같은 팝업을 띄울 차례예요.</summary>
-        Popup,
-
-        /// <summary>기간(휴학·병역 같은 한 해짜리)이 끝났어요.</summary>
-        SpanEnded,
-    }
-
-    /// <summary>꺼 둔 동안 진행한 결과예요. 요약 팝업이 이 값을 보여 줘요 (O10).</summary>
-    public sealed class OfflineReport
-    {
-        /// <summary>꺼 둔 시간(밀리초). 상한을 자르기 전 값이에요.</summary>
-        public long OfflineMillis { get; set; }
-
-        /// <summary>실제로 진행한 시간(밀리초). 상한과 멈춤 때문에 꺼 둔 시간보다 짧을 수 있어요.</summary>
-        public long UsedMillis { get; set; }
-
-        /// <summary>꺼 둔 시간이 상한(8시간)을 넘었는지.</summary>
-        public bool Capped { get; set; }
-
-        /// <summary>시계가 거꾸로 가서 0으로 쳤는지 (O1).</summary>
-        public bool ClockBack { get; set; }
-
-        /// <summary>지난 날 수.</summary>
-        public int Days { get; set; }
-
-        /// <summary>진행 앞의 돈.</summary>
-        public long MoneyBefore { get; set; }
-
-        /// <summary>진행 뒤의 돈.</summary>
-        public long MoneyAfter { get; set; }
-
-        /// <summary>월급을 받은 횟수.</summary>
-        public int Pays { get; set; }
-
-        /// <summary>놓친 사건 줄 (날짜 순서).</summary>
-        public List<string> Lines { get; } = new List<string>();
-
-        /// <summary>놓친 서버 장애의 장애 리포트 줄 (O6).</summary>
-        public List<string> OutageReports { get; } = new List<string>();
-
-        /// <summary>멈춘 까닭.</summary>
-        public OfflineStop Stop { get; set; }
-    }
-
-    /// <summary>
-    /// <see cref="OfflineRun"/>이 칸 사이마다 부르는 호스트예요. 컨트롤러가 맡아요: 멈출 일(단계 화면·팝업)을 알려 주고,
-    /// 돈 세션 같은 곁다리 하루 처리를 해요.
-    /// </summary>
-    public interface IOfflineHost
-    {
-        /// <summary>다음 칸을 시작하기 전에 불러요. 멈출 일이 없으면 <see cref="OfflineStop.TimeUsed"/>, 있으면 그 종류예요.</summary>
-        OfflineStop BeforeNextSlot();
-
-        /// <summary>칸 하나가 끝날 때마다 불러요.</summary>
-        void AfterSlot(OfflineReport report);
-
-        /// <summary>하루가 지날 때마다(직장 하루 처리와 생존 바닥을 끝낸 뒤) 불러요.</summary>
-        void AfterDay(OfflineReport report);
-    }
-
     /// <summary>
     /// 앱을 꺼 둔 시간만큼 마을 진행을 빨리 돌려요 (구현계획_오프라인 Task 1, 결정 236·357). 1배속 걸음(<see cref="TownLoop.MaxStep"/>)
     /// 으로 장소 칸을 이어 가고, 직장의 하루 처리(월급·사건 놓침)도 여기서 해요 (O6). 돈 세션 같은 곁다리는 호스트 몫이에요.
+    /// 휴학·병역 같은 기간은 <see cref="RunSpan"/>이 같은 예산·보고·생존 바닥으로 한 해를 하루씩 지나요 (Task 2).
     /// </summary>
     public sealed class OfflineRun
     {
@@ -132,13 +35,7 @@ namespace NthLife.Life
         /// </summary>
         public OfflineReport Run(long offlineMillis)
         {
-            _report = new OfflineReport
-            {
-                OfflineMillis = offlineMillis,
-                Capped = offlineMillis > OfflineRules.CapMillis,
-                MoneyBefore = _school.Money,
-            };
-            _left = Math.Min(Math.Max(0L, offlineMillis), OfflineRules.CapMillis);
+            Open(offlineMillis);
             float speed = _loop.Speed;
             _loop.Speed = 1f;
             _loop.DayPassed += OnDayPassed;
@@ -152,8 +49,68 @@ namespace NthLife.Life
                 _loop.Speed = speed;
             }
 
+            return Close();
+        }
+
+        /// <summary>
+        /// 기간(휴학·병역 같은 한 해)을 꺼 둔 시간(밀리초)만큼 지나요. 상한·1배속(끝나면 원래 배속)은 <see cref="Run"/>과 같아요.
+        /// 기간이 끝나면 <see cref="OfflineStop.SpanEnded"/>로 멈춰요: 끝난 뒤 동작은 기간을 만든 쪽의 끝 동작이 하고,
+        /// 그다음 화면은 받는 쪽이 이어요. 기간에는 칸이 없어서 직장 하루 처리는 하지 않아요(컨트롤러도 기간 중에는 안 해요).
+        /// </summary>
+        public OfflineReport RunSpan(SpanLoop span, long offlineMillis)
+        {
+            Open(offlineMillis);
+            float speed = span.Speed;
+            span.Speed = 1f;
+            span.DayPassed += OnSpanDay;
+            try
+            {
+                _report.Stop = AdvanceSpan(span);
+            }
+            finally
+            {
+                span.DayPassed -= OnSpanDay;
+                span.Speed = speed;
+            }
+
+            return Close();
+        }
+
+        // 보고와 예산을 새로 열어요.
+        private void Open(long offlineMillis)
+        {
+            _report = new OfflineReport
+            {
+                OfflineMillis = offlineMillis,
+                Capped = offlineMillis > OfflineRules.CapMillis,
+                MoneyBefore = _school.Money,
+            };
+            _left = Math.Min(Math.Max(0L, offlineMillis), OfflineRules.CapMillis);
+        }
+
+        private OfflineReport Close()
+        {
             _report.MoneyAfter = _school.Money;
             return _report;
+        }
+
+        // 걸음 하나만큼 예산을 쓰고 그 길이(밀리초)를 돌려줘요. 마지막 걸음은 남은 만큼만이라 UsedMillis가 예산과 딱 맞아요.
+        private long Spend()
+        {
+            long step = Math.Min(StepMillis, _left);
+            _left -= step;
+            _report.UsedMillis += step;
+            return step;
+        }
+
+        private OfflineStop AdvanceSpan(SpanLoop span)
+        {
+            while (!span.Done && _left > 0)
+            {
+                span.Tick(Spend() / 1000f);
+            }
+
+            return span.Done ? OfflineStop.SpanEnded : OfflineStop.TimeUsed;
         }
 
         private OfflineStop Advance()
@@ -228,10 +185,7 @@ namespace NthLife.Life
 
         private OfflineStop? TickOnce()
         {
-            long step = Math.Min(StepMillis, _left);
-            _left -= step;
-            _report.UsedMillis += step;
-            if (_loop.Tick(step / 1000f))
+            if (_loop.Tick(Spend() / 1000f))
             {
                 _host.AfterSlot(_report);
             }
@@ -244,12 +198,20 @@ namespace NthLife.Life
         // 하루가 지났어요. 직장 하루 처리, 생존 바닥, 호스트 순서예요.
         private void OnDayPassed(int dayInSlot)
         {
-            _report.Days++;
             if (_work != null && !_work.Resigned)
             {
                 WorkDay(dayInSlot);
             }
 
+            EndDay();
+        }
+
+        // 기간의 하루가 지났어요 (직장 하루 처리 없이 생존 바닥과 호스트만).
+        private void OnSpanDay(int dayInSpan) => EndDay();
+
+        private void EndDay()
+        {
+            _report.Days++;
             ApplyFloor();
             _host.AfterDay(_report);
         }
