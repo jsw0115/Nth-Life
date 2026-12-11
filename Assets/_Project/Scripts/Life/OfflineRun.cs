@@ -197,8 +197,11 @@ namespace NthLife.Life
                 return OfflineStop.StageStep;
             }
 
-            _loop.Begin();
-            ApplyFloor(); // 칸을 시작하며 줄어든 몫도 바닥 아래로 가지 않게 해요
+            if (_loop.Begin() == SlotKind.Place)
+            {
+                ApplyFloor(); // 시간이 흐를 칸만: 칸을 시작하며 줄어든 몫도 바닥 아래로 가지 않게 해요
+            }
+
             return null;
         }
 

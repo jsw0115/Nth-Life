@@ -71,7 +71,7 @@ namespace NthLife.Tests
             school.AddGauge(type, value - school.Gauges.Get(type));
 
         // 직장 첫 칸 앞의 판이에요 (칸 사이). 사건은 비워 둬요 (테스트가 Schedule로 넣어요).
-        private void WorkRig()
+        private void WorkRig(Career career = Career.Office)
         {
             _school = new SchoolLifeSession(TestData.Choices(), TestData.Schools(), _rules, new FakeRandom());
             _school.Start(4, "male", TestData.GeneralHigh);
@@ -89,7 +89,7 @@ namespace NthLife.Tests
             Refill(_school);
             var start = new WorkStart
             {
-                CompanyGrade = "C", CompanyName = "테스트", Career = Career.Office, Education = Education.University,
+                CompanyGrade = "C", CompanyName = "테스트", Career = career, Education = Education.University,
                 BasePay = 2000000, FirstPromotionYears = 1,
             };
             _work = new WorkSession(_school, start, new LoanLedger(), new FakeRandom());
@@ -99,9 +99,9 @@ namespace NthLife.Tests
         }
 
         // 직장 첫 칸을 시작해 집에 도착해 있어요 (칸 안).
-        private void WorkSlotRig()
+        private void WorkSlotRig(Career career = Career.Office)
         {
-            WorkRig();
+            WorkRig(career);
             Assert.That(_loop.Begin(), Is.EqualTo(SlotKind.Place));
             _loop.Arrive();
         }
@@ -223,12 +223,25 @@ namespace NthLife.Tests
         [Test]
         public void OutageReport()
         {
-            WorkSlotRig(); // 개발자가 아니어도 일정에 넣은 장애는 똑같이 처리해요
-            _work.Events.Schedule(WorkEventKind.ServerOutage, 3);
-            int performance = _work.Performance;
-            OfflineReport report = Run(Millis(8));
-            Assert.That(_work.Performance, Is.EqualTo(performance + WorkRules.OutageMissPerformance));
+            (int performance, int mental, OfflineReport _) = OutageRun(false);
+            (int missedPerformance, int missedMental, OfflineReport report) = OutageRun(true);
+            Assert.That(missedPerformance - performance, Is.EqualTo(WorkRules.OutageMissPerformance));
+            Assert.That(missedMental - mental, Is.EqualTo(WorkRules.OutageMissMental));
             Assert.That(report.OutageReports.Count, Is.EqualTo(1));
+        }
+
+        // 개발자가 장애 날(3일째)을 지난 뒤의 실적·멘탈이에요. 같은 판을 장애 없이 돌린 값과 견줘요.
+        private (int performance, int mental, OfflineReport report) OutageRun(bool withOutage)
+        {
+            WorkSlotRig(Career.Developer);
+            SetGauge(_school, GaugeType.Mental, 50);
+            if (withOutage)
+            {
+                _work.Events.Schedule(WorkEventKind.ServerOutage, 3);
+            }
+
+            OfflineReport report = Run(Millis(8));
+            return (_work.Performance, _school.Gauges.Get(GaugeType.Mental), report);
         }
 
         [Test]
@@ -366,28 +379,55 @@ namespace NthLife.Tests
             Assert.That(_loop.Slot, Is.Null, "다음 칸은 시작하지 않았어요");
         }
 
-        [Test]
-        public void ChoiceSlotStops()
+        // 고르는 칸 앞의 일반고 판이에요 (칸 사이). 체력은 바닥보다 낮아요.
+        private void ChoiceRig()
         {
             _school = new SchoolLifeSession(TestData.Choices(), TestData.Schools(), _rules, new FakeRandom());
             _school.Start(2, "male", TestData.GeneralHigh);
+            SetGauge(_school, GaugeType.Stamina, 5);
             _loop = new TownLoop(_school, _rules);
+            _work = null;
+        }
+
+        // 체력이 0 아래라 입원 칸이 올 직장 판이에요 (칸 사이).
+        private void HospitalRig()
+        {
+            WorkRig();
+            _school.Gauges.Set(GaugeType.Stamina, -100);
+            _school.Choose(_school.BeginSlot().Affordable[0]);
+        }
+
+        [Test]
+        public void ChoiceSlotStops()
+        {
+            ChoiceRig();
             OfflineReport report = Run(Millis(5));
             Assert.That(report.Stop, Is.EqualTo(OfflineStop.NeedsChoice));
             Assert.That(report.Days, Is.EqualTo(0));
             Assert.That(_loop.Kind, Is.EqualTo(SlotKind.Choice));
             Assert.That(_loop.Slot, Is.Not.Null);
+            string ran = Snapshot(_school);
+
+            ChoiceRig();
+            _loop.Begin();
+            Assert.That(ran, Is.EqualTo(Snapshot(_school)), "멈춘 칸의 게이지는 바닥으로 올리지 않아요");
+            Assert.That(_school.Gauges.Get(GaugeType.Stamina), Is.LessThan(OfflineRules.SurvivalFloor));
         }
 
         [Test]
         public void HospitalSlotStops()
         {
-            WorkRig();
-            _school.Gauges.Set(GaugeType.Stamina, -100);
-            _school.Choose(_school.BeginSlot().Affordable[0]);
+            HospitalRig();
             OfflineReport report = Run(Millis(5));
             Assert.That(report.Stop, Is.EqualTo(OfflineStop.Hospital));
             Assert.That(_loop.Kind, Is.EqualTo(SlotKind.Hospital));
+            Assert.That(report.Days, Is.EqualTo(0));
+            string ran = Snapshot(_school);
+
+            HospitalRig();
+            _loop.Begin();
+            Assert.That(ran, Is.EqualTo(Snapshot(_school)), "입원 칸의 게이지는 바닥으로 올리지 않아요");
+            Assert.That(_school.Gauges.Get(GaugeType.Stamina), Is.LessThan(OfflineRules.SurvivalFloor));
         }
 
         [Test]
