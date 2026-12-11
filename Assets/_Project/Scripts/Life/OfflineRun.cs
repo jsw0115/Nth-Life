@@ -1,0 +1,286 @@
+using System;
+using System.Collections.Generic;
+using NthLife.Gauges;
+
+namespace NthLife.Life
+{
+    /// <summary>
+    /// 앱을 꺼 둔 시간만큼 마을 진행을 빨리 돌려요 (구현계획_오프라인 Task 1, 결정 236·357). 1배속 걸음(<see cref="TownLoop.MaxStep"/>)
+    /// 으로 장소 칸을 이어 가고, 직장의 하루 처리(월급·사건 놓침)도 여기서 해요 (O6). 돈 세션 같은 곁다리는 호스트 몫이에요.
+    /// 휴학·병역 같은 기간은 <see cref="RunSpan"/>이 같은 예산·보고·생존 바닥으로 한 해를 하루씩 지나요 (Task 2).
+    /// </summary>
+    public sealed class OfflineRun
+    {
+        private const long StepMillis = (long)(TownLoop.MaxStep * 1000f);
+
+        private readonly TownLoop _loop;
+        private readonly SchoolLifeSession _school;
+        private readonly WorkSession _work;
+        private readonly IOfflineHost _host;
+        private readonly Dictionary<GaugeType, int> _floors = new Dictionary<GaugeType, int>();
+        private OfflineReport _report;
+        private long _left;
+
+        /// <summary>work는 직장 전이면 null이에요.</summary>
+        public OfflineRun(TownLoop loop, SchoolLifeSession school, WorkSession work, IOfflineHost host)
+        {
+            _loop = loop;
+            _school = school;
+            _work = work;
+            _host = host;
+        }
+
+        /// <summary>
+        /// 꺼 둔 시간(밀리초)만큼 진행해요. 상한은 8시간이고, 도는 동안 1배속이에요(끝나면 원래 배속).
+        /// 칸 사이에서도, 칸 안에서도 시작해요. 고르는 칸·입원 칸·위험으로 멈춘 칸이 시작되면 그 칸을 시작한 채로 멈춰요
+        /// (받는 쪽이 그 칸의 화면을 띄워요). 시간이 줄어드는 걸음마다 한 걸음씩 가서 늘 끝나요.
+        /// </summary>
+        public OfflineReport Run(long offlineMillis)
+        {
+            Open(offlineMillis);
+            float speed = _loop.Speed;
+            _loop.Speed = 1f;
+            _loop.DayPassed += OnDayPassed;
+            try
+            {
+                _report.Stop = Advance();
+            }
+            finally
+            {
+                _loop.DayPassed -= OnDayPassed;
+                _loop.Speed = speed;
+            }
+
+            return Close();
+        }
+
+        /// <summary>
+        /// 기간(휴학·병역 같은 한 해)을 꺼 둔 시간(밀리초)만큼 지나요. 상한·1배속(끝나면 원래 배속)은 <see cref="Run"/>과 같아요.
+        /// 기간이 끝나면 <see cref="OfflineStop.SpanEnded"/>로 멈춰요: 끝난 뒤 동작은 기간을 만든 쪽의 끝 동작이 하고,
+        /// 그다음 화면은 받는 쪽이 이어요. 기간에는 칸이 없어서 직장 하루 처리는 하지 않아요(컨트롤러도 기간 중에는 안 해요).
+        /// </summary>
+        public OfflineReport RunSpan(SpanLoop span, long offlineMillis)
+        {
+            Open(offlineMillis);
+            float speed = span.Speed;
+            span.Speed = 1f;
+            span.DayPassed += OnSpanDay;
+            try
+            {
+                _report.Stop = AdvanceSpan(span);
+            }
+            finally
+            {
+                span.DayPassed -= OnSpanDay;
+                span.Speed = speed;
+            }
+
+            return Close();
+        }
+
+        // 보고와 예산을 새로 열어요.
+        private void Open(long offlineMillis)
+        {
+            _report = new OfflineReport
+            {
+                OfflineMillis = offlineMillis,
+                Capped = offlineMillis > OfflineRules.CapMillis,
+                MoneyBefore = _school.Money,
+            };
+            _left = Math.Min(Math.Max(0L, offlineMillis), OfflineRules.CapMillis);
+            CaptureFloors();
+        }
+
+        // 게이지마다 바닥을 정해요: 10과 시작할 때 값 가운데 작은 쪽이에요. 꺼 둔 진행은 그 아래로 내리지 않고, 10보다
+        // 낮던 게이지를 올리지도 않아요 (결정 236 "최저 10%"의 오너 해석, 2026-12-11).
+        private void CaptureFloors()
+        {
+            _floors.Clear();
+            foreach (GaugeType type in GaugeTypes.Survival)
+            {
+                _floors[type] = Math.Min(OfflineRules.SurvivalFloor, _school.Gauges.Get(type));
+            }
+        }
+
+        private OfflineReport Close()
+        {
+            _report.MoneyAfter = _school.Money;
+            return _report;
+        }
+
+        // 걸음 하나만큼 예산을 쓰고 그 길이(밀리초)를 돌려줘요. 마지막 걸음은 남은 만큼만이라 UsedMillis가 예산과 딱 맞아요.
+        private long Spend()
+        {
+            long step = Math.Min(StepMillis, _left);
+            _left -= step;
+            _report.UsedMillis += step;
+            return step;
+        }
+
+        private OfflineStop AdvanceSpan(SpanLoop span)
+        {
+            while (!span.Done && _left > 0)
+            {
+                span.Tick(Spend() / 1000f);
+            }
+
+            return span.Done ? OfflineStop.SpanEnded : OfflineStop.TimeUsed;
+        }
+
+        private OfflineStop Advance()
+        {
+            OfflineStop? stop = null;
+            while (stop == null)
+            {
+                stop = Step();
+            }
+
+            return stop.Value;
+        }
+
+        // 한 걸음이에요. 멈출 까닭이 생기면 그 까닭을, 아니면 null이에요.
+        private OfflineStop? Step()
+        {
+            if (_left <= 0)
+            {
+                return OfflineStop.TimeUsed;
+            }
+
+            if (_loop.Slot == null)
+            {
+                return NextSlot();
+            }
+
+            return Blocked() ?? TickOnce();
+        }
+
+        // 칸 사이: 호스트가 멈추라 하지 않으면 다음 칸을 시작해요. 시작한 칸이 장소 칸이 아니면 다음 걸음이 멈춰요.
+        private OfflineStop? NextSlot()
+        {
+            OfflineStop host = _host.BeforeNextSlot();
+            if (host != OfflineStop.TimeUsed)
+            {
+                return host;
+            }
+
+            if (_school.IsEarlyEnded || _school.IsSchoolLifeComplete)
+            {
+                return OfflineStop.StageStep;
+            }
+
+            if (_loop.Begin() == SlotKind.Place)
+            {
+                ApplyFloor(); // 시간이 흐를 칸만: 칸을 시작하며 줄어든 몫도 바닥 아래로 가지 않게 해요
+            }
+
+            return null;
+        }
+
+        // 칸이 시간을 흘릴 수 없는 때예요: 위험으로 멈췄거나, 고르거나 입원을 확인해야 해요. 걸어가는 동안은 건너뛰어요 (O8).
+        private OfflineStop? Blocked()
+        {
+            if (_loop.Paused)
+            {
+                return OfflineStop.NeedsChoice;
+            }
+
+            if (!_loop.SlotLocked)
+            {
+                return _loop.Kind == SlotKind.Hospital ? OfflineStop.Hospital : OfflineStop.NeedsChoice;
+            }
+
+            if (!_loop.Arrived)
+            {
+                _loop.Arrive();
+            }
+
+            return null;
+        }
+
+        private OfflineStop? TickOnce()
+        {
+            if (_loop.Tick(Spend() / 1000f))
+            {
+                _host.AfterSlot(_report);
+            }
+
+            return null;
+        }
+
+        private void ApplyFloor()
+        {
+            foreach (KeyValuePair<GaugeType, int> floor in _floors)
+            {
+                if (_school.Gauges.Get(floor.Key) < floor.Value)
+                {
+                    _school.Gauges.Set(floor.Key, floor.Value);
+                }
+            }
+        }
+
+        // 하루가 지났어요. 직장 하루 처리, 생존 바닥, 호스트 순서예요.
+        private void OnDayPassed(int dayInSlot)
+        {
+            if (_work != null && !_work.Resigned)
+            {
+                WorkDay(dayInSlot);
+            }
+
+            EndDay();
+        }
+
+        // 기간의 하루가 지났어요 (직장 하루 처리 없이 생존 바닥과 호스트만).
+        private void OnSpanDay(int dayInSpan) => EndDay();
+
+        private void EndDay()
+        {
+            _report.Days++;
+            ApplyFloor();
+            _host.AfterDay(_report);
+        }
+
+        // 컨트롤러의 OnWorkDay와 같은 규칙이에요: 월급날 순수입, 사건 날짜 넘기기(여행·입원·밤에는 기다려요, O11).
+        // 뜬 사건은 바로 놓친 것으로 쳐요 (O6).
+        private void WorkDay(int dayInSlot)
+        {
+            int slotInYear = _school.SlotsDone % GameCalendar.SlotsPerYear;
+            if (_work.PassDay(slotInYear, dayInSlot) > 0)
+            {
+                _report.Pays++;
+            }
+
+            // 화면(WorkFlow.EventsOpen)과 같은 규칙: 입원 칸·여행·밤에는 사건이 뜨지 않아요.
+            bool open = WorkEvents.OpenIn(_loop.Kind, _loop.Place) && !_loop.Asleep;
+            _work.Events.PassDay(GameCalendar.DayOfYear(slotInYear, dayInSlot), open);
+            WorkEvent shown;
+            while (open && (shown = _work.Events.Claim()) != null)
+            {
+                Miss(shown.Kind, GameCalendar.Text(slotInYear, dayInSlot));
+            }
+        }
+
+        // 화면 글자(UiText.Signed)와 같은 부호예요: 빼기는 "−"(U+2212)예요. UiText는 UI 쪽이라 여기 따로 둬요.
+        private static string Signed(int value) => value > 0 ? "+" + value : value < 0 ? "−" + (-value) : "0";
+
+        private void Miss(WorkEventKind kind, string date)
+        {
+            switch (kind)
+            {
+                case WorkEventKind.ForcedOvertime:
+                    _work.MissOvertime();
+                    _report.Lines.Add(_work.MissedOvertime == OvertimeAnswer.Accept
+                        ? $"{date} 강제 야근을 받았어요 (실적 +{WorkRules.ForcedAcceptPerformance})"
+                        : $"{date} 강제 야근을 거절했어요 (워라밸 +1)");
+                    break;
+                case WorkEventKind.DeadlineOvertime:
+                    _report.Lines.Add($"{date} 마감 야근을 놓쳤어요");
+                    break;
+                case WorkEventKind.ServerOutage:
+                    _work.MissOutage();
+                    _report.OutageReports.Add($"{date} 서버 장애를 놓쳤어요 (실적 {Signed(WorkRules.OutageMissPerformance)}, "
+                        + $"멘탈 {Signed(WorkRules.OutageMissMental)})");
+                    break;
+            }
+        }
+    }
+}

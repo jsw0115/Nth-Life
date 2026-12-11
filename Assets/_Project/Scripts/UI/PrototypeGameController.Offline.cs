@@ -1,0 +1,256 @@
+using System;
+using NthLife.DataModels;
+using NthLife.Life;
+using UnityEngine;
+
+namespace NthLife.UI
+{
+    /// <summary>
+    /// 앱을 꺼 둔 동안 진행을 마을에 이어요 (구현계획_오프라인 Task 4, 결정 357·382·384). 켤 때는 이어 하기 뒤에, 백그라운드에서
+    /// 돌아올 때는 메모리의 판에서 지난 시간만큼 <see cref="OfflineRun"/>을 돌려요 (O9). 마을이 보이고 팝업이 없을 때만이에요:
+    /// 팝업·단계 화면이 떠 있던 채면 시간이 멈춘 화면이라 진행하지 않아요. 골라야 하는 곳에서 멈추면 저장한 뒤, 하루라도
+    /// 지났으면 요약 팝업을 먼저 띄우고 닫으면 멈춘 곳의 화면을 띄워요 (가족 팝업과 같은 팝업이라 겹치지 않게).
+    /// </summary>
+    public sealed partial class PrototypeGameController
+    {
+        private long _pausedAtUtc; // 백그라운드로 간 때(유닉스 밀리초). 0이면 간 적이 없어요
+        private bool _offlineRunning; // 꺼 둔 진행이 하루를 처리하는 동안 OnWorkDay가 쉬어요
+
+        // 지금(_clock) 유닉스 밀리초예요. 저장의 settled_until과 같은 식이에요.
+        private long UnixNow() =>
+            new DateTimeOffset(DateTime.SpecifyKind(_clock.UtcNow, DateTimeKind.Utc)).ToUnixTimeMilliseconds();
+
+        // 백그라운드에서 돌아왔어요. 간 때부터 지난 시간만큼 진행해요. 간 적 없이 온 알림(켤 때)은 건너뛰어요.
+        private void RunOfflineAfterPause()
+        {
+            long since = _pausedAtUtc;
+            _pausedAtUtc = 0;
+            if (since > 0)
+            {
+                RunOfflineOrReload(since);
+            }
+        }
+
+        // 꺼 둔 진행에서 오류가 나도 판을 버리지 않아요: 오류 로그를 남기고, 반쯤 바뀌었을 수 있는 판을 마지막 저장에서
+        // 진행 없이 다시 되살려요 (저장은 진행이 끝난 뒤에만 해서 마지막 저장은 멀쩡해요). 되살리지 못하면 S9대로 버려요.
+        // 켤 때와 백그라운드에서 돌아올 때가 같은 길이에요. 진행 표시·배속·구독은 RunOffline·OfflineRun의 finally가 되돌려요.
+        private void RunOfflineOrReload(long settledUntil)
+        {
+            try
+            {
+                RunOfflineSince(settledUntil);
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"[Prototype] 꺼 둔 진행에서 오류가 나서 진행 없이 마지막 저장으로 이어 해요: {e}");
+                ReloadLastSave();
+            }
+        }
+
+        private void ReloadLastSave()
+        {
+            LifeData life = _saves.Data.life;
+            if (life == null || !life.in_progress || !ResumeSafely(life))
+            {
+                DropLife();
+            }
+        }
+
+        // 그때부터 지난 시간만큼 진행하고 저장한 뒤 요약을 보여요. 지난 시간이 없고 시계도 그대로면 아무것도 하지 않아요.
+        private void RunOfflineSince(long settledUntil)
+        {
+            long millis = OfflineRules.Elapsed(settledUntil, _clock.UtcNow, out bool clockBack);
+            if (!LifeStarted || !TimeRuns() || (millis <= 0 && !clockBack))
+            {
+                return;
+            }
+
+            (OfflineReport report, Action showStop) = RunOffline(millis);
+            report.ClockBack = clockBack;
+            FinishOffline(report, showStop);
+        }
+
+        // 꺼 둔 시간만큼 마을(또는 한 해 기간)을 진행해요. 칸 사이 쉬는 시간은 건너뛰어요 (O8). 결과와 멈춘 곳의 화면을
+        // 띄울 동작을 돌려줘요 (화면은 아직 띄우지 않아요).
+        private (OfflineReport, Action) RunOffline(long millis)
+        {
+            var host = new ControllerOfflineHost(this);
+            var run = new OfflineRun(_loop, _session, _work, host);
+            _offlineRunning = true;
+            try
+            {
+                return _span != null ? EndSpanRun(run.RunSpan(_span, millis)) : EndTownRun(run.Run(millis), host);
+            }
+            finally
+            {
+                _offlineRunning = false;
+                _daySaveDue = false; // 끝에 한 번 저장해요
+            }
+        }
+
+        // 기간이 끝났으면 기간을 비우고 끝 동작을 돌려줘요. 기간의 끝(세션 쪽)은 RunSpan이 이미 했어요 (FinishSpan 한 번).
+        // 하루도 안 지났으면 다시 그릴 것이 없어요 (상태 줄을 지우지 않게).
+        private (OfflineReport, Action) EndSpanRun(OfflineReport report)
+        {
+            if (report.Stop == OfflineStop.SpanEnded)
+            {
+                return (report, EndSpan());
+            }
+
+            return (report, report.Days > 0 ? ShowResumedTown : (Action)null);
+        }
+
+        // 칸 사이에서 멈췄으면 쉬는 시간을 맞춰 저장한 판이 같은 곳을 다시 띄우게 해요: 단계 화면이면 곧바로 NextSlot,
+        // 아니면(가족 팝업·시간을 다 씀) 쉬는 시간 뒤 NextSlot이에요.
+        private (OfflineReport, Action) EndTownRun(OfflineReport report, ControllerOfflineHost host)
+        {
+            if (report.Stop == OfflineStop.StageStep)
+            {
+                _delay = 0f;
+            }
+            else if (_loop.Slot == null && _delay <= 0f)
+            {
+                _delay = RestSeconds;
+            }
+
+            if (report.Days == 0 && report.Stop == OfflineStop.TimeUsed && !host.Began)
+            {
+                return (report, null); // 짧게 다녀왔어요: 걷던 길·상태 줄을 그대로 둬요 (다시 그리면 장소로 순간 이동해요)
+            }
+
+            bool resultDue = host.ResultDue;
+            FamilyEvent family = host.Family;
+            return (report, () => ShowOfflineStop(resultDue, family));
+        }
+
+        // 멈춘 곳의 화면: 끝난 선택·입원 칸이면 결과 화면, 아니면 이어 하기와 같은 규칙(S5)으로 정하고 가족 팝업을 얹어요.
+        private void ShowOfflineStop(bool resultDue, FamilyEvent family)
+        {
+            if (resultDue)
+            {
+                OnSlotDone();
+                return;
+            }
+
+            ShowResumePoint(ResumeRules.PointOf(ResumeStateOf(_claimedEvent >= 0)));
+            ShowFamilyEvent(family);
+        }
+
+        // 업적을 한 번 살피고 저장해요. 하루라도 지났거나 시계가 거꾸로 갔으면 요약 팝업을 띄우고, 닫으면 멈춘 곳이에요 (O10).
+        private void FinishOffline(OfflineReport report, Action showStop)
+        {
+            CheckWorkAchievements();
+            EarnYearCoinsOffline();
+            SaveLifeOrAccount();
+            if (!OfflinePresenter.Worth(report))
+            {
+                showStop?.Invoke();
+                return;
+            }
+
+            ShowResumedTown();
+            _afterPopup = showStop;
+            _familyEvent.Bind(OfflinePresenter.Summary(report));
+            _familyEvent.Show();
+        }
+
+        // 칸 사이 단계 화면이 있는지예요 (NextSlot의 ShowStageStep과 같은 차례, 화면은 띄우지 않아요).
+        private bool StageStepDue() => Employed != null
+            ? WorkFlow.BeforeSlot(_work) != WorkStep.None
+            : JobFlow.BeforeSlot(_job) != JobStep.None || _university.NextStep() != CampusStep.None;
+
+        // 진행이 끝난 뒤 지난 해만큼 해마다 코인을 줘요 (ForYears는 이미 준 해를 빼요). 판과 함께 저장해요. 진행 중에 주면
+        // 오류로 판을 다시 되살릴 때 계정의 코인만 남아 같은 해를 또 받아요.
+        private void EarnYearCoinsOffline()
+        {
+            _closet.Earn(_coins.ForYears(_session.SlotsDone / _rules.slots_per_year));
+            _grade.SetCoins(_closet.Coins);
+        }
+
+        // 꺼 둔 동안의 돈 하루: 월급날 적금 납입·신문값, 월말 이자·그래프·추첨이에요 (OnWorkDay의 돈 부분). 기간에는 없어요.
+        private void PassFinanceDayOffline(bool payday)
+        {
+            if (Employed == null || _span != null)
+            {
+                return;
+            }
+
+            int slotInYear = _session.SlotsDone % _rules.slots_per_year;
+            ShowLotteryResult(_finance?.PassDay(slotInYear, _loop.DayIndex - 1, payday)); // 하루가 지난 뒤라 날 번호 - 1
+        }
+
+        /// <summary>
+        /// <see cref="OfflineRun"/>이 칸 사이·칸 끝·날마다 묻는 컨트롤러 쪽 규칙이에요. 화면은 띄우지 않고 멈출 까닭만 알려요.
+        /// 번아웃 칸 세기(WU-03)는 칸이 끝날 때 직장 세션이 스스로 해서 여기서 하지 않아요.
+        /// </summary>
+        private sealed class ControllerOfflineHost : IOfflineHost
+        {
+            private readonly PrototypeGameController _c;
+            private int _pays;
+
+            public ControllerOfflineHost(PrototypeGameController controller)
+            {
+                _c = controller;
+            }
+
+            // 끝난 칸이 선택·입원 칸이라 결과 화면을 띄울 차례예요.
+            public bool ResultDue { get; private set; }
+
+            // 칸이 끝나며 굴린 가족 사건이에요 (없으면 None).
+            public FamilyEvent Family { get; private set; } = FamilyEvent.None;
+
+            // 진행 중에 새 칸을 시작했는지예요 (그러면 끝난 뒤 마을을 다시 그려요).
+            public bool Began { get; private set; }
+
+            // 결과 화면·가족 팝업·단계 화면이 기다리면 멈춰요 (화면 흐름과 같은 차례: 가족 팝업 뒤 쉬는 시간이 끝나야 NextSlot이
+            // 단계 화면을 띄워요). 아니면 쉬는 시간을 건너뛰고 StartSlot처럼 앞 칸의 이름·결과 계열을 비우고 새 칸의 효과 기준을
+            // 잡아요 (앞 진행이 결과 화면 전에 끝나 남은 값이 새 칸의 결과로 뜨지 않게).
+            public OfflineStop BeforeNextSlot()
+            {
+                if (ResultDue)
+                {
+                    return OfflineStop.StageStep;
+                }
+
+                if (Family != FamilyEvent.None)
+                {
+                    return OfflineStop.Popup;
+                }
+
+                if (_c.StageStepDue())
+                {
+                    return OfflineStop.StageStep;
+                }
+
+                _c._delay = 0f;
+                _c._runningTitle = null;
+                _c._resultCategory = null;
+                _c._presenter.Snapshot();
+                Began = true;
+                return OfflineStop.TimeUsed;
+            }
+
+            // 칸 끝(OnSlotDone·FinishPlaceSlot의 화면 없는 몫): 개발자 소식은 글자뿐이라 버리고 가족 사건을 굴려요. 해 코인은
+            // 진행이 끝난 뒤 한 번이에요 (FinishOffline).
+            public void AfterSlot(OfflineReport report)
+            {
+                _c._work?.TakeNews();
+                if (_c._resultCategory != null)
+                {
+                    ResultDue = true; // 가족 사건은 결과 화면을 닫을 때 굴려요 (OnResultConfirmed)
+                    return;
+                }
+
+                Family = _c._university.RollFamily();
+            }
+
+            // 날마다: 월급날은 보고의 월급 횟수가 는 날이에요.
+            public void AfterDay(OfflineReport report)
+            {
+                bool payday = report.Pays > _pays;
+                _pays = report.Pays;
+                _c.PassFinanceDayOffline(payday);
+            }
+        }
+    }
+}

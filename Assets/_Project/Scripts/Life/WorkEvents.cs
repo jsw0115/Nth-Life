@@ -65,6 +65,12 @@ namespace NthLife.Life
         public int Waiting => _queue.Count + _pending.Count;
 
         /// <summary>
+        /// 사건이 뜰 수 있는 칸인지예요. 여행(놀러가기)·입원 칸에서는 뜨지 않고 줄에서 기다려요 (구현계획_직장말풍선 E1,
+        /// 결정 350). 화면(WorkFlow)과 꺼 둔 진행(OfflineRun)이 같이 써요.
+        /// </summary>
+        public static bool OpenIn(SlotKind kind, Place place) => kind != SlotKind.Hospital && place != Place.Outing;
+
+        /// <summary>
         /// 새 해의 사건 날짜를 정해요. 아직 안 뜬 사건은 새 해 첫 날로 옮기고(E6), 떠 있는 사건과 줄은 그대로예요.
         /// 날은 <see cref="IRandom.NextDouble"/>로 뽑아요: 날 = (int)(r × 365), 이미 잡힌 날이면 다음 빈 날 (E13).
         /// 뽑는 차례는 강제 야근, 마감 야근, 서버 장애예요.

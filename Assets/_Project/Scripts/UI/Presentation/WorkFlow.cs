@@ -52,7 +52,7 @@ namespace NthLife.UI
         /// 직장 사건 말풍선이 뜰 수 있는 칸인지예요. 여행(놀러가기)·입원 칸에서는 뜨지 않고 줄에서 기다려요
         /// (구현계획_직장말풍선 E1, 결정 350).
         /// </summary>
-        public static bool EventsOpen(SlotKind kind, Place place) => kind != SlotKind.Hospital && place != Place.Outing;
+        public static bool EventsOpen(SlotKind kind, Place place) => WorkEvents.OpenIn(kind, place);
 
         /// <summary>휴직(입원) 칸인지예요. 휴직 중에는 주말 출근을 못 해요 (구현계획_주말출근 Task 4, 결정 133).</summary>
         public static bool OnLeave(SlotKind kind) => kind == SlotKind.Hospital;

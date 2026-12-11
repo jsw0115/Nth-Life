@@ -303,12 +303,15 @@ namespace NthLife.UI
             _grade.SetStatus($"{UiText.SpanName(_spanKind)} · {left}일 남음");
         }
 
-        private void FinishSpan()
+        private void FinishSpan() => EndSpan()?.Invoke();
+
+        // 끝난 기간을 비우고 그 뒤에 할 동작을 돌려줘요. 꺼 둔 진행은 요약 팝업을 닫은 뒤에 불러요 (구현계획_오프라인 Task 4).
+        private Action EndSpan()
         {
             Action next = AfterSpanOf(_spanEnd);
             ClearSpan();
             _grade.SetStatus(string.Empty);
-            next?.Invoke();
+            return next;
         }
 
         private void ClearSpan()

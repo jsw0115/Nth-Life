@@ -91,8 +91,7 @@ namespace NthLife.UI
                 LifeSectionsFor().CaptureAll(life);
                 CaptureExtras(life);
                 _saves.Data.life = life;
-                DateTime now = DateTime.SpecifyKind(_clock.UtcNow, DateTimeKind.Utc);
-                _saves.Data.header.settled_until = new DateTimeOffset(now).ToUnixTimeMilliseconds();
+                _saves.Data.header.settled_until = UnixNow();
             }
             catch (Exception e)
             {
@@ -116,7 +115,8 @@ namespace NthLife.UI
         }
 
         // 저장한 판이 있으면 다시 만들어 켤 때 화면을 띄우고 true예요 (S5). 실패하면 판만 버리고 계정은 그대로 둔 채 시작
-        // 화면이에요 (S9).
+        // 화면이에요 (S9). 되살린 뒤 저장한 때부터 지난 시간만큼 진행해요 (구현계획_오프라인 Task 4). 저장한 때는 첫 화면이
+        // 저장하기 전에 읽어 둬요. 진행의 오류는 판을 버리지 않아요 (RunOfflineOrReload).
         private bool TryResumeLife()
         {
             LifeData life = _saves?.Data?.life;
@@ -125,13 +125,16 @@ namespace NthLife.UI
                 return false;
             }
 
-            if (ResumeSafely(life))
+            long settled = _saves.Data.header.settled_until;
+            if (!ResumeSafely(life))
             {
-                return true;
+                DropLife();
+                return false;
             }
 
-            DropLife();
-            return false;
+            RunOfflineOrReload(settled);
+            ShowSaveNoticeOnResume();
+            return true;
         }
 
         // 되살리기와 첫 화면을 모두 감싸요: 섹션이 알려 준 실패뿐 아니라 어떤 예외든 판을 버려요 (Task 1·2a 판정).
@@ -230,18 +233,17 @@ namespace NthLife.UI
             CloseTransferSeason();
             if (!ResumeTransferHire())
             {
-                ShowResumePoint(ResumeRules.PointOf(ResumeStateOf(life)));
+                ShowResumePoint(ResumeRules.PointOf(ResumeStateOf(life.pending_events.claimed_kind >= 0)));
             }
 
-            ShowSaveNoticeOnResume();
             Debug.Log($"[Prototype] 이어 하기: {_session.EnrolledSchoolId}, {_session.SlotsDone}칸");
         }
 
-        private ResumeState ResumeStateOf(LifeData life)
+        private ResumeState ResumeStateOf(bool eventClaimed)
         {
             bool inSlot = _loop.Slot != null;
             bool running = inSlot && (_loop.Kind == SlotKind.Place || _session.IsAccruing);
-            return new ResumeState(QuizPending, life.pending_events.claimed_kind >= 0, running, _span != null,
+            return new ResumeState(QuizPending, eventClaimed, running, _span != null,
                 _delay > 0f, inSlot && !running, _admissionSession.Phase, _university.Started, JobStarted);
         }
 
