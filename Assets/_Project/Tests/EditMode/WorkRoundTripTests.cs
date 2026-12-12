@@ -156,6 +156,29 @@ namespace NthLife.Tests
         }
 
         [Test]
+        public void FamilyWorkValuesRoundTrip()
+        {
+            Run source = Begin();
+            source.Work.DeclineOvertime();
+            source.Work.DeclineOvertime();
+            source.Work.HobbyCostCut = 1;
+            Assert.That(source.Work.UnlockHobby(WorkSession.HobbyExerciseId), Is.True, "비혼이면 2점으로 열려요");
+            source.Work.OfficeBreakup();
+            LifeData life = Capture(source);
+            Assert.That(life.work_life.hobby_cost_cut, Is.EqualTo(1));
+            Assert.That(life.work_life.office_breakup, Is.True);
+            Run revived = Revive(life);
+            Assert.That(revived.Work.HobbyCostCut, Is.EqualTo(1));
+            AssertSameWork(source, revived);
+            WorkSessionTests.PassSlot(source.Work, 0);
+            WorkSessionTests.PassSlot(revived.Work, 0);
+            Assert.That(revived.Work.Performance, Is.EqualTo(source.Work.Performance), "이별 여파도 이어져요");
+            Assert.Throws<ArgumentException>(Spoiled(source, l => l.work_life.hobby_cost_cut = 2));
+            Assert.Throws<ArgumentException>(Spoiled(source, l => l.work_life.hobby_cost_cut = -1));
+            Assert.Throws<ArgumentException>(Spoiled(source, l => l.work_life.hobby_cost_cut = 0), "3점이면 점수가 모자라요");
+        }
+
+        [Test]
         public void WorkRestoreDoesNotReplan()
         {
             Run source = Begin(random: new FakeRandom(0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7));

@@ -58,6 +58,10 @@ namespace NthLife.DataModels
         public string last_weekend_work = "";
         /// <summary>주말 출근을 이은 주 수.</summary>
         public int weekend_week_streak;
+        /// <summary>취미를 열 때 깎아 주는 점수 (0 또는 1, 비혼이면 1, 인생 초안 4-4).</summary>
+        public int hobby_cost_cut;
+        /// <summary>사내 이별의 여파가 다음 한 칸에 남아 있는지 (결정 471).</summary>
+        public bool office_breakup;
     }
 
     /// <summary>개발자 특화 상태예요 (<c>life.dev</c>, <c>WorkSession.Developer</c>, Task 4a).</summary>

@@ -1,5 +1,6 @@
 using System;
 using NthLife.Core;
+using NthLife.DataModels;
 
 namespace NthLife.Life
 {
@@ -141,6 +142,59 @@ namespace NthLife.Life
             Relation = Relation.Unmarried;
             Office = false;
             ProposalDue = false;
+        }
+
+        /// <summary>장부를 저장 칸에 담아요 (<c>has_family</c>는 참, 구현계획_가족 Task 4).</summary>
+        public FamilySaveData ToSave()
+        {
+            return new FamilySaveData
+            {
+                has_family = true,
+                relation = (int)Relation,
+                office = Office,
+                breakups = Breakups,
+                spouse = (int)Spouse,
+                proposal_due = ProposalDue,
+            };
+        }
+
+        /// <summary>
+        /// 저장한 값으로 되살려요. 처음 그대로인 장부에만 되고(아니면 InvalidOperationException), 값이 맞지 않으면
+        /// ArgumentException이고 그때는 아무것도 바꾸지 않아요: 관계·배우자 종류가 범위 밖이거나, 이별이 음수이거나,
+        /// 결혼과 배우자가 어긋나거나, 연애 중이 아닌데 사내 연애·청혼 카드가 있을 때예요.
+        /// </summary>
+        public void Restore(FamilySaveData data)
+        {
+            if (data == null)
+            {
+                throw new ArgumentNullException(nameof(data));
+            }
+
+            if (Relation != Relation.Single || Office || Breakups != 0 || Spouse != SpouseJob.None || ProposalDue)
+            {
+                throw new InvalidOperationException("이미 쓴 장부에는 되살릴 수 없어요.");
+            }
+
+            Check(data);
+            Relation = (Relation)data.relation;
+            Office = data.office;
+            Breakups = data.breakups;
+            Spouse = (SpouseJob)data.spouse;
+            ProposalDue = data.proposal_due;
+        }
+
+        private static void Check(FamilySaveData data)
+        {
+            bool known = Enum.IsDefined(typeof(Relation), data.relation)
+                && Enum.IsDefined(typeof(SpouseJob), data.spouse);
+            bool valid = data.has_family && known && data.breakups >= 0;
+            var relation = (Relation)data.relation;
+            valid = valid && (relation == Relation.Married) == (data.spouse != (int)SpouseJob.None)
+                && (relation == Relation.Dating || (!data.office && !data.proposal_due));
+            if (!valid)
+            {
+                throw new ArgumentException("가족 세이브가 없거나 관계·배우자·이별·사내 연애·청혼 값이 맞지 않아요.", nameof(data));
+            }
         }
     }
 }

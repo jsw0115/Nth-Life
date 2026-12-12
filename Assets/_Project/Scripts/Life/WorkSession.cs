@@ -486,7 +486,7 @@ namespace NthLife.Life
 
         /// <summary>
         /// 사내 연애가 깨졌어요: 다음 한 칸에 쌓이는 실적 몫이 10% 줄어요(정수 버림, 줄어드는 몫만, 5는 4). 다음 보기를 한 칸
-        /// 마칠 때 끝나요 (결정 471, 인생 초안 4-6). 저장하지 않아요 (제안: 이별 칸과 같은 칸에 풀려요).
+        /// 마칠 때 끝나요 (결정 471, 인생 초안 4-6). 직장 저장(<c>work_life.office_breakup</c>)에 담겨요.
         /// </summary>
         public void OfficeBreakup() => _officeBreakup = true;
 

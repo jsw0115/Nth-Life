@@ -22,6 +22,7 @@ namespace NthLife.Life
                 move_asked = MoveAsked,
                 house_price = House.Price,
                 bought_price = BoughtPrice,
+                spouse_deposit = SpouseDeposit,
             };
             foreach ((HousingNote note, int grade) in notes)
             {
@@ -64,18 +65,24 @@ namespace NthLife.Life
             EnsureFresh();
             var read = Read(housing, credit);
             Credit.Restore(credit);
-            Stage = (HomeStage)housing.stage;
-            Deposit = housing.deposit;
-            SubsidyLeft = housing.subsidy_left;
-            ParentMonths = housing.parent_months;
-            MoveAsked = housing.move_asked;
-            BoughtPrice = housing.bought_price;
+            RestoreValues(housing);
             Loan = read.loan;
             House = read.market;
             for (int i = 0; i < read.queued.Length; i++)
             {
                 notes.Enqueue((read.queued[i], read.grades[i]));
             }
+        }
+
+        private void RestoreValues(HousingSaveData housing)
+        {
+            Stage = (HomeStage)housing.stage;
+            Deposit = housing.deposit;
+            SubsidyLeft = housing.subsidy_left;
+            ParentMonths = housing.parent_months;
+            MoveAsked = housing.move_asked;
+            BoughtPrice = housing.bought_price;
+            SpouseDeposit = housing.spouse_deposit;
         }
 
         // 바꾸기 전에 값을 모두 검사하고 쪽지·등급·대출·집값을 만들어 둬요 (틀리면 ArgumentException, 아무것도 안 바뀌어요).
@@ -93,7 +100,7 @@ namespace NthLife.Life
         {
             if (Stage != HomeStage.Parents || Deposit != 0 || SubsidyLeft != HousingRules.SubsidyMonths
                 || ParentMonths != 0 || MoveAsked || notes.Count != 0 || Loan != null || BoughtPrice != 0
-                || House.Price != HousingRules.HouseStartPrice)
+                || House.Price != HousingRules.HouseStartPrice || SpouseDeposit != 0)
             {
                 throw new InvalidOperationException("이미 쓴 장부에는 되살릴 수 없어요.");
             }
@@ -105,9 +112,10 @@ namespace NthLife.Life
             bool stage = Enum.IsDefined(typeof(HomeStage), data.stage);
             if (!data.has_housing || !stage || data.notes == null || data.deposit < 0
                 || data.subsidy_left < 0 || data.subsidy_left > HousingRules.SubsidyMonths || data.parent_months < 0
-                || data.bought_price < 0)
+                || data.bought_price < 0 || data.spouse_deposit < 0)
             {
-                throw new ArgumentException("주거 세이브가 없거나 단계·보증금·청년월세·본가 달·산 값이 맞지 않아요.", nameof(data));
+                throw new ArgumentException(
+                    "주거 세이브가 없거나 단계·보증금·청년월세·본가 달·산 값·배우자 보증금이 맞지 않아요.", nameof(data));
             }
 
             return data.notes.ConvertAll(ToNote).ToArray();

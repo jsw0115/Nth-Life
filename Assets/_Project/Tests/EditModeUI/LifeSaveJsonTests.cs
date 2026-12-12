@@ -305,6 +305,28 @@ namespace NthLife.UI.Tests
             LifeSaveAssert.AreSame(ledger.Credit.ToSave(), revived.Credit.ToSave());
         }
 
+        // 가족 칸(구현계획_가족 Task 4)과 주거의 배우자 보증금이 JSON을 거쳐도 같아요.
+        [Test]
+        public void FamilyThroughJson()
+        {
+            var family = new FamilyLedger();
+            family.TakeOver(true, 2);
+            family.Marry(Career.Developer, new FakeRandom(0.0));
+            var housing = new HousingLedger();
+            housing.MoveTo(HomeStage.Officetel, 20_000_000);
+            housing.HoneymoonMove();
+            var data = new SaveData();
+            data.life.family = family.ToSave();
+            data.life.housing = housing.ToSave();
+            LifeData loaded = RoundTrip(data).life;
+            LifeSaveAssert.AreSame(data.life.family, loaded.family);
+            Assert.That(loaded.family.has_family && loaded.family.relation == (int)Relation.Married, Is.True);
+            Assert.That(loaded.housing.spouse_deposit, Is.GreaterThan(0L));
+            var revived = new FamilyLedger();
+            revived.Restore(loaded.family);
+            LifeSaveAssert.AreSame(family.ToSave(), revived.ToSave());
+        }
+
         private static void AssertFinanceRevives(WorkPlay play, FinanceSession finance, FinanceSaveData loaded)
         {
             var spare = new FakeRandom(0.9);

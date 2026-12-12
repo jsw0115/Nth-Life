@@ -404,6 +404,61 @@ namespace NthLife.Save
     }
 
     /// <summary>
+    /// 가족 장부(<c>life.family</c>)를 담고 되살려요. 장부는 돈 세션 안에 있어서 주거 섹션(<see cref="HousingSection"/>) 바로
+    /// 다음 차례예요. 돈 세션이 없으면 기본 칸을 담고, <c>has_family</c>인데 돈 세션이 없으면 InvalidOperationException이에요.
+    /// 돈 세션이 있는데 <c>has_family</c>가 거짓이면 예전 세이브라서 대학의 연애 중 여부와 이별 횟수를 이어받아요 (F13,
+    /// 대학을 안 갔으면 미혼). 주거 섹션이 가족보다 먼저 쉬기 덤을 맞춰서, 되살린 뒤 쉬기 덤을 한 번 더 합쳐요 (구현계획_가족 Task 4).
+    /// </summary>
+    public sealed class FamilySection : ILifeSection
+    {
+        private readonly Func<FinanceSession> _current;
+        private readonly UniversitySession _university;
+
+        /// <summary>지금 돈 세션(없으면 null)을 돌려주는 함수와, 예전 세이브가 연애 상태를 이어받을 대학을 받아요.</summary>
+        public FamilySection(Func<FinanceSession> current, UniversitySession university)
+        {
+            _current = current ?? throw new ArgumentNullException(nameof(current));
+            _university = university ?? throw new ArgumentNullException(nameof(university));
+        }
+
+        /// <inheritdoc />
+        public string Name => "가족";
+
+        /// <inheritdoc />
+        public void Capture(LifeData life)
+        {
+            FinanceSession finance = _current();
+            life.family = finance != null ? finance.Family.ToSave() : new FamilySaveData();
+        }
+
+        /// <inheritdoc />
+        public void Restore(LifeData life)
+        {
+            FinanceSession finance = _current();
+            if (finance == null && life.family.has_family)
+            {
+                throw new InvalidOperationException("돈 세션이 없는데 가족 장부가 저장되어 있어요.");
+            }
+
+            if (finance == null)
+            {
+                return;
+            }
+
+            if (life.family.has_family)
+            {
+                finance.Family.Restore(life.family);
+            }
+            else
+            {
+                finance.Family.TakeOver(_university.Dating, _university.Breakups);
+            }
+
+            finance.ApplyRestBonus();
+        }
+    }
+
+    /// <summary>
     /// 겉모습(<c>life.look</c>)을 담고 되살려요. <see cref="Appearance"/>는 되살릴 때 새로 만들어 컨트롤러에 넘겨서,
     /// 지금 값을 돌려주는 함수와 새 값을 받는 동작을 받아요 (S14).
     /// </summary>
