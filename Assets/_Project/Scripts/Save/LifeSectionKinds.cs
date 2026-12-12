@@ -218,6 +218,7 @@ namespace NthLife.Save
     /// 입사 값으로 막 만든 세션을 컨트롤러에 붙여 돌려주는 함수를 받아요. 만드는 쪽은 대학을 시작했으면 대학의 장부와 같은
     /// 객체를, 아니면 새 장부를 학자금으로 줘야 해요(대출 섹션 <see cref="LoanSection"/>이 그 객체를 한 번만 되살려서,
     /// 그 뒤 차례예요). 취준 다음, 사건(<see cref="EventsSection"/>)·칸 중간(<see cref="SlotSection"/>)보다 앞 차례예요 (S14).
+    /// 직장을 만들기 전에 학교 칸의 육아 칸과 남은 육아 칸이 맞는지 봐요 (<see cref="WorkSession.CheckParentingMatches"/>).
     /// </summary>
     public sealed class WorkSection : ILifeSection
     {
@@ -252,6 +253,7 @@ namespace NthLife.Save
         /// <inheritdoc />
         public void Restore(LifeData life)
         {
+            WorkSession.CheckParentingMatches(life.work_life, life.school, life.school_slot);
             if (!life.work_start.has_start)
             {
                 return;

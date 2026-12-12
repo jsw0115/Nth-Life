@@ -410,7 +410,7 @@ namespace NthLife.Life
         {
             var report = new YearEndReport
             {
-                Bonus = WorkRules.Bonus(MonthlyPay, ReviewPerformance), YearPay = _yearPay, YearLiving = _yearLiving,
+                Bonus = YearBonus, YearPay = _yearPay, YearLiving = _yearLiving,
                 Learning = WorkRules.Learning(_start.CompanyGrade), Grit = Grit,
                 TechDebt = TechDebt, DebtPenalty = WorkRules.DebtPenalty(TechDebt), AppIncome = _yearApp,
             };

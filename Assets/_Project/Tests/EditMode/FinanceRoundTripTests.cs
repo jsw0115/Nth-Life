@@ -771,5 +771,38 @@ namespace NthLife.Tests
             Assert.Throws<ArgumentException>(SpoiledChildren(f => f.children = null));
             Assert.Throws<ArgumentException>(SpoiledChildren(f => f.birth_sex = (int)Sex.Boy), "출산 카드 없이 성별");
         }
+
+        // 학교의 육아 칸 예약·지금 칸과 직장의 남은 육아 칸이 어긋난 세이브는 직장 섹션에서 막아요 (직장을 만들기 전).
+        [Test]
+        public void ParentingMismatchIsReported()
+        {
+            LifeData life = CaptureBoard(FamilyBoard());
+            life.school.parenting_pending = false;
+            AssertWorkRejected(life);
+
+            life = CaptureBoard(FamilyBoard());
+            life.work_life.parental_slots_left = 0;
+            life.work_life.parental_month = 0;
+            AssertWorkRejected(life);
+
+            Board midSlot = FamilyBoard();
+            midSlot.School.BeginSlot();
+            midSlot.School.BeginParentingAccrual();
+            life = CaptureBoard(midSlot);
+            Assert.That(life.school.parenting_pending, Is.False, "칸 가운데에는 예약이 쓰였어요");
+            Assert.That(ReviveBoard(life).Work.ParentalSlotsLeft, Is.EqualTo(1));
+            life.school_slot.is_parenting = false;
+            AssertWorkRejected(life);
+        }
+
+        private void AssertWorkRejected(LifeData life)
+        {
+            var board = new Board
+            {
+                School = new SchoolLifeSession(TestData.Choices(), TestData.Schools(), _rules, new FakeRandom()),
+            };
+            Assert.That(BoardSections(board).RestoreAll(life), Is.EqualTo("직장"));
+            Assert.That(board.Work, Is.Null, "직장을 만들기 전에 막아요");
+        }
     }
 }

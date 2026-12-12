@@ -63,8 +63,8 @@ namespace NthLife.Life
 
         private int MinYears => WorkRules.MinYears(Level, _start.FirstPromotionYears);
 
-        // 승진 점수와 성과급에 쓰는 실적이에요. 육아 칸이 있던 해는 4칸 치로 늘린 값이고(결정 481), 독기가 켜져 있으면 그 위에
-        // × 1.2 (100에서 자름).
+        // 승진 점수에 쓰는 실적이에요. 육아 칸이 있던 해는 4칸 치로 늘린 값이고(결정 481), 독기가 켜져 있으면 그 위에
+        // × 1.2 (100에서 자름). 성과급은 늘리지 않은 실적이에요 (YearBonus, 결정 483).
         private int ReviewPerformance => Grit ? WorkRules.WithGrit(WorkedPerformance) : WorkedPerformance;
 
         // 사직 결산과 네 칸 모두 육아 칸인 해는 심사가 없어요 (결정 418·481).

@@ -773,11 +773,22 @@ namespace NthLife.Tests
             Assert.That(school.BeginSlot().IsParenting, Is.False);
         }
 
-        // 결정 481: 일한 칸 2 + 육아 칸 2이면 그 해 쌓인 몫(실적 − 시작값)을 2배로 봐요.
+        private const int LeaveExam = 50;
+
+        // 시험을 50점으로 보고, 그 해 심사에 쓰인 실적이 performance일 때의 점수와 같은지 봐요.
+        private static void AssertReviewedWith(WorkSession work, int performance)
+        {
+            work.RecordExam(LeaveExam, new FakeRandom(NeverSpecial));
+            double expected = WorkRules.PromotionScore(performance, work.Reputation, work.BossFavor, LeaveExam);
+            Assert.That(work.Preview().Score, Is.EqualTo(expected));
+        }
+
+        // 결정 481: 일한 칸 2 + 육아 칸 2이면 심사는 그 해 쌓인 몫(실적 − 시작값)을 2배로 봐요. 결정 483: 성과급은 늘리지
+        // 않은 실적으로 셈해요.
         [Test]
         public void LeaveYearReviewScaled()
         {
-            var (school, work) = Begun(60);
+            var (school, work) = Begun(60, Start(firstYears: 1));
             Slot(school, Place.Work);
             Slot(school, Place.Work);
             int gain = work.Performance - 60;
@@ -786,38 +797,37 @@ namespace NthLife.Tests
             ParentingSlot(school);
             ParentingSlot(school);
 
-            Assert.That(work.Preview().Bonus, Is.EqualTo(WorkRules.Bonus(work.MonthlyPay, 60 + gain * 2)));
-            Assert.That(work.Preview().Bonus, Is.Not.EqualTo(WorkRules.Bonus(work.MonthlyPay, work.Performance)));
+            Assert.That(work.Preview().Bonus, Is.EqualTo(WorkRules.Bonus(work.MonthlyPay, work.Performance)));
+            AssertReviewedWith(work, 60 + gain * 2);
         }
 
-        // 해를 넘는 휴직은 해마다 따로 세요: 두 칸씩 나뉘면 두 해 모두 2배예요.
+        // 해를 넘는 휴직은 해마다 따로 세요: 두 칸씩 나뉘면 두 해 모두 2배예요 (첫해는 특급 심사 해, 둘째 해는 정규 해).
         [Test]
         public void LeaveAcrossYearsCountsEachYear()
         {
-            var (school, work) = Begun(60);
+            var (school, work) = Begun(60, Start(firstYears: 2));
             Slot(school, Place.Work);
             Slot(school, Place.Work);
             work.StartParentalLeave(4);
             ParentingSlot(school);
             ParentingSlot(school);
-            int first = 60 + (work.Performance - 60) * 2;
-            Assert.That(work.Preview().Bonus, Is.EqualTo(WorkRules.Bonus(work.MonthlyPay, first)));
-            SettleWithExam(work);
+            AssertReviewedWith(work, 60 + (work.Performance - 60) * 2);
+            Assert.That(work.Settle().Promotion, Is.EqualTo(PromotionOutcome.NotYet));
 
             int start = work.Performance;
             ParentingSlot(school);
             ParentingSlot(school);
             Slot(school, Place.Work);
             Slot(school, Place.Work);
-            int scaled = start + (work.Performance - start) * 2;
-            Assert.That(work.Preview().Bonus, Is.EqualTo(WorkRules.Bonus(work.MonthlyPay, scaled)));
+            AssertReviewedWith(work, start + (work.Performance - start) * 2);
         }
 
         // 네 칸 모두 육아 칸이면 그 해 심사가 없어요: 시험도 없고 직급·근속·연속 누락·독기가 그대로예요 (결정 418과 같음).
+        // 결정 483: 그 해 성과급은 0이에요 (실적 80이라 보통 해면 성과급이 있고 승진해요).
         [Test]
         public void AllParentingYearHasNoReview()
         {
-            var (school, work) = Begun(10, Start(firstYears: 1));
+            var (school, work) = Begun(80, Start(firstYears: 1));
             work.StartParentalLeave(4);
             for (var i = 0; i < GameCalendar.SlotsPerYear; i++)
             {
@@ -826,13 +836,49 @@ namespace NthLife.Tests
 
             Assert.That(work.YearEndPending && !work.ExamDue, Is.True);
             YearEndReport report = work.Settle();
+            Assert.That(report.Bonus, Is.EqualTo(0));
             Assert.That(report.Promotion, Is.EqualTo(PromotionOutcome.NotYet));
             Assert.That(report.Score, Is.EqualTo(0));
             Assert.That(work.Level, Is.EqualTo(1));
             Assert.That(work.YearsInRank, Is.EqualTo(0));
             Assert.That(work.MissStreak, Is.EqualTo(0));
             Assert.That(work.Grit, Is.False);
-            Assert.That(work.ExamDue, Is.False);
+        }
+
+        // 결정 482: 휴직을 고른 칸 끝에 입원이 잡혔으면 입원 칸이 먼저예요. 그 칸 월급날은 월급이고 휴직 달 수를 세지 않아요.
+        // 휴직은 입원 칸 뒤에 이어지고 그때 첫 달부터 250만 상한이에요.
+        [Test]
+        public void HospitalSlotPaysSalaryDuringLeave()
+        {
+            WorkStart start = Start();
+            start.BasePay = 3_000_000;
+            var (school, work) = Begun(50, start);
+            school.ScheduleLeave();
+            work.StartParentalLeave(1);
+
+            Assert.That(school.BeginSlot().IsHospital, Is.True);
+            Assert.That(Paydays(work, 0), Is.EqualTo(new[] { 900_000, 900_000, 900_000, 900_000 }), "월급 300만의 30%");
+            school.ConfirmHospital();
+            Assert.That(work.ParentalSlotsLeft, Is.EqualTo(1));
+            Assert.That(school.BeginSlot().IsParenting, Is.True);
+            Assert.That(Paydays(work, 1), Is.EqualTo(new[] { 750_000, 750_000 }), "휴직 1·2달 250만의 30%");
+            school.ConfirmParenting();
+            Assert.That(work.OnParentalLeave, Is.False);
+        }
+
+        // 결정 484: 육아휴직을 시작하면 번아웃 연속이 0이에요 (여행과 같아요).
+        [Test]
+        public void LeaveResetsBurnout()
+        {
+            var (school, work) = Begun(50);
+            WorkLeaveTests.EndSlot(school, Place.Home, WorkRules.BurnoutMental - 1);
+            Assert.That(work.BurnoutStreak, Is.EqualTo(1));
+            work.StartParentalLeave(0);
+            Assert.That(work.BurnoutStreak, Is.EqualTo(1), "0칸이면 아무것도 안 해요");
+
+            work.StartParentalLeave(1);
+
+            Assert.That(work.BurnoutStreak, Is.EqualTo(0));
         }
 
         // F21 ③: 육아 칸이 남은 채 사직하면 남은 칸을 비워요. 재입사해도 돌아오지 않아요.

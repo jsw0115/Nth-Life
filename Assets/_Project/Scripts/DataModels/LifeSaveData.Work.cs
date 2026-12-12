@@ -68,8 +68,11 @@ namespace NthLife.DataModels
         public int parental_month;
         /// <summary>올해(결산 사이) 지난 육아 칸 수 (결정 481).</summary>
         public int year_parenting;
-        /// <summary>올해 실적 시작값 (육아 칸이 있던 해의 심사가 늘릴 몫을 셀 때 써요, 결정 481).</summary>
-        public int year_start_performance;
+        /// <summary>
+        /// 올해 실적 시작값 (육아 칸이 있던 해의 심사가 늘릴 몫을 셀 때 써요, 결정 481). 예전 세이브는 -1이고 불러온 때 실적으로
+        /// 봐요.
+        /// </summary>
+        public int year_start_performance = -1;
     }
 
     /// <summary>개발자 특화 상태예요 (<c>life.dev</c>, <c>WorkSession.Developer</c>, Task 4a).</summary>

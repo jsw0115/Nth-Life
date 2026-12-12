@@ -53,12 +53,14 @@ namespace NthLife.Life
             _school.ScheduleParenting(); // 칸 사이가 아니면 여기서 예외예요
             ParentalSlotsLeft = slots;
             _parentalMonth = 0;
+            BurnoutStreak = 0; // 결정 484: 여행처럼 번아웃 연속을 비워요
         }
 
-        // 월급날 받을 돈(생활비를 떼기 전)이에요. 휴직 중이면 휴직 급여 = min(그 달 상한, 월급)이에요 (결정 472).
+        // 월급날 받을 돈(생활비를 떼기 전)이에요. 육아 칸이면 휴직 급여 = min(그 달 상한, 월급)이고 휴직 달 수를 세요
+        // (결정 472). 휴직 중이어도 먼저 온 입원 칸은 월급이에요 (결정 482).
         private int PaydayPay()
         {
-            if (!OnParentalLeave)
+            if (!OnParentalLeave || _school.CurrentSlot?.IsParenting != true)
             {
                 return MonthlyPay;
             }
@@ -106,6 +108,25 @@ namespace NthLife.Life
             }
         }
 
+        // 결정 483: 성과급은 늘리지 않은 실적(독기 포함)으로 셈하고, 네 칸 모두 육아 칸인 해는 0이에요.
+        private int YearBonus =>
+            AllParenting ? 0 : WorkRules.Bonus(MonthlyPay, Grit ? WorkRules.WithGrit(Performance) : Performance);
+
+        /// <summary>
+        /// 학교 저장의 육아 칸 예약·지금 칸과 직장 저장의 남은 육아 칸이 맞는지 봐요 (직장 섹션이 직장을 만들기 전에 불러요).
+        /// 육아 칸이 예약됐거나 지금 칸이면 휴직 중이어야 하고, 휴직 중이면(판이 끝난 뒤가 아니면) 둘 중 하나가 있어야 해요.
+        /// 어긋나면 ArgumentException이에요.
+        /// </summary>
+        public static void CheckParentingMatches(WorkLifeSaveData work, SchoolSaveData school, SchoolSlotSaveData slot)
+        {
+            bool parenting = school.parenting_pending || (slot.has_slot && slot.is_parenting);
+            bool leave = work.parental_slots_left > 0;
+            if (parenting ? !leave : leave && !school.early_ended)
+            {
+                throw new ArgumentException("학교 세이브의 육아 칸과 직장 세이브의 남은 육아 칸이 맞지 않아요.", nameof(work));
+            }
+        }
+
         // 새 해(입사·결산·재입사)의 육아 칸 수와 실적 시작값을 정해요. 실적을 시작값으로 맞춘 뒤 불러요.
         private void StartParentingYear()
         {
@@ -131,14 +152,14 @@ namespace NthLife.Life
             life.year_start_performance = _yearStartPerformance;
         }
 
-        // 남은 칸은 가장 긴 휴직(4칸) 이하, 휴직이 아니면 달 수 0, 올해 육아 칸은 0~4, 시작값은 0~100이에요.
+        // 남은 칸은 가장 긴 휴직(4칸) 이하, 휴직이 아니면 달 수 0, 올해 육아 칸은 0~4, 시작값은 0~100이고 예전 세이브는 -1이에요.
         private static void CheckParentalSave(WorkLifeSaveData life)
         {
             int longest = FamilyRules.LeaveSlots[FamilyRules.LeaveSlots.Length - 1];
             bool valid = life.parental_slots_left >= 0 && life.parental_slots_left <= longest
                 && life.parental_month >= 0 && (life.parental_slots_left > 0 || life.parental_month == 0)
                 && life.year_parenting >= 0 && life.year_parenting <= GameCalendar.SlotsPerYear
-                && life.year_start_performance >= MinPerformance && life.year_start_performance <= MaxPerformance;
+                && life.year_start_performance >= -1 && life.year_start_performance <= MaxPerformance;
             if (!valid)
             {
                 throw new ArgumentException("직장 세이브의 육아휴직 값이 맞지 않아요.", nameof(life));
@@ -150,7 +171,8 @@ namespace NthLife.Life
             ParentalSlotsLeft = life.parental_slots_left;
             _parentalMonth = life.parental_month;
             _yearParenting = life.year_parenting;
-            _yearStartPerformance = life.year_start_performance;
+            // 예전 세이브(-1)는 불러온 때 실적을 시작값으로 봐요 (RestoreBase가 실적을 먼저 넣어요).
+            _yearStartPerformance = life.year_start_performance < 0 ? Performance : life.year_start_performance;
         }
     }
 }
