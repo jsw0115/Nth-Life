@@ -100,7 +100,7 @@ namespace NthLife.Life
         /// <summary>육아휴직 급여 상한: 1~3달, 4~6달, 7달부터. 2026년 기준, 확인 필요 (결정 437).</summary>
         public static readonly int[] LeaveCaps = { 2_500_000, 2_000_000, 1_600_000 };
 
-        /// <summary>육아휴직 보기 [없음][3개월][6개월][1년]이 쓰는 칸 수. 초안 (결정 472).</summary>
+        /// <summary>육아휴직 보기 [없음]과 1·2·4칸(1학기 칸부터면 [4개월][6개월][1년]). 초안 (결정 472·486).</summary>
         public static readonly int[] LeaveSlots = { 0, 1, 2, 4 };
 
         /// <summary>신생아가 있으면 주택담보대출 금리가 줄어요 (−1.0%p). 초안 (인생 초안 4-2).</summary>

@@ -25,15 +25,22 @@ namespace NthLife.Life
             }
         }
 
-        /// <summary>겹치지 않게 count개를 골라요 (count가 0~30이 아니면 ArgumentOutOfRangeException).</summary>
-        public static IReadOnlyList<string> Pick(IRandom random, int count)
+        /// <summary>
+        /// taken(형제 이름)을 빼고 겹치지 않게 count개를 골라요 (count가 0~남은 이름 수가 아니면 ArgumentOutOfRangeException).
+        /// </summary>
+        public static IReadOnlyList<string> Pick(IRandom random, int count, IEnumerable<string> taken = null)
         {
-            if (count < 0 || count > All.Count)
+            var pool = new List<string>(All);
+            if (taken != null)
+            {
+                pool.RemoveAll(new HashSet<string>(taken).Contains);
+            }
+
+            if (count < 0 || count > pool.Count)
             {
                 throw new ArgumentOutOfRangeException(nameof(count));
             }
 
-            var pool = new List<string>(All);
             var picked = new List<string>(count);
             for (int i = 0; i < count; i++)
             {

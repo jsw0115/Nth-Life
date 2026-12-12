@@ -19,7 +19,24 @@ namespace NthLife.Life
             return Math.Min(FamilyRules.LeaveCaps[step], salary);
         }
 
-        /// <summary>보기 번호(0 없음, 1 3개월, 2 6개월, 3 1년)가 쓰는 칸 수예요.</summary>
+        /// <summary>
+        /// startSlot(해 안 칸 번호)부터 slots칸이 덮는 달 수예요. 칸마다 월급날 수(4·2·4·2)라 1학기 칸부터 1·2·4칸은
+        /// 4·6·12달이에요 (결정 486).
+        /// </summary>
+        public static int Months(int startSlot, int slots)
+        {
+            int months = 0;
+            for (int i = 0; i < slots; i++)
+            {
+                int slot = (startSlot + i) % GameCalendar.SlotsPerYear;
+                int last = GameCalendar.DaysIn(slot) - 1;
+                months += GameCalendar.MonthIndex(slot, last) - GameCalendar.MonthIndex(slot, 0) + 1;
+            }
+
+            return months;
+        }
+
+        /// <summary>보기 번호(0 없음, 1·2·3)가 쓰는 칸 수(1·2·4)예요. 버튼 글자는 Months로 셈해요 (결정 486).</summary>
         public static int Slots(int option)
         {
             if (option < 0 || option >= FamilyRules.LeaveSlots.Length)

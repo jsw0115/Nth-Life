@@ -435,13 +435,14 @@ namespace NthLife.Life
         }
 
         // 새 칸이 장소 칸이면 예약한 장소로 가요. 선택·입원 칸이면 예약은 사라져요 (그 칸의 결과가 갈 곳을 정해요).
+        // 육아 칸은 집에서 흘러 갈 곳을 정하지 않아서 예약을 남겨 휴직 뒤 첫 장소 칸에서 써요.
         // 예약이 없으면 지금 장소에 있지만, 대학 겨울 칸의 캠퍼스는 칸 사이에 직접 누른 때만 남아요 (결정 405).
         // 장소 칸이 쉬는 곳이면 집으로 돌아가요: 방학인데 학교에 있거나 (결정 312. 칸이 이어져 흘러도 방학을 학교에서 지내지 않게),
         // 인턴을 마쳐 할 일이 없어진 회사에 있을 때예요 (취업 구현 계획 R5. 회사에서 날이 흐르는 칸은 인턴 칸뿐).
         private void ApplyQueued()
         {
             Place? next = Queued;
-            Queued = null;
+            Queued = Kind == SlotKind.Parenting ? next : null;
             if (Kind != SlotKind.Place)
             {
                 return;

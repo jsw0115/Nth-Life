@@ -151,18 +151,27 @@ namespace NthLife.UI.Tests
                 Does.Contain("아들이에요"));
         }
 
+        // 버튼은 시작 칸부터 1·2·4칸이 덮는 실제 달 수예요: 1학기 칸부터면 [4개월][6개월][1년] (결정 486).
         [Test]
         public void LeaveCardShowsPay()
         {
             var picked = new List<int>();
-            WorkCardData card = FamilyPresenter.LeaveCard(3_000_000, picked.Add);
+            WorkCardData card = FamilyPresenter.LeaveCard(3_000_000, 0, picked.Add);
 
             Assert.That(card.Message, Does.Contain("월 최대 2,500,000원 (2026년 기준)"));
-            Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "쓰지 않기", "3개월", "6개월", "1년" }));
+            Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "쓰지 않기", "4개월", "6개월", "1년" }));
             card.Buttons.ForEach(b => b.Click());
             Assert.That(picked, Is.EqualTo(new[] { 0, 1, 2, 3 }));
-            Assert.That(FamilyPresenter.LeaveCard(2_000_000, n => { }).Message,
+            Assert.That(FamilyPresenter.LeaveCard(2_000_000, 0, n => { }).Message,
                 Does.Contain("월 최대 2,000,000원 (2026년 기준)"), "월급보다 많지 않아요");
+        }
+
+        // 여름방학 칸(입원으로 밀린 휴직)부터면 [2개월][6개월][1년]이에요 (결정 486).
+        [Test]
+        public void LeaveCardMonthsFromSummer()
+        {
+            Assert.That(FamilyPresenter.LeaveCard(3_000_000, 1, n => { }).Buttons.Select(b => b.Label),
+                Is.EqualTo(new[] { "쓰지 않기", "2개월", "6개월", "1년" }));
         }
 
         // 첫째 3세(13칸 뒤)는 부모급여가 끝났고, 육아휴직 중이면 남은 칸을 보여 줘요. 줄은 8줄 이하예요.

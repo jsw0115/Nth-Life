@@ -817,7 +817,7 @@ namespace NthLife.UI.Tests
             AssertCardFits(popup);
             popup.Bind(FamilyPresenter.NameCard(new[] { "하늘", "바다", "나무" }, Sex.Boy, n => { }, () => { }));
             AssertCardFits(popup);
-            popup.Bind(FamilyPresenter.LeaveCard(3_000_000, n => { }));
+            popup.Bind(FamilyPresenter.LeaveCard(3_000_000, 0, n => { }));
             AssertCardFits(popup);
             FamilyLedger family = PresenterFamilyTests.Parents(0, 8, 12);
             popup.Bind(FamilyPresenter.FamilyMenu(family, 34, () => { }, () => { }, 13, 4));

@@ -2115,6 +2115,10 @@ namespace NthLife.UI.Tests
 
         private static float s_cardNow = 2e6f;
 
+        // 보이는 카드 버튼 글자들이에요.
+        private static string[] CardButtons(TownRig rig) => rig.Get<WorkCardPopup>("_workCard")
+            .GetComponentsInChildren<ClayButton>().Select(b => b.GetComponentInChildren<TMP_Text>().text).ToArray();
+
         // 첫 출근하면 이사 카드가 떠서 날짜·돈이 흐르지 않아요.
         [Test]
         public void MoveCardAtFirstHire()
@@ -2691,7 +2695,7 @@ namespace NthLife.UI.Tests
         private const string NameTitle = "이름 짓기";
         private const string LeaveTitle = "육아휴직";
 
-        // 결혼한 30세, 한 해 마지막 칸 끝 출산 굴림 → 아기 소식 → 이름 → 육아휴직 [3개월] → 결산 뒤 다음 칸이 육아 칸이에요.
+        // 결혼한 30세, 한 해 마지막 칸 끝 출산 굴림 → 아기 소식 → 이름 → 육아휴직 [4개월] → 결산 뒤 다음 칸이 육아 칸이에요.
         // 첫만남이용권은 돈에 바로 더해지고 돈 칩 글자로 떠요 (결정 437·472·473).
         [Test]
         public void BirthFlow()
@@ -2710,15 +2714,15 @@ namespace NthLife.UI.Tests
                 Assert.That(rig.Session.Money - before, Is.EqualTo(FamilyRules.FirstMeetFirst));
                 Assert.That(CardTitle(rig), Is.EqualTo(LeaveTitle));
                 Assert.That(SavedLife(rig).family.leave_due, Is.True, "휴직 카드를 저장해요");
-                AssertThreeMonthsTaken(rig);
+                AssertOneSlotTaken(rig);
             }
         }
 
-        // [3개월]을 고르면(그 뒤 afterPick이 있으면 불러요) 휴직 카드가 끝나고 첫만남이용권 글자가 뜨고, 결산 뒤 다음 칸이
+        // [4개월](1칸)을 고르면(그 뒤 afterPick이 있으면 불러요) 휴직 카드가 끝나고 첫만남이용권 글자가 뜨고, 결산 뒤 다음 칸이
         // 육아 칸이에요.
-        private static void AssertThreeMonthsTaken(TownRig rig, System.Action afterPick = null)
+        private static void AssertOneSlotTaken(TownRig rig, System.Action afterPick = null)
         {
-            ClickCard(rig, "3개월");
+            ClickCard(rig, "4개월");
             afterPick?.Invoke();
             Assert.That(rig.Get<WorkSession>("_work").ParentalSlotsLeft, Is.EqualTo(1));
             Assert.That(rig.Get<FinanceSession>("_finance").Family.LeaveDue, Is.False);
@@ -2781,6 +2785,55 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 결산 전 입원이 잡혀 휴직이 여름방학 칸부터면 버튼이 [2개월][6개월][1년]이에요 (결정 486). 형제 이름은 다시
+        // 나오지 않아요(하늘이 있으면 바다·나무·보람).
+        [Test]
+        public void LeaveCardAfterHospitalPush()
+        {
+            using (TownRig rig = MarriedRig(30, child: true))
+            {
+                BirthAtYearEnd(rig);
+                rig.Session.ScheduleLeave();
+                ClickCard(rig, "아이를 맞이하기");
+                Assert.That(CardButtons(rig), Is.EqualTo(new[] { "바다", "나무", "보람", "다시 뽑기" }));
+                ClickCard(rig, "바다");
+                Assert.That(CardButtons(rig), Is.EqualTo(new[] { "쓰지 않기", "2개월", "6개월", "1년" }));
+            }
+        }
+
+        // 남은 육아 칸이 있는 칸에서 누른 장소 예약은 다음 육아 칸에서 사라지지 않고 휴직 뒤 첫 장소 칸에서 써요
+        // (입원 칸에서 누른 예약이 다음 칸에 쓰이는 것과 같아요).
+        [Test]
+        public void QueuedPlaceSurvivesParentingSlots()
+        {
+            using (TownRig rig = MarriedRig(30, child: true))
+            {
+                FinishYear(rig);
+                rig.Refill();
+                rig.PassDaysUntil(() => rig.Loop.Slot == null);
+                rig.Get<WorkSession>("_work").StartParentalLeave(2);
+                rig.Refill();
+                rig.WaitForNextSlot();
+                Assert.That(rig.Loop.Tap(Place.School), Is.True);
+                Place? queued = rig.Loop.Queued;
+                Assert.That(queued, Is.Not.Null);
+                ToNextSlot(rig);
+                Assert.That(rig.Loop.Kind, Is.EqualTo(SlotKind.Parenting));
+                Assert.That(rig.Loop.Queued, Is.EqualTo(queued), "육아 칸에서 사라지지 않아요");
+                ToNextSlot(rig);
+                Assert.That(rig.Loop.Kind, Is.EqualTo(SlotKind.Place));
+                Assert.That(rig.Loop.Place, Is.EqualTo(queued.Value), "휴직 뒤 첫 장소 칸에서 써요");
+            }
+        }
+
+        // 지금 칸을 끝내고 다음 칸을 시작해요.
+        private static void ToNextSlot(TownRig rig)
+        {
+            rig.PassDaysUntil(() => rig.Loop.Slot == null);
+            rig.Refill();
+            rig.WaitForNextSlot();
+        }
+
         // 휴직 앞 일하던 칸의 마지막 밤에 날짜가 된 사건은 육아 칸에서 버리지 않아요: 입원 칸처럼 기다렸다가 휴직이 끝난
         // 다음 칸에 떠요. 버리는 것은 육아 칸 날짜의 사건뿐이에요 (결정 472, Task 8 리뷰).
         [Test]
@@ -2829,7 +2882,7 @@ namespace NthLife.UI.Tests
                     work.CancelResign();
                 }
 
-                AssertThreeMonthsTaken(rig, cancelFirst ? null : (System.Action)work.CancelResign);
+                AssertOneSlotTaken(rig, cancelFirst ? null : (System.Action)work.CancelResign);
             }
         }
 

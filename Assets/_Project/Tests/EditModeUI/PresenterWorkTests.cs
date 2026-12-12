@@ -1045,6 +1045,25 @@ namespace NthLife.UI.Tests
             Assert.That(money, Does.Not.Contain("정년퇴직"));
         }
 
+        // 네 칸 모두 육아 칸인 해는 심사가 없어서 승진 줄이 그렇게 말해요. 직급 근속은 늘지 않아요 (결정 481).
+        [Test]
+        public void YearEndFullLeaveLine()
+        {
+            WorkPlay play = WorkPlay.Tenured(1);
+            int years = play.Work.YearsInRank;
+            play.Work.StartParentalLeave(4);
+            for (var i = 0; i < GameCalendar.SlotsPerYear; i++)
+            {
+                Assert.That(play.School.BeginSlot().IsParenting, Is.True);
+                play.School.ConfirmParenting();
+            }
+
+            List<string> lines = play.Presenter().YearEnd(p => { }, () => { }).Lines;
+            Assert.That(lines[1], Is.EqualTo("승진 · 육아휴직 해라 심사가 없어요"));
+            play.Work.Settle();
+            Assert.That(play.Work.YearsInRank, Is.EqualTo(years));
+        }
+
         // 시간 칩은 직장 재직 중 마을 화면에서만 눌러요 (결정 412). 학교·취준·사직한 뒤는 아니에요.
         [Test]
         public void TimeChipTappableAtWork()

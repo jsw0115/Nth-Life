@@ -134,17 +134,18 @@ namespace NthLife.UI
         }
 
         /// <summary>
-        /// 육아휴직 카드: [쓰지 않기][3개월][6개월][1년]이 보기 번호 0~3으로 pick을 불러요. 안내는 첫 달 급여 상한(월급보다
+        /// 육아휴직 카드: [쓰지 않기]와 1·2·4칸 버튼이 보기 번호 0~3으로 pick을 불러요. 칸 버튼 글자는 startSlot(휴직이
+        /// 시작할 해 안 칸)부터 덮는 실제 달 수예요: 보통 [4개월][6개월][1년] (결정 486). 안내는 첫 달 급여 상한(월급보다
         /// 많지 않게)과 육아 칸에는 회복·실적·직장 사건이 없다는 것이에요 (결정 472, 2026년 기준).
         /// </summary>
-        public static WorkCardData LeaveCard(int salary, Action<int> pick)
+        public static WorkCardData LeaveCard(int salary, int startSlot, Action<int> pick)
         {
-            string[] labels = { "쓰지 않기", "3개월", "6개월", "1년" };
-            var buttons = new List<CardButton>();
-            for (int i = 0; i < labels.Length; i++)
+            var buttons = new List<CardButton> { Button("쓰지 않기", () => pick(0)) };
+            for (int i = 1; i < FamilyRules.LeaveSlots.Length; i++)
             {
                 int option = i;
-                buttons.Add(Button(labels[i], () => pick(option)));
+                int months = ParentalLeave.Months(startSlot, ParentalLeave.Slots(i));
+                buttons.Add(Button(MonthsLabel(months), () => pick(option)));
             }
 
             string pay = UiText.Number(ParentalLeave.MonthlyPay(salary, 1));
@@ -154,6 +155,8 @@ namespace NthLife.UI
         }
 
         private const string BaseYear = "(2026년 기준)";
+
+        private static string MonthsLabel(int months) => months % 12 == 0 ? $"{months / 12}년" : $"{months}개월";
 
         private static readonly string[] s_ordinals = { "첫째", "둘째", "셋째" };
 

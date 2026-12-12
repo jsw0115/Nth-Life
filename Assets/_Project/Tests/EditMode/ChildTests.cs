@@ -111,5 +111,14 @@ namespace NthLife.Tests
             Assert.AreEqual(30, ChildNames.Pick(new FakeRandom(), 30).Count);
             Assert.Throws<ArgumentOutOfRangeException>(() => ChildNames.Pick(new FakeRandom(), 31));
         }
+
+        // 형제의 이름은 다시 나오지 않아요 (묶음 B 최종 검토).
+        [Test]
+        public void PickSkipsTakenNames()
+        {
+            var picked = ChildNames.Pick(new FakeRandom(), 3, new[] { "하늘", "나무" });
+            CollectionAssert.AreEqual(new[] { "바다", "보람", "다온" }, picked);
+            Assert.AreEqual(28, ChildNames.Pick(new FakeRandom(), 28, new[] { "하늘", "나무" }).Count);
+        }
     }
 }

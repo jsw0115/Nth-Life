@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using NthLife.Core;
 using NthLife.Life;
 
@@ -198,8 +199,9 @@ namespace NthLife.UI
         // 아기 소식 카드부터예요 (결정 473).
         private void ShowNameCard()
         {
-            ShowCard(FamilyPresenter.NameCard(ChildNames.Pick(_familyRandom, NameChoices), _finance.Family.PendingSex,
-                name => Guarded(() => OnNamePicked(name)), () => Guarded(ShowNameCard)));
+            IEnumerable<string> siblings = _finance.Family.Children.Select(c => c.Name); // 형제 이름은 빼요
+            ShowCard(FamilyPresenter.NameCard(ChildNames.Pick(_familyRandom, NameChoices, siblings),
+                _finance.Family.PendingSex, name => Guarded(() => OnNamePicked(name)), () => Guarded(ShowNameCard)));
         }
 
         private const int NameChoices = 3;
@@ -231,10 +233,14 @@ namespace NthLife.UI
             CloseWorkCard();
         }
 
-        private WorkCardData LeaveCard() =>
-            FamilyPresenter.LeaveCard(_work.MonthlyPay, option => Guarded(() => OnLeavePicked(option)));
+        // 휴직은 다음 칸부터예요. 입원이 잡혀 있으면 입원 칸 다음부터라 버튼 달 수도 그 칸부터 셈해요 (결정 486).
+        private WorkCardData LeaveCard()
+        {
+            int start = (_session.SlotsDone + (_session.HospitalPending ? 1 : 0)) % GameCalendar.SlotsPerYear;
+            return FamilyPresenter.LeaveCard(_work.MonthlyPay, start, option => Guarded(() => OnLeavePicked(option)));
+        }
 
-        // [쓰지 않기][3개월][6개월][1년]: 다음 칸부터 육아 칸 0·1·2·4칸이에요. 카드를 끝내고 저장해요 (결정 472).
+        // [쓰지 않기][4개월][6개월][1년](결정 486): 다음 칸부터 육아 칸 0·1·2·4칸이에요. 카드를 끝내고 저장해요 (결정 472).
         private void OnLeavePicked(int option)
         {
             _work.StartParentalLeave(ParentalLeave.Slots(option));

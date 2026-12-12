@@ -31,7 +31,8 @@ namespace NthLife.Life
 
         /// <summary>
         /// 육아휴직을 시작해요: 다음 칸부터 slots칸(1·2·4)이 육아 칸이에요 (결정 472). 0이면 아무것도 안 해요. 칸 사이에만
-        /// 되고, 일하는 중(정년·사직 아님)이고 휴직 중이 아닐 때만 돼요. 아니면 InvalidOperationException이에요.
+        /// 되고, 회사에 다니는 중(정년 아님)이고 휴직 중이 아닐 때만 돼요. 아니면 InvalidOperationException이에요. 사직서를
+        /// 낸 해에도 돼요: 결산 전에 거두면 이어지고, 사직하면 결산에서 남은 육아 칸이 사라져요 (F21 ③).
         /// </summary>
         public void StartParentalLeave(int slots)
         {
