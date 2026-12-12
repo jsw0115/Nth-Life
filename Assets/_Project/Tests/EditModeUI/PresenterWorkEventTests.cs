@@ -120,6 +120,19 @@ namespace NthLife.UI.Tests
                 Is.EqualTo(new[] { "운동 열기 (3점)", "악기 열기 (3점)", "독서 열기 (3점)" }));
         }
 
+        // 비혼이면 취미 열기가 2점이에요: 글자도 2점이고 점수 둘로 열려요 (인생 초안 4-4).
+        [Test]
+        public void LifePointsCardShowsUnmarriedHobbyCost()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            play.Work.HobbyCostCut = FamilyRules.UnmarriedHobbyCostCut;
+            Earn(play, 2);
+            WorkCardData card = Points(play);
+            Assert.That(card.Buttons.Skip(1).Take(3).Select(b => b.Label),
+                Is.EqualTo(new[] { "운동 열기 (2점)", "악기 열기 (2점)", "독서 열기 (2점)" }));
+            Assert.That(card.Buttons.Skip(1).Take(3).Select(b => b.Enabled), Is.All.True);
+        }
+
         [Test]
         public void LifePointsCardShowsOpenedHobbyAndGoButton()
         {

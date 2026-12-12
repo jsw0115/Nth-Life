@@ -95,8 +95,8 @@ namespace NthLife.Life
             return shortage <= 0 || (to == HomeStage.Jeonse && shortage <= need * HousingRules.JeonseLoanPercent / 100);
         }
 
-        // 그 단계 보증금 가운데 내가 낼 몫(원)이에요. 배우자가 보탠 돈만큼 줄어요 (결정 470).
-        private long MyNeed(HomeStage to)
+        /// <summary>그 단계 보증금 가운데 내가 낼 몫(원)이에요. 배우자가 보탠 돈만큼 줄어요 (결정 470).</summary>
+        public long MyNeed(HomeStage to)
         {
             return Math.Max(0, HousingRules.Deposit[(int)to] - SpouseDeposit);
         }

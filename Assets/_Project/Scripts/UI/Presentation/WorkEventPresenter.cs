@@ -19,17 +19,17 @@ namespace NthLife.UI
         public Action Click { get; set; } = () => { };
     }
 
-    /// <summary>직장 사건 카드 하나에 보여 줄 값이에요 (버튼은 최대 6개).</summary>
+    /// <summary>직장 사건 카드 하나에 보여 줄 값이에요 (버튼은 최대 7개).</summary>
     public sealed class WorkCardData
     {
         /// <summary>카드 버튼 칸 수예요.</summary>
-        public const int MaxButtons = 6;
+        public const int MaxButtons = 7;
 
         /// <summary>제목.</summary>
         public string Title { get; set; } = string.Empty;
         /// <summary>안내 글자. 줄바꿈으로 여러 줄이에요.</summary>
         public string Message { get; set; } = string.Empty;
-        /// <summary>버튼들 (최대 6개).</summary>
+        /// <summary>버튼들 (최대 7개: 메뉴가 [가족]까지 넣으면 일곱이에요).</summary>
         public List<CardButton> Buttons { get; set; } = new List<CardButton>();
         /// <summary>맨 아래 작은 줄 ("놓쳤을 때: 거절"). 없으면 빈 글자예요.</summary>
         public string Footer { get; set; } = string.Empty;
@@ -296,7 +296,7 @@ namespace NthLife.UI
                 return Button($"{name} (열림)", () => { }, false);
             }
 
-            return Button($"{name} 열기 ({WorkRules.HobbyCost}점)", () => unlock(id), work.CanUnlockHobby(id));
+            return Button($"{name} 열기 ({work.HobbyUnlockCost}점)", () => unlock(id), work.CanUnlockHobby(id));
         }
 
         internal static CardButton Button(string label, Action click, bool enabled = true)

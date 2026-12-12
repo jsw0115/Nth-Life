@@ -787,6 +787,50 @@ namespace NthLife.UI.Tests
             AssertFits(view);
         }
 
+        // 가족 카드 (구현계획_가족 Task 3): 청혼 카드(두 줄 보상과 버튼 셋), 신혼 이사까지 있는 결혼 카드, 연애 쪽지 중 가장 긴 것,
+        // 보상 두 줄이 있는 [가족] 메뉴, 일곱 칸 메뉴가 한 카드에 들어가요.
+        [Test]
+        public void FamilyCardsFit()
+        {
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            popup.Bind(FamilyPresenter.ProposalCard(true, () => { }, () => { }, () => { }));
+            AssertCardFits(popup);
+            popup.Bind(FamilyPresenter.WeddingCard(SpouseJob.Developer, true, () => { }, () => { }));
+            AssertCardFits(popup);
+            popup.Bind(FamilyPresenter.LoveCard(FamilyNote.BrokeUpOffice));
+            AssertCardFits(popup);
+            var family = new FamilyLedger();
+            family.TakeOver(true, 0);
+            popup.Bind(FamilyPresenter.FamilyMenu(family, 29, () => { }, () => { }));
+            AssertCardFits(popup);
+            popup.Bind(MenuPresenter.Menu(
+                450, () => { }, () => { }, () => { }, () => { }, () => { }, () => { }, () => { }));
+            AssertCardFits(popup);
+        }
+
+        // 가장 긴 결산 카드(개발자·돈 줄·집값) 끝에 비혼 취미 줄이 붙어도 들어가요.
+        [Test]
+        public void YearEndCardFitsWithHobbyLine()
+        {
+            WorkPlay play = WorkPlay.DebtThirty(borrowed: 30000000);
+            WorkPresenter presenter = play.Presenter();
+            var finance = new FinanceSession(play.School, new FakeRandom());
+            finance.Housing.BuyHome(500_000_000, 350_000_000);
+            finance.Family.StayUnmarried();
+            presenter.SetFinance(finance);
+            YearEndReport withApp = play.Work.Preview();
+            withApp.AppIncome = 1800000;
+            YearEndScreenData data = presenter.YearEnd(p => { }, () => { });
+            Assert.That(data.Lines.Last(), Is.EqualTo("취미 시간 +1칸 · 멘탈 +8"));
+            int money = data.Lines.FindIndex(l => l.StartsWith("한 해 월급"));
+            data.Lines.Insert(money, presenter.DeveloperLines(withApp).Last());
+            data.Lines.Insert(money, "투자 주식 −30% · 예금 이자 +123,456,789원");
+            data.Lines.Insert(money, "적금 36/36달 · 넣은 돈 18,000,000원");
+            YearEndView view = Build<YearEndView>();
+            view.Bind(data);
+            AssertFits(view);
+        }
+
         // 돈 칩에서 떠오르는 주거 쪽지 글자(결정 434): 컨트롤러가 이어 붙이는 가장 긴 모양(글자 수 한계 UiText.NoteFloatChars까지,
         // 쪽지 둘이나 셋의 모든 짝)과 청년월세가 함께 뜬 월급 글자가 가장 작은 화면의 장면 틀 안에 들어가요 (최종 리뷰 M-6).
         // 쪽지 셋을 다 이으면(49자) 넘쳐서 한계가 필요해요 (그 모양은 JobFlowTests.LongHousingNotesFloatInTwoTurns가 둘로 나눠요).

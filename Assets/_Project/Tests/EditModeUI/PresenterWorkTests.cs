@@ -1202,6 +1202,23 @@ namespace NthLife.UI.Tests
             Assert.That(Lines(play, finance).Last(), Is.EqualTo("내 집 489,250,000원 · 산 값보다 −2%"));
         }
 
+        // 비혼이면 결산 카드 맨 끝에 취미 줄이 붙어요 (결정 474). 결혼했거나 미혼이면 없어요. 줄을 그려도 멘탈은 그대로예요.
+        [Test]
+        public void YearEndHobbyLine()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            play.Year();
+            FinanceSession finance = Finance(play);
+            Assert.That(Lines(play, finance).Any(l => l.StartsWith("취미")), Is.False, "아직 미혼이에요");
+
+            finance.Family.StayUnmarried();
+            int mental = play.School.Gauges.Get(NthLife.Gauges.GaugeType.Mental);
+            List<string> lines = Lines(play, finance);
+
+            Assert.That(lines.Last(), Is.EqualTo("취미 시간 +1칸 · 멘탈 +8"));
+            Assert.That(play.School.Gauges.Get(NthLife.Gauges.GaugeType.Mental), Is.EqualTo(mental));
+        }
+
         [Test]
         public void LinesDoNotChangeTheMoney()
         {

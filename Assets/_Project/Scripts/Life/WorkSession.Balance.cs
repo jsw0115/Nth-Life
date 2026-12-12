@@ -66,7 +66,8 @@ namespace NthLife.Life
                 : throw new ArgumentOutOfRangeException(nameof(value), value, "취미 비용 깎기는 0 또는 1이에요.");
         }
 
-        private int HobbyCost => WorkRules.HobbyCost - _hobbyCostCut;
+        /// <summary>취미를 열 때 드는 점수예요 (비혼이면 1 깎여요).</summary>
+        public int HobbyUnlockCost => WorkRules.HobbyCost - _hobbyCostCut;
 
         /// <summary>강제 야근 말풍선을 놓쳤을 때의 대답이에요. 처음은 거절이에요 (구현계획_직장말풍선 E3).</summary>
         public OvertimeAnswer MissedOvertime { get; set; } = OvertimeAnswer.Decline;
@@ -160,7 +161,7 @@ namespace NthLife.Life
         public bool CanUnlockHobby(string hobbyId)
         {
             return Array.IndexOf(s_hobbyIds, hobbyId) >= 0 && !_hobbies.Contains(hobbyId)
-                && LifePoints >= HobbyCost;
+                && LifePoints >= HobbyUnlockCost;
         }
 
         /// <summary>워라밸 포인트 3점으로 취미를 열어요. 열 수 없으면 false, 모르는 id는 예외예요.</summary>
@@ -176,7 +177,7 @@ namespace NthLife.Life
                 return false;
             }
 
-            LifePoints -= HobbyCost;
+            LifePoints -= HobbyUnlockCost;
             _hobbies.Add(hobbyId);
             return true;
         }
@@ -215,7 +216,7 @@ namespace NthLife.Life
                 && life.forced_accepted >= 0 && life.forced_accepted <= life.overtime_count;
             bool hobbies = life.hobbies != null && life.hobbies.All(id => Array.IndexOf(s_hobbyIds, id) >= 0)
                 && life.hobbies.Distinct().Count() == life.hobbies.Count;
-            bool points = hobbies && life.life_points + life.hobbies.Count * HobbyCost
+            bool points = hobbies && life.life_points + life.hobbies.Count * HobbyUnlockCost
                 <= life.life_points_earned;
             bool kaltoe = life.kaltoe_unlocked || !life.kaltoe_news_pending;
             if (!counts || !points || !kaltoe)

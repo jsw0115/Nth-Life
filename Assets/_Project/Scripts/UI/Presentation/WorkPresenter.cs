@@ -58,6 +58,7 @@ namespace NthLife.UI
             data.Lines.AddRange(InvestLines());
             data.Lines.Add(MoneyLine(report));
             AddHouseLine(data.Lines);
+            AddHobbyLine(data.Lines);
             return data;
         }
 
@@ -75,6 +76,15 @@ namespace NthLife.UI
             double change = (price - housing.BoughtPrice) * 100.0 / housing.BoughtPrice;
             int percent = (int)Math.Round(change, MidpointRounding.AwayFromZero);
             lines.Add($"내 집 {UiText.Number(price)}원 · 산 값보다 {UiText.Signed(percent)}%");
+        }
+
+        // 비혼이면 맨 끝에 "취미 시간 +1칸 · 멘탈 +8"이에요. 멘탈은 결산을 확인할 때 받아요 (결정 474, 줄 글자는 제안).
+        private void AddHobbyLine(List<string> lines)
+        {
+            if (_finance?.Family.Relation == Relation.Unmarried)
+            {
+                lines.Add($"취미 시간 +1칸 · 멘탈 {UiText.Signed(FamilyRules.UnmarriedYearlyMental)}");
+            }
         }
 
         /// <summary>

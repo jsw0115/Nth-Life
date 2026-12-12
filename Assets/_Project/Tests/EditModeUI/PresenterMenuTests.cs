@@ -61,6 +61,23 @@ namespace NthLife.UI.Tests
             Assert.That(log, Is.EqualTo("GX"));
         }
 
+        // [가족]은 [상점] 바로 뒤에 붙고, family가 null이면 없어요. 모두 붙은 메뉴는 일곱 칸이에요 (구현계획_가족 Task 3).
+        [Test]
+        public void MenuHasFamilyOnlyAtWork()
+        {
+            string log = string.Empty;
+            WorkCardData with = MenuPresenter.Menu(
+                0, s_none, s_none, s_none, s_none, s_none, s_none, () => log += "F");
+            Assert.That(with.Buttons.Select(b => b.Label),
+                Is.EqualTo(new[] { "옷장", "상점", "가족", "업적", "설정", "이 판 포기하기", "닫기" }));
+            Assert.That(with.Buttons.Count, Is.LessThanOrEqualTo(WorkCardData.MaxButtons));
+            with.Buttons[2].Click();
+            Assert.That(log, Is.EqualTo("F"));
+
+            WorkCardData without = MenuPresenter.Menu(0, s_none, s_none, s_none, s_none, s_none, s_none);
+            Assert.That(without.Buttons.Any(b => b.Label == "가족"), Is.False);
+        }
+
         // 판 포기 확인 카드: 계정은 남는다고 알리고 [포기하기][취소]를 줘요 (결정 433).
         [Test]
         public void AbandonCardAsksAndSaysTheAccountStays()

@@ -109,16 +109,16 @@ namespace NthLife.UI
                 {
                     HomeStage to = stage;
                     bool can = housing.CanMoveTo(to, _school.Money);
-                    buttons.Add(WorkEventPresenter.Button(MoveLabel(to), () => a.Move(to), can));
+                    buttons.Add(WorkEventPresenter.Button(MoveLabel(housing, to), () => a.Move(to), can));
                 }
             }
 
             return buttons.ToArray();
         }
 
-        private static string MoveLabel(HomeStage stage)
+        private static string MoveLabel(HousingLedger housing, HomeStage stage)
         {
-            long deposit = HousingRules.Deposit[(int)stage];
+            long deposit = housing.MyNeed(stage); // 배우자가 보탠 몫은 빼요 (결정 470)
             string name = UiText.HomeStageName(stage);
             return deposit > 0 ? $"{name} · 보증금 {UiText.ManEok(deposit)}" : name;
         }
