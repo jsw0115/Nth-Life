@@ -133,6 +133,7 @@ namespace NthLife.UI
             }
 
             _random = new SystemRandom(Environment.TickCount);
+            _familyRandom = _familyRandom ?? _random; // 가족 굴림도 같은 무작위예요 (F14). 테스트가 먼저 넣었으면 그것이에요
             _schools = schools;
             _choices = choices;
             NewSchoolSession();
@@ -237,6 +238,7 @@ namespace NthLife.UI
             _delay = 0f;
             _afterPopup = null; // 앞 판(깨진 이어 하기 포함)의 팝업·이직 시즌 동작을 남기지 않아요 (최종 리뷰)
             _afterTransfer = null;
+            _loveNote = FamilyNote.None; // 앞 판에서 못 띄운 연애 쪽지를 남기지 않아요
         }
 
         // 아래 버튼 위 안내: 다음에 할 일을 고르라고 하고, 예약한 뒤에는 무엇이 예약됐는지 알려 줘요 (결정 310).
@@ -479,7 +481,7 @@ namespace NthLife.UI
             _grade.SetStatus(yearOver ? "한 해가 지났어요" + coins : string.Empty);
             _grade.Map.SetNext(null);
             _delay = RestSeconds;
-            ShowFamilyEvent(_university.RollFamily()); // 칸마다 한 번 (결과 화면을 거치는 칸은 OnResultConfirmed에서)
+            ShowFamilyEvent(RollFamilyAtSlotEnd()); // 칸마다 한 번 (결과 화면을 거치는 칸은 OnResultConfirmed에서)
         }
 
         // 칸이 끝난 직후에는 끝난 해를, 진행 중에는 지금 해를 보여 줘요.
@@ -630,7 +632,7 @@ namespace NthLife.UI
         // 선택·입원 칸은 날짜가 모두 지난 뒤 결과 화면을 보여 줘요. [확인]하면 마을에서 잠깐 쉬고 다음 칸이에요.
         private void OnResultConfirmed()
         {
-            FamilyEvent family = _university.RollFamily();
+            FamilyEvent family = RollFamilyAtSlotEnd();
             RefreshTown();
             _grade.SetStatus(string.Empty);
             ShowOnly(_grade);
@@ -640,11 +642,13 @@ namespace NthLife.UI
             ShowFamilyEvent(family);
         }
 
-        // 연애를 시작하거나 헤어지면 팝업을 띄우고, 확인할 때까지 시간이 멈춰요 (대학 4년 설계 4-7).
+        // 연애를 시작하거나 헤어지면 팝업을 띄우고, 확인할 때까지 시간이 멈춰요 (대학 4년 설계 4-7). 대학 사건이 없으면
+        // 직장 가족 카드(연애·청혼)를 띄워요 (구현계획_가족 Task 5).
         private void ShowFamilyEvent(FamilyEvent family)
         {
             if (family == FamilyEvent.None)
             {
+                ShowFamilyCards();
                 return;
             }
 

@@ -67,9 +67,9 @@ namespace NthLife.UI
                 return;
             }
 
-            if (ShowMoveCardIfDue())
+            if (ShowMoveCardIfDue() || ShowProposalCardIfDue())
             {
-                return; // 이사 카드를 못 본 채면 진행하지 않고 카드부터 띄워요 (이어 하기와 같아요, H7)
+                return; // 이사·청혼 카드를 못 본 채면 진행하지 않고 카드부터 띄워요 (이어 하기와 같아요, H7)
             }
 
             (OfflineReport report, Action showStop) = RunOffline(millis);
@@ -235,7 +235,7 @@ namespace NthLife.UI
             // 끝난 칸이 선택·입원 칸이라 결과 화면을 띄울 차례예요.
             public bool ResultDue { get; private set; }
 
-            // 칸이 끝나며 굴린 가족 사건이에요 (없으면 None).
+            // 칸이 끝나며 굴린 대학 가족 사건이에요 (없으면 None). 직장 연애 쪽지·청혼은 컨트롤러가 들고 있어요.
             public FamilyEvent Family { get; private set; } = FamilyEvent.None;
 
             // 진행 중에 새 칸을 시작했는지예요 (그러면 끝난 뒤 마을을 다시 그려요).
@@ -251,7 +251,7 @@ namespace NthLife.UI
                     return OfflineStop.StageStep;
                 }
 
-                if (Family != FamilyEvent.None)
+                if (Family != FamilyEvent.None || _c.FamilyCardsWaiting) // 대학 사건이나 직장 연애·청혼 카드
                 {
                     return OfflineStop.Popup;
                 }
@@ -280,7 +280,7 @@ namespace NthLife.UI
                     return;
                 }
 
-                Family = _c._university.RollFamily();
+                Family = _c.RollFamilyAtSlotEnd();
             }
 
             // 날마다: 월급날은 보고의 월급 횟수가 는 날이에요.
