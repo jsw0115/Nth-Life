@@ -630,5 +630,179 @@ namespace NthLife.Tests
             revived.TakeNote();
             Assert.That(revived.PeekGrade(), Is.EqualTo(5));
         }
+
+        // ---- 자녀·육아휴직 저장 (구현계획_가족 Task 7, 결정 480·481) ----
+
+        // 학교·직장·돈·가족을 함께 저장하고 되살리는 판이에요.
+        private sealed class Board
+        {
+            public SchoolLifeSession School;
+            public LoanLedger Loan = new LoanLedger();
+            public WorkSession Work;
+            public FinanceSession Finance;
+        }
+
+        private static LifeSections BoardSections(Board board)
+        {
+            var sections = new LifeSections();
+            sections.Add(new SchoolSection(board.School));
+            sections.Add(new LoanSection(board.Loan));
+            sections.Add(new WorkSection(() => board.Work, start =>
+                board.Work = new WorkSession(board.School, start, board.Loan, new FakeRandom())));
+            sections.Add(new EventsSection(() => board.Work));
+            sections.Add(new FinanceSection(board.School, new FakeRandom(), () => board.Finance,
+                (f, d) => board.Finance = f));
+            sections.Add(new HousingSection(board.School, () => board.Finance));
+            sections.Add(new FamilySection(() => board.Finance, FamilyRoundTripTests.NoCampus(board.School)));
+            sections.Add(new SlotSection(board.School));
+            return sections;
+        }
+
+        private static LifeData CaptureBoard(Board board)
+        {
+            var life = new LifeData();
+            BoardSections(board).CaptureAll(life);
+            return life;
+        }
+
+        private Board ReviveBoard(LifeData life)
+        {
+            var board = new Board
+            {
+                School = new SchoolLifeSession(TestData.Choices(), TestData.Schools(), _rules, new FakeRandom()),
+            };
+            Assert.That(BoardSections(board).RestoreAll(life), Is.Null);
+            return board;
+        }
+
+        // 아이 둘(딸, 두 칸 뒤 아들), 출산 카드와 육아휴직 카드가 떠 있고 휴직이 한 칸 남은 판이에요.
+        private Board FamilyBoard()
+        {
+            var board = new Board();
+            (board.School, board.Work) = WorkSessionTests.BeginWork(_rules, 50, null, board.Loan);
+            board.Finance = new FinanceSession(board.School, new FakeRandom());
+            FamilyLedger family = board.Finance.Family;
+            family.TakeOver(true, 0);
+            family.Marry(Career.Office, new FakeRandom(0.9));
+            Assert.That(family.RollBirth(30, new FakeRandom(0.0, 0.4)), Is.True);
+            board.Finance.AcceptBirth("하늘");
+            WorkSessionTests.Slot(board.School, Place.Home);
+            WorkSessionTests.Slot(board.School, Place.Home);
+            Assert.That(family.RollBirth(30, new FakeRandom(0.0, 0.6)), Is.True);
+            board.Finance.AcceptBirth("바다");
+            Assert.That(family.RollBirth(30, new FakeRandom(0.0, 0.4)), Is.True);
+            family.SetLeaveDue(true);
+            board.Work.StartParentalLeave(2);
+            board.School.BeginSlot();
+            WorkSessionTests.PassSlot(board.Work, board.School.SlotInYear);
+            board.School.ConfirmParenting();
+            return board;
+        }
+
+        private static void AssertSameBoard(Board expected, Board actual)
+        {
+            LifeData left = CaptureBoard(expected);
+            LifeData right = CaptureBoard(actual);
+            LifeSaveAssert.AreSame(left.family, right.family);
+            LifeSaveAssert.AreSame(left.career, right.career);
+            LifeSaveAssert.AreSame(left.work_life, right.work_life);
+            LifeSaveAssert.AreSame(left.school, right.school);
+            LifeSaveAssert.AreSame(left.school_slot, right.school_slot);
+        }
+
+        [Test]
+        public void ChildRoundTrip()
+        {
+            Board source = FamilyBoard();
+            Board target = ReviveBoard(CaptureBoard(source));
+            AssertSameBoard(source, target);
+            FamilyLedger family = target.Finance.Family;
+            Assert.That(family.Children.Count, Is.EqualTo(2));
+            Assert.That(family.Children[1].Name == "바다" && family.Children[1].Sex == Sex.Boy, Is.True);
+            Assert.That(family.Children[1].BornSlot, Is.EqualTo(family.Children[0].BornSlot + 2));
+            Assert.That(family.BirthDue && family.PendingSex == Sex.Girl && family.LeaveDue, Is.True);
+            Assert.That(target.Work.ParentalSlotsLeft, Is.EqualTo(1));
+            Assert.That(target.School.ParentingPending, Is.True);
+            WorkSessionTests.ParentingSlot(target.School);
+            Assert.That(target.Work.OnParentalLeave, Is.False);
+        }
+
+        // 육아 칸 한가운데서 저장해도 그 칸이 육아 칸으로 되살아나요.
+        [Test]
+        public void ParentingSlotRoundTrip()
+        {
+            Board source = FamilyBoard();
+            Assert.That(source.School.BeginSlot().IsParenting, Is.True);
+            Board target = ReviveBoard(CaptureBoard(source));
+            AssertSameBoard(source, target);
+            Assert.That(target.School.ToSlotSave().is_parenting, Is.True);
+            target.School.ConfirmParenting();
+            Assert.That(target.Work.ParentalSlotsLeft, Is.EqualTo(0));
+        }
+
+        private static TestDelegate SpoiledChildren(Action<FamilySaveData> spoil)
+        {
+            var family = new FamilyLedger();
+            family.TakeOver(true, 0);
+            family.Marry(Career.Office, new FakeRandom(0.9));
+            FamilySaveData data = family.ToSave();
+            data.children.Add(new ChildSaveData { name = "하늘", born_slot = 3 });
+            data.children.Add(new ChildSaveData { name = "바다", sex = (int)Sex.Boy, born_slot = 5 });
+            spoil(data);
+            return () => new FamilyLedger().Restore(data, 10);
+        }
+
+        [Test]
+        public void BadChildDataIsReported()
+        {
+            Assert.DoesNotThrow(SpoiledChildren(f => { }));
+            Assert.DoesNotThrow(SpoiledChildren(f => f.leave_due = true));
+            Assert.DoesNotThrow(SpoiledChildren(f => f.children[1].born_slot = 10), "지금 칸에 태어남");
+            Assert.Throws<ArgumentException>(SpoiledChildren(f =>
+            {
+                f.children.Add(new ChildSaveData { name = "나무", born_slot = 6 });
+                f.children.Add(new ChildSaveData { name = "구름", born_slot = 7 });
+            }), "자녀 4명");
+            Assert.Throws<ArgumentException>(SpoiledChildren(f => f.children[0].born_slot = -1));
+            Assert.Throws<ArgumentException>(SpoiledChildren(f => f.children[1].born_slot = 11), "미래");
+            Assert.Throws<ArgumentException>(SpoiledChildren(f => f.children[0].name = "아홉글자이름이에요"));
+            Assert.Throws<ArgumentException>(SpoiledChildren(f => f.children[0].sex = 2));
+            Assert.Throws<ArgumentException>(SpoiledChildren(f => f.children[0].married = true), "굴리지 않고 결혼");
+            Assert.Throws<ArgumentException>(SpoiledChildren(f => f.children = null));
+            Assert.Throws<ArgumentException>(SpoiledChildren(f => f.birth_sex = (int)Sex.Boy), "출산 카드 없이 성별");
+        }
+
+        // 학교의 육아 칸 예약·지금 칸과 직장의 남은 육아 칸이 어긋난 세이브는 직장 섹션에서 막아요 (직장을 만들기 전).
+        [Test]
+        public void ParentingMismatchIsReported()
+        {
+            LifeData life = CaptureBoard(FamilyBoard());
+            life.school.parenting_pending = false;
+            AssertWorkRejected(life);
+
+            life = CaptureBoard(FamilyBoard());
+            life.work_life.parental_slots_left = 0;
+            life.work_life.parental_month = 0;
+            AssertWorkRejected(life);
+
+            Board midSlot = FamilyBoard();
+            midSlot.School.BeginSlot();
+            midSlot.School.BeginParentingAccrual();
+            life = CaptureBoard(midSlot);
+            Assert.That(life.school.parenting_pending, Is.False, "칸 가운데에는 예약이 쓰였어요");
+            Assert.That(ReviveBoard(life).Work.ParentalSlotsLeft, Is.EqualTo(1));
+            life.school_slot.is_parenting = false;
+            AssertWorkRejected(life);
+        }
+
+        private void AssertWorkRejected(LifeData life)
+        {
+            var board = new Board
+            {
+                School = new SchoolLifeSession(TestData.Choices(), TestData.Schools(), _rules, new FakeRandom()),
+            };
+            Assert.That(BoardSections(board).RestoreAll(life), Is.EqualTo("직장"));
+            Assert.That(board.Work, Is.Null, "직장을 만들기 전에 막아요");
+        }
     }
 }

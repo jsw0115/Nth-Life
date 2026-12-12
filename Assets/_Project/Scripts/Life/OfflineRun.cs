@@ -168,7 +168,8 @@ namespace NthLife.Life
                 return OfflineStop.StageStep;
             }
 
-            if (_loop.Begin() == SlotKind.Place)
+            SlotKind kind = _loop.Begin();
+            if (kind == SlotKind.Place || kind == SlotKind.Parenting)
             {
                 ApplyFloor(); // 시간이 흐를 칸만: 칸을 시작하며 줄어든 몫도 바닥 아래로 가지 않게 해요
             }
@@ -176,7 +177,7 @@ namespace NthLife.Life
             return null;
         }
 
-        // 칸이 시간을 흘릴 수 없는 때예요: 위험으로 멈췄거나, 고르거나 입원을 확인해야 해요. 걸어가는 동안은 건너뛰어요 (O8).
+        // 칸이 시간을 흘릴 수 없는 때예요: 위험으로 멈췄거나, 고르거나 입원을 확인해야 해요 (육아 칸은 Begin이 곧바로 흘려요). 걸어가는 동안은 건너뛰어요 (O8).
         private OfflineStop? Blocked()
         {
             if (_loop.Paused)
@@ -250,9 +251,9 @@ namespace NthLife.Life
                 _report.Pays++;
             }
 
-            // 화면(WorkFlow.EventsOpen)과 같은 규칙: 입원 칸·여행·밤에는 사건이 뜨지 않아요.
+            // 화면(WorkFlow.EventsOpen)과 같은 규칙: 입원·육아 칸·여행·밤에는 사건이 뜨지 않고, 육아 칸의 사건은 버려요.
             bool open = WorkEvents.OpenIn(_loop.Kind, _loop.Place) && !_loop.Asleep;
-            _work.Events.PassDay(GameCalendar.DayOfYear(slotInYear, dayInSlot), open);
+            _work.Events.PassDay(GameCalendar.DayOfYear(slotInYear, dayInSlot), open, _loop.Kind == SlotKind.Parenting);
             WorkEvent shown;
             while (open && (shown = _work.Events.Claim()) != null)
             {

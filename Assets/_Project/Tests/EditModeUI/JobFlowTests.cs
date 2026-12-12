@@ -2115,6 +2115,10 @@ namespace NthLife.UI.Tests
 
         private static float s_cardNow = 2e6f;
 
+        // 보이는 카드 버튼 글자들이에요.
+        private static string[] CardButtons(TownRig rig) => rig.Get<WorkCardPopup>("_workCard")
+            .GetComponentsInChildren<ClayButton>().Select(b => b.GetComponentInChildren<TMP_Text>().text).ToArray();
+
         // 첫 출근하면 이사 카드가 떠서 날짜·돈이 흐르지 않아요.
         [Test]
         public void MoveCardAtFirstHire()
@@ -2682,5 +2686,394 @@ namespace NthLife.UI.Tests
 
         private static string CardText(TownRig rig) => string.Join("\n",
             rig.Get<WorkCardPopup>("_workCard").GetComponentsInChildren<TMP_Text>().Select(t => t.text));
+    }
+
+    // 묶음 B 끝 (구현계획_가족 Task 8): 아기 소식 → 이름 → 육아휴직 카드, 육아 칸, 자녀 나이 글자 (결정 437·472·473·480).
+    public sealed partial class JobFlowTests
+    {
+        private const string BirthTitle = "아기 소식";
+        private const string NameTitle = "이름 짓기";
+        private const string LeaveTitle = "육아휴직";
+
+        // 결혼한 30세, 한 해 마지막 칸 끝 출산 굴림 → 아기 소식 → 이름 → 육아휴직 [4개월] → 결산 뒤 다음 칸이 육아 칸이에요.
+        // 첫만남이용권은 돈에 바로 더해지고 돈 칩 글자로 떠요 (결정 437·472·473).
+        [Test]
+        public void BirthFlow()
+        {
+            using (TownRig rig = MarriedRig(30))
+            {
+                BirthAtYearEnd(rig);
+                AssertCardHoldsTime(rig);
+                long before = rig.Session.Money;
+                ClickCard(rig, "아이를 맞이하기");
+                Assert.That(CardTitle(rig), Is.EqualTo(NameTitle));
+                Assert.That(CardText(rig), Does.Contain("딸이에요"));
+                ClickCard(rig, "다시 뽑기");
+                ClickCard(rig, "하늘");
+                Assert.That(rig.Get<FinanceSession>("_finance").Family.Children.Single().Name, Is.EqualTo("하늘"));
+                Assert.That(rig.Session.Money - before, Is.EqualTo(FamilyRules.FirstMeetFirst));
+                Assert.That(CardTitle(rig), Is.EqualTo(LeaveTitle));
+                Assert.That(SavedLife(rig).family.leave_due, Is.True, "휴직 카드를 저장해요");
+                AssertOneSlotTaken(rig);
+            }
+        }
+
+        // [4개월](1칸)을 고르면(그 뒤 afterPick이 있으면 불러요) 휴직 카드가 끝나고 첫만남이용권 글자가 뜨고, 결산 뒤 다음 칸이
+        // 육아 칸이에요.
+        private static void AssertOneSlotTaken(TownRig rig, System.Action afterPick = null)
+        {
+            ClickCard(rig, "4개월");
+            afterPick?.Invoke();
+            Assert.That(rig.Get<WorkSession>("_work").ParentalSlotsLeft, Is.EqualTo(1));
+            Assert.That(rig.Get<FinanceSession>("_finance").Family.LeaveDue, Is.False);
+            Assert.That(CardTitle(rig), Is.Null);
+            rig.Grade.Hud.ClearFloat();
+            rig.Call("ShowDay");
+            Assert.That(rig.Grade.Hud.MoneyFloatText, Is.EqualTo("첫만남이용권 +₩2,000,000"));
+            FramesUntil(rig, () => YearEndShown(rig));
+            rig.Call("OnYearEndConfirmed");
+            Assert.That(rig.Loop.Kind, Is.EqualTo(SlotKind.Parenting), "다음 칸이 육아 칸이에요");
+        }
+
+        // 육아 칸은 보기 없이 집에서 흘러요: 직장 사건은 뜨지도 쌓이지도 않고(휴직 뒤에 한꺼번에 뜨지 않음), 실적이 그대로이고,
+        // 주말 출근은 휴직이라 막혀요. 끝나면 다음 칸은 보통 장소 칸이에요 (결정 472).
+        [Test]
+        public void ParentingSlotFlowsWithoutWork()
+        {
+            using (TownRig rig = MarriedRig(30, child: true))
+            {
+                WorkSession work = LeaveWithEventAhead(rig);
+                int performance = work.Performance;
+                rig.WaitForNextSlot();
+                Assert.That(rig.Loop.Kind, Is.EqualTo(SlotKind.Parenting));
+                Assert.That(rig.Loop.Pick, Is.Null, "보기가 없어요");
+                Assert.That(WorkFlow.OnLeave(rig.Loop.Kind), Is.True, "주말 출근은 휴직이라 막혀요");
+                rig.StepMap();
+                rig.Frame(TownLoop.MaxStep);
+                Assert.That(rig.Grade.StatusText, Does.StartWith("육아 중"));
+                rig.PassDaysUntil(() => rig.Loop.Slot == null);
+                Assert.That(work.Events.Active, Is.Null, "사건이 뜨지 않아요");
+                Assert.That(work.Events.Waiting, Is.EqualTo(0), "육아 칸의 사건은 버려져 뒤에 뜨지 않아요");
+                Assert.That(work.Performance, Is.EqualTo(performance), "실적이 그대로예요");
+                Assert.That(work.ParentalSlotsLeft, Is.EqualTo(0));
+                rig.Refill();
+                rig.WaitForNextSlot();
+                Assert.That(rig.Loop.Kind, Is.EqualTo(SlotKind.Place), "다음 칸은 보통 칸이에요");
+            }
+        }
+
+        // 자녀가 8세가 되는 칸 끝(월급날이 아니라)에 돈 칩 글자가 떠요 (결정 480).
+        [Test]
+        public void ChildAgeFloat()
+        {
+            WorkPlay play = WorkPlay.Tenured(4);
+            using (TownRig rig = TownRig.AtWork(play))
+            {
+                var finance = new FinanceSession(rig.Session, new ConstantRandom(0.5));
+                rig.Call("AttachFinance", finance);
+                play.Work.Events.Clear();
+                RestoreChild(finance, rig.Session.SlotsDone + 1 - 8 * GameCalendar.SlotsPerYear);
+                rig.PassDaysUntil(() => rig.Loop.DayIndex == rig.Loop.DaysInSlot - 1);
+                rig.Grade.Hud.ClearFloat();
+                rig.Call("ShowDay");
+                Assert.That(rig.Grade.Hud.MoneyFloatText, Does.Not.Contain("초등학교"), "칸이 끝나기 전에는 없어요");
+                rig.PassDay();
+                Assert.That(rig.Loop.Slot, Is.Null, "칸이 끝났어요");
+                rig.Grade.Hud.ClearFloat();
+                rig.Call("ShowDay");
+                Assert.That(rig.Grade.Hud.MoneyFloatText, Is.EqualTo("하늘이 초등학교에 들어갔어요"));
+            }
+        }
+
+        // 결산 전 입원이 잡혀 휴직이 여름방학 칸부터면 버튼이 [2개월][6개월][1년]이에요 (결정 486). 형제 이름은 다시
+        // 나오지 않아요(하늘이 있으면 바다·나무·보람).
+        [Test]
+        public void LeaveCardAfterHospitalPush()
+        {
+            using (TownRig rig = MarriedRig(30, child: true))
+            {
+                BirthAtYearEnd(rig);
+                rig.Session.ScheduleLeave();
+                ClickCard(rig, "아이를 맞이하기");
+                Assert.That(CardButtons(rig), Is.EqualTo(new[] { "바다", "나무", "보람", "다시 뽑기" }));
+                ClickCard(rig, "바다");
+                Assert.That(CardButtons(rig), Is.EqualTo(new[] { "쓰지 않기", "2개월", "6개월", "1년" }));
+            }
+        }
+
+        // 남은 육아 칸이 있는 칸에서 누른 장소 예약은 다음 육아 칸에서 사라지지 않고 휴직 뒤 첫 장소 칸에서 써요
+        // (입원 칸에서 누른 예약이 다음 칸에 쓰이는 것과 같아요).
+        [Test]
+        public void QueuedPlaceSurvivesParentingSlots()
+        {
+            using (TownRig rig = MarriedRig(30, child: true))
+            {
+                FinishYear(rig);
+                rig.Refill();
+                rig.PassDaysUntil(() => rig.Loop.Slot == null);
+                rig.Get<WorkSession>("_work").StartParentalLeave(2);
+                rig.Refill();
+                rig.WaitForNextSlot();
+                Assert.That(rig.Loop.Tap(Place.School), Is.True);
+                Place? queued = rig.Loop.Queued;
+                Assert.That(queued, Is.Not.Null);
+                ToNextSlot(rig);
+                Assert.That(rig.Loop.Kind, Is.EqualTo(SlotKind.Parenting));
+                Assert.That(rig.Loop.Queued, Is.EqualTo(queued), "육아 칸에서 사라지지 않아요");
+                ToNextSlot(rig);
+                Assert.That(rig.Loop.Kind, Is.EqualTo(SlotKind.Place));
+                Assert.That(rig.Loop.Place, Is.EqualTo(queued.Value), "휴직 뒤 첫 장소 칸에서 써요");
+            }
+        }
+
+        // 지금 칸을 끝내고 다음 칸을 시작해요.
+        private static void ToNextSlot(TownRig rig)
+        {
+            rig.PassDaysUntil(() => rig.Loop.Slot == null);
+            rig.Refill();
+            rig.WaitForNextSlot();
+        }
+
+        // 휴직 앞 일하던 칸의 마지막 밤에 날짜가 된 사건은 육아 칸에서 버리지 않아요: 입원 칸처럼 기다렸다가 휴직이 끝난
+        // 다음 칸에 떠요. 버리는 것은 육아 칸 날짜의 사건뿐이에요 (결정 472, Task 8 리뷰).
+        [Test]
+        public void EventBeforeLeaveIsKept()
+        {
+            using (TownRig rig = MarriedRig(30, child: true))
+            {
+                FinishYear(rig);
+                var work = rig.Get<WorkSession>("_work");
+                work.Events.Clear();
+                int slot = rig.Session.SlotsDone % GameCalendar.SlotsPerYear;
+                work.Events.Schedule(WorkEventKind.ForcedOvertime,
+                    GameCalendar.DayOfYear(slot, GameCalendar.DaysIn(slot) - 1)); // 마지막 밤이라 기다려요
+                rig.Refill();
+                rig.PassDaysUntil(() => rig.Loop.Slot == null);
+                work.StartParentalLeave(1);
+                rig.Refill();
+                rig.WaitForNextSlot();
+                Assert.That(rig.Loop.Kind, Is.EqualTo(SlotKind.Parenting));
+                rig.PassDaysUntil(() => rig.Loop.Slot == null);
+                Assert.That(work.Events.Waiting, Is.EqualTo(1), "육아 칸 동안 기다려요");
+                rig.Refill();
+                rig.WaitForNextSlot();
+                rig.StepMap();
+                rig.PassDay();
+                Assert.That(work.Events.Active?.Kind, Is.EqualTo(WorkEventKind.ForcedOvertime), "휴직 뒤에 떠요");
+            }
+        }
+
+        // 사직서를 낸 해에도 휴직 카드가 떠요. 결산 전에 사직서를 거두면(카드를 고르기 전이든 뒤든) 휴직이 그대로 이어져요.
+        // 사직하면 결산에서 휴직이 사라져요 (F21 ③, Task 8 리뷰).
+        [TestCase(true)]
+        [TestCase(false)]
+        public void LeaveCardWhileResignPending(bool cancelFirst)
+        {
+            using (TownRig rig = MarriedRig(30))
+            {
+                var work = rig.Get<WorkSession>("_work");
+                work.RequestResign();
+                BirthAtYearEnd(rig);
+                ClickCard(rig, "아이를 맞이하기");
+                ClickCard(rig, "하늘");
+                Assert.That(CardTitle(rig), Is.EqualTo(LeaveTitle), "사직서를 냈어도 휴직 카드가 떠요");
+                if (cancelFirst)
+                {
+                    work.CancelResign();
+                }
+
+                AssertOneSlotTaken(rig, cancelFirst ? null : (System.Action)work.CancelResign);
+            }
+        }
+
+        // 사직한 뒤 취준 해(회사 없음)에도 자녀는 자라고 나이 글자가 떠요 (결정 480).
+        [Test]
+        public void ChildAgeFloatInJobSearchYear()
+        {
+            using (TownRig rig = JobSearchYearRig(out FinanceSession finance))
+            {
+                RestoreChild(finance, rig.Session.SlotsDone - 8 * GameCalendar.SlotsPerYear);
+                rig.Call("RollFamilyAtSlotEnd");
+                rig.Call("ShowDay");
+                Assert.That(rig.Grade.Hud.MoneyFloatText, Is.EqualTo("하늘이 초등학교에 들어갔어요"));
+            }
+        }
+
+        // 육아휴직 카드가 떠 있는 채 저장하고 한 시간 뒤에 켜면 꺼 둔 진행 없이 휴직 카드부터 떠요. 아기 소식(이름) 카드도
+        // birth_due로 같아요 (F21 ①).
+        [Test]
+        public void LeaveCardShownAgainOnResume()
+        {
+            using (TownRig saved = MarriedRig(30))
+            {
+                BirthAtYearEnd(saved);
+                AssertResumesWith(saved, BirthTitle);
+                ClickCard(saved, "아이를 맞이하기");
+                ClickCard(saved, "하늘");
+                Assert.That(CardTitle(saved), Is.EqualTo(LeaveTitle));
+                using (TownRig resumed = AssertResumesWith(saved, LeaveTitle))
+                {
+                    ClickCard(resumed, "6개월");
+                    Assert.That(resumed.Get<WorkSession>("_work").ParentalSlotsLeft, Is.EqualTo(2));
+                    Assert.That(SavedLife(resumed).family.leave_due, Is.False, "저장해요");
+                }
+            }
+        }
+
+        // 취준 해(회사 없음)에 출산 굴림이 되면 아기 소식·이름 카드는 뜨고 육아휴직 카드는 건너뛰어요 (F21 ②).
+        [Test]
+        public void NoLeaveCardWhenNotEmployed()
+        {
+            using (TownRig rig = JobSearchYearRig(out FinanceSession finance))
+            {
+                finance.Family.Restore(new FamilySaveData
+                {
+                    has_family = true, relation = (int)Relation.Married, spouse = (int)SpouseJob.Office,
+                });
+                AgeTo(rig, 30);
+                Assert.That(rig.Session.IsYearComplete, Is.True);
+                rig.Set("_familyRandom", new FakeRandom(0.0, 0.0)); // 출산, 딸
+                rig.Call("RollFamilyAtSlotEnd");
+                rig.Call("Update");
+                Assert.That(CardTitle(rig), Is.EqualTo(BirthTitle));
+                ClickCard(rig, "아이를 맞이하기");
+                ClickCard(rig, "하늘");
+                Assert.That(CardTitle(rig), Is.Null, "육아휴직 카드가 없어요");
+                Assert.That(finance.Family.LeaveDue, Is.False);
+                Assert.That(finance.Family.Children.Count, Is.EqualTo(1));
+            }
+        }
+
+        // 카드 차례: 결혼(신혼집) → 아기 소식 → 육아휴직이에요. 앞 카드가 떠 있으면 덮지 않고 기다려요 (F10·F21).
+        [Test]
+        public void FamilyCardOrder()
+        {
+            using (TownRig rig = WorkingRig())
+            {
+                rig.Get<FinanceSession>("_finance").Family.Restore(new FamilySaveData
+                {
+                    has_family = true, relation = (int)Relation.Married, spouse = (int)SpouseJob.Office,
+                    honeymoon_due = true, birth_due = true, leave_due = true,
+                    children = new List<ChildSaveData> { new ChildSaveData { name = "하늘", born_slot = 0 } },
+                });
+                rig.Call("OpenMenu");
+                rig.Call("Update");
+                Assert.That(CardTitle(rig), Is.EqualTo("메뉴"), "떠 있던 카드를 덮지 않아요");
+                ClickThenUpdate(rig, "닫기", WeddingTitle);
+                ClickThenUpdate(rig, "지금 집에 살기", BirthTitle);
+                ClickThenUpdate(rig, "지금은 아니에요", LeaveTitle);
+                Assert.That(rig.Get<FinanceSession>("_finance").Family.BirthDue, Is.False);
+            }
+        }
+
+        // 카드 버튼을 누르고 한 프레임(Update) 뒤에 다음 카드가 떠요.
+        private static void ClickThenUpdate(TownRig rig, string label, string next)
+        {
+            ClickCard(rig, label);
+            rig.Call("Update");
+            Assert.That(CardTitle(rig), Is.EqualTo(next));
+        }
+
+        // 휴직 해를 더해 그 나이로 맞춰요 (나이만 늘어요).
+        private static void AgeTo(TownRig rig, int age)
+        {
+            for (var i = 0; i < 20 && rig.Session.Age < age; i++)
+            {
+                rig.Session.AddLeaveYear();
+            }
+
+            Assert.That(rig.Session.Age, Is.EqualTo(age));
+        }
+
+        // 새 해 첫 칸을 마친 칸 사이에 1칸 육아휴직을 시작하고, 다음 칸(육아 칸) 넷째 날에 강제 야근 하나만 잡아요.
+        private static WorkSession LeaveWithEventAhead(TownRig rig)
+        {
+            FinishYear(rig);
+            rig.Refill();
+            rig.PassDaysUntil(() => rig.Loop.Slot == null);
+            var work = rig.Get<WorkSession>("_work");
+            work.StartParentalLeave(1);
+            int slotInYear = rig.Session.SlotsDone % GameCalendar.SlotsPerYear;
+            work.Events.Clear();
+            work.Events.Schedule(WorkEventKind.ForcedOvertime, GameCalendar.DayOfYear(slotInYear, 3));
+            rig.Refill();
+            return work;
+        }
+
+        // 그 나이의 결혼한 고졸 직장 판이에요 (child면 칸 0에 태어난 자녀 하나).
+        private static TownRig MarriedRig(int age, bool child = false)
+        {
+            TownRig rig = AgedRig(age);
+            var data = new FamilySaveData
+            {
+                has_family = true, relation = (int)Relation.Married, spouse = (int)SpouseJob.Office,
+            };
+            if (child)
+            {
+                data.children.Add(new ChildSaveData { name = "하늘", born_slot = 0 });
+            }
+
+            rig.Get<FinanceSession>("_finance").Family.Restore(data);
+            return rig;
+        }
+
+        // 해의 마지막 칸 끝에 출산(딸)을 굴려요. 결산보다 아기 소식 카드가 먼저예요.
+        private static void BirthAtYearEnd(TownRig rig)
+        {
+            ReachLastSlot(rig);
+            rig.Set("_familyRandom", new FakeRandom(0.0, 0.0)); // 출산, 딸 (이름은 Next가 0이라 하늘·바다·나무)
+            rig.PassDaysUntil(() => rig.Loop.Slot == null);
+            Assert.That(CardTitle(rig), Is.EqualTo(BirthTitle));
+            Assert.That(YearEndShown(rig), Is.False, "결산은 카드 뒤예요");
+        }
+
+        // 지금 해를 끝내고 결산한 뒤 새 해 첫 칸에 도착해요.
+        private static void FinishYear(TownRig rig)
+        {
+            ReachLastSlot(rig);
+            rig.PassDaysUntil(() => rig.Loop.Slot == null);
+            FramesUntil(rig, () => YearEndShown(rig));
+            rig.Call("OnYearEndConfirmed");
+            rig.StepMap();
+        }
+
+        // 저장하고 한 시간 뒤에 켜면 꺼 둔 진행 없이 그 카드부터 떠요. 켠 판을 돌려줘요 (부르는 쪽이 닫아요).
+        private static TownRig AssertResumesWith(TownRig saved, string title)
+        {
+            saved.Get<FakeClock>("_clock").UtcNow = TownRig.DefaultDay.AddHours(-1);
+            saved.Call("OnApplicationPause", true);
+            string date = saved.Loop.DateText;
+            TownRig resumed = TownRig.Resumed(saved.Files);
+            Assert.That(CardTitle(resumed), Is.EqualTo(title));
+            Assert.That(FamilyTitle(resumed), Is.Null, "꺼 둔 진행 요약이 없어요");
+            Assert.That(resumed.Loop.DateText, Is.EqualTo(date), "꺼 둔 진행을 하지 않았어요");
+            return resumed;
+        }
+
+        // 결혼한 장부에 그 칸에 태어난 딸 하늘을 넣어요.
+        private static void RestoreChild(FinanceSession finance, int bornSlot)
+        {
+            Assert.That(bornSlot, Is.GreaterThanOrEqualTo(0));
+            finance.Family.Restore(new FamilySaveData
+            {
+                has_family = true, relation = (int)Relation.Married, spouse = (int)SpouseJob.Office,
+                children = new List<ChildSaveData> { new ChildSaveData { name = "하늘", born_slot = bornSlot } },
+            });
+        }
+
+        // 대학을 마치고 입사했다가 사직해 취준 해로 돌아간 판이에요 (칸 사이, 해가 끝난 때). 돈 세션을 붙여 돌려줘요.
+        private static TownRig JobSearchYearRig(out FinanceSession finance)
+        {
+            JobPlay jobs = JobPlay.Graduated("female");
+            WorkSession work = HiredWork(jobs);
+            work.Events.Clear();
+            work.RequestResign();
+            PrepSlots(jobs);
+            Assert.That(work.Settle().Resigned, Is.True);
+            TownRig rig = TownRig.WithPlay(jobs, work);
+            finance = new FinanceSession(rig.Session, new ConstantRandom(0.5));
+            rig.Set("_finance", finance);
+            return rig;
+        }
     }
 }

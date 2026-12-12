@@ -122,6 +122,7 @@ namespace NthLife.UI
             ShowKaltoeIfPending(); // 다른 화면에 가려 못 띄운 칼퇴 안내를 마을이 보일 때 다시 띄워요
             ShowLotteryFloat(); // 칸의 마지막 날이라 기다린 복권 글자·돈 소식도 마을이 보일 때 띄워요
             ShowHousingNotes(); // 신용·청년월세·잔소리 쪽지도 돈 칩 글자로 (복권 글자가 끝난 뒤)
+            ShowFamilyFloats(); // 자녀 나이·손주·첫만남이용권 글자도 (구현계획_가족 Task 8)
             ShowFinanceNews();
             ShowAchievementNews(); // 출석 도장·새 업적 글자도 마을이 보일 때 한 번 띄워요
         }
@@ -429,11 +430,12 @@ namespace NthLife.UI
             return UiText.During(DoingNow(), _loop.DaysInSlot - _loop.DayIndex, next);
         }
 
-        // 지금 하는 일. 장소 칸이 방학이면 "방학 · 집에서 쉬는 중"처럼 방학임을 알려요 (결정 312).
+        // 지금 하는 일. 장소 칸이 방학이면 "방학 · 집에서 쉬는 중"처럼 방학임을 알려요 (결정 312). 육아 칸은 "육아 중"이에요.
         private string DoingNow()
         {
             string title = _runningTitle ?? _loop.Pick?.title;
-            string category = _resultCategory ?? (_loop.Resting ? "rest" : null);
+            string category = _resultCategory
+                ?? (_loop.Resting ? "rest" : _loop.Kind == SlotKind.Parenting ? UiText.ParentingKey : null);
             string doing = UiText.DoingPhrase(title, category);
             bool vacation = category == null && _session.IsVacation(_session.SlotsDone);
             return UiText.SlotPhrase(doing, _loop.Place, vacation, _session.IsWorkPhase);

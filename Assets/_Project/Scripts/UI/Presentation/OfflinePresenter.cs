@@ -48,6 +48,9 @@ namespace NthLife.UI
         /// <summary>꺼 둔 동안 받은 청년월세 지원금 줄: "청년월세 지원 +200,000원" (결정 463, 제안 문구).</summary>
         public static string SubsidyLine(long received) => $"청년월세 지원 +{UiText.Number(received)}원";
 
+        /// <summary>꺼 둔 동안 받은 부모급여 줄: "부모급여 +1,000,000원" (결정 437, 제안 문구).</summary>
+        public static string BenefitLine(long received) => $"부모급여 +{UiText.Number(received)}원";
+
         private static void AddTime(List<string> lines, OfflineReport r)
         {
             if (r.ClockBack)

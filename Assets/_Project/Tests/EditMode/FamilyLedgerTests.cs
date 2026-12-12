@@ -242,5 +242,162 @@ namespace NthLife.Tests
             married.Marry(Career.Developer, new FakeRandom(0.0));
             Assert.Throws<InvalidOperationException>(() => married.StayUnmarried());
         }
+
+        private static FamilyLedger MarriedLedger()
+        {
+            var ledger = Dating(false);
+            ledger.Marry(Career.Office, new FakeRandom(0.9));
+            return ledger;
+        }
+
+        private static void Born(FamilyLedger ledger, string name, int slotsDone)
+        {
+            Assert.IsTrue(ledger.RollBirth(30, new FakeRandom(0.0, 0.4)));
+            ledger.AddChild(name, slotsDone);
+        }
+
+        // 출산은 결혼했고 28~38세일 때만 뽑아요. 아니면 굴리지 않아요 (결정 446).
+        [Test]
+        public void BirthAgeBounds()
+        {
+            var married = MarriedLedger();
+            var unused = new FakeRandom(0.0, 0.4);
+            Assert.IsFalse(married.RollBirth(27, unused));
+            Assert.IsFalse(married.RollBirth(39, unused));
+            Assert.AreEqual(2, unused.Remaining);
+            Assert.IsFalse(married.BirthDue);
+
+            Assert.IsTrue(MarriedLedger().RollBirth(28, new FakeRandom(0.0, 0.4)));
+            Assert.IsTrue(MarriedLedger().RollBirth(38, new FakeRandom(0.0, 0.4)));
+            Assert.IsFalse(MarriedLedger().RollBirth(30, new FakeRandom(0.35, 0.4)));
+
+            var single = new FamilyLedger();
+            var unmarried = new FamilyLedger();
+            unmarried.StayUnmarried();
+            Assert.IsFalse(single.RollBirth(30, unused));
+            Assert.IsFalse(unmarried.RollBirth(30, unused));
+            Assert.AreEqual(2, unused.Remaining);
+        }
+
+        [Test]
+        public void BirthDrawsChanceThenSex()
+        {
+            var girl = MarriedLedger();
+            var random = new FakeRandom(0.0, 0.4, 0.9);
+            Assert.IsTrue(girl.RollBirth(30, random));
+            Assert.AreEqual(1, random.Remaining);
+            Assert.AreEqual(Sex.Girl, girl.PendingSex);
+
+            var boy = MarriedLedger();
+            boy.RollBirth(30, new FakeRandom(0.0, 0.6));
+            Assert.AreEqual(Sex.Boy, boy.PendingSex);
+
+            var miss = MarriedLedger();
+            var missRandom = new FakeRandom(0.5, 0.4);
+            Assert.IsFalse(miss.RollBirth(30, missRandom));
+            Assert.AreEqual(1, missRandom.Remaining);
+        }
+
+        [Test]
+        public void NoFourthChild()
+        {
+            var ledger = MarriedLedger();
+            Born(ledger, "하늘", 0);
+            Born(ledger, "바다", 4);
+            Born(ledger, "나무", 8);
+            var random = new FakeRandom(0.0, 0.4);
+
+            Assert.IsFalse(ledger.RollBirth(30, random));
+            Assert.AreEqual(2, random.Remaining);
+            Assert.AreEqual(3, ledger.Children.Count);
+        }
+
+        [Test]
+        public void FirstMeetVoucher()
+        {
+            var ledger = MarriedLedger();
+            ledger.RollBirth(30, new FakeRandom(0.0, 0.6));
+            Assert.AreEqual(2_000_000, ledger.AddChild("하늘", 10));
+            Assert.AreEqual(Sex.Boy, ledger.Children[0].Sex);
+            Assert.AreEqual(10, ledger.Children[0].BornSlot);
+            Assert.IsFalse(ledger.BirthDue);
+
+            ledger.RollBirth(31, new FakeRandom(0.0, 0.4));
+            Assert.AreEqual(3_000_000, ledger.AddChild("바다", 14));
+            ledger.RollBirth(32, new FakeRandom(0.0, 0.4));
+            Assert.AreEqual(3_000_000, ledger.AddChild("나무", 18));
+        }
+
+        [Test]
+        public void NameRules()
+        {
+            var ledger = MarriedLedger();
+            ledger.RollBirth(30, new FakeRandom(0.0, 0.4));
+
+            Assert.Throws<ArgumentException>(() => ledger.AddChild("", 0));
+            Assert.Throws<ArgumentException>(() => ledger.AddChild(null, 0));
+            Assert.Throws<ArgumentException>(() => ledger.AddChild("아홉글자이름이에요우리집", 0));
+            Assert.Throws<ArgumentException>(() => ledger.AddChild("하 늘", 0));
+            Assert.IsTrue(ledger.BirthDue);
+            Assert.AreEqual(0, ledger.Children.Count);
+
+            Assert.AreEqual(2_000_000, ledger.AddChild("여덟글자이름이에", 0));
+        }
+
+        [Test]
+        public void AddChildNeedsBirthDue()
+        {
+            var ledger = MarriedLedger();
+            Assert.Throws<InvalidOperationException>(() => ledger.AddChild("하늘", 0));
+
+            ledger.RollBirth(30, new FakeRandom(0.0, 0.4));
+            ledger.DeclineBirth();
+            Assert.IsFalse(ledger.BirthDue);
+            Assert.Throws<InvalidOperationException>(() => ledger.AddChild("하늘", 0));
+        }
+
+        [Test]
+        public void HasNewbornFollowsYoungest()
+        {
+            var ledger = MarriedLedger();
+            Assert.IsFalse(ledger.HasNewborn(0));
+            Born(ledger, "하늘", 10);
+            Born(ledger, "바다", 40);
+
+            Assert.IsTrue(ledger.HasNewborn(47));
+            Assert.IsFalse(ledger.HasNewborn(48));
+        }
+
+        [Test]
+        public void LedgerPassSlotNamesTheChild()
+        {
+            var ledger = MarriedLedger();
+            Born(ledger, "하늘", 0);
+            Born(ledger, "바다", 4);
+
+            Assert.AreEqual(0, ledger.PassSlot(5, new FakeRandom()).Count);
+            var notes = ledger.PassSlot(36, new FakeRandom());
+            Assert.AreEqual(1, notes.Count);
+            Assert.AreEqual(FamilyNote.ChildAge, notes[0].note);
+            Assert.AreSame(ledger.Children[1], notes[0].child);
+            Assert.AreSame(ledger.Children[0], ledger.PassSlot(32, new FakeRandom())[0].child);
+        }
+
+        // 3년 터울이면 첫째 20세와 둘째 17세가 같은 칸이에요: 둘 다 쪽지를 받아요 (Task 6 리뷰).
+        [Test]
+        public void SiblingNotesBothShow()
+        {
+            var ledger = MarriedLedger();
+            Born(ledger, "하늘", 0);
+            Born(ledger, "바다", 12);
+
+            var notes = ledger.PassSlot(80, new FakeRandom());
+
+            Assert.AreEqual(2, notes.Count);
+            Assert.AreSame(ledger.Children[0], notes[0].child);
+            Assert.AreSame(ledger.Children[1], notes[1].child);
+            Assert.AreEqual(FamilyNote.ChildAge, notes[0].note);
+            Assert.AreEqual(FamilyNote.ChildAge, notes[1].note);
+        }
     }
 }

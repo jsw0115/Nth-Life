@@ -845,5 +845,28 @@ namespace NthLife.Tests
             Assert.That(life.work_start.has_start, Is.False);
             Assert.That(sections.RestoreAll(life), Is.Null, "직장이 없으면 만들지 않아요");
         }
+
+        // 육아휴직 해 심사의 시작값이 없던 예전 세이브(-1)를 한 해 가운데 불러오면 불러온 때 실적을 시작값으로 봐요. 그 해에
+        // 휴직해도 실적이 부풀지 않아요 (구현계획_가족 Task 7 리뷰).
+        [Test]
+        public void OldSaveLeaveYearNotInflated()
+        {
+            Run run = Begin(WorkSessionTests.Start(Career.Office, 1), null, 60);
+            WorkSessionTests.Slot(run.School, Place.Work);
+            WorkSessionTests.Slot(run.School, Place.Work);
+            LifeData life = Capture(run);
+            life.work_life.year_start_performance = -1;
+            Run old = Revive(life);
+            int loaded = old.Work.Performance;
+
+            old.Work.StartParentalLeave(2);
+            WorkSessionTests.ParentingSlot(old.School);
+            WorkSessionTests.ParentingSlot(old.School);
+            old.Work.RecordExam(50, new FakeRandom(WorkSessionTests.NeverSpecial));
+
+            double expected = WorkRules.PromotionScore(loaded, old.Work.Reputation, old.Work.BossFavor, 50);
+            Assert.That(old.Work.Preview().Score, Is.EqualTo(expected));
+            Assert.That(Capture(old).work_life.year_start_performance, Is.EqualTo(loaded));
+        }
     }
 }

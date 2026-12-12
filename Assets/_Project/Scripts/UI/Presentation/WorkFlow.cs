@@ -54,8 +54,10 @@ namespace NthLife.UI
         /// </summary>
         public static bool EventsOpen(SlotKind kind, Place place) => WorkEvents.OpenIn(kind, place);
 
-        /// <summary>휴직(입원) 칸인지예요. 휴직 중에는 주말 출근을 못 해요 (구현계획_주말출근 Task 4, 결정 133).</summary>
-        public static bool OnLeave(SlotKind kind) => kind == SlotKind.Hospital;
+        /// <summary>
+        /// 휴직(입원)·육아휴직(육아 칸)인지예요. 휴직 중에는 주말 출근을 못 해요 (구현계획_주말출근 Task 4, 결정 133·472).
+        /// </summary>
+        public static bool OnLeave(SlotKind kind) => kind == SlotKind.Hospital || kind == SlotKind.Parenting;
 
         /// <summary>
         /// 동기 단톡방 카드를 띄울지예요. 승진에서 누락한 해만이고, 정년 해는 다음 심사가 없어서 띄우지 않아요.

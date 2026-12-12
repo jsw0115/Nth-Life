@@ -594,7 +594,8 @@ namespace NthLife.UI
             During(DoingPhrase(title, null), daysLeft, next);
 
         /// <summary>
-        /// 지금 하는 일 문구. 입원은 "입원 중", 강제 휴식(rest)은 "푹 쉬는 중", 계절학기는 "계절학기 듣는 중", 그 밖에는 "{title} 하는 중".
+        /// 지금 하는 일 문구. 입원은 "입원 중", 강제 휴식(rest)은 "푹 쉬는 중", 육아 칸은 "육아 중", 계절학기는 "계절학기 듣는 중",
+        /// 그 밖에는 "{title} 하는 중".
         /// </summary>
         public static string DoingPhrase(string title, string categoryKey)
         {
@@ -602,6 +603,7 @@ namespace NthLife.UI
             {
                 case "hospital": return "입원 중";
                 case "rest": return "푹 쉬는 중";
+                case ParentingKey: return "육아 중";
                 default: return title == UniversityRules.SeasonalTitle ? $"{title} 듣는 중" : $"{title} 하는 중";
             }
         }
@@ -745,6 +747,38 @@ namespace NthLife.UI
                     return $"헤어졌어요 · {broke} · 다음 석 달 실적 {Signed(FamilyRules.OfficeBreakupPerformancePercent)}%";
                 default: return string.Empty;
             }
+        }
+
+        /// <summary>
+        /// 자녀 나이 장면(8·17·20세)의 돈 칩 글자예요: "하늘이 초등학교에 들어갔어요" (결정 480, 구현계획_가족 F10, 글자는
+        /// 제안). 그 밖의 나이는 "하늘이 N세가 됐어요"예요.
+        /// </summary>
+        public static string ChildAgeText(string name, int age)
+        {
+            switch (age)
+            {
+                case 8: return $"{Subject(name)} 초등학교에 들어갔어요";
+                case 17: return $"{Subject(name)} 고등학생이 됐어요";
+                case 20: return $"{Subject(name)} 스무 살이 됐어요";
+                default: return $"{Subject(name)} {age}세가 됐어요";
+            }
+        }
+
+        /// <summary>자녀가 30세에 결혼해 손주 이벤트가 열린 돈 칩 글자예요 (결정 447, 구현계획_가족 F18, 글자는 제안).</summary>
+        public static string GrandchildText(string name) => $"{Subject(name)} 결혼했어요 · 손주 이벤트가 열렸어요";
+
+        /// <summary>월급날 글자 뒤에 붙는 부모급여예요: " · 부모급여 +₩1,000,000". 0이면 빈 글자예요 (결정 437).</summary>
+        public static string BenefitFloat(int benefit) => benefit > 0 ? " · 부모급여 " + PayFloat(benefit) : string.Empty;
+
+        /// <summary>육아 칸의 지금 하는 일 계열이에요 ("육아 중", 결정 472).</summary>
+        public const string ParentingKey = "parenting";
+
+        // 이름 뒤 주격 조사: 받침이 있으면 "이", 없으면 "가"예요 (한글 음절이 아니면 "가").
+        private static string Subject(string name)
+        {
+            char last = name[name.Length - 1];
+            bool batchim = last >= '가' && last <= '힣' && (last - '가') % 28 != 0;
+            return name + (batchim ? "이" : "가");
         }
 
         /// <summary>취미 이름 (카드 버튼에 쓰는 짧은 이름).</summary>

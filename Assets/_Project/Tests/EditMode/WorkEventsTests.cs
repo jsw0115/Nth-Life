@@ -143,6 +143,19 @@ namespace NthLife.Tests
             Assert.That(events.Waiting, Is.EqualTo(0));
         }
 
+        // 육아 칸은 그날 날짜의 사건만 버려요. 휴직 전 날짜의 사건은 기다렸다가 휴직 뒤에 떠요 (결정 472, Task 8 리뷰).
+        [Test]
+        public void ParentingDropsOnlyItsOwnDays()
+        {
+            WorkEvents events = One(WorkEventKind.DeadlineOvertime, 4);
+            events.Schedule(WorkEventKind.ForcedOvertime, 6);
+            events.PassDay(5, false, true);
+            events.PassDay(6, false, true);
+            Assert.That(events.Waiting, Is.EqualTo(1), "4일 사건은 남고 6일 사건은 버려요");
+            events.PassDay(7, true);
+            Assert.That(events.Active.Kind, Is.EqualTo(WorkEventKind.DeadlineOvertime));
+        }
+
         [Test]
         public void ActivatesOnDay()
         {

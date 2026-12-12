@@ -17,6 +17,7 @@ namespace NthLife.UI
         private bool _offlineRunning; // 꺼 둔 진행이 하루를 처리하는 동안 OnWorkDay가 쉬어요
         private long _offlineRepaid; // 꺼 둔 진행에서 낸 대출 상환액 합계 (끝에 요약 줄 하나로 보여요)
         private long _offlineSubsidy; // 꺼 둔 진행에서 받은 청년월세 지원금 합계
+        private long _offlineBenefit; // 꺼 둔 진행에서 받은 부모급여 합계 (결정 437)
 
         // 지금(_clock) 유닉스 밀리초예요. 저장의 settled_until과 같은 식이에요.
         private long UnixNow() =>
@@ -86,6 +87,7 @@ namespace NthLife.UI
             _offlineRunning = true;
             _offlineRepaid = 0;
             _offlineSubsidy = 0;
+            _offlineBenefit = 0;
             try
             {
                 (OfflineReport report, Action showStop) =
@@ -100,8 +102,9 @@ namespace NthLife.UI
             }
         }
 
-        // 꺼 둔 동안 받은 청년월세 지원금과 낸 대출 상환액을 요약 줄로 더해요 (구현계획_주거 H5·H12). 번 돈 줄에는 이미 셈해져 있어요.
-        // 사건 줄이 많아 "그 밖에 N건"으로 잘려도 남게 맨 앞에 두고, 지원금 줄이 상환 줄 앞이에요 (최종 리뷰 B M-1).
+        // 꺼 둔 동안 받은 청년월세 지원금·부모급여와 낸 대출 상환액을 요약 줄로 더해요 (구현계획_주거 H5·H12, 결정 437). 번 돈
+        // 줄에는 이미 셈해져 있어요. 사건 줄이 많아 "그 밖에 N건"으로 잘려도 남게 맨 앞에 두고, 지원금 줄이 상환 줄 앞이에요
+        // (최종 리뷰 B M-1).
         private void AddHousingLines(OfflineReport report)
         {
             if (_offlineRepaid > 0)
@@ -114,6 +117,11 @@ namespace NthLife.UI
             if (_offlineSubsidy > 0)
             {
                 report.Lines.Insert(0, OfflinePresenter.SubsidyLine(_offlineSubsidy));
+            }
+
+            if (_offlineBenefit > 0)
+            {
+                report.Lines.Insert(0, OfflinePresenter.BenefitLine(_offlineBenefit));
             }
         }
 
@@ -210,6 +218,7 @@ namespace NthLife.UI
             {
                 _offlineRepaid += _finance.PaydayRepaid;
                 _offlineSubsidy += _finance.PaydaySubsidy;
+                _offlineBenefit += _finance.PaydayParentBenefit;
                 string notes = DrainHousingNotes(int.MaxValue); // 잔소리·청년월세 끝은 요약 줄로 (구현계획_주거 H12)
                 if (notes.Length > 0)
                 {
@@ -269,8 +278,8 @@ namespace NthLife.UI
                 return OfflineStop.TimeUsed;
             }
 
-            // 칸 끝(OnSlotDone·FinishPlaceSlot의 화면 없는 몫): 개발자 소식은 글자뿐이라 버리고 가족 사건을 굴려요. 해 코인은
-            // 진행이 끝난 뒤 한 번이에요 (FinishOffline).
+            // 칸 끝(OnSlotDone·FinishPlaceSlot의 화면 없는 몫): 개발자 소식은 글자뿐이라 버리고 가족 사건을 굴려요. 자녀 나이·손주
+            // 글자는 요약 줄로 옮겨요. 해 코인은 진행이 끝난 뒤 한 번이에요 (FinishOffline).
             public void AfterSlot(OfflineReport report)
             {
                 _c._work?.TakeNews();
@@ -281,6 +290,10 @@ namespace NthLife.UI
                 }
 
                 Family = _c.RollFamilyAtSlotEnd();
+                while (_c._familyFloats.Count > 0)
+                {
+                    report.Lines.Add(_c._familyFloats.Dequeue());
+                }
             }
 
             // 날마다: 월급날은 보고의 월급 횟수가 는 날이에요.

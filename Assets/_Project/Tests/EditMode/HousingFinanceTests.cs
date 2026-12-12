@@ -659,5 +659,59 @@ namespace NthLife.Tests
             Assert.IsNull(finance.Housing.Loan);
             Assert.AreEqual(0L, finance.Housing.Deposit);
         }
+
+        // ---- 신생아 특례 (인생 초안 4-2, 결정 480, 구현계획_가족 Task 7) ----
+
+        // 결혼하고 아이 한 명이 태어난 판이에요 (첫만남이용권 200만이 돈에 더해져요).
+        private static void HaveBaby(FinanceSession finance)
+        {
+            finance.Family.TakeOver(true, 0);
+            finance.Family.Marry(Career.Office, new FakeRandom(0.9));
+            Assert.IsTrue(finance.Family.RollBirth(30, new FakeRandom(0.0, 0.4)));
+            finance.AcceptBirth("하늘");
+        }
+
+        // 막내가 2세가 되기 전에는 주택 대출 금리가 1.0%p 낮아요: 3등급 5.0 → 4.0%.
+        [Test]
+        public void NewbornRateCut()
+        {
+            var finance = Begin(158_000_000, out var school);
+            HaveBaby(finance);
+
+            Assert.AreEqual(0.04, finance.PreviewPurchase().Rate, 1e-12, "0세");
+            WorkSessionTests.Year(school, Place.Home);
+            HousePurchase preview = finance.PreviewPurchase();
+            Assert.AreEqual(0.04, preview.Rate, 1e-12, "1세");
+            long monthly = HomeLoan.MonthlyPayment(350_000_000L, preview.Rate, HousingRules.LoanMonths);
+            Assert.AreEqual(monthly, preview.Monthly);
+            WorkSessionTests.Year(school, Place.Home);
+            Assert.AreEqual(0.05, finance.PreviewPurchase().Rate, 1e-12, "2세");
+        }
+
+        [Test]
+        public void NewbornBuysAtCutRate()
+        {
+            var finance = Begin(158_000_000, out _);
+            HaveBaby(finance);
+            HousePurchase preview = finance.PreviewPurchase();
+
+            Assert.IsTrue(finance.BuyHouse());
+
+            Assert.AreEqual(preview.Rate, finance.Housing.Loan.Rate, 1e-12);
+            Assert.AreEqual(preview.Monthly, finance.Housing.Loan.Monthly);
+        }
+
+        // 전세 대출은 신생아 특례가 없어요.
+        [Test]
+        public void NewbornKeepsJeonseRate()
+        {
+            var finance = Begin(60_000_000, out _);
+            HaveBaby(finance);
+
+            Assert.IsTrue(finance.MoveHome(HomeStage.Jeonse));
+            Assert.IsNotNull(finance.Housing.Loan);
+
+            Assert.AreEqual(0.05, finance.Housing.Loan.Rate, 1e-12);
+        }
     }
 }

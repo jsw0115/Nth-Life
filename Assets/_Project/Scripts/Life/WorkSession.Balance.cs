@@ -209,6 +209,7 @@ namespace NthLife.Life
             life.hobbies = new List<string>(_hobbies);
             life.hobby_cost_cut = _hobbyCostCut;
             life.office_breakup = _officeBreakup;
+            ParentalToSave(life);
         }
 
         // 쓴 점수(남은 점수 아래)와 취미 값(저장한 깎기를 뺀 점수씩)은 번 점수를 넘지 않아요. 받은 강제 야근은 야근 횟수에 들어가요.
@@ -226,6 +227,8 @@ namespace NthLife.Life
             {
                 throw new ArgumentException("직장 세이브의 워라밸 값이 맞지 않아요.", nameof(life));
             }
+
+            CheckParentalSave(life);
         }
 
         private void RestoreBalance(WorkLifeSaveData life)
@@ -240,6 +243,7 @@ namespace NthLife.Life
             _hobbies.AddRange(life.hobbies);
             _hobbyCostCut = life.hobby_cost_cut;
             _officeBreakup = life.office_breakup;
+            RestoreParental(life);
         }
 
         private static int Clamp100(int value) => Math.Max(0, Math.Min(100, value));

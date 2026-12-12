@@ -143,12 +143,12 @@ namespace NthLife.Life
 
         /// <summary>
         /// 집을 사요: 맡긴 보증금을 돌려받고 전세 대출을 갚은 뒤 계약금(집값 − 대출)을 내고 주택 대출(loan)을 받아요. 가진 돈에
-        /// 더할 돈(원, 보통 음수)을 돌려줘요. 살 수 있는지는 부르는 쪽이 봐요.
+        /// 더할 돈(원, 보통 음수)을 돌려줘요. 살 수 있는지는 부르는 쪽이 봐요. rateCut은 등급 금리에서 뺄 값이에요(신생아 특례).
         /// </summary>
-        public long BuyHome(long price, long loan)
+        public long BuyHome(long price, long loan, double rateCut = 0)
         {
             long change = Deposit - LoanBalance - (price - loan);
-            Loan = HomeLoan.Mortgage(loan, Credit.Grade);
+            Loan = HomeLoan.Mortgage(loan, Credit.Grade, rateCut);
             BoughtPrice = price;
             Stage = HomeStage.Owned;
             Deposit = 0;

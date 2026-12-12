@@ -808,6 +808,22 @@ namespace NthLife.UI.Tests
             AssertCardFits(popup);
         }
 
+        // 아기 소식·이름·육아휴직 카드와 자녀 셋·지원금·휴직 줄이 있는 [가족] 메뉴도 들어가요 (구현계획_가족 Task 8).
+        [Test]
+        public void ChildCardsFit()
+        {
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            popup.Bind(FamilyPresenter.BirthCard(() => { }, () => { }));
+            AssertCardFits(popup);
+            popup.Bind(FamilyPresenter.NameCard(new[] { "하늘", "바다", "나무" }, Sex.Boy, n => { }, () => { }));
+            AssertCardFits(popup);
+            popup.Bind(FamilyPresenter.LeaveCard(3_000_000, 0, n => { }));
+            AssertCardFits(popup);
+            FamilyLedger family = PresenterFamilyTests.Parents(0, 8, 12);
+            popup.Bind(FamilyPresenter.FamilyMenu(family, 34, () => { }, () => { }, 13, 4));
+            AssertCardFits(popup);
+        }
+
         // 가장 긴 결산 카드(개발자·돈 줄·집값) 끝에 비혼 취미 줄이 붙어도 들어가요.
         [Test]
         public void YearEndCardFitsWithHobbyLine()

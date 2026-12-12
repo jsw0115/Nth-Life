@@ -424,6 +424,11 @@ namespace NthLife.UI
                 return "승진 · 사직하는 해라 심사가 없어요"; // 결정 418
             }
 
+            if (_work.YearParentingSlots >= GameCalendar.SlotsPerYear)
+            {
+                return "승진 · 육아휴직 해라 심사가 없어요"; // 결정 481: 네 칸 모두 육아 칸
+            }
+
             switch (report.Promotion)
             {
                 case PromotionOutcome.Promoted:

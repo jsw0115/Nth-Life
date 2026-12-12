@@ -338,6 +338,7 @@ namespace NthLife.Life
             Attach();
             _startSlot = _school.SlotsDone;
             Performance = StartPerformance();
+            StartParentingYear();
             PlanEvents();
         }
 
@@ -371,7 +372,7 @@ namespace NthLife.Life
         /// <summary>
         /// 하루가 지났어요. 그날이 월급날(25일)이면 월급에서 생활비를 뗀 순수입(앱이 대박이면 앱 수입까지)을 돈에 더하고
         /// 돌려줘요. 아니면 0. 입원 칸이어도 월급은 나와요 (칸 선택과 관계없음, 구현계획_개발자특화 D7). 정년 뒤와 사직한 뒤에는
-        /// 0이에요.
+        /// 0이에요. 육아휴직 중이면 월급 대신 휴직 급여에서 생활비를 떼요 (결정 472).
         /// </summary>
         public int PassDay(int slotInYear, int dayInSlot)
         {
@@ -381,7 +382,7 @@ namespace NthLife.Life
                 return 0;
             }
 
-            int pay = MonthlyPay;
+            int pay = PaydayPay();
             int net = WorkRules.NetPay(pay);
             int app = App == AppState.Hit ? WorkRules.AppMonthly : 0;
             _school.AddMoney(net + app);
@@ -409,7 +410,7 @@ namespace NthLife.Life
         {
             var report = new YearEndReport
             {
-                Bonus = WorkRules.Bonus(MonthlyPay, ReviewPerformance), YearPay = _yearPay, YearLiving = _yearLiving,
+                Bonus = YearBonus, YearPay = _yearPay, YearLiving = _yearLiving,
                 Learning = WorkRules.Learning(_start.CompanyGrade), Grit = Grit,
                 TechDebt = TechDebt, DebtPenalty = WorkRules.DebtPenalty(TechDebt), AppIncome = _yearApp,
             };
@@ -449,6 +450,7 @@ namespace NthLife.Life
             _yearLiving = 0;
             _yearApp = 0;
             Performance = StartPerformance();
+            StartParentingYear();
             _performanceCarry = 0; // 실적이 새로 시작하니 앞 해의 나머지도 넘기지 않아요
             ClearExam();
             PlanEvents();
@@ -492,11 +494,12 @@ namespace NthLife.Life
 
         private static int CutBreakup(int share) => share * (100 + FamilyRules.OfficeBreakupPerformancePercent) / 100;
 
-        // 칸이 끝났어요 (보기 칸이든 입원·강제 휴식 칸이든). 순서: 게이지 0으로 입원이 잡혔으면(휴직 칸 안이어도) 쓰러짐
-        // → 휴직 칸이 끝났으면 None → [여행]이면 연속 0 → 멘탈이 30 미만이면 +1, 4칸이면 번아웃 휴직 → 아니면 0
-        // (결정 7·238·346).
+        // 칸이 끝났어요 (보기 칸이든 입원·강제 휴식·육아 칸이든). 육아 칸이면 먼저 남은 칸을 세요. 순서: 게이지 0으로 입원이
+        // 잡혔으면(휴직 칸 안이어도) 쓰러짐 → 휴직 칸이 끝났으면 None → [여행]이면 연속 0 → 육아 칸이면 번아웃을 세지 않음 →
+        // 멘탈이 30 미만이면 +1, 4칸이면 번아웃 휴직 → 아니면 0 (결정 7·238·346·472).
         private void OnSlotCompleted(ChoiceData choice)
         {
+            bool parenting = PassParentingSlot();
             if (_school.HospitalPending)
             {
                 PendingLeave = LeaveCause.Collapse;
@@ -510,7 +513,7 @@ namespace NthLife.Life
             {
                 BurnoutStreak = 0;
             }
-            else
+            else if (!parenting)
             {
                 CountBurnout();
             }

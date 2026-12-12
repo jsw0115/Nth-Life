@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using NthLife.Core;
 using NthLife.Life;
 
@@ -10,7 +12,8 @@ namespace NthLife.UI
     /// 한 해 마지막 칸이면 청혼을 한 번 굴려요. 카드는 마을 위에 떠서 날이 멈추고 연애 → 청혼 → 결혼(신혼집) 카드 차례예요.
     /// 다른 팝업이 떠 있으면 덮지 않고 기다려요. 직장 단계 화면(결산 등)은 카드를 닫고 쉬는 시간이 지난 뒤예요 (결정 451).
     /// 연애 카드는 저장하지 않고, 청혼·결혼 카드는 장부(ProposalDue·HoneymoonDue)에 저장돼 켤 때·돌아올 때 꺼 둔 진행보다
-    /// 먼저 다시 떠요.
+    /// 먼저 다시 떠요. 묶음 B(Task 8): 결혼 카드 뒤에 아기 소식(→ 이름) → 육아휴직 카드가 이어지고(BirthDue·LeaveDue로
+    /// 저장, F21 ①), 자녀 나이 장면·손주 열림은 칸 끝에 돈 칩 글자로 떠요 (결정 437·446·472·473·480, F10·F14).
     /// </summary>
     public sealed partial class PrototypeGameController
     {
@@ -20,17 +23,26 @@ namespace NthLife.UI
         // 칸 끝에 굴려 아직 카드로 띄우지 않은 연애 쪽지예요 (저장하지 않아요).
         private FamilyNote _loveNote;
 
+        // 아직 돈 칩에 띄우지 않은 자녀 나이·손주·첫만남이용권 글자예요 (저장하지 않아요, 꺼 둔 진행은 요약 줄로).
+        private readonly Queue<string> _familyFloats = new Queue<string>();
+
         // 청혼 카드가 남았어요 (장부와 함께 저장돼요).
         private bool FamilyCardDue => _finance != null && _finance.Family.ProposalDue;
 
         // 결혼 카드(신혼집 고르기)가 남았어요 (장부와 함께 저장돼요, 결정 476).
         private bool WeddingCardDue => _finance != null && _finance.Family.HoneymoonDue;
 
+        // 아기 소식(이름) 카드·육아휴직 카드가 남았어요 (장부와 함께 저장돼요, F21 ①).
+        private bool BirthCardDue => _finance != null && _finance.Family.BirthDue;
+
+        private bool LeaveCardDue => _finance != null && _finance.Family.LeaveDue;
+
         // 띄울 가족 카드가 있어요. 꺼 둔 진행은 여기서 멈춰요.
-        private bool FamilyCardsWaiting => _loveNote != FamilyNote.None || FamilyCardDue || WeddingCardDue;
+        private bool FamilyCardsWaiting =>
+            _loveNote != FamilyNote.None || FamilyCardDue || WeddingCardDue || BirthCardDue || LeaveCardDue;
 
         // 칸 끝 가족 굴림이에요. 대학 사건을 먼저 굴려 돌려주고(대학이 아니면 굴리지 않고 None), 돈 세션이 있으면 연애·이별
-        // 한 번, 한 해 마지막 칸이면 청혼 한 번이에요 (F14 차례). 사내 이별이면 다음 칸 실적이 깎여요 (결정 471). 사직한 뒤
+        // 한 번, 한 해 마지막 칸이면 청혼 한 번, 그 뒤 출산·자녀 나이예요 (F14 차례). 사내 이별이면 다음 칸 실적이 깎여요 (결정 471). 사직한 뒤
         // 취준 해에도 굴리지만 사내 연애는 없어서 사내 이별 쪽지도 나오지 않아요 (결정 475).
         private FamilyEvent RollFamilyAtSlotEnd()
         {
@@ -52,7 +64,33 @@ namespace NthLife.UI
                 _finance.RollProposal(_familyRandom);
             }
 
+            RollChildrenAtSlotEnd();
             return university;
+        }
+
+        // 한 해 마지막 칸이면 출산 한 번(→ 성별), 그리고 칸마다 자녀 나이를 한 번 넘겨요 (F14·결정 480). 취준 해에도 해요.
+        // 자녀 나이 장면·손주 열림은 멈춤 카드가 아니라 돈 칩 글자예요 (F10).
+        private void RollChildrenAtSlotEnd()
+        {
+            if (_session.IsYearComplete)
+            {
+                _finance.RollBirth(_familyRandom);
+            }
+
+            foreach ((Child child, FamilyNote note) in _finance.PassChildSlot(_familyRandom))
+            {
+                _familyFloats.Enqueue(note == FamilyNote.Grandchild ? UiText.GrandchildText(child.Name)
+                    : UiText.ChildAgeText(child.Name, child.AgeAt(_session.SlotsDone)));
+            }
+        }
+
+        // 가족 돈 칩 글자를 하나 띄워요. 마을이 보이고 팝업·다른 돈 칩 글자가 없을 때만이고, 직장이 아닌 취준 해에도 띄워요.
+        private void ShowFamilyFloats()
+        {
+            if (_familyFloats.Count > 0 && _grade.gameObject.activeSelf && !PopupOpen() && !_grade.Hud.MoneyFloatShown)
+            {
+                _grade.Hud.FloatMoney(_familyFloats.Dequeue());
+            }
         }
 
         // 칸 끝 가족 카드를 띄워요. 굴린 결과를 먼저 저장해요 (S3 ③).
@@ -65,7 +103,7 @@ namespace NthLife.UI
             }
         }
 
-        // 남은 가족 카드 하나를 마을 위에 띄우고 true예요: 연애 → 청혼 → 결혼(신혼집) 차례예요. 마을이 안 보이거나 다른
+        // 남은 가족 카드 하나를 마을 위에 띄우고 true예요: 연애 → 청혼 → 결혼(신혼집) → 아기 소식 → 육아휴직 차례예요. 마을이 안 보이거나 다른
         // 팝업(돈 소식 카드 등)이 떠 있으면 덮지 않고 false이고, 이어 하기·매 프레임(Update)·돌아올 때(RunOfflineSince)가
         // 다시 불러요 (이사 카드와 같아요).
         private bool ShowFamilyCardIfDue()
@@ -82,7 +120,8 @@ namespace NthLife.UI
             }
             else
             {
-                ShowCard(FamilyCardDue ? ProposalCard() : WeddingCard());
+                ShowCard(FamilyCardDue ? ProposalCard() : WeddingCardDue ? WeddingCard()
+                    : BirthCardDue ? BirthCard() : LeaveCard());
             }
 
             return true;
@@ -144,11 +183,69 @@ namespace NthLife.UI
             CloseWorkCard();
         }
 
-        // [메뉴]의 [가족]: 지금 관계와 두 쪽 보상, 미혼·연애 중이면 [비혼으로 살기]예요 (화면 명세 11-6).
+        // [메뉴]의 [가족]: 지금 관계와 두 쪽 보상, 미혼·연애 중이면 [비혼으로 살기], 자녀·부모급여·남은 육아 칸이에요
+        // (화면 명세 11-6).
         private void OpenFamilyMenu()
         {
             ShowCard(FamilyPresenter.FamilyMenu(_finance.Family, _session.Age,
-                () => Guarded(() => AskUnmarried(OpenFamilyMenu)), () => Guarded(CloseWorkCard)));
+                () => Guarded(() => AskUnmarried(OpenFamilyMenu)), () => Guarded(CloseWorkCard),
+                _session.SlotsDone, _work?.ParentalSlotsLeft ?? 0));
+        }
+
+        private WorkCardData BirthCard() =>
+            FamilyPresenter.BirthCard(() => Guarded(ShowNameCard), () => Guarded(OnBirthDeclined));
+
+        // [아이를 맞이하기]·[다시 뽑기]: 이름 세 개를 뽑아 이름 카드를 띄워요. 이름 카드는 저장하지 않아요: 켤 때는 BirthDue로
+        // 아기 소식 카드부터예요 (결정 473).
+        private void ShowNameCard()
+        {
+            IEnumerable<string> siblings = _finance.Family.Children.Select(c => c.Name); // 형제 이름은 빼요
+            ShowCard(FamilyPresenter.NameCard(ChildNames.Pick(_familyRandom, NameChoices, siblings),
+                _finance.Family.PendingSex, name => Guarded(() => OnNamePicked(name)), () => Guarded(ShowNameCard)));
+        }
+
+        private const int NameChoices = 3;
+
+        // 이름을 골랐어요: 아이를 맞이하고 첫만남이용권을 돈 칩에 띄워요. 회사에 다니면(사직을 앞두지 않았으면) 육아휴직 카드를
+        // 남기고 저장한 뒤 띄워요. 회사가 없으면 휴직 카드는 건너뛰어요 (결정 437, F21 ①②).
+        private void OnNamePicked(string name)
+        {
+            _familyFloats.Enqueue("첫만남이용권 " + UiText.PayFloat(_finance.AcceptBirth(name)));
+            if (!CanTakeLeave)
+            {
+                CloseWorkCard();
+                return;
+            }
+
+            _finance.Family.SetLeaveDue(true);
+            SaveLifeIfAllowed();
+            ShowCard(LeaveCard());
+        }
+
+        // 육아휴직을 쓸 수 있는지: 일하는 중이고 정년·휴직 중이 아니에요. 사직서를 냈어도 결산 전에 거둘 수 있어 카드를
+        // 띄워요: 사직하면 결산에서 휴직이 사라져요 (F21 ③).
+        private bool CanTakeLeave => Employed != null && !_work.IsRetired && !_work.OnParentalLeave;
+
+        // [지금은 아니에요]: 아기 소식 카드를 닫아요. 다음 해 마지막 칸 끝에 다시 굴려요.
+        private void OnBirthDeclined()
+        {
+            _finance.DeclineBirth();
+            CloseWorkCard();
+        }
+
+        // 휴직은 다음 칸부터예요. 입원이 잡혀 있으면 입원 칸 다음부터라 버튼 달 수도 그 칸부터 셈해요 (결정 486).
+        private WorkCardData LeaveCard()
+        {
+            int start = (_session.SlotsDone + (_session.HospitalPending ? 1 : 0)) % GameCalendar.SlotsPerYear;
+            return FamilyPresenter.LeaveCard(_work.MonthlyPay, start, option => Guarded(() => OnLeavePicked(option)));
+        }
+
+        // [쓰지 않기][4개월][6개월][1년](결정 486): 다음 칸부터 육아 칸 0·1·2·4칸이에요. 카드를 끝내고 저장해요 (결정 472).
+        private void OnLeavePicked(int option)
+        {
+            _work.StartParentalLeave(ParentalLeave.Slots(option));
+            _finance.Family.SetLeaveDue(false);
+            CloseWorkCard();
         }
 
         // 첫 입사: 대학을 다녔으면 대학 연애·이별 횟수를 이어받아요 (F3). 무작위는 쓰지 않아요.

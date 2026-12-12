@@ -277,6 +277,21 @@ namespace NthLife.Tests
             Assert.That(work.CanSeekTransfer, Is.True);
         }
 
+        // 결정 485: 육아휴직 칸이 남아 있으면 이직을 못 해요. 휴직이 끝나면 다시 돼요 (사직은 그대로 돼요).
+        [Test]
+        public void NoTransferDuringParentalLeave()
+        {
+            var (school, work) = Begun(50, Start());
+            SettleYear(school, work);
+            Assert.That(work.CanSeekTransfer, Is.True);
+            work.StartParentalLeave(1);
+            Assert.That(work.CanSeekTransfer, Is.False, "휴직 중에는 못 해요");
+            Assert.Throws<InvalidOperationException>(() => work.BeginTransfer());
+            WorkSessionTests.ParentingSlot(school);
+            Assert.That(work.OnParentalLeave, Is.False);
+            Assert.That(work.CanSeekTransfer, Is.True, "휴직이 끝나면 돼요");
+        }
+
         // [회사]로 한 해를 지나(실적 +15) 시험 100점으로 결산해요.
         private static PromotionOutcome PassYear(SchoolLifeSession school, WorkSession work)
         {

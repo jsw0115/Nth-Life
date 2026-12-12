@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace NthLife.DataModels
 {
@@ -24,5 +25,29 @@ namespace NthLife.DataModels
         public bool proposal_due;
         /// <summary>결혼 카드(신혼집 고르기)가 남았는지. 결혼했을 때만 참이에요 (예전 세이브는 거짓, 결정 476).</summary>
         public bool honeymoon_due;
+        /// <summary>출산 카드(이름 짓기)가 떠 있는지 (구현계획_가족 Task 7, 예전 세이브는 거짓).</summary>
+        public bool birth_due;
+        /// <summary>출산 카드의 아이 성별 (<c>Sex</c> 값). 출산 카드가 없으면 0이에요.</summary>
+        public int birth_sex;
+        /// <summary>육아휴직 카드가 떠 있는지 (F21 ①, 예전 세이브는 거짓).</summary>
+        public bool leave_due;
+        /// <summary>자녀 목록 (태어난 차례, 많아야 3명, 예전 세이브는 빈 목록).</summary>
+        public List<ChildSaveData> children = new List<ChildSaveData>();
+    }
+
+    /// <summary>자녀 한 명이에요 (<c>Child</c>, 구현계획_가족 Task 7, 결정 447·480).</summary>
+    [Serializable]
+    public sealed class ChildSaveData
+    {
+        /// <summary>이름 (띄어쓰기 없이 1~8자).</summary>
+        public string name = "";
+        /// <summary>성별 (<c>Sex</c> 값).</summary>
+        public int sex;
+        /// <summary>태어난 때의 SlotsDone. 0 이상, 지금 칸 수 이하예요.</summary>
+        public int born_slot;
+        /// <summary>30세 결혼 굴림에서 결혼했는지.</summary>
+        public bool married;
+        /// <summary>30세 결혼 굴림을 이미 했는지.</summary>
+        public bool marry_rolled;
     }
 }

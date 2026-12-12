@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using NthLife.Core;
+using NthLife.DataModels;
 using NthLife.Gauges;
 
 namespace NthLife.Life
@@ -84,6 +86,32 @@ namespace NthLife.Life
             _school.AddGauge(GaugeType.Mental, FamilyRules.UnmarriedYearlyMental);
             return FamilyRules.UnmarriedYearlyMental;
         }
+
+        /// <summary>출산을 굴려요 (지금 나이로, F5·결정 446). 출산 카드가 떴으면 true예요.</summary>
+        public bool RollBirth(IRandom random) => Family.RollBirth(_school.Age, random);
+
+        /// <summary>
+        /// 아이를 맞이해요: 태어난 칸은 지금 칸(SlotsDone)이고, 첫만남이용권(첫째 200만, 그 뒤 300만, 2026년 기준)을 가진
+        /// 돈에 더하고 그 금액을 돌려줘요 (결정 437). 이름이 틀리면 ArgumentException이에요.
+        /// </summary>
+        public int AcceptBirth(string name)
+        {
+            int voucher = Family.AddChild(name, _school.SlotsDone);
+            _school.AddMoney(voucher);
+            return voucher;
+        }
+
+        /// <summary>[이번엔 넘어가기]. 출산 카드를 닫아요.</summary>
+        public void DeclineBirth() => Family.DeclineBirth();
+
+        /// <summary>
+        /// 칸이 끝날 때 불러요: 자녀 나이 장면(8·17·20세)과 30세 결혼 굴림 쪽지를 모두 돌려줘요 (결정 447·480).
+        /// </summary>
+        public IReadOnlyList<(Child child, FamilyNote note)> PassChildSlot(IRandom random) =>
+            Family.PassSlot(_school.SlotsDone, random);
+
+        /// <summary>가족 장부를 되살려요. 자녀의 태어난 칸을 지금 칸 수와 맞춰 봐요 (<see cref="FamilyLedger.Restore"/>).</summary>
+        public void RestoreFamily(FamilySaveData data) => Family.Restore(data, _school.SlotsDone);
 
         /// <summary>
         /// [집 쉬기] 덤을 맞춰요: 사는 곳 덤 + 결혼·비혼이면 20% (F8). 한 해 칸에 나누는 일은 기존 그대로예요 (결정 456·467).

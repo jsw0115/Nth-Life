@@ -214,6 +214,50 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 자녀 0세로 월급날을 지나는 꺼 둔 진행은 요약에 부모급여 줄이 있어요(월급날마다 그날 나이로). 한 해 마지막 칸 끝에
+        // 출산 굴림이 나오면 그 칸 끝에서 멈추고, 요약을 닫으면 아기 소식 카드예요 (결정 437·480, 구현계획_가족 Task 8).
+        [Test]
+        public void OfflineBenefitAndStop()
+        {
+            using (TownRig rig = AgedRig(30))
+            {
+                rig.Get<WorkSession>("_work").Events.Clear();
+                ReachLastSlot(rig);
+                RestoreChild(rig.Get<FinanceSession>("_finance"), rig.Session.SlotsDone); // 이 칸에 태어난 0세
+                long millis = (long)(30 * GameCalendar.DaySeconds * 1000f) + 1;
+                var run = ((OfflineReport, System.Action))rig.Call("RunOffline", millis);
+                Assert.That(run.Item1.Pays, Is.EqualTo(1), "25일에 한 번");
+                Assert.That(run.Item1.Lines, Does.Contain("부모급여 +1,000,000원"));
+                rig.Set("_familyRandom", new FakeRandom(0.0, 0.0)); // 출산, 딸
+                int slots = rig.Session.SlotsDone;
+                BackgroundFor(rig, 10 * Minute);
+                Assert.That(FamilyTitle(rig), Is.EqualTo(OfflinePresenter.Title), "요약이 먼저예요");
+                Assert.That(rig.Session.SlotsDone, Is.EqualTo(slots + 1), "그 칸 끝에서 멈췄어요");
+                Assert.That(rig.Loop.Slot, Is.Null);
+                rig.Call("OnPopupConfirmed");
+                Assert.That(CardTitle(rig), Is.EqualTo("아기 소식"));
+            }
+        }
+
+        // 꺼 둔 진행도 육아 칸을 멈추지 않고 지나요: 그 칸의 직장 사건은 놓친 줄 없이 버려지고, 다음 칸까지 가요 (결정 472).
+        [Test]
+        public void OfflinePassesParentingSlot()
+        {
+            using (TownRig rig = MarriedRig(30, child: true))
+            {
+                WorkSession work = LeaveWithEventAhead(rig);
+                int slots = rig.Session.SlotsDone;
+                rig.Set("_delay", 0f);
+                long millis = (long)((GameCalendar.DaysIn(slots % 4) + 10) * GameCalendar.DaySeconds * 1000f);
+                var run = ((OfflineReport, System.Action))rig.Call("RunOffline", millis);
+                Assert.That(run.Item1.Stop, Is.EqualTo(OfflineStop.TimeUsed));
+                Assert.That(rig.Session.SlotsDone, Is.EqualTo(slots + 1), "육아 칸을 지나 다음 칸이에요");
+                Assert.That(rig.Loop.Kind, Is.EqualTo(SlotKind.Place));
+                Assert.That(run.Item1.Lines.Any(l => l.Contains("야근")), Is.False, "육아 칸 사건은 놓친 것도 아니에요");
+                Assert.That(work.Events.Waiting, Is.EqualTo(0));
+            }
+        }
+
         // 켤 때: 저장한 뒤 지난 시간만큼 진행해요. 학원 칸이 끝나면 결과 화면 앞에서 멈추고, 요약을 띄운 뒤 저장해요.
         [Test]
         public void ResumeRunsOffline()

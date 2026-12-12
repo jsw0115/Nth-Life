@@ -276,9 +276,10 @@ namespace NthLife.UI
             ShowFinanceNews();
 
             // 사건은 날마다 차례로 날짜를 넘겨요. 여행·입원 칸이면 줄에서 기다려요 (구현계획_직장말풍선 E1).
-            // 밤에도 기다렸다가 아침 첫날에 떠요 (결정 388, 달력 개편 1-3).
+            // 밤에도 기다렸다가 아침 첫날에 떠요 (결정 388, 달력 개편 1-3). 육아 칸의 사건은 버려요 (결정 472).
             int day = GameCalendar.DayOfYear(slotInYear, dayInSlot);
-            _work.Events.PassDay(day, WorkFlow.EventsOpen(_loop.Kind, _loop.Place) && !_loop.Asleep);
+            bool open = WorkFlow.EventsOpen(_loop.Kind, _loop.Place) && !_loop.Asleep;
+            _work.Events.PassDay(day, open, _loop.Kind == SlotKind.Parenting);
         }
 
         // 월급이 들어온 날이면 돈 칩에 띄우고 첫 월급·누적 야근 같은 업적을 살펴요 (결정 32).
@@ -291,7 +292,7 @@ namespace NthLife.UI
             }
         }
 
-        // 월급 글자에 청년월세 지원금과 대출 상환액(전세는 이자, 못 냈으면 그 말)을 이어요 (최종 리뷰 B I-1).
+        // 월급 글자에 청년월세 지원금과 대출 상환액(전세는 이자, 못 냈으면 그 말), 부모급여를 이어요 (최종 리뷰 B I-1, 결정 437).
         private string PayFloatText(int net)
         {
             if (_finance == null)
@@ -302,7 +303,7 @@ namespace NthLife.UI
             HomeLoan loan = _finance.Housing.Loan;
             long repaid = _finance.PaydayRepaid;
             return UiText.PayFloat(net, _finance.PaydaySubsidy, repaid, loan != null && loan.InterestOnly,
-                loan != null && repaid == 0);
+                loan != null && repaid == 0) + UiText.BenefitFloat(_finance.PaydayParentBenefit);
         }
 
         // 새 칸 아침(BeginSlotAtDawn): 앞 칸 마지막 밤까지 날짜가 된 사건을 줄에 세워요. 밤에는 기다렸으니 깬 지금 떠요
