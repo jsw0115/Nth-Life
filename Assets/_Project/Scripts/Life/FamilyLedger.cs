@@ -51,19 +51,32 @@ namespace NthLife.Life
         /// </summary>
         public FamilyNote RollSlot(IRandom random)
         {
-            if (Relation == Relation.Single)
+            switch (Relation)
             {
-                if (random.NextDouble() >= SlotMeet)
-                {
+                case Relation.Single:
+                    return RollMeet(random);
+                case Relation.Dating:
+                    return RollBreakup(random);
+                default:
                     return FamilyNote.None;
-                }
+            }
+        }
 
-                Relation = Relation.Dating;
-                Office = random.NextDouble() < FamilyRules.OfficeShare;
-                return Office ? FamilyNote.MetOffice : FamilyNote.Met;
+        private FamilyNote RollMeet(IRandom random)
+        {
+            if (random.NextDouble() >= SlotMeet)
+            {
+                return FamilyNote.None;
             }
 
-            if (Relation != Relation.Dating || random.NextDouble() >= SlotBreakup)
+            Relation = Relation.Dating;
+            Office = random.NextDouble() < FamilyRules.OfficeShare;
+            return Office ? FamilyNote.MetOffice : FamilyNote.Met;
+        }
+
+        private FamilyNote RollBreakup(IRandom random)
+        {
+            if (random.NextDouble() >= SlotBreakup)
             {
                 return FamilyNote.None;
             }
@@ -102,7 +115,9 @@ namespace NthLife.Life
                 throw new InvalidOperationException("연애 중일 때만 결혼할 수 있어요.");
             }
 
-            bool developer = Office ? myCareer == Career.Developer : random.NextDouble() < 0.5;
+            bool developer = Office
+                ? myCareer == Career.Developer
+                : random.NextDouble() < FamilyRules.OutsideSpouseDeveloperShare;
             Spouse = developer ? SpouseJob.Developer : SpouseJob.Office;
             Relation = Relation.Married;
             Office = false;

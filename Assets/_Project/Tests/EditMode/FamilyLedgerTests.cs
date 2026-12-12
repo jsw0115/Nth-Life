@@ -157,6 +157,39 @@ namespace NthLife.Tests
         }
 
         [Test]
+        public void OfficeBreakupClearsProposal()
+        {
+            var ledger = Dating(true);
+            Assert.IsTrue(ledger.RollProposal(30, new FakeRandom(0.0)));
+
+            Assert.AreEqual(FamilyNote.BrokeUpOffice, ledger.RollSlot(new FakeRandom(0.0)));
+
+            Assert.IsFalse(ledger.ProposalDue);
+        }
+
+        [Test]
+        public void StayUnmarriedWhileSingle()
+        {
+            var ledger = new FamilyLedger();
+
+            ledger.StayUnmarried();
+
+            Assert.AreEqual(Relation.Unmarried, ledger.Relation);
+        }
+
+        [Test]
+        public void MarryFromMarriedOrUnmarriedThrows()
+        {
+            var married = Dating(false);
+            married.Marry(Career.Developer, new FakeRandom(0.0));
+            var unmarried = new FamilyLedger();
+            unmarried.StayUnmarried();
+
+            Assert.Throws<InvalidOperationException>(() => married.Marry(Career.Office, new FakeRandom()));
+            Assert.Throws<InvalidOperationException>(() => unmarried.Marry(Career.Office, new FakeRandom()));
+        }
+
+        [Test]
         public void UnmarriedStopsRolls()
         {
             var ledger = Dating(false);

@@ -46,6 +46,9 @@ namespace NthLife.Life
         /// <summary>연애가 사내 연애일 비율. 초안 (결정 471).</summary>
         public const double OfficeShare = 0.5;
 
+        /// <summary>사외 연애로 결혼할 때 배우자가 개발자일 확률. 초안, 제안 (구현계획_가족 F6).</summary>
+        public const double OutsideSpouseDeveloperShare = 0.5;
+
         /// <summary>사내 연애의 청혼 확률 배수 (0.40 × 1.5 = 60%). 초안 (결정 471).</summary>
         public const double OfficeProposalFactor = 1.5;
 
