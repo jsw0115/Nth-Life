@@ -2714,10 +2714,12 @@ namespace NthLife.UI.Tests
             }
         }
 
-        // [3개월]을 고르면 휴직 카드가 끝나고 첫만남이용권 글자가 뜨고, 결산 뒤 다음 칸이 육아 칸이에요.
-        private static void AssertThreeMonthsTaken(TownRig rig)
+        // [3개월]을 고르면(그 뒤 afterPick이 있으면 불러요) 휴직 카드가 끝나고 첫만남이용권 글자가 뜨고, 결산 뒤 다음 칸이
+        // 육아 칸이에요.
+        private static void AssertThreeMonthsTaken(TownRig rig, System.Action afterPick = null)
         {
             ClickCard(rig, "3개월");
+            afterPick?.Invoke();
             Assert.That(rig.Get<WorkSession>("_work").ParentalSlotsLeft, Is.EqualTo(1));
             Assert.That(rig.Get<FinanceSession>("_finance").Family.LeaveDue, Is.False);
             Assert.That(CardTitle(rig), Is.Null);
@@ -2777,7 +2779,58 @@ namespace NthLife.UI.Tests
                 rig.Call("ShowDay");
                 Assert.That(rig.Grade.Hud.MoneyFloatText, Is.EqualTo("하늘이 초등학교에 들어갔어요"));
             }
+        }
 
+        // 휴직 앞 일하던 칸의 마지막 밤에 날짜가 된 사건은 육아 칸에서 버리지 않아요: 입원 칸처럼 기다렸다가 휴직이 끝난
+        // 다음 칸에 떠요. 버리는 것은 육아 칸 날짜의 사건뿐이에요 (결정 472, Task 8 리뷰).
+        [Test]
+        public void EventBeforeLeaveIsKept()
+        {
+            using (TownRig rig = MarriedRig(30, child: true))
+            {
+                FinishYear(rig);
+                var work = rig.Get<WorkSession>("_work");
+                work.Events.Clear();
+                int slot = rig.Session.SlotsDone % GameCalendar.SlotsPerYear;
+                work.Events.Schedule(WorkEventKind.ForcedOvertime,
+                    GameCalendar.DayOfYear(slot, GameCalendar.DaysIn(slot) - 1)); // 마지막 밤이라 기다려요
+                rig.Refill();
+                rig.PassDaysUntil(() => rig.Loop.Slot == null);
+                work.StartParentalLeave(1);
+                rig.Refill();
+                rig.WaitForNextSlot();
+                Assert.That(rig.Loop.Kind, Is.EqualTo(SlotKind.Parenting));
+                rig.PassDaysUntil(() => rig.Loop.Slot == null);
+                Assert.That(work.Events.Waiting, Is.EqualTo(1), "육아 칸 동안 기다려요");
+                rig.Refill();
+                rig.WaitForNextSlot();
+                rig.StepMap();
+                rig.PassDay();
+                Assert.That(work.Events.Active?.Kind, Is.EqualTo(WorkEventKind.ForcedOvertime), "휴직 뒤에 떠요");
+            }
+        }
+
+        // 사직서를 낸 해에도 휴직 카드가 떠요. 결산 전에 사직서를 거두면(카드를 고르기 전이든 뒤든) 휴직이 그대로 이어져요.
+        // 사직하면 결산에서 휴직이 사라져요 (F21 ③, Task 8 리뷰).
+        [TestCase(true)]
+        [TestCase(false)]
+        public void LeaveCardWhileResignPending(bool cancelFirst)
+        {
+            using (TownRig rig = MarriedRig(30))
+            {
+                var work = rig.Get<WorkSession>("_work");
+                work.RequestResign();
+                BirthAtYearEnd(rig);
+                ClickCard(rig, "아이를 맞이하기");
+                ClickCard(rig, "하늘");
+                Assert.That(CardTitle(rig), Is.EqualTo(LeaveTitle), "사직서를 냈어도 휴직 카드가 떠요");
+                if (cancelFirst)
+                {
+                    work.CancelResign();
+                }
+
+                AssertThreeMonthsTaken(rig, cancelFirst ? null : (System.Action)work.CancelResign);
+            }
         }
 
         // 사직한 뒤 취준 해(회사 없음)에도 자녀는 자라고 나이 글자가 떠요 (결정 480).

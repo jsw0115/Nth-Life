@@ -220,9 +220,9 @@ namespace NthLife.UI
             ShowCard(LeaveCard());
         }
 
-        // 육아휴직을 쓸 수 있는지: 일하는 중이고, 연말에 사직하지 않고, 정년·휴직 중이 아니에요 (사직하면 휴직이 사라져요, F21 ③).
-        private bool CanTakeLeave =>
-            Employed != null && !_work.ResignPending && !_work.IsRetired && !_work.OnParentalLeave;
+        // 육아휴직을 쓸 수 있는지: 일하는 중이고 정년·휴직 중이 아니에요. 사직서를 냈어도 결산 전에 거둘 수 있어 카드를
+        // 띄워요: 사직하면 결산에서 휴직이 사라져요 (F21 ③).
+        private bool CanTakeLeave => Employed != null && !_work.IsRetired && !_work.OnParentalLeave;
 
         // [지금은 아니에요]: 아기 소식 카드를 닫아요. 다음 해 마지막 칸 끝에 다시 굴려요.
         private void OnBirthDeclined()

@@ -614,9 +614,14 @@ namespace NthLife.Life
         // 그해의 첫 칸(입원이면 다음 칸)이 선택 칸이에요. 입원·육아 칸은 그 종류예요.
         private SlotKind KindOf(SlotStart slot)
         {
-            if (slot.IsHospital || slot.IsParenting)
+            if (slot.IsHospital)
             {
-                return slot.IsHospital ? SlotKind.Hospital : SlotKind.Parenting;
+                return SlotKind.Hospital;
+            }
+
+            if (slot.IsParenting)
+            {
+                return SlotKind.Parenting;
             }
 
             if (_session.IsWorkPhase)
@@ -625,13 +630,9 @@ namespace NthLife.Life
             }
 
             int year = _session.SlotsDone / _rules.slots_per_year;
-            if (year == _choiceYear)
-            {
-                return SlotKind.Place;
-            }
-
+            bool firstOfYear = year != _choiceYear;
             _choiceYear = year;
-            return SlotKind.Choice;
+            return firstOfYear ? SlotKind.Choice : SlotKind.Place;
         }
     }
 }

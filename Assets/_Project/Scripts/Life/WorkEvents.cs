@@ -111,14 +111,14 @@ namespace NthLife.Life
 
         /// <summary>
         /// 하루가 지났어요. 뜰 수 있는 칸이면 날짜가 된 사건을 줄에 세우고, 아무것도 안 떠 있으면 맨 앞 사건을 띄워요.
-        /// 뜰 수 없는 칸(여행·입원)이면 아무것도 바꾸지 않아요. 육아 칸(parenting)이면 날짜가 된 사건을 줄에 세우지 않고
-        /// 버려요: 휴직이 끝난 뒤 한꺼번에 뜨지 않아요. 이미 줄 섰거나 떠 있는 사건은 그대로예요 (결정 472).
+        /// 뜰 수 없는 칸(여행·입원)이면 아무것도 바꾸지 않아요. 육아 칸(parenting)이면 그날 날짜의 사건만 버려요: 휴직이
+        /// 끝난 뒤 한꺼번에 뜨지 않아요. 휴직 전 날짜의 사건은 입원 칸처럼 기다렸다가 휴직 뒤에 떠요 (결정 472).
         /// </summary>
         public void PassDay(int dayOfYear, bool eligible, bool parenting = false)
         {
             if (parenting)
             {
-                _pending.RemoveAll(e => e.day <= dayOfYear);
+                _pending.RemoveAll(e => e.day == dayOfYear);
             }
 
             if (!eligible)
