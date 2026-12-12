@@ -174,7 +174,8 @@ namespace NthLife.Life
             Resigned = report.Resigned;
         }
 
-        // 새 해를 시작하거나, 사직 결산이면 세션에서 떼고 취준 단계로 돌아가요 (C10·C11). 새 해는 재입사 때 시작해요.
+        // 새 해를 시작하거나, 사직 결산이면 세션에서 떼고 남은 육아 칸을 비운 뒤 취준 단계로 돌아가요 (C10·C11, F21 ③).
+        // 새 해는 재입사 때 시작해요.
         private void NextYearOrLeave()
         {
             if (!Resigned)
@@ -184,6 +185,7 @@ namespace NthLife.Life
             }
 
             Detach();
+            DropParentalLeave();
             _school.EndWork();
         }
 

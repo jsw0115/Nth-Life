@@ -68,6 +68,8 @@ namespace NthLife.DataModels
         public int technical_at_graduation = -1;
         /// <summary>입원이 예약됐는지.</summary>
         public bool hospital_pending;
+        /// <summary>다음 칸이 육아 칸으로 예약됐는지 (결정 472, 예전 세이브는 거짓).</summary>
+        public bool parenting_pending;
         /// <summary>기간(휴학·병역)이 흐르는 중인지.</summary>
         public bool spanning;
         /// <summary>이번 칸 용돈.</summary>
@@ -106,6 +108,8 @@ namespace NthLife.DataModels
         public bool has_slot;
         /// <summary>입원 칸인지.</summary>
         public bool is_hospital;
+        /// <summary>육아 칸인지 (결정 472).</summary>
+        public bool is_parenting;
         /// <summary>강제 휴식을 고를 수 있는지.</summary>
         public bool forced_rest_available;
         /// <summary>그 칸의 보기 id들 (같은 보기를 다시 뽑지 않아요, S3).</summary>

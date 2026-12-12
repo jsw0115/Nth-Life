@@ -211,5 +211,100 @@ namespace NthLife.Tests
             Assert.IsTrue(finance.MoveHome(HomeStage.Jeonse), "배우자 몫이 있어 내 보증금이 0이에요");
             Assert.AreEqual(0L, finance.Housing.Deposit);
         }
+
+        // ---- 출산·부모급여 (구현계획_가족 Task 7, 결정 437·480) ----
+
+        // 결혼하고 아이 한 명이 태어난 판이에요 (장부에서 30세로 굴려요).
+        private FinanceSession WithBaby(long money, out SchoolLifeSession school, out WorkSession work)
+        {
+            var finance = Begin(money, out school, out work);
+            Wed(finance, work);
+            Assert.IsTrue(finance.Family.RollBirth(30, new FakeRandom(0.0, 0.4)));
+            finance.AcceptBirth("하늘");
+            return finance;
+        }
+
+        // 돈 세션의 출산 굴림은 지금 나이로 해요: 28세 전에는 굴리지 않아요 (결정 446).
+        [Test]
+        public void RollBirthUsesAge()
+        {
+            var finance = Begin(0, out var school, out var work);
+            Wed(finance, work);
+            var random = new FakeRandom(0.0, 0.4);
+            Assert.Less(school.Age, FamilyRules.BirthMinAge);
+            Assert.IsFalse(finance.RollBirth(random));
+            Assert.AreEqual(2, random.Remaining);
+            while (school.Age < FamilyRules.BirthMinAge)
+            {
+                school.AddLeaveYear();
+            }
+
+            Assert.IsTrue(finance.RollBirth(random));
+            finance.DeclineBirth();
+            Assert.IsFalse(finance.Family.BirthDue);
+        }
+
+        [Test]
+        public void AcceptBirthPaysVoucher()
+        {
+            var finance = WithBaby(0, out var school, out _);
+
+            Assert.AreEqual(2_000_000L, school.Money);
+            Assert.AreEqual(1, finance.Family.Children.Count);
+            Assert.AreEqual(school.SlotsDone, finance.Family.Children[0].BornSlot);
+            Assert.IsFalse(finance.Family.BirthDue);
+        }
+
+        // 월급날 하루에 직장 월급(순수입) 말고 더 늘어난 돈이에요. 직장 월급이 없으면 돈 세션 월급날도 없어요.
+        private static long PaydayExtra(SchoolLifeSession school, WorkSession work, FinanceSession finance)
+        {
+            long before = school.Money;
+            int net = work.PassDay(school.SlotInYear, 24);
+            finance.PassDay(school.SlotInYear, 24, net > 0);
+            return school.Money - before - net;
+        }
+
+        // 결정 480: 부모급여는 월급날에 그날 칸의 아이 나이로 줘요. 생활비를 거치지 않아요 (결정 437).
+        [Test]
+        public void PaydayParentBenefit()
+        {
+            var finance = WithBaby(0, out var school, out var work);
+
+            Assert.AreEqual(1_000_000L, PaydayExtra(school, work, finance), "0세");
+            Assert.AreEqual(1_000_000, finance.PaydayParentBenefit);
+            WorkSessionTests.Year(school, Place.Home);
+            Assert.AreEqual(500_000L, PaydayExtra(school, work, finance), "1세");
+            WorkSessionTests.Year(school, Place.Home);
+            Assert.AreEqual(0L, PaydayExtra(school, work, finance), "2세");
+            Assert.AreEqual(0, finance.PaydayParentBenefit);
+        }
+
+        // 취준 해처럼 월급이 없는 날은 월급날이 아니라서 부모급여도 없어요 (결정 480).
+        [Test]
+        public void NoParentBenefitWithoutPayday()
+        {
+            var finance = WithBaby(0, out var school, out _);
+            long before = school.Money;
+
+            finance.PassDay(school.SlotInYear, 24, false);
+
+            Assert.AreEqual(0, finance.PaydayParentBenefit);
+            Assert.AreEqual(before, school.Money);
+        }
+
+        // 칸 끝 자녀 쪽지를 장부에서 그대로 넘겨줘요: 8세가 되는 칸 끝이에요.
+        [Test]
+        public void PassChildSlotPassesNotes()
+        {
+            var finance = WithBaby(0, out var school, out _);
+            for (int year = 0; year < 8; year++)
+            {
+                WorkSessionTests.Year(school, Place.Home);
+            }
+
+            var notes = finance.PassChildSlot(new FakeRandom());
+            Assert.AreEqual(1, notes.Count);
+            Assert.AreEqual(FamilyNote.ChildAge, notes[0].note);
+        }
     }
 }

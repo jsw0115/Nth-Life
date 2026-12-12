@@ -33,7 +33,7 @@ namespace NthLife.Tests
         }
 
         // 아직 시작하지 않은 대학이에요 (대학을 안 간 판).
-        private static UniversitySession NoCampus(SchoolLifeSession school) =>
+        internal static UniversitySession NoCampus(SchoolLifeSession school) =>
             new UniversitySession(school, new AdmissionSession(school, TestData.Schools(), TestData.Universities(),
                 new FakeRandom()), TestData.Universities(), new FakeRandom());
 

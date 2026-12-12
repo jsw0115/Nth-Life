@@ -32,10 +32,10 @@ namespace NthLife.Life
         public string CompanyGrade => _start.CompanyGrade;
 
         /// <summary>
-        /// 결산을 기다리는 심사 해(정규 해와 그 1년 전 특급 해)인데 아직 시험을 안 봤는지 (P2). 사직 결산이면 시험이 없어요
-        /// (결정 418).
+        /// 결산을 기다리는 심사 해(정규 해와 그 1년 전 특급 해)인데 아직 시험을 안 봤는지 (P2). 사직 결산이나 네 칸 모두 육아
+        /// 칸인 해는 시험이 없어요 (결정 418·481).
         /// </summary>
-        public bool ExamDue => YearEndPending && !ExamTaken && IsReviewYear && !ResignsAtSettle;
+        public bool ExamDue => YearEndPending && !ExamTaken && IsReviewYear && !SkipsReview;
 
         /// <summary>올해 승진 시험을 봤는지. 결산하면 비워요.</summary>
         public bool ExamTaken { get; private set; }
@@ -63,8 +63,12 @@ namespace NthLife.Life
 
         private int MinYears => WorkRules.MinYears(Level, _start.FirstPromotionYears);
 
-        // 승진 점수와 성과급에 쓰는 실적이에요. 독기가 켜져 있으면 × 1.2 (100에서 자름).
-        private int ReviewPerformance => Grit ? WorkRules.WithGrit(Performance) : Performance;
+        // 승진 점수와 성과급에 쓰는 실적이에요. 육아 칸이 있던 해는 4칸 치로 늘린 값이고(결정 481), 독기가 켜져 있으면 그 위에
+        // × 1.2 (100에서 자름).
+        private int ReviewPerformance => Grit ? WorkRules.WithGrit(WorkedPerformance) : WorkedPerformance;
+
+        // 사직 결산과 네 칸 모두 육아 칸인 해는 심사가 없어요 (결정 418·481).
+        private bool SkipsReview => ResignsAtSettle || AllParenting;
 
         /// <summary>
         /// 승진 시험 점수를 넣어요 (0~100). 시험 해에 한 번만 돼요. 특급 해에 점수가 90 이상이면 그 자리에서 주사위를
@@ -129,11 +133,11 @@ namespace NthLife.Life
             }
         }
 
-        // 사직 결산은 심사가 없어 NotYet·점수 0이에요 (결정 418).
+        // 심사가 없는 해(사직, 모두 육아 칸)는 NotYet·점수 0이에요 (결정 418·481).
         private void PreviewPromotion(YearEndReport report)
         {
-            bool reviewed = IsReviewYear && !ResignsAtSettle;
-            PromotionOutcome outcome = ResignsAtSettle ? PromotionOutcome.NotYet : Judge();
+            bool reviewed = IsReviewYear && !SkipsReview;
+            PromotionOutcome outcome = SkipsReview ? PromotionOutcome.NotYet : Judge();
             int level = outcome == PromotionOutcome.Promoted ? Level + 1 : Level;
             report.Promotion = outcome;
             report.NewRank = WorkRules.RankName(_start.Career, Track, level);
@@ -162,10 +166,10 @@ namespace NthLife.Life
                 ? PromotionOutcome.Promoted : PromotionOutcome.NotYet;
         }
 
-        // 사직 결산은 심사가 없어서 직급·직급 근속·연속 누락·독기가 그대로예요 (결정 418).
+        // 심사가 없는 해(사직, 모두 육아 칸)는 직급·직급 근속·연속 누락·독기가 그대로예요 (결정 418·481).
         private void ApplyReview(YearEndReport report)
         {
-            if (!report.Resigned)
+            if (!SkipsReview)
             {
                 ApplyPromotion(report);
             }

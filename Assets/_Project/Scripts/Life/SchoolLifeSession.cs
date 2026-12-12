@@ -14,6 +14,7 @@ namespace NthLife.Life
     {
         private const string ForcedRestLabel = "강제 휴식";
         private const string HospitalLabel = "입원";
+        private const string ParentingLabel = "육아";
 
         private readonly PrototypeRulesData _rules;
         private readonly ChoiceSystem _choiceSystem;
@@ -32,6 +33,7 @@ namespace NthLife.Life
         private int _accrualDays;
         private bool _spanning;
         private bool _hospitalPending;
+        private bool _parentingPending;
         private int _retakeYears;
         private int _universityYears;
         private int _leaveYears;
@@ -160,6 +162,9 @@ namespace NthLife.Life
         /// <summary>다음 칸이 입원 칸으로 예약돼 있는지 (게이지 0 입원이나 휴직 예약).</summary>
         public bool HospitalPending => _hospitalPending;
 
+        /// <summary>다음 칸이 육아 칸으로 예약돼 있는지 (결정 472). 입원 예약이 있으면 입원 칸이 먼저예요.</summary>
+        public bool ParentingPending => _parentingPending;
+
         /// <summary>
         /// 보기를 거를 조건을 정해요. false를 돌려주는 보기는 마을 보기와 계열 보기에 나오지 않아요 (정장·인턴처럼 한 번만
         /// 하는 보기, 취업 구현 계획 R7). null이면 모두 허용해요. Start가 지워요.
@@ -215,7 +220,7 @@ namespace NthLife.Life
         {
             SlotsDone = 0;
             IsEarlyEnded = false;
-            _hospitalPending = false;
+            _hospitalPending = _parentingPending = false;
             _retakeYears = 0;
             _universityYears = 0;
             _leaveYears = 0;
@@ -362,6 +367,22 @@ namespace NthLife.Life
         }
 
         /// <summary>
+        /// 다음 칸을 육아 칸으로 예약해요 (결정 472). 보기 없이 흐르고 회복이 없어요(자연 감소만). 칸 사이에만 부를 수 있어요.
+        /// </summary>
+        public void ScheduleParenting()
+        {
+            if (_current != null || _plan != null || _spanning || IsEarlyEnded)
+            {
+                throw new InvalidOperationException("육아 칸은 칸 사이에만 예약할 수 있어요.");
+            }
+
+            _parentingPending = true;
+        }
+
+        /// <summary>육아 칸 예약을 지워요 (사직하면 남은 육아 칸을 비워요, F21 ③).</summary>
+        public void CancelParenting() => _parentingPending = false;
+
+        /// <summary>
         /// SCR-02에서 [선택하기]를 누를 때 불러요. 용돈·자연 감소를 칸 날수에 비례해 적용하고(결정 390)
         /// 입원 칸인지와 보기를 돌려줘요.
         /// </summary>
@@ -380,7 +401,8 @@ namespace NthLife.Life
                 Gauges.Add(type, -decay);
             }
 
-            _current = _hospitalPending ? new SlotStart { IsHospital = true } : DrawSlot();
+            _current = _hospitalPending ? new SlotStart { IsHospital = true }
+                : _parentingPending ? new SlotStart { IsParenting = true } : DrawSlot();
             return _current;
         }
 
@@ -762,6 +784,26 @@ namespace NthLife.Life
             SetPlan(before, 0, HospitalLabel, null, false);
         }
 
+        /// <summary>육아 칸을 칸 전체에 한 번에 지나요 (게이지는 BeginSlot의 자연 감소만).</summary>
+        public void ConfirmParenting()
+        {
+            BeginParentingAccrual();
+            AccrueWholeSlot();
+        }
+
+        /// <summary>육아 칸의 날마다 쌓기를 시작해요. 쌓을 효과가 없어요 (결정 472).</summary>
+        public void BeginParentingAccrual()
+        {
+            if (_current == null || !_current.IsParenting || _plan != null)
+            {
+                throw new InvalidOperationException("육아 칸이 아니에요.");
+            }
+
+            _parentingPending = false;
+            int[] now = EffectPlan.Snapshot(Gauges);
+            SetPlan(now, 0, ParentingLabel, null, false);
+        }
+
         private SlotStart DrawSlot()
         {
             List<ChoiceData> options = _choiceSystem.DrawOptions(Stage, SlotInYear);
@@ -830,6 +872,7 @@ namespace NthLife.Life
             data.work_slots = _workSlots;
             data.technical_at_graduation = _technicalAtGraduation;
             data.hospital_pending = _hospitalPending;
+            data.parenting_pending = _parentingPending;
             data.spanning = _spanning;
             data.slot_allowance = SlotAllowance;
         }
@@ -942,6 +985,7 @@ namespace NthLife.Life
             _workSlots = data.work_slots;
             _technicalAtGraduation = data.technical_at_graduation;
             _hospitalPending = data.hospital_pending;
+            _parentingPending = data.parenting_pending;
             _spanning = data.spanning;
             SlotAllowance = data.slot_allowance;
         }
@@ -957,6 +1001,7 @@ namespace NthLife.Life
             {
                 data.has_slot = true;
                 data.is_hospital = _current.IsHospital;
+                data.is_parenting = _current.IsParenting;
                 data.forced_rest_available = _current.ForcedRestAvailable;
                 data.option_ids.AddRange(_current.Options.ConvertAll(choice => choice.id));
                 data.affordable_ids.AddRange(_current.Affordable.ConvertAll(choice => choice.id));
@@ -1029,6 +1074,7 @@ namespace NthLife.Life
             return new SlotStart
             {
                 IsHospital = data.is_hospital,
+                IsParenting = data.is_parenting,
                 ForcedRestAvailable = data.forced_rest_available,
                 Options = data.option_ids.ConvertAll(FindChoice),
                 Affordable = data.affordable_ids.ConvertAll(FindChoice),
@@ -1064,7 +1110,7 @@ namespace NthLife.Life
 
         private void EnsureChoosing()
         {
-            if (_current == null || _current.IsHospital)
+            if (_current == null || _current.IsHospital || _current.IsParenting)
             {
                 throw new InvalidOperationException("보기를 고를 칸이 아니에요.");
             }

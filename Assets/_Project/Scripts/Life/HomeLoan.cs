@@ -67,10 +67,10 @@ namespace NthLife.Life
             return (long)Math.Round(pay, MidpointRounding.AwayFromZero);
         }
 
-        /// <summary>주택 대출을 만들어요: 360달 원리금 균등, 금리는 등급으로 정해요.</summary>
-        public static HomeLoan Mortgage(long principal, int grade)
+        /// <summary>주택 대출을 만들어요: 360달 원리금 균등, 금리는 등급으로 정하고 rateCut(신생아 특례)만큼 낮춰요.</summary>
+        public static HomeLoan Mortgage(long principal, int grade, double rateCut = 0)
         {
-            return new HomeLoan(principal, HousingRules.RateFor(grade), HousingRules.LoanMonths, false);
+            return new HomeLoan(principal, HousingRules.RateFor(grade) - rateCut, HousingRules.LoanMonths, false);
         }
 
         /// <summary>전세 대출을 만들어요: 이자만 내고 금리는 등급으로 정해요.</summary>

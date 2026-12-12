@@ -17,11 +17,13 @@ namespace NthLife.Life
     {
         private const int SlotsPerYear = 4;
 
-        public Child(string name, Sex sex, int bornSlot)
+        public Child(string name, Sex sex, int bornSlot, bool married = false, bool marryRolled = false)
         {
             Name = name;
             Sex = sex;
             BornSlot = bornSlot;
+            Married = married;
+            MarryRolled = marryRolled;
         }
 
         public string Name { get; }

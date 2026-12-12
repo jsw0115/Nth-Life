@@ -68,13 +68,16 @@ namespace NthLife.Life
     /// </summary>
     public sealed partial class FinanceSession
     {
-        /// <summary>지금 집을 산다면 얼마인지 미리 봐요. 아무것도 바꾸지 않아요.</summary>
+        /// <summary>
+        /// 지금 집을 산다면 얼마인지 미리 봐요. 아무것도 바꾸지 않아요. 막내가 2세가 되기 전이면 금리가 1.0%p 낮아요
+        /// (신생아 특례, 인생 초안 4-2, 결정 480).
+        /// </summary>
         public HousePurchase PreviewPurchase()
         {
             long price = Housing.House.Price;
             long loan = price * HousingRules.LoanPercent / 100;
             long down = price - loan;
-            double rate = HousingRules.RateFor(Housing.Credit.Grade);
+            double rate = HousingRules.RateFor(Housing.Credit.Grade) - NewbornCut;
             long monthly = HomeLoan.MonthlyPayment(loan, rate, HousingRules.LoanMonths);
             // 맡긴 보증금을 돌려받고 전세 대출을 갚은 뒤 가진 돈으로 계약금을 낼 수 있어야 해요.
             long cash = _school.Money + Housing.Deposit - Housing.LoanBalance;
@@ -91,10 +94,13 @@ namespace NthLife.Life
                 return false;
             }
 
-            _school.AddMoney(Housing.BuyHome(purchase.Price, purchase.Loan));
+            _school.AddMoney(Housing.BuyHome(purchase.Price, purchase.Loan, NewbornCut));
             ApplyRestBonus();
             return true;
         }
+
+        // 주택 대출 금리에서 뺄 신생아 특례예요 (전세 대출은 그대로).
+        private double NewbornCut => Family.HasNewborn(_school.SlotsDone) ? FamilyRules.NewbornRateCut : 0;
 
         /// <summary>지금 집을 판다면 얼마를 받는지 미리 봐요. 내 집이 아니면 null이에요.</summary>
         public HouseSale PreviewSale()

@@ -447,7 +447,7 @@ namespace NthLife.Save
 
             if (life.family.has_family)
             {
-                finance.Family.Restore(life.family);
+                finance.RestoreFamily(life.family);
             }
             else
             {

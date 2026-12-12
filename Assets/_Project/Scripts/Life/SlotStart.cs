@@ -11,6 +11,9 @@ namespace NthLife.Life
         /// <summary>입원 칸이면 true. 보기 없이 ConfirmHospital을 불러요.</summary>
         public bool IsHospital { get; set; }
 
+        /// <summary>육아 칸이면 true. 보기 없이 ConfirmParenting을 불러요 (결정 472).</summary>
+        public bool IsParenting { get; set; }
+
         /// <summary>뽑은 보기 3개 (못 고르는 것도 화면에 흐리게 보여 줌).</summary>
         public List<ChoiceData> Options { get; set; } = new List<ChoiceData>();
 

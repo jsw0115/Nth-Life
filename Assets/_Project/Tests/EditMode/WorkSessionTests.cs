@@ -699,5 +699,166 @@ namespace NthLife.Tests
             Assert.That(school.Money, Is.GreaterThan(0));
             Assert.That(school.Money, Is.GreaterThan((long)int.MaxValue), "int 최댓값에서 멈추지 않아요 (결정 355)");
         }
+
+        // ---- 육아휴직 칸 (결정 472·481, F21, 구현계획_가족 Task 7) ----
+
+        // 보기 없이 흐르는 육아 칸 하나를 지나요.
+        internal static void ParentingSlot(SchoolLifeSession school)
+        {
+            Assert.That(school.BeginSlot().IsParenting, Is.True, "육아 칸이에요");
+            school.ConfirmParenting();
+        }
+
+        // 그 칸의 월급날마다 받은 순수입이에요.
+        private static System.Collections.Generic.List<int> Paydays(WorkSession work, int slot)
+        {
+            var pays = new System.Collections.Generic.List<int>();
+            for (var d = 0; d < GameCalendar.DaysIn(slot); d++)
+            {
+                int net = work.PassDay(slot, d);
+                if (net > 0)
+                {
+                    pays.Add(net);
+                }
+            }
+
+            return pays;
+        }
+
+        // 휴직 동안 월급날에는 월급 대신 휴직 급여(월 상한, 월급보다 많지 않게)를 받고 생활비 70%도 거기서 떼요.
+        [Test]
+        public void LeaveReplacesSalary()
+        {
+            WorkStart start = Start();
+            start.BasePay = 3_000_000;
+            var (school, work) = Begun(50, start);
+            work.StartParentalLeave(0);
+            Assert.That(work.OnParentalLeave, Is.False, "0칸이면 아무것도 안 해요");
+
+            work.StartParentalLeave(2);
+            Assert.That(work.ParentalSlotsLeft, Is.EqualTo(2));
+            school.BeginSlot();
+            Assert.Throws<InvalidOperationException>(() => work.StartParentalLeave(1), "칸 사이에만");
+            Assert.That(Paydays(work, 0), Is.EqualTo(new[] { 750_000, 750_000, 750_000, 600_000 }),
+                "1~3달 250만, 4달 200만의 30%");
+            school.ConfirmParenting();
+            ParentingSlot(school);
+            Assert.That(work.OnParentalLeave, Is.False);
+            Assert.That(PassSlot(work, 2), Is.EqualTo(4 * WorkRules.NetPay(3_000_000)), "2칸 뒤 다시 월급");
+        }
+
+        // 결정 472: 육아 칸은 게이지 자연 감소만 있고 회복·실적·번아웃 세기가 없어요.
+        [Test]
+        public void LeaveSlotNoRecovery()
+        {
+            var (school, work) = Begun(50);
+            Refill(school);
+            school.Gauges.Set(GaugeType.Mental, WorkRules.BurnoutMental - 10);
+            work.StartParentalLeave(1);
+            int performance = work.Performance;
+            int ability = school.Gauges.Get(GaugeType.Language);
+
+            SlotStart slot = school.BeginSlot();
+            Assert.That(slot.IsParenting && slot.Options.Count == 0, Is.True);
+            Assert.That(work.OnParentalLeave, Is.True, "이 칸에는 직장 사건을 띄우지 않아요");
+            int stamina = school.Gauges.Get(GaugeType.Stamina);
+            Assert.That(stamina, Is.LessThan(100), "자연 감소");
+            school.ConfirmParenting();
+
+            Assert.That(school.Gauges.Get(GaugeType.Stamina), Is.EqualTo(stamina), "회복 없음");
+            Assert.That(work.Performance, Is.EqualTo(performance));
+            Assert.That(school.Gauges.Get(GaugeType.Language), Is.EqualTo(ability));
+            Assert.That(work.BurnoutStreak, Is.EqualTo(0), "육아 칸은 번아웃을 세지 않아요");
+            Assert.That(work.ParentalSlotsLeft, Is.EqualTo(0));
+            Assert.That(school.BeginSlot().IsParenting, Is.False);
+        }
+
+        // 결정 481: 일한 칸 2 + 육아 칸 2이면 그 해 쌓인 몫(실적 − 시작값)을 2배로 봐요.
+        [Test]
+        public void LeaveYearReviewScaled()
+        {
+            var (school, work) = Begun(60);
+            Slot(school, Place.Work);
+            Slot(school, Place.Work);
+            int gain = work.Performance - 60;
+            Assert.That(gain, Is.GreaterThan(0));
+            work.StartParentalLeave(2);
+            ParentingSlot(school);
+            ParentingSlot(school);
+
+            Assert.That(work.Preview().Bonus, Is.EqualTo(WorkRules.Bonus(work.MonthlyPay, 60 + gain * 2)));
+            Assert.That(work.Preview().Bonus, Is.Not.EqualTo(WorkRules.Bonus(work.MonthlyPay, work.Performance)));
+        }
+
+        // 해를 넘는 휴직은 해마다 따로 세요: 두 칸씩 나뉘면 두 해 모두 2배예요.
+        [Test]
+        public void LeaveAcrossYearsCountsEachYear()
+        {
+            var (school, work) = Begun(60);
+            Slot(school, Place.Work);
+            Slot(school, Place.Work);
+            work.StartParentalLeave(4);
+            ParentingSlot(school);
+            ParentingSlot(school);
+            int first = 60 + (work.Performance - 60) * 2;
+            Assert.That(work.Preview().Bonus, Is.EqualTo(WorkRules.Bonus(work.MonthlyPay, first)));
+            SettleWithExam(work);
+
+            int start = work.Performance;
+            ParentingSlot(school);
+            ParentingSlot(school);
+            Slot(school, Place.Work);
+            Slot(school, Place.Work);
+            int scaled = start + (work.Performance - start) * 2;
+            Assert.That(work.Preview().Bonus, Is.EqualTo(WorkRules.Bonus(work.MonthlyPay, scaled)));
+        }
+
+        // 네 칸 모두 육아 칸이면 그 해 심사가 없어요: 시험도 없고 직급·근속·연속 누락·독기가 그대로예요 (결정 418과 같음).
+        [Test]
+        public void AllParentingYearHasNoReview()
+        {
+            var (school, work) = Begun(10, Start(firstYears: 1));
+            work.StartParentalLeave(4);
+            for (var i = 0; i < GameCalendar.SlotsPerYear; i++)
+            {
+                ParentingSlot(school);
+            }
+
+            Assert.That(work.YearEndPending && !work.ExamDue, Is.True);
+            YearEndReport report = work.Settle();
+            Assert.That(report.Promotion, Is.EqualTo(PromotionOutcome.NotYet));
+            Assert.That(report.Score, Is.EqualTo(0));
+            Assert.That(work.Level, Is.EqualTo(1));
+            Assert.That(work.YearsInRank, Is.EqualTo(0));
+            Assert.That(work.MissStreak, Is.EqualTo(0));
+            Assert.That(work.Grit, Is.False);
+            Assert.That(work.ExamDue, Is.False);
+        }
+
+        // F21 ③: 육아 칸이 남은 채 사직하면 남은 칸을 비워요. 재입사해도 돌아오지 않아요.
+        [Test]
+        public void ResignDropsLeave()
+        {
+            var (school, work) = Begun(50);
+            for (var i = 0; i < 3; i++)
+            {
+                Slot(school, Place.Home);
+            }
+
+            work.StartParentalLeave(2);
+            ParentingSlot(school);
+            work.RequestResign();
+            SettleWithExam(work);
+
+            Assert.That(work.Resigned, Is.True);
+            Assert.That(work.ParentalSlotsLeft, Is.EqualTo(0));
+            Assert.That(work.OnParentalLeave, Is.False);
+            Assert.That(school.ParentingPending, Is.False);
+            school.AddJobPrepYear();
+            Year(school, Place.Home);
+            work.Rejoin(Start(grade: "E"));
+            Assert.That(work.ParentalSlotsLeft, Is.EqualTo(0));
+            Assert.That(school.BeginSlot().IsParenting, Is.False);
+        }
     }
 }

@@ -62,6 +62,14 @@ namespace NthLife.DataModels
         public int hobby_cost_cut;
         /// <summary>사내 이별의 여파가 다음 한 칸에 남아 있는지 (결정 471).</summary>
         public bool office_breakup;
+        /// <summary>남은 육아 칸 수 (결정 472, 예전 세이브는 0).</summary>
+        public int parental_slots_left;
+        /// <summary>휴직한 달 수 (휴직 급여 상한을 정해요, 휴직이 아니면 0).</summary>
+        public int parental_month;
+        /// <summary>올해(결산 사이) 지난 육아 칸 수 (결정 481).</summary>
+        public int year_parenting;
+        /// <summary>올해 실적 시작값 (육아 칸이 있던 해의 심사가 늘릴 몫을 셀 때 써요, 결정 481).</summary>
+        public int year_start_performance;
     }
 
     /// <summary>개발자 특화 상태예요 (<c>life.dev</c>, <c>WorkSession.Developer</c>, Task 4a).</summary>

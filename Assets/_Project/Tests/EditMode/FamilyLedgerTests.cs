@@ -375,12 +375,29 @@ namespace NthLife.Tests
             Born(ledger, "하늘", 0);
             Born(ledger, "바다", 4);
 
-            Assert.AreEqual(FamilyNote.None, ledger.PassSlot(5, new FakeRandom()));
-            Assert.AreEqual(FamilyNote.ChildAge, ledger.PassSlot(36, new FakeRandom()));
-            Assert.AreEqual("바다", ledger.Children[1].Name);
-            Assert.AreSame(ledger.Children[1], ledger.LastNoteChild);
-            Assert.AreEqual(FamilyNote.ChildAge, ledger.PassSlot(32, new FakeRandom()));
-            Assert.AreSame(ledger.Children[0], ledger.LastNoteChild);
+            Assert.AreEqual(0, ledger.PassSlot(5, new FakeRandom()).Count);
+            var notes = ledger.PassSlot(36, new FakeRandom());
+            Assert.AreEqual(1, notes.Count);
+            Assert.AreEqual(FamilyNote.ChildAge, notes[0].note);
+            Assert.AreSame(ledger.Children[1], notes[0].child);
+            Assert.AreSame(ledger.Children[0], ledger.PassSlot(32, new FakeRandom())[0].child);
+        }
+
+        // 3년 터울이면 첫째 20세와 둘째 17세가 같은 칸이에요: 둘 다 쪽지를 받아요 (Task 6 리뷰).
+        [Test]
+        public void SiblingNotesBothShow()
+        {
+            var ledger = MarriedLedger();
+            Born(ledger, "하늘", 0);
+            Born(ledger, "바다", 12);
+
+            var notes = ledger.PassSlot(80, new FakeRandom());
+
+            Assert.AreEqual(2, notes.Count);
+            Assert.AreSame(ledger.Children[0], notes[0].child);
+            Assert.AreSame(ledger.Children[1], notes[1].child);
+            Assert.AreEqual(FamilyNote.ChildAge, notes[0].note);
+            Assert.AreEqual(FamilyNote.ChildAge, notes[1].note);
         }
     }
 }

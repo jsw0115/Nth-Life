@@ -15,25 +15,27 @@ namespace NthLife.Life
         /// </summary>
         public int PaydaySubsidy { get; private set; }
 
+        /// <summary>
+        /// 방금 지난 PassDay가 넣어 준 부모급여 합계예요 (없었으면 0). 자녀마다 그날 칸의 나이로 0세 100만, 1세 50만이고
+        /// 생활비를 떼지 않아요 (결정 437·480, 2026년 기준). 저장하지 않아요 (꺼 둔 동안 요약 줄용).
+        /// </summary>
+        public int PaydayParentBenefit { get; private set; }
+
         /// <summary>방금 지난 PassDay가 낸 대출 상환액이에요 (못 갚았거나 대출이 없으면 0). 저장하지 않아요 (꺼 둔 동안 요약 줄용).</summary>
         public long PaydayRepaid { get; private set; }
 
         /// <summary>
-        /// 하루를 보내요. 월급날이면 대출 상환 → 청년월세 지원 → 적금 납입 → 신문값을 내고, 월말이면 본가 체력·멘탈 → 예금 이자 쌓기 →
+        /// 하루를 보내요. 월급날이면 대출 상환 → 청년월세 지원 → 부모급여 → 적금 납입 → 신문값을 내고, 월말이면 본가 체력·멘탈 → 예금 이자 쌓기 →
         /// 그래프 한 칸 → 복권 추첨 순서예요. 복권을 추첨했으면 그 결과를, 아니면 null을 돌려줘요.
         /// </summary>
         public LotteryResult PassDay(int slotInYear, int dayInSlot, bool payday)
         {
             PaydaySubsidy = 0;
             PaydayRepaid = 0;
+            PaydayParentBenefit = 0;
             if (payday)
             {
-                PaydayRepaid = Housing.RepayMonth(_school.Money); // 갚을 돈을 먼저 (H5)
-                _school.AddMoney(-PaydayRepaid);
-                PaydaySubsidy = Housing.Subsidy(_school.Age);
-                _school.AddMoney(PaydaySubsidy);
-                PaySaving();
-                PayNewspaper();
+                Payday();
             }
 
             if (!GameCalendar.IsMonthEnd(slotInYear, dayInSlot))
@@ -43,6 +45,31 @@ namespace NthLife.Life
 
             HousingMonthEnd();
             return CloseMonth();
+        }
+
+        // 월급날 차례: 대출 상환 → 청년월세 → 부모급여 → 적금 → 신문 (결정 480).
+        private void Payday()
+        {
+            PaydayRepaid = Housing.RepayMonth(_school.Money); // 갚을 돈을 먼저 (H5)
+            _school.AddMoney(-PaydayRepaid);
+            PaydaySubsidy = Housing.Subsidy(_school.Age);
+            _school.AddMoney(PaydaySubsidy);
+            PaydayParentBenefit = ParentBenefit();
+            _school.AddMoney(PaydayParentBenefit);
+            PaySaving();
+            PayNewspaper();
+        }
+
+        // 자녀마다 그날 칸(SlotsDone)의 나이로 정한 부모급여의 합이에요.
+        private int ParentBenefit()
+        {
+            int sum = 0;
+            foreach (Child child in Family.Children)
+            {
+                sum += child.Benefit(_school.SlotsDone);
+            }
+
+            return sum;
         }
 
         // 월말 본가 효과: 체력·멘탈을 깎아요 (결정 464). 값은 이미 음수예요.

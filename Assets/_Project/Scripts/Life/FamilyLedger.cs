@@ -164,7 +164,7 @@ namespace NthLife.Life
         /// <summary>장부를 저장 칸에 담아요 (<c>has_family</c>는 참, 구현계획_가족 Task 4).</summary>
         public FamilySaveData ToSave()
         {
-            return new FamilySaveData
+            var data = new FamilySaveData
             {
                 has_family = true,
                 relation = (int)Relation,
@@ -174,14 +174,17 @@ namespace NthLife.Life
                 proposal_due = ProposalDue,
                 honeymoon_due = HoneymoonDue,
             };
+            ChildrenToSave(data);
+            return data;
         }
 
         /// <summary>
         /// 저장한 값으로 되살려요. 처음 그대로인 장부에만 되고(아니면 InvalidOperationException), 값이 맞지 않으면
         /// ArgumentException이고 그때는 아무것도 바꾸지 않아요: 관계·배우자 종류가 범위 밖이거나, 이별이 음수이거나,
         /// 결혼과 배우자가 어긋나거나, 연애 중이 아닌데 사내 연애·청혼 카드가 있거나, 결혼 전인데 신혼집 카드가 있을 때예요.
+        /// 자녀 값은 slotsDone(지금 칸 수)과 맞춰 봐요: 4명 이상, 태어난 칸이 음수이거나 지금보다 뒤, 이름 규칙 위반 등이에요.
         /// </summary>
-        public void Restore(FamilySaveData data)
+        public void Restore(FamilySaveData data, int slotsDone = int.MaxValue)
         {
             if (data == null)
             {
@@ -189,12 +192,13 @@ namespace NthLife.Life
             }
 
             if (Relation != Relation.Single || Office || Breakups != 0 || Spouse != SpouseJob.None || ProposalDue
-                || HoneymoonDue)
+                || HoneymoonDue || _children.Count != 0 || BirthDue || LeaveDue)
             {
                 throw new InvalidOperationException("이미 쓴 장부에는 되살릴 수 없어요.");
             }
 
-            Check(data);
+            Check(data, slotsDone);
+            RestoreChildren(data);
             Relation = (Relation)data.relation;
             Office = data.office;
             Breakups = data.breakups;
@@ -203,7 +207,7 @@ namespace NthLife.Life
             HoneymoonDue = data.honeymoon_due;
         }
 
-        private static void Check(FamilySaveData data)
+        private static void Check(FamilySaveData data, int slotsDone)
         {
             bool known = Enum.IsDefined(typeof(Relation), data.relation)
                 && Enum.IsDefined(typeof(SpouseJob), data.spouse);
@@ -216,6 +220,8 @@ namespace NthLife.Life
             {
                 throw new ArgumentException("가족 세이브가 없거나 관계·배우자·이별·사내 연애·청혼 값이 맞지 않아요.", nameof(data));
             }
+
+            CheckChildren(data, slotsDone);
         }
     }
 }
