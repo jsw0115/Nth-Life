@@ -6,8 +6,8 @@ using NthLife.Life;
 namespace NthLife.UI
 {
     /// <summary>
-    /// 직장 시기 청혼·결혼·연애 카드와 [가족] 메뉴에 보여 줄 값을 만들어요 (구현계획_가족 Task 3, 결정 436·469~471,
-    /// 인생 초안 4-4). 값을 읽기만 해요. 카드 제목과 안내 문장은 제안 문구예요.
+    /// 직장 시기 청혼·결혼·연애·아기 소식·이름·육아휴직 카드와 [가족] 메뉴에 보여 줄 값을 만들어요 (구현계획_가족 Task 3·8,
+    /// 결정 436·469~473, 인생 초안 4-4·4-5). 값을 읽기만 해요. 카드 제목과 안내 문장은 제안 문구예요.
     /// </summary>
     public static class FamilyPresenter
     {
@@ -85,11 +85,18 @@ namespace NthLife.UI
 
         /// <summary>
         /// [가족] 메뉴 카드: 나이와 관계, 미혼이나 연애 중이면 결혼·비혼 보상 두 줄과 [비혼으로 살기], [닫기]예요
-        /// (결정 469, 화면 명세 11-6).
+        /// (결정 469, 화면 명세 11-6). 자녀가 있으면 자녀마다 "첫째 하늘(딸) 3세"와 부모급여 줄(2026년 기준), 육아휴직
+        /// 중이면 남은 칸 줄이 붙어요 (결정 437·472·480). slotsDone은 지금 칸 수, leaveLeft는 남은 육아 칸이에요.
         /// </summary>
-        public static WorkCardData FamilyMenu(FamilyLedger family, int age, Action stayUnmarried, Action close)
+        public static WorkCardData FamilyMenu(FamilyLedger family, int age, Action stayUnmarried, Action close,
+            int slotsDone = 0, int leaveLeft = 0)
         {
-            string message = $"{age}세 · {UiText.RelationText(family)}";
+            string message = $"{age}세 · {UiText.RelationText(family)}" + ChildLines(family, slotsDone);
+            if (leaveLeft > 0)
+            {
+                message += $"\n육아휴직 남은 {leaveLeft}칸";
+            }
+
             var buttons = new List<CardButton>();
             if (family.Relation == Relation.Single || family.Relation == Relation.Dating)
             {
@@ -99,6 +106,77 @@ namespace NthLife.UI
 
             buttons.Add(Button("닫기", close));
             return new WorkCardData { Title = "가족", Message = message, Buttons = buttons };
+        }
+
+        /// <summary>아기 소식 카드: [아이를 맞이하기][지금은 아니에요]예요 (결정 446). 문장은 제안 문구예요.</summary>
+        public static WorkCardData BirthCard(Action accept, Action decline)
+        {
+            return new WorkCardData
+            {
+                Title = "아기 소식",
+                Message = $"아기가 찾아왔어요\n맞이하면 첫만남이용권을 받아요 {BaseYear}",
+                Buttons = new List<CardButton> { Button("아이를 맞이하기", accept), Button("지금은 아니에요", decline) },
+            };
+        }
+
+        /// <summary>이름 짓기 카드: 이름 버튼과 [다시 뽑기]예요. 안내에 성별을 알려요 (결정 473).</summary>
+        public static WorkCardData NameCard(IReadOnlyList<string> names, Sex sex, Action<string> pick, Action reroll)
+        {
+            var buttons = new List<CardButton>();
+            foreach (string name in names)
+            {
+                buttons.Add(Button(name, () => pick(name)));
+            }
+
+            buttons.Add(Button("다시 뽑기", reroll));
+            string child = sex == Sex.Girl ? "딸" : "아들";
+            return new WorkCardData { Title = "이름 짓기", Message = $"{child}이에요\n이름을 골라 주세요", Buttons = buttons };
+        }
+
+        /// <summary>
+        /// 육아휴직 카드: [쓰지 않기][3개월][6개월][1년]이 보기 번호 0~3으로 pick을 불러요. 안내는 첫 달 급여 상한(월급보다
+        /// 많지 않게)과 육아 칸에는 회복·실적·직장 사건이 없다는 것이에요 (결정 472, 2026년 기준).
+        /// </summary>
+        public static WorkCardData LeaveCard(int salary, Action<int> pick)
+        {
+            string[] labels = { "쓰지 않기", "3개월", "6개월", "1년" };
+            var buttons = new List<CardButton>();
+            for (int i = 0; i < labels.Length; i++)
+            {
+                int option = i;
+                buttons.Add(Button(labels[i], () => pick(option)));
+            }
+
+            string pay = UiText.Number(ParentalLeave.MonthlyPay(salary, 1));
+            string message = $"쉬는 동안 월급 대신 휴직 급여를 받아요\n월 최대 {pay}원 {BaseYear}\n"
+                + "육아 칸에는 회복·실적·직장 사건이 없어요";
+            return new WorkCardData { Title = "육아휴직", Message = message, Buttons = buttons };
+        }
+
+        private const string BaseYear = "(2026년 기준)";
+
+        private static readonly string[] s_ordinals = { "첫째", "둘째", "셋째" };
+
+        // 자녀마다 한 줄, 그리고 부모급여 줄이에요 (자녀가 없으면 빈 글자). 지원금은 지금 칸 나이로 셈해요 (결정 480).
+        private static string ChildLines(FamilyLedger family, int slotsDone)
+        {
+            string lines = string.Empty;
+            int benefit = 0;
+            for (int i = 0; i < family.Children.Count; i++)
+            {
+                Child child = family.Children[i];
+                string sex = child.Sex == Sex.Girl ? "딸" : "아들";
+                lines += $"\n{s_ordinals[i]} {child.Name}({sex}) {child.AgeAt(slotsDone)}세";
+                benefit += child.Benefit(slotsDone);
+            }
+
+            if (family.Children.Count == 0)
+            {
+                return lines;
+            }
+
+            string money = benefit > 0 ? $"월 {UiText.Number(benefit)}원" : "끝";
+            return lines + $"\n부모급여 {money} {BaseYear}";
         }
 
         private static CardButton Button(string label, Action click) => WorkEventPresenter.Button(label, click);

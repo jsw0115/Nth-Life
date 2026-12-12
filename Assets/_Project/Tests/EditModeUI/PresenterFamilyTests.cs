@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using System.Linq;
+using NthLife.DataModels;
 using NthLife.Life;
 using NthLife.Tests;
 using NUnit.Framework;
@@ -119,6 +121,102 @@ namespace NthLife.UI.Tests
             var office = Ledger(false);
             office.RollSlot(new FakeRandom(0.0, 0.0));
             Assert.That(FamilyPresenter.FamilyMenu(office, 27, s_none, s_none).Message, Does.Contain("연애 중 · 사내 연애"));
+        }
+
+        // 묶음 B (구현계획_가족 Task 8): 아기 소식·이름·육아휴직 카드와 [가족] 메뉴의 자녀 줄이에요 (결정 437·472·473).
+        [Test]
+        public void BirthCardButtons()
+        {
+            string log = string.Empty;
+            WorkCardData card = FamilyPresenter.BirthCard(() => log += "A", () => log += "D");
+
+            Assert.That(card.Title, Is.EqualTo("아기 소식"));
+            Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "아이를 맞이하기", "지금은 아니에요" }));
+            card.Buttons.ForEach(b => b.Click());
+            Assert.That(log, Is.EqualTo("AD"));
+        }
+
+        [Test]
+        public void NameCardThree()
+        {
+            string log = string.Empty;
+            WorkCardData card = FamilyPresenter.NameCard(
+                new[] { "하늘", "바다", "나무" }, Sex.Girl, name => log += name, () => log += "R");
+
+            Assert.That(card.Message, Does.Contain("딸이에요"));
+            Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "하늘", "바다", "나무", "다시 뽑기" }));
+            card.Buttons.ForEach(b => b.Click());
+            Assert.That(log, Is.EqualTo("하늘바다나무R"));
+            Assert.That(FamilyPresenter.NameCard(new[] { "이든" }, Sex.Boy, n => { }, s_none).Message,
+                Does.Contain("아들이에요"));
+        }
+
+        [Test]
+        public void LeaveCardShowsPay()
+        {
+            var picked = new List<int>();
+            WorkCardData card = FamilyPresenter.LeaveCard(3_000_000, picked.Add);
+
+            Assert.That(card.Message, Does.Contain("월 최대 2,500,000원 (2026년 기준)"));
+            Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "쓰지 않기", "3개월", "6개월", "1년" }));
+            card.Buttons.ForEach(b => b.Click());
+            Assert.That(picked, Is.EqualTo(new[] { 0, 1, 2, 3 }));
+            Assert.That(FamilyPresenter.LeaveCard(2_000_000, n => { }).Message,
+                Does.Contain("월 최대 2,000,000원 (2026년 기준)"), "월급보다 많지 않아요");
+        }
+
+        // 첫째 3세(13칸 뒤)는 부모급여가 끝났고, 육아휴직 중이면 남은 칸을 보여 줘요. 줄은 8줄 이하예요.
+        [Test]
+        public void FamilyMenuChildren()
+        {
+            FamilyLedger family = Parents(0, 8, 12);
+
+            string message = FamilyPresenter.FamilyMenu(family, 34, s_none, s_none, 13, 2).Message;
+
+            Assert.That(message, Does.Contain("첫째 하늘(딸) 3세"));
+            Assert.That(message, Does.Contain("둘째 바다(아들) 1세"));
+            Assert.That(message, Does.Contain("셋째 나무(딸) 0세"));
+            Assert.That(message, Does.Contain("부모급여 월 1,500,000원 (2026년 기준)"));
+            Assert.That(message, Does.Contain("육아휴직 남은 2칸"));
+            Assert.That(message.Split('\n').Length, Is.LessThanOrEqualTo(8));
+            string ended = FamilyPresenter.FamilyMenu(Parents(0), 34, s_none, s_none, 13, 0).Message;
+            Assert.That(ended, Does.Contain("부모급여 끝 (2026년 기준)"));
+            Assert.That(ended, Does.Not.Contain("육아휴직"));
+            Assert.That(FamilyPresenter.FamilyMenu(Ledger(false), 27, s_none, s_none).Message,
+                Does.Not.Contain("부모급여"), "자녀가 없으면 지원금 줄이 없어요");
+        }
+
+        [TestCase(8, "하늘이 초등학교에 들어갔어요")]
+        [TestCase(17, "하늘이 고등학생이 됐어요")]
+        [TestCase(20, "하늘이 스무 살이 됐어요")]
+        public void ChildAgeTexts(int age, string text)
+        {
+            Assert.That(UiText.ChildAgeText("하늘", age), Is.EqualTo(text));
+        }
+
+        [Test]
+        public void ChildTextsUseParticle()
+        {
+            Assert.That(UiText.ChildAgeText("바다", 8), Is.EqualTo("바다가 초등학교에 들어갔어요"));
+            Assert.That(UiText.GrandchildText("하늘"), Is.EqualTo("하늘이 결혼했어요 · 손주 이벤트가 열렸어요"));
+        }
+
+        // 결혼한 장부에 그 칸들에 태어난 자녀(하늘·바다·나무 차례, 딸·아들 번갈아)를 넣어요.
+        internal static FamilyLedger Parents(params int[] bornSlots)
+        {
+            string[] names = { "하늘", "바다", "나무" };
+            var data = new FamilySaveData
+            {
+                has_family = true, relation = (int)Relation.Married, spouse = (int)SpouseJob.Office,
+            };
+            for (int i = 0; i < bornSlots.Length; i++)
+            {
+                data.children.Add(new ChildSaveData { name = names[i], sex = i % 2, born_slot = bornSlots[i] });
+            }
+
+            var family = new FamilyLedger();
+            family.Restore(data);
+            return family;
         }
     }
 }

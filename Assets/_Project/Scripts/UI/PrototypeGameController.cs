@@ -239,6 +239,7 @@ namespace NthLife.UI
             _afterPopup = null; // 앞 판(깨진 이어 하기 포함)의 팝업·이직 시즌 동작을 남기지 않아요 (최종 리뷰)
             _afterTransfer = null;
             _loveNote = FamilyNote.None; // 앞 판에서 못 띄운 연애 쪽지를 남기지 않아요
+            _familyFloats.Clear();
         }
 
         // 아래 버튼 위 안내: 다음에 할 일을 고르라고 하고, 예약한 뒤에는 무엇이 예약됐는지 알려 줘요 (결정 310).
@@ -413,7 +414,7 @@ namespace NthLife.UI
             RefreshTown();
             _grade.Map.SetNext(_loop.Queued);
             SaveLifeIfAllowed();
-            if (kind == SlotKind.Place)
+            if (kind == SlotKind.Place || kind == SlotKind.Parenting) // 육아 칸은 고를 것 없이 집에서 흘러요 (결정 472)
             {
                 BeginPlaceSlot();
                 return;

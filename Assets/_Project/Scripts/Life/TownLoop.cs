@@ -10,6 +10,9 @@ namespace NthLife.Life
         Choice,
         Place,
         Hospital,
+
+        /// <summary>육아 칸: 보기 없이 집에서 흘러요 (결정 472).</summary>
+        Parenting,
     }
 
     /// <summary>
@@ -169,6 +172,12 @@ namespace NthLife.Life
             _bubbles.Clear();
             ApplyQueued();
             Paused = Kind == SlotKind.Place && Place != Place.Home && Slot.ForcedRestAvailable;
+            if (Kind == SlotKind.Parenting)
+            {
+                _session.BeginParentingAccrual(); // 고를 것이 없어 곧바로 집에서 흘러요 (결정 472)
+                RunAt(Place.Home);
+            }
+
             Draw();
             SetAsleep(false); // 새 칸의 장소·멈춤·보기를 정한 뒤 깨요 (받는 쪽이 새 장소로 걸어가요)
             return Kind;
@@ -602,12 +611,12 @@ namespace NthLife.Life
             return GameCalendar.IsNight(GameCalendar.DayOfYear(last, GameCalendar.DaysIn(last) - 1));
         }
 
-        // 그해의 첫 칸(입원이면 다음 칸)이 선택 칸이에요.
+        // 그해의 첫 칸(입원이면 다음 칸)이 선택 칸이에요. 입원·육아 칸은 그 종류예요.
         private SlotKind KindOf(SlotStart slot)
         {
-            if (slot.IsHospital)
+            if (slot.IsHospital || slot.IsParenting)
             {
-                return SlotKind.Hospital;
+                return slot.IsHospital ? SlotKind.Hospital : SlotKind.Parenting;
             }
 
             if (_session.IsWorkPhase)
