@@ -67,7 +67,7 @@ namespace NthLife.UI.Tests
             ("_hospital", false), ("_delay", false), ("_resultCategory", false), ("OnLeaveDeclined", true),
             ("OnTermSettled", true), ("OnMovePicked", true), ("OnHospitalConfirmed", true), ("Update", true),
             ("OnHouseBuy", true), ("OnHouseSell", true), ("AddHousingLines", true), ("_offlineRepaid", false),
-            ("_offlineSubsidy", false),
+            ("_offlineSubsidy", false), ("_familyRandom", false), ("_loveNote", false), ("RollFamilyAtSlotEnd", true),
         };
 
         /// <summary>시계를 따로 주지 않을 때 쓰는 날짜예요 (2026-12-09 수요일). 테스트가 실제 날짜에 기대지 않게 해요.</summary>
@@ -121,6 +121,8 @@ namespace NthLife.UI.Tests
             var rig = new TownRig { Controller = controller, Files = files ?? new MemorySaveStore() };
             rig.Set("_saves", NewSaves(rig.Files, false));
             rig.Set("_clock", clock ?? new FakeClock { Today = DefaultDay, UtcNow = DefaultDay }); // 실제 날짜는 안 써요
+            // 가족 굴림은 늘 "아무 일 없음"이에요: 가족 테스트만 바꿔요. Start(켤 때 꺼 둔 진행 포함)보다 먼저 넣어요.
+            rig.Set("_familyRandom", new ConstantRandom(0.99));
             rig.Controller.BuildViews();
             rig._canvas = rig.Get<GradeView>("_grade").transform.root.gameObject;
             rig.Call("Start");

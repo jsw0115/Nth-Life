@@ -25,6 +25,7 @@ namespace NthLife.Life
         private static readonly IReadOnlyList<string> s_hobbyView = Array.AsReadOnly(s_hobbyIds);
 
         private readonly List<string> _hobbies = new List<string>();
+        private int _hobbyCostCut;
 
         /// <summary>취미 보기 id 3개 (운동, 악기, 독서). 고칠 수 없는 목록이에요.</summary>
         public static IReadOnlyList<string> HobbyIds => s_hobbyView;
@@ -52,6 +53,21 @@ namespace NthLife.Life
 
         /// <summary>연 취미 id들 (열린 차례).</summary>
         public IReadOnlyCollection<string> Hobbies => _hobbies;
+
+        /// <summary>
+        /// 취미를 열 때 깎아 주는 점수예요 (0 또는 1). 비혼이면 1이에요 (인생 초안 4-4). 직장 저장(<c>work_life.hobby_cost_cut</c>)에
+        /// 담겨요: 되살릴 때 취미 점수 검사는 저장한 깎기로 해요.
+        /// </summary>
+        public int HobbyCostCut
+        {
+            get => _hobbyCostCut;
+            set => _hobbyCostCut = value >= 0 && value <= FamilyRules.UnmarriedHobbyCostCut
+                ? value
+                : throw new ArgumentOutOfRangeException(nameof(value), value, "취미 비용 깎기는 0 또는 1이에요.");
+        }
+
+        /// <summary>취미를 열 때 드는 점수예요 (비혼이면 1 깎여요).</summary>
+        public int HobbyUnlockCost => WorkRules.HobbyCost - _hobbyCostCut;
 
         /// <summary>강제 야근 말풍선을 놓쳤을 때의 대답이에요. 처음은 거절이에요 (구현계획_직장말풍선 E3).</summary>
         public OvertimeAnswer MissedOvertime { get; set; } = OvertimeAnswer.Decline;
@@ -145,7 +161,7 @@ namespace NthLife.Life
         public bool CanUnlockHobby(string hobbyId)
         {
             return Array.IndexOf(s_hobbyIds, hobbyId) >= 0 && !_hobbies.Contains(hobbyId)
-                && LifePoints >= WorkRules.HobbyCost;
+                && LifePoints >= HobbyUnlockCost;
         }
 
         /// <summary>워라밸 포인트 3점으로 취미를 열어요. 열 수 없으면 false, 모르는 id는 예외예요.</summary>
@@ -161,7 +177,7 @@ namespace NthLife.Life
                 return false;
             }
 
-            LifePoints -= WorkRules.HobbyCost;
+            LifePoints -= HobbyUnlockCost;
             _hobbies.Add(hobbyId);
             return true;
         }
@@ -191,17 +207,20 @@ namespace NthLife.Life
             life.kaltoe_unlocked = KaltoeUnlocked;
             life.kaltoe_news_pending = KaltoeNewsPending;
             life.hobbies = new List<string>(_hobbies);
+            life.hobby_cost_cut = _hobbyCostCut;
+            life.office_breakup = _officeBreakup;
         }
 
-        // 쓴 점수(남은 점수 아래)와 취미 값(3점씩)은 번 점수를 넘지 않아요. 받은 강제 야근은 야근 횟수에 들어가요.
-        private static void CheckBalanceSave(WorkLifeSaveData life)
+        // 쓴 점수(남은 점수 아래)와 취미 값(저장한 깎기를 뺀 점수씩)은 번 점수를 넘지 않아요. 받은 강제 야근은 야근 횟수에 들어가요.
+        private void CheckBalanceSave(WorkLifeSaveData life)
         {
             bool counts = life.life_points >= 0 && life.overtime_count >= 0 && life.outages_handled >= 0
                 && life.forced_accepted >= 0 && life.forced_accepted <= life.overtime_count;
             bool hobbies = life.hobbies != null && life.hobbies.All(id => Array.IndexOf(s_hobbyIds, id) >= 0)
                 && life.hobbies.Distinct().Count() == life.hobbies.Count;
-            bool points = hobbies && life.life_points + life.hobbies.Count * WorkRules.HobbyCost
-                <= life.life_points_earned;
+            bool cut = life.hobby_cost_cut >= 0 && life.hobby_cost_cut <= FamilyRules.UnmarriedHobbyCostCut;
+            bool points = hobbies && cut && life.life_points
+                + life.hobbies.Count * (WorkRules.HobbyCost - life.hobby_cost_cut) <= life.life_points_earned;
             bool kaltoe = life.kaltoe_unlocked || !life.kaltoe_news_pending;
             if (!counts || !points || !kaltoe)
             {
@@ -219,6 +238,8 @@ namespace NthLife.Life
             KaltoeUnlocked = life.kaltoe_unlocked;
             KaltoeNewsPending = life.kaltoe_news_pending;
             _hobbies.AddRange(life.hobbies);
+            _hobbyCostCut = life.hobby_cost_cut;
+            _officeBreakup = life.office_breakup;
         }
 
         private static int Clamp100(int value) => Math.Max(0, Math.Min(100, value));

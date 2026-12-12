@@ -40,6 +40,7 @@ namespace NthLife.UI
             NewWork(WorkStart.From(_job.Hire), _university.Started ? _university.Loan : new LoanLedger());
             WorkFlow.Start(_job, _work);
             BeginFinance();
+            TakeOverUniversityLove(); // 대학 연애를 이어받아요 (F3)
             Debug.Log($"[Prototype] 첫 출근: {_work.CompanyName} {_work.RankName}, 월급 {_work.MonthlyPay}원");
             _grade.SetStatus(string.Empty);
             RefreshTown();

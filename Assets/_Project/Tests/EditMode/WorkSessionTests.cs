@@ -656,6 +656,26 @@ namespace NthLife.Tests
         }
 
         [Test]
+        public void OfficeBreakupCutsNextSlot()
+        {
+            var (school, work) = Begun(40);
+            var changes = new int[GameCalendar.SlotsPerYear];
+            for (var slot = 0; slot < GameCalendar.SlotsPerYear; slot++)
+            {
+                int before = work.Performance;
+                if (slot == 0)
+                {
+                    work.OfficeBreakup();
+                }
+
+                Slot(school, Place.Work);
+                changes[slot] = work.Performance - before;
+            }
+
+            Assert.That(changes, Is.EqualTo(new[] { 4, 2, 5, 3 }), "다음 한 칸만 +5가 +4로 줄어요 (정수 버림)");
+        }
+
+        [Test]
         public void MoneyPassesIntMaxOnBestPath()
         {
             WorkStart best = Start(Career.Developer, 4, "S");

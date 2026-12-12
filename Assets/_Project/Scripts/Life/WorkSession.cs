@@ -227,6 +227,7 @@ namespace NthLife.Life
         private int _yearPay;
         private int _yearLiving;
         private int _performanceCarry;
+        private bool _officeBreakup;
         private int _yearApp;
 
         /// <summary>세션, 입사 값, 학자금 장부를 받아 만들어요. 사건 날짜는 시간으로 시드한 무작위로 뽑아요.</summary>
@@ -476,9 +477,20 @@ namespace NthLife.Life
                 : place == Place.Outing ? WorkRules.TripPerformance : 0;
             if (change != 0)
             {
-                AddPerformance(SlotWeight.Apply(change, _school.CompletedSlotInYear, ref _performanceCarry));
+                int share = SlotWeight.Apply(change, _school.CompletedSlotInYear, ref _performanceCarry);
+                AddPerformance(_officeBreakup && share > 0 ? CutBreakup(share) : share);
             }
+
+            _officeBreakup = false; // 사내 이별의 여파는 다음 한 칸만이에요
         }
+
+        /// <summary>
+        /// 사내 연애가 깨졌어요: 다음 한 칸에 쌓이는 실적 몫이 10% 줄어요(정수 버림, 줄어드는 몫만, 5는 4). 다음 보기를 한 칸
+        /// 마칠 때 끝나요 (결정 471, 인생 초안 4-6). 직장 저장(<c>work_life.office_breakup</c>)에 담겨요.
+        /// </summary>
+        public void OfficeBreakup() => _officeBreakup = true;
+
+        private static int CutBreakup(int share) => share * (100 + FamilyRules.OfficeBreakupPerformancePercent) / 100;
 
         // 칸이 끝났어요 (보기 칸이든 입원·강제 휴식 칸이든). 순서: 게이지 0으로 입원이 잡혔으면(휴직 칸 안이어도) 쓰러짐
         // → 휴직 칸이 끝났으면 None → [여행]이면 연속 0 → 멘탈이 30 미만이면 +1, 4칸이면 번아웃 휴직 → 아니면 0

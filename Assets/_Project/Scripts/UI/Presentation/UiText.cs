@@ -713,6 +713,40 @@ namespace NthLife.UI
             }
         }
 
+        /// <summary>배우자 직업 이름이에요 ("개발자", "회사원"). 결혼 전이면 빈 글자예요 (구현계획_가족 Task 3, 글자는 제안).</summary>
+        public static string SpouseJobName(SpouseJob job)
+        {
+            return job == SpouseJob.Developer ? "개발자" : job == SpouseJob.Office ? "회사원" : string.Empty;
+        }
+
+        /// <summary>[가족] 메뉴 첫 줄의 관계 글자예요 (구현계획_가족 Task 3, 글자는 제안).</summary>
+        public static string RelationText(FamilyLedger family)
+        {
+            switch (family.Relation)
+            {
+                case Relation.Dating: return family.Office ? "연애 중 · 사내 연애" : "연애 중";
+                case Relation.Married: return $"결혼 · 배우자 {SpouseJobName(family.Spouse)}";
+                case Relation.Unmarried: return "비혼";
+                default: return "혼자예요";
+            }
+        }
+
+        /// <summary>연애 쪽지 카드 글자예요 (결정 436·471, 인생 초안 4-6). 쪽지가 없으면 빈 글자예요.</summary>
+        public static string FamilyNoteText(FamilyNote note)
+        {
+            string met = $"멘탈 {Signed(FamilyRules.MetMental)}";
+            string broke = $"멘탈 {Signed(FamilyRules.BreakupMental)}";
+            switch (note)
+            {
+                case FamilyNote.Met: return $"연애를 시작했어요 · {met}";
+                case FamilyNote.MetOffice: return $"사내 연애를 시작했어요 · {met}";
+                case FamilyNote.BrokeUp: return $"헤어졌어요 · {broke}";
+                case FamilyNote.BrokeUpOffice:
+                    return $"헤어졌어요 · {broke} · 다음 석 달 실적 {Signed(FamilyRules.OfficeBreakupPerformancePercent)}%";
+                default: return string.Empty;
+            }
+        }
+
         /// <summary>취미 이름 (카드 버튼에 쓰는 짧은 이름).</summary>
         public static string HobbyName(string hobbyId)
         {

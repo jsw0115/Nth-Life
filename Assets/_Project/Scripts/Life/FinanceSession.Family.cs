@@ -1,0 +1,98 @@
+using NthLife.Core;
+using NthLife.Gauges;
+
+namespace NthLife.Life
+{
+    /// <summary>
+    /// 돈 세션의 가족 이음이에요: 한 칸 굴림, 청혼, 결혼·비혼 효과, 신혼 이사, 쉬기 덤 합치기 (결정 436·456·469~471·474,
+    /// 인생 초안 4-4, 구현계획_가족 Task 2). 무작위는 부르는 쪽이 넘겨요. 값은 모두 초안이에요.
+    /// </summary>
+    public sealed partial class FinanceSession
+    {
+        /// <summary>
+        /// 한 칸 굴려요. 만나면 멘탈 +10, 헤어지면 멘탈 −15를 바로 적용하고 쪽지를 돌려줘요. 사내 이별이면 부르는 쪽이
+        /// <see cref="WorkSession.OfficeBreakup"/>을 불러요 (결정 471). atWork가 거짓(취준 해)이면 사내 연애가 없어요 (결정 475).
+        /// </summary>
+        public FamilyNote RollFamilySlot(IRandom random, bool atWork = true)
+        {
+            FamilyNote note = Family.RollSlot(random, atWork);
+            bool met = note == FamilyNote.Met || note == FamilyNote.MetOffice;
+            bool broke = note == FamilyNote.BrokeUp || note == FamilyNote.BrokeUpOffice;
+            if (met || broke)
+            {
+                _school.AddGauge(GaugeType.Mental, met ? FamilyRules.MetMental : FamilyRules.BreakupMental);
+            }
+
+            return note;
+        }
+
+        /// <summary>올해 청혼 카드를 굴려요 (지금 나이로). 떴으면 true예요.</summary>
+        public bool RollProposal(IRandom random) => Family.RollProposal(_school.Age, random);
+
+        /// <summary>
+        /// 청혼을 받아들여요. 배우자 직업에 따라 능력치 +5(개발자는 코딩, 사무직은 언어)를 받고 쉬기 덤이 합쳐져요.
+        /// 신혼 이사를 할 수 있으면 결혼 카드(신혼집 고르기)가 남았다고 적어요 (결정 476).
+        /// </summary>
+        public void Marry(WorkSession work, IRandom random)
+        {
+            Family.Marry(work.Career, random);
+            _school.AddGauge(Family.Spouse == SpouseJob.Developer ? GaugeType.Coding : GaugeType.Language,
+                FamilyRules.SpouseAbility);
+            ApplyRestBonus();
+            Family.SetHoneymoonDue(CanHoneymoonMove);
+        }
+
+        /// <summary>[아직은]. 카드를 닫아요 (결정 469).</summary>
+        public void Postpone() => Family.Postpone();
+
+        /// <summary>[비혼으로 살기]. 취미가 한 점 싸지고 쉬기 덤이 합쳐져요 (인생 초안 4-4, 결정 469).</summary>
+        public void StayUnmarried(WorkSession work)
+        {
+            Family.StayUnmarried();
+            work.HobbyCostCut = FamilyRules.UnmarriedHobbyCostCut;
+            ApplyRestBonus();
+        }
+
+        /// <summary>신혼 이사를 할 수 있는지: 결혼했고 본가·원룸·오피스텔이에요 (결정 470).</summary>
+        public bool CanHoneymoonMove => Family.Relation == Relation.Married && Housing.CanHoneymoon;
+
+        /// <summary>
+        /// 신혼 이사: 한 칸 위로 옮겨요. 모자란 보증금은 배우자가 보태서 내 돈은 그대로예요. 못 하면 false예요 (결정 470).
+        /// 어느 쪽이든 결혼 카드는 끝나요 (결정 476).
+        /// </summary>
+        public bool HoneymoonMove()
+        {
+            Family.SetHoneymoonDue(false);
+            if (!CanHoneymoonMove)
+            {
+                return false;
+            }
+
+            Housing.HoneymoonMove();
+            ApplyRestBonus();
+            return true;
+        }
+
+        /// <summary>연말 정산에서 비혼이면 멘탈 +8을 받고 그 값을 돌려줘요. 아니면 0이에요 (결정 474).</summary>
+        public int YearEndHobby()
+        {
+            if (Family.Relation != Relation.Unmarried)
+            {
+                return 0;
+            }
+
+            _school.AddGauge(GaugeType.Mental, FamilyRules.UnmarriedYearlyMental);
+            return FamilyRules.UnmarriedYearlyMental;
+        }
+
+        /// <summary>
+        /// [집 쉬기] 덤을 맞춰요: 사는 곳 덤 + 결혼·비혼이면 20% (F8). 한 해 칸에 나누는 일은 기존 그대로예요 (결정 456·467).
+        /// </summary>
+        public void ApplyRestBonus()
+        {
+            bool family = Family.Relation == Relation.Married || Family.Relation == Relation.Unmarried;
+            int home = HousingRules.RestBonusPercent[(int)Housing.Stage];
+            _school.SetRecoveryBonus(WorkSession.RestId, home + (family ? FamilyRules.RestBonusPercent : 0));
+        }
+    }
+}

@@ -194,6 +194,26 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 직장 칸 끝에 만남이 나오는 꺼 둔 진행은 그 칸 끝에서 멈춰요. 요약을 닫으면 연애 카드예요 (구현계획_가족 Task 5).
+        [Test]
+        public void OfflineStopsAtLove()
+        {
+            using (TownRig rig = WorkingRig())
+            {
+                rig.Get<WorkSession>("_work").Events.Clear();
+                rig.Set("_familyRandom", new FakeRandom(0.0, 0.9, 0.99)); // 만남, 사외, (다음 칸 굴림이 있다면) 이별 없음
+                int slots = rig.Session.SlotsDone;
+                BackgroundFor(rig, 10 * Minute);
+                Assert.That(FamilyTitle(rig), Is.EqualTo(OfflinePresenter.Title), "요약이 먼저예요");
+                Assert.That(rig.Session.SlotsDone, Is.EqualTo(slots + 1), "그 칸 끝에서 멈췄어요");
+                Assert.That(rig.Loop.Slot, Is.Null);
+                rig.Call("OnPopupConfirmed");
+                Assert.That(CardTitle(rig), Is.EqualTo("연애"));
+                Assert.That(CardText(rig), Does.Contain("연애를 시작했어요"));
+                Assert.That(rig.Get<FinanceSession>("_finance").Family.Relation, Is.EqualTo(Relation.Dating));
+            }
+        }
+
         // 켤 때: 저장한 뒤 지난 시간만큼 진행해요. 학원 칸이 끝나면 결과 화면 앞에서 멈추고, 요약을 띄운 뒤 저장해요.
         [Test]
         public void ResumeRunsOffline()

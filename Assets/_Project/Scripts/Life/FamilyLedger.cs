@@ -1,0 +1,219 @@
+using System;
+using NthLife.Core;
+using NthLife.DataModels;
+
+namespace NthLife.Life
+{
+    /// <summary>한 칸 굴린 결과예요 (묶음 B가 ChildAge·Grandchild를 더해요).</summary>
+    public enum FamilyNote
+    {
+        None,
+        Met,
+        MetOffice,
+        BrokeUp,
+        BrokeUpOffice,
+    }
+
+    /// <summary>
+    /// 직장 시기 연애·청혼·결혼·비혼 상태예요 (구현계획_가족 Task 1, 결정 436·446·469·471). 무작위는 부르는 쪽이
+    /// 넘겨요. 게이지는 건드리지 않고 상태만 바꿔요.
+    /// </summary>
+    public sealed class FamilyLedger
+    {
+        private static readonly double SlotMeet = SlotWeight.PerSlotChance(FamilyRules.MeetChance);
+        private static readonly double SlotBreakup = SlotWeight.PerSlotChance(FamilyRules.BreakupChance);
+
+        /// <summary>지금 관계.</summary>
+        public Relation Relation { get; private set; }
+
+        /// <summary>지금 연애가 사내 연애인지.</summary>
+        public bool Office { get; private set; }
+
+        /// <summary>지금까지 헤어진 횟수.</summary>
+        public int Breakups { get; private set; }
+
+        /// <summary>배우자 직업. 결혼하기 전에는 None이에요.</summary>
+        public SpouseJob Spouse { get; private set; }
+
+        /// <summary>청혼 카드가 떠 있는지.</summary>
+        public bool ProposalDue { get; private set; }
+
+        /// <summary>결혼 카드(신혼집 고르기)가 남았는지. 결혼했을 때만 참이에요 (결정 476).</summary>
+        public bool HoneymoonDue { get; private set; }
+
+        /// <summary>대학에서 이어받아요 (F3). 연애 중이면 사외 연애로 시작해요.</summary>
+        public void TakeOver(bool dating, int breakups)
+        {
+            Relation = dating ? Relation.Dating : Relation.Single;
+            Breakups = breakups;
+            Office = false;
+        }
+
+        /// <summary>
+        /// 한 칸 굴려요 (F2). 미혼이면 만남(만나면 사내 여부 한 번 더), 연애 중이면 이별만 판정해요. 결혼·비혼이면
+        /// 굴리지 않아요. atWork가 거짓(사직한 뒤 취준 해)이면 사내 연애가 없어요: 만나면 사외이고 사내 굴림을 하지 않으며,
+        /// 사내 연애가 끝나도 그냥 이별이에요 (결정 475).
+        /// </summary>
+        public FamilyNote RollSlot(IRandom random, bool atWork = true)
+        {
+            switch (Relation)
+            {
+                case Relation.Single:
+                    return RollMeet(random, atWork);
+                case Relation.Dating:
+                    return RollBreakup(random, atWork);
+                default:
+                    return FamilyNote.None;
+            }
+        }
+
+        private FamilyNote RollMeet(IRandom random, bool atWork)
+        {
+            if (random.NextDouble() >= SlotMeet)
+            {
+                return FamilyNote.None;
+            }
+
+            Relation = Relation.Dating;
+            Office = atWork && random.NextDouble() < FamilyRules.OfficeShare;
+            return Office ? FamilyNote.MetOffice : FamilyNote.Met;
+        }
+
+        private FamilyNote RollBreakup(IRandom random, bool atWork)
+        {
+            if (random.NextDouble() >= SlotBreakup)
+            {
+                return FamilyNote.None;
+            }
+
+            bool wasOffice = Office;
+            Relation = Relation.Single;
+            Office = false;
+            ProposalDue = false;
+            Breakups++;
+            return wasOffice && atWork ? FamilyNote.BrokeUpOffice : FamilyNote.BrokeUp;
+        }
+
+        /// <summary>
+        /// 청혼 카드를 굴려요 (F5). 연애 중이고 26~34세이고 카드가 아직 없을 때만 뽑아요. 사내 연애는 확률이 1.5배예요.
+        /// </summary>
+        public bool RollProposal(int age, IRandom random)
+        {
+            if (Relation != Relation.Dating || ProposalDue
+                || age < FamilyRules.ProposalMinAge || age > FamilyRules.ProposalMaxAge)
+            {
+                return false;
+            }
+
+            double chance = FamilyRules.ProposalChance * (Office ? FamilyRules.OfficeProposalFactor : 1.0);
+            ProposalDue = random.NextDouble() < chance;
+            return ProposalDue;
+        }
+
+        /// <summary>
+        /// 청혼을 받아요 (F6). 연애 중에만 되고, 배우자 직업은 사내면 내 진로에 맞추고 아니면 반반으로 굴려요.
+        /// </summary>
+        public void Marry(Career myCareer, IRandom random)
+        {
+            if (Relation != Relation.Dating)
+            {
+                throw new InvalidOperationException("연애 중일 때만 결혼할 수 있어요.");
+            }
+
+            bool developer = Office
+                ? myCareer == Career.Developer
+                : random.NextDouble() < FamilyRules.OutsideSpouseDeveloperShare;
+            Spouse = developer ? SpouseJob.Developer : SpouseJob.Office;
+            Relation = Relation.Married;
+            Office = false;
+            ProposalDue = false;
+        }
+
+        /// <summary>결혼 카드(신혼집 고르기)가 남았다고 적거나 지워요. 결혼 전에 켜면 InvalidOperationException이에요 (결정 476).</summary>
+        public void SetHoneymoonDue(bool due)
+        {
+            if (due && Relation != Relation.Married)
+            {
+                throw new InvalidOperationException("결혼했을 때만 신혼집 카드가 남아요.");
+            }
+
+            HoneymoonDue = due;
+        }
+
+        /// <summary>[아직은]. 카드를 닫고 연애는 그대로예요 (결정 469).</summary>
+        public void Postpone()
+        {
+            ProposalDue = false;
+        }
+
+        /// <summary>[비혼으로 살기]. 미혼이나 연애 중에서만 되고, 연애는 끝나요 (결정 469).</summary>
+        public void StayUnmarried()
+        {
+            if (Relation != Relation.Single && Relation != Relation.Dating)
+            {
+                throw new InvalidOperationException("미혼이거나 연애 중일 때만 비혼으로 살 수 있어요.");
+            }
+
+            Relation = Relation.Unmarried;
+            Office = false;
+            ProposalDue = false;
+        }
+
+        /// <summary>장부를 저장 칸에 담아요 (<c>has_family</c>는 참, 구현계획_가족 Task 4).</summary>
+        public FamilySaveData ToSave()
+        {
+            return new FamilySaveData
+            {
+                has_family = true,
+                relation = (int)Relation,
+                office = Office,
+                breakups = Breakups,
+                spouse = (int)Spouse,
+                proposal_due = ProposalDue,
+                honeymoon_due = HoneymoonDue,
+            };
+        }
+
+        /// <summary>
+        /// 저장한 값으로 되살려요. 처음 그대로인 장부에만 되고(아니면 InvalidOperationException), 값이 맞지 않으면
+        /// ArgumentException이고 그때는 아무것도 바꾸지 않아요: 관계·배우자 종류가 범위 밖이거나, 이별이 음수이거나,
+        /// 결혼과 배우자가 어긋나거나, 연애 중이 아닌데 사내 연애·청혼 카드가 있거나, 결혼 전인데 신혼집 카드가 있을 때예요.
+        /// </summary>
+        public void Restore(FamilySaveData data)
+        {
+            if (data == null)
+            {
+                throw new ArgumentNullException(nameof(data));
+            }
+
+            if (Relation != Relation.Single || Office || Breakups != 0 || Spouse != SpouseJob.None || ProposalDue
+                || HoneymoonDue)
+            {
+                throw new InvalidOperationException("이미 쓴 장부에는 되살릴 수 없어요.");
+            }
+
+            Check(data);
+            Relation = (Relation)data.relation;
+            Office = data.office;
+            Breakups = data.breakups;
+            Spouse = (SpouseJob)data.spouse;
+            ProposalDue = data.proposal_due;
+            HoneymoonDue = data.honeymoon_due;
+        }
+
+        private static void Check(FamilySaveData data)
+        {
+            bool known = Enum.IsDefined(typeof(Relation), data.relation)
+                && Enum.IsDefined(typeof(SpouseJob), data.spouse);
+            bool valid = data.has_family && known && data.breakups >= 0;
+            var relation = (Relation)data.relation;
+            valid = valid && (relation == Relation.Married) == (data.spouse != (int)SpouseJob.None)
+                && (relation == Relation.Dating || (!data.office && !data.proposal_due))
+                && (relation == Relation.Married || !data.honeymoon_due);
+            if (!valid)
+            {
+                throw new ArgumentException("가족 세이브가 없거나 관계·배우자·이별·사내 연애·청혼 값이 맞지 않아요.", nameof(data));
+            }
+        }
+    }
+}

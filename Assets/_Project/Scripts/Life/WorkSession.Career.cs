@@ -121,7 +121,8 @@ namespace NthLife.Life
         /// <summary>
         /// 사직 뒤 취준 해를 마치고 다시 입사해요 (C11). 같은 세션이 이어지고 월급은 이직과 같이 정해요 (C8, 결정 413).
         /// 결산이 다시 4칸마다 오게 시작 칸을 맞추고, 번아웃 연속은 비우고, 사건 일정을 새로 뽑아요. 휴직 예약은 학교
-        /// 세션에 입원 칸이 잡혀 있으면(취준 마지막 칸에 쓰러짐) 쓰러짐, 아니면 비워요.
+        /// 세션에 입원 칸이 잡혀 있으면(취준 마지막 칸에 쓰러짐) 쓰러짐, 아니면 비워요. 사직 해 마지막 칸 끝의 사내 이별 여파는
+        /// 옛 회사의 것이라 비워요 (결정 471).
         /// </summary>
         public void Rejoin(WorkStart next)
         {
@@ -135,6 +136,7 @@ namespace NthLife.Life
             JoinCompany(next);
             Resigned = false;
             BurnoutStreak = 0;
+            _officeBreakup = false;
             PendingLeave = _school.HospitalPending ? LeaveCause.Collapse : LeaveCause.None;
             _startSlot = _school.SlotsDone - TotalYears * GameCalendar.SlotsPerYear;
             Attach();

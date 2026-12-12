@@ -144,6 +144,23 @@ namespace NthLife.UI.Tests
             Assert.That(picked, Is.EqualTo(HomeStage.Officetel));
         }
 
+        // 배우자가 보증금을 보탰으면 이사 버튼은 내가 낼 몫만 보여요 (결정 470).
+        [Test]
+        public void HouseTabMoveLabelShowsMyShareAfterSpouseDeposit()
+        {
+            Begin(8, 10_000_000);
+            _finance.Family.TakeOver(true, 0);
+            _finance.Family.Marry(Career.Developer, new FakeRandom(0.0));
+            Assert.That(_finance.HoneymoonMove(), Is.True);
+            Assert.That(_finance.HoneymoonMove(), Is.True);
+            Assert.That(_finance.Housing.SpouseDeposit, Is.EqualTo(10_000_000L));
+
+            MoneyRow move = Menu(MoneyTab.House).Rows.Single(r => r.Text.StartsWith("이사"));
+
+            Assert.That(move.Buttons.Select(b => b.Label),
+                Is.EqualTo(new[] { "본가", "원룸 월세", "전세 · 보증금 1억 9,000만" }));
+        }
+
         // 오피스텔에 살면 그 버튼은 없고 [본가]가 있어요. 쉬기 회복은 단계의 퍼센트 그대로예요 (결정 456).
         [Test]
         public void HouseTabCurrentStage()

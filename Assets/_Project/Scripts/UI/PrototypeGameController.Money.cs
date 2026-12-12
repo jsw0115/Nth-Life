@@ -112,6 +112,7 @@ namespace NthLife.UI
 
             _finance.StudentLoanSettled(report); // 학자금을 덜 갚으면 신용이 내려가요 (결정 458)
             _finance.Settle(company, performance);
+            _finance.YearEndHobby(); // 비혼이면 해마다 취미 덤 (결정 474)
             if (report.Resigned)
             {
                 _grade.Hud.SetMoneyButton(false);

@@ -79,6 +79,7 @@ namespace NthLife.Life
             Market = new StockMarket();
             Lottery = new LotteryBox();
             Housing = new HousingLedger();
+            Family = new FamilyLedger();
             if (plan)
             {
                 Market.PlanYear(_random);
@@ -99,6 +100,9 @@ namespace NthLife.Life
 
         /// <summary>주거 장부: 사는 곳, 보증금, 청년월세, 신용 등급 (결정 127·435·455~464).</summary>
         public HousingLedger Housing { get; }
+
+        /// <summary>가족 장부: 연애·청혼·결혼·비혼 (결정 436·446·469·471).</summary>
+        public FamilyLedger Family { get; }
 
         /// <summary>신문을 보고 있는지 (월급날 30,000원).</summary>
         public bool Newspaper { get; private set; }
@@ -240,7 +244,7 @@ namespace NthLife.Life
             }
 
             _school.AddMoney(Housing.MoveTo(to, _school.Money));
-            _school.SetRecoveryBonus(WorkSession.RestId, HousingRules.RestBonusPercent[(int)to]);
+            ApplyRestBonus();
             return true;
         }
 

@@ -150,6 +150,8 @@ namespace NthLife.DataModels
         public HousingSaveData housing = new HousingSaveData();
         /// <summary>신용 등급 (구현계획_주거 Task 5).</summary>
         public CreditSaveData credit_grade = new CreditSaveData();
+        /// <summary>가족 장부 (구현계획_가족 Task 4, 예전 세이브엔 없어요).</summary>
+        public FamilySaveData family = new FamilySaveData();
         /// <summary>컨트롤러 하루 흐름 (Task 5a·5b).</summary>
         public DayFlowSaveData day_flow = new DayFlowSaveData();
 
@@ -188,6 +190,7 @@ namespace NthLife.DataModels
             finance = fresh.finance;
             housing = fresh.housing;
             credit_grade = fresh.credit_grade;
+            family = fresh.family;
             day_flow = fresh.day_flow;
         }
     }

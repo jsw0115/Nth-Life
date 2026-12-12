@@ -25,7 +25,7 @@ namespace NthLife.Tests
             public int Next(int maxExclusive) => 0;
         }
 
-        private static UniversitySession EnrollWith(IRandom random, out SchoolLifeSession school)
+        internal static UniversitySession EnrollWith(IRandom random, out SchoolLifeSession school)
         {
             var effects = new GaugeValues { stamina = 5, mental = 5, health = 5 };
             school = new SchoolLifeSession(TestTables.Uniform(0, effects), TestData.Schools(), TestData.Rules(), new FakeRandom());

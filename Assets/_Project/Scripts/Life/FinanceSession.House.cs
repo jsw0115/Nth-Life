@@ -92,7 +92,7 @@ namespace NthLife.Life
             }
 
             _school.AddMoney(Housing.BuyHome(purchase.Price, purchase.Loan));
-            _school.SetRecoveryBonus(WorkSession.RestId, HousingRules.RestBonusPercent[(int)HomeStage.Owned]);
+            ApplyRestBonus();
             return true;
         }
 
@@ -125,7 +125,7 @@ namespace NthLife.Life
 
             _school.AddMoney(sale.Receive);
             Housing.SellHome();
-            _school.SetRecoveryBonus(WorkSession.RestId, HousingRules.RestBonusPercent[(int)HomeStage.OneRoom]);
+            ApplyRestBonus();
             return true;
         }
     }

@@ -120,6 +120,12 @@ namespace NthLife.Tests
             life.housing.notes.Add(1);
             life.credit_grade.grade = 1;
             life.credit_grade.streak = 7;
+            life.housing.spouse_deposit = 5;
+            life.family.has_family = true;
+            life.family.relation = 2;
+            life.family.spouse = 1;
+            life.work_life.hobby_cost_cut = 1;
+            life.work_life.office_breakup = true;
         }
 
         [Test]
@@ -137,6 +143,9 @@ namespace NthLife.Tests
             Assert.That(life.housing.subsidy_left, Is.EqualTo(HousingRules.SubsidyMonths));
             Assert.That(life.credit_grade.grade, Is.EqualTo(HousingRules.StartGrade));
             Assert.That(life.credit_grade.streak, Is.EqualTo(0));
+            Assert.That(life.housing.spouse_deposit, Is.EqualTo(0L));
+            Assert.That(life.family.relation, Is.EqualTo(0));
+            Assert.That(life.work_life.hobby_cost_cut, Is.EqualTo(0));
             LifeSaveAssert.IsFresh(life);
         }
 

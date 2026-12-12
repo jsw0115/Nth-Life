@@ -121,7 +121,8 @@ namespace NthLife.UI
         {
             Action abandon = LifeStarted ? () => Guarded(AskAbandonLife) : (Action)null;
             ShowCard(MenuPresenter.Menu(_closet.Coins, () => Guarded(OpenClosetFromCard), () => Guarded(OpenShop),
-                () => Guarded(OpenAchievements), () => Guarded(OpenSettings), () => Guarded(CloseWorkCard), abandon));
+                () => Guarded(OpenAchievements), () => Guarded(OpenSettings), () => Guarded(CloseWorkCard), abandon,
+                FamilyMenuAction()));
         }
 
         // 판 포기 확인 카드예요. [포기하기]는 판을 버리고, [취소]는 메뉴로 돌아가요 (결정 433).
