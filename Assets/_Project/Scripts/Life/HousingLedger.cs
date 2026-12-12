@@ -45,6 +45,12 @@ namespace NthLife.Life
         /// <summary>집주인에게 맡긴 보증금(원)이에요. 옮길 때 돌려받아요.</summary>
         public long Deposit { get; private set; }
 
+        /// <summary>
+        /// 배우자가 보탠 보증금(원)이에요. 이사해도 따라다니고 나에게는 돌려주지 않아요. <see cref="Deposit"/>은 늘 내 몫이에요
+        /// (결정 470).
+        /// </summary>
+        public long SpouseDeposit { get; private set; }
+
         /// <summary>청년월세 지원을 받을 수 있는 남은 달이에요 (결정 463).</summary>
         public int SubsidyLeft { get; private set; } = HousingRules.SubsidyMonths;
 
@@ -84,14 +90,34 @@ namespace NthLife.Life
                 return false;
             }
 
-            long shortage = HousingRules.Deposit[(int)to] - (money + Deposit - LoanBalance);
-            return shortage <= 0 || (to == HomeStage.Jeonse && shortage <= JeonseLoanLimit(to));
+            long need = MyNeed(to);
+            long shortage = need - (money + Deposit - LoanBalance);
+            return shortage <= 0 || (to == HomeStage.Jeonse && shortage <= need * HousingRules.JeonseLoanPercent / 100);
         }
 
-        // 전세 보증금에서 빌릴 수 있는 가장 큰 돈(원)이에요.
-        private static long JeonseLoanLimit(HomeStage to)
+        // 그 단계 보증금 가운데 내가 낼 몫(원)이에요. 배우자가 보탠 돈만큼 줄어요 (결정 470).
+        private long MyNeed(HomeStage to)
         {
-            return HousingRules.Deposit[(int)to] * HousingRules.JeonseLoanPercent / 100;
+            return Math.Max(0, HousingRules.Deposit[(int)to] - SpouseDeposit);
+        }
+
+        /// <summary>신혼 이사를 할 수 있는지예요. 본가·원룸·오피스텔에서만 한 칸 위로 가요 (결정 470).</summary>
+        public bool CanHoneymoon => Stage != HomeStage.Jeonse && Stage != HomeStage.Owned;
+
+        /// <summary>
+        /// 신혼 이사예요: 한 칸 위로 옮기고 모자란 보증금은 배우자가 보태요. 내 보증금과 돈은 그대로예요 (결정 470).
+        /// 못 하면 InvalidOperationException이에요.
+        /// </summary>
+        public void HoneymoonMove()
+        {
+            if (!CanHoneymoon)
+            {
+                throw new InvalidOperationException($"{Stage}에서는 신혼 이사를 못 해요.");
+            }
+
+            HomeStage to = Stage + 1;
+            SpouseDeposit = Math.Max(SpouseDeposit, HousingRules.Deposit[(int)to] - Deposit);
+            Stage = to;
         }
 
         /// <summary>
@@ -105,7 +131,7 @@ namespace NthLife.Life
                 throw new InvalidOperationException($"{Stage}에서 {to}로 옮길 수 없어요.");
             }
 
-            long newDeposit = HousingRules.Deposit[(int)to];
+            long newDeposit = MyNeed(to);
             long afterRepay = money + Deposit - LoanBalance;
             long borrow = Math.Max(0, newDeposit - afterRepay);
             long change = Deposit - LoanBalance - newDeposit + borrow;

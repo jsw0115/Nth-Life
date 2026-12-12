@@ -399,8 +399,7 @@ namespace NthLife.Save
             }
 
             finance.Housing.Restore(life.housing, life.credit_grade);
-            int stage = (int)finance.Housing.Stage;
-            _school.SetRecoveryBonus(WorkSession.RestId, HousingRules.RestBonusPercent[stage]);
+            finance.ApplyRestBonus();
         }
     }
 
