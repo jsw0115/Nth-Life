@@ -22,5 +22,7 @@ namespace NthLife.DataModels
         public int spouse;
         /// <summary>청혼 카드가 떠 있는지.</summary>
         public bool proposal_due;
+        /// <summary>결혼 카드(신혼집 고르기)가 남았는지. 결혼했을 때만 참이에요 (예전 세이브는 거짓, 결정 476).</summary>
+        public bool honeymoon_due;
     }
 }

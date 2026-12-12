@@ -38,6 +38,9 @@ namespace NthLife.Life
         /// <summary>청혼 카드가 떠 있는지.</summary>
         public bool ProposalDue { get; private set; }
 
+        /// <summary>결혼 카드(신혼집 고르기)가 남았는지. 결혼했을 때만 참이에요 (결정 476).</summary>
+        public bool HoneymoonDue { get; private set; }
+
         /// <summary>대학에서 이어받아요 (F3). 연애 중이면 사외 연애로 시작해요.</summary>
         public void TakeOver(bool dating, int breakups)
         {
@@ -48,22 +51,23 @@ namespace NthLife.Life
 
         /// <summary>
         /// 한 칸 굴려요 (F2). 미혼이면 만남(만나면 사내 여부 한 번 더), 연애 중이면 이별만 판정해요. 결혼·비혼이면
-        /// 굴리지 않아요.
+        /// 굴리지 않아요. atWork가 거짓(사직한 뒤 취준 해)이면 사내 연애가 없어요: 만나면 사외이고 사내 굴림을 하지 않으며,
+        /// 사내 연애가 끝나도 그냥 이별이에요 (결정 475).
         /// </summary>
-        public FamilyNote RollSlot(IRandom random)
+        public FamilyNote RollSlot(IRandom random, bool atWork = true)
         {
             switch (Relation)
             {
                 case Relation.Single:
-                    return RollMeet(random);
+                    return RollMeet(random, atWork);
                 case Relation.Dating:
-                    return RollBreakup(random);
+                    return RollBreakup(random, atWork);
                 default:
                     return FamilyNote.None;
             }
         }
 
-        private FamilyNote RollMeet(IRandom random)
+        private FamilyNote RollMeet(IRandom random, bool atWork)
         {
             if (random.NextDouble() >= SlotMeet)
             {
@@ -71,11 +75,11 @@ namespace NthLife.Life
             }
 
             Relation = Relation.Dating;
-            Office = random.NextDouble() < FamilyRules.OfficeShare;
+            Office = atWork && random.NextDouble() < FamilyRules.OfficeShare;
             return Office ? FamilyNote.MetOffice : FamilyNote.Met;
         }
 
-        private FamilyNote RollBreakup(IRandom random)
+        private FamilyNote RollBreakup(IRandom random, bool atWork)
         {
             if (random.NextDouble() >= SlotBreakup)
             {
@@ -87,7 +91,7 @@ namespace NthLife.Life
             Office = false;
             ProposalDue = false;
             Breakups++;
-            return wasOffice ? FamilyNote.BrokeUpOffice : FamilyNote.BrokeUp;
+            return wasOffice && atWork ? FamilyNote.BrokeUpOffice : FamilyNote.BrokeUp;
         }
 
         /// <summary>
@@ -125,6 +129,17 @@ namespace NthLife.Life
             ProposalDue = false;
         }
 
+        /// <summary>결혼 카드(신혼집 고르기)가 남았다고 적거나 지워요. 결혼 전에 켜면 InvalidOperationException이에요 (결정 476).</summary>
+        public void SetHoneymoonDue(bool due)
+        {
+            if (due && Relation != Relation.Married)
+            {
+                throw new InvalidOperationException("결혼했을 때만 신혼집 카드가 남아요.");
+            }
+
+            HoneymoonDue = due;
+        }
+
         /// <summary>[아직은]. 카드를 닫고 연애는 그대로예요 (결정 469).</summary>
         public void Postpone()
         {
@@ -155,13 +170,14 @@ namespace NthLife.Life
                 breakups = Breakups,
                 spouse = (int)Spouse,
                 proposal_due = ProposalDue,
+                honeymoon_due = HoneymoonDue,
             };
         }
 
         /// <summary>
         /// 저장한 값으로 되살려요. 처음 그대로인 장부에만 되고(아니면 InvalidOperationException), 값이 맞지 않으면
         /// ArgumentException이고 그때는 아무것도 바꾸지 않아요: 관계·배우자 종류가 범위 밖이거나, 이별이 음수이거나,
-        /// 결혼과 배우자가 어긋나거나, 연애 중이 아닌데 사내 연애·청혼 카드가 있을 때예요.
+        /// 결혼과 배우자가 어긋나거나, 연애 중이 아닌데 사내 연애·청혼 카드가 있거나, 결혼 전인데 신혼집 카드가 있을 때예요.
         /// </summary>
         public void Restore(FamilySaveData data)
         {
@@ -170,7 +186,8 @@ namespace NthLife.Life
                 throw new ArgumentNullException(nameof(data));
             }
 
-            if (Relation != Relation.Single || Office || Breakups != 0 || Spouse != SpouseJob.None || ProposalDue)
+            if (Relation != Relation.Single || Office || Breakups != 0 || Spouse != SpouseJob.None || ProposalDue
+                || HoneymoonDue)
             {
                 throw new InvalidOperationException("이미 쓴 장부에는 되살릴 수 없어요.");
             }
@@ -181,6 +198,7 @@ namespace NthLife.Life
             Breakups = data.breakups;
             Spouse = (SpouseJob)data.spouse;
             ProposalDue = data.proposal_due;
+            HoneymoonDue = data.honeymoon_due;
         }
 
         private static void Check(FamilySaveData data)
@@ -190,7 +208,8 @@ namespace NthLife.Life
             bool valid = data.has_family && known && data.breakups >= 0;
             var relation = (Relation)data.relation;
             valid = valid && (relation == Relation.Married) == (data.spouse != (int)SpouseJob.None)
-                && (relation == Relation.Dating || (!data.office && !data.proposal_due));
+                && (relation == Relation.Dating || (!data.office && !data.proposal_due))
+                && (relation == Relation.Married || !data.honeymoon_due);
             if (!valid)
             {
                 throw new ArgumentException("가족 세이브가 없거나 관계·배우자·이별·사내 연애·청혼 값이 맞지 않아요.", nameof(data));

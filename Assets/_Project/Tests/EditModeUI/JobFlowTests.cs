@@ -2350,6 +2350,7 @@ namespace NthLife.UI.Tests
     public sealed partial class JobFlowTests
     {
         private const string ProposalTitle = "프러포즈";
+        private const string WeddingTitle = "결혼했어요!";
 
         // 대학에서 연애 중(이별 2번)으로 졸업해 입사하면 가족 장부가 그대로 이어받고, [가족] 메뉴가 "연애 중"이에요 (F3).
         [Test]
@@ -2457,6 +2458,78 @@ namespace NthLife.UI.Tests
                     Assert.That(FamilyTitle(resumed), Is.Null, "꺼 둔 진행 요약이 없어요");
                     Assert.That(resumed.Loop.DateText, Is.EqualTo(date), "꺼 둔 진행을 하지 않았어요");
                 }
+            }
+        }
+
+        // 결혼 카드가 떠 있는 채 저장하고 한 시간 뒤에 켜면 꺼 둔 진행 없이 결혼(신혼집) 카드부터 떠요. [지금 집에 살기]를
+        // 고르면 신혼집 카드 표시가 꺼지고 저장돼요 (결정 476).
+        [Test]
+        public void WeddingCardShownAgainOnResume()
+        {
+            using (TownRig saved = WorkingRig())
+            {
+                saved.Get<FinanceSession>("_finance").Family.Restore(new FamilySaveData
+                {
+                    has_family = true, relation = (int)Relation.Dating, proposal_due = true,
+                });
+                saved.Call("Update");
+                ClickCard(saved, "결혼하기");
+                Assert.That(CardTitle(saved), Is.EqualTo(WeddingTitle));
+                saved.Get<FakeClock>("_clock").UtcNow = TownRig.DefaultDay.AddHours(-1);
+                saved.Call("OnApplicationPause", true);
+                string date = saved.Loop.DateText;
+                using (TownRig resumed = TownRig.Resumed(saved.Files))
+                {
+                    Assert.That(CardTitle(resumed), Is.EqualTo(WeddingTitle));
+                    Assert.That(FamilyTitle(resumed), Is.Null, "꺼 둔 진행 요약이 없어요");
+                    Assert.That(resumed.Loop.DateText, Is.EqualTo(date), "꺼 둔 진행을 하지 않았어요");
+                    ClickCard(resumed, "지금 집에 살기");
+                    FinanceSession finance = resumed.Get<FinanceSession>("_finance");
+                    Assert.That(finance.Family.HoneymoonDue, Is.False);
+                    Assert.That(finance.Housing.Stage, Is.EqualTo(HomeStage.Parents));
+                    Assert.That(CardTitle(resumed), Is.Null);
+                    Assert.That(SavedLife(resumed).family.honeymoon_due, Is.False, "저장해요");
+                }
+            }
+        }
+
+        // 칸 끝에 다른 카드(돈 소식 등)가 떠 있으면 연애 카드는 덮지 않고 기다렸다가, 카드가 닫힌 뒤 Update가 띄워요.
+        [Test]
+        public void LoveCardWaitsForOpenCard()
+        {
+            using (TownRig rig = WorkingRig())
+            {
+                rig.Call("OpenMenu");
+                rig.Set("_familyRandom", new FakeRandom(0.0, 0.9)); // 만남, 사외
+                rig.Call("FinishPlaceSlot", WorkNews.None);
+                Assert.That(CardTitle(rig), Is.EqualTo("메뉴"), "떠 있던 카드를 덮지 않아요");
+                ClickCard(rig, "닫기");
+                Assert.That(CardTitle(rig), Is.Null);
+                rig.Call("Update");
+                Assert.That(CardTitle(rig), Is.EqualTo("연애"));
+            }
+        }
+
+        // 사직한 뒤 취준 해에도 연애를 굴리지만 사내 연애는 없어요: 만나면 사외이고 사내 굴림을 하지 않아요 (결정 475).
+        [Test]
+        public void JobSearchYearLoveIsNeverOffice()
+        {
+            JobPlay jobs = JobPlay.HighSchoolOnly("female");
+            WorkSession work = HiredWork(jobs);
+            work.Events.Clear();
+            work.RequestResign();
+            PrepSlots(jobs);
+            Assert.That(work.Settle().Resigned, Is.True);
+            using (TownRig rig = TownRig.WithPlay(jobs, work))
+            {
+                var finance = new FinanceSession(rig.Session, new ConstantRandom(0.5));
+                rig.Set("_finance", finance);
+                var random = new FakeRandom(0.0, 0.0);
+                rig.Set("_familyRandom", random);
+                rig.Call("RollFamilyAtSlotEnd");
+                Assert.That(rig.Get<FamilyNote>("_loveNote"), Is.EqualTo(FamilyNote.Met));
+                Assert.That(finance.Family.Office, Is.False);
+                Assert.That(random.Remaining, Is.EqualTo(1), "만남 굴림 하나만 써요");
             }
         }
 

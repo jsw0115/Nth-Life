@@ -11,11 +11,11 @@ namespace NthLife.Life
     {
         /// <summary>
         /// 한 칸 굴려요. 만나면 멘탈 +10, 헤어지면 멘탈 −15를 바로 적용하고 쪽지를 돌려줘요. 사내 이별이면 부르는 쪽이
-        /// <see cref="WorkSession.OfficeBreakup"/>을 불러요 (결정 471).
+        /// <see cref="WorkSession.OfficeBreakup"/>을 불러요 (결정 471). atWork가 거짓(취준 해)이면 사내 연애가 없어요 (결정 475).
         /// </summary>
-        public FamilyNote RollFamilySlot(IRandom random)
+        public FamilyNote RollFamilySlot(IRandom random, bool atWork = true)
         {
-            FamilyNote note = Family.RollSlot(random);
+            FamilyNote note = Family.RollSlot(random, atWork);
             bool met = note == FamilyNote.Met || note == FamilyNote.MetOffice;
             bool broke = note == FamilyNote.BrokeUp || note == FamilyNote.BrokeUpOffice;
             if (met || broke)
@@ -31,6 +31,7 @@ namespace NthLife.Life
 
         /// <summary>
         /// 청혼을 받아들여요. 배우자 직업에 따라 능력치 +5(개발자는 코딩, 사무직은 언어)를 받고 쉬기 덤이 합쳐져요.
+        /// 신혼 이사를 할 수 있으면 결혼 카드(신혼집 고르기)가 남았다고 적어요 (결정 476).
         /// </summary>
         public void Marry(WorkSession work, IRandom random)
         {
@@ -38,6 +39,7 @@ namespace NthLife.Life
             _school.AddGauge(Family.Spouse == SpouseJob.Developer ? GaugeType.Coding : GaugeType.Language,
                 FamilyRules.SpouseAbility);
             ApplyRestBonus();
+            Family.SetHoneymoonDue(CanHoneymoonMove);
         }
 
         /// <summary>[아직은]. 카드를 닫아요 (결정 469).</summary>
@@ -56,9 +58,11 @@ namespace NthLife.Life
 
         /// <summary>
         /// 신혼 이사: 한 칸 위로 옮겨요. 모자란 보증금은 배우자가 보태서 내 돈은 그대로예요. 못 하면 false예요 (결정 470).
+        /// 어느 쪽이든 결혼 카드는 끝나요 (결정 476).
         /// </summary>
         public bool HoneymoonMove()
         {
+            Family.SetHoneymoonDue(false);
             if (!CanHoneymoonMove)
             {
                 return false;

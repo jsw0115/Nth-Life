@@ -30,9 +30,9 @@ namespace NthLife.UI
                 return;
             }
 
-            if (ShowMoveCardIfDue() || ShowProposalCardIfDue())
+            if (ShowMoveCardIfDue() || ShowFamilyCardIfDue())
             {
-                return; // 입원 안내 등에 밀린 이사·청혼 카드는 마을이 다시 흐르기 전에 띄워요 (구현계획_주거 H7)
+                return; // 입원 안내 등에 밀린 이사·가족 카드는 마을이 다시 흐르기 전에 띄워요 (구현계획_주거 H7)
             }
 
             Advance(Time.unscaledDeltaTime);

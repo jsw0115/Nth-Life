@@ -67,9 +67,9 @@ namespace NthLife.UI
                 return;
             }
 
-            if (ShowMoveCardIfDue() || ShowProposalCardIfDue())
+            if (ShowMoveCardIfDue() || ShowFamilyCardIfDue())
             {
-                return; // 이사·청혼 카드를 못 본 채면 진행하지 않고 카드부터 띄워요 (이어 하기와 같아요, H7)
+                return; // 이사·가족 카드를 못 본 채면 진행하지 않고 카드부터 띄워요 (이어 하기와 같아요, H7)
             }
 
             (OfflineReport report, Action showStop) = RunOffline(millis);
@@ -251,7 +251,7 @@ namespace NthLife.UI
                     return OfflineStop.StageStep;
                 }
 
-                if (Family != FamilyEvent.None || _c.FamilyCardsWaiting) // 대학 사건이나 직장 연애·청혼 카드
+                if (Family != FamilyEvent.None || _c.FamilyCardsWaiting) // 대학 사건이나 직장 가족 카드
                 {
                     return OfflineStop.Popup;
                 }

@@ -120,6 +120,34 @@ namespace NthLife.Tests
             Assert.LessOrEqual(rich.NetWorth(0), before);
         }
 
+        // 결혼할 때 신혼 이사를 할 수 있으면 신혼집 카드 표시가 켜지고, 이사하면 꺼져요 (결정 476).
+        [Test]
+        public void MarryMarksHoneymoonDue()
+        {
+            var finance = Begin(0, out _, out var work);
+            Wed(finance, work);
+            Assert.IsTrue(finance.Family.HoneymoonDue);
+
+            Assert.IsTrue(finance.HoneymoonMove());
+            Assert.IsFalse(finance.Family.HoneymoonDue);
+
+            var jeonse = Begin(60_000_000, out _, out var work2);
+            Assert.IsTrue(jeonse.MoveHome(HomeStage.Jeonse));
+            Wed(jeonse, work2);
+            Assert.IsFalse(jeonse.Family.HoneymoonDue, "전세에서는 옮길 곳이 없어요");
+        }
+
+        // 취준 해(직장이 없음)의 만남은 사외예요 (결정 475).
+        [Test]
+        public void RollFamilySlotWithoutJobMeetsOutside()
+        {
+            var finance = Begin(0, out _, out _);
+            var random = new FakeRandom(0.0, 0.0);
+
+            Assert.AreEqual(FamilyNote.Met, finance.RollFamilySlot(random, false));
+            Assert.AreEqual(1, random.Remaining);
+        }
+
         [Test]
         public void NoHoneymoonFromJeonseOrOwned()
         {

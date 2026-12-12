@@ -204,6 +204,7 @@ namespace NthLife.Tests
                 f.relation = (int)Relation.Unmarried;
                 f.proposal_due = true;
             }));
+            Assert.Throws<ArgumentException>(SpoiledFamily(f => f.honeymoon_due = true), "결혼 전에는 신혼집 카드가 없어요");
         }
 
         [Test]
@@ -212,8 +213,10 @@ namespace NthLife.Tests
             var married = new FamilyLedger();
             married.TakeOver(true, 0);
             married.Marry(Career.Office, new FakeRandom(0.9));
+            married.SetHoneymoonDue(true);
             var revived = new FamilyLedger();
             revived.Restore(married.ToSave());
+            Assert.That(revived.HoneymoonDue, Is.True, "신혼집 카드도 되살려요 (결정 476)");
             Assert.That(revived.Relation, Is.EqualTo(Relation.Married));
             Assert.That(revived.Spouse, Is.EqualTo(SpouseJob.Office));
             Assert.Throws<InvalidOperationException>(() => revived.Restore(married.ToSave()));

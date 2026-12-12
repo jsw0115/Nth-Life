@@ -56,6 +56,43 @@ namespace NthLife.Tests
             Assert.AreEqual(Relation.Single, none.Relation);
         }
 
+        // 취준 해(직장이 없음)에는 사내 연애가 없어요: 만나면 늘 사외이고 사내 굴림을 하지 않아요 (결정 475).
+        [Test]
+        public void JobSearchMeetIsNeverOffice()
+        {
+            var ledger = new FamilyLedger();
+            var random = new FakeRandom(0.0, 0.4);
+
+            Assert.AreEqual(FamilyNote.Met, ledger.RollSlot(random, false));
+            Assert.IsFalse(ledger.Office);
+            Assert.AreEqual(1, random.Remaining, "만남 굴림 하나만 써요");
+        }
+
+        // 취준 해에 사내 연애가 끝나면 그냥 이별이에요: 깎을 실적이 없어요 (결정 475).
+        [Test]
+        public void JobSearchOfficeBreakupIsOrdinary()
+        {
+            var ledger = Dating(true);
+
+            Assert.AreEqual(FamilyNote.BrokeUp, ledger.RollSlot(new FakeRandom(0.0), false));
+            Assert.IsFalse(ledger.Office);
+            Assert.AreEqual(1, ledger.Breakups);
+        }
+
+        // 신혼집 카드 표시는 결혼했을 때만 켤 수 있고, 끄면 꺼져요 (결정 476).
+        [Test]
+        public void HoneymoonDueOnlyWhenMarried()
+        {
+            var ledger = Dating(false);
+            Assert.Throws<InvalidOperationException>(() => ledger.SetHoneymoonDue(true));
+            ledger.Marry(Career.Office, new FakeRandom(0.9));
+
+            ledger.SetHoneymoonDue(true);
+            Assert.IsTrue(ledger.HoneymoonDue);
+            ledger.SetHoneymoonDue(false);
+            Assert.IsFalse(ledger.HoneymoonDue);
+        }
+
         [Test]
         public void BreakupCounts()
         {
