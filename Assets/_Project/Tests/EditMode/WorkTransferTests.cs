@@ -486,6 +486,31 @@ namespace NthLife.Tests
             Assert.That(work.TotalYears, Is.EqualTo(3));
         }
 
+        // 사직 해 마지막 칸 끝에 사내 이별이 나도 그 여파(다음 칸 실적 −10%)는 취준 해를 건너 재입사 뒤 첫 칸에 가지 않아요
+        // (결정 471, 최종 검토).
+        [Test]
+        public void RejoinClearsOfficeBreakup()
+        {
+            var (school, work) = Begun(50, Start());
+            work.RequestResign();
+            SlotsHome(school, GameCalendar.SlotsPerYear);
+            work.OfficeBreakup();
+            WorkSessionTests.SettleWithExam(work);
+            Assert.That(work.Resigned, Is.True);
+            school.AddJobPrepYear();
+            WorkSessionTests.Year(school, Place.Home);
+            Assert.That(OfficeBreakupSaved(work), Is.True, "취준 해에는 칸이 끝나도 그대로예요");
+            work.Rejoin(Start(grade: "E"));
+            Assert.That(OfficeBreakupSaved(work), Is.False);
+        }
+
+        private static bool OfficeBreakupSaved(WorkSession work)
+        {
+            var life = new WorkLifeSaveData();
+            work.ToSave(new CareerData(), life, new DevSaveData());
+            return life.office_breakup;
+        }
+
         // 사직 해 마지막 칸에 쓰러지면(휴직 까닭 쓰러짐) 취준 첫 칸이 입원이고, 재입사하면 휴직 예약이 비어요.
         [Test]
         public void RejoinClearsLeave()

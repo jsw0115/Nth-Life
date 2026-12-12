@@ -9,7 +9,7 @@ namespace NthLife.Life
         Unmarried,
     }
 
-    /// <summary>배우자 직업이에요 (결정 436). 능력 보너스와 월급 계산에 써요.</summary>
+    /// <summary>배우자 직업이에요 (결정 436). 결혼할 때 능력 보너스에만 써요 (배우자 수입은 없어요, 결정 13·30).</summary>
     public enum SpouseJob
     {
         None,

@@ -70,6 +70,20 @@ namespace NthLife.UI
         }
 
         /// <summary>
+        /// [비혼으로 살기] 확인 카드: [비혼으로 살기][취소]예요. 되돌릴 수 없어서 청혼 카드와 [가족] 메뉴 모두 이 카드를
+        /// 거쳐요 (결정 478). 문장은 제안 문구예요.
+        /// </summary>
+        public static WorkCardData UnmarriedConfirm(Action confirm, Action cancel)
+        {
+            return new WorkCardData
+            {
+                Title = "비혼",
+                Message = "비혼으로 살까요?\n이번 생에서는 되돌릴 수 없어요 (결혼·자녀 없음)",
+                Buttons = new List<CardButton> { Button("비혼으로 살기", confirm), Button("취소", cancel) },
+            };
+        }
+
+        /// <summary>
         /// [가족] 메뉴 카드: 나이와 관계, 미혼이나 연애 중이면 결혼·비혼 보상 두 줄과 [비혼으로 살기], [닫기]예요
         /// (결정 469, 화면 명세 11-6).
         /// </summary>

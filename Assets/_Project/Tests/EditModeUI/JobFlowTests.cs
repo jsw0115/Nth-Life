@@ -2351,6 +2351,7 @@ namespace NthLife.UI.Tests
     {
         private const string ProposalTitle = "프러포즈";
         private const string WeddingTitle = "결혼했어요!";
+        private const string UnmarriedTitle = "비혼";
 
         // 대학에서 연애 중(이별 2번)으로 졸업해 입사하면 가족 장부가 그대로 이어받고, [가족] 메뉴가 "연애 중"이에요 (F3).
         [Test]
@@ -2428,6 +2429,7 @@ namespace NthLife.UI.Tests
                 rig.Call("OpenMenu");
                 ClickCard(rig, "가족");
                 ClickCard(rig, "비혼으로 살기");
+                ClickCard(rig, "비혼으로 살기"); // 확인 카드 (결정 478)
                 Assert.That(rig.Get<FinanceSession>("_finance").Family.Relation, Is.EqualTo(Relation.Unmarried));
                 Assert.That(rig.Session.RecoveryBonusId, Is.EqualTo(WorkSession.RestId));
                 Assert.That(rig.Session.RecoveryBonusPercent, Is.EqualTo(
@@ -2533,9 +2535,92 @@ namespace NthLife.UI.Tests
             }
         }
 
-        // 고졸 직장 판을 그 나이까지 늘리고(휴직 해) 연애 중으로 둬요. 돈 세션은 해마다 폭락 없는 해로 다시 붙이고(소식 카드가
-        // 끼지 않게) 사건 일정은 비워요.
+        // [가족] 메뉴의 [비혼으로 살기]는 확인 카드를 먼저 띄워요. [취소]는 메뉴로 돌아가고 관계는 그대로예요 (결정 478).
+        [Test]
+        public void MenuUnmarriedCancelReturnsToMenu()
+        {
+            using (TownRig rig = WorkingRig())
+            {
+                rig.Call("OpenMenu");
+                ClickCard(rig, "가족");
+                ClickCard(rig, "비혼으로 살기");
+                Assert.That(CardTitle(rig), Is.EqualTo(UnmarriedTitle));
+                Assert.That(CardText(rig), Does.Contain("되돌릴 수 없어요"));
+                ClickCard(rig, "취소");
+                Assert.That(CardTitle(rig), Is.EqualTo("가족"));
+                Assert.That(rig.Get<FinanceSession>("_finance").Family.Relation, Is.EqualTo(Relation.Single));
+            }
+        }
+
+        // 청혼 카드의 [비혼으로 살기]도 확인을 받아요. [취소]면 청혼 카드로 돌아가고 카드는 남아 있어요. 확인 카드가 떠 있는 채
+        // 껐다 켜도 청혼 카드가 다시 떠요. 확인하면 비혼이에요 (결정 478).
+        [Test]
+        public void ProposalUnmarriedNeedsConfirm()
+        {
+            using (TownRig saved = ProposalRig())
+            {
+                ClickCard(saved, "비혼으로 살기");
+                Assert.That(CardTitle(saved), Is.EqualTo(UnmarriedTitle));
+                ClickCard(saved, "취소");
+                Assert.That(CardTitle(saved), Is.EqualTo(ProposalTitle));
+                FamilyLedger family = saved.Get<FinanceSession>("_finance").Family;
+                Assert.That(family.ProposalDue, Is.True);
+                ClickCard(saved, "비혼으로 살기");
+                saved.Call("OnApplicationPause", true);
+                using (TownRig resumed = TownRig.Resumed(saved.Files))
+                {
+                    Assert.That(CardTitle(resumed), Is.EqualTo(ProposalTitle), "확인 전이라 청혼 카드부터예요");
+                }
+
+                ClickCard(saved, "비혼으로 살기");
+                Assert.That(family.Relation, Is.EqualTo(Relation.Unmarried));
+                Assert.That(family.ProposalDue, Is.False);
+                Assert.That(CardTitle(saved), Is.Null);
+            }
+        }
+
+        // 한 해 마지막 칸 끝에 막 만났으면 그 칸에는 청혼을 굴리지 않아요 (결정 479).
+        [Test]
+        public void NoProposalOnTheSlotYouMet()
+        {
+            using (TownRig rig = AgedRig(27))
+            {
+                ReachLastSlot(rig);
+                var random = new FakeRandom(0.0, 0.9, 0.0); // 만남, 사외, (굴렸다면) 청혼
+                rig.Set("_familyRandom", random);
+                rig.PassDaysUntil(() => rig.Loop.Slot == null);
+                FamilyLedger family = rig.Get<FinanceSession>("_finance").Family;
+                Assert.That(family.Relation, Is.EqualTo(Relation.Dating));
+                Assert.That(family.ProposalDue, Is.False);
+                Assert.That(random.Remaining, Is.EqualTo(1), "청혼 굴림을 쓰지 않아요");
+                Assert.That(CardTitle(rig), Is.EqualTo("연애"));
+            }
+        }
+
+        // 청혼 카드가 떠 있는 직장 판이에요 (연애 중, 카드는 Update가 띄움).
+        private static TownRig ProposalRig()
+        {
+            TownRig rig = WorkingRig();
+            rig.Get<FinanceSession>("_finance").Family.Restore(new FamilySaveData
+            {
+                has_family = true, relation = (int)Relation.Dating, proposal_due = true,
+            });
+            rig.Call("Update");
+            Assert.That(CardTitle(rig), Is.EqualTo(ProposalTitle));
+            return rig;
+        }
+
+        // 고졸 직장 판을 그 나이까지 늘리고(휴직 해) 연애 중으로 둬요.
         private static TownRig DatingRig(int age)
+        {
+            TownRig rig = AgedRig(age);
+            rig.Get<FinanceSession>("_finance").Family.TakeOver(true, 0);
+            return rig;
+        }
+
+        // 고졸 직장 판을 그 나이까지 늘려요(휴직 해, 미혼). 돈 세션은 해마다 폭락 없는 해로 다시 붙이고(소식 카드가 끼지 않게)
+        // 사건 일정은 비워요.
+        private static TownRig AgedRig(int age)
         {
             TownRig rig = WorkingRig();
             rig.Call("AttachFinance", new FinanceSession(rig.Session, new ConstantRandom(0.5)));
@@ -2546,12 +2631,22 @@ namespace NthLife.UI.Tests
             }
 
             Assert.That(rig.Session.Age, Is.EqualTo(age));
-            rig.Get<FinanceSession>("_finance").Family.TakeOver(true, 0);
             return rig;
         }
 
         // 해의 마지막 칸까지 가서(가족 굴림은 아무 일 없음) 그 칸 끝에 이별 없음·청혼을 굴려요. 결산보다 청혼 카드가 먼저예요.
         private static void ProposeAtYearEnd(TownRig rig)
+        {
+            ReachLastSlot(rig);
+            rig.Set("_familyRandom", new FakeRandom(0.99, 0.0)); // 이별 없음, 청혼
+            rig.PassDaysUntil(() => rig.Loop.Slot == null);
+            Assert.That(CardTitle(rig), Is.EqualTo(ProposalTitle));
+            Assert.That(YearEndShown(rig), Is.False, "결산은 카드 뒤예요");
+            rig.Set("_familyRandom", new ConstantRandom(0.99)); // 결혼하면 배우자는 사무직이에요
+        }
+
+        // 해의 마지막 칸까지 가요 (가족 굴림은 그 전까지 아무 일 없음).
+        private static void ReachLastSlot(TownRig rig)
         {
             for (var i = 0; i < GameCalendar.SlotsPerYear && !LastSlotOfYear(rig); i++)
             {
@@ -2563,11 +2658,6 @@ namespace NthLife.UI.Tests
 
             Assert.That(LastSlotOfYear(rig), Is.True);
             rig.Refill();
-            rig.Set("_familyRandom", new FakeRandom(0.99, 0.0)); // 이별 없음, 청혼
-            rig.PassDaysUntil(() => rig.Loop.Slot == null);
-            Assert.That(CardTitle(rig), Is.EqualTo(ProposalTitle));
-            Assert.That(YearEndShown(rig), Is.False, "결산은 카드 뒤예요");
-            rig.Set("_familyRandom", new ConstantRandom(0.99)); // 결혼하면 배우자는 사무직이에요
         }
 
         private static bool LastSlotOfYear(TownRig rig) =>

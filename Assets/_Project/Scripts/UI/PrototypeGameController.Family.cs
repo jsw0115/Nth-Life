@@ -5,7 +5,7 @@ using NthLife.Life;
 namespace NthLife.UI
 {
     /// <summary>
-    /// 직장 시기 연애·청혼·결혼·비혼을 컨트롤러에 이어요 (구현계획_가족 Task 5, 결정 436·446·451·469~471·474~476,
+    /// 직장 시기 연애·청혼·결혼·비혼을 컨트롤러에 이어요 (구현계획_가족 Task 5, 결정 436·446·451·469~471·474~479,
     /// F2·F4·F14). 돈 세션이 있으면(사직한 뒤 취준 해 포함, 사내 연애는 직장일 때만) 칸이 끝날 때마다 연애·이별을 한 번,
     /// 한 해 마지막 칸이면 청혼을 한 번 굴려요. 카드는 마을 위에 떠서 날이 멈추고 연애 → 청혼 → 결혼(신혼집) 카드 차례예요.
     /// 다른 팝업이 떠 있으면 덮지 않고 기다려요. 직장 단계 화면(결산 등)은 카드를 닫고 쉬는 시간이 지난 뒤예요 (결정 451).
@@ -46,7 +46,8 @@ namespace NthLife.UI
                 _work.OfficeBreakup();
             }
 
-            if (_session.IsYearComplete)
+            bool met = _loveNote == FamilyNote.Met || _loveNote == FamilyNote.MetOffice;
+            if (_session.IsYearComplete && !met) // 막 만난 칸에는 청혼을 굴리지 않아요 (결정 479)
             {
                 _finance.RollProposal(_familyRandom);
             }
@@ -94,7 +95,8 @@ namespace NthLife.UI
         }
 
         private WorkCardData ProposalCard() => FamilyPresenter.ProposalCard(_finance.Family.Office,
-            () => Guarded(OnMarry), () => Guarded(OnPostpone), () => Guarded(OnStayUnmarried));
+            () => Guarded(OnMarry), () => Guarded(OnPostpone),
+            () => Guarded(() => AskUnmarried(() => ShowCard(ProposalCard()))));
 
         private WorkCardData WeddingCard() => FamilyPresenter.WeddingCard(_finance.Family.Spouse,
             _finance.CanHoneymoonMove, () => Guarded(OnHoneymoonMove), () => Guarded(OnStayHome));
@@ -128,7 +130,14 @@ namespace NthLife.UI
             CloseWorkCard();
         }
 
-        // [비혼으로 살기]: 청혼 카드와 [가족] 메뉴가 같이 써요 (결정 469).
+        // [비혼으로 살기]는 확인 카드를 먼저 띄워요. [취소]는 온 카드(청혼 카드나 [가족] 메뉴)로 돌아가요. 확인 카드는 저장하지
+        // 않아요: 청혼 카드에서 왔으면 ProposalDue가 남아 있어 켤 때 청혼 카드부터예요 (결정 478).
+        private void AskUnmarried(Action back)
+        {
+            ShowCard(FamilyPresenter.UnmarriedConfirm(() => Guarded(OnStayUnmarried), () => Guarded(back)));
+        }
+
+        // 확인 카드의 [비혼으로 살기]: 청혼 카드와 [가족] 메뉴가 같이 써요 (결정 469·478).
         private void OnStayUnmarried()
         {
             _finance.StayUnmarried(_work);
@@ -139,7 +148,7 @@ namespace NthLife.UI
         private void OpenFamilyMenu()
         {
             ShowCard(FamilyPresenter.FamilyMenu(_finance.Family, _session.Age,
-                () => Guarded(OnStayUnmarried), () => Guarded(CloseWorkCard)));
+                () => Guarded(() => AskUnmarried(OpenFamilyMenu)), () => Guarded(CloseWorkCard)));
         }
 
         // 첫 입사: 대학을 다녔으면 대학 연애·이별 횟수를 이어받아요 (F3). 무작위는 쓰지 않아요.
