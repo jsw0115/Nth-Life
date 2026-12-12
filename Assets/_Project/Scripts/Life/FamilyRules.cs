@@ -84,5 +84,32 @@ namespace NthLife.Life
 
         /// <summary>자녀가 결혼할 확률. 초안 (결정 447).</summary>
         public const double ChildMarryChance = 0.50;
+
+        /// <summary>첫째 첫만남이용권. 2026년 기준, 확인 필요 (결정 437, 인생 초안 4-5).</summary>
+        public const int FirstMeetFirst = 2_000_000;
+
+        /// <summary>둘째 이후 첫만남이용권. 2026년 기준, 확인 필요 (결정 437, 인생 초안 4-5).</summary>
+        public const int FirstMeetMore = 3_000_000;
+
+        /// <summary>부모급여 0세 월 금액. 2026년 기준, 확인 필요 (결정 437, 480).</summary>
+        public const int ParentBenefitAge0 = 1_000_000;
+
+        /// <summary>부모급여 1세 월 금액. 2026년 기준, 확인 필요 (결정 437, 480).</summary>
+        public const int ParentBenefitAge1 = 500_000;
+
+        /// <summary>육아휴직 급여 상한: 1~3달, 4~6달, 7달부터. 2026년 기준, 확인 필요 (결정 437).</summary>
+        public static readonly int[] LeaveCaps = { 2_500_000, 2_000_000, 1_600_000 };
+
+        /// <summary>육아휴직 보기 [없음][3개월][6개월][1년]이 쓰는 칸 수. 초안 (결정 472).</summary>
+        public static readonly int[] LeaveSlots = { 0, 1, 2, 4 };
+
+        /// <summary>신생아가 있으면 주택담보대출 금리가 줄어요 (−1.0%p). 초안 (인생 초안 4-2).</summary>
+        public const double NewbornRateCut = 0.01;
+
+        /// <summary>막내가 이 나이가 되기 전까지 신생아로 쳐요. 초안 (결정 480).</summary>
+        public const int NewbornMaxAge = 2;
+
+        /// <summary>자녀 나이 장면이 나오는 나이. 초안 (결정 480).</summary>
+        public static readonly int[] ChildCutAges = { 8, 17, 20 };
     }
 }

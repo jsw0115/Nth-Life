@@ -12,13 +12,15 @@ namespace NthLife.Life
         MetOffice,
         BrokeUp,
         BrokeUpOffice,
+        ChildAge,
+        Grandchild,
     }
 
     /// <summary>
     /// 직장 시기 연애·청혼·결혼·비혼 상태예요 (구현계획_가족 Task 1, 결정 436·446·469·471). 무작위는 부르는 쪽이
     /// 넘겨요. 게이지는 건드리지 않고 상태만 바꿔요.
     /// </summary>
-    public sealed class FamilyLedger
+    public sealed partial class FamilyLedger
     {
         private static readonly double SlotMeet = SlotWeight.PerSlotChance(FamilyRules.MeetChance);
         private static readonly double SlotBreakup = SlotWeight.PerSlotChance(FamilyRules.BreakupChance);
