@@ -1,0 +1,259 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using NthLife.Characters;
+using NthLife.Gauges;
+using NthLife.Life;
+
+namespace NthLife.UI
+{
+    /// <summary>
+    /// 엔딩 카드·은퇴·노후를 게임 흐름에 이어요 (구현계획_엔딩대물림 Task 5, 결정 439·440·494). 엔딩은 다음 칸을 시작하기
+    /// 전에 판정하고, 카드에 답해야 장부에 적어서 뜬 채 꺼지면 켤 때 다시 떠요 (G3·G4). 은퇴한 판은 날이 흐르지 않고
+    /// 노후 카드로 5년씩 가요.
+    /// </summary>
+    public sealed partial class PrototypeGameController
+    {
+        private RetireActivity[] _picks; // 노후 카드에서 고른 세 칸 (저장하지 않아요)
+        private bool _endedByCard; // [여기서 끝내기]로 끝낸 판
+
+        private bool Retired => _work != null && _work.IsRetired;
+
+        // 끝난 판(100세·두 번째 0)은 묻지 않고 정산에서 적어요 (RecordFinalEndings).
+        private bool LifeOver => Retired && (_session.Age >= RetirementRules.EndAge || _session.ZeroLimitReached);
+
+        private bool EndingDue => _finance != null && !LifeOver && _endings.NewlyMet(Facts()).Count > 0;
+
+        private void ClearEnding()
+        {
+            _endings = new EndingLedger(); // 앞 인생의 엔딩은 따라오지 않아요
+            _picks = new[] { RetireActivity.HealthCare, RetireActivity.Hobby, RetireActivity.HomeRest };
+            _endedByCard = false;
+        }
+
+        // 지금의 엔딩 판정 값이에요. 정년퇴직은 예약·취준 해가 아닌 정년 은퇴에 그 회사 10년이어야 해요 (G6, 결정 491).
+        private EndingFacts Facts() => new EndingFacts(_work.Career, _work.Track, _work.Level, _session.Age,
+            _finance.NetWorth(_work.Loan.Balance), _finance.Market.RealizedGain + _finance.Market.UnrealizedGain,
+            _work.IsRetired && !_work.Resigned && !_work.RetirePending && _work.FullTenure);
+
+        // 직장·취업 화면보다 먼저 보는 화면이에요: 엔딩 카드 → 노후. 재직 중이든 취준 해든 같아요 (G3·G5).
+        private bool ShowLifeStep()
+        {
+            RetireAfterPrepYear();
+            WorkStep step = WorkFlow.BeforeSlot(_work, EndingDue);
+            bool due = step == WorkStep.Ending || step == WorkStep.OldAge;
+            if (due)
+            {
+                ShowWork(step);
+            }
+
+            return due;
+        }
+
+        // 사직한 사람의 취준 해가 끝났으면(지원 시즌 앞) 예약·정년 나이를 보고 은퇴해요 (결정 491).
+        private void RetireAfterPrepYear()
+        {
+            if (_work != null && JobFlow.BeforeSlot(_job) == JobStep.OpenSeason && _work.RetireIfDue())
+            {
+                SaveLifeIfAllowed();
+            }
+        }
+
+        private void ShowEnding()
+        {
+            ShowOnly(_grade);
+            if (ShowNewsBeforeEnding())
+            {
+                return;
+            }
+
+            IReadOnlyList<EndingKind> kinds = _endings.NewlyMet(Facts());
+            bool fire = kinds.Contains(EndingKind.Fire) && !_work.IsRetired;
+            ShowCard(EndingPresenter.Card(kinds, fire, () => Guarded(() => OnStopHere(kinds)),
+                () => Guarded(() => OnGoOn(kinds, !fire)), () => Guarded(() => OnRetireFromCard(kinds))));
+        }
+
+        // 칸의 마지막 날 추첨처럼 칸 사이에 남은 돈 소식은 엔딩 카드보다 먼저 띄워요 (G3). 닫으면 CloseNewsCard가
+        // NextSlot으로 다시 와요.
+        private bool ShowNewsBeforeEnding()
+        {
+            WorkCardData news = NewsCard(_finance.TakeNews());
+            if (news == null)
+            {
+                return false;
+            }
+
+            RefreshHud();
+            ShowCard(news);
+            return true;
+        }
+
+        private void OnStopHere(IReadOnlyList<EndingKind> kinds)
+        {
+            _endings.Record(kinds);
+            _endedByCard = true;
+            ShowFinal();
+        }
+
+        // [더 살아 보기]는 업적 ACH-18을 켜요. 파이어족 카드의 [계속 일하기]는 켜지 않아요.
+        private void OnGoOn(IReadOnlyList<EndingKind> kinds, bool liveOn)
+        {
+            if (liveOn)
+            {
+                GrantAll(new[] { AchievementTable.EnjoyRetirement });
+            }
+
+            OnEndingAnswered(kinds);
+        }
+
+        // [은퇴하고 노후로]: 그해 결산(사직했으면 취준 해 끝)에 은퇴해요 (결정 439).
+        private void OnRetireFromCard(IReadOnlyList<EndingKind> kinds)
+        {
+            _work.ReserveRetirement();
+            OnEndingAnswered(kinds);
+        }
+
+        private void OnEndingAnswered(IReadOnlyList<EndingKind> kinds)
+        {
+            _endings.Record(kinds);
+            CloseWorkCard(); // 적은 장부를 저장해요
+            NextSlot();
+        }
+
+        // 노후 카드예요. 100세가 됐거나 두 번째 0이면 마무리 화면이에요 (G7·G9).
+        private void ShowOldAge()
+        {
+            RetirementSession retirement = NewRetirement();
+            if (retirement.Over)
+            {
+                ShowFinal();
+                return;
+            }
+
+            ShowOnly(_grade);
+            _grade.SetStatus(string.Empty);
+            RefreshHud();
+            ShowCard(EndingPresenter.OldAge(retirement, _picks, _session, FirstOldAgeCard,
+                slot => Guarded(() => OnPickCycled(slot)), () => Guarded(OnBundlePassed),
+                () => Guarded(OpenMoneyFromOldAge), () => Guarded(OpenMenu)));
+        }
+
+        // 은퇴 뒤의 칸은 선택 기록이 없어서, 마지막 기록이 바로 앞 칸이면 아직 한 묶음도 안 보냈어요 (G10).
+        private bool FirstOldAgeCard => _session.History.Count > 0
+            && _session.History[_session.History.Count - 1].SlotIndex == _session.SlotsDone - 1;
+
+        // 노후 세션은 가진 상태가 없어서 쓸 때마다 만들어요. 은퇴 월급이 없는 예전 세이브는 지금 월급이에요.
+        private RetirementSession NewRetirement() => new RetirementSession(_session, _finance,
+            _work.LastPay > 0 ? _work.LastPay : _work.MonthlyPay, _session.FindChoice(WorkSession.RestId),
+            _familyRandom);
+
+        // 칸 버튼은 고를 수 있는 다음 일로 바꿔요. 손주는 열렸을 때만이에요.
+        private void OnPickCycled(int slot)
+        {
+            RetirementSession retirement = NewRetirement();
+            int count = Enum.GetValues(typeof(RetireActivity)).Length;
+            do
+            {
+                _picks[slot] = (RetireActivity)(((int)_picks[slot] + 1) % count);
+            }
+            while (!retirement.CanPick(_picks[slot]));
+
+            ShowOldAge();
+        }
+
+        // [5년 보내기]: 바로 계산하고 결과 카드를 띄워요 (결정 488). 자녀 결혼을 굴린 결과라 바로 저장해요.
+        private void OnBundlePassed()
+        {
+            BundleReport report = NewRetirement().Pass(_picks);
+            RefreshTown(); // 지난 해의 코인 (결정 300·359)
+            SaveLifeIfAllowed();
+            ShowCard(EndingPresenter.Result(report, () => Guarded(OnBundleClosed)));
+        }
+
+        private void OnBundleClosed()
+        {
+            CloseWorkCard();
+            NextSlot();
+        }
+
+        private void OpenMoneyFromOldAge()
+        {
+            _workCard.Hide();
+            OpenMoneyMenu(_moneyTab);
+        }
+
+        // [돈]·[메뉴]·옷장·업적을 닫아 노후에 아무 팝업도 없으면 노후 화면을 다시 띄워요 (결정 496). Update가 불러요.
+        private void ReturnToOldAge()
+        {
+            if (Retired && LifeStarted && _grade.gameObject.activeSelf && !PopupOpen())
+            {
+                NextSlot();
+            }
+        }
+
+        // [메뉴]의 은퇴 버튼이에요: 예약했으면(파이어족 예약도) [은퇴 취소], 대표면 [은퇴하기] (결정 161·439·499).
+        private CardButton RetireMenuButton()
+        {
+            if (!LifeStarted || _work == null || _work.IsRetired)
+            {
+                return null;
+            }
+
+            if (_work.RetirePending)
+            {
+                return WorkEventPresenter.Button("은퇴 취소", () => Guarded(OnRetireCancelled));
+            }
+
+            // 이직을 알아보는 중에는 예약하지 않아요: 예약하면 회사를 바꿀 수 없어요 (결정 500).
+            return _work.CanRetire && _job?.IsTransfer != true
+                ? WorkEventPresenter.Button("은퇴하기", () => Guarded(AskRetire)) : null;
+        }
+
+        private void AskRetire() => ShowCard(EndingPresenter.RetireConfirm(
+            () => Guarded(OnRetireReserved), () => Guarded(OpenMenu)));
+
+        private void OnRetireReserved()
+        {
+            _work.ReserveRetirement();
+            CloseWorkCard();
+        }
+
+        private void OnRetireCancelled()
+        {
+            _work.CancelRetirement();
+            SaveLifeIfAllowed();
+            OpenMenu();
+        }
+
+        // 노후에서 끝난 판(100세·두 번째 0)은 카드 없이 남은 엔딩을 적어요 (G12). 100세면 행복한 노후도 봐요 (두 번째 0은 빼요).
+        private void RecordFinalEndings()
+        {
+            if (!Retired || _finance == null)
+            {
+                return;
+            }
+
+            _endings.Record(_endings.NewlyMet(Facts()));
+            GaugeSet gauges = _session.Gauges;
+            if (!_session.ZeroLimitReached && EndingRules.IsHappyOld(
+                _session.Age, gauges.Get(GaugeType.Health), gauges.Get(GaugeType.Mental)))
+            {
+                _endings.Record(new[] { EndingKind.HappyOld });
+            }
+        }
+
+        // 은퇴했거나 [여기서 끝내기]로 끝난 판의 머리글과 제목이에요. 조기 종료한 판은 그대로예요.
+        private void MarkEnding(FinalScreenData summary)
+        {
+            RecordFinalEndings();
+            if (_session.IsEarlyEnded || !(Retired || _endedByCard))
+            {
+                return;
+            }
+
+            EndingKind? best = _endings.Best();
+            summary.Headline = "인생 마무리";
+            summary.Title = best.HasValue ? UiText.EndingName(best.Value) : $"{_session.Age}세 인생";
+        }
+    }
+}

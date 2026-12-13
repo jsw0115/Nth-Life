@@ -235,7 +235,7 @@ namespace NthLife.UI
             _loop = NewLoop();
             ClearSpan();
             ClearNight();
-            _endings = new EndingLedger(); // 앞 인생의 엔딩은 따라오지 않아요
+            ClearEnding();
             _touring = false;
             _delay = 0f;
             _afterPopup = null; // 앞 판(깨진 이어 하기 포함)의 팝업·이직 시즌 동작을 남기지 않아요 (최종 리뷰)
@@ -307,7 +307,9 @@ namespace NthLife.UI
         // 취업을 시작한 판은 취준 해가 끝나도 학교를 끝낸 화면으로 가지 않아요 (취업 구현 계획 Task 9).
         // 직장이 시작되면 취업 분기를 타지 않아요 (입사 뒤 JobPhase.Joined가 계속 Join이라서, 직장 Task 6).
         // 사직해 취준 해를 지나는 동안은 다시 취업 분기예요 (구현계획_이직휴직 Task 6).
-        private bool ShowStageStep() => Employed != null ? ShowWorkStep() : ShowJobStep() || ShowCampusStep();
+        // 엔딩 카드와 노후는 그보다 먼저예요 (구현계획_엔딩대물림 G3·G5).
+        private bool ShowStageStep() =>
+            ShowLifeStep() || (Employed != null ? ShowWorkStep() : ShowJobStep() || ShowCampusStep());
 
         // 대학 한 해·학기가 시작될 때 처리할 일(휴학 제안, 등록금)이 있으면 그 화면을 띄우고 true예요.
         private bool ShowCampusStep()
@@ -788,6 +790,7 @@ namespace NthLife.UI
             summary.Enrollment = EnrollmentLine();
             MarkHired(summary);
             MarkWork(summary);
+            MarkEnding(summary);
             _final.Bind(summary);
             int bonus = _coins.ForEnding();
             _closet.Earn(bonus);

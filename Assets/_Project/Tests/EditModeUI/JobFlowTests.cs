@@ -85,7 +85,7 @@ namespace NthLife.UI.Tests
             }
 
             Assert.That(play.Work.IsRetired, Is.True);
-            Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.Retire));
+            Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.OldAge));
         }
 
         // 회사원·첫 승진 4년 판: 1·2년째 끝은 결산만, 3년째 끝(특급 심사 해)은 시험이 먼저예요. 시험을 본 뒤에는
@@ -153,7 +153,7 @@ namespace NthLife.UI.Tests
             Assert.That(play.Work.IsRetired, Is.True);
             Assert.That(play.Work.Level, Is.EqualTo(4), "정년 결산에서 4단계가 됐어요");
             Assert.That(play.Work.ServerOfferPending, Is.False, "정년퇴직한 뒤에는 증설을 묻지 않아요 (8-4 WU-04)");
-            Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.Retire));
+            Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.OldAge));
         }
 
         // 동기 단톡방은 누락한 해에만, 그리고 정년 해가 아닐 때만 떠요 (다음 심사가 없어서 독기를 말할 수 없어요).
@@ -198,7 +198,7 @@ namespace NthLife.UI.Tests
 
             Assert.That(play.Work.IsRetired, Is.True);
             Assert.That(play.Work.TrackPending, Is.True, "정년 결산에서 시니어가 됐어요");
-            Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.Retire));
+            Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.OldAge));
         }
 
         // 취업 세션을 먼저 떼어 내야 직장 보기 거르기가 지워지지 않아요 (취업 Detach가 거르기를 null로 비움).
@@ -246,7 +246,7 @@ namespace NthLife.UI.Tests
 
             Assert.That(play.Work.IsRetired, Is.True);
             Assert.That(play.Work.MissStreak, Is.GreaterThanOrEqualTo(WorkRules.TransferMisses));
-            Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.Retire));
+            Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.OldAge));
         }
 
         // 사직 결산 뒤 취준 해(진로 고르기부터)를 지나 다시 합격하면, 재입사 뒤 직장 보기 거르기가 다시 붙어요 (C11).
@@ -620,6 +620,8 @@ namespace NthLife.UI.Tests
             FinanceSession finance = Finance(play, Draws(0.5, 0.0, 0.5));
             using (TownRig rig = AtWorkWith(play, finance))
             {
+                // 1등이면 파이어족이라 다음 칸 전에 엔딩 카드가 떠요 (EndingFlowTests). 여기서는 소식이 뜨는 때만 봐요.
+                rig.Get<EndingLedger>("_endings").Record(new[] { EndingKind.Fire });
                 TownLoop loop = rig.Loop;
                 rig.PassDaysUntil(() => loop.DayIndex == loop.DaysInSlot - 1);
                 Assert.That(finance.BuyTicket(), Is.True);

@@ -767,6 +767,32 @@ namespace NthLife.UI
         /// <summary>자녀가 30세에 결혼해 손주 이벤트가 열린 돈 칩 글자예요 (결정 447, 구현계획_가족 F18, 글자는 제안).</summary>
         public static string GrandchildText(string name) => $"{Subject(name)} 결혼했어요 · 손주 이벤트가 열렸어요";
 
+        /// <summary>노후 묶음 동안의 자녀 소식이에요. 나이를 적지 않아요.</summary>
+        public static string ChildGrewText(string name) => $"{Subject(name)} 인생의 새 단계에 들어섰어요";
+
+        private static readonly string[] s_endings =
+        {
+            "투자의 신", "대표", "CTO", "파이어족", "정년퇴직", "행복한 노후", "조기 종료",
+        };
+
+        // 엔딩 카드에 뜨는 다섯(행복한 노후·조기 종료는 카드 없이 정산해요)의 설명이에요.
+        private static readonly string[] s_endingNotes =
+        {
+            "투자로 큰 부를 이뤘어요", "회사의 대표가 됐어요", "기술 책임자가 됐어요", "일찍 은퇴할 돈을 모았어요",
+            "한 회사에서 정년을 맞았어요",
+        };
+
+        private static readonly string[] s_activities = { "건강 관리", "취미", "손주", "집 쉬기" };
+
+        /// <summary>엔딩 이름 (결정 8·31·147).</summary>
+        public static string EndingName(EndingKind kind) => s_endings[(int)kind];
+
+        /// <summary>엔딩 카드의 설명 한 줄.</summary>
+        public static string EndingNote(EndingKind kind) => s_endingNotes[(int)kind];
+
+        /// <summary>노후 카드의 일 이름 (결정 440).</summary>
+        public static string ActivityName(RetireActivity activity) => s_activities[(int)activity];
+
         /// <summary>월급날 글자 뒤에 붙는 부모급여예요: " · 부모급여 +₩1,000,000". 0이면 빈 글자예요 (결정 437).</summary>
         public static string BenefitFloat(int benefit) => benefit > 0 ? " · 부모급여 " + PayFloat(benefit) : string.Empty;
 

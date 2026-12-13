@@ -8,6 +8,10 @@ namespace NthLife.UI
     {
         /// <summary>직장 화면 없이 칸을 시작해요.</summary>
         None,
+        /// <summary>채운 엔딩 카드를 띄워요 (결정 439·494).</summary>
+        Ending,
+        /// <summary>은퇴한 판의 노후 카드예요 (결정 440).</summary>
+        OldAge,
         /// <summary>심사 해가 끝나 결산 앞에 승진 시험을 봐요 (구현계획_승진시험 P2, 결정 344).</summary>
         Exam,
         /// <summary>개발자가 시니어가 되어 트랙(기술·관리)을 골라요 (구현계획_승진시험 P6).</summary>
@@ -18,8 +22,6 @@ namespace NthLife.UI
         TransferOffer,
         /// <summary>한 해(칸 4개)가 끝나 연말 결산 카드를 띄워요 (설계 3-5).</summary>
         YearEnd,
-        /// <summary>정년퇴직해서 마무리 화면으로 가요 (설계 3-7).</summary>
-        Retire,
     }
 
     /// <summary>
@@ -29,18 +31,18 @@ namespace NthLife.UI
     public static class WorkFlow
     {
         /// <summary>
-        /// 직장 세션(없으면 null)으로 다음 화면을 정해요. 정년 → 트랙 → 서버 증설 → 이직 제안 → 시험 → 결산 순서예요
+        /// 직장 세션(없으면 null)으로 다음 화면을 정해요. 새로 채운 엔딩(endingDue, 취준 해에도) → 노후 → 트랙 → 서버 증설 → 이직 제안 → 시험 → 결산 순서예요
         /// (구현계획_승진시험 Task 5, 구현계획_개발자특화 Task 6, 구현계획_이직휴직 Task 6).
         /// 시험을 본 뒤에는 곧바로 결산이라 그사이 칸이 시작되지 않아요.
         /// </summary>
-        public static WorkStep BeforeSlot(WorkSession work)
+        public static WorkStep BeforeSlot(WorkSession work, bool endingDue = false)
         {
-            if (work == null)
+            if (endingDue || work == null)
             {
-                return WorkStep.None;
+                return endingDue ? WorkStep.Ending : WorkStep.None;
             }
 
-            return work.IsRetired ? WorkStep.Retire
+            return work.IsRetired ? WorkStep.OldAge
                 : work.TrackPending ? WorkStep.Track
                 : work.ServerOfferPending ? WorkStep.Servers
                 : work.TransferOfferPending ? WorkStep.TransferOffer

@@ -122,12 +122,12 @@ namespace NthLife.UI
             ScheduleRumor();
         }
 
-        // 돈 칩이나 소문 카드가 [돈] 메뉴를 열어요. 직장이 아니거나 마을이 안 보이거나 다른 팝업이 떠 있으면 열지 않아요.
+        // 돈 칩이나 소문 카드, 노후 카드가 [돈] 메뉴를 열어요. 직장·노후가 아니거나 마을이 안 보이거나 다른 팝업이 떠 있으면 열지 않아요.
         // 이미 열려 있으면 탭만 바꿔요.
         private void OpenMoneyMenu(MoneyTab tab)
         {
             bool open = _moneyMenu.gameObject.activeSelf;
-            if (Employed == null || _finance == null || _touring || !_grade.gameObject.activeSelf
+            if ((Employed == null && !Retired) || _finance == null || _touring || !_grade.gameObject.activeSelf
                 || (PopupOpen() && !open))
             {
                 return;
@@ -298,10 +298,16 @@ namespace NthLife.UI
             }
         }
 
-        // 소식 카드를 닫고 다음 소식을 이어서 띄워요.
+        // 소식 카드를 닫고 다음 소식을 이어서 띄워요. 칸 사이에 띄운 소식(엔딩 카드 앞)이면 NextSlot이 이어 가요.
         private void CloseNewsCard()
         {
             CloseWorkCard();
+            if (_loop.Slot == null)
+            {
+                NextSlot();
+                return;
+            }
+
             ShowFinanceNews();
         }
 

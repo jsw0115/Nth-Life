@@ -24,6 +24,7 @@ namespace NthLife.UI
         // 마을이 보이고 팝업이 없을 때만 시간이 흘러요 (마을 방치 화면 설계 4장). 팝업 중에는 말풍선을 감춰요.
         private void Update()
         {
+            ReturnToOldAge();
             if (!TimeRuns())
             {
                 HideBubbleUnderPopup();
@@ -40,8 +41,9 @@ namespace NthLife.UI
             ShowHint();
         }
 
-        // 날짜가 흐르는지: 마을이 보이고 팝업(카드·[돈] 메뉴 포함)이 없을 때만이에요.
-        private bool TimeRuns() => _loop != null && !_touring && _grade.gameObject.activeSelf && !PopupOpen();
+        // 날짜가 흐르는지: 마을이 보이고 팝업(카드·[돈] 메뉴 포함)이 없을 때만이에요. 노후에는 흐르지 않아요 (결정 488).
+        private bool TimeRuns() =>
+            _loop != null && !_touring && !Retired && _grade.gameObject.activeSelf && !PopupOpen();
 
         private void HideBubbleUnderPopup()
         {
