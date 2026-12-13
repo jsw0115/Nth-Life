@@ -27,10 +27,11 @@ namespace NthLife.Life
 
         /// <summary>
         /// 이직을 알아볼 수 있는지: 재직 중(정년 전)이고, 결산을 1번 이상 마쳤고, 올해 아직 안 알아봤고, 사직 예약이 없고,
-        /// 결산을 기다리는 중(마지막 칸과 결산 카드 사이)이 아니고, 육아휴직 칸이 남아 있지 않아요 (C7, 결정 156·485).
+        /// 결산을 기다리는 중(마지막 칸과 결산 카드 사이)이 아니고, 육아휴직 칸이 남아 있지 않고, 은퇴 예약이 없어요
+        /// (C7, 결정 156·485·500).
         /// </summary>
         public bool CanSeekTransfer => _attached && !IsRetired && !ResignPending && !_soughtThisYear
-            && !YearEndPending && !OnParentalLeave && TotalYears >= WorkRules.TransferMinYears;
+            && !YearEndPending && !OnParentalLeave && !RetirePending && TotalYears >= WorkRules.TransferMinYears;
 
         /// <summary>이직 제안 카드([면접 보기][남기])를 띄울지. 두 번째 누락부터 누락한 결산 뒤에 켜져요 (C9).</summary>
         public bool TransferOfferPending => _transferOffer && CanSeekTransfer;
@@ -38,10 +39,11 @@ namespace NthLife.Life
         /// <summary>사직서를 냈는지. 올해 결산 때 처리하고, 그 전에는 취소할 수 있어요 (C10).</summary>
         public bool ResignPending { get; private set; }
 
-        // 이번 결산이 사직 결산인지: 사직 예약이 있고 은퇴(예약·정년)가 아니에요 (은퇴가 먼저, C10). 대표는 정년이 없어
-        // 60세 뒤에도 사직해요. 이 해는 승진 시험도 심사도 없어요 (결정 418). 그래서 결산 전 직급으로 판단해요.
-        private bool ResignsAtSettle =>
-            ResignPending && !RetirePending && (_school.Age < WorkRules.RetireAge || IsCeo);
+        // 은퇴 예약 없이 사직서를 낸 해예요. 나이와 관계없이 승진 시험도 심사도 없어요 (결정 418·501).
+        private bool ResignYear => ResignPending && !RetirePending;
+
+        // 이번 결산이 사직 결산인지: 정년이면 정년이 먼저라 사직이 아니에요 (C10). 대표는 정년이 없어 60세 뒤에도 사직해요.
+        private bool ResignsAtSettle => ResignYear && (_school.Age < WorkRules.RetireAge || IsCeo);
 
         /// <summary>대표(관리 트랙 6단계)인지. 정년이 없어요 (결정 161).</summary>
         public bool IsCeo => Level == WorkRules.ManagementTopLevel;
@@ -64,6 +66,17 @@ namespace NthLife.Life
             }
 
             RetirePending = true;
+        }
+
+        /// <summary>예약한 은퇴를 거둬요 (결산 전, 사직했으면 취준 해 끝 전, 결정 499).</summary>
+        public void CancelRetirement()
+        {
+            if (!RetirePending || IsRetired)
+            {
+                throw new InvalidOperationException("예약한 은퇴가 없어요.");
+            }
+
+            RetirePending = false;
         }
 
         /// <summary>
@@ -122,7 +135,7 @@ namespace NthLife.Life
         public int ChangeCompany(WorkStart next)
         {
             EnsureSameCareer(next);
-            if (!_seeking || !_attached || IsRetired)
+            if (!_seeking || !_attached || IsRetired || RetirePending)
             {
                 throw new InvalidOperationException("이직을 알아보는 중이 아니에요.");
             }

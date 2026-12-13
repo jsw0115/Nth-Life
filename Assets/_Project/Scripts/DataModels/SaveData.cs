@@ -259,7 +259,7 @@ namespace NthLife.DataModels
         public int burnout_streak;
         /// <summary>대기 중인 휴직 원인 (<c>LeaveCause</c>).</summary>
         public int pending_leave;
-        /// <summary>정년으로 끝났는지 (<c>IsRetired</c>).</summary>
+        /// <summary>은퇴했는지 (<c>IsRetired</c>): 정년, 예약, 사직한 뒤 취준 해의 은퇴.</summary>
         public bool retired;
         /// <summary>승진 트랙 (<c>WorkTrack</c>).</summary>
         public int track;

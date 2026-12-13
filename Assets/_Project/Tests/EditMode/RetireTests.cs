@@ -117,8 +117,8 @@ namespace NthLife.Tests
             Assert.That(work.IsRetired, Is.True);
         }
 
-        [Test]
-        public void ReservedRetiresAtSettle()
+        // 두 해를 결산하고 셋째 해 중간에 은퇴를 예약한 뒤 결산 앞까지 가요.
+        private (SchoolLifeSession school, WorkSession work) ReservedMidThirdYear()
         {
             var (school, work) = Begun(19);
             SettleYear(school, work);
@@ -132,6 +132,13 @@ namespace NthLife.Tests
                 WorkSessionTests.Slot(school, Place.Home);
             }
 
+            return (school, work);
+        }
+
+        [Test]
+        public void ReservedRetiresAtSettle()
+        {
+            var (school, work) = ReservedMidThirdYear();
             YearEndReport report = SettleNow(work);
             Assert.That(school.Age, Is.LessThan(WorkRules.RetireAge));
             Assert.That(report.Retired, Is.True);
@@ -176,11 +183,8 @@ namespace NthLife.Tests
             Assert.That(work.Resigned, Is.True);
         }
 
-        // 본부장 4년 차가 60세 되는 결산에서 대표로 올라가면 정년이 아니에요. 사직서가 있었어도 그 결산에서는 심사가
-        // 먼저라(결산 전에는 대표가 아니에요) 사직서는 사라져요.
-        [TestCase(false)]
-        [TestCase(true)]
-        public void PromotedToCeoAt60Stays(bool resigning)
+        // 59세에 시작한 본부장 4년 차예요. 이번 결산(60세)에 심사하면 대표가 돼요. 마지막 칸까지 지나요.
+        private (SchoolLifeSession school, WorkSession work) DueForCeo()
         {
             var (school, work) = Begun(38, Developer());
             work = Reload(school, work, career =>
@@ -191,20 +195,109 @@ namespace NthLife.Tests
                 career.start_slot -= 3 * GameCalendar.SlotsPerYear;
                 career.reputation = career.boss_favor = 100;
             });
-            if (resigning)
-            {
-                work.RequestResign();
-            }
-
             WorkSessionTests.Year(school, Place.Home);
             WorkSessionTests.ChooseCards(work, WorkTrack.Management);
+            return (school, work);
+        }
+
+        private static YearEndReport SettleWithFullExam(WorkSession work)
+        {
             work.RecordExam(100, new FakeRandom(WorkSessionTests.NeverSpecial));
-            YearEndReport report = work.Settle();
+            return work.Settle();
+        }
+
+        // 대표로 올라가는 결산이 60세 해여도 남아요.
+        [Test]
+        public void PromotedToCeoAt60Stays()
+        {
+            var (school, work) = DueForCeo();
+            YearEndReport report = SettleWithFullExam(work);
             Assert.That(school.Age, Is.EqualTo(60));
             Assert.That(report.Promotion, Is.EqualTo(PromotionOutcome.Promoted));
             Assert.That(report.Retired || report.Resigned, Is.False);
             Assert.That(work.IsCeo, Is.True);
             Assert.That(work.IsRetired, Is.False);
+        }
+
+        // 사직서를 낸 해는 60세여도 시험·심사가 없어서 대표가 못 되고 정년퇴직해요 (결정 418·501).
+        [Test]
+        public void ResignAt60SkipsReviewAndRetires()
+        {
+            var (_, work) = DueForCeo();
+            work.RequestResign();
+            Assert.That(work.ExamDue, Is.False);
+            YearEndReport report = work.Settle();
+            Assert.That(report.Promotion, Is.EqualTo(PromotionOutcome.NotYet));
+            Assert.That(report.Retired, Is.True);
+            Assert.That(report.Resigned, Is.False);
+            Assert.That(work.IsCeo || work.Resigned, Is.False);
+            Assert.That(work.IsRetired, Is.True);
+            Assert.That(work.LastPay, Is.EqualTo(work.MonthlyPay));
+        }
+
+        // 은퇴를 예약했으면 사직서가 있어도 심사해요.
+        [Test]
+        public void ReservationKeepsReview()
+        {
+            var (_, work) = DueForCeo();
+            work.RequestResign();
+            work.ReserveRetirement();
+            Assert.That(work.ExamDue, Is.True);
+            YearEndReport report = SettleWithFullExam(work);
+            Assert.That(report.Promotion, Is.EqualTo(PromotionOutcome.Promoted));
+            Assert.That(report.Retired, Is.True);
+            Assert.That(report.Resigned, Is.False);
+        }
+
+        // 결정 499: 결산 전에는 은퇴 예약을 취소할 수 있어요.
+        [Test]
+        public void CancelRetirement()
+        {
+            var (school, work) = Begun(19);
+            Assert.Throws<InvalidOperationException>(() => work.CancelRetirement());
+            work.ReserveRetirement();
+            work.CancelRetirement();
+            Assert.That(work.RetirePending, Is.False);
+            Assert.That(SettleYear(school, work).Retired, Is.False);
+            work.ReserveRetirement();
+            Assert.That(SettleYear(school, work).Retired, Is.True);
+            Assert.Throws<InvalidOperationException>(() => work.CancelRetirement());
+        }
+
+        [Test]
+        public void CancelRetirementAfterResign()
+        {
+            var (school, work) = Begun(19);
+            ResignAndPrep(school, work);
+            work.ReserveRetirement();
+            work.CancelRetirement();
+            Assert.That(work.RetirePending, Is.False);
+            Assert.That(work.RetireIfDue(), Is.False);
+        }
+
+        // 결정 500: 은퇴를 예약하면 이직을 알아볼 수 없고 제안도 숨어요. 취소하면 돌아와요.
+        [Test]
+        public void NoTransferWhileReserved()
+        {
+            var (school, work) = Begun(19);
+            SettleYear(school, work);
+            work = Reload(school, work, career => career.transfer_offer = true);
+            Assert.That(work.TransferOfferPending, Is.True);
+            work.ReserveRetirement();
+            Assert.That(work.CanSeekTransfer || work.TransferOfferPending, Is.False);
+            Assert.Throws<InvalidOperationException>(() => work.BeginTransfer());
+            work.CancelRetirement();
+            Assert.That(work.CanSeekTransfer && work.TransferOfferPending, Is.True);
+        }
+
+        [Test]
+        public void NoCompanyChangeWhileReserved()
+        {
+            var (school, work) = Begun(19);
+            SettleYear(school, work);
+            work.BeginTransfer();
+            work.ReserveRetirement();
+            Assert.Throws<InvalidOperationException>(() => work.ChangeCompany(WorkSessionTests.Start()));
         }
 
         [Test]
@@ -268,7 +361,7 @@ namespace NthLife.Tests
         }
 
         [Test]
-        public void RetirePendingRoundTrip()
+        public void RetirePendingRoundTripEmployed()
         {
             var (school, work) = Begun(19);
             work.ReserveRetirement();
@@ -278,15 +371,19 @@ namespace NthLife.Tests
             WorkSessionTests.Year(school, Place.Home);
             Assert.That(SettleNow(work).Retired, Is.True);
             Assert.That(Reload(school, work).IsRetired, Is.True);
+        }
 
-            var (school2, resigned) = Begun(19);
-            ResignAndPrep(school2, resigned);
-            resigned.ReserveRetirement();
-            resigned = Reload(school2, resigned);
-            Assert.That(resigned.RetirePending && resigned.Resigned, Is.True, "사직");
-            Assert.That(resigned.RetireIfDue(), Is.True);
-            resigned = Reload(school2, resigned);
-            Assert.That(resigned.IsRetired && resigned.Resigned, Is.True);
+        [Test]
+        public void RetirePendingRoundTripResigned()
+        {
+            var (school, work) = Begun(19);
+            ResignAndPrep(school, work);
+            work.ReserveRetirement();
+            work = Reload(school, work);
+            Assert.That(work.RetirePending && work.Resigned, Is.True);
+            Assert.That(work.RetireIfDue(), Is.True);
+            work = Reload(school, work);
+            Assert.That(work.IsRetired && work.Resigned, Is.True);
         }
 
         [Test]
