@@ -84,11 +84,8 @@ namespace NthLife.UI
 
         private static List<string> ResultLines(BundleReport report)
         {
-            var lines = new List<string>
-            {
-                CashLine(report.MoneyChange),
-                $"건강 {UiText.Signed(report.HealthChange)} · 멘탈 {UiText.Signed(report.MentalChange)}",
-            };
+            var lines = new List<string>(MoneyLines(report));
+            lines.Add($"건강 {UiText.Signed(report.HealthChange)} · 멘탈 {UiText.Signed(report.MentalChange)}");
             if (report.Hospital)
             {
                 lines.Add("입원해서 회복했어요");
@@ -103,8 +100,16 @@ namespace NthLife.UI
             return lines;
         }
 
-        private static string CashLine(long change) =>
-            $"현금 {(change < 0 ? "−" : "+")}{UiText.Number(Math.Abs(change))}원";
+        // 현금 변화, 그리고 당첨한 복권이 있으면 그 상금이에요 (결정 508).
+        private static IEnumerable<string> MoneyLines(BundleReport report)
+        {
+            long change = report.MoneyChange;
+            yield return $"현금 {(change < 0 ? "−" : "+")}{UiText.Number(Math.Abs(change))}원";
+            if (report.LotteryPrize > 0)
+            {
+                yield return $"복권 당첨 +{UiText.Number(report.LotteryPrize)}원";
+            }
+        }
 
         private static string ChildLine(Child child, FamilyNote note) =>
             note == FamilyNote.Grandchild ? UiText.GrandchildText(child.Name) : UiText.ChildGrewText(child.Name);

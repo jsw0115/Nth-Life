@@ -714,11 +714,7 @@ namespace NthLife.UI.Tests
             WorkPlay play = WorkPlay.Begin(borrowed: 10000000);
             play.Year();
             play.Work.Settle();
-            WorkPresenter presenter = play.Presenter();
-            (string headline, string title) = presenter.RetiredTitle();
-            Assert.That(headline, Is.EqualTo("퇴직!"), "그 회사 근속 1년이라 정년을 인정받지 못해요 (C6)");
-            Assert.That(title, Is.EqualTo("테스트 사원"));
-            string line = presenter.FinalLine();
+            string line = play.Presenter().FinalLine();
             Assert.That(line, Does.Contain("테스트 사원"));
             Assert.That(line, Does.Contain("근속 1년"));
             Assert.That(line, Does.Contain($"모은 돈 {UiText.Number(play.School.Money)}원"));
@@ -728,20 +724,19 @@ namespace NthLife.UI.Tests
         // C6 (결정 345): 60세 결산 때 그 회사 근속이 10년이면 "정년퇴직", 9년이면 "퇴직"이에요. 결산 카드는 결산 전에
         // 그려서 이번 결산까지 센 근속으로 정해요.
         [Test]
-        public void RetiredTitleNeedsTenYears()
+        public void RetiredWordNeedsTenYears()
         {
-            AssertRetired(WorkPlay.Retiring(10), "정년퇴직!", "정년퇴직이에요");
-            AssertRetired(WorkPlay.Retiring(9), "퇴직!", "퇴직이에요");
+            AssertRetired(WorkPlay.Retiring(10), "정년퇴직이에요");
+            AssertRetired(WorkPlay.Retiring(9), "퇴직이에요");
         }
 
-        private static void AssertRetired(WorkPlay play, string headline, string moneyWord)
+        private static void AssertRetired(WorkPlay play, string moneyWord)
         {
             YearEndReport report = play.Work.Preview();
             string money = play.Presenter().YearEnd(p => { }, () => { }).Lines.Last();
             Assert.That(money.Split('\n')[1], Is.EqualTo($"{moneyWord} · 퇴직금 +{UiText.Number(report.Severance)}원"));
             play.Work.Settle();
             Assert.That(play.Work.IsRetired, Is.True);
-            Assert.That(play.Presenter().RetiredTitle(), Is.EqualTo((headline, "테스트 사원")));
         }
 
         // 사직한 뒤 취준 해의 입원 칸은 월급이 없어서 월급 문구를 빼요 (쓰러짐 경고는 그대로).

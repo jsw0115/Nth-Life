@@ -35,7 +35,20 @@ namespace NthLife.Life
         /// <summary>손주 비용. 초안 (결정 440).</summary>
         public const int GrandchildCost = 200_000;
 
-        /// <summary>그 나이의 해에 줄어드는 건강: 60~79세 3, 80세부터 5. 초안 (인생 초안 6-1).</summary>
-        public static int HealthDecay(int age) => age >= 80 ? 5 : age >= 60 ? 3 : 0;
+        /// <summary>해마다 건강이 줄기 시작하는 나이. 초안 (결정 492, 인생 초안 6-1).</summary>
+        public const int DecayAge = 60;
+
+        /// <summary>건강이 더 크게 줄기 시작하는 나이. 초안 (결정 492, 인생 초안 6-1).</summary>
+        public const int LateDecayAge = 80;
+
+        /// <summary>DecayAge부터 해마다 줄어드는 건강. 초안 (결정 492, 인생 초안 6-1).</summary>
+        public const int YearlyDecay = 3;
+
+        /// <summary>LateDecayAge부터 해마다 줄어드는 건강. 초안 (결정 492, 인생 초안 6-1).</summary>
+        public const int LateYearlyDecay = 5;
+
+        /// <summary>그 나이의 해에 줄어드는 건강이에요.</summary>
+        public static int HealthDecay(int age) =>
+            age >= LateDecayAge ? LateYearlyDecay : age >= DecayAge ? YearlyDecay : 0;
     }
 }

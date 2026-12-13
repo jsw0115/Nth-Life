@@ -138,15 +138,6 @@ namespace NthLife.UI
         }
 
         /// <summary>
-        /// 정년 결산을 마친 판의 SCR-06 머리글과 제목 ("정년퇴직!", "다솜테크 부장"). 그 회사 근속이 10년이 안 되면
-        /// 머리글이 "퇴직!"이에요 (구현계획_이직휴직 C6, 결정 345. 엔딩 판정은 WU-13).
-        /// </summary>
-        public (string headline, string title) RetiredTitle()
-        {
-            return (_work.FullTenure ? "정년퇴직!" : "퇴직!", $"{_work.CompanyName} {_work.RankName}");
-        }
-
-        /// <summary>
         /// 마무리 화면에 넣을 한 줄 ("다솜테크 부장 · 근속 36년 · 모은 돈 1,234원 · 남은 학자금 0원").
         /// 조기 종료한 판의 마무리 화면에도 같은 줄을 써요.
         /// </summary>

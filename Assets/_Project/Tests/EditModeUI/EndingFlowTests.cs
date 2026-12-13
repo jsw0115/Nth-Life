@@ -252,6 +252,55 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 결산 뒤에 뜬 카드의 [은퇴하고 노후로]는 다음 해 결산에 은퇴해요 (결정 506).
+        [Test]
+        public void RetireFromCardTakesEffectAtNextSettle()
+        {
+            JobPlay jobs = Hired(out WorkSession work);
+            jobs.School.AddMoney(FireMoney);
+            using (TownRig rig = Rig(jobs, work))
+            {
+                SettleYear(rig, jobs);
+                Click(rig, "은퇴하고 노후로");
+                Assert.That((work.IsRetired, work.TotalYears), Is.EqualTo((false, 1)));
+                FinishYearFromRunningSlot(rig, jobs);
+                Assert.That((work.IsRetired, work.TotalYears), Is.EqualTo((true, 2)));
+                Assert.That(Title(rig), Is.EqualTo(OldAgeTitle));
+            }
+        }
+
+        // 결산으로 은퇴한 판(회사에 남은 채)도 한 묶음 뒤에 다시 켜면 같은 노후예요.
+        [Test]
+        public void RetiredBySettleResumesAfterBundle()
+        {
+            using (TownRig rig = Retired(out JobPlay jobs, out WorkSession work))
+            {
+                Assert.That(work.Resigned, Is.False);
+                Click(rig, "5년 보내기");
+                Click(rig, "확인");
+                rig.Call("SaveLife");
+                using (TownRig resumed = TownRig.Resumed(rig.Files))
+                {
+                    var school = resumed.Get<SchoolLifeSession>("_session");
+                    Assert.That((school.Age, school.Money), Is.EqualTo((jobs.School.Age, jobs.School.Money)));
+                    Assert.That((Title(resumed), Message(resumed)), Is.EqualTo((OldAgeTitle, Message(rig))));
+                }
+            }
+        }
+
+        // 복권 당첨 줄은 당첨한 묶음의 결과 카드에만 있어요 (결정 508).
+        [Test]
+        public void ResultCardShowsLotteryLineOnlyForWin()
+        {
+            Assert.That(ResultMessage(1_020_000L), Does.Contain("\n복권 당첨 +1,020,000원\n"));
+            Assert.That(ResultMessage(0), Does.Not.Contain("복권"));
+        }
+
+        private static string ResultMessage(long prize) => EndingPresenter.Result(new BundleReport
+        {
+            FromAge = 60, ToAge = 65, LotteryPrize = prize, Notes = Array.Empty<(Child, FamilyNote)>(),
+        }, () => { }).Message;
+
         // 대표도 100세가 되는 결산에서 은퇴해 곧바로 마무리예요. 카드 없이 적고 정년퇴직은 아니에요 (결정 507).
         [Test]
         public void CeoRetiresAt100StraightToFinal()
@@ -547,6 +596,21 @@ namespace NthLife.UI.Tests
         private static void SettleYear(TownRig rig, JobPlay jobs)
         {
             JobFlowTests.PrepSlots(jobs);
+            rig.Call("NextSlot");
+            rig.Call("OnYearEndConfirmed");
+        }
+
+        // 카드에 답해 이미 시작한 칸을 마치고 남은 세 칸을 지나 결산해요.
+        private static void FinishYearFromRunningSlot(TownRig rig, JobPlay jobs)
+        {
+            ChoiceData rest = jobs.School.FindChoice(JobPrepRules.RestId);
+            jobs.School.ChooseAtPlace(Places.Of(rest), rest);
+            rig.Loop.Finish(Place.Home);
+            for (var i = 1; i < GameCalendar.SlotsPerYear; i++)
+            {
+                jobs.Do(JobPrepRules.RestId);
+            }
+
             rig.Call("NextSlot");
             rig.Call("OnYearEndConfirmed");
         }

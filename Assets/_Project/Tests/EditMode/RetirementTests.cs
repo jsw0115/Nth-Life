@@ -303,6 +303,32 @@ namespace NthLife.Tests
             Assert.That(finance.Housing.ParentMonths, Is.EqualTo(0), "월 수가 안 늘어서 잔소리도 없어요");
         }
 
+        // 노후에도 복권을 팔고, 묶음 동안 받은 상금만 따로 알려요 (결정 508).
+        [Test]
+        public void LotteryWinIsReported()
+        {
+            var (school, _) = At(60);
+            var finance = new FinanceSession(school, new ConstantRandom(0.0)); // 늘 1등
+            Assert.That(finance.BuyTicket(), Is.True);
+            finance.PassDay(0, GameCalendar.DaysIn(0) - 1, false, retired: true); // 묶음 전 상금은 빼요
+            Assert.That(finance.BuyTicket() && finance.BuyTicket(), Is.True);
+            long money = school.Money;
+
+            BundleReport report = Retire(school, finance).Pass(Hobbies);
+
+            Assert.That(report.LotteryPrize, Is.EqualTo(2 * FinanceRules.RankPrize[0]));
+            Assert.That(school.Money - money, Is.EqualTo(report.LotteryPrize));
+        }
+
+        [Test]
+        public void LosingTicketsReportNoPrize()
+        {
+            var (school, finance) = At(60); // 0.5는 꽝
+            Assert.That(finance.BuyTicket(), Is.True);
+
+            Assert.That(Retire(school, finance).Pass(Hobbies).LotteryPrize, Is.EqualTo(0));
+        }
+
         [Test]
         public void MoneyKeepsRunning()
         {

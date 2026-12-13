@@ -29,6 +29,9 @@ namespace NthLife.Life
 
         public int MentalChange { get; set; }
 
+        /// <summary>묶음 동안 받은 복권 상금 합계예요 (결정 508). MoneyChange에 이미 들어 있어요.</summary>
+        public long LotteryPrize { get; set; }
+
         /// <summary>묶음 동안 입원 회복을 받았는지.</summary>
         public bool Hospital { get; set; }
 
@@ -87,14 +90,9 @@ namespace NthLife.Life
             long money = _school.Money;
             int health = _school.Gauges.Get(GaugeType.Health);
             int mental = _school.Gauges.Get(GaugeType.Mental);
-            report.Hospital = _school.RecoverPendingHospital();
-            for (var year = 0; year < RetirementRules.BundleYears && !Over; year++)
-            {
-                ZeroResult zero = PassYear(picks, notes);
-                report.Hospital |= zero == ZeroResult.Hospital;
-                report.SecondZero = zero == ZeroResult.EarlyEnd;
-            }
-
+            long won = _finance.Lottery.TotalWon;
+            PassYears(picks, report, notes);
+            report.LotteryPrize = _finance.Lottery.TotalWon - won;
             report.ToAge = _school.Age;
             report.MoneyChange = _school.Money - money;
             report.HealthChange = _school.Gauges.Get(GaugeType.Health) - health;
@@ -112,6 +110,19 @@ namespace NthLife.Life
             if (picks == null || picks.Count != RetirementRules.PickCount || !picks.All(CanPick))
             {
                 throw new ArgumentException("고를 수 있는 일 세 칸이 필요해요.", nameof(picks));
+            }
+        }
+
+        // 쓰러졌던 것부터 회복하고 최대 다섯 해를 보내요. 끝난 판이 되면 거기서 멈춰요.
+        private void PassYears(
+            IReadOnlyList<RetireActivity> picks, BundleReport report, List<(Child child, FamilyNote note)> notes)
+        {
+            report.Hospital = _school.RecoverPendingHospital();
+            for (var year = 0; year < RetirementRules.BundleYears && !Over; year++)
+            {
+                ZeroResult zero = PassYear(picks, notes);
+                report.Hospital |= zero == ZeroResult.Hospital;
+                report.SecondZero = zero == ZeroResult.EarlyEnd;
             }
         }
 

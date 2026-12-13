@@ -33,7 +33,7 @@ namespace NthLife.Life
         /// <summary>정부 기여금 비율(%). 넣은 돈 × 이 값 ÷ 100이에요. 만기 때만 받아요.</summary>
         public const int SavingBonusPercent = 6;
 
-        /// <summary>파이어족 목표 자산(원).</summary>
+        /// <summary>파이어족 목표 자산(원). 초안 (결정 121).</summary>
         public const long FireGoal = 500_000_000L;
 
         /// <summary>가상 기업 수 (결정 128, 인생 초안 5장).</summary>

@@ -469,7 +469,7 @@ namespace NthLife.UI.Tests
             play.Year();
             play.Work.Settle();
             FinalScreenData data = new PrototypePresenter(play.School, play.Rules, TestData.Schools()).Final(3599f);
-            (data.Headline, data.Title) = play.Presenter().RetiredTitle();
+            (data.Headline, data.Title) = ("인생 마무리", "다솜테크 부장");
             data.Enrollment = string.Join("\n", "입학: A급 대학(가칭) 컴퓨터공학",
                 "대학 A급 대학(가칭) · 전공 컴퓨터공학 · 휴학 2번 · 학자금 대출 52,000,000원 · 연애 중",
                 "다솜테크 입사 · 사원 · 월급 2,951,916원 · 24세", play.Presenter().FinalLine());
@@ -1141,7 +1141,7 @@ namespace NthLife.UI.Tests
             var report = new BundleReport
             {
                 FromAge = 95, ToAge = 100, MoneyChange = -99_999_999_999L, HealthChange = -100, MentalChange = 100,
-                Hospital = true, SecondZero = true, Notes = notes,
+                Hospital = true, SecondZero = true, Notes = notes, LotteryPrize = 99_999_999_999L,
             };
             WorkCardPopup popup = Build<WorkCardPopup>();
             popup.Bind(EndingPresenter.Result(report, () => { }));
