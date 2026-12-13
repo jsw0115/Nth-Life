@@ -138,15 +138,6 @@ namespace NthLife.UI
         }
 
         /// <summary>
-        /// 정년 결산을 마친 판의 SCR-06 머리글과 제목 ("정년퇴직!", "다솜테크 부장"). 그 회사 근속이 10년이 안 되면
-        /// 머리글이 "퇴직!"이에요 (구현계획_이직휴직 C6, 결정 345. 엔딩 판정은 WU-13).
-        /// </summary>
-        public (string headline, string title) RetiredTitle()
-        {
-            return (_work.FullTenure ? "정년퇴직!" : "퇴직!", $"{_work.CompanyName} {_work.RankName}");
-        }
-
-        /// <summary>
         /// 마무리 화면에 넣을 한 줄 ("다솜테크 부장 · 근속 36년 · 모은 돈 1,234원 · 남은 학자금 0원").
         /// 조기 종료한 판의 마무리 화면에도 같은 줄을 써요.
         /// </summary>
@@ -301,13 +292,25 @@ namespace NthLife.UI
             return new WorkCardData
             {
                 Title = "사직서를 낼까요?",
-                Message = $"퇴직금 {UiText.Number(severance)}원 (이 회사 {years}년)\n올해 결산 뒤에 그만둬요\n"
-                    + $"정년퇴직은 {WorkRules.RetireAge}세 때 다니는 회사에 {WorkRules.TenureYears}년 이상이어야 해요",
+                Message = $"퇴직금 {UiText.Number(severance)}원 (이 회사 {years}년)\n{ResignNote()}",
                 Buttons = new List<CardButton>
                 {
                     WorkEventPresenter.Button("그만두기", quit), WorkEventPresenter.Button("남기", stay),
                 },
             };
+        }
+
+        // 은퇴를 예약했으면 사직이 아니라 은퇴로 처리되고, 대표는 정년이 없어요 (결정 161·439).
+        private string ResignNote()
+        {
+            if (_work.RetirePending)
+            {
+                return "은퇴를 예약해서 올해 결산 때 은퇴해요";
+            }
+
+            string rule = _work.IsCeo ? "대표는 정년이 없어요"
+                : $"정년퇴직은 {WorkRules.RetireAge}세 때 다니는 회사에 {WorkRules.TenureYears}년 이상이어야 해요";
+            return "올해 결산 뒤에 그만둬요\n" + rule;
         }
 
         /// <summary>이직 제안 카드 (승진에서 두 번 연속 누락한 결산 뒤). [남기]는 다음 누락 때 다시 떠요 (인생 초안 3-2).</summary>
@@ -489,7 +492,8 @@ namespace NthLife.UI
                 + $"남은 빚 {UiText.Number(report.LoanLeft)}원";
         }
 
-        // 정년 결산은 이번 결산까지 센 그 회사 근속이 10년 이상이면 "정년퇴직", 아니면 "퇴직"이에요 (C6, 결정 345).
+        // 예약한 은퇴와 대표의 은퇴(100세)는 "은퇴", 정년 결산은 이번 결산까지 센 그 회사 근속이 10년 이상이면 "정년퇴직", 아니면 "퇴직"이에요
+        // (C6, 결정 345·439·507).
         private string MoneyLine(YearEndReport report)
         {
             string line = $"한 해 월급 {UiText.Number(report.YearPay)}원 · 생활비 {UiText.Number(report.YearLiving)}원";
@@ -498,8 +502,9 @@ namespace NthLife.UI
                 return line + $"\n사직 · 퇴직금 +{UiText.Number(report.Severance)}원";
             }
 
-            string word = WorkRules.FullTenure(_work.CompanyYears + 1) ? "정년퇴직" : "퇴직";
-            return report.Retired ? line + $"\n{word}이에요 · 퇴직금 +{UiText.Number(report.Severance)}원" : line;
+            string word = _work.RetirePending || _work.IsCeo ? "은퇴예요"
+                : WorkRules.FullTenure(_work.CompanyYears + 1) ? "정년퇴직이에요" : "퇴직이에요";
+            return report.Retired ? line + $"\n{word} · 퇴직금 +{UiText.Number(report.Severance)}원" : line;
         }
     }
 }

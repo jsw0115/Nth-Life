@@ -316,7 +316,7 @@ namespace NthLife.Life
         /// <summary>학자금 장부.</summary>
         public LoanLedger Loan { get; }
 
-        /// <summary>정년퇴직했는지.</summary>
+        /// <summary>은퇴했는지 (정년·예약).</summary>
         public bool IsRetired { get; private set; }
 
         /// <summary>한 해(칸 4개: 상반기·여름·하반기·겨울)를 마쳐 결산을 기다리는지.</summary>
@@ -568,18 +568,20 @@ namespace NthLife.Life
             report.RepayShort = report.Repaid < Math.Min(wanted, balance);
         }
 
-        // 결산을 확인했을 때 나이가 정년 이상이면 퇴직, 아니고 사직 예약이 있으면 사직해요 (정년이 먼저, C10). 퇴직금은
-        // (승진 뒤) 월급 × 이번 결산까지의 그 회사 근속이에요 (설계 3-7, C5). 이직이 없으면 그 회사 근속이 전체 근속이에요.
+        // 은퇴 예약이 있거나, 나이가 정년 이상이고 이번 결산 뒤 대표가 아니면 은퇴해요 (결정 161·439). 100세가 되는 결산에는
+        // 대표도 은퇴해요 (결정 507). 은퇴가 아니고 사직 예약이 있으면 사직해요 (C10). 퇴직금은 (승진 뒤) 월급 × 이번 결산까지의 그 회사 근속이에요 (설계 3-7, C5).
+        // 이직이 없으면 그 회사 근속이 전체 근속이에요.
         private void PreviewRetirement(YearEndReport report)
         {
-            report.Retired = _school.Age >= WorkRules.RetireAge;
-            report.Resigned = ResignsAtSettle;
+            int level = report.Promotion == PromotionOutcome.Promoted ? Level + 1 : Level;
+            bool aged = _school.Age >= WorkRules.RetireAge && level != WorkRules.ManagementTopLevel;
+            report.Retired = RetirePending || aged || _school.Age >= RetirementRules.EndAge;
+            report.Resigned = !report.Retired && ResignsAtSettle;
             if (!report.Retired && !report.Resigned)
             {
                 return;
             }
 
-            int level = report.Promotion == PromotionOutcome.Promoted ? Level + 1 : Level;
             int pay = WorkRules.MonthlyPay(_start.BasePay, _start.Career, Track, level);
             report.Severance = WorkRules.Severance(pay, CompanyYears + 1);
         }

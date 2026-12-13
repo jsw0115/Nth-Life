@@ -102,6 +102,7 @@ namespace NthLife.Tests
         private static void Fill(LifeData life)
         {
             life.in_progress = true;
+            life.retirement.filled.Add("Ceo");
             life.play_seconds = 99;
             life.age = 5;
             life.wallet.money_earned = 7;

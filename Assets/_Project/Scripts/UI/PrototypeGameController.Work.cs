@@ -6,7 +6,7 @@ namespace NthLife.UI
     /// <summary>
     /// 직장 흐름을 화면에 이어요 (직장 뼈대 구현 계획 Task 6, 설계 3-1). 입사(SCR-37) [첫 출근하기] → 직장 마을(한 해
     /// 4칸, 25일마다 월급) → (심사 해) 승진 시험 → 연말 결산 카드 → (누락) 동기 단톡방 → (개발자 시니어) 트랙 고르기
-    /// → (4단계 개발자) 서버 증설 → 다음 해, 60세 결산 뒤에는 마무리 화면(정년퇴직)이에요 (구현계획_승진시험 Task 5).
+    /// → (4단계 개발자) 서버 증설 → 다음 해, 은퇴 결산 뒤에는 노후예요 (구현계획_승진시험 Task 5, 엔딩대물림 Task 5).
     /// 결산·문항 화면이 떠 있는 동안은 마을이 안 보이고, 카드가 마을 위에 떠 있는 동안은 PopupOpen이라 날짜가 흐르지
     /// 않아요. 그래서 시험을 본 뒤 결산까지 직장 사건이 뜨거나 놓쳐지지 않아요.
     /// </summary>
@@ -59,7 +59,7 @@ namespace NthLife.UI
             return _work;
         }
 
-        // 칸을 시작하기 전에 직장 쪽 화면(트랙, 서버 증설, 승진 시험, 연말 결산, 정년 마무리)이 있으면 띄우고 true예요.
+        // 칸을 시작하기 전에 직장 쪽 화면(트랙, 서버 증설, 승진 시험, 연말 결산)이 있으면 띄우고 true예요.
         private bool ShowWorkStep()
         {
             WorkStep step = WorkFlow.BeforeSlot(_work);
@@ -81,7 +81,8 @@ namespace NthLife.UI
                 WorkStep.TransferOffer => ShowTransferOffer,
                 WorkStep.Exam => ShowExamIntro,
                 WorkStep.YearEnd => ShowYearEnd,
-                WorkStep.Retire => ShowFinal,
+                WorkStep.Ending => ShowEnding,
+                WorkStep.OldAge => ShowOldAge,
                 _ => null,
             };
             show?.Invoke();
@@ -126,7 +127,7 @@ namespace NthLife.UI
             NextAfterYearEnd();
         }
 
-        // 다음 칸으로 가요. 정년이면 마무리, 트랙·서버 증설을 골라야 하면 그 카드가 떠요(ShowWorkStep). 카드가 떠 있으면
+        // 다음 칸으로 가요. 은퇴면 노후, 트랙·서버 증설을 골라야 하면 그 카드가 떠요(ShowWorkStep). 카드가 떠 있으면
         // 칼퇴 안내는 PopupOpen이라 기다렸다가 마지막 카드를 닫은 뒤(ResumeAfterWorkStep) 떠요 (두 팝업이 겹치지 않게).
         private void NextAfterYearEnd()
         {
@@ -320,19 +321,12 @@ namespace NthLife.UI
         // 닫힌 [부업]·[취미]를 눌렀을 때의 이유 (설계 3-2). 직장이 아니거나 이유가 없으면 null이에요.
         private string WorkClosedReason(Place place) => Employed != null ? _workPresenter.ClosedReason(place) : null;
 
-        // 직장을 시작한 판의 마무리 화면: 정년이면 머리글·제목을 바꾸고, 조기 종료한 판에도 직장 줄을 붙여요 (설계 3-7).
+        // 직장을 시작한 판의 마무리 화면에는 직장 줄을 붙여요. 조기 종료한 판도 같아요 (설계 3-7).
         private void MarkWork(FinalScreenData summary)
         {
             if (_work == null)
             {
                 return;
-            }
-
-            if (_work.IsRetired)
-            {
-                (string headline, string title) = _workPresenter.RetiredTitle();
-                summary.Headline = headline;
-                summary.Title = title;
             }
 
             string line = _workPresenter.FinalLine();

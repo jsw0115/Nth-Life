@@ -154,6 +154,8 @@ namespace NthLife.DataModels
         public FamilySaveData family = new FamilySaveData();
         /// <summary>컨트롤러 하루 흐름 (Task 5a·5b).</summary>
         public DayFlowSaveData day_flow = new DayFlowSaveData();
+        /// <summary>은퇴·엔딩 (구현계획_엔딩대물림 Task 4, 예전 세이브엔 없어요).</summary>
+        public RetirementSaveData retirement = new RetirementSaveData();
 
         /// <summary>
         /// 모든 칸을 새 기본값으로 되돌려요 (S10: 새 판·엔딩·조기 종료). 예전 칸도 같이 되돌려요.
@@ -167,6 +169,7 @@ namespace NthLife.DataModels
             survival = fresh.survival;
             wallet = fresh.wallet;
             career = fresh.career;
+            retirement = fresh.retirement;
             ResetSlots(fresh);
         }
 
@@ -193,6 +196,17 @@ namespace NthLife.DataModels
             family = fresh.family;
             day_flow = fresh.day_flow;
         }
+    }
+
+    /// <summary>
+    /// 은퇴·엔딩 칸이에요 (<c>life.retirement</c>, 결정 144·145). 은퇴 여부·은퇴 직전 월급은 직장 칸
+    /// (<see cref="CareerData"/>)에 있어서 여기 다시 담지 않아요.
+    /// </summary>
+    [Serializable]
+    public sealed class RetirementSaveData
+    {
+        /// <summary>채운 엔딩 <c>EndingKind</c>의 이름이에요 (번호는 안 써요).</summary>
+        public List<string> filled = new List<string>();
     }
 
     /// <summary>생존 게이지 (체력·건강·멘탈).</summary>
@@ -259,7 +273,7 @@ namespace NthLife.DataModels
         public int burnout_streak;
         /// <summary>대기 중인 휴직 원인 (<c>LeaveCause</c>).</summary>
         public int pending_leave;
-        /// <summary>정년으로 끝났는지 (<c>IsRetired</c>).</summary>
+        /// <summary>은퇴했는지 (<c>IsRetired</c>): 정년, 예약, 사직한 뒤 취준 해의 은퇴.</summary>
         public bool retired;
         /// <summary>승진 트랙 (<c>WorkTrack</c>).</summary>
         public int track;
@@ -283,6 +297,10 @@ namespace NthLife.DataModels
         public int company_years;
         /// <summary>사직이 대기 중인지.</summary>
         public bool resign_pending;
+        /// <summary>은퇴를 예약했는지. 예전 세이브에 없으면 false예요 (결정 439).</summary>
+        public bool retire_pending;
+        /// <summary>은퇴·사직 결산 때 월급(원). 예전 세이브에 없으면 0이에요.</summary>
+        public int last_pay;
         /// <summary>사직했는지.</summary>
         public bool resigned;
         /// <summary>이직 횟수.</summary>

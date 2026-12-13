@@ -192,9 +192,9 @@ namespace NthLife.UI
         }
 
         // 칸 사이 단계 화면이 있는지예요 (NextSlot의 ShowStageStep과 같은 차례, 화면은 띄우지 않아요).
-        private bool StageStepDue() => Employed != null
+        private bool StageStepDue() => EndingDue || (Employed != null
             ? WorkFlow.BeforeSlot(_work) != WorkStep.None
-            : JobFlow.BeforeSlot(_job) != JobStep.None || _university.NextStep() != CampusStep.None;
+            : JobFlow.BeforeSlot(_job) != JobStep.None || _university.NextStep() != CampusStep.None);
 
         // 진행이 끝난 뒤 지난 해만큼 해마다 코인을 줘요 (ForYears는 이미 준 해를 빼요). 판과 함께 저장해요. 진행 중에 주면
         // 오류로 판을 다시 되살릴 때 계정의 코인만 남아 같은 해를 또 받아요.

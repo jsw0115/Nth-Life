@@ -45,6 +45,7 @@ namespace NthLife.UI
             sections.Add(new FinanceSection(_session, _random, () => _finance, AttachSavedFinance));
             sections.Add(new HousingSection(_session, () => _finance));
             sections.Add(new FamilySection(() => _finance, _university));
+            sections.Add(new RetirementSection(() => _endings, endings => _endings = endings));
             AddSlotAndFlowSections(sections);
             return sections;
         }

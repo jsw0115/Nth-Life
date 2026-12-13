@@ -469,7 +469,7 @@ namespace NthLife.UI.Tests
             play.Year();
             play.Work.Settle();
             FinalScreenData data = new PrototypePresenter(play.School, play.Rules, TestData.Schools()).Final(3599f);
-            (data.Headline, data.Title) = play.Presenter().RetiredTitle();
+            (data.Headline, data.Title) = ("인생 마무리", "다솜테크 부장");
             data.Enrollment = string.Join("\n", "입학: A급 대학(가칭) 컴퓨터공학",
                 "대학 A급 대학(가칭) · 전공 컴퓨터공학 · 휴학 2번 · 학자금 대출 52,000,000원 · 연애 중",
                 "다솜테크 입사 · 사원 · 월급 2,951,916원 · 24세", play.Presenter().FinalLine());
@@ -1091,6 +1091,79 @@ namespace NthLife.UI.Tests
                 .Where(t => t.GetPreferredValues(t.text).x > ((RectTransform)t.transform.parent).rect.width + 1f)
                 .Select(t => t.text).ToList();
             Assert.That(wide, Is.Empty, "버튼 한 줄을 넘는 글자");
+        }
+
+        [Test]
+        public void EndingCardFits()
+        {
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            Action none = () => { };
+            EndingKind[] kinds = { EndingKind.InvestGod, EndingKind.Ceo, EndingKind.Fire };
+            popup.Bind(EndingPresenter.Card(kinds, true, none, none, none));
+            Assert.That(popup.GetComponentsInChildren<ClayButton>().Length, Is.EqualTo(3));
+            AssertCardFits(popup);
+        }
+
+        // 노후 카드: 큰 돈·큰 연금의 연금 줄과, 안내 줄이 붙는 소득 공백 카드예요.
+        [Test]
+        public void OldAgeCardFits()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            play.School.AddMoney(99_999_999_999L);
+            var session = new RetirementSession(play.School, new FinanceSession(play.School, new FakeRandom()),
+                99_999_999, play.School.FindChoice(WorkSession.RestId), new FakeRandom());
+            RetireActivity[] picks = { RetireActivity.HealthCare, RetireActivity.HealthCare, RetireActivity.HomeRest };
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            popup.Bind(OldAge(session, picks, play.School));
+            Assert.That(popup.GetComponentsInChildren<ClayButton>().Length, Is.EqualTo(6));
+            AssertCardFits(popup);
+            while (play.School.Age < 98)
+            {
+                play.School.AddLeaveYear();
+            }
+
+            popup.Bind(OldAge(session, picks, play.School));
+            AssertCardFits(popup);
+        }
+
+        // 결과 카드: 자녀 셋의 쪽지가 두 가지씩 다 나온 가장 긴 모습이에요.
+        [Test]
+        public void OldAgeResultCardFits()
+        {
+            var notes = new List<(Child child, FamilyNote note)>();
+            foreach (string name in new[] { "하늘", "바다", "가람" })
+            {
+                var child = new Child(name, Sex.Girl, 0);
+                notes.Add((child, FamilyNote.ChildAge));
+                notes.Add((child, FamilyNote.Grandchild));
+            }
+
+            var report = new BundleReport
+            {
+                FromAge = 95, ToAge = 100, MoneyChange = -99_999_999_999L, HealthChange = -100, MentalChange = 100,
+                Hospital = true, SecondZero = true, Notes = notes, LotteryPrize = 99_999_999_999L,
+            };
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            popup.Bind(EndingPresenter.Result(report, () => { }));
+            AssertCardFits(popup);
+        }
+
+        // [가족]과 [은퇴하기]가 함께 있는 메뉴는 버튼이 여덟 개예요.
+        [Test]
+        public void MenuCardWithRetireFits()
+        {
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            Action none = () => { };
+            popup.Bind(MenuPresenter.Menu(999999, none, none, none, none, none, none, none,
+                new CardButton { Label = "은퇴하기" }));
+            Assert.That(popup.GetComponentsInChildren<ClayButton>().Length, Is.EqualTo(8));
+            AssertCardFits(popup);
+        }
+
+        private static WorkCardData OldAge(RetirementSession session, RetireActivity[] picks, SchoolLifeSession school)
+        {
+            Action none = () => { };
+            return EndingPresenter.OldAge(session, picks, school, true, i => { }, none, none, none);
         }
 
         // 카드를 새로 그린 뒤 0.4초(실제 시간) 동안은 버튼을 무시해요. 앞 화면의 빠른 탭이 새 카드로 넘어가지 않게요

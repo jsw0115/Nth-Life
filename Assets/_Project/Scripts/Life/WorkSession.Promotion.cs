@@ -32,8 +32,8 @@ namespace NthLife.Life
         public string CompanyGrade => _start.CompanyGrade;
 
         /// <summary>
-        /// 결산을 기다리는 심사 해(정규 해와 그 1년 전 특급 해)인데 아직 시험을 안 봤는지 (P2). 사직 결산이나 네 칸 모두 육아
-        /// 칸인 해는 시험이 없어요 (결정 418·481).
+        /// 결산을 기다리는 심사 해(정규 해와 그 1년 전 특급 해)인데 아직 시험을 안 봤는지 (P2). 사직서를 낸 해(은퇴 예약이
+        /// 없을 때)나 네 칸 모두 육아 칸인 해는 시험이 없어요 (결정 418·481·501).
         /// </summary>
         public bool ExamDue => YearEndPending && !ExamTaken && IsReviewYear && !SkipsReview;
 
@@ -67,8 +67,8 @@ namespace NthLife.Life
         // × 1.2 (100에서 자름). 성과급은 늘리지 않은 실적이에요 (YearBonus, 결정 483).
         private int ReviewPerformance => Grit ? WorkRules.WithGrit(WorkedPerformance) : WorkedPerformance;
 
-        // 사직 결산과 네 칸 모두 육아 칸인 해는 심사가 없어요 (결정 418·481).
-        private bool SkipsReview => ResignsAtSettle || AllParenting;
+        // 사직서를 낸 해와 네 칸 모두 육아 칸인 해는 심사가 없어요 (결정 418·481·501).
+        private bool SkipsReview => ResignYear || AllParenting;
 
         /// <summary>
         /// 승진 시험 점수를 넣어요 (0~100). 시험 해에 한 번만 돼요. 특급 해에 점수가 90 이상이면 그 자리에서 주사위를
@@ -133,7 +133,7 @@ namespace NthLife.Life
             }
         }
 
-        // 심사가 없는 해(사직, 모두 육아 칸)는 NotYet·점수 0이에요 (결정 418·481).
+        // 심사가 없는 해(사직서, 모두 육아 칸)는 NotYet·점수 0이에요 (결정 418·481).
         private void PreviewPromotion(YearEndReport report)
         {
             bool reviewed = IsReviewYear && !SkipsReview;
@@ -166,7 +166,7 @@ namespace NthLife.Life
                 ? PromotionOutcome.Promoted : PromotionOutcome.NotYet;
         }
 
-        // 심사가 없는 해(사직, 모두 육아 칸)는 직급·직급 근속·연속 누락·독기가 그대로예요 (결정 418·481).
+        // 심사가 없는 해(사직서, 모두 육아 칸)는 직급·직급 근속·연속 누락·독기가 그대로예요 (결정 418·481).
         private void ApplyReview(YearEndReport report)
         {
             if (!SkipsReview)
