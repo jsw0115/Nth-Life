@@ -8,7 +8,7 @@
 | 작성 책임 역할 | Claude Code (조사 보조) |
 | 검토·승인 역할 | 프로젝트 오너 |
 | 상태 | Approved (결정 104) |
-| 버전 | 0.4.61 |
+| 버전 | 0.4.62 |
 | 조사일 | 2026-11-28 (갱신 2026-12-12) |
 | 조사 기준 | `main` 브랜치, 커밋 `85f6a2f` (최초 조사). 병합 커밋 `c5abed9` 기준으로 갱신. 2026-11-29 갱신은 커밋 `1790946`에서 시작한 작업을 마친 뒤의 상태 |
 
@@ -323,6 +323,9 @@ cd tools/prototype_sim && python3 sim.py params_draft_v2.json
 | MISMATCH-080 | [`docs/구현계획_가족.md`](docs/구현계획_가족.md) Task 6·7의 시그니처 `AddChild(string name, int slotsDone, IRandom random)`(성별을 그때 굴림), `FinanceSession.RollBirth()`, `FamilyNote TakeFamilyNote()`, 장부 `FamilyNote PassSlot(int, IRandom)`("한 칸에 쪽지는 하나") | 성별은 아기를 맞이할 때 굴림, 출산 굴림에 무작위가 없음, 쪽지는 하나 | 구현은 성별을 출산 굴림이 될 때 함께 굴려 `PendingSex`(저장 `birth_sex`)에 두고 `AddChild(name, slotsDone)`은 다시 굴리지 않음(이름 카드가 딸·아들을 먼저 보여야 해서). `RollBirth(IRandom)`은 무작위를 호출마다 넘김(MISMATCH-076과 같은 방식). 쪽지는 `PassSlot`·`FinanceSession.PassChildSlot(IRandom)`이 `(자녀, 쪽지)` 목록으로 돌려주고 `TakeFamilyNote()`는 없음(터울이 8·17·20세 칸과 겹치면 모두 보임). 휴직 카드 표시(`LeaveDue`)는 장부가 자동으로 끄지 않고 컨트롤러가 `SetLeaveDue`로 켜고 끔. 어느 쪽이 맞는지 정하지 않고 기록만 함 (feature/family-b, 2026-12-12) |
 | MISMATCH-081 | [`docs/구현계획_가족.md`](docs/구현계획_가족.md) Task 7 본문(`LeaveReplacesSalary`·`LeaveYearReviewScaled`·`ResignDropsLeave` 줄)과 [`docs/결정사항.md`](docs/결정사항.md) 결정 472 "실적·직장 사건도 쌓이지 않아요" | 휴직 중 입원 칸·성과급·이직·직장 사건은 말하지 않음 | 구현은 결정 482~485를 따름: 입원 칸은 월급(휴직 달 수는 육아 칸에서만), 성과급은 늘리지 않은 실제 실적(네 칸 모두 육아면 0), 휴직 시작 때 번아웃 누적 0, 휴직 중 이직 불가(사직은 가능). 직장 사건은 육아 칸이 그날 날짜가 된 것만 버리고(입원 칸처럼) 휴직 전에 이미 줄 섰거나 날짜가 지난 사건은 휴직 뒤에 뜸. Task 7 본문은 고치지 않았고(F20·F21·F22와 변경 이력 0.5.0이 원본) 결정이 앞섬. 어느 쪽이 맞는지 정하지 않고 기록만 함 (feature/family-b, 2026-12-12) |
 | MISMATCH-082 | [`docs/생애_스토리보드.md`](docs/생애_스토리보드.md) SB-08-2·SB-08-3 "아기 컷", "앨범 컷(8세 입학식, 17세 교복, 20세 독립 또는 대학)", [`docs/화면_명세.md`](docs/화면_명세.md) 11-6 SCR-18 "자녀 목록, 육아휴직 신청, 받는 지원금" | 컷 그림과 자녀·휴직 전용 화면 | 구현은 그림 없이 카드 제목과 글자로 대신함(제안): 아기 소식·이름 짓기·육아휴직 카드, 8세 "○○가 초등학교에 들어갔어요", 17세 "고등학생이 됐어요", 20세 "스무 살이 됐어요", 30세 결혼 "○○가 결혼했어요 · 손주 이벤트가 열렸어요"를 칸 끝 돈 칩으로 띄움. 자녀·부모급여·휴직은 [가족] 메뉴 줄로 보여 주고("첫째 하늘(딸) 3세", "부모급여 월 N원 (2026년 기준)", "육아휴직 남은 N칸") 전용 화면은 만들지 않음. 어느 쪽이 맞는지 정하지 않고 기록만 함 (feature/family-b, 2026-12-12) |
+| MISMATCH-083 | [`docs/MVP_수치초안_인생전체.md`](docs/MVP_수치초안_인생전체.md) 6-1 "해마다 3칸"·[`docs/생애_스토리보드.md`](docs/생애_스토리보드.md) SB-09-2 "3칸" | 달력은 한 해 4칸 (결정 387~404, `GameCalendar.SlotsPerYear = 4`) | 노후 보기의 칸 수가 학교·직장과 달라요. [`구현계획_엔딩대물림.md`](docs/구현계획_엔딩대물림.md) G7은 3칸(해마다 한 번씩)으로 계획했어요. **해결 (2026-12-13, 결정 495): 노후는 3칸** |
+| MISMATCH-084 | [`docs/결정사항.md`](docs/결정사항.md) 결정 494·[`docs/콘텐츠_목록.md`](docs/콘텐츠_목록.md) ACH-18 "더 살아 보기" | `Assets/_Project/Scripts/Characters/Achievements.cs` ACH-18 글자 "노후 더 즐기기" (아직 켜지 않는 업적) | [`구현계획_엔딩대물림.md`](docs/구현계획_엔딩대물림.md) Task 5에서 코드 글자를 고쳐요 |
+| MISMATCH-085 | [`docs/화면_명세.md`](docs/화면_명세.md) 8장·11-1 "SCR-19, SCR-20은 Ending 씬" | [`docs/구현계획_엔딩대물림.md`](docs/구현계획_엔딩대물림.md) G17: 지금 구조대로 Main 씬에 둠 | 계획대로면 화면 명세의 씬 칸과 달라요. 씬을 나눌지, 명세를 고칠지는 `확인 필요` |
 
 ---
 
@@ -670,3 +673,4 @@ cd tools/prototype_sim && python3 sim.py params_draft_v2.json
 | 0.4.59 | 2026-12-12 | Claude Code | WU-07 구현 뒤 오너 확인 68차 결정 465~468 반영: MISMATCH-075에 결정 467(쉬기 덤을 한 해 4칸에 나눠 주는 코드 쪽 유지) 이어 적기 (7-2) |
 | 0.4.60 | 2026-12-12 | Claude Code | WU-10 묶음 A 구현(feature/family-a, 결정 475~477): MISMATCH-041에 가족 코드 미동기화 이어 적기, 계획과 구현이 다른 점 MISMATCH-076~079 기록 (7-2) |
 | 0.4.61 | 2026-12-12 | Claude Code | WU-11·12 묶음 B 구현(feature/family-b, 결정 482~485): MISMATCH-041에 가족 묶음 B 코드 미동기화 이어 적기, 계획·스토리보드·화면 명세와 구현이 다른 점 MISMATCH-080~082 기록 (7-2) |
+| 0.4.62 | 2026-12-13 | Claude Code | WU-13~16 계획(72차 결정 487~495) 뒤 7-2에 MISMATCH-083(노후 3칸과 달력 4칸)·084(ACH-18 글자)·085(SCR-19·20의 씬) 추가 |
