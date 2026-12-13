@@ -830,6 +830,47 @@ namespace NthLife.Life
             }
         }
 
+        /// <summary>노후의 칸을 넘겨요. 보기·용돈·자연 감소가 없어요 (구현계획_엔딩대물림 G7·G8).</summary>
+        public void PassRetiredSlot() => SlotsDone++;
+
+        /// <summary>생존 게이지 0 횟수가 한도에 닿았는지.</summary>
+        public bool ZeroLimitReached => _gaugeSystem.ZeroCount >= _rules.zero_limit;
+
+        /// <summary>
+        /// 노후의 해 끝 0 판정이에요. 범위를 자르고 지금까지의 횟수에 이어서 세요. 첫 번째 0이면 칸을 쓰지 않고 바로
+        /// 입원 회복을 받아요 (G9).
+        /// </summary>
+        public ZeroResult CheckRetiredZeros()
+        {
+            Gauges.Clamp(_rules.gauge_min, _rules.gauge_max);
+            ZeroResult zero = _gaugeSystem.CheckZeros(Gauges);
+            if (zero == ZeroResult.Hospital)
+            {
+                RecoverInHospital();
+            }
+
+            return zero;
+        }
+
+        /// <summary>은퇴해서 올 칸이 없는 입원 예약이 있으면 바로 회복하고 true예요.</summary>
+        public bool RecoverPendingHospital()
+        {
+            if (!_hospitalPending)
+            {
+                return false;
+            }
+
+            _hospitalPending = false;
+            RecoverInHospital();
+            return true;
+        }
+
+        private void RecoverInHospital()
+        {
+            _effects.Apply(Gauges, _rules.hospital, Tendency);
+            Gauges.Clamp(_rules.gauge_min, _rules.gauge_max);
+        }
+
         /// <summary>
         /// 칸 사이의 값을 저장 칸에 담아요 (구현계획_저장 Task 2a, S11). 게이지·성향·성장 이월·0 횟수도 같이 담아요.
         /// 칸 중간 값(_current·_plan)은 ToSlotSave가 따로 담아요.
