@@ -27,8 +27,9 @@ namespace NthLife.Life
         /// <summary>
         /// 하루를 보내요. 월급날이면 대출 상환 → 청년월세 지원 → 부모급여 → 적금 납입 → 신문값을 내고, 월말이면 본가 체력·멘탈 → 예금 이자 쌓기 →
         /// 그래프 한 칸 → 복권 추첨 순서예요. 복권을 추첨했으면 그 결과를, 아니면 null을 돌려줘요.
+        /// 노후(retired)에는 본가 월말 효과가 없고 본가 월 수도 늘지 않아요 (결정 502).
         /// </summary>
-        public LotteryResult PassDay(int slotInYear, int dayInSlot, bool payday)
+        public LotteryResult PassDay(int slotInYear, int dayInSlot, bool payday, bool retired = false)
         {
             PaydaySubsidy = 0;
             PaydayRepaid = 0;
@@ -43,7 +44,11 @@ namespace NthLife.Life
                 return null;
             }
 
-            HousingMonthEnd();
+            if (!retired)
+            {
+                HousingMonthEnd();
+            }
+
             return CloseMonth();
         }
 

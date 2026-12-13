@@ -9,8 +9,8 @@ using NthLife.Life;
 namespace NthLife.Tests
 {
     /// <summary>
-    /// 노후 5년 묶음과 연금 (구현계획_엔딩대물림 Task 3 G7~G11, 결정 160·440). 시작 게이지는 생존 100이고, 본가에 살아
-    /// 월말마다 체력 −1, 석 달마다 멘탈 −2가 같이 들어가요.
+    /// 노후 5년 묶음과 연금 (구현계획_엔딩대물림 Task 3 G7~G11, 결정 160·440). 시작 게이지는 생존 100이고, 본가에 살아도
+    /// 노후에는 월말 소모가 없어요 (결정 502).
     /// </summary>
     public sealed class RetirementTests
     {
@@ -178,12 +178,12 @@ namespace NthLife.Tests
             Assert.That(open.CanPick(RetireActivity.Grandchild), Is.True);
             BundleReport report = open.Pass(picks);
 
-            Assert.That(report.MentalChange, Is.EqualTo((10 - 8) * 5));
+            Assert.That(report.MentalChange, Is.EqualTo(10 * 5));
             Assert.That(report.MoneyChange, Is.EqualTo(-800_000 * 5));
         }
 
-        [TestCase(false, -40)]
-        [TestCase(true, 0)]
+        [TestCase(false, 0)]
+        [TestCase(true, 40)]
         public void UnmarriedExtraHobby(bool unmarried, int change)
         {
             var (school, finance) = At(60);
@@ -195,7 +195,7 @@ namespace NthLife.Tests
 
             BundleReport report = Retire(school, finance).Pass(Care);
 
-            Assert.That(report.MentalChange, Is.EqualTo(change), "본가 잔소리 −8/해, 비혼 취미 +8/해");
+            Assert.That(report.MentalChange, Is.EqualTo(change), "비혼 취미 +8/해");
         }
 
         [TestCase(0, (3 * 3 - 3) * 5)]
@@ -287,6 +287,20 @@ namespace NthLife.Tests
             Assert.That(report.Notes.Single().note, Is.EqualTo(FamilyNote.Grandchild));
             Assert.That(report.Notes.Single().child.Name, Is.EqualTo("하늘"));
             Assert.That(session.CanPick(RetireActivity.Grandchild), Is.True);
+        }
+
+        [Test]
+        public void ParentsHomeCostsNothing()
+        {
+            var (school, finance) = At(60);
+            int stamina = school.Gauges.Get(GaugeType.Stamina);
+            Assert.That(finance.Housing.Stage, Is.EqualTo(HomeStage.Parents));
+
+            BundleReport report = Retire(school, finance).Pass(Care);
+
+            Assert.That(school.Gauges.Get(GaugeType.Stamina), Is.EqualTo(stamina));
+            Assert.That(report.MentalChange, Is.EqualTo(0));
+            Assert.That(finance.Housing.ParentMonths, Is.EqualTo(0), "월 수가 안 늘어서 잔소리도 없어요");
         }
 
         [Test]

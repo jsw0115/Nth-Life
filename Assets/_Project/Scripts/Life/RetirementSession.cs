@@ -147,7 +147,7 @@ namespace NthLife.Life
                     PayPension(); // 월급처럼 먼저 넣어서 그날 상환에 써요.
                 }
 
-                _finance.PassDay(slot, day, payday);
+                _finance.PassDay(slot, day, payday, retired: true);
             }
         }
 
