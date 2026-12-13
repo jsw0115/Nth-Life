@@ -283,6 +283,10 @@ namespace NthLife.DataModels
         public int company_years;
         /// <summary>사직이 대기 중인지.</summary>
         public bool resign_pending;
+        /// <summary>은퇴를 예약했는지. 예전 세이브에 없으면 false예요 (결정 439).</summary>
+        public bool retire_pending;
+        /// <summary>은퇴·사직 결산 때 월급(원). 예전 세이브에 없으면 0이에요.</summary>
+        public int last_pay;
         /// <summary>사직했는지.</summary>
         public bool resigned;
         /// <summary>이직 횟수.</summary>

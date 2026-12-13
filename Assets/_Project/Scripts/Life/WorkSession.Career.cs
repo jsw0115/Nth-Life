@@ -38,9 +38,48 @@ namespace NthLife.Life
         /// <summary>사직서를 냈는지. 올해 결산 때 처리하고, 그 전에는 취소할 수 있어요 (C10).</summary>
         public bool ResignPending { get; private set; }
 
-        // 이번 결산이 사직 결산인지: 사직 예약이 있고 정년이 아니에요 (정년이 먼저, C10). 이 해는 승진 시험도 심사도
-        // 없어요 (결정 418).
-        private bool ResignsAtSettle => ResignPending && _school.Age < WorkRules.RetireAge;
+        // 이번 결산이 사직 결산인지: 사직 예약이 있고 은퇴(예약·정년)가 아니에요 (은퇴가 먼저, C10). 대표는 정년이 없어
+        // 60세 뒤에도 사직해요. 이 해는 승진 시험도 심사도 없어요 (결정 418). 그래서 결산 전 직급으로 판단해요.
+        private bool ResignsAtSettle =>
+            ResignPending && !RetirePending && (_school.Age < WorkRules.RetireAge || IsCeo);
+
+        /// <summary>대표(관리 트랙 6단계)인지. 정년이 없어요 (결정 161).</summary>
+        public bool IsCeo => Level == WorkRules.ManagementTopLevel;
+
+        /// <summary>[은퇴하기]를 띄울지: 재직 중인 대표이고 은퇴 전이에요.</summary>
+        public bool CanRetire => _attached && !IsRetired && IsCeo;
+
+        /// <summary>은퇴를 예약했는지. 다음 해 끝(결산, 사직했으면 취준 해 끝)에 은퇴해요 (결정 439).</summary>
+        public bool RetirePending { get; private set; }
+
+        /// <summary>은퇴·사직 결산 때 월급(원). 아직 없으면 0이에요.</summary>
+        public int LastPay { get; private set; }
+
+        /// <summary>은퇴를 예약해요. 재직 중이거나 사직한 상태(취준 해)이고 은퇴 전이면 돼요 (결정 491).</summary>
+        public void ReserveRetirement()
+        {
+            if (IsRetired || (!_attached && !Resigned))
+            {
+                throw new InvalidOperationException("지금은 은퇴를 예약할 수 없어요.");
+            }
+
+            RetirePending = true;
+        }
+
+        /// <summary>
+        /// 사직한 사람의 취준 해 끝에 불러요. 예약이 있거나 정년 나이면 은퇴하고 true예요 (결정 491). 퇴직금은 사직 때
+        /// 받아서 돈은 바뀌지 않아요.
+        /// </summary>
+        public bool RetireIfDue()
+        {
+            if (!Resigned || IsRetired || !(RetirePending || _school.Age >= WorkRules.RetireAge))
+            {
+                return false;
+            }
+
+            IsRetired = true;
+            return true;
+        }
 
         /// <summary>사직 결산을 마쳐 회사를 떠났는지. 재입사(Rejoin)하면 false예요 (C11).</summary>
         public bool Resigned { get; private set; }
@@ -127,7 +166,7 @@ namespace NthLife.Life
         public void Rejoin(WorkStart next)
         {
             EnsureSameCareer(next);
-            if (!Resigned || _attached)
+            if (!Resigned || _attached || IsRetired)
             {
                 throw new InvalidOperationException("사직한 뒤에만 다시 입사할 수 있어요.");
             }
@@ -163,7 +202,7 @@ namespace NthLife.Life
         }
 
         // 결산 끝: 그 회사 근속 +1, 올해 이직 표시를 비우고, 두 번째 누락부터 이직 제안을 켜요. 사직 예약은 이번 결산으로
-        // 처리돼요 (정년과 겹치면 정년이 먼저라 사직 없음).
+        // 처리돼요 (은퇴와 겹치면 은퇴가 먼저라 사직 없음). 승진을 반영한 뒤라 MonthlyPay가 그만둘 때 월급이에요.
         private void EndCareerYear(YearEndReport report)
         {
             CompanyYears++;
@@ -172,6 +211,10 @@ namespace NthLife.Life
             _transferOffer = report.Promotion == PromotionOutcome.Missed && MissStreak >= WorkRules.TransferMisses;
             ResignPending = false;
             Resigned = report.Resigned;
+            if (report.Retired || report.Resigned)
+            {
+                LastPay = MonthlyPay;
+            }
         }
 
         // 새 해를 시작하거나, 사직 결산이면 세션에서 떼고 남은 육아 칸을 비운 뒤 취준 단계로 돌아가요 (C10·C11, F21 ③).
@@ -200,16 +243,18 @@ namespace NthLife.Life
             career.resign_pending = ResignPending;
             career.resigned = Resigned;
             career.company_changes = CompanyChanges;
+            career.retire_pending = RetirePending;
+            career.last_pay = LastPay;
         }
 
-        // 일하는 중이거나 사직해서 떠난 상태 둘 중 하나예요. 이직 알아보기는 재직 중에만, 사직서는 재직 중에만 있어요.
+        // 일하는 중이거나 사직해서 떠난 상태 둘 중 하나예요 (떠난 뒤 취준 해에 은퇴할 수 있어요). 이직 알아보기와
+        // 사직서는 재직 중에만 있어요.
         private static void CheckCareerSave(CareerData career)
         {
             bool counts = career.company_years >= 0 && career.company_years <= career.total_years
-                && career.company_changes >= 0;
+                && career.company_changes >= 0 && career.last_pay >= 0;
             bool working = career.attached && !career.resigned;
-            bool left = !career.attached && career.resigned && !career.resign_pending && !career.seeking
-                && !career.retired;
+            bool left = !career.attached && career.resigned && !career.resign_pending && !career.seeking;
             bool seeking = !career.seeking || (working && career.sought_this_year);
             bool pending = !career.resign_pending || (working && !career.retired);
             if (!counts || !(working || left) || !seeking || !pending)
@@ -227,6 +272,8 @@ namespace NthLife.Life
             ResignPending = career.resign_pending;
             Resigned = career.resigned;
             CompanyChanges = career.company_changes;
+            RetirePending = career.retire_pending;
+            LastPay = career.last_pay;
         }
 
         // 직급·트랙이 진로에 딸려서 이직·재입사는 같은 진로만 돼요.
