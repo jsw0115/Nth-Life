@@ -38,12 +38,13 @@ namespace NthLife.UI.Tests
                 Click(rig, "은퇴하고 노후로");
                 Assert.That(work.RetirePending, Is.True);
                 Assert.That(Ledger(rig).Filled, Is.EqualTo(new[] { EndingKind.Fire }));
+                Assert.That(Achievements(rig), Does.Contain(AchievementTable.EnjoyRetirement), "결정 504");
                 Assert.That(rig.Loop.Slot, Is.Not.Null, "답하면 다음 칸이에요");
             }
         }
 
         [Test]
-        public void KeepWorkingNeitherReservesNorAsksAgain()
+        public void KeepWorkingDoesNotReserveOrAskAgain()
         {
             JobPlay jobs = Hired(out WorkSession work);
             jobs.School.AddMoney(FireMoney);
@@ -55,7 +56,7 @@ namespace NthLife.UI.Tests
                 Assert.That(Ledger(rig).Filled, Is.EqualTo(new[] { EndingKind.Fire }));
                 Assert.That(Title(rig), Is.Null);
                 Assert.That(rig.Loop.Slot, Is.Not.Null);
-                Assert.That(Achievements(rig), Does.Not.Contain(AchievementTable.EnjoyRetirement));
+                Assert.That(Achievements(rig), Does.Contain(AchievementTable.EnjoyRetirement), "결정 504");
             }
         }
 
@@ -148,13 +149,10 @@ namespace NthLife.UI.Tests
         public void GapNoteOnlyOnFirstCard()
         {
             JobPlay jobs = Hired(out WorkSession work, 30);
-            jobs.School.AddMoney(FireMoney);
+            work.ReserveRetirement();
             using (TownRig rig = Rig(jobs, work))
             {
-                JobFlowTests.PrepSlots(jobs);
-                rig.Call("NextSlot");
-                Click(rig, "은퇴하고 노후로");
-                rig.Call("OnYearEndConfirmed");
+                SettleYear(rig, jobs);
                 Assert.That(Message(rig), Does.Contain("65세부터"));
                 Click(rig, "5년 보내기");
                 Assert.That(Title(rig), Is.EqualTo("31세 → 36세"));
@@ -230,6 +228,79 @@ namespace NthLife.UI.Tests
                 Assert.That(jobs.School.Age, Is.EqualTo(100));
                 Assert.That(Ledger(rig).Filled, Has.No.Member(EndingKind.HappyOld));
                 Assert.That(FinalTexts(rig), Does.Contain("인생 마무리").And.Contain("100세 인생"));
+            }
+        }
+
+        // 한 해의 마지막 칸 뒤에는 결산이 먼저고, 엔딩 카드는 결산 바로 뒤예요 (결정 506).
+        [Test]
+        public void EndingWaitsForYearEnd()
+        {
+            JobPlay jobs = Hired(out WorkSession work);
+            jobs.School.AddMoney(FireMoney);
+            using (TownRig rig = Rig(jobs, work))
+            {
+                JobFlowTests.PrepSlots(jobs);
+                rig.Call("NextSlot");
+                Assert.That(Title(rig), Is.Null, "결산이 먼저예요");
+                Assert.That(rig.Get<YearEndView>("_yearEnd").gameObject.activeSelf, Is.True);
+                rig.Call("OnYearEndConfirmed");
+                Assert.That(Title(rig), Is.EqualTo(EndingTitle));
+                Assert.That(rig.Loop.Slot, Is.Null, "다음 칸 전이에요");
+                Click(rig, "여기서 끝내기");
+                Assert.That(work.TotalYears, Is.EqualTo(1), "그해 결산이 들어가요");
+                Assert.That(FinalTexts(rig), Does.Contain("인생 마무리"));
+            }
+        }
+
+        // 대표도 100세가 되는 결산에서 은퇴해 곧바로 마무리예요. 카드 없이 적고 정년퇴직은 아니에요 (결정 507).
+        [Test]
+        public void CeoRetiresAt100StraightToFinal()
+        {
+            JobPlay jobs = CeoAt99(out WorkSession work);
+            Assert.That(work.FullTenure, Is.True, "정년퇴직을 뺄 근속이에요");
+            using (TownRig rig = Rig(jobs, work))
+            {
+                JobFlowTests.PrepSlots(jobs);
+                jobs.School.Gauges.Set(GaugeType.Health, 100);
+                jobs.School.Gauges.Set(GaugeType.Mental, 100);
+                rig.Call("NextSlot");
+                rig.Call("OnYearEndConfirmed");
+                Assert.That(work.IsRetired && !work.Resigned, Is.True);
+                Assert.That(jobs.School.Age, Is.EqualTo(100));
+                Assert.That(Title(rig), Is.Null, "끝난 판은 묻지 않아요");
+                Assert.That(Ledger(rig).Filled, Is.EqualTo(new[] { EndingKind.Ceo, EndingKind.HappyOld }));
+                Assert.That(FinalTexts(rig), Does.Contain("인생 마무리").And.Contain("대표"));
+                Assert.That(rig.Reload().Data.life.in_progress, Is.False);
+            }
+        }
+
+        // 꺼 둔 동안은 결산 앞에서 멈춰서 100세를 넘지 않아요 (결정 507).
+        [Test]
+        public void OfflineStopsBeforeThe100YearSettle()
+        {
+            JobPlay jobs = CeoAt99(out WorkSession work);
+            using (TownRig rig = Rig(jobs, work))
+            {
+                Ledger(rig).Record(new[] { EndingKind.Ceo }); // 안 답한 카드가 진행을 막지 않게
+                AwayForEightHours(rig);
+                AwayForEightHours(rig);
+                Assert.That(work.YearEndPending, Is.True);
+                Assert.That(jobs.School.Age, Is.EqualTo(100));
+                rig.Call("OnYearEndConfirmed");
+                Assert.That(FinalTexts(rig), Does.Contain("인생 마무리"));
+            }
+        }
+
+        // 돈 세션이 없는 예전 직장 세이브는 노후 대신 마무리예요.
+        [Test]
+        public void RetiredWithoutFinanceGoesFinal()
+        {
+            JobPlay jobs = Hired(out WorkSession work, 59);
+            using (TownRig rig = TownRig.WithPlay(jobs, work))
+            {
+                SettleYear(rig, jobs);
+                Assert.That(FinalTexts(rig), Does.Contain("인생 마무리").And.Contain("60세 인생"));
+                Assert.That(() => rig.Call("Update"), Throws.Nothing);
             }
         }
 
@@ -359,9 +430,16 @@ namespace NthLife.UI.Tests
             Assert.That(reserved, Does.Contain("은퇴").And.Not.Contain("정년퇴직은"));
             string yearEnd = string.Join("\n", presenter.YearEnd(p => { }, () => { }).Lines);
             Assert.That(yearEnd, Does.Contain("은퇴예요").And.Not.Contain("정년퇴직"));
-            JobPlay ceo = Ceo(out WorkSession boss);
+            JobPlay ceo = CeoAt99(out WorkSession boss);
             string resign = new WorkPresenter(ceo.School, boss, ceo.Rules).ResignConfirm(() => { }, () => { }).Message;
             Assert.That(resign, Does.Contain("대표는 정년이 없어요").And.Not.Contain("정년퇴직은"));
+            boss.RequestResign();
+            JobFlowTests.PrepSlots(ceo);
+            YearEndReport last = boss.Preview();
+            Assert.That(last.Retired && !last.Resigned, Is.True, "100세에는 사직이 아니라 은퇴예요");
+            var bossPresenter = new WorkPresenter(ceo.School, boss, ceo.Rules);
+            string lastYear = string.Join("\n", bossPresenter.YearEnd(p => { }, () => { }).Lines);
+            Assert.That(lastYear, Does.Contain("은퇴예요").And.Not.Contain("정년퇴직"));
         }
 
         private static void CheckMoneyAndMenuComeBack(TownRig rig)
@@ -414,8 +492,24 @@ namespace NthLife.UI.Tests
             return jobs;
         }
 
+        private static JobPlay CeoAt99(out WorkSession work)
+        {
+            JobPlay jobs = Ceo(out work);
+            while (jobs.School.Age < 99)
+            {
+                jobs.School.AddLeaveYear();
+            }
+
+            return jobs;
+        }
+
         private static void CeoYear(JobPlay jobs, WorkSession work)
         {
+            foreach (GaugeType type in GaugeTypes.Survival)
+            {
+                jobs.School.Gauges.Set(type, 100); // 40년 동안 0이 쌓여 입원 칸·조기 종료가 되지 않게
+            }
+
             JobFlowTests.PrepSlots(jobs);
             if (work.ExamDue)
             {

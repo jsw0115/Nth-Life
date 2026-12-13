@@ -97,7 +97,7 @@ namespace NthLife.Characters
         /// <summary>백세 인생: 100세 정산까지 삶.</summary>
         public const string Centenarian = "ACH-17";
 
-        /// <summary>노후를 즐기는 사람: "더 살아 보기"를 처음 고름 (결정 494).</summary>
+        /// <summary>노후를 즐기는 사람: 엔딩 카드에서 끝내지 않기를 처음 고름 (결정 494·504).</summary>
         public const string EnjoyRetirement = "ACH-18";
 
         private static readonly AchievementRow[] Rows =
@@ -119,7 +119,7 @@ namespace NthLife.Characters
             Row(FirstDeploy, "첫 배포", "개발자로 입사한 첫해를 마침", 1, false, null),
             Row(FirstOutage, "첫 장애", "서버 장애에 처음으로 바로 대응함", 2, false, null),
             Row(Centenarian, "백세 인생", "100세 정산까지 삶", 5, true, "WU-14·15"),
-            Row(EnjoyRetirement, "노후를 즐기는 사람", "엔딩 조건을 채운 뒤 \"더 살아 보기\"를 처음 고름", 2, false, "WU-13"),
+            Row(EnjoyRetirement, "노후를 즐기는 사람", "엔딩 조건을 채우고 끝내지 않기를 처음 고름", 2, false, "WU-13"),
         };
 
         /// <summary>18줄 전부 (ACH-01부터 차례로).</summary>

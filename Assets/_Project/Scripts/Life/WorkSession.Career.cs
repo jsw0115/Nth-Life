@@ -45,7 +45,7 @@ namespace NthLife.Life
         // 이번 결산이 사직 결산인지: 정년이면 정년이 먼저라 사직이 아니에요 (C10). 대표는 정년이 없어 60세 뒤에도 사직해요.
         private bool ResignsAtSettle => ResignYear && (_school.Age < WorkRules.RetireAge || IsCeo);
 
-        /// <summary>대표(관리 트랙 6단계)인지. 정년이 없어요 (결정 161).</summary>
+        /// <summary>대표(관리 트랙 6단계)인지. 정년이 없고 100세 결산에만 끝나요 (결정 161·507).</summary>
         public bool IsCeo => Level == WorkRules.ManagementTopLevel;
 
         /// <summary>[은퇴하기]를 띄울지: 재직 중인 대표이고 은퇴 전이에요.</summary>

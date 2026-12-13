@@ -31,15 +31,18 @@ namespace NthLife.UI
     public static class WorkFlow
     {
         /// <summary>
-        /// 직장 세션(없으면 null)으로 다음 화면을 정해요. 새로 채운 엔딩(endingDue, 취준 해에도) → 노후 → 트랙 → 서버 증설 → 이직 제안 → 시험 → 결산 순서예요
+        /// 직장 세션(없으면 null)으로 다음 화면을 정해요. 새로 채운 엔딩(endingDue, 취준 해에도)이 맨 앞이지만, 승진 시험이나
+        /// 결산을 기다리는 중(YearEndPending)이면 결산 바로 뒤로 미뤄요 (결정 506). 그다음은 노후 → 트랙 → 서버 증설 → 이직 제안 → 시험 → 결산 순서예요
         /// (구현계획_승진시험 Task 5, 구현계획_개발자특화 Task 6, 구현계획_이직휴직 Task 6).
         /// 시험을 본 뒤에는 곧바로 결산이라 그사이 칸이 시작되지 않아요.
         /// </summary>
         public static WorkStep BeforeSlot(WorkSession work, bool endingDue = false)
         {
-            if (endingDue || work == null)
+            // 결산(과 그 앞의 승진 시험)이 먼저고, 엔딩 카드는 결산 바로 뒤예요 (결정 506).
+            bool ending = endingDue && !(work != null && work.YearEndPending);
+            if (ending || work == null)
             {
-                return endingDue ? WorkStep.Ending : WorkStep.None;
+                return ending ? WorkStep.Ending : WorkStep.None;
             }
 
             return work.IsRetired ? WorkStep.OldAge

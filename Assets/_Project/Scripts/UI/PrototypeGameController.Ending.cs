@@ -31,12 +31,13 @@ namespace NthLife.UI
             _endedByCard = false;
         }
 
-        // 지금의 엔딩 판정 값이에요. 정년퇴직은 예약·취준 해가 아닌 정년 은퇴에 그 회사 10년이어야 해요 (G6, 결정 491).
+        // 지금의 엔딩 판정 값이에요. 정년퇴직은 예약·취준 해·대표가 아닌 정년 은퇴에 그 회사 10년이어야 해요 (G6, 결정 491·507).
         private EndingFacts Facts() => new EndingFacts(_work.Career, _work.Track, _work.Level, _session.Age,
             _finance.NetWorth(_work.Loan.Balance), _finance.Market.RealizedGain + _finance.Market.UnrealizedGain,
-            _work.IsRetired && !_work.Resigned && !_work.RetirePending && _work.FullTenure);
+            _work.IsRetired && !_work.Resigned && !_work.RetirePending && !_work.IsCeo && _work.FullTenure);
 
-        // 직장·취업 화면보다 먼저 보는 화면이에요: 엔딩 카드 → 노후. 재직 중이든 취준 해든 같아요 (G3·G5).
+        // 직장·취업 화면보다 먼저 보는 화면이에요: 엔딩 카드 → 노후. 재직 중이든 취준 해든 같아요 (G3·G5). 결산을 기다리는
+        // 중이면 결산이 먼저예요 (결정 506).
         private bool ShowLifeStep()
         {
             RetireAfterPrepYear();
@@ -70,7 +71,7 @@ namespace NthLife.UI
             IReadOnlyList<EndingKind> kinds = _endings.NewlyMet(Facts());
             bool fire = kinds.Contains(EndingKind.Fire) && !_work.IsRetired;
             ShowCard(EndingPresenter.Card(kinds, fire, () => Guarded(() => OnStopHere(kinds)),
-                () => Guarded(() => OnGoOn(kinds, !fire)), () => Guarded(() => OnRetireFromCard(kinds))));
+                () => Guarded(() => OnEndingAnswered(kinds)), () => Guarded(() => OnRetireFromCard(kinds))));
         }
 
         // 칸의 마지막 날 추첨처럼 칸 사이에 남은 돈 소식은 엔딩 카드보다 먼저 띄워요 (G3). 닫으면 CloseNewsCard가
@@ -95,17 +96,6 @@ namespace NthLife.UI
             ShowFinal();
         }
 
-        // [더 살아 보기]는 업적 ACH-18을 켜요. 파이어족 카드의 [계속 일하기]는 켜지 않아요.
-        private void OnGoOn(IReadOnlyList<EndingKind> kinds, bool liveOn)
-        {
-            if (liveOn)
-            {
-                GrantAll(new[] { AchievementTable.EnjoyRetirement });
-            }
-
-            OnEndingAnswered(kinds);
-        }
-
         // [은퇴하고 노후로]: 그해 결산(사직했으면 취준 해 끝)에 은퇴해요 (결정 439).
         private void OnRetireFromCard(IReadOnlyList<EndingKind> kinds)
         {
@@ -113,18 +103,21 @@ namespace NthLife.UI
             OnEndingAnswered(kinds);
         }
 
+        // [더 살아 보기]·[계속 일하기]·[은퇴하고 노후로]: 끝내지 않고 이어 가면 업적 ACH-18이에요 (결정 504).
         private void OnEndingAnswered(IReadOnlyList<EndingKind> kinds)
         {
+            GrantAll(new[] { AchievementTable.EnjoyRetirement });
             _endings.Record(kinds);
             CloseWorkCard(); // 적은 장부를 저장해요
             NextSlot();
         }
 
-        // 노후 카드예요. 100세가 됐거나 두 번째 0이면 마무리 화면이에요 (G7·G9).
+        // 노후 카드예요. 100세가 됐거나 두 번째 0이면 마무리 화면이에요 (G7·G9). 돈 세션이 없는 예전 직장 세이브는 노후를
+        // 보낼 수 없어서 전처럼 마무리예요.
         private void ShowOldAge()
         {
-            RetirementSession retirement = NewRetirement();
-            if (retirement.Over)
+            RetirementSession retirement = _finance == null ? null : NewRetirement();
+            if (retirement == null || retirement.Over)
             {
                 ShowFinal();
                 return;

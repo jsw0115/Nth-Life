@@ -568,15 +568,15 @@ namespace NthLife.Life
             report.RepayShort = report.Repaid < Math.Min(wanted, balance);
         }
 
-        // 은퇴 예약이 있거나, 나이가 정년 이상이고 이번 결산 뒤 대표가 아니면 은퇴해요 (결정 161·439). 은퇴가 아니고 사직
-        // 예약이 있으면 사직해요 (C10). 퇴직금은 (승진 뒤) 월급 × 이번 결산까지의 그 회사 근속이에요 (설계 3-7, C5).
+        // 은퇴 예약이 있거나, 나이가 정년 이상이고 이번 결산 뒤 대표가 아니면 은퇴해요 (결정 161·439). 100세가 되는 결산에는
+        // 대표도 은퇴해요 (결정 507). 은퇴가 아니고 사직 예약이 있으면 사직해요 (C10). 퇴직금은 (승진 뒤) 월급 × 이번 결산까지의 그 회사 근속이에요 (설계 3-7, C5).
         // 이직이 없으면 그 회사 근속이 전체 근속이에요.
         private void PreviewRetirement(YearEndReport report)
         {
             int level = report.Promotion == PromotionOutcome.Promoted ? Level + 1 : Level;
             bool aged = _school.Age >= WorkRules.RetireAge && level != WorkRules.ManagementTopLevel;
-            report.Retired = RetirePending || aged;
-            report.Resigned = ResignsAtSettle;
+            report.Retired = RetirePending || aged || _school.Age >= RetirementRules.EndAge;
+            report.Resigned = !report.Retired && ResignsAtSettle;
             if (!report.Retired && !report.Resigned)
             {
                 return;

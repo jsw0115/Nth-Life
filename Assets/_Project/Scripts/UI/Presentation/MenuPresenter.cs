@@ -30,29 +30,26 @@ namespace NthLife.UI
             Action close, Action abandon = null, Action family = null, CardButton retire = null)
         {
             var buttons = new List<CardButton> { Button("옷장", closet), Button("상점", shop) };
-            if (family != null)
-            {
-                buttons.Add(Button("가족", family));
-            }
-
-            if (achievements != null)
-            {
-                buttons.Add(Button("업적", achievements));
-            }
-
+            AddIf(buttons, "가족", family);
+            AddIf(buttons, "업적", achievements);
             buttons.Add(Button("설정", settings));
             if (retire != null)
             {
                 buttons.Add(retire);
             }
 
-            if (abandon != null)
-            {
-                buttons.Add(Button(AbandonLabel, abandon));
-            }
-
+            AddIf(buttons, AbandonLabel, abandon);
             buttons.Add(Button("닫기", close));
             return new WorkCardData { Title = "메뉴", Message = $"{coins}코인을 가지고 있어요", Buttons = buttons };
+        }
+
+        // 누를 일이 있을 때만 버튼을 넣어요.
+        private static void AddIf(List<CardButton> buttons, string label, Action click)
+        {
+            if (click != null)
+            {
+                buttons.Add(Button(label, click));
+            }
         }
 
         /// <summary>

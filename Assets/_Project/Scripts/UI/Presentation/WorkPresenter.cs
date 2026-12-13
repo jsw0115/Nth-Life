@@ -501,8 +501,8 @@ namespace NthLife.UI
                 + $"남은 빚 {UiText.Number(report.LoanLeft)}원";
         }
 
-        // 예약한 은퇴는 "은퇴", 정년 결산은 이번 결산까지 센 그 회사 근속이 10년 이상이면 "정년퇴직", 아니면 "퇴직"이에요
-        // (C6, 결정 345·439).
+        // 예약한 은퇴와 대표의 은퇴(100세)는 "은퇴", 정년 결산은 이번 결산까지 센 그 회사 근속이 10년 이상이면 "정년퇴직", 아니면 "퇴직"이에요
+        // (C6, 결정 345·439·507).
         private string MoneyLine(YearEndReport report)
         {
             string line = $"한 해 월급 {UiText.Number(report.YearPay)}원 · 생활비 {UiText.Number(report.YearLiving)}원";
@@ -511,7 +511,7 @@ namespace NthLife.UI
                 return line + $"\n사직 · 퇴직금 +{UiText.Number(report.Severance)}원";
             }
 
-            string word = _work.RetirePending ? "은퇴예요"
+            string word = _work.RetirePending || _work.IsCeo ? "은퇴예요"
                 : WorkRules.FullTenure(_work.CompanyYears + 1) ? "정년퇴직이에요" : "퇴직이에요";
             return report.Retired ? line + $"\n{word} · 퇴직금 +{UiText.Number(report.Severance)}원" : line;
         }

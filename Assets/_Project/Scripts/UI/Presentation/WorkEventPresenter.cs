@@ -19,7 +19,7 @@ namespace NthLife.UI
         public Action Click { get; set; } = () => { };
     }
 
-    /// <summary>직장 사건 카드 하나에 보여 줄 값이에요 (버튼은 최대 7개).</summary>
+    /// <summary>직장 사건 카드 하나에 보여 줄 값이에요 (버튼은 최대 8개).</summary>
     public sealed class WorkCardData
     {
         /// <summary>카드 버튼 칸 수예요.</summary>
