@@ -154,6 +154,8 @@ namespace NthLife.DataModels
         public FamilySaveData family = new FamilySaveData();
         /// <summary>컨트롤러 하루 흐름 (Task 5a·5b).</summary>
         public DayFlowSaveData day_flow = new DayFlowSaveData();
+        /// <summary>은퇴·엔딩 (구현계획_엔딩대물림 Task 4, 예전 세이브엔 없어요).</summary>
+        public RetirementSaveData retirement = new RetirementSaveData();
 
         /// <summary>
         /// 모든 칸을 새 기본값으로 되돌려요 (S10: 새 판·엔딩·조기 종료). 예전 칸도 같이 되돌려요.
@@ -167,6 +169,7 @@ namespace NthLife.DataModels
             survival = fresh.survival;
             wallet = fresh.wallet;
             career = fresh.career;
+            retirement = fresh.retirement;
             ResetSlots(fresh);
         }
 
@@ -193,6 +196,17 @@ namespace NthLife.DataModels
             family = fresh.family;
             day_flow = fresh.day_flow;
         }
+    }
+
+    /// <summary>
+    /// 은퇴·엔딩 칸이에요 (<c>life.retirement</c>, 결정 144·145). 은퇴 여부·은퇴 직전 월급은 직장 칸
+    /// (<see cref="CareerData"/>)에 있어서 여기 다시 담지 않아요.
+    /// </summary>
+    [Serializable]
+    public sealed class RetirementSaveData
+    {
+        /// <summary>채운 엔딩 <c>EndingKind</c>의 이름이에요 (번호는 안 써요).</summary>
+        public List<string> filled = new List<string>();
     }
 
     /// <summary>생존 게이지 (체력·건강·멘탈).</summary>

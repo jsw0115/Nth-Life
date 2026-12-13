@@ -982,7 +982,7 @@ namespace NthLife.UI.Tests
     {
         private static readonly string[] s_sectionOrder =
         {
-            "학교", "입시", "대학", "대출", "취준", "직장", "사건", "돈", "주거", "가족", "학교 칸 중간", "마을", "기간", "겉모습",
+            "학교", "입시", "대학", "대출", "취준", "직장", "사건", "돈", "주거", "가족", "은퇴", "학교 칸 중간", "마을", "기간", "겉모습",
             "코인", "흐름",
         };
 
@@ -994,6 +994,23 @@ namespace NthLife.UI.Tests
             {
                 var sections = (LifeSections)rig.Call("LifeSectionsFor");
                 Assert.That(sections.Names, Is.EqualTo(s_sectionOrder));
+            }
+        }
+
+        // 채운 엔딩은 이어 해도 남고, 새 인생에는 따라가지 않아요 (결정 145).
+        [Test]
+        public void EndingsResumeButNotIntoTheNextLife()
+        {
+            using (TownRig saved = TownRig.AtAcademy())
+            {
+                saved.Get<EndingLedger>("_endings").Record(new[] { EndingKind.Ceo });
+                saved.Call("SaveLife");
+                using (TownRig resumed = TownRig.Resumed(saved.Files))
+                {
+                    Assert.That(resumed.Get<EndingLedger>("_endings").Filled, Is.EqualTo(new[] { EndingKind.Ceo }));
+                    resumed.Call("BeginLife", 0, "male", TestData.GeneralHigh);
+                    Assert.That(resumed.Get<EndingLedger>("_endings").Filled, Is.Empty);
+                }
             }
         }
 

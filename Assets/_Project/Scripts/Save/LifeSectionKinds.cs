@@ -517,6 +517,50 @@ namespace NthLife.Save
     }
 
     /// <summary>
+    /// 채운 엔딩 장부(<c>life.retirement</c>)를 담고 되살려요 (결정 144·145). 장부는 새로 만들어 컨트롤러에 넘겨서, 지금
+    /// 장부를 돌려주는 함수와 새 장부를 받는 동작을 받아요. 모르는 엔딩 이름이면 ArgumentException이에요. 노후 세션은
+    /// 학교·돈·직장 칸에서 다시 만들 수 있어서 담는 것이 없어요.
+    /// </summary>
+    public sealed class RetirementSection : ILifeSection
+    {
+        private readonly Func<EndingLedger> _current;
+        private readonly Action<EndingLedger> _apply;
+
+        /// <summary>지금 장부와 되살린 장부를 받는 동작을 받아요.</summary>
+        public RetirementSection(Func<EndingLedger> current, Action<EndingLedger> apply)
+        {
+            _current = current ?? throw new ArgumentNullException(nameof(current));
+            _apply = apply ?? throw new ArgumentNullException(nameof(apply));
+        }
+
+        /// <inheritdoc />
+        public string Name => "은퇴";
+
+        /// <inheritdoc />
+        public void Capture(LifeData life)
+        {
+            life.retirement = new RetirementSaveData();
+            foreach (EndingKind kind in _current().Filled)
+            {
+                life.retirement.filled.Add(kind.ToString());
+            }
+        }
+
+        /// <inheritdoc />
+        public void Restore(LifeData life)
+        {
+            var ledger = new EndingLedger();
+            ledger.Record(life.retirement.filled.ConvertAll(Parse));
+            _apply(ledger);
+        }
+
+        // 이름만 받아요: Enum.Parse만 쓰면 "1" 같은 번호도 통과해요.
+        private static EndingKind Parse(string name) => Enum.IsDefined(typeof(EndingKind), name)
+            ? (EndingKind)Enum.Parse(typeof(EndingKind), name)
+            : throw new ArgumentException($"모르는 엔딩이에요: {name}", nameof(name));
+    }
+
+    /// <summary>
     /// 컨트롤러의 하루 흐름(배속·기간 종류·칸 쉬는 시간·돌고 있는 칸 이름·결과 계열·발표자의 칸 시작 값, <c>life.day_flow</c>)을
     /// 담고 되살려요 (S14·S18). 컨트롤러가 들고 있는 값이라 담는 함수와 받는 동작을 받아요. 맨 마지막 차례예요: 직장이 붙은 뒤의
     /// 발표자 값을 덮어써야 해요. 값의 꼴(배열 길이, 시간, 기간 종류)은 여기서 보고, 배속처럼 화면이 정하는 값은 받는 쪽이 봐요.

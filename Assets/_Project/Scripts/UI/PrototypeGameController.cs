@@ -65,6 +65,7 @@ namespace NthLife.UI
         private LifeCoins _coins = new LifeCoins();
         private Appearance _look = new Appearance();
         private int _yearCoins;
+        private EndingLedger _endings = new EndingLedger(); // 이번 인생에서 채운 엔딩이에요 (결정 145)
 
         /// <summary>
         /// 화면 8개의 계층을 만들어요. 에디터 메뉴가 부르고, 이미 만들었으면 버튼 연결만 해요.
@@ -234,6 +235,7 @@ namespace NthLife.UI
             _loop = NewLoop();
             ClearSpan();
             ClearNight();
+            _endings = new EndingLedger(); // 앞 인생의 엔딩은 따라오지 않아요
             _touring = false;
             _delay = 0f;
             _afterPopup = null; // 앞 판(깨진 이어 하기 포함)의 팝업·이직 시즌 동작을 남기지 않아요 (최종 리뷰)
