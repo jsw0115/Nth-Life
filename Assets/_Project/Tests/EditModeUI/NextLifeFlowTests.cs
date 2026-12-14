@@ -102,7 +102,7 @@ namespace NthLife.UI.Tests
         }
 
         // 환생석 100개와 자녀 둘을 남긴 2단계 유산이에요.
-        private static MemorySaveStore SeedParent()
+        internal static MemorySaveStore SeedParent()
         {
             var files = new MemorySaveStore();
             Seed(files, account =>
@@ -123,7 +123,7 @@ namespace NthLife.UI.Tests
         }
 
         // 둘째 자녀, 한 단계 위 집, 언어 재능을 골라 태어나요.
-        private static void ChooseSecondChild(TownRig rig)
+        internal static void ChooseSecondChild(TownRig rig)
         {
             Press(rig, "누구로");
             Press(rig, "집");

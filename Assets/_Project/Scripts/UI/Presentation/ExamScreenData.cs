@@ -53,6 +53,8 @@ namespace NthLife.UI
         public string ScoreText { get; set; } = string.Empty;
         /// <summary>수능 등급 ("B").</summary>
         public string Grade { get; set; } = string.Empty;
+        /// <summary>소꿉친구 라이벌의 수능 한 줄. 라이벌이 없으면 빈 글자예요.</summary>
+        public string RivalText { get; set; } = string.Empty;
     }
 
     /// <summary>지원 가능한 대학 한 줄.</summary>

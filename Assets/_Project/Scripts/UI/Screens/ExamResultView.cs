@@ -16,6 +16,7 @@ namespace NthLife.UI
         [SerializeField] private TextMeshProUGUI _track;
         [SerializeField] private TextMeshProUGUI _grade;
         [SerializeField] private TextMeshProUGUI _score;
+        [SerializeField] private TextMeshProUGUI _rival;
         [SerializeField] private RectTransform _areas;
         [SerializeField] private ClayButton _next;
 
@@ -32,6 +33,8 @@ namespace NthLife.UI
             _track.text = $"{data.TrackName} 준비";
             _grade.text = data.Grade;
             _score.text = data.ScoreText;
+            _rival.text = data.RivalText;
+            _rival.gameObject.SetActive(data.RivalText.Length > 0);
             Clear(_areas);
             foreach (ExamAreaLine area in data.Areas)
             {
@@ -46,6 +49,7 @@ namespace NthLife.UI
             _hud = HudBar.Create(ui, column);
             ScreenParts.Heading(ui, column, "수능 결과", string.Empty);
             BuildGrade(ui, column);
+            _rival = ui.Text(column, string.Empty, TextStyle.Strong(12, UiTheme.SubInk).Aligned(s_center));
             ClayBox card = ui.Card(column, "영역", 6);
             ScreenParts.CardHeader(ui, card.Rect, "영역별 점수");
             _areas = ui.ColumnNode(card.Rect, "Areas", 6);
