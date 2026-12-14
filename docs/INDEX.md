@@ -54,7 +54,7 @@
 | 파일 | 목적 | 맡는 문서 체계 역할 |
 |---|---|---|
 | [`../tools/prototype_sim/sim_high.py`](../tools/prototype_sim/sim_high.py), [`params_high_draft_v1.json`](../tools/prototype_sim/params_high_draft_v1.json), [`params_high_draft_v2.json`](../tools/prototype_sim/params_high_draft_v2.json), [`params_high_draft_v3.json`](../tools/prototype_sim/params_high_draft_v3.json), [`params_high_draft_v4.json`](../tools/prototype_sim/params_high_draft_v4.json) | 고교~취업 수치 초안 시뮬레이터 (v4가 최신. 기존 `sim.py`는 그대로) | GAME_BALANCE 보조 도구 |
-| [`../tools/prototype_sim/life_calc.py`](../tools/prototype_sim/life_calc.py), [`params_life_draft_v1.json`](../tools/prototype_sim/params_life_draft_v1.json), [`params_life_draft_v2.json`](../tools/prototype_sim/params_life_draft_v2.json), [`params_life_draft_v3.json`](../tools/prototype_sim/params_life_draft_v3.json), [`params_life_draft_v4.json`](../tools/prototype_sim/params_life_draft_v4.json), [`params_life_draft_v5.json`](../tools/prototype_sim/params_life_draft_v5.json) | 대학 이후 수치 초안의 계산 예 (v5가 최신, 대학 등급별 월급 가산) (연봉, 자산, 대출, 환생석. 무작위 없음, 결정 120) | GAME_BALANCE 보조 도구 |
+| [`../tools/prototype_sim/life_calc.py`](../tools/prototype_sim/life_calc.py), [`params_life_draft_v1.json`](../tools/prototype_sim/params_life_draft_v1.json), [`params_life_draft_v2.json`](../tools/prototype_sim/params_life_draft_v2.json), [`params_life_draft_v3.json`](../tools/prototype_sim/params_life_draft_v3.json), [`params_life_draft_v4.json`](../tools/prototype_sim/params_life_draft_v4.json), [`params_life_draft_v5.json`](../tools/prototype_sim/params_life_draft_v5.json), [`params_life_draft_v6.json`](../tools/prototype_sim/params_life_draft_v6.json) | 대학 이후 수치 초안의 계산 예 (v5 대학 등급별 월급 가산, v6은 D-20 유산 단계 비교를 더함) (연봉, 자산, 대출, 환생석. 무작위 없음, 결정 120) | GAME_BALANCE 보조 도구 |
 | [`../tools/data_export/convert_prototype.py`](../tools/data_export/convert_prototype.py) | 수치 초안 파일 → 게임 데이터 형식 변환 | DATA_DESIGN 보조 도구 |
 | [`../tools/data_export/verify_prototype.py`](../tools/data_export/verify_prototype.py) | 게임 데이터로 `sim.py`와 같은 결과가 나오는지 확인 | DATA_DESIGN 보조 도구 |
 | [`../data/prototype/`](../data/prototype/) | 프로토타입 게임 데이터 초·중 27칸용 (`choices.json`, `schools.json`, `prototype_rules.json`). 시뮬레이터가 읽음. 결정 315부터 Unity 폴더와 **같지 않음** |
@@ -178,7 +178,7 @@
 | GAME_FLOW | 필수 | [`게임_흐름.md`](게임_흐름.md). 바탕: 기획서 3장(막별 줄거리), 명세서 5-1 LifeStage, 프로토타입 명세 3장 | **신규 작성** | 인생 전체 흐름(탄생 → 노후 → 환생, 병역 시점 선택 포함)과 프로토타입 상태 전이 (2026-11-29) |
 | CONTENT_DESIGN | 필수 | 기획서 7장(엔딩), 12장(선택 항목), 13장(아이템·상품), 프로토타입 명세 6장(선택지 후보), [`콘텐츠_목록.md`](콘텐츠_목록.md)(면접·승진 시험·업적), [`quiz_bank/`](quiz_bank/README.md)(문제 은행) | 재사용 + 신규 보완 | 콘텐츠 목록과 문제는 모두 제안 (2026-12-01) |
 | LEVEL_DESIGN | 해당 없음 | - | 미작성 | 메뉴·선택지·게이지 중심이라 맵·스테이지 설계가 없음. 기획서 6-8 "지방 발령(맵이 바뀜)"은 업데이트 항목이라 그때 다시 판단 |
-| GAME_BALANCE | 필수 | 프로토타입 수치 초안(초1~중3), [`MVP_수치초안_고교_취업.md`](MVP_수치초안_고교_취업.md)(고교~취업), [`MVP_수치초안_인생전체.md`](MVP_수치초안_인생전체.md)(대학 이후), 시뮬레이터·계산 스크립트, 기획서의 예시 수치 | 재사용 + 신규 보완 | 고교~취업 v4 (결정 64, 67, 108~111, 117, 251~269), 대학 이후 v5 (결정 116, 120, 121~133, 138, 140~152, 195, 255~257). 직장 방치 생산 곡선은 프로토타입 뒤 |
+| GAME_BALANCE | 필수 | 프로토타입 수치 초안(초1~중3), [`MVP_수치초안_고교_취업.md`](MVP_수치초안_고교_취업.md)(고교~취업), [`MVP_수치초안_인생전체.md`](MVP_수치초안_인생전체.md)(대학 이후), 시뮬레이터·계산 스크립트, 기획서의 예시 수치 | 재사용 + 신규 보완 | 고교~취업 v4 (결정 64, 67, 108~111, 117, 251~269), 대학 이후 v5 (결정 116, 120, 121~133, 138, 140~152, 195, 255~257, D-20 비교 493·512·513). 직장 방치 생산 곡선은 프로토타입 뒤 |
 | WORLD_LORE | 조건부 | 기획서 3장(전체 틀, 고정 NPC, 막별 줄거리, 개발자 메인 스토리) | 재사용 | 이벤트 문구·NPC 대사를 본격적으로 쓸 때 따로 만들지 판단 |
 
 ### 4-3. UI/UX·아트 (03_ui_ux_art)
@@ -420,3 +420,4 @@ flowchart LR
 | 0.3.55 | 2026-12-13 | Claude Code | `구현계획_엔딩대물림.md` 줄에 "묶음 A 구현함"과 결정 496~507 (3장) |
 | 0.3.56 | 2026-12-13 | Claude Code | `구현계획_엔딩대물림.md` 줄의 결정 범위에 508 (3장) |
 | 0.3.57 | 2026-12-14 | Claude Code | `구현계획_엔딩대물림.md` 줄에 묶음 A 머지(PR #36·#37)와 묶음 B 구현, 결정 509·510 (3장) |
+| 0.3.58 | 2026-12-14 | Claude Code | `life_calc.py` v6과 `params_life_draft_v6.json` 등록, 수치 초안 인생 전체 0.8.0 (D-20 비교, 결정 512·513) |
