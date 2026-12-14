@@ -119,6 +119,10 @@ namespace NthLife.Life
 
         private static void Record(AccountData account, SettlementInput input, SettlementResult result)
         {
+            // 던질 수 있는 일(자녀 읽기)을 먼저 끝내고 계정을 바꿔요. 예외가 나면 계정은 그대로예요.
+            long netWorth = Math.Max(0L, input.NetWorth);
+            AlbumEntry entry = Entry(input, result.Album, netWorth);
+            LegacyData legacy = Legacy(input.Children, netWorth);
             foreach (EndingKind kind in result.Badges)
             {
                 if (!account.badges.Contains(kind.ToString()))
@@ -127,10 +131,9 @@ namespace NthLife.Life
                 }
             }
 
-            long netWorth = Math.Max(0L, input.NetWorth);
             account.rebirth_stones += result.Stones;
-            account.life_album.Add(Entry(input, result.Album, netWorth));
-            account.legacy = Legacy(input.Children, netWorth);
+            account.life_album.Add(entry);
+            account.legacy = legacy;
         }
 
         private static AlbumEntry Entry(SettlementInput input, EndingKind? album, long netWorth)

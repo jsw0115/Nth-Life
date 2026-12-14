@@ -92,6 +92,23 @@ namespace NthLife.Tests
             input.Filled = Array.Empty<EndingKind>();
             input.Mental = 49;
             CollectionAssert.IsEmpty(Settle(input).Badges);
+
+            input.Mental = 80;
+            input.Health = 49;
+            CollectionAssert.IsEmpty(Settle(input).Badges);
+        }
+
+        [Test]
+        public void ThrowLeavesAccountUnchanged()
+        {
+            var account = new AccountData();
+            var serializer = new TestSaveSerializer();
+            string before = serializer.ToJson(new SaveData { account = account });
+            SettlementInput input = Life(EndingKind.Fire);
+            input.Children = null;
+
+            Assert.Catch(() => Settlement.Apply(account, input));
+            Assert.AreEqual(before, serializer.ToJson(new SaveData { account = account }));
         }
 
         [Test]
