@@ -60,6 +60,22 @@ namespace NthLife.Characters
             return met;
         }
 
+        /// <summary>
+        /// 돈 세션에서 채운 업적이에요 (ACH-07·09). 지금 가진 주식과 집을 봐서, 다 팔면 판정에서 빠져요.
+        /// </summary>
+        public static IReadOnlyList<string> Money(FinanceSession finance)
+        {
+            if (finance == null)
+            {
+                throw new ArgumentNullException(nameof(finance));
+            }
+
+            var met = new List<string>();
+            Check(met, HasStock(finance.Market), AchievementTable.FirstStock);
+            Check(met, finance.Housing.Stage == HomeStage.Owned, AchievementTable.OwnHome);
+            return met;
+        }
+
         /// <summary>수능 등급으로 채운 업적이에요 (ACH-10). S 등급이면 수능 S예요.</summary>
         public static IReadOnlyList<string> Suneung(string grade)
         {
@@ -74,6 +90,19 @@ namespace NthLife.Characters
             var met = new List<string>();
             Check(met, streak >= AttendanceGoal, AchievementTable.PerfectAttendance);
             return met;
+        }
+
+        private static bool HasStock(StockMarket market)
+        {
+            for (var i = 0; i < FinanceRules.StockCount; i++)
+            {
+                if (market.Shares(i) > 0)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static void Check(List<string> met, bool reached, string id)

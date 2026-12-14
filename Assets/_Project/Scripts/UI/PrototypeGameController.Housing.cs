@@ -79,6 +79,7 @@ namespace NthLife.UI
         private void OnHouseBought()
         {
             _finance.BuyHouse();
+            CheckMoneyAchievements(); // 내 집 마련
             CloseHouseCard();
         }
 

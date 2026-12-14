@@ -6,7 +6,7 @@ namespace NthLife.UI
 {
     /// <summary>
     /// 출석 도장·업적·칭호를 마을에 이어요 (구현계획_출석업적 Task 6, 결정 6·32·358·379~381·427).
-    /// 앱을 켤 때와 백그라운드에서 돌아올 때 기기 날짜로 도장을 찍고, 직장 일을 마칠 때마다 업적을 살펴요.
+    /// 앱을 켤 때와 백그라운드에서 돌아올 때 기기 날짜로 도장을 찍고, 직장 일이나 돈 행동을 마칠 때마다 업적을 살펴요.
     /// 받은 소식은 마을이 보일 때 한 번 글자로 띄우고 비워요. 계정은 받을 때마다 저장해요.
     /// </summary>
     public sealed partial class PrototypeGameController
@@ -62,12 +62,23 @@ namespace NthLife.UI
             return any;
         }
 
-        // 직장 세션 숫자로 채운 업적을 받아요. 월급날·사건 뒤·결산 뒤에 불러요. 직장이 없으면 아무것도 안 해요.
+        // 직장 세션 숫자와 가진 주식·집으로 채운 업적을 받아요. 월급날·사건 뒤·결산 뒤에 불러요. 없는 세션은 건너뛰어요.
         private void CheckWorkAchievements()
         {
             if (_work != null)
             {
                 GrantAll(AchievementJudge.Work(_work));
+            }
+
+            CheckMoneyAchievements(); // 업적을 켜기 전에 산 주식·집도 여기서 받아요
+        }
+
+        // 가진 주식·집으로 채운 업적을 받아요. 돈 행동 직후에도 불러요. 돈 세션이 없으면 아무것도 안 해요.
+        private void CheckMoneyAchievements()
+        {
+            if (_finance != null)
+            {
+                GrantAll(AchievementJudge.Money(_finance));
             }
         }
 

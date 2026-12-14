@@ -126,6 +126,60 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 돈 세션을 붙인 직장 판이에요. money만큼 더 갖고 시작해요.
+        private static (TownRig rig, FinanceSession finance) AtWorkWithMoney(long money)
+        {
+            WorkPlay play = WorkPlay.Begin();
+            play.Work.Events.Clear();
+            play.School.AddMoney(money);
+            var finance = new FinanceSession(play.School, new FakeRandom(Enumerable.Repeat(0.5, 21).ToArray()));
+            TownRig rig = TownRig.AtWork(play);
+            rig.Call("AttachFinance", finance);
+            return (rig, finance);
+        }
+
+        [Test]
+        public void BuyingStockInTheMoneyMenuGrantsFirstStockAndSaves()
+        {
+            var (rig, _) = AtWorkWithMoney(1_000_000);
+            using (rig)
+            {
+                rig.Call("OpenMoneyMenu", MoneyTab.Stock);
+                rig.Call("OnMoneyBuy", 100_000L);
+                Assert.That(rig.Reload().Data.account.achievements, Is.EqualTo(new[] { AchievementTable.FirstStock }));
+            }
+        }
+
+        [Test]
+        public void BuyingAHouseGrantsOwnHomeAndSaves()
+        {
+            var (rig, finance) = AtWorkWithMoney(300_000_000);
+            using (rig)
+            {
+                rig.Call("OpenMoneyMenu", MoneyTab.House);
+                rig.Call("OnHouseBuy");
+                rig.Call("OnHouseBought");
+                Assert.That(finance.Housing.Stage, Is.EqualTo(HomeStage.Owned));
+                Assert.That(rig.Reload().Data.account.achievements, Is.EqualTo(new[] { AchievementTable.OwnHome }));
+            }
+        }
+
+        // 업적을 켜기 전에 산 주식·집(예전 세이브)은 다음 직장 업적 확인에서 받아요.
+        [Test]
+        public void StockAndHomeAlreadyHeldAreGrantedAtTheNextCheck()
+        {
+            var (rig, finance) = AtWorkWithMoney(300_000_000);
+            using (rig)
+            {
+                Assert.That(finance.BuyHouse(), Is.True);
+                rig.Get<SchoolLifeSession>("_session").AddMoney(1_000_000);
+                Assert.That(finance.BuyStock(0, 500_000), Is.GreaterThan(0));
+                rig.Call("CheckWorkAchievements");
+                Assert.That(rig.Saves.Data.account.achievements,
+                    Is.EquivalentTo(new[] { AchievementTable.FirstStock, AchievementTable.OwnHome }));
+            }
+        }
+
         [Test]
         public void TappingATitleChipWearsSavesAndShowsTheTownLine()
         {
