@@ -71,7 +71,8 @@ namespace NthLife.UI.Tests
             ("_offlineSubsidy", false), ("_familyRandom", false), ("_loveNote", false), ("RollFamilyAtSlotEnd", true),
             ("_endings", false),
             ("_final", false), ("CloseWorkCard", true),
-            ("OnSchoolPicked", true), ("_admission", false), ("_name", false), ("AbandonLife", true), ("ShowAlbum", true),
+            ("OnSchoolPicked", true), ("_admission", false), ("_name", false), ("AbandonLife", true),
+            ("ShowAlbum", true),
             ("_rival", false), ("_rivalNames", false), ("_saveNotice", false), ("ShowRivalStep", true),
         };
 
