@@ -175,7 +175,7 @@ namespace NthLife.UI.Tests
                 rig.Get<SchoolLifeSession>("_session").AddMoney(1_000_000);
                 Assert.That(finance.BuyStock(0, 500_000), Is.GreaterThan(0));
                 rig.Call("CheckWorkAchievements");
-                Assert.That(rig.Saves.Data.account.achievements,
+                Assert.That(rig.Reload().Data.account.achievements,
                     Is.EquivalentTo(new[] { AchievementTable.FirstStock, AchievementTable.OwnHome }));
             }
         }
