@@ -220,13 +220,13 @@ namespace NthLife.DataModels
             wallet = fresh.wallet;
             career = fresh.career;
             retirement = fresh.retirement;
+            name = fresh.name;
             ResetSlots(fresh);
         }
 
         private void ResetSlots(LifeData fresh)
         {
             in_progress = fresh.in_progress;
-            name = fresh.name;
             play_seconds = fresh.play_seconds;
             school = fresh.school;
             school_slot = fresh.school_slot;
