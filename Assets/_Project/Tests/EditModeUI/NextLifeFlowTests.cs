@@ -34,20 +34,23 @@ namespace NthLife.UI.Tests
                 rig.Call("NextSlot");
                 int before = Account(rig).rebirth_stones;
                 Click(rig, "여기서 끝내기");
+                Assert.That(FinalTexts(rig), Does.Contain("다음 인생").And.Contain("앨범 보기"));
                 int stones = LegacyRules.FirstBadge * (jobs.School.WealthTier == 0 ? 2 : 1);
-                string text = FinalTexts(rig);
-                Assert.That(text, Does.Contain("파이어족").And.Contain($"환생석 +{stones}"));
-                Assert.That(text, Does.Contain("다음 인생").And.Contain("앨범 보기"));
+                Assert.That(FinalTexts(rig), Does.Contain("파이어족").And.Contain($"환생석 +{stones}"));
                 AccountData account = rig.Reload().Data.account;
                 Assert.That(account.badges, Is.EqualTo(new[] { "Fire" }));
                 Assert.That(account.rebirth_stones - before, Is.EqualTo(stones));
                 Assert.That(account.legacy.pending, Is.True);
-                AlbumEntry entry = account.life_album.Single();
-                Assert.That(entry.ending, Is.EqualTo("Fire"));
-                Assert.That(ChildNames.All, Has.Member(entry.name), "이름이 없던 인생은 정산 때 지어요 (결정 509)");
-                Assert.That(entry.rank, Is.EqualTo(work.RankName));
                 Assert.That(account.closet.coins, Is.GreaterThan(0), "엔딩 코인");
+                AssertFireEntry(account.life_album.Single(), work.RankName);
             }
+        }
+
+        private static void AssertFireEntry(AlbumEntry entry, string rank)
+        {
+            Assert.That(entry.ending, Is.EqualTo("Fire"));
+            Assert.That(ChildNames.All, Has.Member(entry.name), "이름이 없던 인생은 정산 때 지어요 (결정 509)");
+            Assert.That(entry.rank, Is.EqualTo(rank));
         }
 
         [Test]
@@ -74,6 +77,28 @@ namespace NthLife.UI.Tests
         [Test]
         public void BornUsesHeirAndTier()
         {
+            MemorySaveStore files = SeedParent();
+            using (TownRig rig = TownRig.Build(files))
+            {
+                ChooseSecondChild(rig);
+                int stones = Account(rig).rebirth_stones;
+                AssertStillPending(files, stones);
+                Pick(rig);
+                AssertBornAsSecondChild(rig);
+                SaveData saved = rig.Reload().Data;
+                Assert.That(saved.account.legacy.pending, Is.False);
+                Assert.That(saved.account.rebirth_stones, Is.EqualTo(stones - 30), "형편 20 + 재능 10");
+                Assert.That(saved.life.name, Is.EqualTo("하늘"));
+                using (TownRig resumed = TownRig.Resumed(files))
+                {
+                    Assert.That(resumed.Get<string>("_name"), Is.EqualTo("하늘"), "이어 해도 이름이 남아요");
+                }
+            }
+        }
+
+        // 환생석 100개와 자녀 둘을 남긴 2단계 유산이에요.
+        private static MemorySaveStore SeedParent()
+        {
             var files = new MemorySaveStore();
             Seed(files, account =>
             {
@@ -81,25 +106,15 @@ namespace NthLife.UI.Tests
                 account.life_album.Add(new AlbumEntry());
                 account.legacy = new LegacyData { pending = true, tier = 2, children = Children() };
             });
-            using (TownRig rig = TownRig.Build(files))
-            {
-                ChooseSecondChild(rig);
-                int stones = Account(rig).rebirth_stones;
-                AssertStillPending(files, stones);
-                Pick(rig);
-                Assert.That(rig.Session.WealthTier, Is.EqualTo(3));
-                Assert.That(rig.Session.Gender, Is.EqualTo("female"));
-                Assert.That(rig.Session.Gauges.Get(GaugeType.Language),
-                    Is.GreaterThanOrEqualTo(TestData.Rules().start_ability + LegacyRules.TalentBonus));
-                AccountData account = rig.Reload().Data.account;
-                Assert.That(account.legacy.pending, Is.False);
-                Assert.That(account.rebirth_stones, Is.EqualTo(stones - 30), "형편 20 + 재능 10");
-                Assert.That(rig.Reload().Data.life.name, Is.EqualTo("하늘"));
-                using (TownRig resumed = TownRig.Resumed(files))
-                {
-                    Assert.That(resumed.Get<string>("_name"), Is.EqualTo("하늘"), "이어 해도 이름이 남아요");
-                }
-            }
+            return files;
+        }
+
+        private static void AssertBornAsSecondChild(TownRig rig)
+        {
+            Assert.That(rig.Session.WealthTier, Is.EqualTo(3));
+            Assert.That(rig.Session.Gender, Is.EqualTo("female"));
+            Assert.That(rig.Session.Gauges.Get(GaugeType.Language),
+                Is.GreaterThanOrEqualTo(TestData.Rules().start_ability + LegacyRules.TalentBonus));
         }
 
         // 둘째 자녀, 한 단계 위 집, 언어 재능을 골라 태어나요.
