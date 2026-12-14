@@ -120,10 +120,10 @@ namespace NthLife.UI
 
         /// <summary>
         /// 다음 인생 카드: 누구로(자녀가 있으면 자녀, 없으면 성별), 집, 재능 카드, [태어나기]예요 (결정 25·240·443).
-        /// gender는 자녀가 없을 때 고른 성별이에요.
+        /// gender는 자녀가 없을 때 고른 성별이에요. album이 있으면 [앨범 보기]가 붙어요 (결정 511).
         /// </summary>
         public static WorkCardData NextLifeCard(NextLife next, int freeTier, string gender, Action who, Action house,
-            Action talents, Action born)
+            Action talents, Action born, Action album = null)
         {
             string sex = SexName(next.Heir?.sex ?? gender, next.Heir != null);
             string name = next.Heir != null ? $"{next.Heir.name} ({sex})" : sex;
@@ -135,6 +135,11 @@ namespace NthLife.UI
                 Button($"누구로 · {name}", who), Button($"집 · {UiText.Tier(next.Tier)}{price}", house),
                 Button($"재능 카드 · {next.Talents.Count}장", talents), Button("태어나기", born),
             };
+            if (album != null)
+            {
+                buttons.Add(Button("앨범 보기", album));
+            }
+
             return new WorkCardData { Title = "다음 인생", Message = message, Buttons = buttons };
         }
 

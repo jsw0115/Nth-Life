@@ -478,7 +478,7 @@ namespace NthLife.UI.Tests
             AssertFitsAfterShrink(final, data.Enrollment);
         }
 
-        // [다음 인생] 카드와 재능 카드: 자녀 셋(가장 긴 이름), 가장 비싼 집, 재능 여섯 장을 다 골라도 들어가요 (Task 8).
+        // [다음 인생] 카드(앨범 버튼까지)와 재능 카드: 자녀 셋(가장 긴 이름), 가장 비싼 집, 재능 여섯 장을 다 골라도 들어가요.
         [Test]
         public void NextLifeCardFits()
         {
@@ -496,7 +496,8 @@ namespace NthLife.UI.Tests
             }
 
             WorkCardPopup popup = Build<WorkCardPopup>();
-            popup.Bind(EndingPresenter.NextLifeCard(next, 0, "female", () => { }, () => { }, () => { }, () => { }));
+            popup.Bind(EndingPresenter.NextLifeCard(
+                next, 0, "female", () => { }, () => { }, () => { }, () => { }, () => { }));
             AssertCardFits(popup);
             popup.Bind(EndingPresenter.TalentCard(next, type => { }, () => { }));
             AssertCardFits(popup);

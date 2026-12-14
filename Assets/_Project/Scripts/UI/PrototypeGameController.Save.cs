@@ -209,8 +209,12 @@ namespace NthLife.UI
         {
             _lifeActive = false;
             ClearSavedLife();
-            AccountData account = _saves.Data.account;
-            account.legacy.pending |= account.life_album.Count > 0;
+            AccountData account = _saves?.Data?.account;
+            if (account != null)
+            {
+                account.legacy.pending |= account.life_album.Count > 0;
+            }
+
             SaveAccount();
             NewSchoolSession();
             BuildSessions();

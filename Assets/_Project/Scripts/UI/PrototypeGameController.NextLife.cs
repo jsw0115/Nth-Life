@@ -71,9 +71,14 @@ namespace NthLife.UI
             ShowNextLifeCard();
         }
 
-        private void ShowNextLifeCard() => ShowCard(EndingPresenter.NextLifeCard(_next, _saves.Data.account.legacy.tier,
-            _nextGender, () => Guarded(OnWhoCycled), () => Guarded(OnHouseCycled), () => Guarded(ShowTalentCard),
-            () => Guarded(OnBorn)));
+        private void ShowNextLifeCard()
+        {
+            AccountData account = _saves.Data.account;
+            Action album = account.life_album.Count > 0 ? () => Guarded(() => ShowAlbum(0)) : (Action)null;
+            ShowCard(EndingPresenter.NextLifeCard(_next, account.legacy.tier, _nextGender,
+                () => Guarded(OnWhoCycled), () => Guarded(OnHouseCycled), () => Guarded(ShowTalentCard),
+                () => Guarded(OnBorn), album));
+        }
 
         // 자녀가 있으면 다음 자녀, 없으면 다른 성별이에요.
         private void OnWhoCycled()
@@ -142,8 +147,20 @@ namespace NthLife.UI
             _next = null;
         }
 
-        // 앨범은 마무리 화면에서만 열어요. 닫으면 마무리 화면이 그대로예요.
+        // 앨범은 마무리 화면과 [다음 인생] 카드에서 열어요 (결정 511).
         private void ShowAlbum(int page) => ShowCard(EndingPresenter.Album(_saves.Data.account.life_album, page,
-            turned => Guarded(() => ShowAlbum(turned)), () => Guarded(_workCard.Hide)));
+            turned => Guarded(() => ShowAlbum(turned)), () => Guarded(CloseAlbum)));
+
+        // 닫으면 연 곳이에요. _next는 [다음 인생]에서 고르는 동안에만 있고, 고른 값이 그대로 남아요.
+        private void CloseAlbum()
+        {
+            if (_next != null)
+            {
+                ShowNextLifeCard();
+                return;
+            }
+
+            _workCard.Hide();
+        }
     }
 }

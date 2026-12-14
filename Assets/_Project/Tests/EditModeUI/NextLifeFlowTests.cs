@@ -254,6 +254,37 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // [다음 인생] 카드에서 앨범을 보고 닫아도 고른 자녀·집·재능이 그대로예요 (결정 511).
+        [Test]
+        public void AlbumFromNextLifeKeepsChoices()
+        {
+            using (TownRig rig = TownRig.Build(SeedParent()))
+            {
+                Press(rig, "누구로");
+                Press(rig, "집");
+                Press(rig, "재능 카드");
+                Press(rig, "언어");
+                Press(rig, "돌아가기");
+                (string, string, string) chosen = Card(rig);
+                Press(rig, "앨범 보기");
+                Assert.That(Title(rig), Is.EqualTo("인생 앨범"));
+                Press(rig, "닫기");
+                Assert.That(Card(rig), Is.EqualTo(chosen));
+            }
+        }
+
+        [Test]
+        public void NextLifeCardWithoutAlbumHasNoButton()
+        {
+            var next = new NextLife(new LegacyData { pending = true }, 0);
+            WorkCardData card = EndingPresenter.NextLifeCard(
+                next, 0, "female", () => { }, () => { }, () => { }, () => { });
+            Assert.That(card.Buttons.Select(b => b.Label), Has.No.Member("앨범 보기"));
+        }
+
+        private static (string, string, string) Card(TownRig rig) =>
+            (Title(rig), Message(rig), string.Join("|", Buttons(rig)));
+
         private static List<HeirData> Children() => new List<HeirData>
         {
             new HeirData { name = "다솜", sex = "male" }, new HeirData { name = "하늘", sex = "female" },
