@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using NthLife.Characters;
 using NthLife.DataModels;
 using NthLife.Life;
 using NthLife.Tests;
@@ -356,6 +357,8 @@ namespace NthLife.UI.Tests
         // 그대로(24)예요. 가장 긴 효과 줄은 블로그 돈, 가장 긴 소식 줄은 프레임워크 카드, 한 줄은 첫 해 [집] 칸이에요.
         [TestCase("돈 +100,273", "스택 카드 +1 · 프레임워크 3/3")]
         [TestCase("체력 +3 · 건강 +1", "")]
+        [TestCase("체력 −5 · 코딩 +1 · 돈 +502,732", "")] // 결정 519: 효과 줄만 넓혀요
+        [TestCase("정신 −13 · 코딩 +2 · 돈 +560,000", "")]
         public void SlotFloatFits(string effects, string news)
         {
             GradeView view = Build<GradeView>();
@@ -455,6 +458,13 @@ namespace NthLife.UI.Tests
             AdmissionView admission = Build<AdmissionView>();
             admission.Bind(_presenter.SchoolPick(4, id => { }));
             AssertFits(admission);
+            AdmissionScreenData withBack = _presenter.SchoolPick(4, id => { }); // 다음 인생: [돌아가기]까지 (결정 523)
+            withBack.Back = () => { };
+            admission.Bind(withBack);
+            Assert.That(admission.GetComponentsInChildren<ClayButton>().Length, Is.EqualTo(1));
+            AssertFits(admission);
+            admission.Bind(_presenter.SchoolPick(4, id => { }));
+            Assert.That(admission.GetComponentsInChildren<ClayButton>(), Is.Empty, "Back이 없으면 버튼도 없어요");
             PlayToEnd();
             FinalView final = Build<FinalView>();
             final.Bind(_presenter.Final(3599f));
@@ -505,7 +515,7 @@ namespace NthLife.UI.Tests
             AssertCardFits(popup);
         }
 
-        // 가장 긴 정산 마무리 화면: 직장 줄 네 줄, 뱃지 여섯 개와 두 배 환생석, 엔딩 코인, [고교 생활 보기]까지예요.
+        // 현실에서 가장 긴 정산 마무리 화면(업적 소식 두 줄까지): 직장 줄 네 줄, 뱃지 여섯 개와 두 배 환생석, 소식 줄, 엔딩 코인, [고교 생활 보기]까지예요.
         [Test]
         public void FinalViewFits()
         {
@@ -519,7 +529,8 @@ namespace NthLife.UI.Tests
                 "다솜테크 입사 · 사원 · 월급 2,951,916원 · 24세", play.Presenter().FinalLine());
             var badges = Enum.GetValues(typeof(EndingKind)).Cast<EndingKind>().Where(k => k != EndingKind.EarlyEnd);
             var result = new SettlementResult(EndingKind.InvestGod, badges.ToList(), 120, true);
-            data.Record = UiText.SettlementLines(result);
+            data.Record = UiText.SettlementLines(result) + "\n" // 소식 업적이 세 줄이면 8px 넘쳐요
+                + News(AchievementTable.EndingCollector, AchievementTable.Centenarian);
             FinalView final = Build<FinalView>();
             final.Bind(data);
             final.ShowCoins("엔딩 코인 +50 · 모은 코인 999999");
@@ -1189,6 +1200,27 @@ namespace NthLife.UI.Tests
             popup.Bind(OldAge(session, picks, play.School));
             AssertCardFits(popup);
         }
+
+        // 긴 노후 카드: 첫 카드의 안내 줄에 도장과 업적 소식 세 줄이 붙어요 (결정 521). 업적이 네 줄이면 8px 넘쳐요.
+        [Test]
+        public void OldAgeCardFitsWithNews()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            play.School.AddMoney(99_999_999_999L);
+            var session = new RetirementSession(play.School, new FinanceSession(play.School, new FakeRandom()),
+                99_999_999, play.School.FindChoice(WorkSession.RestId), new FakeRandom());
+            RetireActivity[] picks = { RetireActivity.HealthCare, RetireActivity.HealthCare, RetireActivity.HomeRest };
+            WorkCardData card = OldAge(session, picks, play.School);
+            card.Message += "\n" + News(
+                AchievementTable.EnjoyRetirement, AchievementTable.FirstStock, AchievementTable.OwnHome);
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            popup.Bind(card);
+            AssertCardFits(popup);
+        }
+
+        private static string News(params string[] ids) => string.Join("\n",
+            ids.Select(id => UiText.AchievementFloat(AchievementTable.Find(id)))
+                .Prepend("출근 도장 · 환생석 +1 (999일째)"));
 
         // 결과 카드: 자녀 셋의 쪽지가 두 가지씩 다 나온 가장 긴 모습이에요.
         [Test]

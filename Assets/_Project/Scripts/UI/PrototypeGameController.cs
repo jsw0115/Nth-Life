@@ -207,11 +207,13 @@ namespace NthLife.UI
             ShowSchoolPick(_random.Next(_rules.allowance_per_slot.Length), gender);
         }
 
-        private void ShowSchoolPick(int tier, string gender)
+        private void ShowSchoolPick(int tier, string gender, Action back = null)
         {
             _pendingTier = tier;
             _pendingGender = gender;
-            _admission.Bind(_presenter.SchoolPick(tier, OnSchoolPicked));
+            AdmissionScreenData data = _presenter.SchoolPick(tier, OnSchoolPicked);
+            data.Back = back;
+            _admission.Bind(data);
             ShowOnly(_admission);
         }
 

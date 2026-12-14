@@ -121,6 +121,78 @@ namespace NthLife.UI.Tests
             Assert.That(town.Grade(false).Hud.Time, Is.EqualTo($"{play.School.Age}세 · 사원 · 하반기"));
         }
 
+        // 결정 522: 정년 결산으로 은퇴하면 시간 칩은 지금 나이와 "은퇴", 둘째 칩은 사는 곳이고 시간 칩은 안 눌려요.
+        [Test]
+        public void RetiredHudShowsAgeAndHome()
+        {
+            WorkPlay play = WorkPlay.Retiring(10);
+            var finance = new FinanceSession(play.School, new SystemRandom(1));
+            play.Work.Settle();
+            PrototypePresenter town = Town(play);
+            town.SetFinance(finance);
+            AssertRetiredHud(town, play.School, "본가");
+            play.School.AddMoney(100000000);
+            Assert.That(finance.MoveHome(HomeStage.OneRoom), Is.True);
+            AssertRetiredHud(town, play.School, "원룸 월세");
+        }
+
+        // 사직한 뒤 취준 해 끝에 은퇴해도 같아요. 직장에서 보낸 해도 나이에 들어가요.
+        [Test]
+        public void ResignedThenRetiredHud()
+        {
+            WorkPlay play = Resigned();
+            play.School.AddJobPrepYear();
+            play.Year();
+            play.Work.ReserveRetirement();
+            Assert.That(play.Work.RetireIfDue(), Is.True);
+            PrototypePresenter town = Town(play);
+            town.SetFinance(new FinanceSession(play.School, new SystemRandom(1)));
+            AssertRetiredHud(town, play.School, "본가");
+        }
+
+        // 직장에서 2해를 보내고 사직해도 취준 칩의 나이는 실제 나이예요. 막 끝난 직장 해의 칩은 나이만 봐요.
+        [Test]
+        public void JobPrepHudAfterResignCountsWorkYears()
+        {
+            WorkPlay play = Resigned();
+            PrototypePresenter town = Town(play);
+            Assert.That(town.Grade(true).Hud.Time, Does.StartWith($"{play.School.Age - 1}세 · "));
+            play.School.AddJobPrepYear();
+            Assert.That(town.Grade(false).Hud.Time, Is.EqualTo($"{play.School.Age}세 · 취업 준비 2년차 · 1학기"));
+            play.Slot(Place.Home);
+            Assert.That(town.Grade(false).Hud.Time, Is.EqualTo($"{play.School.Age}세 · 취업 준비 2년차 · 여름방학"));
+        }
+
+        // 한 해 다니고 다음 해에 사직서를 내 결산까지 마친 판이에요 (직장 8칸).
+        private static WorkPlay Resigned()
+        {
+            WorkPlay play = WorkPlay.Tenured(1);
+            play.Work.RequestResign();
+            play.Year();
+            play.Work.Settle();
+            Assert.That(play.Work.Resigned, Is.True);
+            return play;
+        }
+
+        private static PrototypePresenter Town(WorkPlay play)
+        {
+            var town = new PrototypePresenter(play.School, play.Rules, TestData.Schools());
+            town.SetWork(play.Work);
+            return town;
+        }
+
+        // 마을은 칸 사이(Grade(false))와 끝난 해(Grade(true)) 어느 쪽으로 그려도 같아요.
+        private static void AssertRetiredHud(PrototypePresenter town, SchoolLifeSession school, string home)
+        {
+            foreach (bool yearDone in new[] { false, true })
+            {
+                HudData hud = town.Grade(yearDone).Hud;
+                Assert.That(hud.Time, Is.EqualTo($"{school.Age}세 · 은퇴"));
+                Assert.That(hud.TierText, Is.EqualTo(home));
+                Assert.That(hud.TimeTappable, Is.False);
+            }
+        }
+
         // 직장 단계의 둘째 칩(형편 칩 자리)은 이동 수단이에요. 학교 단계는 형편 그대로예요 (결정 407).
         [Test]
         public void WorkHudSecondChipShowsCommute()

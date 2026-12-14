@@ -170,6 +170,8 @@ namespace NthLife.UI
         public HudData Hud { get; set; } = new HudData();
         /// <summary>학교 카드 5개.</summary>
         public List<SchoolCardData> Schools { get; set; } = new List<SchoolCardData>();
+        /// <summary>[돌아가기]를 눌렀을 때. 없으면 버튼이 없어요 (다음 인생 학교 고르기만, 결정 523).</summary>
+        public Action Back { get; set; }
     }
 
     /// <summary>SCR-06 결과.</summary>

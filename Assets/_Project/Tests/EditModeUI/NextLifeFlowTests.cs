@@ -137,6 +137,46 @@ namespace NthLife.UI.Tests
             Assert.That(rig.Get<WorkCardPopup>("_workCard").gameObject.activeSelf, Is.False);
         }
 
+        // 다음 인생 학교 고르기의 [돌아가기]는 고른 것을 그대로 둔 [다음 인생] 카드예요 (결정 523). 첫 판에는 없어요.
+        [Test]
+        public void BackFromSchoolPickKeepsPicks()
+        {
+            using (TownRig rig = TownRig.Build(SeedParent()))
+            {
+                ChooseSecondChild(rig);
+                PressBack(rig);
+                Assert.That(rig.Get<AdmissionView>("_admission").gameObject.activeSelf, Is.False);
+                Assert.That(Title(rig), Is.EqualTo(NextTitle));
+                Assert.That(Message(rig), Does.Contain("드는 값 30개"));
+                Press(rig, "태어나기");
+                Press(rig, "확인");
+                Pick(rig);
+                AssertBornAsSecondChild(rig);
+            }
+        }
+
+        [Test]
+        public void FirstLifeSchoolPickHasNoBack()
+        {
+            using (TownRig rig = TownRig.Build())
+            {
+                rig.Call("StartLife", "male");
+                Assert.That(AdmissionButtons(rig), Has.No.Member("돌아가기"));
+            }
+        }
+
+        private static string[] AdmissionButtons(TownRig rig) => rig.Get<AdmissionView>("_admission")
+            .GetComponentsInChildren<ClayButton>().Select(b => b.GetComponentInChildren<TMP_Text>().text).ToArray();
+
+        private static void PressBack(TownRig rig)
+        {
+            rig.Set("_locked", false);
+            ClayButton back = rig.Get<AdmissionView>("_admission").GetComponentsInChildren<ClayButton>()
+                .SingleOrDefault(b => b.GetComponentInChildren<TMP_Text>().text == "돌아가기");
+            Assert.That(back, Is.Not.Null, "[돌아가기] 버튼이 없어요");
+            back.GetComponentInChildren<Button>().onClick.Invoke();
+        }
+
         [Test]
         public void FirstPlayStillRandomTier()
         {
@@ -161,6 +201,7 @@ namespace NthLife.UI.Tests
                 work.ReserveRetirement();
                 SettleYear(rig, jobs);
                 Assert.That(Achievements(rig), Has.Member(AchievementTable.Centenarian));
+                AssertNewsOnFinal(rig, AchievementTable.Centenarian);
                 Assert.That(rig.Reload().Data.account.life_album.Single().age, Is.EqualTo(100));
             }
         }
@@ -180,6 +221,7 @@ namespace NthLife.UI.Tests
                 JobFlowTests.EndEarly(rig);
                 rig.Call("ShowFinal");
                 Assert.That(Achievements(rig), Has.Member(AchievementTable.EndingCollector));
+                AssertNewsOnFinal(rig, AchievementTable.EndingCollector);
                 Assert.That(rig.Reload().Data.account.badges.Count, Is.EqualTo(7));
             }
         }
@@ -285,6 +327,14 @@ namespace NthLife.UI.Tests
             WorkCardData card = EndingPresenter.NextLifeCard(
                 next, 0, "female", () => { }, () => { }, () => { }, () => { });
             Assert.That(card.Buttons.Select(b => b.Label), Has.No.Member("앨범 보기"));
+        }
+
+        // 정산에서 받은 업적은 마무리 화면에 보이고 다음 인생의 마을로 넘어가지 않아요 (결정 521).
+        private static void AssertNewsOnFinal(TownRig rig, string id)
+        {
+            Assert.That(FinalTexts(rig), Does.Contain(UiText.AchievementFloat(AchievementTable.Find(id))));
+            Assert.That(rig.Get<List<string>>("_achievementNews"), Is.Empty);
+            Assert.That(rig.Get<string>("_attendanceNews"), Is.Empty);
         }
 
         private static (string, string, string) Card(TownRig rig) =>

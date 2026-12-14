@@ -81,7 +81,8 @@ namespace NthLife.Life
         private string _currentGrade;
 
         /// <summary>
-        /// 이직 시즌인지 (구현계획_이직휴직 C7). 재직 중에 알아보는 시즌이라 시간이 흐르지 않고, 입사하거나 끝내면 false예요.
+        /// 이직 시즌인지 (구현계획_이직휴직 C7). 재직 중에 알아보는 시즌이라 시간이 흐르지 않아요. 합격(Hired)한 뒤에도
+        /// true이고, 입사를 확정하거나(ConfirmHire) 시즌을 끝내면(EndSeason) false예요.
         /// </summary>
         public bool IsTransfer { get; private set; }
 

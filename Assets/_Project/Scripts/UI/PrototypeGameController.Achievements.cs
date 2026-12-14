@@ -7,13 +7,14 @@ namespace NthLife.UI
     /// <summary>
     /// 출석 도장·업적·칭호를 마을에 이어요 (구현계획_출석업적 Task 6, 결정 6·32·358·379~381·427).
     /// 앱을 켤 때와 백그라운드에서 돌아올 때 기기 날짜로 도장을 찍고, 직장 일이나 돈 행동을 마칠 때마다 업적을 살펴요.
-    /// 받은 소식은 마을이 보일 때 한 번 글자로 띄우고 비워요. 계정은 받을 때마다 저장해요.
+    /// 받은 소식은 마을, 노후 카드, 마무리 화면 가운데 먼저 보이는 곳에 띄우고 비워요 (결정 521). 계정은 받을 때마다 저장해요.
     /// </summary>
     public sealed partial class PrototypeGameController
     {
-        // 마을이 보일 때 한 번 띄울 출석 소식과 새로 받은 업적 글자예요 (뜨고 나면 비워요).
+        // 아직 띄우지 않은 출석 소식과 새로 받은 업적 글자예요 (뜨고 나면 비워요).
         private string _attendanceNews = string.Empty;
         private readonly List<string> _achievementNews = new List<string>();
+        private List<string> _oldAgeNews = new List<string>(); // 지금 노후 카드에 보인 줄이에요
         private AchievementBook _book;
 
         // 오늘 도장을 찍어요. 세이브를 아직 못 열었거나 쓸 수 없으면(앱보다 새로운 세이브 등) 받아도 남지 않으니 찍지 않아요.
@@ -93,6 +94,14 @@ namespace NthLife.UI
                 return;
             }
 
+            List<string> lines = PendingNews();
+            ClearNews(lines);
+            _grade.Map.Float(string.Join("\n", lines));
+        }
+
+        // 쌓인 소식 줄이에요. 출석이 먼저예요.
+        private List<string> PendingNews()
+        {
             var lines = new List<string>();
             if (_attendanceNews.Length > 0)
             {
@@ -100,9 +109,37 @@ namespace NthLife.UI
             }
 
             lines.AddRange(_achievementNews);
-            _attendanceNews = string.Empty;
-            _achievementNews.Clear();
-            _grade.Map.Float(string.Join("\n", lines));
+            return lines;
+        }
+
+        // 띄운 줄만 지워요. 띄운 뒤에 쌓인 줄은 다음에 떠요.
+        private void ClearNews(List<string> shown)
+        {
+            if (shown.Contains(_attendanceNews))
+            {
+                _attendanceNews = string.Empty;
+            }
+
+            _achievementNews.RemoveAll(shown.Contains);
+        }
+
+        // 노후 카드에 보인 줄을 지우고 잊어요. 남겨 두면 다음 인생의 같은 글(1일째 도장)을 보이기 전에 지울 수 있어요.
+        private void ClearOldAgeNews()
+        {
+            ClearNews(_oldAgeNews);
+            _oldAgeNews.Clear();
+        }
+
+        // 마무리 화면은 마을이 아니라서 쌓인 소식을 정산 줄에 이어 붙여요 (결정 521).
+        // shortcut: 업적 줄이 세 개면 360×640에서 화면이 넘쳐요(버튼은 눌려요). 실제로 그만큼 쌓이면 줄을 접어요.
+        private void AppendNews(FinalScreenData summary)
+        {
+            List<string> lines = PendingNews();
+            if (lines.Count > 0)
+            {
+                summary.Record += "\n" + string.Join("\n", lines);
+                ClearNews(lines);
+            }
         }
 
         // 메뉴의 [업적]: 카드를 닫고 업적·출석 화면을 덮어요. [닫기]를 누르면 마을로 돌아가요.

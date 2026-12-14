@@ -158,7 +158,7 @@ namespace NthLife.Life
             Reputation = career.reputation;
             BossFavor = career.boss_favor;
             BurnoutStreak = career.burnout_streak;
-            PendingLeave = (LeaveCause)career.pending_leave;
+            _pendingLeave = (LeaveCause)career.pending_leave;
             IsRetired = career.retired;
         }
     }

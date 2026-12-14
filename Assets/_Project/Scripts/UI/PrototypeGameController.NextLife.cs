@@ -35,6 +35,7 @@ namespace NthLife.UI
             int bonus = _coins.ForEnding();
             _closet.Earn(bonus);
             Grant(AchievementJudge.LifeEnd(account.badges, _session.Age));
+            AppendNews(summary);
             SaveAccount();
             return bonus;
         }
@@ -67,6 +68,11 @@ namespace NthLife.UI
             AccountData account = _saves.Data.account;
             _next = new NextLife(account.legacy, account.rebirth_stones);
             _nextGender = "female";
+            ReturnToNextLifeCard();
+        }
+
+        private void ReturnToNextLifeCard()
+        {
             ShowOnly(_workCard);
             ShowNextLifeCard();
         }
@@ -132,7 +138,9 @@ namespace NthLife.UI
             ShowCard(EndingPresenter.Born(_next.Heir.name, () => Guarded(ShowNextSchoolPick)));
         }
 
-        private void ShowNextSchoolPick() => ShowSchoolPick(_next.Tier, _next.Heir?.sex ?? _nextGender);
+        // 다음 인생의 학교 고르기에만 [돌아가기]가 있어요. _next는 태어날 때까지 남아서 고른 것이 그대로예요 (결정 523).
+        private void ShowNextSchoolPick() => ShowSchoolPick(
+            _next.Tier, _next.Heir?.sex ?? _nextGender, () => Guarded(ReturnToNextLifeCard));
 
         // 인생이 시작될 때 환생석을 빼고 대기를 풀어요. 첫 칸의 저장이 새 판과 함께 써서, 그 전에 끄면 유산과 환생석이 남아요.
         private void TakeNextLife()

@@ -368,6 +368,9 @@ namespace NthLife.UI
         public static string WorkTime(int age, string rank, int slotInYear) =>
             $"{age}세 · {rank} · {WorkTerm(slotInYear)}";
 
+        /// <summary>은퇴한 판의 시간 칩: "65세 · 은퇴" (결정 522).</summary>
+        public static string RetiredTime(int age) => $"{age}세 · 은퇴";
+
         /// <summary>칩 줄 아래 칭호 줄 글자: "★ 칼퇴의 신". 칭호가 비면 빈 글자예요 (결정 427, "★ " 꾸밈은 제안).</summary>
         public static string TitleLine(string title) => string.IsNullOrEmpty(title) ? string.Empty : "★ " + title;
 

@@ -252,6 +252,50 @@ namespace NthLife.Tests
             Assert.That(_job.InterviewStudyPending, Is.True);
         }
 
+        [Test]
+        public void RejoinOnlyWhenJoined()
+        {
+            Hired();
+            _job.OpenTransfer(2, "C");
+            Assert.Throws<InvalidOperationException>(() => _job.Rejoin(4), "이직 시즌");
+            Assert.That(_job.Phase, Is.EqualTo(JobPhase.Season));
+            Assert.That(_job.CareerFixed, Is.False);
+            _job.EndSeason();
+            _job.Rejoin(4);
+            Assert.Throws<InvalidOperationException>(() => _job.Rejoin(5), "이미 재취업 중");
+            Assert.That(_job.CareerYears, Is.EqualTo(4));
+        }
+
+        // 재직 중 보기 거르기는 직장 세션 것이에요. 이직 시즌을 열어도 취업 준비 거르기로 바꾸지 않아요.
+        [Test]
+        public void TransferKeepsWorkFilter()
+        {
+            Hired();
+            _job.Detach();
+            var work = new WorkSession(_school, WorkStart.From(_job.Hire), new LoanLedger(), new FakeRandom());
+            work.Begin();
+            Assert.That(_school.HasAnyAt(Place.Academy, "work"), Is.False);
+            _job.OpenTransfer(2, "C");
+            Assert.That(_school.HasAnyAt(Place.Academy, "work"), Is.False);
+        }
+
+        // Detach 없이 Rejoin해도 칸 알림은 한 번만 붙어요. 두 번 붙으면 자격증 단계가 두 배로 올라요.
+        [Test]
+        public void RejoinSubscribesOnce()
+        {
+            Hired();
+            _job.Rejoin(1);
+            _job.ChooseCareer(Career.Office);
+            _school.AddMoney(100000000);
+            for (var i = 0; i < GameCalendar.SlotsPerYear; i++)
+            {
+                Do(JobPrepRules.CertificateId);
+            }
+
+            int steps = _job.Certificates * JobPrepRules.CertificateStepsPerCert + _job.CertificateProgress;
+            Assert.That(steps, Is.EqualTo(3), "한 해 합은 3단계예요 (결정 397)");
+        }
+
         private void AssertPrepYear()
         {
             Do(JobPrepRules.InterviewStudyId);

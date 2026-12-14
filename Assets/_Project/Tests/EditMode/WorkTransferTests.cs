@@ -501,6 +501,22 @@ namespace NthLife.Tests
             Assert.That(work.TotalYears, Is.EqualTo(3));
         }
 
+        // 사직 → 재입사 → 다시 사직: EndWork를 두 번째로 불러도 직장 칸이 두 번의 재직만큼만 쌓여요 (취준 해는 빼요).
+        [Test]
+        public void ResignRejoinResignCycle()
+        {
+            var (school, work) = Begun(50, Start());
+            ResignAndPrep(school, work);
+            Assert.That(school.WorkSlots, Is.EqualTo(GameCalendar.SlotsPerYear));
+            work.Rejoin(Start(grade: "E"));
+            ResignAndPrep(school, work);
+            Assert.That(school.WorkSlots, Is.EqualTo(2 * GameCalendar.SlotsPerYear));
+            Assert.That(school.Stage, Is.EqualTo("jobprep"));
+            Assert.That(school.IsSchoolLifeComplete, Is.True);
+            Assert.That(work.Resigned, Is.True);
+            Assert.That(work.TotalYears, Is.EqualTo(2));
+        }
+
         // 사직 해 마지막 칸 끝에 사내 이별이 나도 그 여파(다음 칸 실적 −10%)는 취준 해를 건너 재입사 뒤 첫 칸에 가지 않아요
         // (결정 471, 최종 검토).
         [Test]
@@ -541,10 +557,58 @@ namespace NthLife.Tests
             Assert.That(school.BeginSlot().IsHospital, Is.True, "취준 첫 칸이 입원이에요");
             school.ConfirmHospital();
             SlotsHome(school, GameCalendar.SlotsPerYear - 1);
-            Assert.That(work.PendingLeave, Is.EqualTo(LeaveCause.Collapse), "떼어진 동안은 그대로예요");
+            Assert.That(work.PendingLeave, Is.EqualTo(LeaveCause.None), "잡힌 휴직 칸이 끝났어요");
             work.Rejoin(Start(grade: "E"));
             Assert.That(work.PendingLeave, Is.EqualTo(LeaveCause.None));
             Assert.That(work.BurnoutStreak, Is.EqualTo(0));
+        }
+
+        // 사직 해 마지막 칸에 잡힌 번아웃 휴직은 취준 첫 칸까지예요. 앱을 껐다 켜도 같고, 뒤에 쓰러져도 번아웃이 아니에요.
+        [Test]
+        public void ResignYearLeaveEndsAfterItsSlot()
+        {
+            var (school, work) = Begun(50, Start());
+            work.RequestResign();
+            for (var slot = 0; slot < GameCalendar.SlotsPerYear; slot++)
+            {
+                WorkLeaveTests.EndSlot(school, Place.Home, WorkRules.BurnoutMental - 1);
+            }
+
+            Assert.That(work.PendingLeave, Is.EqualTo(LeaveCause.Burnout));
+            WorkSessionTests.SettleWithExam(work);
+            school.AddJobPrepYear();
+            var (restartedSchool, restarted) = Restarted(school, work);
+            AssertLeaveEnds(school, work);
+            AssertLeaveEnds(restartedSchool, restarted);
+            var (_, stale) = Restarted(restartedSchool, restarted, LeaveCause.Burnout);
+            Assert.That(stale.PendingLeave, Is.EqualTo(LeaveCause.None), "예전 세이브에 남은 값은 없는 것으로 읽어요");
+        }
+
+        // 저장한 값으로 새 세션 둘을 만들어요 (앱을 껐다 켠 것과 같아요). leave를 주면 저장의 휴직 까닭을 바꿔 넣어요.
+        private (SchoolLifeSession school, WorkSession work) Restarted(
+            SchoolLifeSession school, WorkSession work, LeaveCause? leave = null)
+        {
+            var career = new CareerData();
+            var life = new WorkLifeSaveData();
+            var dev = new DevSaveData();
+            work.ToSave(career, life, dev);
+            career.pending_leave = (int)(leave ?? (LeaveCause)career.pending_leave);
+            var copy = new SchoolLifeSession(TestData.Choices(), TestData.Schools(), _rules, new FakeRandom());
+            copy.Restore(school.ToSave());
+            var revived = new WorkSession(copy, WorkStart.From(work.StartToSave()), new LoanLedger(), new FakeRandom());
+            revived.Restore(career, life, dev);
+            return (copy, revived);
+        }
+
+        private static void AssertLeaveEnds(SchoolLifeSession school, WorkSession work)
+        {
+            Assert.That(work.PendingLeave, Is.EqualTo(LeaveCause.Burnout), "잡힌 휴직 칸의 안내는 번아웃이에요");
+            Assert.That(school.BeginSlot().IsHospital, Is.True);
+            school.ConfirmHospital();
+            Assert.That(work.PendingLeave, Is.EqualTo(LeaveCause.None));
+            WorkLeaveTests.EndSlot(school, Place.Home, 50, stamina: 0);
+            Assert.That(school.HospitalPending, Is.True);
+            Assert.That(work.PendingLeave, Is.EqualTo(LeaveCause.None), "취준 중 쓰러짐은 학교 입원 안내예요");
         }
 
         // 결정 413: 이직·재입사 때 기술 부채·리팩토링 보너스·올해 리팩토링·서버 증설만 새로예요. 4단계면 증설 카드는

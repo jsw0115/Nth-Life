@@ -36,7 +36,7 @@ namespace NthLife.Tests
             school.CompleteAccrual();
         }
 
-        // 멘탈 29로 끝난 일터 칸을 count개 지나요.
+        // 멘탈 29로 끝난 [집] 칸을 count개 지나요.
         private static void TiredSlots(SchoolLifeSession school, int count)
         {
             for (var i = 0; i < count; i++)
@@ -158,6 +158,63 @@ namespace NthLife.Tests
             Assert.That(work.BurnoutStreak, Is.EqualTo(0));
             Assert.That(work.PendingLeave, Is.EqualTo(LeaveCause.None));
             Assert.That(school.HospitalPending, Is.False);
+        }
+
+        // 쓰러진 칸이 [여행]이어도 쓰러짐이 먼저라 다음 칸 휴직이 잡혀요 (OnSlotCompleted의 순서).
+        [Test]
+        public void CollapseBeatsTrip()
+        {
+            (SchoolLifeSession school, WorkSession work) = Begun();
+            TiredSlots(school, 3);
+            EndSlot(school, Place.Outing, WorkRules.BurnoutMental - 1, stamina: 0);
+            Assert.That(work.PendingLeave, Is.EqualTo(LeaveCause.Collapse));
+            Assert.That(work.BurnoutStreak, Is.EqualTo(0));
+            Assert.That(school.HospitalPending, Is.True);
+        }
+
+        // 강제 휴식 칸을 멘탈 29로 끝내요. 칸 끝 값은 EndSlot처럼 끝나기 직전에 맞춰요.
+        private static void EndForcedRest(SchoolLifeSession school)
+        {
+            WorkSessionTests.Refill(school);
+            school.Gauges.Set(GaugeType.Stamina, 20);
+            Assert.That(school.BeginSlot().ForcedRestAvailable, Is.True);
+            school.BeginForcedRestAccrual();
+            int days = GameCalendar.DaysIn(school.SlotInYear);
+            for (var day = 0; day < days; day++)
+            {
+                school.AccrueDay(day, days);
+            }
+
+            school.Gauges.Set(GaugeType.Mental, WorkRules.BurnoutMental - 1);
+            school.Gauges.Set(GaugeType.Stamina, 100);
+            school.CompleteAccrual();
+        }
+
+        [Test]
+        public void ForcedRestCountsBurnout()
+        {
+            (SchoolLifeSession school, WorkSession work) = Begun();
+            TiredSlots(school, 1);
+            EndForcedRest(school);
+            Assert.That(work.BurnoutStreak, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void SecondBurnout()
+        {
+            (SchoolLifeSession school, WorkSession work) = Begun();
+            TiredSlots(school, WorkRules.BurnoutSlots);
+            Assert.That(school.BeginSlot().IsHospital, Is.True);
+            school.ConfirmHospital();
+            for (var i = 1; i < WorkRules.BurnoutSlots; i++)
+            {
+                TiredSlots(school, 1);
+                Assert.That(work.BurnoutStreak, Is.EqualTo(i));
+            }
+
+            TiredSlots(school, 1);
+            Assert.That(work.PendingLeave, Is.EqualTo(LeaveCause.Burnout));
+            Assert.That(school.HospitalPending, Is.True);
         }
 
         [Test]

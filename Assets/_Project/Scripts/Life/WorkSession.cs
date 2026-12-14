@@ -229,6 +229,7 @@ namespace NthLife.Life
         private int _performanceCarry;
         private bool _officeBreakup;
         private int _yearApp;
+        private LeaveCause _pendingLeave;
 
         /// <summary>세션, 입사 값, 학자금 장부를 받아 만들어요. 사건 날짜는 시간으로 시드한 무작위로 뽑아요.</summary>
         public WorkSession(SchoolLifeSession school, WorkStart start, LoanLedger loan)
@@ -308,7 +309,10 @@ namespace NthLife.Life
         public BurnoutStage Burnout => WorkRules.StageOf(BurnoutStreak);
 
         /// <summary>다음 칸이 휴직(입원) 칸이면 그 까닭이에요. 휴직 칸이 끝나면 None이에요 (결정 238·346).</summary>
-        public LeaveCause PendingLeave { get; private set; }
+        // 사직해 떠나면 칸 알림을 안 받아 값이 남아요. 그래서 떠난 뒤에는 마지막 결산 바로 뒤 칸까지만 읽어요.
+        public LeaveCause PendingLeave =>
+            _attached || _school.SlotsDone == _startSlot + TotalYears * GameCalendar.SlotsPerYear
+                ? _pendingLeave : LeaveCause.None;
 
         /// <summary>한 해의 사건 일정과 떠 있는 말풍선이에요.</summary>
         public WorkEvents Events { get; } = new WorkEvents();
@@ -502,12 +506,12 @@ namespace NthLife.Life
             bool parenting = PassParentingSlot();
             if (_school.HospitalPending)
             {
-                PendingLeave = LeaveCause.Collapse;
+                _pendingLeave = LeaveCause.Collapse;
                 BurnoutStreak = 0;
             }
             else if (choice == null && PendingLeave != LeaveCause.None)
             {
-                PendingLeave = LeaveCause.None;
+                _pendingLeave = LeaveCause.None;
             }
             else if (choice != null && Places.Of(choice) == Place.Outing)
             {
@@ -530,7 +534,7 @@ namespace NthLife.Life
             }
 
             _school.ScheduleLeave();
-            PendingLeave = LeaveCause.Burnout;
+            _pendingLeave = LeaveCause.Burnout;
             BurnoutStreak = 0;
         }
 

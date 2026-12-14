@@ -35,6 +35,7 @@ namespace NthLife.UI
         private long _moneyBefore;
         private long _paidBefore;
         private WorkSession _work;
+        private FinanceSession _finance;
 
         /// <summary>
         /// 세션, 규칙, 학교 데이터를 받아 만들어요.
@@ -55,6 +56,9 @@ namespace NthLife.UI
             _work = work;
             _paidBefore = PaidSoFar();
         }
+
+        /// <summary>돈 세션을 알려 줘요. 은퇴한 판의 둘째 칩에 사는 곳을 보여 줘요 (결정 522). 새 판이면 null이에요.</summary>
+        public void SetFinance(FinanceSession finance) => _finance = finance;
 
         /// <summary>
         /// 칸을 시작한 직후(용돈·자연 감소 뒤) 값을 기억해요. 선택 결과의 "전" 값이에요.
@@ -318,17 +322,37 @@ namespace NthLife.UI
 
         private HudData Hud(int slotIndex)
         {
-            if (_work != null && _session.IsWorkPhase)
+            if (_work != null && _work.IsRetired)
             {
-                return WorkHud(slotIndex);
+                return RetiredHud();
             }
 
-            int leaveYears = slotIndex >= _session.HighSchoolSlots ? _session.LeaveYears : 0;
+            return _work != null && _session.IsWorkPhase ? WorkHud(slotIndex) : SchoolHud(slotIndex);
+        }
+
+        // 학년·학기는 직장에서 보낸 칸(사직 뒤 취준 해)을 빼고 세고, 그 햇수는 나이에만 더해요.
+        private HudData SchoolHud(int slotIndex)
+        {
+            int study = slotIndex - _session.WorkSlots;
+            int leaveYears = study >= _session.HighSchoolSlots ? _session.LeaveYears : 0;
+            int workYears = _session.WorkSlots / _rules.slots_per_year;
             return new HudData
             {
-                Time = UiText.SlotTime(ClampSlot(slotIndex), _rules, _session.RetakeYears, leaveYears,
+                Time = UiText.SlotTime(ClampSlot(study), _rules, _session.RetakeYears, leaveYears + workYears,
                     _session.UniversityYears),
                 Tier = _session.WealthTier,
+                Money = _session.Money,
+            };
+        }
+
+        // 은퇴한 판은 칸이 없어요: 지금 나이와 사는 곳만 보여요 (결정 522). 돈 세션이 없는 예전 세이브는 형편 그대로예요.
+        private HudData RetiredHud()
+        {
+            return new HudData
+            {
+                Time = UiText.RetiredTime(_session.Age),
+                Tier = _session.WealthTier,
+                TierText = _finance == null ? string.Empty : UiText.HomeStageName(_finance.Housing.Stage),
                 Money = _session.Money,
             };
         }
@@ -337,7 +361,7 @@ namespace NthLife.UI
         private HudData GradeHud(int slotIndex)
         {
             HudData hud = Hud(slotIndex);
-            hud.TimeTappable = _work != null && _session.IsWorkPhase && !_work.Resigned;
+            hud.TimeTappable = _work != null && _session.IsWorkPhase && !_work.Resigned && !_work.IsRetired;
             return hud;
         }
 

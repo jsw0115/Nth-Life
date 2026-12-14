@@ -189,7 +189,7 @@ namespace NthLife.Life
             Resigned = false;
             BurnoutStreak = 0;
             _officeBreakup = false;
-            PendingLeave = _school.HospitalPending ? LeaveCause.Collapse : LeaveCause.None;
+            _pendingLeave = _school.HospitalPending ? LeaveCause.Collapse : LeaveCause.None;
             _startSlot = _school.SlotsDone - TotalYears * GameCalendar.SlotsPerYear;
             Attach();
             StartNewYear();
