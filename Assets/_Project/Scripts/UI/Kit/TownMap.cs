@@ -952,6 +952,7 @@ namespace NthLife.UI
 
         // 칸 끝 글자는 두 줄(윗줄 효과, 아랫줄 개발자 소식, 결정 410)까지 높이가 늘어요. 윗변을 한 줄일 때와 같은 자리에 두고
         // 아래로 늘어서, 다 떠올라도 장면 틀 위로 나가지 않아요. 한 줄이면 높이가 그대로(FloatLine)예요.
+        // 긴 효과 줄(큰 돈)이 들어가게 이 줄만 말풍선(0.1~0.9)보다 넓게 잡아요 (결정 519).
         // 씬에 저장된 글자 줄에도 처음 띄울 때 한 번 붙여서 씬을 다시 만들지 않아도 돼요.
         private static void GrowDown(TextMeshProUGUI label)
         {
@@ -962,6 +963,8 @@ namespace NthLife.UI
             }
 
             row.pivot = new Vector2(0.5f, 1f);
+            row.anchorMin = new Vector2(0.05f, row.anchorMin.y);
+            row.anchorMax = new Vector2(0.95f, row.anchorMax.y);
             row.gameObject.AddComponent<LayoutElement>().minHeight = UiFactory.Px(FloatLine);
             row.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
         }

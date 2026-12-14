@@ -356,6 +356,8 @@ namespace NthLife.UI.Tests
         // 그대로(24)예요. 가장 긴 효과 줄은 블로그 돈, 가장 긴 소식 줄은 프레임워크 카드, 한 줄은 첫 해 [집] 칸이에요.
         [TestCase("돈 +100,273", "스택 카드 +1 · 프레임워크 3/3")]
         [TestCase("체력 +3 · 건강 +1", "")]
+        [TestCase("체력 −5 · 코딩 +1 · 돈 +502,732", "")] // 결정 519: 효과 줄만 넓혀요
+        [TestCase("정신 −13 · 코딩 +2 · 돈 +560,000", "")]
         public void SlotFloatFits(string effects, string news)
         {
             GradeView view = Build<GradeView>();
