@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Linq;
 using NthLife.Characters;
 using NthLife.DataModels;
 using NthLife.Gauges;
@@ -775,11 +776,11 @@ namespace NthLife.UI
             "투자의 신", "대표", "CTO", "파이어족", "정년퇴직", "행복한 노후", "조기 종료",
         };
 
-        // 엔딩 카드에 뜨는 다섯(행복한 노후·조기 종료는 카드 없이 정산해요)의 설명이에요.
+        // 엔딩마다 설명 한 줄이에요 (s_endings 차례). 행복한 노후·조기 종료는 카드 없이 정산해요.
         private static readonly string[] s_endingNotes =
         {
             "투자로 큰 부를 이뤘어요", "회사의 대표가 됐어요", "기술 책임자가 됐어요", "일찍 은퇴할 돈을 모았어요",
-            "한 회사에서 정년을 맞았어요",
+            "한 회사에서 정년을 맞았어요", "건강하고 평온하게 노후를 보냈어요", "인생이 일찍 끝났어요",
         };
 
         private static readonly string[] s_activities = { "건강 관리", "취미", "손주", "집 쉬기" };
@@ -789,6 +790,31 @@ namespace NthLife.UI
 
         /// <summary>엔딩 카드의 설명 한 줄.</summary>
         public static string EndingNote(EndingKind kind) => s_endingNotes[(int)kind];
+
+        /// <summary>마무리 화면의 정산 줄이에요: 받은 뱃지와 환생석 (구현계획_엔딩대물림 G12).</summary>
+        public static string SettlementLines(SettlementResult result)
+        {
+            string badges = result.Badges.Count > 0 ? string.Join(", ", result.Badges.Select(EndingName)) : "없음";
+            string doubled = result.Doubled ? $" (가장 낮은 집이라 {LegacyRules.PoorStartFactor}배)" : string.Empty;
+            return $"받은 뱃지 · {badges}\n환생석 +{result.Stones}{doubled}";
+        }
+
+        /// <summary>앨범의 가족 글자예요 (글자는 제안).</summary>
+        public static string AlbumFamily(Relation relation, int children)
+        {
+            string text = relation == Relation.Married ? "결혼" : relation == Relation.Unmarried ? "비혼"
+                : relation == Relation.Dating ? "연애 중" : "미혼";
+            return children > 0 ? $"{text} · 자녀 {children}명" : text;
+        }
+
+        /// <summary>앨범 한 칸이에요: 이름·나이·엔딩, 직급·순자산·가족·플레이 시간.</summary>
+        public static string AlbumText(AlbumEntry entry)
+        {
+            bool ended = Enum.TryParse(entry.ending, out EndingKind kind);
+            string rank = string.IsNullOrEmpty(entry.rank) ? "직급 없음" : entry.rank;
+            return $"{entry.name} · {entry.age}세 · {(ended ? EndingName(kind) : "평범한 삶")}\n"
+                + $"{rank} · {Money(entry.net_worth)} · {entry.family} · {PlayTime(entry.play_seconds)}";
+        }
 
         /// <summary>노후 카드의 일 이름 (결정 440).</summary>
         public static string ActivityName(RetireActivity activity) => s_activities[(int)activity];

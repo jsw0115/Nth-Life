@@ -1423,7 +1423,7 @@ namespace NthLife.UI.Tests
         }
 
         // 생존 게이지 둘이 한 칸에 0이 되는 학교 세션으로 바꿔 조기 종료한 판으로 만들어요 (MenuFlowTests와 같은 방법).
-        private static void EndEarly(TownRig rig)
+        internal static void EndEarly(TownRig rig)
         {
             PrototypeRulesData rules = TestData.Rules();
             var school = new SchoolLifeSession(
@@ -1748,7 +1748,7 @@ namespace NthLife.UI.Tests
             }
         }
 
-        // 엔딩·조기 종료 화면에서 판을 비워 저장해요. 다시 켜면 시작 화면이에요 (S10).
+        // 엔딩·조기 종료 화면에서 판을 비워 저장해요. 다시 켜면 [다음 인생] 카드예요 (S10, 구현계획_엔딩대물림 G14).
         [Test]
         public void ClearOnFinal()
         {
@@ -1760,7 +1760,8 @@ namespace NthLife.UI.Tests
                 Assert.That(SavedLife(rig).in_progress, Is.False);
                 using (TownRig again = TownRig.Build(rig.Files))
                 {
-                    Assert.That(again.Get<StartView>("_start").gameObject.activeSelf, Is.True, "시작 화면");
+                    Assert.That(again.Get<StartView>("_start").gameObject.activeSelf, Is.False, "시작 화면이 아니에요");
+                    Assert.That(again.Get<WorkCardPopup>("_workCard").gameObject.activeSelf, Is.True, "[다음 인생]");
                 }
             }
         }

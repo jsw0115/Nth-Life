@@ -23,6 +23,9 @@ namespace NthLife.Life
             Heir = legacy.children.Count > 0 ? legacy.children[0] : null;
         }
 
+        /// <summary>고르기 전에 가진 환생석이에요.</summary>
+        public int Stones => _stones;
+
         /// <summary>고른 형편 번호 (0~4).</summary>
         public int Tier { get; private set; }
 

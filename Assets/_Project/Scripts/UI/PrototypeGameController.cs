@@ -80,10 +80,16 @@ namespace NthLife.UI
         }
 
         /// <summary>
-        /// 시작 화면만 보이게 해요.
+        /// 시작 화면만 보이게 해요. 정산하고 다음 인생이 아직이면 시작 화면 대신 [다음 인생] 카드예요.
         /// </summary>
         public void ShowOnlyStart()
         {
+            if (_saves?.Data?.account.legacy.pending == true)
+            {
+                OpenNextLife();
+                return;
+            }
+
             ShowOnly(_start);
         }
 
@@ -151,6 +157,7 @@ namespace NthLife.UI
             _familyEvent.Confirmed += () => Guarded(OnPopupConfirmed);
             SubscribeAdmission();
             _final.RestartPressed += () => Guarded(ShowOnlyStart);
+            _final.AlbumPressed += () => Guarded(() => ShowAlbum(0));
             _final.TourPressed += () => Guarded(StartTour);
             _grade.MenuPressed += () => Guarded(OpenMenu);
             _grade.SpeedPressed += () => Guarded(OnSpeedPressed);
@@ -195,9 +202,15 @@ namespace NthLife.UI
         // 성별을 고르면 집안 형편을 굴리고, 학교를 고르는 화면으로 가요 (결정 314). 인생은 학교를 고른 뒤 시작해요.
         private void StartLife(string gender)
         {
-            _pendingTier = _random.Next(_rules.allowance_per_slot.Length);
+            _next = null;
+            ShowSchoolPick(_random.Next(_rules.allowance_per_slot.Length), gender);
+        }
+
+        private void ShowSchoolPick(int tier, string gender)
+        {
+            _pendingTier = tier;
             _pendingGender = gender;
-            _admission.Bind(_presenter.SchoolPick(_pendingTier, OnSchoolPicked));
+            _admission.Bind(_presenter.SchoolPick(tier, OnSchoolPicked));
             ShowOnly(_admission);
         }
 
@@ -210,7 +223,8 @@ namespace NthLife.UI
         private void BeginLife(int tier, string gender, string schoolId)
         {
             BuildSessions();
-            _session.Start(tier, gender, schoolId);
+            _session.Start(tier, gender, schoolId, _next?.Talents);
+            TakeNextLife();
             _lifeActive = true;
             _startedAt = Time.realtimeSinceStartup;
             Debug.Log($"[Prototype] 새 인생 시작: 성별 {gender}, 집안 형편 {tier + 1}단계, 학교 {schoolId}");
@@ -237,6 +251,7 @@ namespace NthLife.UI
             ClearNight();
             ClearEnding();
             _touring = false;
+            _name = string.Empty; // 앞 인생의 이름은 따라오지 않아요
             _delay = 0f;
             _afterPopup = null; // 앞 판(깨진 이어 하기 포함)의 팝업·이직 시즌 동작을 남기지 않아요 (최종 리뷰)
             _afterTransfer = null;
@@ -778,11 +793,11 @@ namespace NthLife.UI
             NextSlot();
         }
 
-        // 엔딩·조기 종료 화면이에요. 판을 비워 계정과 함께 써서 다시 켜면 시작 화면이에요 (구현계획_저장 S10).
+        // 엔딩·조기 종료 화면이에요. 화면을 보여 주기 전에 정산과 판 비우기를 함께 써서, 이 화면에서 꺼도 다시 켜면
+        // [다음 인생] 카드예요 (구현계획_저장 S10, 구현계획_엔딩대물림 G14).
         private void ShowFinal()
         {
             _lifeActive = false; // 판이 끝났어요: [처음으로]·구경 뒤에도 판을 저장하지 않아요 (Task 5a 리뷰 1)
-            ClearSavedLife();
             float seconds = Time.realtimeSinceStartup - _startedAt;
             string result = _session.IsEarlyEnded ? "조기 종료" : _session.EnrolledSchoolId;
             Debug.Log($"[Prototype] 한 판 끝: {result}, {_session.SlotsDone}칸, 플레이 {seconds:F1}초 (결정 46, 102)");
@@ -791,11 +806,9 @@ namespace NthLife.UI
             MarkHired(summary);
             MarkWork(summary);
             MarkEnding(summary);
+            int bonus = SettleLife(summary, (long)Math.Max(0f, seconds));
             _final.Bind(summary);
-            int bonus = _coins.ForEnding();
-            _closet.Earn(bonus);
             _grade.SetCoins(_closet.Coins);
-            SaveAccount();
             _final.ShowCoins(bonus > 0 ? $"엔딩 코인 +{bonus} · 모은 코인 {_closet.Coins}" : string.Empty);
             ShowOnly(_final);
         }

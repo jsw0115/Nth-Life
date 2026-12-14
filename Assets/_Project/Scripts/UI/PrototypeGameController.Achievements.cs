@@ -39,6 +39,15 @@ namespace NthLife.UI
         // 채운 업적 번호를 모두 받아요. 새로 받은 줄만 글자를 쌓고, 하나라도 있으면 저장해요 (결정 32).
         private void GrantAll(IReadOnlyList<string> ids)
         {
+            if (Grant(ids))
+            {
+                SaveAccount();
+            }
+        }
+
+        // 저장하지 않고 받기만 해요. 하나라도 새로 받았으면 true예요. 정산은 저장을 한 번에 해요.
+        private bool Grant(IReadOnlyList<string> ids)
+        {
             bool any = false;
             foreach (string id in ids)
             {
@@ -50,10 +59,7 @@ namespace NthLife.UI
                 }
             }
 
-            if (any)
-            {
-                SaveAccount();
-            }
+            return any;
         }
 
         // 직장 세션 숫자로 채운 업적을 받아요. 월급날·사건 뒤·결산 뒤에 불러요. 직장이 없으면 아무것도 안 해요.
