@@ -17,10 +17,10 @@ namespace NthLife.Life
         /// <summary>이미 있는 뱃지의 환생석이에요. 초안, 결정 6, 인생 초안 7장.</summary>
         public const int AgainBadge = 2;
 
-        /// <summary>환생석을 더 주는 시작 형편 번호(가장 낮은 집)예요. 초안, 인생 초안 7장.</summary>
+        /// <summary>환생석을 더 주는 시작 형편 번호(가장 낮은 집)예요. 초안, 결정 24, 인생 초안 7장.</summary>
         public const int PoorStartTier = 0;
 
-        /// <summary>가장 낮은 집에서 시작해 조기 종료 없이 마치면 환생석에 곱해요. 초안, 인생 초안 7장.</summary>
+        /// <summary>가장 낮은 집에서 시작해 조기 종료 없이 마치면 환생석에 곱해요. 초안, 결정 24, 인생 초안 7장.</summary>
         public const int PoorStartFactor = 2;
 
         /// <summary>형편 번호별 환생석 값이에요. 유산 단계 이하는 무료예요. 초안, 결정 240·490.</summary>

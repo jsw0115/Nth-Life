@@ -97,7 +97,8 @@ namespace NthLife.Tests
         [Test]
         public void RetiredSecondZeroKeepsBadges()
         {
-            SettlementInput input = Life(EndingKind.Fire, EndingKind.FullRetirement);
+            // 장부에 행복한 노후가 적혀 넘어와도 두 번째 0이면 못 받아요.
+            SettlementInput input = Life(EndingKind.Fire, EndingKind.FullRetirement, EndingKind.HappyOld);
             input.Age = 100;
             input.Retired = true;
             input.SecondZero = true;

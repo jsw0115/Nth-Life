@@ -86,20 +86,23 @@ namespace NthLife.Life
             return result;
         }
 
-        // 겹치는 것은 빼고 우선순위 차례로 모아요.
+        // 겹치는 것은 빼고 우선순위 차례로 모아요. 행복한 노후는 적혀 넘어와도 두 번째 0·조기 종료면 빼요 (G9).
         private static EndingLedger Endings(SettlementInput input)
         {
-            var endings = new EndingLedger();
-            endings.Record(input.Filled);
+            var filled = new List<EndingKind>(input.Filled);
+            bool happy = filled.RemoveAll(kind => kind == EndingKind.HappyOld) > 0
+                || EndingRules.IsHappyOld(input.Age, input.Health, input.Mental);
             if (input.EarlyEnded)
             {
-                endings.Record(new[] { EndingKind.EarlyEnd });
+                filled.Add(EndingKind.EarlyEnd);
             }
-            else if (!input.SecondZero && EndingRules.IsHappyOld(input.Age, input.Health, input.Mental))
+            else if (happy && !input.SecondZero)
             {
-                endings.Record(new[] { EndingKind.HappyOld });
+                filled.Add(EndingKind.HappyOld);
             }
 
+            var endings = new EndingLedger();
+            endings.Record(filled);
             return endings;
         }
 
