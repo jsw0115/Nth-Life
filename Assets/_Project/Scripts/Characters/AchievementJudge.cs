@@ -28,6 +28,16 @@ namespace NthLife.Characters
         /// <summary>수능 최고 등급 (수능 S).</summary>
         public const string SuneungTopGrade = "S";
 
+        /// <summary>인생 정산에서 채운 업적이에요 (ACH-14·17). badges는 정산을 마친 계정의 뱃지예요.</summary>
+        public static IReadOnlyList<string> LifeEnd(List<string> badges, int age)
+        {
+            var met = new List<string>();
+            Check(met, Array.TrueForAll(Enum.GetNames(typeof(EndingKind)), badges.Contains),
+                AchievementTable.EndingCollector);
+            Check(met, age >= RetirementRules.EndAge, AchievementTable.Centenarian);
+            return met;
+        }
+
         /// <summary>직장 세션에서 채운 업적이에요 (ACH-01·02·03·05·06·08·12·13·15·16). 표 순서대로 돌려줘요.</summary>
         public static IReadOnlyList<string> Work(WorkSession work)
         {

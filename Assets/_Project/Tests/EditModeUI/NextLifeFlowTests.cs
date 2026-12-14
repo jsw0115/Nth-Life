@@ -1,0 +1,336 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using NthLife.Characters;
+using NthLife.DataModels;
+using NthLife.Gauges;
+using NthLife.Life;
+using NthLife.Save;
+using NthLife.Tests;
+using NUnit.Framework;
+using TMPro;
+using UnityEngine.UI;
+using static NthLife.UI.Tests.EndingFlowTests;
+
+namespace NthLife.UI.Tests
+{
+    /// <summary>
+    /// 인생 정산·앨범·다음 인생 카드가 게임 흐름에 이어졌는지 봐요 (구현계획_엔딩대물림 Task 8, 결정 21·25·442·443·509·510).
+    /// </summary>
+    public sealed class NextLifeFlowTests
+    {
+        private const string NextTitle = "다음 인생";
+        private const long FireMoney = 600_000_000L;
+
+        private static float s_now = 3e6f; // 카드마다 앞으로만 가는 시계 (입력 잠금 0.4초를 풀어요)
+
+        [Test]
+        public void FinalShowsEndingAndStones()
+        {
+            JobPlay jobs = Hired(out WorkSession work);
+            jobs.School.AddMoney(FireMoney);
+            using (TownRig rig = Rig(jobs, work))
+            {
+                rig.Call("NextSlot");
+                int before = Account(rig).rebirth_stones;
+                Click(rig, "여기서 끝내기");
+                Assert.That(FinalTexts(rig), Does.Contain("다음 인생").And.Contain("앨범 보기"));
+                int stones = LegacyRules.FirstBadge * (jobs.School.WealthTier == 0 ? 2 : 1);
+                Assert.That(FinalTexts(rig), Does.Contain("파이어족").And.Contain($"환생석 +{stones}"));
+                AccountData account = rig.Reload().Data.account;
+                Assert.That(account.badges, Is.EqualTo(new[] { "Fire" }));
+                Assert.That(account.rebirth_stones - before, Is.EqualTo(stones));
+                Assert.That(account.legacy.pending, Is.True);
+                Assert.That(account.closet.coins, Is.GreaterThan(0), "엔딩 코인");
+                AssertFireEntry(account.life_album.Single(), work.RankName);
+            }
+        }
+
+        private static void AssertFireEntry(AlbumEntry entry, string rank)
+        {
+            Assert.That(entry.ending, Is.EqualTo("Fire"));
+            Assert.That(ChildNames.All, Has.Member(entry.name), "이름이 없던 인생은 정산 때 지어요 (결정 509)");
+            Assert.That(entry.rank, Is.EqualTo(rank));
+        }
+
+        [Test]
+        public void ReopenAfterSettleShowsNextLife()
+        {
+            JobPlay jobs = Hired(out WorkSession work);
+            jobs.School.AddMoney(FireMoney);
+            using (TownRig rig = Rig(jobs, work))
+            {
+                rig.Call("NextSlot");
+                Click(rig, "여기서 끝내기");
+                string settled = Snapshot(rig.Reload().Data);
+                rig.Call("ShowFinal");
+                Assert.That(Snapshot(rig.Reload().Data), Is.EqualTo(settled), "한 번만 정산해요");
+                using (TownRig again = TownRig.Build(rig.Files))
+                {
+                    Assert.That(Title(again), Is.EqualTo(NextTitle));
+                    Assert.That(again.Get<StartView>("_start").gameObject.activeSelf, Is.False);
+                    Assert.That(Snapshot(again.Reload().Data), Is.EqualTo(settled));
+                }
+            }
+        }
+
+        [Test]
+        public void BornUsesHeirAndTier()
+        {
+            MemorySaveStore files = SeedParent();
+            using (TownRig rig = TownRig.Build(files))
+            {
+                ChooseSecondChild(rig);
+                int stones = Account(rig).rebirth_stones;
+                AssertStillPending(files, stones);
+                Pick(rig);
+                AssertBornAsSecondChild(rig);
+                SaveData saved = rig.Reload().Data;
+                Assert.That(saved.account.legacy.pending, Is.False);
+                Assert.That(saved.account.rebirth_stones, Is.EqualTo(stones - 30), "형편 20 + 재능 10");
+                Assert.That(saved.life.name, Is.EqualTo("하늘"));
+                using (TownRig resumed = TownRig.Resumed(files))
+                {
+                    Assert.That(resumed.Get<string>("_name"), Is.EqualTo("하늘"), "이어 해도 이름이 남아요");
+                }
+            }
+        }
+
+        // 환생석 100개와 자녀 둘을 남긴 2단계 유산이에요.
+        private static MemorySaveStore SeedParent()
+        {
+            var files = new MemorySaveStore();
+            Seed(files, account =>
+            {
+                account.rebirth_stones = 100;
+                account.life_album.Add(new AlbumEntry());
+                account.legacy = new LegacyData { pending = true, tier = 2, children = Children() };
+            });
+            return files;
+        }
+
+        private static void AssertBornAsSecondChild(TownRig rig)
+        {
+            Assert.That(rig.Session.WealthTier, Is.EqualTo(3));
+            Assert.That(rig.Session.Gender, Is.EqualTo("female"));
+            Assert.That(rig.Session.Gauges.Get(GaugeType.Language),
+                Is.GreaterThanOrEqualTo(TestData.Rules().start_ability + LegacyRules.TalentBonus));
+        }
+
+        // 둘째 자녀, 한 단계 위 집, 언어 재능을 골라 태어나요.
+        private static void ChooseSecondChild(TownRig rig)
+        {
+            Press(rig, "누구로");
+            Press(rig, "집");
+            Press(rig, "재능 카드");
+            Press(rig, "언어");
+            Press(rig, "돌아가기");
+            Assert.That(Message(rig), Does.Contain("드는 값 30개"));
+            Press(rig, "태어나기");
+            Assert.That(Title(rig), Is.EqualTo("하늘 태어남"), "결정 487");
+            Press(rig, "확인");
+            Assert.That(rig.Get<WorkCardPopup>("_workCard").gameObject.activeSelf, Is.False);
+        }
+
+        [Test]
+        public void FirstPlayStillRandomTier()
+        {
+            using (TownRig rig = TownRig.Build())
+            {
+                Assert.That(rig.Get<StartView>("_start").gameObject.activeSelf, Is.True);
+                rig.Set("_random", new FakeRandom());
+                rig.Call("StartLife", "male");
+                Pick(rig);
+                Assert.That(rig.Session.WealthTier, Is.EqualTo(0), "굴린 대로예요");
+                Assert.That(rig.Get<string>("_name"), Is.Empty);
+                Assert.That(Account(rig).life_album, Is.Empty);
+            }
+        }
+
+        [Test]
+        public void CenturyGrantsAch17()
+        {
+            JobPlay jobs = CeoAt99(out WorkSession work);
+            using (TownRig rig = Rig(jobs, work))
+            {
+                work.ReserveRetirement();
+                SettleYear(rig, jobs);
+                Assert.That(Achievements(rig), Has.Member(AchievementTable.Centenarian));
+                Assert.That(rig.Reload().Data.account.life_album.Single().age, Is.EqualTo(100));
+            }
+        }
+
+        [Test]
+        public void SevenBadgesGrantAch14()
+        {
+            var files = new MemorySaveStore();
+            Seed(files, account => account.badges.AddRange(Enum.GetNames(typeof(EndingKind))
+                .Where(name => name != nameof(EndingKind.EarlyEnd))));
+            using (TownRig rig = TownRig.Build(files))
+            {
+                rig.Set("_random", new FakeRandom());
+                rig.Call("StartLife", "male");
+                Pick(rig);
+                Assert.That(Achievements(rig), Has.No.Member(AchievementTable.EndingCollector));
+                JobFlowTests.EndEarly(rig);
+                rig.Call("ShowFinal");
+                Assert.That(Achievements(rig), Has.Member(AchievementTable.EndingCollector));
+                Assert.That(rig.Reload().Data.account.badges.Count, Is.EqualTo(7));
+            }
+        }
+
+        // 은퇴 뒤의 두 번째 0은 조기 종료가 아니에요: 뱃지는 남고 행복한 노후·조기 종료 뱃지는 없어요 (결정 158·238).
+        [Test]
+        public void SecondZeroAfterRetireIsNotEarlyEnd()
+        {
+            using (TownRig rig = Retired(out JobPlay jobs, out _))
+            {
+                while (jobs.School.Age < 100)
+                {
+                    jobs.School.AddLeaveYear();
+                }
+
+                Ledger(rig).Record(new[] { EndingKind.Fire });
+                for (var zero = 0; zero < 2; zero++)
+                {
+                    jobs.School.Gauges.Set(GaugeType.Stamina, 0);
+                    jobs.School.CheckRetiredZeros();
+                }
+
+                rig.Refill();
+                Assert.That(jobs.School.ZeroLimitReached, Is.True);
+                rig.Call("ShowFinal");
+                Assert.That(jobs.School.IsEarlyEnded, Is.False);
+                Assert.That(rig.Reload().Data.account.badges, Is.EqualTo(new[] { "Fire" }));
+            }
+        }
+
+        // 판을 버려도 앨범이 있으면 다음 인생 카드가 돌아와요. 쓴 환생석은 돌려주지 않아요 (결정 510).
+        [Test]
+        public void AbandonWithAlbumReturnsToNextLife()
+        {
+            var files = new MemorySaveStore();
+            Seed(files, account =>
+            {
+                account.rebirth_stones = 50;
+                account.life_album.Add(new AlbumEntry());
+                account.legacy = new LegacyData { pending = true, tier = 1 };
+            });
+            using (TownRig rig = TownRig.Build(files))
+            {
+                Press(rig, "집");
+                Press(rig, "태어나기");
+                Pick(rig);
+                int stones = Account(rig).rebirth_stones;
+                rig.Call("AbandonLife");
+                Assert.That(Title(rig), Is.EqualTo(NextTitle));
+                AccountData account = rig.Reload().Data.account;
+                Assert.That(account.legacy.pending, Is.True);
+                Assert.That(account.legacy.tier, Is.EqualTo(1));
+                Assert.That(account.rebirth_stones, Is.EqualTo(stones));
+            }
+        }
+
+        [Test]
+        public void AlbumShowsNewestFirstInPages()
+        {
+            var files = new MemorySaveStore();
+            Seed(files, account =>
+            {
+                for (var i = 1; i <= EndingPresenter.AlbumPageSize + 1; i++)
+                {
+                    account.life_album.Add(new AlbumEntry { name = $"인생{i}", age = 60 });
+                }
+            });
+            using (TownRig rig = TownRig.Build(files))
+            {
+                rig.Call("ShowAlbum", 0);
+                Assert.That(Message(rig), Does.Contain($"인생{EndingPresenter.AlbumPageSize + 1}"));
+                Assert.That(Message(rig), Does.Not.Contain("인생1"));
+                Press(rig, "더 예전");
+                Assert.That(Message(rig), Does.Contain("인생1"));
+                Press(rig, "닫기");
+                Assert.That(rig.Get<WorkCardPopup>("_workCard").gameObject.activeSelf, Is.False);
+            }
+        }
+
+        // [다음 인생] 카드에서 앨범을 보고 닫아도 고른 자녀·집·재능이 그대로예요 (결정 511).
+        [Test]
+        public void AlbumFromNextLifeKeepsChoices()
+        {
+            using (TownRig rig = TownRig.Build(SeedParent()))
+            {
+                Press(rig, "누구로");
+                Press(rig, "집");
+                Press(rig, "재능 카드");
+                Press(rig, "언어");
+                Press(rig, "돌아가기");
+                (string, string, string) chosen = Card(rig);
+                Press(rig, "앨범 보기");
+                Assert.That(Title(rig), Is.EqualTo("인생 앨범"));
+                Press(rig, "닫기");
+                Assert.That(Card(rig), Is.EqualTo(chosen));
+            }
+        }
+
+        [Test]
+        public void NextLifeCardWithoutAlbumHasNoButton()
+        {
+            var next = new NextLife(new LegacyData { pending = true }, 0);
+            WorkCardData card = EndingPresenter.NextLifeCard(
+                next, 0, "female", () => { }, () => { }, () => { }, () => { });
+            Assert.That(card.Buttons.Select(b => b.Label), Has.No.Member("앨범 보기"));
+        }
+
+        private static (string, string, string) Card(TownRig rig) =>
+            (Title(rig), Message(rig), string.Join("|", Buttons(rig)));
+
+        private static List<HeirData> Children() => new List<HeirData>
+        {
+            new HeirData { name = "다솜", sex = "male" }, new HeirData { name = "하늘", sex = "female" },
+        };
+
+        private static AccountData Account(TownRig rig) => rig.Saves.Data.account;
+
+        private static string Snapshot(SaveData data) => string.Join("|", data.account.rebirth_stones,
+            data.account.closet.coins, data.account.life_album.Count, string.Join(",", data.account.badges),
+            data.account.legacy.pending, data.life.in_progress);
+
+        private static void Seed(MemorySaveStore files, Action<AccountData> setUp)
+        {
+            GameSaveStore saves = TownRig.NewSaves(files, true);
+            setUp(saves.Data.account);
+            Assert.That(saves.Commit(), Is.True);
+        }
+
+        // [태어나기]와 학교 고르기 사이에 꺼도 유산과 환생석이 남아요.
+        private static void AssertStillPending(MemorySaveStore files, int stones)
+        {
+            using (TownRig again = TownRig.Build(files))
+            {
+                Assert.That(Title(again), Is.EqualTo(NextTitle));
+                AccountData account = again.Reload().Data.account;
+                Assert.That(account.legacy.pending, Is.True);
+                Assert.That(account.rebirth_stones, Is.EqualTo(stones));
+            }
+        }
+
+        private static void Pick(TownRig rig)
+        {
+            rig.Set("_locked", false);
+            rig.Call("OnSchoolPicked", TestData.GeneralHigh);
+        }
+
+        // 그 글자로 시작하는 버튼을 눌러요.
+        private static void Press(TownRig rig, string prefix)
+        {
+            var popup = rig.Get<WorkCardPopup>("_workCard");
+            popup.Clock = () => s_now += 10f;
+            rig.Set("_locked", false);
+            ClayButton button = popup.GetComponentsInChildren<ClayButton>()
+                .FirstOrDefault(b => b.GetComponentInChildren<TMP_Text>().text.StartsWith(prefix));
+            Assert.That(button, Is.Not.Null, $"[{prefix}] 버튼이 없어요: {Title(rig)}");
+            button.GetComponentInChildren<Button>().onClick.Invoke();
+        }
+    }
+}

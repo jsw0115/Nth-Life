@@ -108,6 +108,7 @@ namespace NthLife.UI
         // (Task 4b).
         private void CaptureExtras(LifeData life)
         {
+            life.name = _name;
             life.play_seconds = (long)Math.Max(0f, Time.realtimeSinceStartup - _startedAt);
             life.pending_events.claimed_kind = _claimedEvent;
             if (life.finance.has_finance)
@@ -172,6 +173,7 @@ namespace NthLife.UI
             string failed = LifeSectionsFor().RestoreAll(life);
             if (failed == null)
             {
+                _name = life.name ?? string.Empty;
                 RestorePlaySeconds(life.play_seconds);
                 RestoreClaimed(life.pending_events.claimed_kind);
             }
@@ -200,12 +202,19 @@ namespace NthLife.UI
             }
         }
 
-        // 깨진 판을 비워 계정과 함께 쓰고, 다음 새 판을 위해 세션을 새로 만든 뒤 시작 화면을 보여요 (S9·S10). 첫 화면이
+        // 버리는 판(포기·깨진 이어 하기)을 비워 계정과 함께 쓰고, 다음 새 판을 위해 세션을 새로 만든 뒤 시작 화면을 보여요
+        // (S9·S10). 앨범이 있으면 [다음 인생] 카드로 돌아가요. 쓴 환생석은 돌려주지 않아요 (결정 510). 첫 화면이
         // 저장한 뒤(SaveLife가 판 객체를 바꿈) 오류가 났을 수 있어 받은 판이 아니라 지금 세이브의 판을 비워요.
         private void DropLife()
         {
             _lifeActive = false;
             ClearSavedLife();
+            AccountData account = _saves?.Data?.account;
+            if (account != null)
+            {
+                account.legacy.pending |= account.life_album.Count > 0;
+            }
+
             SaveAccount();
             NewSchoolSession();
             BuildSessions();

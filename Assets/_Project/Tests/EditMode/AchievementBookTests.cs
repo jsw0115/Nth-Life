@@ -94,10 +94,10 @@ namespace NthLife.Tests
             AchievementRow[] locked = AchievementTable.All.Where(row => row.TurnedOnBy != null).ToArray();
 
             CollectionAssert.AreEqual(
-                new[] { "ACH-04", "ACH-07", "ACH-09", "ACH-14", "ACH-17" },
+                new[] { "ACH-04", "ACH-07", "ACH-09" },
                 locked.Select(row => row.Id).ToArray());
             CollectionAssert.AreEqual(
-                new[] { "확인 필요", "WU-08", "WU-07", "WU-15", "WU-14·15" },
+                new[] { "확인 필요", "WU-08", "WU-07" },
                 locked.Select(row => row.TurnedOnBy).ToArray());
         }
     }

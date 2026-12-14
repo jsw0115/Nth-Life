@@ -18,6 +18,7 @@ namespace NthLife.UI
         [SerializeField] private TextMeshProUGUI _bonus;
         [SerializeField] private TextMeshProUGUI _preferred;
         [SerializeField] private TextMeshProUGUI _enrollment;
+        [SerializeField] private TextMeshProUGUI _record;
         [SerializeField] private TextMeshProUGUI _coins;
         [SerializeField] private TextMeshProUGUI _tier;
         [SerializeField] private TextMeshProUGUI _playTime;
@@ -26,10 +27,14 @@ namespace NthLife.UI
         [SerializeField] private TextMeshProUGUI _historyCount;
         [SerializeField] private RectTransform _history;
         [SerializeField] private ClayButton _restart;
+        [SerializeField] private ClayButton _album;
         [SerializeField] private ClayButton _tour;
 
-        /// <summary>[다시 하기]를 눌렀을 때.</summary>
+        /// <summary>[다음 인생]을 눌렀을 때.</summary>
         public event Action RestartPressed;
+
+        /// <summary>[앨범 보기]를 눌렀을 때.</summary>
+        public event Action AlbumPressed;
 
         /// <summary>[고교 생활 보기]를 눌렀을 때.</summary>
         public event Action TourPressed;
@@ -42,11 +47,9 @@ namespace NthLife.UI
             _headline.text = data.Headline;
             _title.text = data.Title;
             _bonus.text = data.Bonus;
-            _preferred.text = data.Preferred;
-            _preferred.gameObject.SetActive(!string.IsNullOrEmpty(data.Preferred));
-            _enrollment.text = data.Enrollment;
-            _enrollment.gameObject.SetActive(!string.IsNullOrEmpty(data.Enrollment));
-            KeepEnrollmentHeight(data.Enrollment);
+            ShowLine(_preferred, data.Preferred);
+            ShowLine(_enrollment, data.Enrollment);
+            ShowLine(_record, data.Record);
             _tier.text = UiText.Tier(data.Tier);
             _playTime.text = data.PlayTime;
             for (int i = 0; i < _gaugeNames.Length && i < data.Gauges.Count; i++)
@@ -59,9 +62,17 @@ namespace NthLife.UI
             _tour.gameObject.SetActive(data.CanTour);
         }
 
-        // 입학·졸업·입사·직장 줄이 여러 줄이면 칸이 모자랄 때 글자끼리 겹치지 않게, 글자 높이는 지켜요.
+        // 빈 줄은 감추고, 보이는 줄은 글자 높이를 지켜요.
+        private void ShowLine(TextMeshProUGUI label, string text)
+        {
+            label.text = text;
+            label.gameObject.SetActive(!string.IsNullOrEmpty(text));
+            KeepHeight(label, text);
+        }
+
+        // 입학·졸업·입사·직장 줄(과 정산 줄)이 여러 줄이면 칸이 모자랄 때 글자끼리 겹치지 않게, 글자 높이는 지켜요.
         // 모자란 만큼은 게이지 칸과 선택 기록 칸이 줄어들어요 (직장 뼈대 설계 3-7).
-        private void KeepEnrollmentHeight(string text)
+        private void KeepHeight(TextMeshProUGUI label, string text)
         {
             float width = ((RectTransform)transform).rect.width;
             if (width < 1f)
@@ -69,15 +80,15 @@ namespace NthLife.UI
                 width = 360f * UiTheme.Unit;
             }
 
-            var keep = _enrollment.GetComponent<LayoutElement>();
+            var keep = label.GetComponent<LayoutElement>();
             if (keep == null)
             {
-                keep = _enrollment.gameObject.AddComponent<LayoutElement>();
+                keep = label.gameObject.AddComponent<LayoutElement>();
             }
 
             // 화면 양옆 16, 카드 안쪽 16 (ScreenColumn·BuildTop)
             float inner = width - 2f * (16f + 16f) * UiTheme.Unit;
-            keep.minHeight = string.IsNullOrEmpty(text) ? -1f : _enrollment.GetPreferredValues(text, inner, 0f).y;
+            keep.minHeight = string.IsNullOrEmpty(text) ? -1f : label.GetPreferredValues(text, inner, 0f).y;
         }
 
         /// <summary>이번 인생에서 받은 코인 ("엔딩 코인 +50 · 모은 코인 120"). 빈 글자면 감춰요.</summary>
@@ -95,7 +106,11 @@ namespace NthLife.UI
             BuildGrid(ui, column);
             BuildHistory(ui, column);
             _tour = ui.ActionButton(column, "고교 생활 보기", ButtonKind.Primary, "school");
-            _restart = ui.ActionButton(column, "다시 하기", ButtonKind.Secondary, "replay");
+            RectTransform row = ui.RowNode(column, "Next", 8);
+            _album = ui.ActionButton(row, "앨범 보기", ButtonKind.Secondary);
+            _restart = ui.ActionButton(row, "다음 인생", ButtonKind.Secondary, "replay");
+            UiFactory.EqualWidth(_album);
+            UiFactory.EqualWidth(_restart);
         }
 
         /// <inheritdoc />
@@ -103,6 +118,7 @@ namespace NthLife.UI
         {
             _restart.OnClick(() => RestartPressed?.Invoke());
             _tour.OnClick(() => TourPressed?.Invoke());
+            _album.OnClick(() => AlbumPressed?.Invoke());
         }
 
         private void ShowHistory(List<KeyValuePair<string, string>> history)
@@ -127,6 +143,7 @@ namespace NthLife.UI
             _bonus = ui.Text(card.Rect, string.Empty, TextStyle.Body(12, UiTheme.SubInk).Aligned(s_center));
             _preferred = ui.Text(card.Rect, string.Empty, TextStyle.Strong(12, UiTheme.Good).Aligned(s_center));
             _enrollment = ui.Text(card.Rect, string.Empty, TextStyle.Strong(13, UiTheme.Ink).Aligned(s_center));
+            _record = ui.Text(card.Rect, string.Empty, TextStyle.Strong(12, UiTheme.Ink).Aligned(s_center));
             _coins = ui.Text(card.Rect, string.Empty, TextStyle.Strong(12, UiTheme.Primary).Aligned(s_center));
             RectTransform chips = ui.Centered(card.Rect, 6);
             _tier = ui.Chip(chips, string.Empty, UiTheme.Wealth);

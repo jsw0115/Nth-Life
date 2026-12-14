@@ -509,7 +509,7 @@ namespace NthLife.UI.Tests
         // ---- 판 만들기 ----
 
         // 고졸로 ageAtHire세에 사원으로 입사한 판이에요. 첫 승진이 멀어서(20년) 시험이 끼지 않아요.
-        private static JobPlay Hired(out WorkSession work, int ageAtHire = 21, Career career = Career.Office,
+        internal static JobPlay Hired(out WorkSession work, int ageAtHire = 21, Career career = Career.Office,
             int firstYears = 20)
         {
             JobPlay jobs = JobPlay.HighSchoolOnly("female");
@@ -529,7 +529,7 @@ namespace NthLife.UI.Tests
         }
 
         // 해마다 시험 만점으로 대표(관리 트랙 6단계)가 된 판이에요.
-        private static JobPlay Ceo(out WorkSession work)
+        internal static JobPlay Ceo(out WorkSession work)
         {
             JobPlay jobs = Hired(out work, career: Career.Developer, firstYears: 1);
             for (var year = 0; year < 40 && !work.IsCeo; year++)
@@ -541,7 +541,7 @@ namespace NthLife.UI.Tests
             return jobs;
         }
 
-        private static JobPlay CeoAt99(out WorkSession work)
+        internal static JobPlay CeoAt99(out WorkSession work)
         {
             JobPlay jobs = Ceo(out work);
             while (jobs.School.Age < 99)
@@ -577,7 +577,7 @@ namespace NthLife.UI.Tests
             }
         }
 
-        private static TownRig Rig(JobPlay jobs, WorkSession work)
+        internal static TownRig Rig(JobPlay jobs, WorkSession work)
         {
             TownRig rig = TownRig.WithPlay(jobs, work);
             rig.Call("AttachFinance", new FinanceSession(jobs.School, new SystemRandom(1)));
@@ -585,7 +585,7 @@ namespace NthLife.UI.Tests
         }
 
         // 59세에 입사해 첫 결산(60세)에 정년 나이로 은퇴한 판이에요 (근속 1년이라 뱃지는 없어요).
-        private static TownRig Retired(out JobPlay jobs, out WorkSession work)
+        internal static TownRig Retired(out JobPlay jobs, out WorkSession work)
         {
             jobs = Hired(out work, 59);
             TownRig rig = Rig(jobs, work);
@@ -593,7 +593,7 @@ namespace NthLife.UI.Tests
             return rig;
         }
 
-        private static void SettleYear(TownRig rig, JobPlay jobs)
+        internal static void SettleYear(TownRig rig, JobPlay jobs)
         {
             JobFlowTests.PrepSlots(jobs);
             rig.Call("NextSlot");
@@ -627,17 +627,17 @@ namespace NthLife.UI.Tests
 
         private static WorkCardPopup Popup(TownRig rig) => rig.Get<WorkCardPopup>("_workCard");
 
-        private static string Title(TownRig rig) => Text(rig, 0);
+        internal static string Title(TownRig rig) => Text(rig, 0);
 
-        private static string Message(TownRig rig) => Text(rig, 1);
+        internal static string Message(TownRig rig) => Text(rig, 1);
 
         private static string Text(TownRig rig, int index) => Popup(rig).gameObject.activeSelf
             ? Popup(rig).GetComponentsInChildren<TMP_Text>()[index].text : null;
 
-        private static string[] Buttons(TownRig rig) => Popup(rig).GetComponentsInChildren<ClayButton>()
+        internal static string[] Buttons(TownRig rig) => Popup(rig).GetComponentsInChildren<ClayButton>()
             .Select(b => b.GetComponentInChildren<TMP_Text>().text).ToArray();
 
-        private static void Click(TownRig rig, string label)
+        internal static void Click(TownRig rig, string label)
         {
             Popup(rig).Clock = () => s_now += 10f;
             rig.Set("_locked", false);
@@ -647,11 +647,11 @@ namespace NthLife.UI.Tests
             button.GetComponentInChildren<Button>().onClick.Invoke();
         }
 
-        private static EndingLedger Ledger(TownRig rig) => rig.Get<EndingLedger>("_endings");
+        internal static EndingLedger Ledger(TownRig rig) => rig.Get<EndingLedger>("_endings");
 
-        private static string[] Achievements(TownRig rig) => rig.Saves.Data.account.achievements.ToArray();
+        internal static string[] Achievements(TownRig rig) => rig.Saves.Data.account.achievements.ToArray();
 
-        private static string FinalTexts(TownRig rig)
+        internal static string FinalTexts(TownRig rig)
         {
             var final = rig.Get<FinalView>("_final");
             Assert.That(final.gameObject.activeSelf, Is.True, "마무리 화면이에요");

@@ -478,6 +478,70 @@ namespace NthLife.UI.Tests
             AssertFitsAfterShrink(final, data.Enrollment);
         }
 
+        // [다음 인생] 카드(앨범 버튼까지)와 재능 카드: 자녀 셋(가장 긴 이름), 가장 비싼 집, 재능 여섯 장을 다 골라도 들어가요.
+        [Test]
+        public void NextLifeCardFits()
+        {
+            var legacy = new LegacyData { pending = true, tier = 0 };
+            for (var i = 0; i < 3; i++)
+            {
+                legacy.children.Add(new HeirData { name = "가나다라마바사아", sex = "male" });
+            }
+
+            var next = new NextLife(legacy, 9999);
+            Assert.That(next.PickTier(4), Is.True);
+            foreach (Gauges.GaugeType type in Gauges.GaugeTypes.Abilities)
+            {
+                Assert.That(next.ToggleTalent(type), Is.True);
+            }
+
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            popup.Bind(EndingPresenter.NextLifeCard(
+                next, 0, "female", () => { }, () => { }, () => { }, () => { }, () => { }));
+            AssertCardFits(popup);
+            popup.Bind(EndingPresenter.TalentCard(next, type => { }, () => { }));
+            AssertCardFits(popup);
+            popup.Bind(EndingPresenter.Born("가나다라마바사아", () => { }));
+            AssertCardFits(popup);
+        }
+
+        // 가장 긴 정산 마무리 화면: 직장 줄 네 줄, 뱃지 여섯 개와 두 배 환생석, 엔딩 코인, [고교 생활 보기]까지예요.
+        [Test]
+        public void FinalViewFits()
+        {
+            WorkPlay play = WorkPlay.Begin(borrowed: 52000000);
+            play.Year();
+            play.Work.Settle();
+            FinalScreenData data = new PrototypePresenter(play.School, play.Rules, TestData.Schools()).Final(3599999f);
+            (data.Headline, data.Title, data.CanTour) = ("인생 마무리", "행복한 노후", true);
+            data.Enrollment = string.Join("\n", "입학: A급 대학(가칭) 컴퓨터공학",
+                "대학 A급 대학(가칭) · 전공 컴퓨터공학 · 휴학 2번 · 학자금 대출 52,000,000원 · 연애 중",
+                "다솜테크 입사 · 사원 · 월급 2,951,916원 · 24세", play.Presenter().FinalLine());
+            var badges = Enum.GetValues(typeof(EndingKind)).Cast<EndingKind>().Where(k => k != EndingKind.EarlyEnd);
+            var result = new SettlementResult(EndingKind.InvestGod, badges.ToList(), 120, true);
+            data.Record = UiText.SettlementLines(result);
+            FinalView final = Build<FinalView>();
+            final.Bind(data);
+            final.ShowCoins("엔딩 코인 +50 · 모은 코인 999999");
+            AssertFitsAfterShrink(final, data.Enrollment);
+            AssertFitsAfterShrink(final, data.Record);
+        }
+
+        // 가장 긴 줄로 가득 찬 앨범 한 쪽이 카드에 들어가요.
+        [Test]
+        public void AlbumPageFits()
+        {
+            var entry = new AlbumEntry
+            {
+                ending = nameof(EndingKind.HappyOld), name = "가나다라마바사아", age = 100, rank = "시니어 개발자",
+                net_worth = 999_999_990_000L, family = UiText.AlbumFamily(Relation.Dating, 3), play_seconds = 3599999,
+            };
+            AlbumEntry[] album = Enumerable.Repeat(entry, EndingPresenter.AlbumPageSize * 3).ToArray();
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            popup.Bind(EndingPresenter.Album(album, 1, page => { }, () => { }));
+            AssertCardFits(popup);
+        }
+
         // 이 화면은 선택 기록·게이지 칸이 줄어들며 맞춰요. 그래서 "가장 작은 크기"만 보고(최소 높이), 줄어든 뒤에도
         // 칸이 화면 안에 있고 입학 줄 글자가 눌리지 않는지 봐요.
         private static void AssertFitsAfterShrink(ScreenView view, string enrollment)

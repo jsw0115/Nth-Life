@@ -219,7 +219,7 @@ namespace NthLife.Tests
             Assert.That(work.IsRetired, Is.False);
         }
 
-        // 사직서를 낸 해는 60세여도 시험·심사가 없어서 대표가 못 되고 정년퇴직해요 (결정 418·501).
+        // 사직서를 낸 해는 60세여도 시험·심사가 없어서 대표가 못 되고, 그해 끝에 정년퇴직 뱃지 없이 은퇴해요 (결정 418·501).
         [Test]
         public void ResignAt60SkipsReviewAndRetires()
         {

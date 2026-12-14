@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using NthLife.DataModels;
 using NthLife.Gauges;
 using NthLife.Life;
 
@@ -113,6 +114,85 @@ namespace NthLife.UI
 
         private static string ChildLine(Child child, FamilyNote note) =>
             note == FamilyNote.Grandchild ? UiText.GrandchildText(child.Name) : UiText.ChildGrewText(child.Name);
+
+        /// <summary>앨범 한 쪽에 담는 인생 수예요. 초안.</summary>
+        public const int AlbumPageSize = 4;
+
+        /// <summary>
+        /// 다음 인생 카드: 누구로(자녀가 있으면 자녀, 없으면 성별), 집, 재능 카드, [태어나기]예요 (결정 25·240·443).
+        /// gender는 자녀가 없을 때 고른 성별이에요. album이 있으면 [앨범 보기]가 붙어요 (결정 511).
+        /// </summary>
+        public static WorkCardData NextLifeCard(NextLife next, int freeTier, string gender, Action who, Action house,
+            Action talents, Action born, Action album = null)
+        {
+            string sex = SexName(next.Heir?.sex ?? gender, next.Heir != null);
+            string name = next.Heir != null ? $"{next.Heir.name} ({sex})" : sex;
+            string price = next.Tier > freeTier ? $" · {LegacyRules.TierCost[next.Tier]}개" : string.Empty;
+            string message = $"환생석 {next.Stones}개 · 드는 값 {next.Cost}개 · 남는 {next.Stones - next.Cost}개\n"
+                + $"{UiText.Tier(freeTier)}까지는 그냥 태어나요";
+            var buttons = new List<CardButton>
+            {
+                Button($"누구로 · {name}", who), Button($"집 · {UiText.Tier(next.Tier)}{price}", house),
+                Button($"재능 카드 · {next.Talents.Count}장", talents), Button("태어나기", born),
+            };
+            if (album != null)
+            {
+                buttons.Add(Button("앨범 보기", album));
+            }
+
+            return new WorkCardData { Title = "다음 인생", Message = message, Buttons = buttons };
+        }
+
+        private static string SexName(string sex, bool heir) =>
+            sex == "male" ? heir ? "아들" : "남자 아이" : heir ? "딸" : "여자 아이";
+
+        /// <summary>재능 카드 고르기: 능력치 여섯 장을 넣고 빼요. 환생석이 모자란 장은 눌리지 않아요 (결정 240).</summary>
+        public static WorkCardData TalentCard(NextLife next, Action<GaugeType> toggle, Action back)
+        {
+            int left = next.Stones - next.Cost;
+            var buttons = new List<CardButton>();
+            foreach (GaugeType type in GaugeTypes.Abilities)
+            {
+                bool picked = next.Talents.Contains(type);
+                buttons.Add(WorkEventPresenter.Button(picked ? $"{UiText.GaugeName(type)} · 골랐어요"
+                    : UiText.GaugeName(type), () => toggle(type), picked || left >= LegacyRules.TalentCost));
+            }
+
+            buttons.Add(Button("돌아가기", back));
+            string message = $"한 장에 환생석 {LegacyRules.TalentCost}개 · 그 능력치 +{LegacyRules.TalentBonus}\n"
+                + $"남는 환생석 {left}개";
+            return new WorkCardData { Title = "재능 카드", Message = message, Buttons = buttons };
+        }
+
+        /// <summary>자녀를 이어받을 때의 카드예요 (결정 487).</summary>
+        public static WorkCardData Born(string name, Action next) => new WorkCardData
+        {
+            Title = $"{name} 태어남",
+            Message = "부모의 인생을 이어 새로 시작해요",
+            Buttons = new List<CardButton> { Button("확인", next) },
+        };
+
+        /// <summary>인생 앨범 한 쪽이에요. 새 인생부터 보여요. page는 0이 가장 새 쪽이에요.</summary>
+        public static WorkCardData Album(IReadOnlyList<AlbumEntry> album, int page, Action<int> turn, Action close)
+        {
+            int pages = Math.Max(1, (album.Count + AlbumPageSize - 1) / AlbumPageSize);
+            IEnumerable<string> lines = album.Reverse().Skip(page * AlbumPageSize).Take(AlbumPageSize)
+                .Select(UiText.AlbumText);
+            var buttons = new List<CardButton>();
+            if (pages > 1)
+            {
+                buttons.Add(WorkEventPresenter.Button("더 예전 인생", () => turn(page + 1), page + 1 < pages));
+                buttons.Add(WorkEventPresenter.Button("더 최근 인생", () => turn(page - 1), page > 0));
+            }
+
+            buttons.Add(Button("닫기", close));
+            return new WorkCardData
+            {
+                Title = pages > 1 ? $"인생 앨범 {page + 1}/{pages}" : "인생 앨범",
+                Message = album.Count > 0 ? string.Join("\n\n", lines) : "아직 남긴 인생이 없어요",
+                Buttons = buttons,
+            };
+        }
 
         private static CardButton Button(string label, Action click) => WorkEventPresenter.Button(label, click);
     }

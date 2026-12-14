@@ -194,16 +194,14 @@ namespace NthLife.Life
         /// <summary>
         /// 학교를 골라 시작값으로 초기화해요 (게임 흐름 4-1 시작, 결정 314·316). 학교는 조건 없이 고르고
         /// 입학금은 시작 돈에서 내요. 알 수 없는 학교이거나 입학금이 모자라면 아무것도 바꾸지 않고 예외를 던져요.
+        /// talents는 재능 카드예요 (결정 240·443): 고른 능력치를 올려 시작해요. 능력치가 아니거나 겹치면 같은 식으로
+        /// 예외예요.
         /// </summary>
-        public void Start(int wealthTier, string gender, string schoolId)
+        public void Start(
+            int wealthTier, string gender, string schoolId, IReadOnlyList<GaugeType> talents = null)
         {
-            SchoolData school = _schoolSystem.Find(schoolId)
-                ?? throw new ArgumentException("알 수 없는 학교예요.", nameof(schoolId));
-            if (!SchoolSystem.CanAfford(_rules, school, wealthTier))
-            {
-                throw new ArgumentException("입학금이 모자라 갈 수 없는 학교예요.", nameof(schoolId));
-            }
-
+            SchoolData school = FindAffordableSchool(wealthTier, schoolId);
+            CheckTalents(talents);
             WealthTier = wealthTier;
             Gender = gender;
             Gauges = new GaugeSet(_rules.start_ability, _rules.start_survival);
@@ -213,6 +211,39 @@ namespace NthLife.Life
             Money = SchoolSystem.StartMoney(_rules, wealthTier) - school.tuition;
             EnrolledSchoolId = school.id;
             ResetProgress();
+            AddTalentBonus(talents);
+        }
+
+        private SchoolData FindAffordableSchool(int wealthTier, string schoolId)
+        {
+            SchoolData school = _schoolSystem.Find(schoolId)
+                ?? throw new ArgumentException("알 수 없는 학교예요.", nameof(schoolId));
+            if (!SchoolSystem.CanAfford(_rules, school, wealthTier))
+            {
+                throw new ArgumentException("입학금이 모자라 갈 수 없는 학교예요.", nameof(schoolId));
+            }
+
+            return school;
+        }
+
+        private static void CheckTalents(IReadOnlyList<GaugeType> talents)
+        {
+            var seen = new HashSet<GaugeType>();
+            foreach (GaugeType type in talents ?? Array.Empty<GaugeType>())
+            {
+                if (!GaugeTypes.IsAbility(type) || !seen.Add(type))
+                {
+                    throw new ArgumentException("재능 카드는 능력치마다 한 장이에요.", nameof(talents));
+                }
+            }
+        }
+
+        private void AddTalentBonus(IReadOnlyList<GaugeType> talents)
+        {
+            foreach (GaugeType type in talents ?? Array.Empty<GaugeType>())
+            {
+                AddGauge(type, LegacyRules.TalentBonus);
+            }
         }
 
         // 칸 진행과 해 수, 쌓는 중인 칸, 기록을 처음으로 돌려요.
