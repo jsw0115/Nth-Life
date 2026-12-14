@@ -47,8 +47,9 @@ namespace NthLife.UI.Tests
         public void LineNotTurnedOnYetIsLocked()
         {
             AchievementScreenData data = AchievementPresenter.Screen(_account);
-            Assert.That(data.Lines[6].Name, Is.EqualTo("첫 주식 매수"));
-            Assert.That(data.Lines[6].Locked, Is.True);
+            Assert.That(data.Lines[3].Name, Is.EqualTo("연차 장인"));
+            Assert.That(data.Lines[3].Locked, Is.True);
+            Assert.That(data.Lines[6].Locked, Is.False, "첫 주식 매수는 켜졌어요");
             Assert.That(data.Lines[0].Locked, Is.False);
             Assert.That(data.Lines.Select(l => l.Locked),
                 Is.EqualTo(AchievementTable.All.Select(r => r.TurnedOnBy != null)));

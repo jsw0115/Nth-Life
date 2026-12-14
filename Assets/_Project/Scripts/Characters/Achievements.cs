@@ -25,7 +25,7 @@ namespace NthLife.Characters
         /// <summary>함께 받는 칭호. 없으면 null이고, 있으면 업적 이름과 같아요.</summary>
         public string Title { get; }
 
-        /// <summary>이 업적을 켜 주는 작업 단위 (예: "WU-08"). 지금 켜져 있으면 null이고, 연차 장인은 "확인 필요"예요.</summary>
+        /// <summary>이 업적을 켜 주는 작업 단위. 지금 켜져 있으면 null이고, 연차 장인은 "확인 필요"예요.</summary>
         public string TurnedOnBy { get; }
 
         /// <summary>줄을 만들어요.</summary>
@@ -108,9 +108,9 @@ namespace NthLife.Characters
             Row(LeaveMaster, "연차 장인", "한 해 연차 15일 모두 사용", 3, true, "확인 필요"),
             Row(FirstPay, "첫 월급", "첫 월급 받기", 1, false, null),
             Row(FirstPromotion, "진급 심사 통과", "처음 승진", 2, false, null),
-            Row(FirstStock, "첫 주식 매수", "주식을 처음 삼", 1, false, "WU-08"),
+            Row(FirstStock, "첫 주식 매수", "주식을 처음 삼", 1, false, null),
             Row(DebtFree, "빚 없는 사람", "학자금 대출을 다 갚음", 2, false, null),
-            Row(OwnHome, "내 집 마련", "집을 삼", 3, false, "WU-07"),
+            Row(OwnHome, "내 집 마련", "집을 삼", 3, false, null),
             Row(SuneungS, "수능 S", "수능 S 등급", 3, false, null),
             Row(PerfectAttendance, "개근상", "출석 30일 연속", 3, false, null),
             Row(WorkLifeBalance, "워라밸", "워라밸 포인트를 지금까지 10 모음", 2, false, null),

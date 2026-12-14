@@ -209,6 +209,7 @@ namespace NthLife.UI
             if (changed)
             {
                 RefreshHud();
+                CheckMoneyAchievements(); // 첫 주식 매수
             }
 
             RefreshMoneyMenu();

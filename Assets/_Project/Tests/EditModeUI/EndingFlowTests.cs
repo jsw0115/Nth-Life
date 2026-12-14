@@ -132,6 +132,19 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 노후의 [돈] 메뉴에서 산 주식도 업적이에요 (ACH-07).
+        [Test]
+        public void StockBoughtInOldAgeGrantsFirstStock()
+        {
+            using (TownRig rig = Retired(out JobPlay jobs, out _))
+            {
+                jobs.School.AddMoney(1_000_000L);
+                Click(rig, "돈 관리");
+                rig.Call("OnMoneyBuy", 100_000L);
+                Assert.That(rig.Reload().Data.account.achievements, Does.Contain(AchievementTable.FirstStock));
+            }
+        }
+
         [Test]
         public void SlotButtonCyclesWithoutGrandchild()
         {

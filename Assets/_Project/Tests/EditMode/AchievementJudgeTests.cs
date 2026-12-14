@@ -282,6 +282,30 @@ namespace NthLife.Tests
         }
 
         [Test]
+        public void FirstStockNeedsOneShare()
+        {
+            var (school, _) = Begun();
+            school.AddMoney(1_000_000);
+            var finance = new FinanceSession(school, FinanceSessionTests.Year());
+            Assert.That(AchievementJudge.Money(finance), Is.Empty);
+            Assert.That(finance.BuyStock(2, 100_000), Is.GreaterThan(0));
+            Assert.That(AchievementJudge.Money(finance), Is.EqualTo(new[] { AchievementTable.FirstStock }));
+        }
+
+        [Test]
+        public void OwnHomeOnlyWhileOwned()
+        {
+            var (school, _) = Begun();
+            school.AddMoney(300_000_000);
+            var finance = new FinanceSession(school, FinanceSessionTests.Year());
+            Assert.That(AchievementJudge.Money(finance), Is.Empty);
+            Assert.That(finance.BuyHouse(), Is.True);
+            Assert.That(AchievementJudge.Money(finance), Is.EqualTo(new[] { AchievementTable.OwnHome }));
+            Assert.That(finance.SellHouse(), Is.True);
+            Assert.That(AchievementJudge.Money(finance), Is.Empty, "팔면 판정에서 빠져요");
+        }
+
+        [Test]
         public void NewLifeDoesNotRegrant()
         {
             var book = new AchievementBook(new AccountData());
