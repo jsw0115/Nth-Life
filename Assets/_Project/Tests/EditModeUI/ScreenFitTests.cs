@@ -457,6 +457,13 @@ namespace NthLife.UI.Tests
             AdmissionView admission = Build<AdmissionView>();
             admission.Bind(_presenter.SchoolPick(4, id => { }));
             AssertFits(admission);
+            AdmissionScreenData withBack = _presenter.SchoolPick(4, id => { }); // 다음 인생: [돌아가기]까지 (결정 523)
+            withBack.Back = () => { };
+            admission.Bind(withBack);
+            Assert.That(admission.GetComponentsInChildren<ClayButton>().Length, Is.EqualTo(1));
+            AssertFits(admission);
+            admission.Bind(_presenter.SchoolPick(4, id => { }));
+            Assert.That(admission.GetComponentsInChildren<ClayButton>(), Is.Empty, "Back이 없으면 버튼도 없어요");
             PlayToEnd();
             FinalView final = Build<FinalView>();
             final.Bind(_presenter.Final(3599f));

@@ -22,6 +22,11 @@ namespace NthLife.UI
             {
                 SchoolCard(school);
             }
+
+            if (data.Back != null) // 목록 안에 만들어서 다음 Bind의 Clear가 지워요
+            {
+                Ui.ActionButton(_list, "돌아가기", ButtonKind.Secondary).OnClick(data.Back);
+            }
         }
 
         /// <inheritdoc />

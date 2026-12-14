@@ -137,6 +137,46 @@ namespace NthLife.UI.Tests
             Assert.That(rig.Get<WorkCardPopup>("_workCard").gameObject.activeSelf, Is.False);
         }
 
+        // 다음 인생 학교 고르기의 [돌아가기]는 고른 것을 그대로 둔 [다음 인생] 카드예요 (결정 523). 첫 판에는 없어요.
+        [Test]
+        public void BackFromSchoolPickKeepsPicks()
+        {
+            using (TownRig rig = TownRig.Build(SeedParent()))
+            {
+                ChooseSecondChild(rig);
+                PressBack(rig);
+                Assert.That(rig.Get<AdmissionView>("_admission").gameObject.activeSelf, Is.False);
+                Assert.That(Title(rig), Is.EqualTo(NextTitle));
+                Assert.That(Message(rig), Does.Contain("드는 값 30개"));
+                Press(rig, "태어나기");
+                Press(rig, "확인");
+                Pick(rig);
+                AssertBornAsSecondChild(rig);
+            }
+        }
+
+        [Test]
+        public void FirstLifeSchoolPickHasNoBack()
+        {
+            using (TownRig rig = TownRig.Build())
+            {
+                rig.Call("StartLife", "male");
+                Assert.That(AdmissionButtons(rig), Has.No.Member("돌아가기"));
+            }
+        }
+
+        private static string[] AdmissionButtons(TownRig rig) => rig.Get<AdmissionView>("_admission")
+            .GetComponentsInChildren<ClayButton>().Select(b => b.GetComponentInChildren<TMP_Text>().text).ToArray();
+
+        private static void PressBack(TownRig rig)
+        {
+            rig.Set("_locked", false);
+            ClayButton back = rig.Get<AdmissionView>("_admission").GetComponentsInChildren<ClayButton>()
+                .SingleOrDefault(b => b.GetComponentInChildren<TMP_Text>().text == "돌아가기");
+            Assert.That(back, Is.Not.Null, "[돌아가기] 버튼이 없어요");
+            back.GetComponentInChildren<Button>().onClick.Invoke();
+        }
+
         [Test]
         public void FirstPlayStillRandomTier()
         {
