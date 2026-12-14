@@ -103,6 +103,8 @@ namespace NthLife.Tests
         {
             life.in_progress = true;
             life.name = "하늘";
+            life.rival.name = "바다";
+            life.rival.seen = 1;
             life.retirement.filled.Add("Ceo");
             life.play_seconds = 99;
             life.age = 5;
@@ -138,6 +140,8 @@ namespace NthLife.Tests
             LifeSections.Clear(life);
             Assert.That(life.in_progress, Is.False);
             Assert.That(life.name, Is.EqualTo(""));
+            Assert.That(life.rival.name, Is.EqualTo(""));
+            Assert.That(life.rival.seen, Is.EqualTo(0));
             Assert.That(life.school.slots_done, Is.EqualTo(0));
             Assert.That(life.school_slot.has_slot, Is.False);
             Assert.That(life.town.queued, Is.EqualTo(-1));

@@ -315,6 +315,7 @@ namespace NthLife.UI.Tests
             {
                 Assert.That(rig.Reload().Data.life.in_progress, Is.True, "첫 칸을 시작하며 판을 저장했어요");
                 rig.Get<Closet>("_closet").Earn(30);
+                rig.Set("_rival", Rival.From(new RivalSaveData { name = "바다", score = 41 }));
                 rig.Call("OpenMenu");
                 Click(rig, AbandonLabel);
                 Assert.That(CardTitle(rig), Is.EqualTo(AbandonLabel), "확인 카드가 먼저 떠요");
@@ -325,6 +326,7 @@ namespace NthLife.UI.Tests
                 Assert.That(reloaded.Data.account.closet.coins, Is.EqualTo(30), "코인은 남아요");
                 Assert.That(rig.Get<StartView>("_start").gameObject.activeSelf, Is.True, "시작 화면이에요");
                 Assert.That(rig.Get<bool>("_lifeActive"), Is.False);
+                Assert.That(rig.Get<Rival>("_rival").Known, Is.False, "라이벌도 비워요");
                 Assert.That(CardTitle(rig), Is.Null);
             }
         }

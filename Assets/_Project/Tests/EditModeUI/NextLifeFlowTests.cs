@@ -85,13 +85,18 @@ namespace NthLife.UI.Tests
                 AssertStillPending(files, stones);
                 Pick(rig);
                 AssertBornAsSecondChild(rig);
+                var rival = new RivalSaveData { name = "바다", gender = "female", score = 41, seen = 1 };
+                rig.Set("_rival", Rival.From(rival));
+                rig.Call("SaveLife");
                 SaveData saved = rig.Reload().Data;
                 Assert.That(saved.account.legacy.pending, Is.False);
                 Assert.That(saved.account.rebirth_stones, Is.EqualTo(stones - 30), "형편 20 + 재능 10");
                 Assert.That(saved.life.name, Is.EqualTo("하늘"));
+                LifeSaveAssert.AreSame(rival, saved.life.rival);
                 using (TownRig resumed = TownRig.Resumed(files))
                 {
                     Assert.That(resumed.Get<string>("_name"), Is.EqualTo("하늘"), "이어 해도 이름이 남아요");
+                    LifeSaveAssert.AreSame(rival, resumed.Get<Rival>("_rival").ToSave());
                 }
             }
         }

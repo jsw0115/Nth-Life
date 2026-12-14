@@ -26,6 +26,22 @@ namespace NthLife.DataModels
     }
 
     /// <summary>
+    /// 소꿉친구 라이벌이에요 (<c>life.rival</c>, 결정 514~517). 이름이 비면 라이벌이 없는 판이에요(예전 세이브 포함).
+    /// </summary>
+    [Serializable]
+    public sealed class RivalSaveData
+    {
+        /// <summary>이름.</summary>
+        public string name = "";
+        /// <summary>성별 ("male"/"female").</summary>
+        public string gender = "";
+        /// <summary>판마다 한 번 뽑은 수능 점수.</summary>
+        public int score;
+        /// <summary>본 장면 수: 0(없음)·1(입학)·2(모의고사까지).</summary>
+        public int seen;
+    }
+
+    /// <summary>
     /// 학교 세션의 칸 사이 상태예요 (<c>life.school</c>, 구현계획_저장 Task 2a). 게이지·성향·성장 이월도 여기 있어요.
     /// 중첩 칸은 null이 될 수 없고 enum은 정수로 저장해요 (S15).
     /// </summary>
