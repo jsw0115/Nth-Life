@@ -206,6 +206,8 @@ namespace NthLife.DataModels
         public DayFlowSaveData day_flow = new DayFlowSaveData();
         /// <summary>은퇴·엔딩 (구현계획_엔딩대물림 Task 4, 예전 세이브엔 없어요).</summary>
         public RetirementSaveData retirement = new RetirementSaveData();
+        /// <summary>소꿉친구 라이벌 (WU-21, 예전 세이브엔 없어요).</summary>
+        public RivalSaveData rival = new RivalSaveData();
 
         /// <summary>
         /// 모든 칸을 새 기본값으로 되돌려요 (S10: 새 판·엔딩·조기 종료). 예전 칸도 같이 되돌려요.
@@ -221,6 +223,7 @@ namespace NthLife.DataModels
             career = fresh.career;
             retirement = fresh.retirement;
             name = fresh.name;
+            rival = fresh.rival;
             ResetSlots(fresh);
         }
 

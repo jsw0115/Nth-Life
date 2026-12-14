@@ -72,6 +72,7 @@ namespace NthLife.UI.Tests
             ("_endings", false),
             ("_final", false), ("CloseWorkCard", true),
             ("OnSchoolPicked", true), ("_name", false), ("AbandonLife", true), ("ShowAlbum", true),
+            ("_rival", false), ("_rivalNames", false), ("_saveNotice", false), ("ShowRivalStep", true),
         };
 
         /// <summary>시계를 따로 주지 않을 때 쓰는 날짜예요 (2026-12-09 수요일). 테스트가 실제 날짜에 기대지 않게 해요.</summary>
@@ -127,6 +128,8 @@ namespace NthLife.UI.Tests
             rig.Set("_clock", clock ?? new FakeClock { Today = DefaultDay, UtcNow = DefaultDay }); // 실제 날짜는 안 써요
             // 가족 굴림은 늘 "아무 일 없음"이에요: 가족 테스트만 바꿔요. Start(켤 때 꺼 둔 진행 포함)보다 먼저 넣어요.
             rig.Set("_familyRandom", new ConstantRandom(0.99));
+            // 흐름 테스트는 라이벌 없이 돌려요 (카드가 끼지 않게). RivalFlowTests만 이름 목록을 되돌려요.
+            rig.Set("_rivalNames", Array.Empty<string>());
             rig.Controller.BuildViews();
             rig._canvas = rig.Get<GradeView>("_grade").transform.root.gameObject;
             rig.Call("Start");

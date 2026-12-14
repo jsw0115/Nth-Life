@@ -141,6 +141,7 @@ namespace NthLife.UI
 
             _random = new SystemRandom(Environment.TickCount);
             _familyRandom = _familyRandom ?? _random; // 가족 굴림도 같은 무작위예요 (F14). 테스트가 먼저 넣었으면 그것이에요
+            _rivalRandom = _rivalRandom ?? new SystemRandom(Environment.TickCount + 1);
             _schools = schools;
             _choices = choices;
             NewSchoolSession();
@@ -225,6 +226,7 @@ namespace NthLife.UI
             BuildSessions();
             _session.Start(tier, gender, schoolId, _next?.Talents);
             TakeNextLife();
+            _rival = Rival.Roll(_rivalRandom, _rivalNames, _name); // 이름이 정해진 뒤. 늘 덮어써 앞 인생 것이 안 남아요
             _lifeActive = true;
             _startedAt = Time.realtimeSinceStartup;
             Debug.Log($"[Prototype] 새 인생 시작: 성별 {gender}, 집안 형편 {tier + 1}단계, 학교 {schoolId}");
@@ -324,7 +326,8 @@ namespace NthLife.UI
         // 사직해 취준 해를 지나는 동안은 다시 취업 분기예요 (구현계획_이직휴직 Task 6).
         // 엔딩 카드와 노후는 그보다 먼저예요 (구현계획_엔딩대물림 G3·G5).
         private bool ShowStageStep() =>
-            ShowLifeStep() || (Employed != null ? ShowWorkStep() : ShowJobStep() || ShowCampusStep());
+            ShowLifeStep() || ShowRivalStep()
+            || (Employed != null ? ShowWorkStep() : ShowJobStep() || ShowCampusStep());
 
         // 대학 한 해·학기가 시작될 때 처리할 일(휴학 제안, 등록금)이 있으면 그 화면을 띄우고 true예요.
         private bool ShowCampusStep()
@@ -699,7 +702,9 @@ namespace NthLife.UI
 
         private void ShowExamResult()
         {
-            _examResult.Bind(_admissionPresenter.ExamResult());
+            ExamResultScreenData data = _admissionPresenter.ExamResult();
+            data.RivalText = RivalPresenter.ExamLine(_rival);
+            _examResult.Bind(data);
             ShowOnly(_examResult);
         }
 

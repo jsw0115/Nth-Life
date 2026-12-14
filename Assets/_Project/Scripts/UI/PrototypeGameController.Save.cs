@@ -19,6 +19,8 @@ namespace NthLife.UI
         // 꺼요. 끝난 판의 세션은 [처음으로] 뒤에도 학교 id를 들고 있어서 세션 값으로는 알 수 없어요 (Task 5a 리뷰 1).
         private bool _lifeActive;
 
+        private Rival _rival = new Rival(); // 이 판의 소꿉친구 라이벌이에요. 없으면 Known이 false예요
+
         // 판을 저장해도 되는지 (S4): 마감 탭 연타 중이거나 안내 팝업의 이어 갈 동작이 남았으면 아니에요. _locked는 보지 않아요:
         // Guarded는 한 번에 끝나 백그라운드 저장이 반쯤 돈 동작을 볼 수 없고, 결정 뒤 저장(5b)은 Guarded 안에서 불러요 (S4와 다름).
         private bool CanSaveLife => LifeStarted && !_tapRush.gameObject.activeSelf && _afterPopup == null;
@@ -104,11 +106,12 @@ namespace NthLife.UI
             SaveAccount();
         }
 
-        // 섹션 밖의 판 값: 지난 플레이 초(S18), 꺼낸 사건 카드(S13), 컨트롤러가 들고 있는 당첨 카드 상금·못 띄운 복권 글자
+        // 섹션 밖의 판 값: 이름, 라이벌(WU-21), 지난 플레이 초(S18), 꺼낸 사건 카드(S13), 컨트롤러가 들고 있는 당첨 카드 상금·못 띄운 복권 글자
         // (Task 4b).
         private void CaptureExtras(LifeData life)
         {
             life.name = _name;
+            life.rival = _rival.ToSave();
             life.play_seconds = (long)Math.Max(0f, Time.realtimeSinceStartup - _startedAt);
             life.pending_events.claimed_kind = _claimedEvent;
             if (life.finance.has_finance)
@@ -174,6 +177,7 @@ namespace NthLife.UI
             if (failed == null)
             {
                 _name = life.name ?? string.Empty;
+                _rival = Rival.From(life.rival);
                 RestorePlaySeconds(life.play_seconds);
                 RestoreClaimed(life.pending_events.claimed_kind);
             }
@@ -208,6 +212,7 @@ namespace NthLife.UI
         private void DropLife()
         {
             _lifeActive = false;
+            _rival = new Rival();
             ClearSavedLife();
             AccountData account = _saves?.Data?.account;
             if (account != null)
