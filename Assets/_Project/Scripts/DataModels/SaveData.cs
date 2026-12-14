@@ -55,6 +55,54 @@ namespace NthLife.DataModels
         public List<string> titles = new List<string>();
         /// <summary>지금 단 칭호 (결정 381). 예전 세이브에 없으면 빈 글자(안 담)예요.</summary>
         public string equipped_title = "";
+        /// <summary>받은 엔딩 뱃지 <c>EndingKind</c> 이름이에요 (번호는 안 써요). 예전 세이브에 없으면 빈 목록이에요.</summary>
+        public List<string> badges = new List<string>();
+        /// <summary>인생 앨범 (결정 24). 뒤에 붙여요. 예전 세이브에 없으면 빈 목록이에요.</summary>
+        public List<AlbumEntry> life_album = new List<AlbumEntry>();
+        /// <summary>다음 인생에 남긴 유산 (결정 239·442). 예전 세이브에 없으면 없는 상태예요.</summary>
+        public LegacyData legacy = new LegacyData();
+    }
+
+    /// <summary>인생 앨범 한 줄이에요.</summary>
+    [Serializable]
+    public sealed class AlbumEntry
+    {
+        /// <summary>남은 엔딩 <c>EndingKind</c> 이름. 채운 것이 없으면 빈 글자예요.</summary>
+        public string ending = "";
+        /// <summary>이름.</summary>
+        public string name = "";
+        /// <summary>마친 나이.</summary>
+        public int age;
+        /// <summary>직급.</summary>
+        public string rank = "";
+        /// <summary>순자산 (원).</summary>
+        public long net_worth;
+        /// <summary>가족.</summary>
+        public string family = "";
+        /// <summary>플레이 시간 (초).</summary>
+        public long play_seconds;
+    }
+
+    /// <summary>유산이에요. 정산 때 쓰고 다음 인생이 태어나면 비워요.</summary>
+    [Serializable]
+    public sealed class LegacyData
+    {
+        /// <summary>정산했고 다음 인생이 아직 안 태어났는지.</summary>
+        public bool pending;
+        /// <summary>남긴 자산으로 정한 형편 번호 (0~4).</summary>
+        public int tier;
+        /// <summary>이어받을 수 있는 자녀.</summary>
+        public List<HeirData> children = new List<HeirData>();
+    }
+
+    /// <summary>이어받을 수 있는 자녀 한 명이에요.</summary>
+    [Serializable]
+    public sealed class HeirData
+    {
+        /// <summary>이름.</summary>
+        public string name = "";
+        /// <summary>성별. 새 판을 시작할 때 쓰는 글자(<c>"female"</c>·<c>"male"</c>)예요.</summary>
+        public string sex = "";
     }
 
     /// <summary>출석 기록 (결정 6, 358). 예전 세이브에 없으면 처음이에요 (형식 번호는 그대로).</summary>
