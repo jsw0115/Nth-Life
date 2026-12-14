@@ -8,7 +8,7 @@
 | 작성 책임 역할 | Claude Code (조사 보조) |
 | 검토·승인 역할 | 프로젝트 오너 |
 | 상태 | Approved (결정 104) |
-| 버전 | 0.3.61 |
+| 버전 | 0.3.62 |
 | 작성일 | 2026-11-28 (갱신 2026-12-14) |
 
 이 문서는 문서를 찾는 출발점이에요. 문서를 새로 만들거나 옮기면 이 인덱스도 함께 고쳐요.
@@ -64,7 +64,7 @@
 | [`../data/quiz_bank/v1/`](../data/quiz_bank/v1/) | 문제 은행 게임용 JSON (스크립트 출력, 508문항) | CONTENT_DESIGN |
 | [`../tools/figma_screens/`](../tools/figma_screens/) | Figma 화면 시안 로컬 플러그인 | SCREEN_SPECIFICATION 보조 도구 |
 | [`../data/mvp_draft/`](../data/mvp_draft/) | MVP 콘텐츠 초안 (`exam_questions.json` 180문항, `interview_questions.json` 30개, 모두 제안) | CONTENT_DESIGN |
-| [`../prototype_code/`](../prototype_code/) | 프로토타입 C# 로직(`NthLife.Core`)과 Edit Mode 테스트, .NET 확인용 프로젝트 (결정 174~176, Built-in 2D 프로젝트를 다시 올린 뒤 옮김, 결정 213) | ARCHITECTURE·TECHNICAL_DESIGN 구현 준비 |
+| `prototype_code/` | **지움 (2026-12-14, 결정 524, git 이력에는 남음).** 프로토타입 로직과 Edit Mode 테스트는 `Assets/_Project/`에 있음 | — |
 | [`../.editorconfig`](../.editorconfig) | C# 형식·이름 규칙 (결정 82) | DEVELOPMENT_GUIDE |
 
 ## 3. 이번에 새로 만든 내용 문서
@@ -425,3 +425,4 @@ flowchart LR
 | 0.3.59 | 2026-12-14 | Claude Code | `구현계획_라이벌장면.md`(WU-21) 등록 (3장, Draft, 결정 514~518). 0.3.58은 PR #40 |
 | 0.3.60 | 2026-12-14 | Claude Code | `구현계획_라이벌장면.md` 줄에 "구현함" (3장) |
 | 0.3.61 | 2026-12-14 | Claude Code | `구현계획_라이벌장면.md` 줄에 PR #41 머지 (3장) |
+| 0.3.62 | 2026-12-14 | Claude Code | `prototype_code/`를 지움 (결정 524): 2-1의 줄을 고침 |

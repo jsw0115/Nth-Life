@@ -56,7 +56,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - C# 코드 작성 규칙과 Git 규칙은 [`docs/개발_가이드.md`](docs/개발_가이드.md)를 따른다 (Draft. 미정 항목은 9차 결정 75~86으로 정함). Unity는 C# 9.0이라 C# 10 이상 기능을 쓰지 않는다 (개발 가이드 4-4). 한 줄 120자, 메서드 20줄 안 (결정 80, 81).
 
-- 이 저장소에는 빌드 시스템과 린터가 없다. 실행할 수 있는 코드는 아래 Python 스크립트 7개(모두 Python 3 표준 라이브러리만 씀)와, 프로토타입 C# 로직의 .NET 확인용 테스트(`prototype_code/dotnet`, .NET SDK와 NUnit 필요, 결정 176)다.
+- 이 저장소에는 빌드 시스템과 린터가 없다. 실행할 수 있는 코드는 아래 Python 스크립트 7개(모두 Python 3 표준 라이브러리만 씀)다.
 
 ```bash
 cd tools/prototype_sim && python3 sim.py params_draft_v2.json
@@ -79,10 +79,6 @@ cd tools/content_gen && python3 -I build_quiz_bank.py ../../docs/quiz_bank/v1 ..
 ```
 
 ```bash
-cd prototype_code/dotnet && dotnet test Tests/NthLife.Core.Tests.csproj
-```
-
-```bash
 cd tools/data_export && python3 -I convert_prototype.py ../prototype_sim/params_draft_v2.json ../../data/prototype
 ```
 
@@ -92,7 +88,7 @@ cd tools/data_export && python3 -I verify_prototype.py ../../data/prototype ../p
 
 - `verify_prototype.py`는 게임 형식 데이터로 `sim.py`와 같은 결과가 나오는지 확인한다 (1분쯤 걸림). 수치를 바꾸면 변환 → 확인 순서로 돌린다.
 - `sim_high.py`는 `verify_prototype.py`의 규칙과 `data/prototype/`를 가져다 쓴다. 결과는 [`docs/MVP_수치초안_고교_취업.md`](docs/MVP_수치초안_고교_취업.md) 8장 표와 같아야 한다 (v4는 28차 결정 반영, v1~v3 파일로 돌리면 그 버전 결과가 나온다).
-- `prototype_code/`는 Unity 프로젝트를 만들기 전에 써 둔 프로토타입 로직과 Edit Mode 테스트다 (결정 174~176). 2026-11-30에 `Assets/_Project/Scripts/`, `Assets/_Project/Tests/EditMode/`로 복사했고, Unity 6000.6.11f1 배치 실행에서 Edit Mode 테스트 35개가 통과했다. `prototype_code/`의 원본은 `dotnet test`가 읽으므로 지우지 않는다. 한쪽을 고치면 다른 쪽도 같게 맞춘다 (제안). C# 9.0, 한 줄 120자, 메서드 20줄 규칙을 지킨다.
+- 프로토타입 로직과 Edit Mode 테스트는 `Assets/_Project/Scripts/`, `Assets/_Project/Tests/EditMode/`에 있다. Unity 프로젝트를 만들기 전에 써 둔 `prototype_code/` 복사본은 결정 524로 지웠다 (git 이력에는 남는다). C# 9.0, 한 줄 120자, 메서드 20줄 규칙을 지킨다.
 - `build_quiz_bank.py`는 `docs/quiz_bank/v1/`의 markdown 문제 은행을 검사하고 `data/quiz_bank/v1/` JSON으로 바꾼다 (결정 259~261). `--check`는 쓰지 않고 JSON이 markdown과 같은지만 확인한다. 현재 508문항이다.
 - `make_question_bank.py`는 승진 시험·코딩 테스트 문제 180개와 면접 질문 30개 초안을 만든다 (결정 171). v2는 진로·난이도마다 문항 틀을 10개로 늘렸다 (결정 194). 시드가 고정이라 결과가 매번 같고, `data/mvp_draft/`의 파일과 같아야 한다.
 - `life_calc.py`는 무작위 없이 대표 경로만 계산한다 (결정 120). v4는 v3에 대표가 60세 뒤에도 일하는 계산 예를 더한 것이다 (결정 195). v4의 대표 출력은 같은 문서 8장 "대표가 60세 뒤에도 일할 때" 표와 같아야 한다. v5는 v4에 대학 등급별 월급 가산을 더한 것이고(결정 255), 결과는 같은 문서 2-4·8장 표와 같아야 한다. v1~v4 파일로 돌리면 그 버전 결과(v3·v4는 결정 148의 대졸 +10% 기준)가 그대로 나와야 한다. v6은 v5에 D-20 유산 단계 비교를 더한 것이고(결정 493·512), 결과는 같은 문서 8장 "D-20 유산 단계 비교" 표와 같아야 한다.
