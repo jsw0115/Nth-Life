@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using NthLife.Characters;
 using NthLife.Core;
@@ -152,6 +153,31 @@ namespace NthLife.UI.Tests
                 Click(rig, "5년 보내기");
                 Click(rig, "확인");
                 Assert.That(Message(rig), Does.Not.Contain(news).And.Not.Contain("도장"));
+            }
+        }
+
+        // 카드에 보인 소식은 이 판을 포기해도 다음 인생에 다시 뜨지 않아요. 그 뒤에 쌓인 같은 글은 남아요 (결정 521).
+        [Test]
+        public void AbandonFromOldAgeDropsShownNews()
+        {
+            using (TownRig rig = Retired(out JobPlay jobs, out _))
+            {
+                jobs.School.AddMoney(1_000_000L);
+                Click(rig, "돈 관리");
+                rig.Call("OnMoneyBuy", 100_000L);
+                string news = UiText.AchievementFloat(AchievementTable.Find(AchievementTable.FirstStock));
+                string stamp = rig.Get<string>("_attendanceNews");
+                rig.Call("CloseMoneyMenu");
+                rig.Call("Update");
+                Assert.That(Message(rig), Does.Contain(news).And.Contain(stamp).And.Contain("(1일째)"));
+                Click(rig, "메뉴");
+                Click(rig, "이 판 포기하기");
+                Click(rig, "포기하기");
+                Assert.That(rig.Get<List<string>>("_achievementNews"), Has.No.Member(news));
+                Assert.That(rig.Get<string>("_attendanceNews"), Is.Empty);
+                rig.Set("_attendanceNews", stamp); // 다음 인생에서 다시 1일째가 된 도장이에요
+                rig.Call("AbandonLife");
+                Assert.That(rig.Get<string>("_attendanceNews"), Is.EqualTo(stamp), "보인 적 없는 줄이에요");
             }
         }
 

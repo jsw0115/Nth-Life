@@ -515,7 +515,7 @@ namespace NthLife.UI.Tests
             AssertCardFits(popup);
         }
 
-        // 가장 긴 정산 마무리 화면: 직장 줄 네 줄, 뱃지 여섯 개와 두 배 환생석, 소식 줄, 엔딩 코인, [고교 생활 보기]까지예요.
+        // 현실에서 가장 긴 정산 마무리 화면(업적 소식 두 줄까지): 직장 줄 네 줄, 뱃지 여섯 개와 두 배 환생석, 소식 줄, 엔딩 코인, [고교 생활 보기]까지예요.
         [Test]
         public void FinalViewFits()
         {

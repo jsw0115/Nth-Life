@@ -213,6 +213,7 @@ namespace NthLife.UI
         {
             _lifeActive = false;
             _rival = new Rival();
+            ClearOldAgeNews(); // 노후에서 포기하면 카드에 보인 소식이 남아 있어요
             ClearSavedLife();
             AccountData account = _saves?.Data?.account;
             if (account != null)

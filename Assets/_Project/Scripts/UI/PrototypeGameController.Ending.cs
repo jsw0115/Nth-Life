@@ -171,7 +171,7 @@ namespace NthLife.UI
         // [5년 보내기]: 바로 계산하고 결과 카드를 띄워요 (결정 488). 자녀 결혼을 굴린 결과라 바로 저장해요.
         private void OnBundlePassed()
         {
-            ClearNews(_oldAgeNews);
+            ClearOldAgeNews();
             BundleReport report = NewRetirement().Pass(_picks);
             RefreshTown(); // 지난 해의 코인 (결정 300·359)
             SaveLifeIfAllowed();

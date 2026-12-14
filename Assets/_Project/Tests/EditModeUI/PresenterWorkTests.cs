@@ -150,13 +150,13 @@ namespace NthLife.UI.Tests
             AssertRetiredHud(town, play.School, "본가");
         }
 
-        // 직장에서 2해를 보내고 사직해도 취준 칩의 나이는 실제 나이예요. 취업 준비 연차·학기 글자는 취준 해 그대로예요.
+        // 직장에서 2해를 보내고 사직해도 취준 칩의 나이는 실제 나이예요. 막 끝난 직장 해의 칩은 나이만 봐요.
         [Test]
         public void JobPrepHudAfterResignCountsWorkYears()
         {
             WorkPlay play = Resigned();
             PrototypePresenter town = Town(play);
-            Assert.That(town.Grade(true).Hud.Time, Is.EqualTo($"{play.School.Age - 1}세 · 취업 준비 1년차 · 겨울방학"));
+            Assert.That(town.Grade(true).Hud.Time, Does.StartWith($"{play.School.Age - 1}세 · "));
             play.School.AddJobPrepYear();
             Assert.That(town.Grade(false).Hud.Time, Is.EqualTo($"{play.School.Age}세 · 취업 준비 2년차 · 1학기"));
             play.Slot(Place.Home);

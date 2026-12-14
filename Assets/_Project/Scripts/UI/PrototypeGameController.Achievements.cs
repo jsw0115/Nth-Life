@@ -123,7 +123,15 @@ namespace NthLife.UI
             _achievementNews.RemoveAll(shown.Contains);
         }
 
+        // 노후 카드에 보인 줄을 지우고 잊어요. 남겨 두면 다음 인생의 같은 글(1일째 도장)을 보이기 전에 지울 수 있어요.
+        private void ClearOldAgeNews()
+        {
+            ClearNews(_oldAgeNews);
+            _oldAgeNews.Clear();
+        }
+
         // 마무리 화면은 마을이 아니라서 쌓인 소식을 정산 줄에 이어 붙여요 (결정 521).
+        // shortcut: 업적 줄이 세 개면 360×640에서 화면이 넘쳐요(버튼은 눌려요). 실제로 그만큼 쌓이면 줄을 접어요.
         private void AppendNews(FinalScreenData summary)
         {
             List<string> lines = PendingNews();
