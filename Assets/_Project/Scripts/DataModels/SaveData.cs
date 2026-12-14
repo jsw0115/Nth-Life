@@ -164,6 +164,8 @@ namespace NthLife.DataModels
 
         /// <summary>판이 진행 중인지 (S10). 예전 세이브 기본값 false = 판 없음.</summary>
         public bool in_progress;
+        /// <summary>이 판 캐릭터의 이름이에요. 없으면 빈 글자예요.</summary>
+        public string name = "";
         /// <summary>이 판에서 지난 플레이 시간 (초, S18). 엔딩 화면에 보여요.</summary>
         public long play_seconds;
         /// <summary>학교 세션 칸 사이 상태 (Task 2a).</summary>
@@ -224,6 +226,7 @@ namespace NthLife.DataModels
         private void ResetSlots(LifeData fresh)
         {
             in_progress = fresh.in_progress;
+            name = fresh.name;
             play_seconds = fresh.play_seconds;
             school = fresh.school;
             school_slot = fresh.school_slot;
