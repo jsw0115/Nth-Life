@@ -196,11 +196,12 @@ def after_tax(net, rule):
 
 def spread_thresholds(nets):
     # 역산값(제안): 대표 경로의 100세 순자산을 다섯 묶음으로 고르게 나누는 값 (억 원 아래는 버림)
+    # shortcut: 값이 겹치면 그 단계가 비어요 (지금 결과는 겹치지 않음). 겹치면 묶음 나누는 방법을 바꿔요
     ordered = sorted(nets)
     return [ordered[len(ordered) * k // 5] // 10 ** 8 * 10 ** 8 for k in range(1, 5)]
 
 
-def legacy_points(retire_rate):
+def legacy_points():
     # 대표 경로 × 일할 때 수익률. (경로, 일할 때 수익률) 목록
     return [(profile, rate) for rate in P['returns'].values() for profile in P['profiles']]
 
@@ -246,7 +247,7 @@ def print_legacy_paths(retire_rate, spread):
 
 
 def print_legacy_counts(retire_rate, spread):
-    points = legacy_points(retire_rate)
+    points = legacy_points()
     print(f'  단계별 경로 수 (1~5단계, 경로 × 일할 때 수익률 {len(points)}개)')
     for group, rows in legacy_options(points, retire_rate, spread):
         for name, tiers in rows:
@@ -260,7 +261,7 @@ def print_legacy():
     check_legacy()
     for label, retire_rate in d['retire_rate'].items():
         # 역산값(제안)은 지금 규칙의 100세 순자산으로만 정해요
-        spread = spread_thresholds([wealth_at_end(p, r, retire_rate)[1] for p, r in legacy_points(retire_rate)])
+        spread = spread_thresholds([wealth_at_end(p, r, retire_rate)[1] for p, r in legacy_points()])
         print(f'D-20 유산 단계 (결정 493), 노후는 {label}:')
         print_legacy_paths(retire_rate, spread)
         print_legacy_counts(retire_rate, spread)

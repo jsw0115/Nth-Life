@@ -102,12 +102,13 @@ Nth-Life/
 │   │   ├── params_high_draft_v2.json  # v2, 10차 결정 반영 (2026-11-29)
 │   │   ├── params_high_draft_v3.json  # v3, 11차 결정 반영 (2026-11-29)
 │   │   ├── params_high_draft_v4.json  # v4, 28차 결정 반영 (2026-12-01)
-│   │   ├── life_calc.py         # 186줄, 대학 이후 계산 예 (2026-11-29, v5 규칙 2026-12-01, 무작위 없음)
+│   │   ├── life_calc.py         # 대학 이후 계산 예 (2026-11-29, v5 규칙 2026-12-01, v6 D-20 비교 2026-12-14, 무작위 없음)
 │   │   ├── params_life_draft_v1.json  # 대학 이후 수치 초안 v1 (2026-11-29)
 │   │   ├── params_life_draft_v2.json  # v2, 13차 결정 반영 (2026-11-29)
 │   │   ├── params_life_draft_v3.json  # v3, 15차 결정 반영 (2026-11-29)
 │   │   ├── params_life_draft_v4.json  # v4, v3 + 대표 60세 뒤 계산 예 (2026-11-30, 결정 195)
-│   │   └── params_life_draft_v5.json  # v5, 대학 등급별 월급 가산 (2026-12-01, 결정 255)
+│   │   ├── params_life_draft_v5.json  # v5, 대학 등급별 월급 가산 (2026-12-01, 결정 255)
+│   │   └── params_life_draft_v6.json  # v6, v5 + D-20 유산 단계 비교 (2026-12-14, 결정 493·512)
 │   ├── content_gen/
 │   │   ├── make_question_bank.py  # 문제 은행·면접 질문 초안 생성 (2026-11-29, 결정 171. v2는 2026-11-30, 결정 194)
 │   │   ├── interview_questions_source.json  # 면접 질문 30개 원본
@@ -680,3 +681,4 @@ cd tools/prototype_sim && python3 sim.py params_draft_v2.json
 | 0.4.63 | 2026-12-13 | Claude Code | WU-13·14 묶음 A 구현(feature/ending-a, 73차 결정 496~507): 7-2 MISMATCH-041·084에 이어 적기(콘텐츠 목록 ACH-18 0.7.2 반영), 화면 명세·게임 흐름·구현 계획과 구현이 다른 점 MISMATCH-086~088 기록 |
 | 0.4.64 | 2026-12-13 | Claude Code | WU-13·14 묶음 A 최종 리뷰 반영(결정 508, `d5bb7c7`): 7-2 MISMATCH-084 해결 |
 | 0.4.65 | 2026-12-14 | Claude Code | WU-15·16 묶음 B 구현(feature/ending-b, 74차 결정 509·510): 7-2 MISMATCH-041·085·088에 이어 적기 |
+| 0.4.66 | 2026-12-14 | Claude Code | D-20 시뮬레이션: `life_calc.py` v6, `params_life_draft_v6.json` (3장 트리, 결정 512·513) |

@@ -1,11 +1,11 @@
-# MVP 수치 초안: 대학 이후~인생 끝 v5
+# MVP 수치 초안: 대학 이후~인생 끝 v6
 
-> - 작성 기준일: 2026-11-29 (문서 0.7.0: 2026-12-01)
+> - 작성 기준일: 2026-11-29 (문서 0.7.0: 2026-12-01, 0.8.0: 2026-12-14)
 > - 대상: 결정 116의 "남은 묶음 전체". [`MVP_수치초안_고교_취업.md`](./MVP_수치초안_고교_취업.md)(이하 "고교 초안") 다음부터 인생 끝까지예요 (검정고시·재수, 대학 생활, 회사 연봉, 직장, 돈·가족, 재테크, 엔딩, 환생석)
 > - 기준 문서: [`인생방치_기획서_v3.md`](./인생방치_기획서_v3.md)(이하 "기획서"), [`결정사항.md`](./결정사항.md), [`인생방치_개발명세서.md`](./인생방치_개발명세서.md)(이하 "명세서")
-> - 반영한 결정: v1에서 116, 120 (깊이는 "값 + 핵심 계산 예", 인생 전체 시뮬레이터는 만들지 않음), v2에서 13차 결정 121~133·138, 문서 0.3.0에서 14차 결정 140~143, v3(문서 0.4.0)에서 15차 결정 144~152, 문서 0.5.0에서 16차 결정 156~161, 문서 0.5.2에서 18차 결정 177~180 (1장 "넣지 않은 것"만), 문서 0.5.3에서 결정 192(제도 수치 웹 검색 결과) (2026-11-29), 문서 0.5.4에서 결정 193(웹 검색)·195(대표 계산 예, `params_life_draft_v4.json`) (2026-11-30), 문서 0.7.0(v5)에서 28차 결정 247, 255~257, 268 (2026-12-01)
+> - 반영한 결정: v1에서 116, 120 (깊이는 "값 + 핵심 계산 예", 인생 전체 시뮬레이터는 만들지 않음), v2에서 13차 결정 121~133·138, 문서 0.3.0에서 14차 결정 140~143, v3(문서 0.4.0)에서 15차 결정 144~152, 문서 0.5.0에서 16차 결정 156~161, 문서 0.5.2에서 18차 결정 177~180 (1장 "넣지 않은 것"만), 문서 0.5.3에서 결정 192(제도 수치 웹 검색 결과) (2026-11-29), 문서 0.5.4에서 결정 193(웹 검색)·195(대표 계산 예, `params_life_draft_v4.json`) (2026-11-30), 문서 0.7.0(v5)에서 28차 결정 247, 255~257, 268 (2026-12-01), 문서 0.8.0(v6)에서 D-20 비교 결정 493·512 (2026-12-14)
 > - **이 문서의 수치는 모두 초안이에요** (결정 34). 근거 칸에 기획서 장·절이나 실제 제도를 적은 값은 거기서 가져왔고, **"새로 정함"이라고 적은 값은 근거 없이 이번에 처음 정한 값**이에요. 원본에 근거가 없어 값을 고르기 어려운 것은 9장 "결정 필요"에 모았어요.
-> - 계산 스크립트: [`../tools/prototype_sim/life_calc.py`](../tools/prototype_sim/life_calc.py), 수치 파일: [`params_life_draft_v3.json`](../tools/prototype_sim/params_life_draft_v3.json), 대표 계산 예를 더한 [`params_life_draft_v4.json`](../tools/prototype_sim/params_life_draft_v4.json), 대학 등급별 월급 가산을 넣은 [`params_life_draft_v5.json`](../tools/prototype_sim/params_life_draft_v5.json) (v1·v2는 [`params_life_draft_v1.json`](../tools/prototype_sim/params_life_draft_v1.json), [`params_life_draft_v2.json`](../tools/prototype_sim/params_life_draft_v2.json). 그대로 돌리면 그 버전 결과가 나옴). 무작위가 없어서 결과가 매번 같아요. 8장 표는 이 스크립트의 실제 출력이에요.. D-20 비교를 더한 [`params_life_draft_v6.json`](../tools/prototype_sim/params_life_draft_v6.json) (결정 493·512)
+> - 계산 스크립트: [`../tools/prototype_sim/life_calc.py`](../tools/prototype_sim/life_calc.py), 수치 파일: [`params_life_draft_v3.json`](../tools/prototype_sim/params_life_draft_v3.json), 대표 계산 예를 더한 [`params_life_draft_v4.json`](../tools/prototype_sim/params_life_draft_v4.json), 대학 등급별 월급 가산을 넣은 [`params_life_draft_v5.json`](../tools/prototype_sim/params_life_draft_v5.json) (v1·v2는 [`params_life_draft_v1.json`](../tools/prototype_sim/params_life_draft_v1.json), [`params_life_draft_v2.json`](../tools/prototype_sim/params_life_draft_v2.json). 그대로 돌리면 그 버전 결과가 나옴). 무작위가 없어서 결과가 매번 같아요. 8장 표는 이 스크립트의 실제 출력이에요. D-20 비교를 더한 [`params_life_draft_v6.json`](../tools/prototype_sim/params_life_draft_v6.json) (결정 493·512)
 
 ## 문서 정보
 
@@ -16,7 +16,7 @@
 | 작성 책임 역할 | Claude Code (초안), 밸런스 기획자 역할(프로젝트 오너) |
 | 검토·승인 역할 | 프로젝트 오너 |
 | 상태 | Draft |
-| 버전 | 0.7.0 |
+| 버전 | 0.8.0 |
 | 적용 여부 | 필수 |
 
 ---

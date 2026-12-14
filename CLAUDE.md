@@ -67,7 +67,7 @@ cd tools/prototype_sim && python3 -I sim_high.py params_high_draft_v4.json
 ```
 
 ```bash
-cd tools/prototype_sim && python3 -I life_calc.py params_life_draft_v5.json
+cd tools/prototype_sim && python3 -I life_calc.py params_life_draft_v6.json
 ```
 
 ```bash

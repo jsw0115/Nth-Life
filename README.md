@@ -50,7 +50,7 @@ Nth Life: Idle Life Simulator
 | [기술설계_로드맵1단계.md](docs/기술설계_로드맵1단계.md) | 로드맵 1단계(프로토타입) 코드 구조, 데이터 읽기, 테스트, 작업 순서 |
 | [기술설계_로드맵2단계.md](docs/기술설계_로드맵2단계.md) | 로드맵 2단계(서버 시간, 나이 시계, 방치 수입, 오프라인 보상, 저장) 구조, 처리 순서, 테스트, 작업 순서 |
 | [MVP_수치초안_고교_취업.md](docs/MVP_수치초안_고교_취업.md) | 고등학교~취업 수치 초안 v4와 시뮬레이션 결과 |
-| [MVP_수치초안_인생전체.md](docs/MVP_수치초안_인생전체.md) | 대학 이후~인생 끝 수치 초안 v5와 계산 예 (연봉, 직장, 돈·가족, 재테크, 엔딩, 환생석) |
+| [MVP_수치초안_인생전체.md](docs/MVP_수치초안_인생전체.md) | 대학 이후~인생 끝 수치 초안 v5와 계산 예, D-20 비교 v6 (연봉, 직장, 돈·가족, 재테크, 엔딩, 환생석) |
 | [콘텐츠_목록.md](docs/콘텐츠_목록.md) | 면접 질문, 승진 시험 문제, 업적 목록 초안 (제안) |
 | [면접_시험_등급_설계.md](docs/면접_시험_등급_설계.md) | 학과·회사 면접의 등급별 출제, 월급·학습 차등, 문제 은행 규칙 |
 | [character-redesign-analysis.md](docs/character-redesign-analysis.md) | 지금 캐릭터와 Unity 에셋 분석, 캐릭터 디자인 방향 3가지 비교 (모두 제안) |
@@ -68,7 +68,7 @@ Nth Life: Idle Life Simulator
 ## 도구
 | 도구 | 내용 |
 |---|---|
-| [tools/prototype_sim](tools/prototype_sim/) | 프로토타입 수치 시뮬레이터 (`python3 sim.py params_draft_v2.json`), 고교~취업 시뮬레이터 (`python3 -I sim_high.py params_high_draft_v4.json`), 대학 이후 계산 예 (`python3 -I life_calc.py params_life_draft_v5.json`) |
+| [tools/prototype_sim](tools/prototype_sim/) | 프로토타입 수치 시뮬레이터 (`python3 sim.py params_draft_v2.json`), 고교~취업 시뮬레이터 (`python3 -I sim_high.py params_high_draft_v4.json`), 대학 이후 계산 예 (`python3 -I life_calc.py params_life_draft_v6.json`) |
 | [tools/data_export](tools/data_export/) | 수치 초안 → 게임 데이터 변환(`convert_prototype.py`), 결과 확인(`verify_prototype.py`) |
 | [prototype_code](prototype_code/) | 프로토타입 C# 로직과 Edit Mode 테스트 (Built-in 2D 프로젝트를 다시 올린 뒤 `Assets/_Project/`로 옮김, 결정 213, `cd prototype_code/dotnet && dotnet test Tests/NthLife.Core.Tests.csproj`) |
 | [tools/content_gen](tools/content_gen/) | 문제 은행·면접 질문 초안 생성 (`python3 -I make_question_bank.py ../../data/mvp_draft`), 문제 은행 검사·변환 (`python3 -I build_quiz_bank.py ../../docs/quiz_bank/v1 ../../data/quiz_bank/v1`) |
