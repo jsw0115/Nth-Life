@@ -121,6 +121,7 @@ namespace NthLife.UI.Tests
             {
                 Assert.That(work.IsRetired, Is.True);
                 Assert.That(Title(rig), Is.EqualTo(OldAgeTitle));
+                Assert.That(HudTexts(rig), Does.Contain($"{rig.Session.Age}세 · 은퇴").And.Contain("본가"), "결정 522");
                 Assert.That(rig.Get<FinalView>("_final").gameObject.activeSelf, Is.False);
                 Assert.That(Buttons(rig), Is.EqualTo(new[]
                 {
@@ -463,6 +464,7 @@ namespace NthLife.UI.Tests
                 rig.Call("NextSlot");
                 Assert.That(work.IsRetired && work.Resigned, Is.True);
                 Assert.That(Title(rig), Is.EqualTo(OldAgeTitle));
+                Assert.That(HudTexts(rig), Does.Contain($"{rig.Session.Age}세 · 은퇴").And.Contain("본가"), "결정 522");
                 Assert.That(Ledger(rig).Filled, Is.Empty, "취준 해의 은퇴는 정년퇴직이 아니에요");
                 CheckMoneyAndMenuComeBack(rig);
                 Click(rig, "5년 보내기");
@@ -659,6 +661,9 @@ namespace NthLife.UI.Tests
             Assert.That(button, Is.Not.Null, $"[{label}] 버튼이 없어요: {Title(rig)}");
             button.GetComponentInChildren<Button>().onClick.Invoke();
         }
+
+        private static string[] HudTexts(TownRig rig) =>
+            rig.Grade.Hud.GetComponentsInChildren<TMP_Text>().Select(t => t.text).ToArray();
 
         internal static EndingLedger Ledger(TownRig rig) => rig.Get<EndingLedger>("_endings");
 

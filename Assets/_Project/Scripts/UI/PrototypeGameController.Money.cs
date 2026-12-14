@@ -43,6 +43,7 @@ namespace NthLife.UI
         {
             _finance = finance;
             _moneyPresenter = new MoneyPresenter(_session, finance, () => _work?.Loan.Balance ?? 0);
+            _presenter.SetFinance(finance);
             _workPresenter?.SetFinance(finance);
         }
 
@@ -71,6 +72,7 @@ namespace NthLife.UI
         {
             _finance = null;
             _moneyPresenter = null;
+            _presenter.SetFinance(null);
             _moneyTab = MoneyTab.Saving;
             _lotteryPrize = 0;
             _lotteryFloat = null;

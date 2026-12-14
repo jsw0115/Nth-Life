@@ -84,6 +84,9 @@ namespace NthLife.Life
         /// <summary>그해 칸이 모두 끝났는지.</summary>
         public bool IsYearComplete => SlotsDone > 0 && SlotsDone % _rules.slots_per_year == 0;
 
+        /// <summary>끝낸 직장 칸 수예요. 지금 다니는 직장의 칸은 그만둘 때(<see cref="EndWork"/>) 더해요.</summary>
+        public int WorkSlots => _workSlots;
+
         /// <summary>
         /// 고교 3년(9칸)과 재수 해, 시작한 대학 해, 더한 취준 해(와 끝낸 직장 칸)가 모두 끝났는지. 대학이나 취준을 시작하기 전에는
         /// 그 앞부분만 봐요.
