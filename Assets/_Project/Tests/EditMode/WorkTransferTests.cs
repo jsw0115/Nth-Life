@@ -501,6 +501,22 @@ namespace NthLife.Tests
             Assert.That(work.TotalYears, Is.EqualTo(3));
         }
 
+        // 사직 → 재입사 → 다시 사직: EndWork를 두 번째로 불러도 직장 칸이 두 번의 재직만큼만 쌓여요 (취준 해는 빼요).
+        [Test]
+        public void ResignRejoinResignCycle()
+        {
+            var (school, work) = Begun(50, Start());
+            ResignAndPrep(school, work);
+            Assert.That(school.WorkSlots, Is.EqualTo(GameCalendar.SlotsPerYear));
+            work.Rejoin(Start(grade: "E"));
+            ResignAndPrep(school, work);
+            Assert.That(school.WorkSlots, Is.EqualTo(2 * GameCalendar.SlotsPerYear));
+            Assert.That(school.Stage, Is.EqualTo("jobprep"));
+            Assert.That(school.IsSchoolLifeComplete, Is.True);
+            Assert.That(work.Resigned, Is.True);
+            Assert.That(work.TotalYears, Is.EqualTo(2));
+        }
+
         // 사직 해 마지막 칸 끝에 사내 이별이 나도 그 여파(다음 칸 실적 −10%)는 취준 해를 건너 재입사 뒤 첫 칸에 가지 않아요
         // (결정 471, 최종 검토).
         [Test]

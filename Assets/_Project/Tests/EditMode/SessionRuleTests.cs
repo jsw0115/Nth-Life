@@ -288,8 +288,10 @@ namespace NthLife.Tests
             var log = new System.Collections.Generic.List<string>();
             session.ChoiceCompleted += choice => log.Add("choice");
             session.SlotCompleted += choice => log.Add(choice == null ? "slot-null" : "slot");
-            session.Gauges.Set(GaugeType.Stamina, 3);
+            // 앞 조건: 첫 칸이 체력 0으로 끝나 다음 칸에 입원이 잡혀야 해요. 자연 감소 값에 기대지 않게 음수로 맞춰요.
+            session.Gauges.Set(GaugeType.Stamina, -100);
             ChooseFirstStudy(session);
+            Assert.That(session.HospitalPending, Is.True, "앞 조건: 입원이 잡혔어요");
             Assert.That(log, Is.EqualTo(new[] { "choice", "slot" }), "보기 칸은 ChoiceCompleted 뒤에 한 번이에요");
             log.Clear();
             Assert.That(session.BeginSlot().IsHospital, Is.True);
@@ -360,6 +362,34 @@ namespace NthLife.Tests
             WorkSessionTests.Year(school, Place.Work);
             WorkSessionTests.Slot(school, Place.Work);
             Assert.Throws<System.InvalidOperationException>(() => school.EndWork());
+        }
+
+        [Test]
+        public void EndWorkOutsideWorkThrows()
+        {
+            SchoolLifeSession school = WorkSessionTests.FinishedJobPrep(TestData.Rules());
+            Assert.Throws<System.InvalidOperationException>(() => school.EndWork(), "직장을 시작하기 전");
+            school.BeginWork();
+            WorkSessionTests.Year(school, Place.Home);
+            school.EndWork();
+            Assert.Throws<System.InvalidOperationException>(() => school.EndWork(), "이미 끝냈어요");
+            Assert.That(school.WorkSlots, Is.EqualTo(GameCalendar.SlotsPerYear));
+        }
+
+        // 그 장소의 보기가 아니면 ChooseAtPlace는 칸을 끝내지 않아 SlotCompleted도 없어요. 맞으면 한 번 와요.
+        [Test]
+        public void SlotCompletedViaChooseAtPlace()
+        {
+            (SchoolLifeSession school, WorkSession _) = WorkSessionTests.BeginWork(TestData.Rules(), 50);
+            var log = new System.Collections.Generic.List<ChoiceData>();
+            school.SlotCompleted += log.Add;
+            school.BeginSlot();
+            ChoiceData pick = school.PickForPlace(Place.Work);
+            Assert.That(pick.id, Is.Not.EqualTo(Places.FallbackId), "어디서나 되는 보기가 아니어야 해요");
+            Assert.Throws<System.ArgumentException>(() => school.ChooseAtPlace(Place.Home, pick));
+            Assert.That(log, Is.Empty);
+            school.ChooseAtPlace(Place.Work, pick);
+            Assert.That(log, Is.EqualTo(new[] { pick }));
         }
 
         // 예체능 계열은 성향을 움직이지 않아서 배율 없이 효과 그대로 들어가요.
