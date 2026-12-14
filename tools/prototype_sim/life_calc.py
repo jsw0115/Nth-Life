@@ -1,5 +1,7 @@
 # MVP 수치 초안 인생 전체 계산 예 (결정 116, 120). 무작위 없음, 결과가 매번 같아요.
-# 사용법: python3 -I life_calc.py params_life_draft_v5.json   (v1~v4: params_life_draft_v1.json ~ _v4.json)
+# 사용법: python3 -I life_calc.py params_life_draft_v6.json   (v1~v5: params_life_draft_v1.json ~ _v5.json)
+# v6은 D-20(유산 단계 몰림) 비교를 더했어요 (결정 493·512): 60세 → 100세 순자산과 안마다 다음 집 단계.
+# v5까지 파일에는 'legacy' 키가 없어서 예전 결과가 그대로 나와요.
 # v5는 대졸 +10%를 대학 등급별 가산(28차 결정 255)으로 바꿨어요. v4까지 파일에는 university_bonus 키가 없어서
 # 예전 결과가 그대로 나와요.
 # v4는 v3에 대표가 60세 뒤에도 일하는 계산 예(결정 161, 195)를 더했어요. v3까지 파일에는 'ceo' 키가 없어서
@@ -160,6 +162,111 @@ def print_salary_table():
         print(f'  {company}사: ' + ' / '.join(cells) + f' / 가산 없음 {monthly_pay(company, 0)[0]:,}')
 
 
+def wealth_at_end(profile, work_rate, retire_rate, living=('', 0, 0)):
+    # v6: 60세 자산 + 퇴직금(직전 월급 × 근속) → 해마다 수익 + 연금(65세부터) − 노후 보기 값 − 생활비. 0 아래로는 안 가요
+    # retire_rate가 None이면 일할 때 수익률이 이어져요. living은 (이름, 직전 월급 비율, 고정 월액)
+    _, company, start, has_loan, *rest = profile
+    edu, tier, share = (rest + [None, None, None])[:3]
+    d, retire, pn = P['legacy'], P['retire_age'], P['pension']
+    assets, _, _ = life(company, start, has_loan, work_rate, edu, tier, share)
+    last, _ = monthly_pay(company, retire - 1 - start, edu)
+    at_retire = assets = assets + last * (retire - start)
+    rate = work_rate if retire_rate is None else retire_rate
+    spend = round(last * living[1]) + living[2]
+    for age in range(retire, d['end_age']):
+        income = round(last * pn['rate']) * 12 if age >= pn['start_age'] else 0
+        assets = max(0.0, assets * (1 + rate) + income - d['choice_cost_yearly'] - spend * 12)
+    return round(at_retire), round(assets)
+
+
+def home_tier(net, thresholds):
+    # 1~5단계. 게임의 LegacyRules.TierOf(0~4)와 같은 '이상' 비교예요
+    return sum(net >= t for t in thresholds) + 1
+
+
+def after_tax(net, rule):
+    # 상속 재산 전체에 매긴 세금을 뺀 값. 구간은 [위 끝(None이면 끝없음), 세율]
+    taxable, tax, low = max(0, net - rule['deduction']), 0, 0
+    for high, rate in rule['brackets']:
+        high = high or float('inf')
+        tax += max(0, min(taxable, high) - low) * rate
+        low = high
+    return net - tax
+
+
+def spread_thresholds(nets):
+    # 역산값(제안): 대표 경로의 100세 순자산을 다섯 묶음으로 고르게 나누는 값 (억 원 아래는 버림)
+    # shortcut: 값이 겹치면 그 단계가 비어요 (지금 결과는 겹치지 않음). 겹치면 묶음 나누는 방법을 바꿔요
+    ordered = sorted(nets)
+    return [ordered[len(ordered) * k // 5] // 10 ** 8 * 10 ** 8 for k in range(1, 5)]
+
+
+def legacy_points():
+    # 대표 경로 × 일할 때 수익률. (경로, 일할 때 수익률) 목록
+    return [(profile, rate) for rate in P['returns'].values() for profile in P['profiles']]
+
+
+def legacy_options(points, retire_rate, spread):
+    # [(안 묶음, [(이름, [점마다 다음 집 단계])])]. 안은 하나씩만 적용해요
+    d = P['legacy']
+    base = d['thresholds']
+    ends = lambda living: [wealth_at_end(p, r, retire_rate, living)[1] for p, r in points]
+    nets = ends(('', 0, 0))
+    tiers = lambda values, th=base: [home_tier(v, th) for v in values]
+    return [
+        ('지금 규칙', [('', tiers(nets))]),
+        ('노후 지출', [(living[0], tiers(ends(living))) for living in d['living']]),
+        ('상속세', [(n, tiers([after_tax(v, rule) for v in nets])) for n, rule in d['tax']]),
+        ('자녀 수로 나눔', [(f'{k}명', tiers([v // k for v in nets])) for k in d['children']]),
+        ('기준 올림', [(f'×{k}', tiers(nets, [t * k for t in base])) for k in d['raise']]
+         + [('역산 ' + '·'.join(f'{t / 1e8:g}억' for t in spread), tiers(nets, spread))]),
+    ]
+
+
+def check_legacy():
+    base = P['legacy']['thresholds']
+    real = P['legacy']['tax'][0][1]
+    assert home_tier(99_999_999, base) == 1 and home_tier(100_000_000, base) == 2
+    assert home_tier(1_500_000_000, base) == 5
+    assert round(after_tax(1_500_000_000, real)) == 1_500_000_000 - 240_000_000
+    assert after_tax(500_000_000, real) == 500_000_000
+
+
+def print_legacy_paths(retire_rate, spread):
+    d = P['legacy']
+    work_rate = P['returns'][d['rate_name']]
+    points = [(profile, work_rate) for profile in P['profiles']]
+    options = legacy_options(points, retire_rate, spread)
+    print(f'  경로별, 일할 때 {d["rate_name"]} (단계는 묶음 안의 이름 차례로 a/b/c)')
+    for i, (profile, rate) in enumerate(points):
+        at_retire, net = wealth_at_end(profile, rate, retire_rate)
+        cells = ' | '.join(f'{group} ' + '/'.join(str(t[i]) for _, t in rows) for group, rows in options)
+        empty = [x[0] for x in d['living'] if wealth_at_end(profile, rate, retire_rate, x)[1] == 0]
+        gone = f' (100세 전에 돈이 다 떨어짐: {", ".join(empty)})' if empty else ''
+        print(f'    [{profile[0]}] 60세 {at_retire / 1e8:.1f}억 → 100세 {net / 1e8:.1f}억 | {cells}{gone}')
+
+
+def print_legacy_counts(retire_rate, spread):
+    points = legacy_points()
+    print(f'  단계별 경로 수 (1~5단계, 경로 × 일할 때 수익률 {len(points)}개)')
+    for group, rows in legacy_options(points, retire_rate, spread):
+        for name, tiers in rows:
+            print(f'    {group} {name}: ' + ' '.join(str(tiers.count(t)) for t in range(1, 6)))
+
+
+def print_legacy():
+    d = P.get('legacy')
+    if not d:
+        return
+    check_legacy()
+    for label, retire_rate in d['retire_rate'].items():
+        # 역산값(제안)은 지금 규칙의 100세 순자산으로만 정해요
+        spread = spread_thresholds([wealth_at_end(p, r, retire_rate)[1] for p, r in legacy_points()])
+        print(f'D-20 유산 단계 (결정 493), 노후는 {label}:')
+        print_legacy_paths(retire_rate, spread)
+        print_legacy_counts(retire_rate, spread)
+
+
 def main():
     f = P['fire']
     print(f'신입 월급 하한(E급): {base_monthly():,}원')
@@ -185,6 +292,7 @@ def print_results():
     print_ceo()
     print_rebirth()
     print('주택 대출 월 상환액(원리금 균등):', ', '.join(f'{c}등급 {mortgage_monthly(c):,}원' for c in P['credit_add']))
+    print_legacy()
 
 
 main()
