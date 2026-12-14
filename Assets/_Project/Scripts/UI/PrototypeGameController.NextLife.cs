@@ -35,6 +35,7 @@ namespace NthLife.UI
             int bonus = _coins.ForEnding();
             _closet.Earn(bonus);
             Grant(AchievementJudge.LifeEnd(account.badges, _session.Age));
+            AppendNews(summary);
             SaveAccount();
             return bonus;
         }

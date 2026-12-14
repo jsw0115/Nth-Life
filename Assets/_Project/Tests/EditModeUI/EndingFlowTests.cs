@@ -133,7 +133,7 @@ namespace NthLife.UI.Tests
             }
         }
 
-        // 노후의 [돈] 메뉴에서 산 주식도 업적이에요 (ACH-07).
+        // 노후의 [돈] 메뉴에서 산 주식도 업적이에요 (ACH-07). 소식은 노후 카드에 보이고 묶음을 보내면 지워요 (결정 521).
         [Test]
         public void StockBoughtInOldAgeGrantsFirstStock()
         {
@@ -143,6 +143,30 @@ namespace NthLife.UI.Tests
                 Click(rig, "돈 관리");
                 rig.Call("OnMoneyBuy", 100_000L);
                 Assert.That(rig.Reload().Data.account.achievements, Does.Contain(AchievementTable.FirstStock));
+                string news = UiText.AchievementFloat(AchievementTable.Find(AchievementTable.FirstStock));
+                rig.Call("CloseMoneyMenu");
+                rig.Call("Update");
+                Assert.That(Message(rig), Does.Contain(news));
+                Click(rig, Buttons(rig)[0]);
+                Assert.That(Message(rig), Does.Contain(news), "칸을 바꿔 다시 그려도 남아요");
+                Click(rig, "5년 보내기");
+                Click(rig, "확인");
+                Assert.That(Message(rig), Does.Not.Contain(news).And.Not.Contain("도장"));
+            }
+        }
+
+        // 노후 카드를 띄운 채 다음 날 돌아와 찍은 도장은 다음 노후 카드에 보여요 (보이지 않은 줄은 지우지 않아요).
+        [Test]
+        public void StampAfterOldAgeCardShowsOnTheNextCard()
+        {
+            using (TownRig rig = Retired(out _, out _))
+            {
+                Assert.That(Message(rig), Does.Contain("(1일째)"));
+                rig.Get<FakeClock>("_clock").Today = TownRig.DefaultDay.AddDays(1);
+                rig.Call("OnApplicationPause", false);
+                Click(rig, "5년 보내기");
+                Click(rig, "확인");
+                Assert.That(Message(rig), Does.Contain("(2일째)").And.Not.Contain("(1일째)"));
             }
         }
 

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using NthLife.Characters;
 using NthLife.DataModels;
 using NthLife.Life;
 using NthLife.Tests;
@@ -514,7 +515,7 @@ namespace NthLife.UI.Tests
             AssertCardFits(popup);
         }
 
-        // 가장 긴 정산 마무리 화면: 직장 줄 네 줄, 뱃지 여섯 개와 두 배 환생석, 엔딩 코인, [고교 생활 보기]까지예요.
+        // 가장 긴 정산 마무리 화면: 직장 줄 네 줄, 뱃지 여섯 개와 두 배 환생석, 소식 줄, 엔딩 코인, [고교 생활 보기]까지예요.
         [Test]
         public void FinalViewFits()
         {
@@ -528,7 +529,8 @@ namespace NthLife.UI.Tests
                 "다솜테크 입사 · 사원 · 월급 2,951,916원 · 24세", play.Presenter().FinalLine());
             var badges = Enum.GetValues(typeof(EndingKind)).Cast<EndingKind>().Where(k => k != EndingKind.EarlyEnd);
             var result = new SettlementResult(EndingKind.InvestGod, badges.ToList(), 120, true);
-            data.Record = UiText.SettlementLines(result);
+            data.Record = UiText.SettlementLines(result) + "\n" // 소식 업적이 세 줄이면 8px 넘쳐요
+                + News(AchievementTable.EndingCollector, AchievementTable.Centenarian);
             FinalView final = Build<FinalView>();
             final.Bind(data);
             final.ShowCoins("엔딩 코인 +50 · 모은 코인 999999");
@@ -1198,6 +1200,27 @@ namespace NthLife.UI.Tests
             popup.Bind(OldAge(session, picks, play.School));
             AssertCardFits(popup);
         }
+
+        // 긴 노후 카드: 첫 카드의 안내 줄에 도장과 업적 소식 세 줄이 붙어요 (결정 521). 업적이 네 줄이면 8px 넘쳐요.
+        [Test]
+        public void OldAgeCardFitsWithNews()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            play.School.AddMoney(99_999_999_999L);
+            var session = new RetirementSession(play.School, new FinanceSession(play.School, new FakeRandom()),
+                99_999_999, play.School.FindChoice(WorkSession.RestId), new FakeRandom());
+            RetireActivity[] picks = { RetireActivity.HealthCare, RetireActivity.HealthCare, RetireActivity.HomeRest };
+            WorkCardData card = OldAge(session, picks, play.School);
+            card.Message += "\n" + News(
+                AchievementTable.EnjoyRetirement, AchievementTable.FirstStock, AchievementTable.OwnHome);
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            popup.Bind(card);
+            AssertCardFits(popup);
+        }
+
+        private static string News(params string[] ids) => string.Join("\n",
+            ids.Select(id => UiText.AchievementFloat(AchievementTable.Find(id)))
+                .Prepend("출근 도장 · 환생석 +1 (999일째)"));
 
         // 결과 카드: 자녀 셋의 쪽지가 두 가지씩 다 나온 가장 긴 모습이에요.
         [Test]

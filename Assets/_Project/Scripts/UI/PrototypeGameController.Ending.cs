@@ -126,9 +126,23 @@ namespace NthLife.UI
             ShowOnly(_grade);
             _grade.SetStatus(string.Empty);
             RefreshHud();
-            ShowCard(EndingPresenter.OldAge(retirement, _picks, _session, FirstOldAgeCard,
+            ShowCard(OldAgeCard(retirement));
+        }
+
+        // 노후에는 마을 글자가 안 떠서 소식을 카드에 붙여요. 다시 그려도 남게 묶음을 보낼 때 지워요 (결정 521).
+        // shortcut: 소식이 5줄이면 360×640에서 카드가 8px 넘쳐요. 실제로 그만큼 쌓이면 줄을 접어요.
+        private WorkCardData OldAgeCard(RetirementSession retirement)
+        {
+            WorkCardData card = EndingPresenter.OldAge(retirement, _picks, _session, FirstOldAgeCard,
                 slot => Guarded(() => OnPickCycled(slot)), () => Guarded(OnBundlePassed),
-                () => Guarded(OpenMoneyFromOldAge), () => Guarded(OpenMenu)));
+                () => Guarded(OpenMoneyFromOldAge), () => Guarded(OpenMenu));
+            _oldAgeNews = PendingNews();
+            if (_oldAgeNews.Count > 0)
+            {
+                card.Message += "\n" + string.Join("\n", _oldAgeNews);
+            }
+
+            return card;
         }
 
         // 은퇴 뒤의 칸은 선택 기록이 없어서, 마지막 기록이 바로 앞 칸이면 아직 한 묶음도 안 보냈어요 (G10).
@@ -157,6 +171,7 @@ namespace NthLife.UI
         // [5년 보내기]: 바로 계산하고 결과 카드를 띄워요 (결정 488). 자녀 결혼을 굴린 결과라 바로 저장해요.
         private void OnBundlePassed()
         {
+            ClearNews(_oldAgeNews);
             BundleReport report = NewRetirement().Pass(_picks);
             RefreshTown(); // 지난 해의 코인 (결정 300·359)
             SaveLifeIfAllowed();

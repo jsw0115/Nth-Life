@@ -235,6 +235,7 @@ namespace NthLife.UI.Tests
         {
             TownRig rig = Build();
             rig.Set("_saves", NewSaves(files, true));
+            rig.Set("_attendanceNews", string.Empty); // Build가 빈 저장소에 찍은 도장이에요. 이 파일의 소식이 아니에요.
             Assert.That((bool)rig.Call("TryResumeLife"), Is.True, "저장한 판을 이어 해요");
             return rig;
         }
