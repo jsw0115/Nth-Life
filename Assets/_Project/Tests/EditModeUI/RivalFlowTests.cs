@@ -108,6 +108,18 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 이어 하기에서 저장 안내를 못 띄우면 글이 남아요. 첫 칸이 아니면 카드를 막지 않아요.
+        [Test]
+        public void PendingSaveNoticeDoesNotBlockLaterSlots()
+        {
+            using (TownRig rig = SeenIntro(RivalRules.MockSlots))
+            {
+                rig.Set("_saveNotice", "저장 파일을 백업에서 불러왔어요");
+                Assert.That(rig.Call("ShowRivalStep"), Is.True);
+                Assert.That(Title(rig), Is.EqualTo(MockTitle));
+            }
+        }
+
         [Test]
         public void NoMockInRetakeYearOrAfterSchool()
         {
