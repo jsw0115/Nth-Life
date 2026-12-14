@@ -192,6 +192,7 @@ namespace NthLife.UI
         }
 
         // 칸 사이 단계 화면이 있는지예요 (NextSlot의 ShowStageStep과 같은 차례, 화면은 띄우지 않아요).
+        // 라이벌 카드는 빼요: 꺼 둔 진행에서는 안 띄우고 돌아온 뒤 NextSlot에서 떠요.
         private bool StageStepDue() => EndingDue || (Employed != null
             ? WorkFlow.BeforeSlot(_work) != WorkStep.None
             : JobFlow.BeforeSlot(_job) != JobStep.None || _university.NextStep() != CampusStep.None);
