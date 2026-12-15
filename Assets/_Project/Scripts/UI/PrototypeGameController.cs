@@ -291,6 +291,7 @@ namespace NthLife.UI
             _delay -= Mathf.Min(seconds, TownLoop.MaxStep);
             if (_delay <= 0f)
             {
+                _delay = 0f; // 음수로 남으면 그 칸의 저장이 이어 하기에서 거부돼요 (FlowSection delay >= 0)
                 NextSlot();
             }
         }
