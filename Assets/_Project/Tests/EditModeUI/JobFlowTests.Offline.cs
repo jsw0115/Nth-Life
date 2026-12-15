@@ -471,8 +471,36 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 쉬는 시간이 남은 시간보다 큰 걸음으로 끝나도 _delay는 0 밑으로 안 내려가요. 음수로 남으면 그 칸 동안의 저장이 이어 하기
+        // 검사(delay >= 0)에서 거부돼 켤 때 판이 버려져요 (4배속 직접 플레이 확인: 휴학 중 재시작).
+        [Test]
+        public void RestOvershootKeepsDelayNonNegativeAndResumes()
+        {
+            using (TownRig rig = UniversityRestRig())
+            {
+                rig.Set("_delay", 0.05f);
+                rig.Frame(TownLoop.MaxStep);
+                Assert.That(rig.Loop.Slot, Is.Not.Null, "쉬는 시간이 끝나 다음 칸이 시작돼요");
+                Assert.That(rig.Get<float>("_delay"), Is.GreaterThanOrEqualTo(0f), "쉬는 시간은 0에서 멈춰요");
+                rig.Call("SaveLife");
+                using (TownRig.Resumed(rig.Files))
+                {
+                }
+            }
+        }
+
         // 대학 첫 해의 선택 칸을 화면에서 마치고 다음 장소 칸에 도착해요 (휴학은 거절).
         private static TownRig UniversityPlaceRig()
+        {
+            TownRig rig = UniversityRestRig();
+            rig.WaitForNextSlot();
+            Assert.That(rig.Loop.Kind, Is.EqualTo(SlotKind.Place));
+            rig.StepMap();
+            return rig;
+        }
+
+        // 대학 첫 해의 선택 칸을 마치고 칸 사이 쉬는 시간에 있어요 (휴학은 거절).
+        private static TownRig UniversityRestRig()
         {
             TownRig rig = TownRig.Build();
             EnterUniversity(rig, "female");
@@ -489,9 +517,6 @@ namespace NthLife.UI.Tests
                 rig.Call("OnPopupConfirmed");
             }
 
-            rig.WaitForNextSlot();
-            Assert.That(rig.Loop.Kind, Is.EqualTo(SlotKind.Place));
-            rig.StepMap();
             return rig;
         }
 
