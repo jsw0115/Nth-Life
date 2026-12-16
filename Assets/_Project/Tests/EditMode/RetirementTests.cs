@@ -17,6 +17,7 @@ namespace NthLife.Tests
         private const int Pay = 3_000_000;
         private const int Pension = 900_000;
         private const int Living = 2_100_000; // 월급의 70% (결정 529)
+        private const long Rich = 1_000_000_000L; // 생활비 60달치보다 많아서 칸 앞에서 멈추지 않아요 (결정 535)
 
         private static readonly RetireActivity[] Hobbies =
             { RetireActivity.Hobby, RetireActivity.Hobby, RetireActivity.Hobby };
@@ -103,7 +104,7 @@ namespace NthLife.Tests
         [TestCase(65, 60)]
         public void PensionStartsAt65(int age, int months)
         {
-            var (school, finance) = At(age);
+            var (school, finance) = At(age, Rich);
             RetirementSession session = Retire(school, finance, Pay);
             Assert.That(session.GapNotice, Is.EqualTo(age < 65));
             Assert.That(session.Pension, Is.EqualTo(age < 65 ? 0 : Pension));
@@ -129,7 +130,7 @@ namespace NthLife.Tests
         [Test]
         public void LivingComesOutOnPayday()
         {
-            var (school, finance) = At(99);
+            var (school, finance) = At(99, Rich);
 
             BundleReport report = Retire(school, finance, Pay).Pass(Hobbies);
 
@@ -140,7 +141,7 @@ namespace NthLife.Tests
         [Test]
         public void LivingAppliesInGap()
         {
-            var (school, finance) = At(60);
+            var (school, finance) = At(60, Rich);
 
             BundleReport report = Retire(school, finance, Pay).Pass(Hobbies);
 
@@ -151,7 +152,7 @@ namespace NthLife.Tests
         [Test]
         public void PensionPaidNotNetted()
         {
-            var (school, finance) = At(65);
+            var (school, finance) = At(65, Rich);
 
             BundleReport report = Retire(school, finance, Pay).Pass(Hobbies);
 
@@ -162,7 +163,7 @@ namespace NthLife.Tests
         [Test]
         public void LateRetirePensionNextMonth()
         {
-            var (school, finance) = At(99); // 한 해만 남아서 월급날 12번을 그대로 셀 수 있어요.
+            var (school, finance) = At(99, Rich); // 한 해만 남아서 월급날 12번을 그대로 셀 수 있어요.
 
             BundleReport report = Retire(school, finance, Pay).Pass(Hobbies);
 

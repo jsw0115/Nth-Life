@@ -25,7 +25,7 @@ namespace NthLife.Life
         public long PaydayRepaid { get; private set; }
 
         /// <summary>
-        /// 하루를 보내요. 월급날이면 대출 상환 → 청년월세 지원 → 부모급여 → 적금 납입 → 신문값을 내고, 월말이면 본가 체력·멘탈 → 예금 이자 쌓기 →
+        /// 하루를 보내요. 월급날이면 대출 상환 → 생활비 대출 → 청년월세 지원 → 부모급여 → 적금 납입 → 신문값을 내고, 월말이면 본가 체력·멘탈 → 예금 이자 쌓기 →
         /// 그래프 한 칸 → 복권 추첨 순서예요. 복권을 추첨했으면 그 결과를, 아니면 null을 돌려줘요.
         /// 노후(retired)에는 본가 월말 효과가 없고 본가 월 수도 늘지 않아요 (결정 502).
         /// </summary>
@@ -52,17 +52,40 @@ namespace NthLife.Life
             return CloseMonth();
         }
 
-        // 월급날 차례: 대출 상환 → 청년월세 → 부모급여 → 적금 → 신문 (결정 480).
+        // 월급날 차례: 주택·전세 대출 상환 → 생활비 대출 납입 → 청년월세 → 부모급여 → 적금 → 신문 (결정 480·534, R10).
         private void Payday()
         {
             PaydayRepaid = Housing.RepayMonth(_school.Money); // 갚을 돈을 먼저 (H5)
             _school.AddMoney(-PaydayRepaid);
+            PayLivingLoan();
             PaydaySubsidy = Housing.Subsidy(_school.Age);
             _school.AddMoney(PaydaySubsidy);
             PaydayParentBenefit = ParentBenefit();
             _school.AddMoney(PaydayParentBenefit);
             PaySaving();
             PayNewspaper();
+        }
+
+        // 생활비 대출 월 납입이에요. 모자라면 이자만 빚에 붙어요. 이 납입으로 마감을 넘기면(Defaulted가 막 서면) 그 자리에서
+        // 인생이 끝나요 (결정 534, L9). Pay가 Due를 다시 계산하므로 낼 돈을 먼저 잡아요.
+        private void PayLivingLoan()
+        {
+            long due = LivingLoan.Due;
+            bool defaulted = LivingLoan.Defaulted;
+            if (due > 0 && _school.Money >= due)
+            {
+                _school.AddMoney(-due);
+                LivingLoan.Pay();
+            }
+            else
+            {
+                LivingLoan.Miss();
+            }
+
+            if (!defaulted && LivingLoan.Defaulted)
+            {
+                _school.EndByDebt();
+            }
         }
 
         // 자녀마다 그날 칸(SlotsDone)의 나이로 정한 부모급여의 합이에요.

@@ -191,6 +191,53 @@ namespace NthLife.Tests
             Assert.That(loan.Defaulted, Is.False);
         }
 
+        // 못 낸 달 뒤에도 월 납입액은 그대로라, 마지막 달에 남은 빚이 월 납입보다 커요 (L9).
+        [Test]
+        public void MissThenPayKeepsMonthly()
+        {
+            LivingLoan loan = Opened();
+            long monthly = loan.Monthly;
+            loan.Miss();
+            Pay(loan, 58);
+
+            Assert.That((loan.Monthly, loan.DueMonths), Is.EqualTo((monthly, 1)));
+            Assert.That(loan.Due, Is.GreaterThan(monthly));
+            loan.Pay();
+            Assert.That((loan.IsOpen, loan.Defaulted), Is.EqualTo((false, false)));
+        }
+
+        // 합친 장부도 마감까지 다 내면 0이 되고 Defaulted가 아니에요 (L8).
+        [Test]
+        public void MergedLoanPaysToZero()
+        {
+            LivingLoan loan = Opened();
+            Pay(loan, 10);
+            loan.Borrow(5_000_000, 1);
+
+            Pay(loan, 50);
+
+            Assert.That((loan.Balance, loan.DueMonths, loan.Defaulted), Is.EqualTo((0L, 0, false)));
+        }
+
+        // Defaulted는 갚아도 그대로이고, 다 갚은 뒤 새로 빌리면 다시 시작해요. 빚이 남은 채 더 빌리면 그대로예요.
+        [Test]
+        public void BorrowAndPayOffWhenDefaulted()
+        {
+            LivingLoan loan = Opened();
+            for (int i = 0; i < 60; i++)
+            {
+                loan.Miss();
+            }
+
+            loan.Borrow(1_000_000, Grade);
+            Assert.That((loan.Defaulted, loan.DueMonths), Is.EqualTo((true, 0)));
+            Assert.That(loan.Due, Is.EqualTo(loan.Balance + InterestOf(loan)), "마감이 지나 남은 빚 전부예요");
+            loan.PayOff(loan.Balance);
+            Assert.That((loan.IsOpen, loan.Defaulted), Is.EqualTo((false, true)));
+            loan.Borrow(1_000_000, Grade);
+            Assert.That((loan.Defaulted, loan.DueMonths), Is.EqualTo((false, LivingLoan.Months)));
+        }
+
         [Test]
         public void BorrowRejectsBadGradeAndAmount()
         {

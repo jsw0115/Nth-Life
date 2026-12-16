@@ -267,7 +267,7 @@ namespace NthLife.UI
             };
             if (_session.IsEarlyEnded)
             {
-                ApplyEarlyEnd(data);
+                ApplyEarlyEnd(data, _session.EndedByDebt);
             }
             else
             {
@@ -277,9 +277,10 @@ namespace NthLife.UI
             return data;
         }
 
-        private static void ApplyEarlyEnd(FinalScreenData data)
+        // 빚으로 끝난 판은 머리글에 이유를 적어요. 조기 종료 팝업은 글자가 씬에 있어서 건너뛰어요 (결정 533, 글자는 제안).
+        private static void ApplyEarlyEnd(FinalScreenData data, bool debt)
         {
-            data.Headline = "인생 1막 종료";
+            data.Headline = debt ? "생활비를 못 내서 인생이 끝나요" : "인생 1막 종료";
             data.Title = "조기 종료";
             data.Bonus = "조기 종료 엔딩 뱃지를 받았어요";
         }

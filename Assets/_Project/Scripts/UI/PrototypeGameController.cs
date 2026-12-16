@@ -306,7 +306,7 @@ namespace NthLife.UI
         {
             if (_session.IsEarlyEnded)
             {
-                _earlyEnd.Show();
+                ShowEarlyEnd();
                 return;
             }
 
@@ -322,6 +322,19 @@ namespace NthLife.UI
             }
 
             StartSlot(BeginSlotAtDawn()); // 칸 사이에는 집에서 자다가 새 칸 아침에 깨요
+        }
+
+        // 빚으로 끝난 판은 조기 종료 팝업 없이 마무리 화면에 이유를 적어요. 팝업 글자는 씬에 있어 바꿀 수 없어요 (결정 533).
+        private void ShowEarlyEnd()
+        {
+            if (_session.EndedByDebt)
+            {
+                ShowFinal();
+            }
+            else
+            {
+                _earlyEnd.Show();
+            }
         }
 
         // 취업을 시작한 판은 취준 해가 끝나도 학교를 끝낸 화면으로 가지 않아요 (취업 구현 계획 Task 9).
