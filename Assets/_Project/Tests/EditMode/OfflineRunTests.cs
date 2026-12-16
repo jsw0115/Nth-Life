@@ -302,6 +302,23 @@ namespace NthLife.Tests
             Assert.That(report.MoneyAfter - report.MoneyBefore, Is.EqualTo(_work.PaidTotal));
         }
 
+        // 월급날 대출 카드를 기다리면(Held) 꺼 둔 진행이 그 월급날 바로 뒤에서 멈춰요. 시간이 남지 않아도 멈춘 까닭은 팝업이에요
+        // (결정 536·357).
+        [Test]
+        public void HeldLoopStops()
+        {
+            WorkSlotRig();
+            var host = new FakeHost { DayEffect = () => _loop.Held = _loop.Held || _work.PayCount > 0 };
+
+            OfflineReport report = Run(Millis(40), host);
+
+            Assert.That(report.Stop, Is.EqualTo(OfflineStop.Popup));
+            Assert.That(report.Pays, Is.EqualTo(1));
+            int slot = _school.SlotsDone % GameCalendar.SlotsPerYear;
+            Assert.That(GameCalendar.Date(slot, _loop.DayIndex - 1).day, Is.EqualTo(WorkRules.PayDay));
+            Assert.That(Run(0).Stop, Is.EqualTo(OfflineStop.Popup));
+        }
+
         // 일반 고교 첫 해: 고르는 칸을 마치고 그 장소로 간 장소 칸을 시작해 도착해요.
         private void SchoolPlaceSlot(Place place)
         {

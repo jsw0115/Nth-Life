@@ -142,9 +142,11 @@ namespace NthLife.UI.Tests
             }
         }
 
-        // 월급날 낼 돈이 모자라면 요약에 "신용 4등급으로 내려갔어요"(쪽지를 쌓을 때 등급)가 있고 상환 줄은 없어요.
+        // 월급날 낼 돈이 모자라면 꺼 둔 진행이 그 월급날에서 멈추고(받거나 끝내지 않음) 요약 맨 앞에 까닭이 있어요. 신용은 그대로예요.
+        // 켜서 요약을 닫으면 온라인과 같은 대출 카드가 떠요 (결정 536이 결정 458을 좁힘, 결정 357). 예전 이름
+        // OfflineMissedPaymentLowersCredit(신용 4등급)을 바꿨어요.
         [Test]
-        public void OfflineMissedPaymentLowersCredit()
+        public void OfflineStopsAtShortPayday()
         {
             using (TownRig rig = WorkingRig())
             {
@@ -155,9 +157,14 @@ namespace NthLife.UI.Tests
                 rig.Get<WorkSession>("_work").Events.Clear();
                 long millis = (long)(30 * GameCalendar.DaySeconds * 1000f) + 1;
                 var run = ((OfflineReport, System.Action))rig.Call("RunOffline", millis);
-                Assert.That(finance.Housing.Credit.Grade, Is.EqualTo(4));
-                Assert.That(run.Item1.Lines, Does.Contain("신용 4등급으로 내려갔어요"));
-                Assert.That(run.Item1.Lines.Any(l => l.StartsWith("대출 상환")), Is.False);
+                Assert.That(run.Item1.Stop, Is.EqualTo(OfflineStop.Popup));
+                Assert.That(rig.Loop.Held, Is.True);
+                Assert.That(finance.Housing.Credit.Grade, Is.EqualTo(3), "못 낸 달 −1 대신 멈춰요");
+                Assert.That(run.Item1.Lines[0], Does.StartWith("월급날 대출 상환에 "));
+                Assert.That(OfflinePresenter.Summary(run.Item1).Message, Does.Contain("월급날 대출 상환에 "));
+                run.Item2?.Invoke();
+                rig.Frame(TownLoop.MaxStep);
+                Assert.That(CardTitle(rig), Is.EqualTo("생활비가 모자라요"));
             }
         }
 

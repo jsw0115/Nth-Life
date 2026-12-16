@@ -213,18 +213,38 @@ namespace NthLife.UI
                 return;
             }
 
+            if (HoldPayday(payday))
+            {
+                // 받거나 끝내지 않고 멈춰요. 켜서 요약을 닫으면 온라인과 같은 카드가 떠요 (결정 536·357)
+                report.Lines.Insert(0, OfflinePresenter.ShortLine(_finance.PaydayShort));
+                _heldPay = 0;
+                return;
+            }
+
             int slotInYear = _session.SlotsDone % _rules.slots_per_year;
             ShowLotteryResult(_finance?.PassDay(slotInYear, _loop.DayIndex - 1, payday)); // 하루가 지난 뒤라 날 번호 - 1
             if (_finance != null)
             {
-                _offlineRepaid += _finance.PaydayRepaid;
-                _offlineSubsidy += _finance.PaydaySubsidy;
-                _offlineBenefit += _finance.PaydayParentBenefit;
-                string notes = DrainHousingNotes(int.MaxValue); // 잔소리·청년월세 끝은 요약 줄로 (구현계획_주거 H12)
-                if (notes.Length > 0)
-                {
-                    report.Lines.Add(notes);
-                }
+                CountFinanceDayOffline(report);
+            }
+        }
+
+        // 꺼 둔 동안 돈 하루의 합계와 쪽지 줄이에요. 생활비 대출 마감을 넘겨 빚으로 끝났으면 그 자리에서 멈춰요 (L9).
+        private void CountFinanceDayOffline(OfflineReport report)
+        {
+            _offlineRepaid += _finance.PaydayRepaid;
+            _offlineSubsidy += _finance.PaydaySubsidy;
+            _offlineBenefit += _finance.PaydayParentBenefit;
+            string notes = DrainHousingNotes(int.MaxValue); // 잔소리·청년월세 끝은 요약 줄로 (구현계획_주거 H12)
+            if (notes.Length > 0)
+            {
+                report.Lines.Add(notes);
+            }
+
+            if (_session.EndedByDebt && !_loop.Held)
+            {
+                _loop.Held = true;
+                report.Lines.Insert(0, OfflinePresenter.DebtEndLine);
             }
         }
 

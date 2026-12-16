@@ -713,5 +713,118 @@ namespace NthLife.Tests
 
             Assert.AreEqual(0.05, finance.Housing.Loan.Rate, 1e-12);
         }
+
+        // 내 집 대출(월 1,878,876원)이 있고 가진 돈이 100만 원인 월급날 직전이에요.
+        private FinanceSession ShortOwner(out SchoolLifeSession school)
+        {
+            var finance = Begin(160_000_000, out school);
+            Assert.IsTrue(finance.BuyHouse());
+            school.AddMoney(1_000_000 - school.Money);
+            return finance;
+        }
+
+        // 직장 월급날 상환이 가진 돈보다 크면 상환 전에 부족분만큼 대출 제안이 서요. 묻기만 해서 신용·빚은 그대로예요
+        // (결정 536, L13: "못 낸 달 −1"이 안 생겨요).
+        [Test]
+        public void PaydayShortRepayOffersLoan()
+        {
+            var finance = ShortOwner(out _);
+
+            Assert.AreEqual(878_876L, finance.PaydayShort);
+            LoanOffer offer = finance.PaydayOffer();
+
+            Assert.AreEqual(878_876L, offer.Amount);
+            Assert.AreEqual(LivingLoan.Months, offer.Months);
+            Assert.AreEqual(HousingRules.RateFor(3), offer.Rate, 1e-12);
+            Assert.AreEqual(HomeLoan.MonthlyPayment(878_876, offer.Rate, LivingLoan.Months), offer.Monthly);
+            Assert.AreEqual(3, finance.Housing.Credit.Grade);
+            Assert.AreEqual(350_000_000L, finance.Housing.Loan.Balance);
+            Assert.IsFalse(finance.LivingLoan.IsOpen);
+        }
+
+        // [대출 받기]: 모자란 만큼만 받아 그 월급날 상환을 내요. 새 돈의 첫 납입은 다음 월급날이고 카드 글자와 장부가 같아요.
+        [Test]
+        public void AcceptPaysRepayment()
+        {
+            var finance = ShortOwner(out var school);
+            LoanOffer offer = finance.PaydayOffer();
+
+            finance.PassPaydayWithLoan(Slot, Payday);
+
+            Assert.AreEqual(0L, school.Money);
+            Assert.AreEqual(1_878_876L, finance.PaydayRepaid);
+            Assert.AreEqual(1, finance.Housing.Credit.Streak);
+            Assert.AreEqual(3, finance.Housing.Credit.Grade);
+            Assert.AreEqual(359, finance.Housing.Loan.MonthsLeft);
+            Assert.AreEqual(HousingNote.None, finance.TakeHousingNote());
+            Assert.AreEqual(offer.Amount, finance.LivingLoan.Balance);
+            Assert.AreEqual(offer.Months, finance.LivingLoan.DueMonths);
+            Assert.AreEqual(offer.Monthly, finance.LivingLoan.Monthly);
+        }
+
+        // 낼 수 있으면 제안이 없어요 (돈 세션의 월급날은 그대로, 기존 PaydayRepays).
+        [Test]
+        public void NoOfferWhenAffordable()
+        {
+            var finance = ShortOwner(out var school);
+            school.AddMoney(878_876);
+            Assert.AreEqual(0L, finance.PaydayShort);
+
+            Assert.AreEqual(0L, Begin(0, out _).PaydayShort, "대출이 없으면 낼 돈이 없어요");
+        }
+
+        // 생활비 대출 납입도 부족분에 넣어요: 받으면 이번 달 납입을 내고 장부에 합쳐요. 남은 달은 하나 줄고 마감은 그대로예요 (L8).
+        [Test]
+        public void PaydayShortCoversLivingLoanDue()
+        {
+            var finance = Begin(0, out var school);
+            finance.BorrowLiving(6_000_000);
+            school.AddMoney(finance.LivingLoan.Due - 100 - school.Money);
+            Assert.AreEqual(100L, finance.PaydayShort);
+            LoanOffer offer = finance.PaydayOffer();
+
+            finance.PassPaydayWithLoan(Slot, Payday);
+
+            Assert.AreEqual(0L, school.Money);
+            Assert.AreEqual(59, finance.LivingLoan.DueMonths);
+            Assert.AreEqual(59, offer.Months);
+            Assert.AreEqual(offer.Monthly, finance.LivingLoan.Monthly);
+        }
+
+        // 생활비 대출 마감 달과 끝난 판에는 제안이 없어요: 마지막 납입(남은 빚 전부)을 빌려 갚으면 새 60달로 마감을 피해서예요 (L8·L9).
+        [Test]
+        public void NoOfferAtDeadlineOrAfterDebtEnd()
+        {
+            var finance = Begin(0, out var school);
+            finance.BorrowLiving(6_000_000);
+            school.AddMoney(-school.Money);
+            for (var i = 0; i < LivingLoan.Months - 1; i++)
+            {
+                school.AddMoney(finance.LivingLoan.Due);
+                finance.PassDay(Slot, Payday, true);
+            }
+
+            Assert.AreEqual(1, finance.LivingLoan.DueMonths);
+            Assert.AreEqual(0L, finance.PaydayShort, "마감 달");
+
+            var ended = ShortOwner(out var endedSchool);
+            endedSchool.EndByDebt();
+            Assert.AreEqual(0L, ended.PaydayShort, "끝난 판");
+        }
+
+        // 직장 칸 중간에 빚으로 끝나도 칸 끝(FinishSlot)이 조기 종료를 지우지 않아요 (Task 5 보고 걱정 3a).
+        [Test]
+        public void DebtEndSurvivesSlotEnd()
+        {
+            var school = new SchoolLifeSession(TestData.Choices(), TestData.Schools(), _rules, new FakeRandom());
+            school.Start(2, "male", TestData.GeneralHigh);
+            SlotStart slot = school.BeginSlot();
+
+            school.EndByDebt();
+            school.Choose(slot.Affordable[0]);
+
+            Assert.IsTrue(school.IsEarlyEnded);
+            Assert.IsTrue(school.EndedByDebt);
+        }
     }
 }

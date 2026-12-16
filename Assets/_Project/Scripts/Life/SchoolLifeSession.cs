@@ -853,7 +853,7 @@ namespace NthLife.Life
         {
             Gauges.Clamp(_rules.gauge_min, _rules.gauge_max);
             ZeroResult zero = _gaugeSystem.CheckZeros(Gauges);
-            IsEarlyEnded = zero == ZeroResult.EarlyEnd;
+            IsEarlyEnded = IsEarlyEnded || zero == ZeroResult.EarlyEnd; // 칸 중간 빚 종료(EndByDebt)를 지우지 않아요
             _hospitalPending = zero == ZeroResult.Hospital;
             _history.Add(new SlotRecord { SlotIndex = SlotsDone, Label = label });
             SlotsDone++;
