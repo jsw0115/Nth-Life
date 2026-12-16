@@ -101,7 +101,7 @@ namespace NthLife.Tests
             var data = new SaveData();
             SectionsFor(school, new Spy { Finance = finance }).CaptureAll(data.life);
             var files = new MemorySaveStore();
-            var keys = SaveKeys.FromSecret(Encoding.UTF8.GetBytes("test-secret"));
+            SaveKeys keys = SaveKeys.FromSecret(Encoding.UTF8.GetBytes("test-secret"));
             new SaveSystem(files, new OldBuildSerializer(), keys).Save(data);
 
             SaveLoadResult loaded = new SaveSystem(files, new TestSaveSerializer(), keys).Load();
@@ -115,13 +115,15 @@ namespace NthLife.Tests
         }
 
         // 저장한 장부 값을 edit로 바꾼 판을 되살려요. 실패한 섹션 이름(없으면 null)을 돌려줘요.
-        private string RestoreEdited(Action<LivingLoanSaveData> edit)
+        private string RestoreEdited(Action<LivingLoanSaveData> edit) => RestoreEdited(edit, new Spy());
+
+        private string RestoreEdited(Action<LivingLoanSaveData> edit, Spy target)
         {
             FinanceSession finance = Loaned(out SchoolLifeSession school, false);
             var data = new SaveData();
             SectionsFor(school, new Spy { Finance = finance }).CaptureAll(data.life);
             edit(data.life.finance.living_loan);
-            return SectionsFor(NewSchool(), new Spy()).RestoreAll(ThroughJson(data).life);
+            return SectionsFor(NewSchool(), target).RestoreAll(ThroughJson(data).life);
         }
 
         [TestCase(-1L, 0.05, 40, 200_000L, false, TestName = "음수 빚")]
@@ -132,6 +134,7 @@ namespace NthLife.Tests
         [TestCase(1_000L, -0.01, 40, 200_000L, false, TestName = "금리 음수")]
         [TestCase(1_000L, 0.0, 40, 200_000L, false, TestName = "빚이 있는데 금리 0")]
         [TestCase(1_000L, 0.05, 0, 200_000L, false, TestName = "빚이 있는데 남은 달 0이고 마감 아님")]
+        [TestCase(1_000L, 0.05, 40, 200_000L, true, TestName = "빚이 있고 Defaulted인데 남은 달이 있음")]
         public void CorruptLoanRejected(long balance, double rate, int months, long monthly, bool defaulted)
         {
             string failed = RestoreEdited(loan =>
@@ -152,6 +155,7 @@ namespace NthLife.Tests
         [TestCase(5L, 0.04, 60, 0L, false, TestName = "월 납입이 0으로 반올림된 작은 빚")]
         public void RealLoanStatesLoad(long balance, double rate, int months, long monthly, bool defaulted)
         {
+            var target = new Spy();
             string failed = RestoreEdited(loan =>
             {
                 loan.balance = balance;
@@ -159,9 +163,12 @@ namespace NthLife.Tests
                 loan.due_months = months;
                 loan.monthly = monthly;
                 loan.defaulted = defaulted;
-            });
+            }, target);
 
             Assert.That(failed, Is.Null);
+            LivingLoan actual = target.Finance.LivingLoan;
+            Assert.That((actual.Balance, actual.Rate, actual.DueMonths, actual.Monthly, actual.Defaulted),
+                Is.EqualTo((balance, rate, months, monthly, defaulted)), "닫힌 장부의 찌꺼기도 그대로 돌아와요");
         }
 
         [Test]

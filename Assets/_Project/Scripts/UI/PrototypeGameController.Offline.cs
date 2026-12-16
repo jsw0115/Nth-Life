@@ -216,6 +216,7 @@ namespace NthLife.UI
             if (HoldPayday(payday))
             {
                 // 받거나 끝내지 않고 멈춰요. 켜서 요약을 닫으면 온라인과 같은 카드가 떠요 (결정 536·357)
+                // 앞쪽 줄이에요: 뒤에 AddHousingLines가 지원금·부모급여·상환 줄을 더 앞에 끼워서 색인 0이 아닐 수 있어요
                 report.Lines.Insert(0, OfflinePresenter.ShortLine(_finance.PaydayShort));
                 _heldPay = 0;
                 return;
@@ -244,6 +245,7 @@ namespace NthLife.UI
             if (_session.EndedByDebt && !_loop.Held)
             {
                 _loop.Held = true;
+                // 앞쪽 줄이에요: AddHousingLines가 나중에 줄을 더 앞에 끼울 수 있어서 색인 0이 아닐 수 있어요
                 report.Lines.Insert(0, OfflinePresenter.DebtEndLine);
             }
         }

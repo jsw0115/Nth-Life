@@ -142,7 +142,7 @@ namespace NthLife.UI.Tests
             }
         }
 
-        // 월급날 낼 돈이 모자라면 꺼 둔 진행이 그 월급날에서 멈추고(받거나 끝내지 않음) 요약 맨 앞에 까닭이 있어요. 신용은 그대로예요.
+        // 월급날 낼 돈이 모자라면 꺼 둔 진행이 그 월급날에서 멈추고(받거나 끝내지 않음) 요약 앞쪽에 까닭이 있어요(상환·지원금 줄이 없으면 맨 앞). 신용은 그대로예요.
         // 켜서 요약을 닫으면 온라인과 같은 대출 카드가 떠요 (결정 536이 결정 458을 좁힘, 결정 357). 예전 이름
         // OfflineMissedPaymentLowersCredit(신용 4등급)을 바꿨어요.
         [Test]
@@ -164,7 +164,7 @@ namespace NthLife.UI.Tests
                 Assert.That(OfflinePresenter.Summary(run.Item1).Message, Does.Contain("월급날 대출 상환에 "));
                 run.Item2?.Invoke();
                 rig.Frame(TownLoop.MaxStep);
-                Assert.That(CardTitle(rig), Is.EqualTo("생활비가 모자라요"));
+                Assert.That(CardTitle(rig), Is.EqualTo("월급날 대출 상환이 모자라요"));
             }
         }
 

@@ -329,7 +329,7 @@ namespace NthLife.UI
             }
 
             ShowCard(EndingPresenter.LoanCard(_finance.PaydayOffer(),
-                () => Guarded(OnPaydayLoanTaken), () => Guarded(OnLoanDeclined)));
+                () => Guarded(OnPaydayLoanTaken), () => Guarded(OnLoanDeclined), EndingPresenter.PaydayLoanTitle));
         }
 
         // [대출 받기]: 모자란 만큼 빌려 멈춘 월급날(바로 앞 날)의 돈 세션을 마저 보내고 날을 다시 흘려요. 카드를 닫으며 저장해요.

@@ -172,7 +172,7 @@ namespace NthLife.UI
         }
 
         // [5년 보내기]: 바로 계산하고 결과 카드를 띄워요 (결정 488). 자녀 결혼을 굴린 결과라 바로 저장해요. 돈이 모자랄 칸
-        // 앞에서 멈췄으면 그때까지의 결과 뒤에 대출 카드예요(한 칸도 안 지났으면 바로 대출 카드, 결정 535). 묶음 도중에는
+        // 앞에서 멈췄으면 그때까지의 결과 뒤에 대출 카드예요(한 칸도 안 지났고 입원도 없으면 바로 대출 카드, 결정 535). 묶음 도중에는
         // NextSlot을 거치지 않아서 다른 카드가 끼지 않아요.
         private void OnBundlePassed()
         {
@@ -185,7 +185,7 @@ namespace NthLife.UI
             RefreshTown(); // 지난 해의 코인 (결정 300·359)
             SaveLifeIfAllowed();
             Action next = offer == null ? OnBundleClosed : (Action)(() => ShowLoanCard(offer));
-            if (offer != null && _session.SlotsDone == slots)
+            if (offer != null && _session.SlotsDone == slots && !report.Hospital)
             {
                 next();
                 return;

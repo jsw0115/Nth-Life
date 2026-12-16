@@ -388,6 +388,32 @@ namespace NthLife.UI.Tests
             Assert.That(ResultMessage(0), Does.Not.Contain("생활비").And.Not.Contain("연금"));
         }
 
+        // 대출 카드의 기간 글자: 새 대출(60달)만 "5년"이고, 합친 대출은 12의 배수여도(48달) 남은 달이에요.
+        [TestCase(60, "5년")]
+        [TestCase(59, "남은 59달")]
+        [TestCase(48, "남은 48달")]
+        [TestCase(12, "남은 12달")]
+        [TestCase(1, "남은 1달")]
+        public void LoanCardTermText(int months, string term)
+        {
+            var offer = new LoanOffer { Amount = 1_000_000, Months = months, Rate = 0.05, Monthly = 20_000 };
+
+            WorkCardData card = EndingPresenter.LoanCard(offer, () => { }, () => { });
+
+            Assert.That(card.Message, Does.Contain($" · {term} · 연 5.0% · "));
+            Assert.That(card.Title, Is.EqualTo("생활비가 모자라요"), "제목을 안 주면 노후 제목이에요");
+        }
+
+        // 한 칸도 못 보내고(또는 한 해 안에서) 멈춘 결과 카드는 나이가 같아서 제목에 나이를 하나만 적어요.
+        [TestCase(60, 60, "60세")]
+        [TestCase(60, 65, "60세 → 65세")]
+        public void ResultTitleNamesSingleAge(int from, int to, string title)
+        {
+            var report = new BundleReport { FromAge = from, ToAge = to, Notes = Array.Empty<(Child, FamilyNote)>() };
+
+            Assert.That(EndingPresenter.Result(report, () => { }).Title, Is.EqualTo(title));
+        }
+
         // 노후 카드 머리 줄: 생활비는 65세 전에도 보이고, 연금은 65세부터예요 (결정 532).
         [Test]
         public void OldAgeHeadShowsLiving()

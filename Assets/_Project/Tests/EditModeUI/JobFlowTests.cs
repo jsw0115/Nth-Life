@@ -764,7 +764,7 @@ namespace NthLife.UI.Tests
             {
                 rig.PassDay();
                 int day = rig.Loop.DayIndex;
-                Assert.That(CardTitle(rig), Is.EqualTo("생활비가 모자라요"));
+                Assert.That(CardTitle(rig), Is.EqualTo("월급날 대출 상환이 모자라요"));
                 Assert.That(rig.Loop.Held, Is.True);
                 Assert.That(finance.Housing.Credit.Grade, Is.EqualTo(3), "못 낸 달 −1이 없어요");
                 Assert.That(finance.Housing.Loan.MonthsLeft, Is.EqualTo(360));
@@ -772,7 +772,7 @@ namespace NthLife.UI.Tests
                 rig.Get<WorkCardPopup>("_workCard").Hide();
                 rig.Frame(TownLoop.MaxStep);
                 Assert.That(rig.Loop.DayIndex, Is.EqualTo(day), "날이 멈춰요");
-                Assert.That(CardTitle(rig), Is.EqualTo("생활비가 모자라요"));
+                Assert.That(CardTitle(rig), Is.EqualTo("월급날 대출 상환이 모자라요"));
             }
         }
 
@@ -1246,7 +1246,7 @@ namespace NthLife.UI.Tests
             rig.StepMap();
             TownLoop loop = rig.Loop;
             rig.PassDaysUntil(() => loop.Held);
-            Assert.That(CardTitle(rig), Is.EqualTo("생활비가 모자라요"));
+            Assert.That(CardTitle(rig), Is.EqualTo("월급날 대출 상환이 모자라요"));
             return rig;
         }
 
@@ -1282,7 +1282,7 @@ namespace NthLife.UI.Tests
                     resumed.StepMap();
                     resumed.PassDaysUntil(() => again.Held);
                     Assert.That(again.DayIndex, Is.EqualTo(day));
-                    Assert.That(CardTitle(resumed), Is.EqualTo("생활비가 모자라요"));
+                    Assert.That(CardTitle(resumed), Is.EqualTo("월급날 대출 상환이 모자라요"));
                 }
             }
         }

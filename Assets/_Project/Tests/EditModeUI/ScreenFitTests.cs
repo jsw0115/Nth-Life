@@ -1250,23 +1250,28 @@ namespace NthLife.UI.Tests
             ids.Select(id => UiText.AchievementFloat(AchievementTable.Find(id)))
                 .Prepend("출근 도장 · 환생석 +1 (999일째)"));
 
-        // 가장 작은 화면(360×640)의 생활비 대출 카드예요: 큰 금액·월 납입과 합친 장부의 남은 달 (결정 534·535, 글자는 제안).
+        // 가장 작은 화면(360×640)의 생활비 대출 카드예요: 큰 금액·월 납입과 합친 장부의 남은 달, 제목은 노후 것과 직장 월급날
+        // 것(더 길어요, 결정 540) 둘 다예요 (결정 534·535, 글자는 제안).
         [Test]
         public void LoanCardFitsSmallestScreen()
         {
             WorkCardPopup popup = Build<WorkCardPopup>();
             Action none = () => { };
-            foreach (int months in new[] { LivingLoan.Months, 59 })
+            foreach (string title in new[] { EndingPresenter.LoanTitle, EndingPresenter.PaydayLoanTitle })
             {
-                var offer = new LoanOffer
+                foreach (int months in new[] { LivingLoan.Months, 59, 48 })
                 {
-                    Amount = 99_999_999_999L, Months = months, Rate = 0.065, Monthly = 9_999_999_999L,
-                };
-                WorkCardData card = EndingPresenter.LoanCard(offer, none, none);
-                Assert.That(card.Message, Does.Contain("대출 99,999,999,999원 · ").And.Contain(" · 연 6.5% · 월 "));
-                Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "대출 받기", "여기서 끝내기" }));
-                popup.Bind(card);
-                AssertCardFits(popup);
+                    var offer = new LoanOffer
+                    {
+                        Amount = 99_999_999_999L, Months = months, Rate = 0.065, Monthly = 9_999_999_999L,
+                    };
+                    WorkCardData card = EndingPresenter.LoanCard(offer, none, none, title);
+                    Assert.That(card.Title, Is.EqualTo(title));
+                    Assert.That(card.Message, Does.Contain("대출 99,999,999,999원 · ").And.Contain(" · 연 6.5% · 월 "));
+                    Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "대출 받기", "여기서 끝내기" }));
+                    popup.Bind(card);
+                    AssertCardFits(popup);
+                }
             }
         }
 

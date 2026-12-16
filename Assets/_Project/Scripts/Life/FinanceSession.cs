@@ -102,7 +102,7 @@ namespace NthLife.Life
         /// <summary>주거 장부: 사는 곳, 보증금, 청년월세, 신용 등급 (결정 127·435·455~464).</summary>
         public HousingLedger Housing { get; }
 
-        /// <summary>생활비 대출 장부: 노후·월급날에 모자란 돈을 빌려요 (결정 534). 저장한 판을 되살릴 때만 바뀌어요 (Restore).</summary>
+        /// <summary>생활비 대출 장부: 노후·월급날에 모자란 돈을 빌려요 (결정 534). 장부를 통째로 바꾸는 건 되살릴 때예요 (Restore).</summary>
         public LivingLoan LivingLoan { get; private set; }
 
         /// <summary>가족 장부: 연애·청혼·결혼·비혼 (결정 436·446·469·471).</summary>

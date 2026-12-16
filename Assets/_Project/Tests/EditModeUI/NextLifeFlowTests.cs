@@ -29,13 +29,14 @@ namespace NthLife.UI.Tests
         {
             JobPlay jobs = Hired(out WorkSession work);
             jobs.School.AddMoney(FireMoney);
+            PinWealthTier(jobs.School, LegacyRules.PoorStartTier); // 가장 낮은 집에서 시작해서 환생석이 두 배예요
             using (TownRig rig = Rig(jobs, work))
             {
                 rig.Call("NextSlot");
                 int before = Account(rig).rebirth_stones;
                 Click(rig, "여기서 끝내기");
                 Assert.That(FinalTexts(rig), Does.Contain("다음 인생").And.Contain("앨범 보기"));
-                int stones = LegacyRules.FirstBadge * (jobs.School.WealthTier == 0 ? 2 : 1);
+                int stones = LegacyRules.FirstBadge * LegacyRules.PoorStartFactor;
                 Assert.That(FinalTexts(rig), Does.Contain("파이어족").And.Contain($"환생석 +{stones}"));
                 AccountData account = rig.Reload().Data.account;
                 Assert.That(account.badges, Is.EqualTo(new[] { "Fire" }));
@@ -44,6 +45,13 @@ namespace NthLife.UI.Tests
                 Assert.That(account.closet.coins, Is.GreaterThan(0), "엔딩 코인");
                 AssertFireEntry(account.life_album.Single(), work.RankName);
             }
+        }
+
+        // 시험 판은 형편 4로 시작해요. 두 배 규칙을 보려고 시작 형편만 바꿔요 (세션은 형편을 시작 때만 정해서 저장 칸 값이에요).
+        private static void PinWealthTier(SchoolLifeSession school, int tier)
+        {
+            typeof(SchoolLifeSession).GetProperty(nameof(SchoolLifeSession.WealthTier)).SetValue(school, tier);
+            Assert.That(school.WealthTier, Is.EqualTo(tier));
         }
 
         private static void AssertFireEntry(AlbumEntry entry, string rank)

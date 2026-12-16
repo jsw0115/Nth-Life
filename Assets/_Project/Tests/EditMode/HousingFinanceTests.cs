@@ -812,6 +812,48 @@ namespace NthLife.Tests
             Assert.AreEqual(0L, ended.PaydayShort, "끝난 판");
         }
 
+        // 낼 게 하나도 없으면 돈이 마이너스여도 제안이 없어요 (대출이 없고 생활비 대출 납입도 0인 월급날).
+        [Test]
+        public void NoOfferWhenNothingDueEvenIfMoneyNegative()
+        {
+            var finance = Begin(0, out var school);
+            school.AddMoney(-5_000_000 - school.Money);
+
+            Assert.AreEqual(0L, finance.LivingLoan.Due);
+            Assert.AreEqual(0L, finance.PaydayShort, "받을 까닭이 없어요");
+        }
+
+        // 마감 달의 틈 (결정 541): 마지막 납입은 낼 수 있지만 주택 상환까지는 못 내는 돈이면 카드가 없고, 예전처럼 주택 상환을
+        // 못 낸 달이 되어 신용 −1이에요. 생활비 대출은 그 달에 다 갚아 마감을 넘기지 않아요.
+        [Test]
+        public void DeadlineMonthGapHasNoOfferAndLowersCredit()
+        {
+            var finance = Begin(0, out var school);
+            finance.BorrowLiving(6_000_000);
+            school.AddMoney(-school.Money);
+            for (var i = 0; i < LivingLoan.Months - 1; i++)
+            {
+                school.AddMoney(finance.LivingLoan.Due);
+                finance.PassDay(Slot, Payday, true);
+            }
+
+            school.AddMoney(160_000_000);
+            Assert.IsTrue(finance.BuyHouse());
+            long last = finance.LivingLoan.Due;
+            school.AddMoney(last + 100_000 - school.Money);
+            Assert.AreEqual(1, finance.LivingLoan.DueMonths);
+            Assert.Less(school.Money, finance.Housing.Loan.Due + last, "주택 상환까지는 못 내요");
+
+            Assert.AreEqual(0L, finance.PaydayShort, "마감 달이라 카드가 없어요");
+            finance.PassDay(Slot, Payday, true);
+
+            Assert.AreEqual(4, finance.Housing.Credit.Grade, "못 낸 달 −1");
+            Assert.AreEqual(HousingNote.CreditDown, finance.TakeHousingNote());
+            Assert.IsFalse(finance.LivingLoan.IsOpen, "마지막 납입은 냈어요");
+            Assert.IsFalse(school.EndedByDebt);
+            Assert.AreEqual(100_000L, school.Money);
+        }
+
         // 직장 칸 중간에 빚으로 끝나도 칸 끝(FinishSlot)이 조기 종료를 지우지 않아요 (Task 5 보고 걱정 3a).
         [Test]
         public void DebtEndSurvivesSlotEnd()

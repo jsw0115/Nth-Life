@@ -60,7 +60,7 @@ namespace NthLife.Life
             }
         }
 
-        /// <summary>저장 칸에 담아요 (모두 0이면 대출 없음).</summary>
+        /// <summary>저장 칸에 담아요 (빚(balance)이 0이면 대출 없음).</summary>
         public LivingLoanSaveData ToSave()
         {
             return new LivingLoanSaveData
@@ -72,7 +72,9 @@ namespace NthLife.Life
         /// <summary>
         /// 저장한 값으로 장부를 되살려요. 빚·월 납입액이 음수이거나, 남은 달이 0~60 밖이거나, 금리가 0~1 밖이면
         /// ArgumentException이에요 (S9). 빚이 남은 장부는 게임이 만들 수 없는 값도 막아요: 금리가 0이거나, 남은 달이 0인데
-        /// Defaulted가 아니면 안 돼요 (결정 534, 금리는 늘 4% 이상이고 남은 달 0은 마감을 넘겼을 때만이에요). 월 납입액 0은
+        /// Defaulted가 아니면 안 돼요. 거꾸로 Defaulted인데 남은 달이 있어도 안 돼요: 마감 종료가 영영 서지 않아요 (Borrow는
+        /// 닫힌 장부의 Defaulted를 지워서 게임은 못 만들어요). 금리는 늘 4% 이상이고 남은 달 0은 마감을 넘겼을 때만이에요
+        /// (결정 534). 월 납입액 0은
         /// 막지 않아요: 아주 작은 빚(수십 원 아래)은 월 납입이 0으로 반올림돼서 생길 수 있어요. 빚이 없는 장부(balance 0)의
         /// 남은 월 납입·Defaulted도 막지 않아요 (PayOff 뒤 그대로 남아요). 값을 초안 상수와 맞춰 보지는 않아요.
         /// </summary>
@@ -80,7 +82,7 @@ namespace NthLife.Life
         {
             bool valid = balance >= 0 && monthly >= 0 && rate >= 0 && rate <= 1
                 && dueMonths >= 0 && dueMonths <= Months
-                && (balance == 0 || (rate > 0 && (dueMonths > 0 || defaulted)));
+                && (balance == 0 || (rate > 0 && (defaulted ? dueMonths == 0 : dueMonths > 0)));
             if (!valid)
             {
                 throw new ArgumentException("생활비 대출 세이브의 빚·금리·남은 달·월 납입액이 맞지 않아요.");

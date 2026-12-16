@@ -67,7 +67,7 @@ namespace NthLife.Life
                 }
 
                 long due = (Housing.Loan?.Due ?? 0) + LivingLoan.Due;
-                return Math.Max(0, due - _school.Money);
+                return due == 0 ? 0 : Math.Max(0, due - _school.Money); // 낼 게 없으면 돈이 마이너스여도 카드는 없어요
             }
         }
 

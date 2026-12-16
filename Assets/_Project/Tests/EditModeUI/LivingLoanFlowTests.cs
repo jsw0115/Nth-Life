@@ -33,7 +33,7 @@ namespace NthLife.UI.Tests
 
         private static LifeData Saved(MemorySaveStore files) => TownRig.NewSaves(files, true).Data.life;
 
-        // 마감 달 장부로 [5년 보내기] → [대출 받기]: 그 월급날에 다 못 갚아 빚으로 끝난 결과 카드가 떠요 (결정 534). 이때
+        // 마감 달 장부로 돈이 없이 [5년 보내기]: 카드 없이 그 자리에서 빚으로 끝난 결과 카드가 떠요 (결정 534·543). 이때
         // 저장한 판(조기 종료 early_ended)을 다시 켜면 카드 없이 곧바로 마무리 화면이고 이유가 적혀요.
         [Test]
         public void EndedByDebtSurvivesReload()
@@ -41,7 +41,7 @@ namespace NthLife.UI.Tests
             using (TownRig rig = RetiredWithLastMonthLoan(out MemorySaveStore files))
             {
                 Click(rig, "5년 보내기");
-                Click(rig, "대출 받기");
+                Assert.That(Title(rig), Is.Not.EqualTo("생활비가 모자라요"), "마감 달엔 대출 카드가 없어요");
                 Assert.That(Message(rig), Does.Contain("생활비 대출을 다 못 갚아 인생이 끝나요"));
                 Assert.That(Saved(files).school.early_ended, Is.True, "결과 카드를 띄울 때 저장해요");
                 using (TownRig again = TownRig.Resumed(files))
@@ -51,6 +51,59 @@ namespace NthLife.UI.Tests
                     Assert.That(FinalTexts(again), Does.Contain("생활비를 못 내서 인생이 끝나요").And.Contain("조기 종료"));
                     Assert.That(Saved(files).in_progress, Is.False, "마무리 화면에서 정산해요");
                 }
+            }
+        }
+
+        // 마감 끝 결과 카드의 [확인]은 조기 종료 팝업 없이 마무리 화면이에요: 이유 줄이 있어요 (결정 533·534).
+        [Test]
+        public void DeadlineEndResultThenFinalWithReason()
+        {
+            using (TownRig rig = RetiredWithLastMonthLoan(out _))
+            {
+                int age = rig.Session.Age;
+                Click(rig, "5년 보내기");
+                Assert.That(Title(rig), Is.EqualTo($"{age}세"), "한 칸도 못 지나서 나이가 같아요");
+                Assert.That(Buttons(rig), Is.EqualTo(new[] { "확인" }));
+                Click(rig, "확인");
+                Assert.That(Title(rig), Is.Null, "다른 카드가 끼지 않아요");
+                Assert.That(rig.Get<EarlyEndPopup>("_earlyEnd").gameObject.activeSelf, Is.False, "조기 종료 팝업 없이");
+                Assert.That(FinalTexts(rig), Does.Contain("생활비를 못 내서 인생이 끝나요").And.Contain("조기 종료"));
+            }
+        }
+
+        // 한 칸을 다 보낸 뒤 모자라서 멈추면 그 칸까지의 결과 카드가 먼저고, [확인]을 눌러야 대출 카드가 떠요 (결정 535).
+        [Test]
+        public void StopAfterWholeSlotShowsResultThenLoanCard()
+        {
+            using (TownRig rig = Retired(out JobPlay jobs, out _))
+            {
+                long living = ((RetirementSession)rig.Call("NewRetirement")).Living;
+                jobs.School.AddMoney(4 * living - jobs.School.Money); // 첫 칸 월급날 넷은 내고 둘째 칸에서 모자라요
+                int age = jobs.School.Age;
+                int slots = jobs.School.SlotsDone;
+                Click(rig, "5년 보내기");
+                Assert.That(jobs.School.SlotsDone - slots, Is.EqualTo(1));
+                Assert.That(Title(rig), Is.EqualTo($"{age}세"), "같은 해 안이라 나이를 하나만 적어요");
+                Assert.That(Message(rig), Does.Contain("현금 −").And.Contain("생활비 −"));
+                Assert.That(Buttons(rig), Is.EqualTo(new[] { "확인" }));
+                Click(rig, "확인");
+                Assert.That(Title(rig), Is.EqualTo("생활비가 모자라요"));
+                Assert.That(Buttons(rig), Is.EqualTo(new[] { "대출 받기", "여기서 끝내기" }));
+            }
+        }
+
+        // 입원 회복이 있었던 묶음은 한 칸도 못 지나고 멈춰도 결과 카드를 보여 줘요: 회복 줄이 사라지지 않아요.
+        [Test]
+        public void HospitalStopStillShowsResultCard()
+        {
+            using (TownRig rig = Retired(out JobPlay jobs, out _))
+            {
+                jobs.School.ScheduleLeave();
+                jobs.School.AddMoney(-jobs.School.Money);
+                Click(rig, "5년 보내기");
+                Assert.That(Message(rig), Does.Contain("입원해서 회복했어요"));
+                Click(rig, "확인");
+                Assert.That(Title(rig), Is.EqualTo("생활비가 모자라요"));
             }
         }
 
