@@ -365,6 +365,53 @@ namespace NthLife.UI.Tests
             FromAge = 60, ToAge = 65, LotteryPrize = prize, Notes = Array.Empty<(Child, FamilyNote)>(),
         }, () => { }).Message;
 
+        // 결과 카드: 현금 줄 아래에 생활비·연금 줄, 그 아래에 복권 당첨 줄이에요 (결정 508·532).
+        [Test]
+        public void ResultShowsLivingLine()
+        {
+            var report = new BundleReport
+            {
+                FromAge = 60, ToAge = 65, MoneyChange = -3_500_000L, Living = 4_200_000L, PensionPaid = 700_000L,
+                LotteryPrize = 1_020_000L, Notes = Array.Empty<(Child, FamilyNote)>(),
+            };
+            string[] lines = EndingPresenter.Result(report, () => { }).Message.Split('\n');
+            Assert.That(lines[0], Is.EqualTo("현금 −3,500,000원"));
+            Assert.That(lines[1], Is.EqualTo("생활비 −4,200,000원 · 연금 +700,000원"));
+            Assert.That(lines[2], Is.EqualTo("복권 당첨 +1,020,000원"));
+        }
+
+        // 생활비·연금이 모두 0이면 줄이 없어요 (예전 세이브, 짧은 묶음).
+        [Test]
+        public void ResultOmitsLineWhenZero()
+        {
+            Assert.That(ResultMessage(1_020_000L), Does.Not.Contain("생활비"));
+            Assert.That(ResultMessage(0), Does.Not.Contain("생활비").And.Not.Contain("연금"));
+        }
+
+        // 노후 카드 머리 줄: 생활비는 65세 전에도 보이고, 연금은 65세부터예요 (결정 532).
+        [Test]
+        public void OldAgeHeadShowsLiving()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            var session = new RetirementSession(play.School, new FinanceSession(play.School, new FakeRandom()),
+                3_000_000, play.School.FindChoice(WorkSession.RestId), new FakeRandom());
+            Assert.That(OldAgeHead(session, play.School), Does.Contain("생활비 월 2,100,000원 · 소득 공백"));
+            while (play.School.Age < RetirementRules.PensionAge)
+            {
+                play.School.AddLeaveYear();
+            }
+
+            string pension = $"연금 월 {UiText.Number(session.Pension)}원";
+            Assert.That(OldAgeHead(session, play.School), Does.Contain($"생활비 월 2,100,000원 · {pension}"));
+        }
+
+        private static string OldAgeHead(RetirementSession session, SchoolLifeSession school)
+        {
+            Action none = () => { };
+            RetireActivity[] picks = { RetireActivity.HealthCare, RetireActivity.HealthCare, RetireActivity.HomeRest };
+            return EndingPresenter.OldAge(session, picks, school, false, i => { }, none, none, none).Message;
+        }
+
         // 대표도 100세가 되는 결산에서 은퇴해 곧바로 마무리예요. 카드 없이 적고 정년퇴직은 아니에요 (결정 507).
         [Test]
         public void CeoRetiresAt100StraightToFinal()

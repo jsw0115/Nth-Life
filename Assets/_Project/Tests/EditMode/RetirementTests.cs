@@ -16,6 +16,7 @@ namespace NthLife.Tests
     {
         private const int Pay = 3_000_000;
         private const int Pension = 900_000;
+        private const int Living = 2_100_000; // 월급의 70% (결정 529)
 
         private static readonly RetireActivity[] Hobbies =
             { RetireActivity.Hobby, RetireActivity.Hobby, RetireActivity.Hobby };
@@ -109,8 +110,53 @@ namespace NthLife.Tests
 
             BundleReport report = session.Pass(Hobbies);
 
-            Assert.That(report.MoneyChange, Is.EqualTo((long)Pension * months));
+            Assert.That(report.PensionPaid, Is.EqualTo((long)Pension * months));
+            long expected = (long)Pension * months - (long)Living * 60;
+            Assert.That(report.MoneyChange, Is.EqualTo(expected), "연금은 65세부터, 생활비는 늘");
             Assert.That(session.Pension, Is.EqualTo(Pension));
+        }
+
+        [Test]
+        public void LivingIsSeventyPercent()
+        {
+            var (school, finance) = At(60);
+
+            Assert.That(Retire(school, finance, 2_236_300).Living, Is.EqualTo(1_565_410));
+            Assert.That(Retire(school, finance).Living, Is.EqualTo(0));
+        }
+
+        // 월급날 12번에만 연금이 들어오고 생활비가 빠져요 (60세 한 해 대신 99세 마지막 한 해로 세요).
+        [Test]
+        public void LivingComesOutOnPayday()
+        {
+            var (school, finance) = At(99);
+
+            BundleReport report = Retire(school, finance, Pay).Pass(Hobbies);
+
+            Assert.That(report.MoneyChange, Is.EqualTo((Pension - Living) * 12L));
+            Assert.That((report.Living, report.PensionPaid), Is.EqualTo((Living * 12L, Pension * 12L)));
+        }
+
+        [Test]
+        public void LivingAppliesInGap()
+        {
+            var (school, finance) = At(60);
+
+            BundleReport report = Retire(school, finance, Pay).Pass(Hobbies);
+
+            Assert.That(report.MoneyChange, Is.EqualTo(-Living * 60L));
+            Assert.That((report.Living, report.PensionPaid), Is.EqualTo((Living * 60L, 0L)));
+        }
+
+        [Test]
+        public void PensionPaidNotNetted()
+        {
+            var (school, finance) = At(65);
+
+            BundleReport report = Retire(school, finance, Pay).Pass(Hobbies);
+
+            Assert.That(report.PensionPaid, Is.EqualTo(Pension * 60L));
+            Assert.That(report.Living, Is.EqualTo(Living * 60L));
         }
 
         [Test]
@@ -120,7 +166,7 @@ namespace NthLife.Tests
 
             BundleReport report = Retire(school, finance, Pay).Pass(Hobbies);
 
-            Assert.That(report.MoneyChange, Is.EqualTo(Pension * 12L));
+            Assert.That(report.MoneyChange, Is.EqualTo((Pension - Living) * 12L), "연금 - 생활비");
         }
 
         [TestCase(50, 0)]

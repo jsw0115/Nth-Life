@@ -20,6 +20,9 @@ namespace NthLife.Life
         /// <summary>은퇴 직전 월급 가운데 연금 비율(%). 초안 (결정 160).</summary>
         public const int PensionPercent = 30;
 
+        /// <summary>은퇴 직전 월급 가운데 달마다 나가는 생활비 비율(%). 초안 (결정 529).</summary>
+        public const int LivingPercent = 70;
+
         /// <summary>건강 관리: 건강 +5, 30만 원. 초안 (결정 440).</summary>
         public const int CareHealth = 5;
 
