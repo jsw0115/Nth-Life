@@ -250,12 +250,17 @@ namespace NthLife.Tests
             return (school, finance);
         }
 
-        // 마감 달 월급날(남은 1달)에 낼 돈이 모자라면 카드 없이 그 자리에서 빚으로 끝나요: 빌려도 그 돈이 같이 갚혀 마감 달을
-        // 못 넘겨요 (결정 543). 칸은 하나도 지나지 않아요.
-        [Test]
-        public void DeadlineMonthShortEndsWithoutCard()
+        // 이 칸 월급날 안에 마감 달 월급날이 끼면 칸 앞에서 카드도 없고 아무것도 안 바꿔요 (결정 543): 인생은 그 월급날에 직장과
+        // 같은 길(PayLivingLoan → Miss → Defaulted)로 끝나요. 칸은 하나도 지나지 않아요. 월급날이 4번인 칸(0)은 남은 달 1·3·4,
+        // 2번인 칸(1)은 남은 달 2가 마감 달 월급날이에요.
+        [TestCase(0, 1)]
+        [TestCase(0, 3)]
+        [TestCase(0, 4)]
+        [TestCase(1, 2)]
+        public void DeadlineInSlotShortEndsAtPaydayWithoutCard(int slotInYear, int left)
         {
-            var (school, finance) = LoanedAt70(1, 0);
+            var (school, finance) = LoanedAt70(left, 0);
+            PassRetiredSlots(school, slotInYear);
             int slots = school.SlotsDone;
             RetirementSession session = Retire(school, finance, 100_000);
 
@@ -263,37 +268,38 @@ namespace NthLife.Tests
 
             Assert.That((report.LoanOffer, report.DebtEnd, report.ToAge), Is.EqualTo(((LoanOffer)null, true, 70)));
             Assert.That((school.SlotsDone, session.Over, school.EndedByDebt), Is.EqualTo((slots, true, true)));
+            Assert.That(report.Living, Is.EqualTo(left * 70_000L), "마감 달 월급날까지 월급날이 지나요");
         }
 
-        // 마감 달이 이 칸 안(남은 3달: 셋째 월급날)에 끼어도 그날 모자라면 같아요: 칸의 월급날을 한꺼번에 보기 때문이에요.
-        [Test]
-        public void DeadlineInsideSlotShortEndsWithoutCard()
+        // 마감 달 월급날이 이 칸 뒤에 있으면 모자랄 때 카드가 떠요: 월급날 4번인 칸에 남은 달 5, 2번인 칸에 남은 달 3이 경계예요.
+        // 합친 장부의 남은 달 그대로예요 (L8).
+        [TestCase(0, 5)]
+        [TestCase(0, 7)]
+        [TestCase(1, 3)]
+        public void DeadlineBeyondSlotShortGetsCard(int slotInYear, int left)
         {
-            var (school, finance) = LoanedAt70(3, 0);
-
-            BundleReport report = Retire(school, finance, 100_000).Pass(Hobbies);
-
-            Assert.That(report.LoanOffer, Is.Null);
-            Assert.That((report.DebtEnd, school.EndedByDebt), Is.EqualTo((true, true)));
-        }
-
-        // 마감까지 이 칸의 월급날(넷)보다 많이 남았으면 모자랄 때 카드가 떠요. 합친 장부의 남은 달 그대로예요 (L8).
-        [Test]
-        public void LoanWithMonthsLeftStillGetsCard()
-        {
-            var (school, finance) = LoanedAt70(7, 0);
+            var (school, finance) = LoanedAt70(left, 0);
+            PassRetiredSlots(school, slotInYear);
 
             BundleReport report = Retire(school, finance, 100_000).Pass(Hobbies);
 
             Assert.That((report.DebtEnd, school.IsEarlyEnded), Is.EqualTo((false, false)));
             Assert.That(report.LoanOffer, Is.Not.Null);
-            Assert.That(report.LoanOffer.Months, Is.EqualTo(7));
+            Assert.That(report.LoanOffer.Months, Is.EqualTo(left));
         }
 
-        // 마감 달 남은 빚 전부는 그 월급날 한 번만 세요: 마감 달에 낼 돈(+ 생활비 4번)이 있으면 그 칸은 카드 없이 지나고,
-        // 마감 뒤의 모자람은 다음 칸 앞에서 새 60달 대출로 봐요. 네 번 세면 첫 칸 앞에서 카드가 떠요.
+        private static void PassRetiredSlots(SchoolLifeSession school, int count)
+        {
+            for (var i = 0; i < count; i++)
+            {
+                school.PassRetiredSlot();
+            }
+        }
+
+        // 마감 달에 낼 돈이 있으면 안 끝나요: 마감 달 월급날이 낀 칸은 카드 없이 지나고(돈이 모자랄 듯해도 실제 월급날에 봐요),
+        // 마감 뒤의 모자람은 다음 칸 앞에서 새 60달 대출로 봐요.
         [Test]
-        public void LastMonthDueCountedOnceAndLaterShortWaitsForNextSlot()
+        public void DeadlineMonthWithMoneyPassesWithoutCardAndLaterShortWaitsForNextSlot()
         {
             var (school, finance) = LoanedAt70(1, 0);
             long last = finance.LivingLoan.Due;

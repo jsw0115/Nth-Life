@@ -40,8 +40,9 @@ namespace NthLife.UI.Tests
         {
             using (TownRig rig = RetiredWithLastMonthLoan(out MemorySaveStore files))
             {
+                int age = rig.Session.Age;
                 Click(rig, "5년 보내기");
-                Assert.That(Title(rig), Is.Not.EqualTo("생활비가 모자라요"), "마감 달엔 대출 카드가 없어요");
+                Assert.That(Title(rig), Is.EqualTo($"{age}세"), "마감 달엔 대출 카드 없이 결과 카드예요");
                 Assert.That(Message(rig), Does.Contain("생활비 대출을 다 못 갚아 인생이 끝나요"));
                 Assert.That(Saved(files).school.early_ended, Is.True, "결과 카드를 띄울 때 저장해요");
                 using (TownRig again = TownRig.Resumed(files))

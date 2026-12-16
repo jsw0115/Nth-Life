@@ -33,19 +33,19 @@ namespace NthLife.Life
 
         // 이 칸 월급날에 돈이 0 아래로 내려가면 대출을 내놓아요. 금액은 앞으로 60번 월급날의 (생활비 − 연금) 합에서 가진 돈을
         // 뺀 값(L7)과 이 칸의 부족분 중 큰 값이에요: 기존 대출 납입 때문에만 모자라도 카드가 떠요 (결정 535).
-        // 마감 달 월급날이 이 칸에 끼면 카드가 없어요: 빌려도 그 돈이 마감에 같이 갚혀 마감 달을 못 넘겨요 (결정 543).
-        // 그 월급날에 모자라면 여기서 바로 빚으로 끝나고(null), 낼 수 있으면 그 칸은 카드 없이 보내요: 마감 뒤에 모자란
-        // 달은 다음 칸 앞에서 새 60달 대출로 다시 봐요 (L5).
+        // 마감 달 월급날이 이 칸에 끼면 카드가 없고 아무것도 바꾸지 않아요: 빌려도 그 돈이 마감에 같이 갚혀 마감 달을 못 넘겨요
+        // (결정 543). 인생은 직장처럼 실제 그 월급날에 낼 수 있는지 봐서 끝나요 (PayLivingLoan). 마감 뒤에 모자란 달은 다음
+        // 칸 앞에서 새 60달 대출로 다시 봐요 (L5).
         private LoanOffer Offer()
         {
-            var (low, deadline) = SlotLow();
-            if (deadline == Deadline.Short)
+            LivingLoan loan = _finance.LivingLoan;
+            if (loan.IsOpen && loan.DueMonths <= SlotPaydays().Count())
             {
-                _school.EndByDebt();
                 return null;
             }
 
-            if (low >= 0 || deadline == Deadline.Paid)
+            long low = SlotLow();
+            if (low >= 0)
             {
                 return null;
             }
@@ -54,34 +54,25 @@ namespace NthLife.Life
             return Quote(Math.Max(gap - _school.Money, -low));
         }
 
-        // 이 칸에 마감 달 월급날이 끼는지, 끼면 그날 낼 수 있는지예요.
-        private enum Deadline
-        {
-            None,
-            Paid,
-            Short,
-        }
+        // 이 칸의 월급날마다 그날 나이예요.
+        private IEnumerable<int> SlotPaydays() => Paydays().TakeWhile(p => p.thisSlot).Select(p => p.age);
 
-        // 이 칸 월급날마다 연금 − 생활비 − 그날 대출 납입을 쌓아 가장 낮았던 돈이에요. 대출은 장부를 복사해 낸 것으로 치고
-        // 납입을 그날 것으로 세요: 마감 달의 남은 빚 전부는 그날 한 번만 내요.
-        private (long low, Deadline deadline) SlotLow()
+        // 이 칸 월급날마다 연금 − 생활비 − 그날 대출 납입을 쌓아 가장 낮았던 돈이에요. 대출은 장부를 복사해 낸 것으로 쳐요.
+        private long SlotLow()
         {
             LivingLoan loan = _finance.LivingLoan;
             LivingLoan ledger =
                 LivingLoan.Restore(loan.Balance, loan.Rate, loan.DueMonths, loan.Monthly, loan.Defaulted);
             long money = _school.Money;
             long low = money;
-            var deadline = Deadline.None;
-            foreach (var (_, age) in Paydays().TakeWhile(p => p.thisSlot))
+            foreach (int age in SlotPaydays())
             {
-                bool last = ledger.IsOpen && ledger.DueMonths <= 1;
                 money += PensionAt(age) - Living - ledger.Due;
-                deadline = last ? (money < 0 ? Deadline.Short : Deadline.Paid) : deadline;
                 ledger.Pay();
                 low = Math.Min(low, money);
             }
 
-            return (low, deadline);
+            return low;
         }
 
         // 이 칸부터 100세 전까지의 월급날마다 (이 칸인지, 그날 나이)예요. 칸 위치가 0으로 돌면 한 살 늘어요.

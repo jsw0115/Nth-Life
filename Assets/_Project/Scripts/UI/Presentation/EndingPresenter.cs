@@ -110,7 +110,7 @@ namespace NthLife.UI
         public const string PaydayLoanTitle = "월급날 대출 상환이 모자라요";
 
         /// <summary>
-        /// 생활비 대출 카드예요: 노후 결과 카드 위에 뜨고 [대출 받기]·[여기서 끝내기]만 있어요 (결정 533~535). 글자는 제안이에요.
+        /// 생활비 대출 카드예요: 노후 결과 카드나 직장 월급날 위에 뜨고 [대출 받기]·[여기서 끝내기]만 있어요 (결정 533~535). 글자는 제안이에요.
         /// 기간은 새 대출(60달)만 "5년"이고, 합친 대출은 남은 달이에요.
         /// </summary>
         public static WorkCardData LoanCard(LoanOffer offer, Action take, Action end, string title = LoanTitle)
