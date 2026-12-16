@@ -322,6 +322,12 @@ namespace NthLife.UI
                 return;
             }
 
+            if (_finance.PaydayShort <= 0)
+            {
+                OnPaydayLoanTaken(); // 기다리는 사이 돈이 생겼으면 빌리지 않고 그 월급날을 그대로 보내요
+                return;
+            }
+
             ShowCard(EndingPresenter.LoanCard(_finance.PaydayOffer(),
                 () => Guarded(OnPaydayLoanTaken), () => Guarded(OnLoanDeclined)));
         }

@@ -799,16 +799,20 @@ namespace NthLife.UI.Tests
             }
         }
 
-        // [여기서 끝내기]: 그 자리에서 조기 종료예요. 팝업 없이 마무리 화면이에요 (결정 533, Task 5와 같은 길).
+        // 카드를 기다리는 사이 돈이 생기면(예금 찾기·이사 보증금 등) 빌리지 않고 그 월급날을 그대로 보내고 날이 다시 흘러요.
         [Test]
-        public void DeclineEndsLife()
+        public void MoneyArrivingReleasesHold()
         {
-            using (TownRig rig = ShortPaydayRig(out _))
+            using (TownRig rig = ShortPaydayRig(out FinanceSession finance))
             {
                 rig.PassDay();
-                Click(rig, "여기서 끝내기");
-                Assert.That(rig.Session.EndedByDebt, Is.True);
-                Assert.That(rig.Get<FinalView>("_final").gameObject.activeSelf, Is.True);
+                rig.Get<WorkCardPopup>("_workCard").Hide();
+                rig.Session.AddMoney(finance.PaydayShort);
+                rig.Frame(TownLoop.MaxStep);
+                Assert.That(rig.Loop.Held, Is.False);
+                Assert.That(CardTitle(rig), Is.Null);
+                Assert.That(finance.Housing.Loan.MonthsLeft, Is.EqualTo(359));
+                Assert.That(finance.LivingLoan.IsOpen, Is.False);
             }
         }
 
@@ -1231,21 +1235,45 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 내 집을 사고 돈을 다 쓴 직장 판이 월급날에서 멈춰 대출 카드가 뜬 채예요 (판을 저장하는 실제 흐름의 장치).
+        private static TownRig HeldPaydayRig()
+        {
+            TownRig rig = WorkingRig();
+            rig.Session.AddMoney(200_000_000);
+            Assert.That(rig.Get<FinanceSession>("_finance").BuyHouse(), Is.True);
+            rig.Session.AddMoney(-rig.Session.Money);
+            rig.Get<WorkSession>("_work").Events.Clear();
+            rig.StepMap();
+            TownLoop loop = rig.Loop;
+            rig.PassDaysUntil(() => loop.Held);
+            Assert.That(CardTitle(rig), Is.EqualTo("생활비가 모자라요"));
+            return rig;
+        }
+
+        // [여기서 끝내기]: 칸 중간에서 그 자리에서 조기 종료예요. 팝업 없이 마무리 화면이고, 정산해 판 저장을 비우고 조기 종료
+        // 뱃지를 줘요 (결정 533, Task 5와 같은 길).
+        [Test]
+        public void DeclineEndsLife()
+        {
+            using (TownRig rig = HeldPaydayRig())
+            {
+                ClickCard(rig, "여기서 끝내기");
+                Assert.That(rig.Session.EndedByDebt, Is.True);
+                Assert.That(rig.Get<FinalView>("_final").gameObject.activeSelf, Is.True, "팝업 없이 마무리 화면");
+                GameSaveStore reloaded = rig.Reload();
+                Assert.That(reloaded.Data.life.in_progress, Is.False);
+                Assert.That(reloaded.Data.account.badges, Does.Contain(nameof(EndingKind.EarlyEnd)));
+            }
+        }
+
         // 월급날 대출 카드가 뜬 채 끄면 판은 월급날 앞 저장 그대로예요(기다리는 동안 저장하지 않음). 다시 켜서 날이 흐르면 같은
         // 월급날에 다시 멈춰 카드가 떠요: 저장 형식을 바꾸지 않아요 (결정 536, Task 7은 받은 대출 장부만).
         [Test]
         public void ReloadWithPaydayCardStopsAgain()
         {
-            using (TownRig saved = WorkingRig())
+            using (TownRig saved = HeldPaydayRig())
             {
-                saved.Session.AddMoney(200_000_000);
-                Assert.That(saved.Get<FinanceSession>("_finance").BuyHouse(), Is.True);
-                saved.Session.AddMoney(-saved.Session.Money);
-                saved.Get<WorkSession>("_work").Events.Clear();
-                saved.StepMap();
-                TownLoop loop = saved.Loop;
-                saved.PassDaysUntil(() => loop.Held);
-                int day = loop.DayIndex;
+                int day = saved.Loop.DayIndex;
                 saved.Call("OnApplicationPause", true);
                 using (TownRig resumed = TownRig.Resumed(saved.Files))
                 {
