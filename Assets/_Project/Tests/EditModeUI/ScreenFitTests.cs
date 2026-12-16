@@ -1210,10 +1210,14 @@ namespace NthLife.UI.Tests
             var session = new RetirementSession(play.School, new FinanceSession(play.School, new FakeRandom()),
                 99_999_999, play.School.FindChoice(WorkSession.RestId), new FakeRandom());
             RetireActivity[] picks = { RetireActivity.HealthCare, RetireActivity.HealthCare, RetireActivity.HomeRest };
-            WorkCardData card = OldAge(session, picks, play.School);
+            BindWithNews(Build<WorkCardPopup>(), OldAge(session, picks, play.School));
+        }
+
+        // 도장 하나와 업적 셋의 소식을 카드 끝에 붙여 띄우고 칸에 들어가는지 봐요.
+        private static void BindWithNews(WorkCardPopup popup, WorkCardData card)
+        {
             card.Message += "\n" + News(
                 AchievementTable.EnjoyRetirement, AchievementTable.FirstStock, AchievementTable.OwnHome);
-            WorkCardPopup popup = Build<WorkCardPopup>();
             popup.Bind(card);
             AssertCardFits(popup);
         }
@@ -1228,13 +1232,10 @@ namespace NthLife.UI.Tests
             var session = new RetirementSession(play.School, new FinanceSession(play.School, new FakeRandom()),
                 99_999_999, play.School.FindChoice(WorkSession.RestId), new FakeRandom());
             RetireActivity[] picks = { RetireActivity.HealthCare, RetireActivity.HealthCare, RetireActivity.HomeRest };
+            WorkCardPopup popup = Build<WorkCardPopup>();
             WorkCardData gap = OldAge(session, picks, play.School);
             Assert.That(gap.Message, Does.Contain("생활비 월 69,999,999원 · 소득 공백"));
-            gap.Message += "\n" + News(
-                AchievementTable.EnjoyRetirement, AchievementTable.FirstStock, AchievementTable.OwnHome);
-            WorkCardPopup popup = Build<WorkCardPopup>();
-            popup.Bind(gap);
-            AssertCardFits(popup);
+            BindWithNews(popup, gap);
             while (play.School.Age < RetirementRules.PensionAge)
             {
                 play.School.AddLeaveYear();
@@ -1242,10 +1243,7 @@ namespace NthLife.UI.Tests
 
             WorkCardData pension = OldAge(session, picks, play.School);
             Assert.That(pension.Message, Does.Contain("생활비 월 69,999,999원 · 연금 월"));
-            pension.Message += "\n" + News(
-                AchievementTable.EnjoyRetirement, AchievementTable.FirstStock, AchievementTable.OwnHome);
-            popup.Bind(pension);
-            AssertCardFits(popup);
+            BindWithNews(popup, pension);
         }
 
         private static string News(params string[] ids) => string.Join("\n",
