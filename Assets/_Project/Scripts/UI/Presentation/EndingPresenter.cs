@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Globalization;
 using NthLife.DataModels;
 using NthLife.Gauges;
 using NthLife.Life;
@@ -79,7 +80,7 @@ namespace NthLife.UI
         /// </summary>
         public static WorkCardData Result(BundleReport report, Action close) => new WorkCardData
         {
-            Title = $"{report.FromAge}세 → {report.ToAge}세",
+            Title = report.FromAge == report.ToAge ? $"{report.FromAge}세" : $"{report.FromAge}세 → {report.ToAge}세",
             Message = string.Join("\n", ResultLines(report)),
             Buttons = new List<CardButton> { Button("확인", close) },
         };
@@ -94,12 +95,35 @@ namespace NthLife.UI
             }
 
             lines.AddRange(report.Notes.Select(n => ChildLine(n.child, n.note)).Distinct());
-            if (report.SecondZero)
+            if (report.SecondZero || report.DebtEnd)
             {
-                lines.Add("두 번째로 쓰러져 인생이 끝나요");
+                lines.Add(report.SecondZero ? "두 번째로 쓰러져 인생이 끝나요" : "생활비 대출을 다 못 갚아 인생이 끝나요");
             }
 
             return lines;
+        }
+
+        /// <summary>노후 생활비 대출 카드의 제목이에요 (제안).</summary>
+        public const string LoanTitle = "생활비가 모자라요";
+
+        /// <summary>직장 월급날 대출 카드의 제목이에요 (결정 540).</summary>
+        public const string PaydayLoanTitle = "월급날 대출 상환이 모자라요";
+
+        /// <summary>
+        /// 생활비 대출 카드예요: 노후 결과 카드나 직장 월급날 위에 뜨고 [대출 받기]·[여기서 끝내기]만 있어요 (결정 533~535). 글자는 제안이에요.
+        /// 기간은 새 대출(60달)만 "5년"이고, 합친 대출은 남은 달이에요.
+        /// </summary>
+        public static WorkCardData LoanCard(LoanOffer offer, Action take, Action end, string title = LoanTitle)
+        {
+            string term = offer.Months == LivingLoan.Months ? $"{LivingLoan.Months / 12}년" : $"남은 {offer.Months}달";
+            string rate = (offer.Rate * 100).ToString("0.0", CultureInfo.InvariantCulture);
+            return new WorkCardData
+            {
+                Title = title,
+                Message = $"대출 {UiText.Number(offer.Amount)}원 · {term} · 연 {rate}% · 월 {UiText.Number(offer.Monthly)}원"
+                    + "\n안 받으면 여기서 인생이 끝나요",
+                Buttons = new List<CardButton> { Button("대출 받기", take), Button("여기서 끝내기", end) },
+            };
         }
 
         // 현금 변화, 생활비·연금(둘 다 0이면 줄 없음), 그리고 당첨한 복권이 있으면 그 상금이에요 (결정 508·532).

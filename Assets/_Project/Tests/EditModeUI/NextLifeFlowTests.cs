@@ -29,13 +29,14 @@ namespace NthLife.UI.Tests
         {
             JobPlay jobs = Hired(out WorkSession work);
             jobs.School.AddMoney(FireMoney);
+            PinWealthTier(jobs.School, LegacyRules.PoorStartTier); // 가장 낮은 집에서 시작해서 환생석이 두 배예요
             using (TownRig rig = Rig(jobs, work))
             {
                 rig.Call("NextSlot");
                 int before = Account(rig).rebirth_stones;
                 Click(rig, "여기서 끝내기");
                 Assert.That(FinalTexts(rig), Does.Contain("다음 인생").And.Contain("앨범 보기"));
-                int stones = LegacyRules.FirstBadge * (jobs.School.WealthTier == 0 ? 2 : 1);
+                int stones = LegacyRules.FirstBadge * LegacyRules.PoorStartFactor;
                 Assert.That(FinalTexts(rig), Does.Contain("파이어족").And.Contain($"환생석 +{stones}"));
                 AccountData account = rig.Reload().Data.account;
                 Assert.That(account.badges, Is.EqualTo(new[] { "Fire" }));
@@ -44,6 +45,13 @@ namespace NthLife.UI.Tests
                 Assert.That(account.closet.coins, Is.GreaterThan(0), "엔딩 코인");
                 AssertFireEntry(account.life_album.Single(), work.RankName);
             }
+        }
+
+        // 시험 판은 형편 4로 시작해요. 두 배 규칙을 보려고 시작 형편만 바꿔요 (세션은 형편을 시작 때만 정해서 저장 칸 값이에요).
+        private static void PinWealthTier(SchoolLifeSession school, int tier)
+        {
+            typeof(SchoolLifeSession).GetProperty(nameof(SchoolLifeSession.WealthTier)).SetValue(school, tier);
+            Assert.That(school.WealthTier, Is.EqualTo(tier));
         }
 
         private static void AssertFireEntry(AlbumEntry entry, string rank)
@@ -249,6 +257,62 @@ namespace NthLife.UI.Tests
                 rig.Call("ShowFinal");
                 Assert.That(jobs.School.IsEarlyEnded, Is.False);
                 Assert.That(rig.Reload().Data.account.badges, Is.EqualTo(new[] { "Fire" }));
+            }
+        }
+
+        // 노후에 돈이 없으면 [5년 보내기]가 첫 칸 앞에서 멈춰 결과 카드 없이 대출 카드예요. [여기서 끝내기]는 조기 종료 팝업 없이
+        // 마무리 화면이고, 조기 종료라 환생석 두 배는 없어요 (결정 533·535).
+        [Test]
+        public void DeclineLoanEndsLifeAsEarlyEnd()
+        {
+            using (TownRig rig = Retired(out JobPlay jobs, out _))
+            {
+                jobs.School.AddMoney(-jobs.School.Money);
+                Click(rig, "5년 보내기");
+                Assert.That(Title(rig), Is.EqualTo("생활비가 모자라요"));
+                Assert.That(Buttons(rig), Is.EqualTo(new[] { "대출 받기", "여기서 끝내기" }));
+                Click(rig, "여기서 끝내기");
+                Assert.That(jobs.School.EndedByDebt, Is.True);
+                Assert.That(rig.Get<FinalView>("_final").gameObject.activeSelf, Is.True, "팝업 없이 마무리 화면");
+                Assert.That(FinalTexts(rig), Does.Contain("생활비를 못 내서 인생이 끝나요").And.Contain("조기 종료"));
+                Assert.That(FinalTexts(rig), Does.Not.Contain("배)"));
+                Assert.That(rig.Reload().Data.account.badges, Does.Contain(nameof(EndingKind.EarlyEnd)));
+                Assert.That(rig.Reload().Data.life.in_progress, Is.False);
+            }
+        }
+
+        // [대출 받기]면 빌린 돈으로 남은 해를 이어 보내고 결과 카드를 보여 줘요 (결정 534·535).
+        [Test]
+        public void AcceptLoanContinuesBundle()
+        {
+            using (TownRig rig = Retired(out JobPlay jobs, out _))
+            {
+                jobs.School.AddMoney(-jobs.School.Money);
+                int age = jobs.School.Age;
+                Click(rig, "5년 보내기");
+                Click(rig, "대출 받기");
+                Assert.That(rig.Get<FinanceSession>("_finance").LivingLoan.IsOpen, Is.True);
+                Assert.That(Title(rig), Does.StartWith($"{age}세 → "));
+                Assert.That(jobs.School.Age, Is.GreaterThan(age));
+            }
+        }
+
+        // 대출 카드가 뜬 채 끄고 다시 켜면 노후 카드로 돌아와 새 묶음을 보내요 (L11).
+        [Test]
+        public void ReloadWithLoanCardReturnsToOldAge()
+        {
+            using (TownRig rig = Retired(out JobPlay jobs, out _))
+            {
+                jobs.School.AddMoney(-jobs.School.Money);
+                Click(rig, "5년 보내기");
+                Assert.That(Title(rig), Is.EqualTo("생활비가 모자라요"));
+                rig.Call("SaveLife");
+                using (TownRig resumed = TownRig.Resumed(rig.Files))
+                {
+                    Assert.That(Title(resumed), Is.EqualTo("노후"));
+                    Click(resumed, "5년 보내기");
+                    Assert.That(Title(resumed), Is.EqualTo("생활비가 모자라요"));
+                }
             }
         }
 

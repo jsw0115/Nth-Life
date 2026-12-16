@@ -125,6 +125,7 @@ namespace NthLife.UI
             ShowLotteryFloat(); // 칸의 마지막 날이라 기다린 복권 글자·돈 소식도 마을이 보일 때 띄워요
             ShowHousingNotes(); // 신용·청년월세·잔소리 쪽지도 돈 칩 글자로 (복권 글자가 끝난 뒤)
             ShowFamilyFloats(); // 자녀 나이·손주·첫만남이용권 글자도 (구현계획_가족 Task 8)
+            ShowPaydayLoanCard(); // 멈춘 월급날의 대출 카드가 돈 소식보다 먼저예요 (결정 536)
             ShowFinanceNews();
             ShowAchievementNews(); // 출석 도장·새 업적 글자도 마을이 보일 때 한 번 띄워요
         }

@@ -79,6 +79,7 @@ namespace NthLife.Life
             Market = new StockMarket();
             Lottery = new LotteryBox();
             Housing = new HousingLedger();
+            LivingLoan = new LivingLoan();
             Family = new FamilyLedger();
             if (plan)
             {
@@ -100,6 +101,9 @@ namespace NthLife.Life
 
         /// <summary>주거 장부: 사는 곳, 보증금, 청년월세, 신용 등급 (결정 127·435·455~464).</summary>
         public HousingLedger Housing { get; }
+
+        /// <summary>생활비 대출 장부: 노후·월급날에 모자란 돈을 빌려요 (결정 534). 장부를 통째로 바꾸는 건 되살릴 때예요 (Restore).</summary>
+        public LivingLoan LivingLoan { get; private set; }
 
         /// <summary>가족 장부: 연애·청혼·결혼·비혼 (결정 436·446·469·471).</summary>
         public FamilyLedger Family { get; }
@@ -127,6 +131,21 @@ namespace NthLife.Life
             _school.AddMoney(-amount);
             Deposit.Put(amount);
             return true;
+        }
+
+        /// <summary>생활비 대출을 받아요: 장부에 빚을 더하고 같은 돈을 가진 돈에 넣어요. 금리는 지금 신용 등급이에요 (결정 534).</summary>
+        public void BorrowLiving(long amount)
+        {
+            LivingLoan.Borrow(amount, Housing.Credit.Grade);
+            _school.AddMoney(amount);
+        }
+
+        /// <summary>생활비 대출을 먼저 갚아요. 가진 돈과 빚 중 작은 만큼만 갚고, 실제로 갚은 돈을 돌려줘요.</summary>
+        public long PayOffLivingLoan(long amount)
+        {
+            long paid = LivingLoan.PayOff(Math.Min(amount, _school.Money));
+            _school.AddMoney(-paid);
+            return paid;
         }
 
         /// <summary>예금에서 빼요. 잔액보다 많거나 0원 이하면 false예요.</summary>
@@ -222,13 +241,13 @@ namespace NthLife.Life
         public FinanceNews TakeNews() => _news.Count > 0 ? _news.Dequeue() : FinanceNews.None;
 
         /// <summary>
-        /// 순자산: 가진 돈 + 예금 + 적금 넣은 돈 + 주식 값 + 맡긴 보증금 + 내 집값 - 주택·전세 대출 - 학자금 잔액
+        /// 순자산: 가진 돈 + 예금 + 적금 넣은 돈 + 주식 값 + 맡긴 보증금 + 내 집값 - 주택·전세 대출 - 생활비 대출 - 학자금 잔액
         /// (인생 초안 4-2, 결정 462).
         /// </summary>
         public long NetWorth(long loanBalance)
         {
             long assets = _school.Money + Deposit.Balance + Saving.Paid + Market.Value + Housing.Deposit;
-            return assets + Housing.HouseValue - Housing.LoanBalance - loanBalance;
+            return assets + Housing.HouseValue - Housing.LoanBalance - LivingLoan.Balance - loanBalance;
         }
 
         /// <summary>

@@ -141,6 +141,11 @@ namespace NthLife.Life
         // 한 걸음이에요. 멈출 까닭이 생기면 그 까닭을, 아니면 null이에요.
         private OfflineStop? Step()
         {
+            if (_loop.Held)
+            {
+                return OfflineStop.Popup; // 월급날 대출 카드를 기다려요. 시간이 다 돼도 멈춘 까닭은 이것이에요 (결정 536)
+            }
+
             if (_left <= 0)
             {
                 return OfflineStop.TimeUsed;

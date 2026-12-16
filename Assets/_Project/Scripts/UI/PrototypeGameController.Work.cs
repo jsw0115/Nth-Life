@@ -19,6 +19,7 @@ namespace NthLife.UI
         private WorkSession _work;
         private WorkPresenter _workPresenter;
         private InterviewSession _examRun; // 지금 풀고 있는 승진 시험 (없으면 null)
+        private int _heldPay; // 대출 카드를 기다리는 월급날의 순수입 (돈 칩 글자용, 꺼 둔 동안 멈췄으면 0). 저장하지 않아요
 
         private ScreenView[] WorkViews() => new ScreenView[] { _yearEnd, _workCard, _tapRush, _moneyMenu };
 
@@ -268,19 +269,78 @@ namespace NthLife.UI
 
             int slotInYear = _session.SlotsDone % _rules.slots_per_year;
             int net = _work.PassDay(slotInYear, dayInSlot);
-
-            // 돈 세션도 하루를 지나요: 월급날 청년월세·적금 납입·신문값, 월말 이자 쌓기·그래프·추첨. 소식은 카드로 차례로 떠요
-            // (결정 140·141·143). 월급 글자에 청년월세가 함께 떠야 해서 돈 세션이 먼저 지나요 (최종 리뷰 M-2).
-            LotteryResult lottery = _finance?.PassDay(slotInYear, dayInSlot, net > 0);
-            ShowPay(net);
-            ShowLotteryResult(lottery);
-            ShowFinanceNews();
+            _heldPay = net; // 멈추면 돈 세션의 그날은 카드 답 뒤로 미루고 이 글자를 그때 띄워요 (OnPaydayLoanTaken)
+            if (!HoldPayday(net > 0))
+            {
+                PassFinanceDay(slotInYear, dayInSlot, net);
+            }
 
             // 사건은 날마다 차례로 날짜를 넘겨요. 여행·입원 칸이면 줄에서 기다려요 (구현계획_직장말풍선 E1).
             // 밤에도 기다렸다가 아침 첫날에 떠요 (결정 388, 달력 개편 1-3). 육아 칸의 사건은 버려요 (결정 472).
             int day = GameCalendar.DayOfYear(slotInYear, dayInSlot);
             bool open = WorkFlow.EventsOpen(_loop.Kind, _loop.Place) && !_loop.Asleep;
             _work.Events.PassDay(day, open, _loop.Kind == SlotKind.Parenting);
+        }
+
+        // 돈 세션도 하루를 지나요: 월급날 청년월세·적금 납입·신문값, 월말 이자 쌓기·그래프·추첨. 소식은 카드로 차례로 떠요
+        // (결정 140·141·143). 월급 글자에 청년월세가 함께 떠야 해서 돈 세션이 먼저 지나요 (최종 리뷰 M-2). 생활비 대출 마감을
+        // 넘겨 빚으로 끝났으면 날을 멈춰 그 자리에서 끝내요 (L9: 칸 끝까지 흘리지 않아요, ShowPaydayLoanCard).
+        private void PassFinanceDay(int slotInYear, int dayInSlot, int net)
+        {
+            LotteryResult lottery = _finance?.PassDay(slotInYear, dayInSlot, net > 0);
+            _loop.Held = _session.EndedByDebt;
+            ShowPay(net);
+            ShowLotteryResult(lottery);
+            ShowFinanceNews();
+        }
+
+        // 월급날 상환이 모자라면 날을 멈춰요: 카드는 마을이 보일 때 떠요(ShowPaydayLoanCard). 멈춘 동안은 판을 저장하지 않아서
+        // 다시 켜면 같은 월급날에서 다시 멈춰요 (결정 536, L13). 온라인과 꺼 둔 동안이 같이 써요.
+        private bool HoldPayday(bool payday)
+        {
+            if (!payday || _finance == null || _finance.PaydayShort <= 0)
+            {
+                return false;
+            }
+
+            _loop.Held = true;
+            return true;
+        }
+
+        // 멈춘 월급날의 대출 카드예요. 노후 카드와 같은 카드지만 제목은 달라요 (결정 533~536). 빚으로 끝나 멈췄으면 마무리 화면이에요.
+        // 날이 지나는 중(DayPassed)이 아니라 마을을 그릴 때(ShowDay) 띄워요: 다른 카드가 떠 있으면 닫힌 뒤예요.
+        private void ShowPaydayLoanCard()
+        {
+            if (_loop == null || !_loop.Held || !TownOpen())
+            {
+                return;
+            }
+
+            if (_session.EndedByDebt)
+            {
+                ShowEarlyEnd();
+                return;
+            }
+
+            if (_finance.PaydayShort <= 0)
+            {
+                OnPaydayLoanTaken(); // 기다리는 사이 돈이 생겼으면 빌리지 않고 그 월급날을 그대로 보내요
+                return;
+            }
+
+            ShowCard(EndingPresenter.LoanCard(_finance.PaydayOffer(),
+                () => Guarded(OnPaydayLoanTaken), () => Guarded(OnLoanDeclined), EndingPresenter.PaydayLoanTitle));
+        }
+
+        // [대출 받기]: 모자란 만큼 빌려 멈춘 월급날(바로 앞 날)의 돈 세션을 마저 보내고 날을 다시 흘려요. 카드를 닫으며 저장해요.
+        private void OnPaydayLoanTaken()
+        {
+            _finance.PassPaydayWithLoan(_session.SlotsDone % _rules.slots_per_year, _loop.DayIndex - 1);
+            _loop.Held = false;
+            CloseWorkCard();
+            ShowPay(_heldPay);
+            _heldPay = 0;
+            ShowFinanceNews();
         }
 
         // 월급이 들어온 날이면 돈 칩에 띄우고 첫 월급·누적 야근 같은 업적을 살펴요 (결정 32).

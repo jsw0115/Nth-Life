@@ -853,7 +853,7 @@ namespace NthLife.Life
         {
             Gauges.Clamp(_rules.gauge_min, _rules.gauge_max);
             ZeroResult zero = _gaugeSystem.CheckZeros(Gauges);
-            IsEarlyEnded = zero == ZeroResult.EarlyEnd;
+            IsEarlyEnded = IsEarlyEnded || zero == ZeroResult.EarlyEnd; // 칸 중간 빚 종료(EndByDebt)를 지우지 않아요
             _hospitalPending = zero == ZeroResult.Hospital;
             _history.Add(new SlotRecord { SlotIndex = SlotsDone, Label = label });
             SlotsDone++;
@@ -869,6 +869,15 @@ namespace NthLife.Life
 
         /// <summary>생존 게이지 0 횟수가 한도에 닿았는지.</summary>
         public bool ZeroLimitReached => _gaugeSystem.ZeroCount >= _rules.zero_limit;
+
+        /// <summary>생활비를 못 내서 인생을 끝내요 (결정 533·534). early_ended로 저장되고 0 횟수는 그대로예요.</summary>
+        public void EndByDebt() => IsEarlyEnded = true;
+
+        /// <summary>
+        /// 빚으로 끝난 판이에요: 조기 종료인데 두 번째 0이 아니에요(0으로 끝나면 늘 한도에 닿아요). 따로 저장하지 않아도
+        /// 다시 켜면 같아요.
+        /// </summary>
+        public bool EndedByDebt => IsEarlyEnded && !ZeroLimitReached;
 
         /// <summary>
         /// 노후의 해 끝 0 판정이에요. 범위를 자르고 지금까지의 횟수에 이어서 세요. 첫 번째 0이면 칸을 쓰지 않고 바로

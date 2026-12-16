@@ -16,11 +16,13 @@ namespace NthLife.UI
     {
         private RetireActivity[] _picks; // 노후 카드에서 고른 세 칸 (저장하지 않아요)
         private bool _endedByCard; // [여기서 끝내기]로 끝낸 판
+        private int _bundleEnd; // 대출 카드로 멈춘 묶음의 끝 나이예요. 0이면 새 묶음이에요 (저장하지 않아요, L11)
 
         private bool Retired => _work != null && _work.IsRetired;
 
-        // 끝난 판(100세·두 번째 0)은 묻지 않고 정산에서 적어요 (RecordFinalEndings).
-        private bool LifeOver => Retired && (_session.Age >= RetirementRules.EndAge || _session.ZeroLimitReached);
+        // 끝난 판(100세·두 번째 0·빚)은 묻지 않고 정산에서 적어요 (RecordFinalEndings).
+        private bool LifeOver => Retired
+            && (_session.Age >= RetirementRules.EndAge || _session.ZeroLimitReached || _session.IsEarlyEnded);
 
         private bool EndingDue => _finance != null && !LifeOver && _endings.NewlyMet(Facts()).Count > 0;
 
@@ -29,6 +31,7 @@ namespace NthLife.UI
             _endings = new EndingLedger(); // 앞 인생의 엔딩은 따라오지 않아요
             _picks = new[] { RetireActivity.HealthCare, RetireActivity.Hobby, RetireActivity.HomeRest };
             _endedByCard = false;
+            _bundleEnd = 0;
         }
 
         // 지금의 엔딩 판정 값이에요. 정년퇴직은 예약·취준 해·대표가 아닌 정년 은퇴에 그 회사 10년이어야 해요 (G6, 결정 491·507).
@@ -168,14 +171,45 @@ namespace NthLife.UI
             ShowOldAge();
         }
 
-        // [5년 보내기]: 바로 계산하고 결과 카드를 띄워요 (결정 488). 자녀 결혼을 굴린 결과라 바로 저장해요.
+        // [5년 보내기]: 바로 계산하고 결과 카드를 띄워요 (결정 488). 자녀 결혼을 굴린 결과라 바로 저장해요. 돈이 모자랄 칸
+        // 앞에서 멈췄으면 그때까지의 결과 뒤에 대출 카드예요(한 칸도 안 지났고 입원도 없으면 바로 대출 카드, 결정 535). 묶음 도중에는
+        // NextSlot을 거치지 않아서 다른 카드가 끼지 않아요.
         private void OnBundlePassed()
         {
             ClearOldAgeNews();
-            BundleReport report = NewRetirement().Pass(_picks);
+            int slots = _session.SlotsDone;
+            RetirementSession retirement = NewRetirement();
+            BundleReport report = _bundleEnd > 0 ? retirement.Resume(_picks, _bundleEnd) : retirement.Pass(_picks);
+            LoanOffer offer = report.LoanOffer;
+            _bundleEnd = offer != null ? report.EndAge : 0;
             RefreshTown(); // 지난 해의 코인 (결정 300·359)
             SaveLifeIfAllowed();
-            ShowCard(EndingPresenter.Result(report, () => Guarded(OnBundleClosed)));
+            Action next = offer == null ? OnBundleClosed : (Action)(() => ShowLoanCard(offer));
+            if (offer != null && _session.SlotsDone == slots && !report.Hospital)
+            {
+                next();
+                return;
+            }
+
+            ShowCard(EndingPresenter.Result(report, () => Guarded(next)));
+        }
+
+        private void ShowLoanCard(LoanOffer offer) => ShowCard(EndingPresenter.LoanCard(offer,
+            () => Guarded(() => OnLoanTaken(offer)), () => Guarded(OnLoanDeclined)));
+
+        // [대출 받기]: 빌린 돈으로 남은 해를 이어서 계산해요. 또 모자라면 다시 멈춰요.
+        private void OnLoanTaken(LoanOffer offer)
+        {
+            _finance.BorrowLiving(offer.Amount);
+            OnBundlePassed();
+        }
+
+        // [여기서 끝내기]: 생활비를 못 내서 그 자리에서 끝나요. 조기 종료 팝업 없이 마무리 화면이에요 (결정 533).
+        private void OnLoanDeclined()
+        {
+            _bundleEnd = 0;
+            _session.EndByDebt();
+            ShowFinal();
         }
 
         private void OnBundleClosed()

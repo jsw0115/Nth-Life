@@ -24,6 +24,7 @@ namespace NthLife.Life
                 saving = Saving.ToSave(),
                 lottery = Lottery.ToSave(),
                 stock = Market.ToSave(),
+                living_loan = LivingLoan.ToSave(),
             };
             foreach (FinanceNews news in _news)
             {
@@ -49,7 +50,7 @@ namespace NthLife.Life
             return session;
         }
 
-        // 새로 만든 세션에만 불러와요. 소식·금액을 먼저 검사하고, 예금·적금·복권·주식은 각자 검사한 뒤 되살려요.
+        // 새로 만든 세션에만 불러와요. 소식·금액·생활비 대출을 먼저 검사하고, 예금·적금·복권·주식은 각자 검사한 뒤 되살려요.
         private void Restore(FinanceSaveData data)
         {
             if (!data.has_finance || data.last_payout < 0)
@@ -58,10 +59,13 @@ namespace NthLife.Life
             }
 
             FinanceNews[] news = ReadNews(data);
+            LivingLoanSaveData d = data.living_loan;
+            LivingLoan living = LivingLoan.Restore(d.balance, d.rate, d.due_months, d.monthly, d.defaulted);
             Deposit.Restore(data.deposit);
             Saving.Restore(data.saving);
             Lottery.Restore(data.lottery);
             Market.Restore(data.stock);
+            LivingLoan = living;
             Newspaper = data.newspaper;
             NewspaperPaid = data.newspaper_paid;
             LastPayout = data.last_payout;

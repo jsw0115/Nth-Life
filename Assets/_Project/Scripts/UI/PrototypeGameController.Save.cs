@@ -23,7 +23,9 @@ namespace NthLife.UI
 
         // 판을 저장해도 되는지 (S4): 마감 탭 연타 중이거나 안내 팝업의 이어 갈 동작이 남았으면 아니에요. _locked는 보지 않아요:
         // Guarded는 한 번에 끝나 백그라운드 저장이 반쯤 돈 동작을 볼 수 없고, 결정 뒤 저장(5b)은 Guarded 안에서 불러요 (S4와 다름).
-        private bool CanSaveLife => LifeStarted && !_tapRush.gameObject.activeSelf && _afterPopup == null;
+        // 월급날 대출 카드를 기다리는 동안(Held)도 아니에요: 월급만 들어온 날을 저장하지 않아 다시 켜면 같은 월급날에 멈춰요 (결정 536).
+        private bool CanSaveLife =>
+            LifeStarted && !_tapRush.gameObject.activeSelf && _afterPopup == null && _loop?.Held != true;
 
         // 판이 진행 중인지: 학교를 고른 뒤부터 마무리 화면 전까지예요 (S1). 구경은 마무리 뒤라 늘 아니에요.
         private bool LifeStarted => _lifeActive && !_touring;

@@ -51,6 +51,12 @@ namespace NthLife.UI
         /// <summary>꺼 둔 동안 받은 부모급여 줄: "부모급여 +1,000,000원" (결정 437, 제안 문구).</summary>
         public static string BenefitLine(long received) => $"부모급여 +{UiText.Number(received)}원";
 
+        /// <summary>월급날 상환이 모자라 꺼 둔 진행이 멈춘 까닭 줄: "월급날 대출 상환에 878,876원이 모자라 멈췄어요" (결정 536, 제안 문구).</summary>
+        public static string ShortLine(long shortfall) => $"월급날 대출 상환에 {UiText.Number(shortfall)}원이 모자라 멈췄어요";
+
+        /// <summary>꺼 둔 동안 생활비 대출 마감을 넘겨 인생이 끝난 까닭 줄이에요. 노후 결과 카드 줄과 같아요 (결정 534, 제안 문구).</summary>
+        public const string DebtEndLine = "생활비 대출을 다 못 갚아 인생이 끝나요";
+
         private static void AddTime(List<string> lines, OfflineReport r)
         {
             if (r.ClockBack)

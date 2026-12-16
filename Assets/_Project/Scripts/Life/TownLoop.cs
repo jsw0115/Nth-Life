@@ -88,6 +88,12 @@ namespace NthLife.Life
         /// <summary>위험해서 시간이 멈췄는지.</summary>
         public bool Paused { get; private set; }
 
+        /// <summary>
+        /// 월급날 대출 카드(또는 빚 종료)를 기다리는 동안 참이에요: 날이 지나지 않아요 (결정 536). 저장하지 않아요: 멈춘 동안은
+        /// 판을 저장하지 않아서 다시 켜면 같은 월급날에 다시 멈춰요.
+        /// </summary>
+        public bool Held { get; set; }
+
         /// <summary>이번 장소 칸에 적용할 선택지. 강제 휴식이거나 아직이면 null.</summary>
         public ChoiceData Pick { get; private set; }
 
@@ -269,7 +275,7 @@ namespace NthLife.Life
         /// </summary>
         public bool Tick(float seconds)
         {
-            if (!Running || !Arrived || Paused)
+            if (!Running || !Arrived || Paused || Held)
             {
                 return false;
             }
@@ -284,7 +290,7 @@ namespace NthLife.Life
         private bool PassDays()
         {
             int days = DaysInSlot;
-            while (DayIndex < days && Elapsed >= (DayIndex + 1) * GameCalendar.DaySeconds)
+            while (!Held && DayIndex < days && Elapsed >= (DayIndex + 1) * GameCalendar.DaySeconds)
             {
                 PassDay(days);
             }

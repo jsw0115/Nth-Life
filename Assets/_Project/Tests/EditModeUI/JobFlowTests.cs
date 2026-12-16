@@ -709,15 +709,14 @@ namespace NthLife.UI.Tests
             }
         }
 
-        // 대출이 있는 월급날에는 돈 칩 글자에 상환액이 함께 떠요: 내 집은 "대출 −₩…", 전세는 "대출 이자 −₩…", 낼 돈이 모자라면
-        // "대출 못 냈어요". 돈 칩은 월급에서 상환액만큼 덜 늘어요 (최종 리뷰 B I-1, 결정 462).
-        [TestCase(HomeStage.Owned, false, false)]
-        [TestCase(HomeStage.Jeonse, true, false)]
-        [TestCase(HomeStage.Owned, false, true)]
-        public void PaydayFloatShowsTheLoanRepayment(HomeStage stage, bool interestOnly, bool broke)
+        // 대출이 있는 월급날에는 돈 칩 글자에 상환액이 함께 떠요: 내 집은 "대출 −₩…", 전세는 "대출 이자 −₩…". 돈 칩은 월급에서
+        // 상환액만큼 덜 늘어요 (최종 리뷰 B I-1, 결정 462). 낼 돈이 모자란 월급날("대출 못 냈어요")은 이제 대출 카드예요
+        // (결정 536이 결정 458을 좁힘, PaydayShortRepayOffersLoan).
+        [TestCase(HomeStage.Owned, false)]
+        [TestCase(HomeStage.Jeonse, true)]
+        public void PaydayFloatShowsTheLoanRepayment(HomeStage stage, bool interestOnly)
         {
-            int payDay = Enumerable.Range(0, GameCalendar.DaysIn(0))
-                .First(d => GameCalendar.Date(0, d).day == WorkRules.PayDay);
+            int payDay = PayDayIndex();
             WorkPlay play = WorkPlay.Begin();
             FinanceSession finance = Finance(play, Draws(0.5, 0.0, 0.5));
             long cash = stage == HomeStage.Owned ? 300_000_000 : 100_000_000; // 전세는 모자란 만큼 빌려요
@@ -725,11 +724,6 @@ namespace NthLife.UI.Tests
             Assert.That(stage == HomeStage.Owned ? finance.BuyHouse() : finance.MoveHome(HomeStage.Jeonse), Is.True);
             long due = finance.Housing.Loan.Due;
             Assert.That(finance.Housing.Loan.InterestOnly, Is.EqualTo(interestOnly));
-            if (broke)
-            {
-                play.School.AddMoney(-play.School.Money);
-            }
-
             using (TownRig rig = AtWorkWith(play, finance))
             {
                 TownLoop loop = rig.Loop;
@@ -738,9 +732,111 @@ namespace NthLife.UI.Tests
                 rig.PassDay();
                 string text = rig.Grade.Hud.MoneyFloatText;
                 long net = long.Parse(text.Split(' ')[0].Substring(2).Replace(",", ""));
-                Assert.That(text, broke ? Does.EndWith(" · 대출 못 냈어요")
-                    : Does.EndWith((interestOnly ? " · 대출 이자 −₩" : " · 대출 −₩") + UiText.Number(due)), text);
-                Assert.That(rig.Session.Money - before, Is.EqualTo(broke ? net : net - due), "돈 칩이 상환액만큼 덜 늘어요");
+                Assert.That(text, Does.EndWith((interestOnly ? " · 대출 이자 −₩" : " · 대출 −₩") + UiText.Number(due)), text);
+                Assert.That(rig.Session.Money - before, Is.EqualTo(net - due), "돈 칩이 상환액만큼 덜 늘어요");
+            }
+        }
+
+        private static int PayDayIndex() => Enumerable.Range(0, GameCalendar.DaysIn(0))
+            .First(d => GameCalendar.Date(0, d).day == WorkRules.PayDay);
+
+        // 내 집 대출이 있고 돈이 하나도 없는 판의 월급날 바로 앞이에요. 순수입만으로는 상환이 모자라요.
+        private static TownRig ShortPaydayRig(out FinanceSession finance)
+        {
+            int payDay = PayDayIndex();
+            WorkPlay play = WorkPlay.Begin();
+            finance = Finance(play, Draws(0.5, 0.0, 0.5));
+            play.School.AddMoney(-play.School.Money + 300_000_000);
+            Assert.That(finance.BuyHouse(), Is.True);
+            play.School.AddMoney(-play.School.Money);
+            TownRig rig = AtWorkWith(play, finance);
+            TownLoop loop = rig.Loop;
+            rig.PassDaysUntil(() => loop.DayIndex > payDay - 1);
+            return rig;
+        }
+
+        // 월급날 상환이 가진 돈보다 크면 못 내기 전에 대출 카드가 떠요. 날이 멈추고 신용·빚은 그대로이고(못 낸 달 −1 없음),
+        // 기다리는 동안 판을 저장하지 않아요. 카드를 가려도 날은 안 가고 마을이 보이면 다시 떠요 (결정 536, L13).
+        [Test]
+        public void PaydayShortRepayOffersLoan()
+        {
+            using (TownRig rig = ShortPaydayRig(out FinanceSession finance))
+            {
+                rig.PassDay();
+                int day = rig.Loop.DayIndex;
+                Assert.That(CardTitle(rig), Is.EqualTo("월급날 대출 상환이 모자라요"));
+                Assert.That(rig.Loop.Held, Is.True);
+                Assert.That(finance.Housing.Credit.Grade, Is.EqualTo(3), "못 낸 달 −1이 없어요");
+                Assert.That(finance.Housing.Loan.MonthsLeft, Is.EqualTo(360));
+                Assert.That((bool)rig.Call("get_CanSaveLife"), Is.False);
+                rig.Get<WorkCardPopup>("_workCard").Hide();
+                rig.Frame(TownLoop.MaxStep);
+                Assert.That(rig.Loop.DayIndex, Is.EqualTo(day), "날이 멈춰요");
+                Assert.That(CardTitle(rig), Is.EqualTo("월급날 대출 상환이 모자라요"));
+            }
+        }
+
+        // [대출 받기]: 모자란 만큼만 받아 그 상환을 내고 날이 다시 흘러요. 월급 글자에 상환액이 떠요.
+        [Test]
+        public void AcceptPaysRepayment()
+        {
+            using (TownRig rig = ShortPaydayRig(out FinanceSession finance))
+            {
+                long due = finance.Housing.Loan.Due;
+                rig.PassDay();
+                long shortfall = finance.PaydayShort;
+                Click(rig, "대출 받기");
+                Assert.That(CardTitle(rig), Is.Null);
+                Assert.That(rig.Loop.Held, Is.False);
+                Assert.That(finance.Housing.Loan.MonthsLeft, Is.EqualTo(359));
+                Assert.That(finance.Housing.Credit.Grade, Is.EqualTo(3));
+                Assert.That(finance.LivingLoan.Balance, Is.EqualTo(shortfall));
+                Assert.That(rig.Session.Money, Is.EqualTo(0L));
+                Assert.That(rig.Grade.Hud.MoneyFloatText, Does.EndWith(" · 대출 −₩" + UiText.Number(due)));
+                int day = rig.Loop.DayIndex;
+                rig.PassDay();
+                Assert.That(rig.Loop.DayIndex, Is.EqualTo(day + 1));
+            }
+        }
+
+        // 카드를 기다리는 사이 돈이 생기면(예금 찾기·이사 보증금 등) 빌리지 않고 그 월급날을 그대로 보내고 날이 다시 흘러요.
+        [Test]
+        public void MoneyArrivingReleasesHold()
+        {
+            using (TownRig rig = ShortPaydayRig(out FinanceSession finance))
+            {
+                rig.PassDay();
+                rig.Get<WorkCardPopup>("_workCard").Hide();
+                rig.Session.AddMoney(finance.PaydayShort);
+                rig.Frame(TownLoop.MaxStep);
+                Assert.That(rig.Loop.Held, Is.False);
+                Assert.That(CardTitle(rig), Is.Null);
+                Assert.That(finance.Housing.Loan.MonthsLeft, Is.EqualTo(359));
+                Assert.That(finance.LivingLoan.IsOpen, Is.False);
+            }
+        }
+
+        // 직장에서도 생활비 대출 마감 달에 다 못 내면 그 월급날에 바로 끝나요: 칸 끝까지 기다리지 않아요 (L9, 결정 534).
+        [Test]
+        public void DeadlineDefaultEndsAtPayday()
+        {
+            int payDay = PayDayIndex();
+            WorkPlay play = WorkPlay.Begin();
+            FinanceSession finance = Finance(play, Draws(0.5, 0.0, 0.5));
+            finance.BorrowLiving(600_000_000);
+            for (var i = 0; i < LivingLoan.Months - 1; i++)
+            {
+                play.School.AddMoney(finance.LivingLoan.Due);
+                finance.PassDay(Slot, payDay, true);
+            }
+
+            play.School.AddMoney(-play.School.Money);
+            using (TownRig rig = AtWorkWith(play, finance))
+            {
+                TownLoop loop = rig.Loop;
+                rig.PassDaysUntil(() => loop.DayIndex > payDay);
+                Assert.That(rig.Session.EndedByDebt, Is.True);
+                Assert.That(rig.Get<FinalView>("_final").gameObject.activeSelf, Is.True, "칸 끝을 기다리지 않아요");
             }
         }
 
@@ -1135,6 +1231,58 @@ namespace NthLife.UI.Tests
                 {
                     AssertSameTown(saved, resumed);
                     AssertSameWork(saved, resumed);
+                }
+            }
+        }
+
+        // 내 집을 사고 돈을 다 쓴 직장 판이 월급날에서 멈춰 대출 카드가 뜬 채예요 (판을 저장하는 실제 흐름의 장치).
+        private static TownRig HeldPaydayRig()
+        {
+            TownRig rig = WorkingRig();
+            rig.Session.AddMoney(200_000_000);
+            Assert.That(rig.Get<FinanceSession>("_finance").BuyHouse(), Is.True);
+            rig.Session.AddMoney(-rig.Session.Money);
+            rig.Get<WorkSession>("_work").Events.Clear();
+            rig.StepMap();
+            TownLoop loop = rig.Loop;
+            rig.PassDaysUntil(() => loop.Held);
+            Assert.That(CardTitle(rig), Is.EqualTo("월급날 대출 상환이 모자라요"));
+            return rig;
+        }
+
+        // [여기서 끝내기]: 칸 중간에서 그 자리에서 조기 종료예요. 팝업 없이 마무리 화면이고, 정산해 판 저장을 비우고 조기 종료
+        // 뱃지를 줘요 (결정 533, Task 5와 같은 길).
+        [Test]
+        public void DeclineEndsLife()
+        {
+            using (TownRig rig = HeldPaydayRig())
+            {
+                ClickCard(rig, "여기서 끝내기");
+                Assert.That(rig.Session.EndedByDebt, Is.True);
+                Assert.That(rig.Get<FinalView>("_final").gameObject.activeSelf, Is.True, "팝업 없이 마무리 화면");
+                GameSaveStore reloaded = rig.Reload();
+                Assert.That(reloaded.Data.life.in_progress, Is.False);
+                Assert.That(reloaded.Data.account.badges, Does.Contain(nameof(EndingKind.EarlyEnd)));
+            }
+        }
+
+        // 월급날 대출 카드가 뜬 채 끄면 판은 월급날 앞 저장 그대로예요(기다리는 동안 저장하지 않음). 다시 켜서 날이 흐르면 같은
+        // 월급날에 다시 멈춰 카드가 떠요: 저장 형식을 바꾸지 않아요 (결정 536, Task 7은 받은 대출 장부만).
+        [Test]
+        public void ReloadWithPaydayCardStopsAgain()
+        {
+            using (TownRig saved = HeldPaydayRig())
+            {
+                int day = saved.Loop.DayIndex;
+                saved.Call("OnApplicationPause", true);
+                using (TownRig resumed = TownRig.Resumed(saved.Files))
+                {
+                    TownLoop again = resumed.Loop;
+                    Assert.That(again.DayIndex, Is.LessThan(day), "월급날 앞 저장이에요");
+                    resumed.StepMap();
+                    resumed.PassDaysUntil(() => again.Held);
+                    Assert.That(again.DayIndex, Is.EqualTo(day));
+                    Assert.That(CardTitle(resumed), Is.EqualTo("월급날 대출 상환이 모자라요"));
                 }
             }
         }
