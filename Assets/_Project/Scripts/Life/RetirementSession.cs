@@ -29,6 +29,12 @@ namespace NthLife.Life
 
         public int MentalChange { get; set; }
 
+        /// <summary>묶음 동안 낸 생활비 합계(양수)예요 (결정 529). MoneyChange에 이미 들어 있어요.</summary>
+        public long Living { get; set; }
+
+        /// <summary>묶음 동안 받은 연금 합계(양수)예요. 생활비와 빼지 않고 따로 쌓아요. MoneyChange에 이미 들어 있어요.</summary>
+        public long PensionPaid { get; set; }
+
         /// <summary>묶음 동안 받은 복권 상금 합계예요 (결정 508). MoneyChange에 이미 들어 있어요.</summary>
         public long LotteryPrize { get; set; }
 
@@ -53,6 +59,8 @@ namespace NthLife.Life
         private readonly int _lastPay;
         private readonly ChoiceData _rest;
         private readonly IRandom _random;
+        private long _livingPaid;
+        private long _pensionPaid;
 
         /// <summary>rest는 직장의 [집 쉬기](<see cref="WorkSession.RestId"/>), random은 자녀 결혼 굴림에 써요.</summary>
         public RetirementSession(
@@ -70,6 +78,9 @@ namespace NthLife.Life
 
         /// <summary>지금 받는 월 연금(원). 65세 전에는 0이에요.</summary>
         public int Pension => GapNotice ? 0 : (int)((long)_lastPay * RetirementRules.PensionPercent / 100);
+
+        /// <summary>월 생활비(원): 은퇴 직전 월급의 70%예요 (결정 529). 연금과 달리 65세 전에도 나가요.</summary>
+        public long Living => (long)_lastPay * RetirementRules.LivingPercent / 100;
 
         /// <summary>100세가 됐거나 두 번째 0이에요. 학교 세션의 저장 값만 봐서 다시 켜도 같아요.</summary>
         public bool Over => _school.Age >= RetirementRules.EndAge || _school.ZeroLimitReached;
@@ -91,7 +102,10 @@ namespace NthLife.Life
             int health = _school.Gauges.Get(GaugeType.Health);
             int mental = _school.Gauges.Get(GaugeType.Mental);
             long won = _finance.Lottery.TotalWon;
+            (_livingPaid, _pensionPaid) = (0, 0);
             PassYears(picks, report, notes);
+            report.Living = _livingPaid;
+            report.PensionPaid = _pensionPaid;
             report.LotteryPrize = _finance.Lottery.TotalWon - won;
             report.ToAge = _school.Age;
             report.MoneyChange = _school.Money - money;
@@ -155,15 +169,21 @@ namespace NthLife.Life
                 bool payday = GameCalendar.Date(slot, day).day == WorkRules.PayDay;
                 if (payday)
                 {
-                    PayPension(); // 월급처럼 먼저 넣어서 그날 상환에 써요.
+                    PayPensionAndLiving(); // 월급처럼 먼저 정리하고, 남은 돈으로 그날 상환을 해요.
                 }
 
                 _finance.PassDay(slot, day, payday, retired: true);
             }
         }
 
-        // shortcut: 생활비는 아직 없어요. 넣게 되면 여기서 빼요 (D-20).
-        private void PayPension() => _school.AddMoney(Pension);
+        // 연금을 넣은 바로 뒤에 생활비를 빼요. 모자라면 일단 마이너스예요 (생활비 대출은 묶음 B).
+        private void PayPensionAndLiving()
+        {
+            _school.AddMoney(Pension);
+            _school.AddMoney(-Living);
+            _pensionPaid += Pension;
+            _livingPaid += Living;
+        }
 
         // 연말 결산(이자·주가·집값)을 하고, 60달치 소식이 쌓이지 않게 비워요.
         private void SettleMoney()
