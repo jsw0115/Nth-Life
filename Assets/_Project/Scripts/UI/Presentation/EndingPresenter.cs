@@ -70,7 +70,7 @@ namespace NthLife.UI
                 + $"멘탈 {school.Gauges.Get(GaugeType.Mental)}\n{UiText.Money(school.Money)}\n"
                 + $"생활비 월 {UiText.Number(session.Living)}원 · {income}"; // 생활비 줄은 제안 (결정 532)
             return firstCard && session.GapNotice
-                ? text + $"\n{RetirementRules.PensionAge}세부터 연금이 나와요. 그 전에는 모은 돈으로 지내요"
+                ? text + $"\n{RetirementRules.PensionAge}세부터 연금이 나와요. 모은 돈으로 지내요"
                 : text;
         }
 
