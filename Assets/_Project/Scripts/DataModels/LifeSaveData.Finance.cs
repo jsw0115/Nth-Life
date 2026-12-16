@@ -28,6 +28,8 @@ namespace NthLife.DataModels
         public LotterySaveData lottery = new LotterySaveData();
         /// <summary>주식 시장.</summary>
         public StockSaveData stock = new StockSaveData();
+        /// <summary>생활비 대출 장부 (결정 534, 예전 세이브엔 없어요: 모두 0이면 대출 없음).</summary>
+        public LivingLoanSaveData living_loan = new LivingLoanSaveData();
         /// <summary>당첨 카드가 보여 줄 상금 (<c>_lotteryPrize</c>).</summary>
         public long lottery_prize;
         /// <summary>다음 날 띄울 돈 칩 글자 (<c>_lotteryFloat</c>, 없으면 빈 글자).</summary>
@@ -42,6 +44,22 @@ namespace NthLife.DataModels
         public long balance;
         /// <summary>쌓인 이자.</summary>
         public long accrued;
+    }
+
+    /// <summary>생활비 대출 장부예요 (<c>LivingLoan</c>, 결정 534). 모두 0이면 대출이 없는 판이에요.</summary>
+    [Serializable]
+    public sealed class LivingLoanSaveData
+    {
+        /// <summary>남은 빚.</summary>
+        public long balance;
+        /// <summary>연 금리.</summary>
+        public double rate;
+        /// <summary>마감까지 남은 달 수.</summary>
+        public int due_months;
+        /// <summary>월 납입액.</summary>
+        public long monthly;
+        /// <summary>마감 달이 지났는데 빚이 남았는지.</summary>
+        public bool defaulted;
     }
 
     /// <summary>청년미래적금이에요 (<c>YouthSaving</c>).</summary>
