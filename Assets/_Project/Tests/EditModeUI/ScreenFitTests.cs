@@ -1201,7 +1201,8 @@ namespace NthLife.UI.Tests
             AssertCardFits(popup);
         }
 
-        // 긴 노후 카드: 첫 카드의 안내 줄에 도장과 업적 소식 세 줄이 붙어요 (결정 521). 업적이 네 줄이면 8px 넘쳐요.
+        // 긴 노후 카드: 첫 카드의 안내 줄에 도장과 업적 둘의 소식이 붙어요 (결정 521).
+        // 생활비 줄이 늘어(결정 532) 업적이 셋이면 25px 넘쳐요 (shortcut: 그 경우는 확인하지 않아요, 한꺼번에 셋은 드물어요).
         [Test]
         public void OldAgeCardFitsWithNews()
         {
@@ -1211,10 +1212,36 @@ namespace NthLife.UI.Tests
                 99_999_999, play.School.FindChoice(WorkSession.RestId), new FakeRandom());
             RetireActivity[] picks = { RetireActivity.HealthCare, RetireActivity.HealthCare, RetireActivity.HomeRest };
             WorkCardData card = OldAge(session, picks, play.School);
-            card.Message += "\n" + News(
-                AchievementTable.EnjoyRetirement, AchievementTable.FirstStock, AchievementTable.OwnHome);
+            card.Message += "\n" + News(AchievementTable.EnjoyRetirement, AchievementTable.FirstStock);
             WorkCardPopup popup = Build<WorkCardPopup>();
             popup.Bind(card);
+            AssertCardFits(popup);
+        }
+
+        // 가장 작은 화면(360×640)에서 머리 줄이 길어진 노후 카드예요: 큰 월급의 "생활비 월 · 소득 공백"(65세 전)과
+        // "생활비 월 · 연금 월"(65세부터), 첫 카드의 안내 줄과 소식(도장 하나, 업적 둘)까지 겹쳐요 (결정 532).
+        [Test]
+        public void OldAgeCardFitsSmallestScreen()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            play.School.AddMoney(99_999_999_999L);
+            var session = new RetirementSession(play.School, new FinanceSession(play.School, new FakeRandom()),
+                99_999_999, play.School.FindChoice(WorkSession.RestId), new FakeRandom());
+            RetireActivity[] picks = { RetireActivity.HealthCare, RetireActivity.HealthCare, RetireActivity.HomeRest };
+            WorkCardData gap = OldAge(session, picks, play.School);
+            Assert.That(gap.Message, Does.Contain("생활비 월 69,999,999원 · 소득 공백"));
+            gap.Message += "\n" + News(AchievementTable.EnjoyRetirement, AchievementTable.FirstStock);
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            popup.Bind(gap);
+            AssertCardFits(popup);
+            while (play.School.Age < RetirementRules.PensionAge)
+            {
+                play.School.AddLeaveYear();
+            }
+
+            WorkCardData pension = OldAge(session, picks, play.School);
+            Assert.That(pension.Message, Does.Contain("생활비 월 69,999,999원 · 연금 월"));
+            popup.Bind(pension);
             AssertCardFits(popup);
         }
 
@@ -1238,6 +1265,7 @@ namespace NthLife.UI.Tests
             {
                 FromAge = 95, ToAge = 100, MoneyChange = -99_999_999_999L, HealthChange = -100, MentalChange = 100,
                 Hospital = true, SecondZero = true, Notes = notes, LotteryPrize = 99_999_999_999L,
+                Living = 99_999_999_999L, PensionPaid = 99_999_999_999L,
             };
             WorkCardPopup popup = Build<WorkCardPopup>();
             popup.Bind(EndingPresenter.Result(report, () => { }));

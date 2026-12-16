@@ -65,9 +65,10 @@ namespace NthLife.UI
 
         private static string OldAgeMessage(RetirementSession session, SchoolLifeSession school, bool firstCard)
         {
-            string pension = session.GapNotice ? "소득 공백" : $"연금 월 {UiText.Number(session.Pension)}원";
+            string income = session.GapNotice ? "소득 공백" : $"연금 월 {UiText.Number(session.Pension)}원";
             string text = $"{school.Age}세 · 건강 {school.Gauges.Get(GaugeType.Health)} · "
-                + $"멘탈 {school.Gauges.Get(GaugeType.Mental)}\n{UiText.Money(school.Money)} · {pension}";
+                + $"멘탈 {school.Gauges.Get(GaugeType.Mental)}\n{UiText.Money(school.Money)}\n"
+                + $"생활비 월 {UiText.Number(session.Living)}원 · {income}"; // 생활비 줄은 제안 (결정 532)
             return firstCard && session.GapNotice
                 ? text + $"\n{RetirementRules.PensionAge}세부터 연금이 나와요. 그 전에는 모은 돈으로 지내요"
                 : text;
@@ -101,11 +102,16 @@ namespace NthLife.UI
             return lines;
         }
 
-        // 현금 변화, 그리고 당첨한 복권이 있으면 그 상금이에요 (결정 508).
+        // 현금 변화, 생활비·연금(둘 다 0이면 줄 없음), 그리고 당첨한 복권이 있으면 그 상금이에요 (결정 508·532).
         private static IEnumerable<string> MoneyLines(BundleReport report)
         {
             long change = report.MoneyChange;
             yield return $"현금 {(change < 0 ? "−" : "+")}{UiText.Number(Math.Abs(change))}원";
+            if (report.Living > 0 || report.PensionPaid > 0)
+            {
+                yield return $"생활비 −{UiText.Number(report.Living)}원 · 연금 +{UiText.Number(report.PensionPaid)}원";
+            }
+
             if (report.LotteryPrize > 0)
             {
                 yield return $"복권 당첨 +{UiText.Number(report.LotteryPrize)}원";
