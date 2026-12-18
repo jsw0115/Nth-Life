@@ -76,7 +76,8 @@ namespace NthLife.Tests
             Assert.That((report.LoanOffer, report.ToAge, report.DebtEnd), Is.EqualTo(((LoanOffer)null, 65, false)));
         }
 
-        // 생활비 60달치보다 돈이 많아도 이번 칸 대출 납입이 모자라면 카드가 떠요. 금액은 이 칸의 부족분이에요 (결정 535).
+        // 생활비 60달치보다 돈이 많아도 이번 칸 대출 납입이 모자라면 카드가 떠요. 금액은 이 칸의 부족분이고, 받은 뒤 늘어난
+        // 월 납입까지 넣어서 합치기 전 납입으로 센 값보다 커요 (결정 535·547).
         [Test]
         public void OfferCoversSlotWhenOnlyLoanDueIsShort()
         {
@@ -86,14 +87,171 @@ namespace NthLife.Tests
             school.AddMoney(money - school.Money);
             long due = finance.LivingLoan.Due;
             const int lastPay = 100_000; // 생활비 70,000 · 연금 30,000
+            RetirementSession session = Retire(school, finance, lastPay);
 
-            LoanOffer offer = Retire(school, finance, lastPay).Pass(Hobbies).LoanOffer;
+            BundleReport stop = session.Pass(Hobbies);
 
-            Assert.That(offer.Amount, Is.EqualTo(4 * (due + 40_000) - money), "0칸 월급날 넷");
+            LoanOffer offer = stop.LoanOffer;
+            Assert.That(offer.Amount, Is.GreaterThanOrEqualTo(4 * (due + 40_000) - money), "0칸 월급날 넷");
             Assert.That((offer.Months, offer.Rate), Is.EqualTo((LivingLoan.Months, finance.LivingLoan.Rate)));
             long balance = finance.LivingLoan.Balance + offer.Amount;
             long monthly = HomeLoan.MonthlyPayment(balance, finance.LivingLoan.Rate, LivingLoan.Months);
             Assert.That(offer.Monthly, Is.EqualTo(monthly), "합친 잔액으로 다시 계산해요 (L8)");
+            AcceptAndPass(school, finance, session, stop, stop.EndAge);
+        }
+
+        // 카드 금액을 받고 endAge까지 이어 가요. 받은 장부가 카드와 같고, 지나간 월급날마다 생활비 대출을 다 낸 장부와 같아요
+        // (Miss가 있으면 이자만큼 어긋나요). 주택·전세 상환도 다 내서 신용이 그대로고 돈이 0 아래로 안 가요.
+        private static void AcceptAndPass(SchoolLifeSession school, FinanceSession finance, RetirementSession session,
+            BundleReport stop, int endAge)
+        {
+            LoanOffer offer = stop.LoanOffer;
+            finance.BorrowLiving(offer.Amount);
+            LivingLoan loan = finance.LivingLoan;
+            Assert.That((loan.DueMonths, loan.Rate, loan.Monthly),
+                Is.EqualTo((offer.Months, offer.Rate, offer.Monthly)));
+            LivingLoan paid = LivingLoan.Restore(loan.Balance, loan.Rate, loan.DueMonths, loan.Monthly, loan.Defaulted);
+            int grade = finance.Housing.Credit.Grade;
+
+            BundleReport rest = session.Resume(Hobbies, endAge);
+
+            Assert.That(rest.Living, Is.GreaterThan(0), "월급날이 지났어요");
+            for (long i = 0; i < rest.Living / session.Living; i++)
+            {
+                paid.Pay();
+            }
+
+            Assert.That((loan.Balance, loan.DueMonths), Is.EqualTo((paid.Balance, paid.DueMonths)), "월급날마다 냈어요");
+            Assert.That((finance.Housing.Credit.Grade, school.Money >= 0, rest.DebtEnd),
+                Is.EqualTo((grade, true, false)));
+        }
+
+        // 이 칸 월급날 paydays번의 주택·전세 상환(H)은 낼 수 있고, 생활비 대출 납입(L)까지는 1원 모자라요. 생활비·연금은
+        // 없어요(마지막 월급 0). 예전 어림은 L만 봐서 카드가 없었어요 (결정 547).
+        private static void AssertShortByOneGetsCard(SchoolLifeSession school, FinanceSession finance, int paydays)
+        {
+            finance.BorrowLiving(Start);
+            long home = paydays * finance.Housing.Loan.Due;
+            long living = paydays * finance.LivingLoan.Due;
+            school.AddMoney(home + living - 1 - school.Money);
+            int slots = school.SlotsDone;
+
+            BundleReport report = Retire(school, finance, 0).Pass(Hobbies);
+
+            Assert.That((report.LoanOffer != null, school.SlotsDone), Is.EqualTo((true, slots)), "이 칸 앞에서 멈춰요");
+            Assert.That(report.LoanOffer.Amount, Is.GreaterThanOrEqualTo(1));
+        }
+
+        // 70세 0칸(월급날 넷)이고 주택 대출을 다달이 갚아요.
+        [Test]
+        public void HomeLoanRepaymentTriggersOffer()
+        {
+            var (school, finance) = At(70, Rich);
+            finance.Housing.BuyHome(500_000_000, 350_000_000);
+
+            AssertShortByOneGetsCard(school, finance, 4);
+        }
+
+        // 65세 3칸(월급날 둘)이고 전세 대출 이자를 내요.
+        [Test]
+        public void JeonseInterestCounts()
+        {
+            var (school, finance) = JeonseAt65();
+
+            AssertShortByOneGetsCard(school, finance, 2);
+        }
+
+        // 60세 1칸(월급날 둘): 돈이 생활비 두 번만큼이면 첫 월급날 뒤 남은 돈(생활비 한 번, 28,000원)으로는 적금(10만 원)도
+        // 신문값(30,000원)도 못 내서 빠지고 카드도 없어요. 신문은 꺼져요. 다음 칸 앞에서 돈이 없어 멈춰요 (C2).
+        [Test]
+        public void NewspaperAndSavingAloneNeverAsk()
+        {
+            SchoolLifeSession school = WorkSessionTests.FinishedJobPrep(_rules);
+            var finance = new FinanceSession(school, new ConstantRandom(0.5));
+            Assert.That(finance.JoinSaving(FinanceRules.SavingStep), Is.True, "적금은 젊을 때만 들어요");
+            finance.SetNewspaper(true);
+            while (school.Age < 60)
+            {
+                school.AddLeaveYear();
+            }
+
+            WorkSessionTests.Refill(school);
+            PassRetiredSlots(school, 1);
+            school.AddMoney(2 * 28_000 - school.Money);
+            int slots = school.SlotsDone;
+
+            Retire(school, finance, 40_000).Pass(Hobbies); // 생활비 28,000원
+
+            Assert.That((school.SlotsDone - slots, school.Money, finance.Newspaper), Is.EqualTo((1, 0L, false)));
+            Assert.That(finance.Saving.MonthsPaid, Is.EqualTo(0));
+        }
+
+        // 60세 1칸(월급날 둘): 돈이 생활비 두 번 + 10,000원이라 첫 월급날 뒤 38,000원에서 신문값(30,000원)을 내고, 그 탓에
+        // 둘째 월급날에 -20,000원이 돼요. 신문값을 안 빼면 10,000원이 남아 카드가 없어요 (C2).
+        [Test]
+        public void PaidNewspaperFeeMakesNextPaydayShort()
+        {
+            SchoolLifeSession school = WorkSessionTests.FinishedJobPrep(_rules);
+            var finance = new FinanceSession(school, new ConstantRandom(0.5));
+            finance.SetNewspaper(true);
+            while (school.Age < 60)
+            {
+                school.AddLeaveYear();
+            }
+
+            WorkSessionTests.Refill(school);
+            PassRetiredSlots(school, 1);
+            school.AddMoney(2 * 28_000 + 10_000 - school.Money);
+            int slots = school.SlotsDone;
+
+            BundleReport report = Retire(school, finance, 40_000).Pass(Hobbies); // 생활비 28,000원
+
+            Assert.That((report.LoanOffer != null, school.SlotsDone - slots), Is.EqualTo((true, 0)), "칸을 보내기 전에 떠요");
+        }
+
+        // 65세 3칸(월급날 둘): 전세 이자와 큰 생활비 대출 납입 때문에 칸 부족분이 금액을 정해요. 받고 그 칸을 보내면 못 낸
+        // 달이 없어요 (결정 547).
+        [Test]
+        public void AcceptedOfferCoversTheSlot()
+        {
+            var (school, finance) = JeonseAt65();
+            finance.BorrowLiving(600_000_000L);
+            school.AddMoney(20_000_000 - school.Money);
+            RetirementSession session = Retire(school, finance, 100_000);
+
+            BundleReport stop = session.Pass(Hobbies);
+
+            Assert.That(stop.LoanOffer, Is.Not.Null);
+            AcceptAndPass(school, finance, session, stop, school.Age + 1);
+        }
+
+        // 70세 3칸(월급날 둘)에 남은 달 3: 합친 월 납입이 많이 늘어도 받은 칸에 못 낸 달이 없어요 (C3). 월급을 1만 원으로
+        // 낮춰 60달 (생활비 − 연금) 합보다 칸 부족분이 금액을 정해요.
+        [Test]
+        public void ShortRemainingMonthsStillCovers()
+        {
+            var (school, finance) = LoanedAt70(3, 0);
+            PassRetiredSlots(school, 3);
+            RetirementSession session = Retire(school, finance, 10_000);
+
+            BundleReport stop = session.Pass(Hobbies);
+
+            Assert.That(stop.LoanOffer.Months, Is.EqualTo(3));
+            AcceptAndPass(school, finance, session, stop, school.Age + 1);
+        }
+
+        // 카드의 기간·금리·월 납입은 받은 뒤 장부와 같아요 (Quote 대신 복사 장부에서 읽어요).
+        [Test]
+        public void OfferMatchesBorrow()
+        {
+            var (school, finance) = LoanedAt70(7, 0);
+            LoanOffer offer = Retire(school, finance, 100_000).Pass(Hobbies).LoanOffer;
+
+            finance.BorrowLiving(offer.Amount);
+
+            LivingLoan loan = finance.LivingLoan;
+            Assert.That((loan.DueMonths, loan.Rate, loan.Monthly),
+                Is.EqualTo((offer.Months, offer.Rate, offer.Monthly)));
         }
 
         [Test]
@@ -224,7 +382,7 @@ namespace NthLife.Tests
             Assert.That(finance.Housing.LoanBalance, Is.GreaterThan(loan + due), "두 달 다 못 냈어요");
         }
 
-        // 월급날 차례 잠금 ② 주택 상환이 생활비 대출 납입보다 먼저예요. 생활비 뒤 남은 돈은 둘 중 하나만 낼 수 있어요.
+        // 월급날 차례 잠금 ② (마감 달 말고) 주택 상환이 생활비 대출 납입보다 먼저예요. 생활비 뒤 남은 돈은 둘 중 하나만 낼 수 있어요.
         [Test]
         public void PaydayRepaysHomeLoanBeforeLivingLoan()
         {
@@ -238,6 +396,25 @@ namespace NthLife.Tests
 
             Assert.That(finance.LivingLoan.Balance, Is.GreaterThan(balance), "생활비 대출은 이자만 붙었어요");
             Assert.That(finance.LivingLoan.DueMonths, Is.EqualTo(LivingLoan.Months - 2));
+        }
+
+        // 노후에서도 마감 달에는 생활비 대출이 먼저예요 (결정 545): 주택 상환과 마지막 납입을 더한 돈에 1원이 모자라도 안 끝나요.
+        [Test]
+        public void RetiredDeadlineMonthGapGoesOn()
+        {
+            var (school, finance) = JeonseAt65();
+            school.AddMoney(Rich);
+            finance.BorrowLiving(Start);
+            PassPaydays(finance, LivingLoan.Months - 1);
+            Assert.That(finance.LivingLoan.DueMonths, Is.EqualTo(1));
+            school.AddMoney(finance.Housing.Loan.Due + finance.LivingLoan.Due - 1 - school.Money);
+            int slots = school.SlotsDone;
+
+            BundleReport report = Retire(school, finance, 0).Pass(Hobbies);
+
+            Assert.That((report.DebtEnd, school.EndedByDebt), Is.EqualTo((false, false)));
+            Assert.That(finance.LivingLoan.IsOpen, Is.False);
+            Assert.That(school.SlotsDone, Is.GreaterThan(slots), "마감 달이 낀 칸을 지났어요");
         }
 
         // 생활비 대출을 받고 남은 달이 left달인 70세 판이에요 (월급 10만 원: 생활비 7만 · 연금 3만).

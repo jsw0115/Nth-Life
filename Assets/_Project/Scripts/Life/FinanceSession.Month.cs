@@ -26,7 +26,7 @@ namespace NthLife.Life
 
         /// <summary>
         /// 하루를 보내요. 월급날이면 대출 상환 → 생활비 대출 → 청년월세 지원 → 부모급여 → 적금 납입 → 신문값을 내고, 월말이면 본가 체력·멘탈 → 예금 이자 쌓기 →
-        /// 그래프 한 칸 → 복권 추첨 순서예요. 복권을 추첨했으면 그 결과를, 아니면 null을 돌려줘요.
+        /// 그래프 한 칸 → 복권 추첨 순서예요. 생활비 대출 마감 달에만 생활비 대출이 대출 상환보다 먼저예요 (결정 545). 복권을 추첨했으면 그 결과를, 아니면 null을 돌려줘요.
         /// 노후(retired)에는 본가 월말 효과가 없고 본가 월 수도 늘지 않아요 (결정 502).
         /// </summary>
         public LotteryResult PassDay(int slotInYear, int dayInSlot, bool payday, bool retired = false)
@@ -103,17 +103,33 @@ namespace NthLife.Life
         }
 
         // 월급날 차례: 주택·전세 대출 상환 → 생활비 대출 납입 → 청년월세 → 부모급여 → 적금 → 신문 (결정 480·534, R10).
+        // 생활비 대출 마감 달에는 앞의 둘이 바뀌어요 (결정 545).
         private void Payday()
         {
-            PaydayRepaid = Housing.RepayMonth(_school.Money); // 갚을 돈을 먼저 (H5)
-            _school.AddMoney(-PaydayRepaid);
-            PayLivingLoan();
+            PayLoans();
             PaydaySubsidy = Housing.Subsidy(_school.Age);
             _school.AddMoney(PaydaySubsidy);
             PaydayParentBenefit = ParentBenefit();
             _school.AddMoney(PaydayParentBenefit);
             PaySaving();
             PayNewspaper();
+        }
+
+        // 마감 달에 주택 상환이 먼저면 마지막 납입이 모자라 인생이 끝날 수 있어요. 납입이 DueMonths를 바꾸니 먼저 판정해요.
+        private void PayLoans()
+        {
+            bool lastMonth = LivingLoan.IsOpen && LivingLoan.DueMonths <= 1;
+            if (lastMonth)
+            {
+                PayLivingLoan();
+            }
+
+            PaydayRepaid = Housing.RepayMonth(_school.Money); // 갚을 돈을 먼저 (H5)
+            _school.AddMoney(-PaydayRepaid);
+            if (!lastMonth)
+            {
+                PayLivingLoan();
+            }
         }
 
         // 생활비 대출 월 납입이에요. 모자라면 이자만 빚에 붙어요. 이 납입으로 마감을 넘기면(Defaulted가 막 서면) 그 자리에서
