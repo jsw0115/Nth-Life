@@ -309,6 +309,7 @@ namespace NthLife.UI
             }
 
             _finance.PassLivingLoanPayday();
+            RefreshMoneyChip(); // 마지막 납입이면 돈 칩이 꺼져요
             return true;
         }
 

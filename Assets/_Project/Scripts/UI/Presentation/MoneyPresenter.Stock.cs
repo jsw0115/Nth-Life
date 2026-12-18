@@ -86,7 +86,7 @@ namespace NthLife.UI
             {
                 long amount = step;
                 bool can = System.Math.Min(amount, _school.Money) >= price;
-                buttons.Add(WorkEventPresenter.Button($"{Man(amount)} 사기", () => a.Buy(amount), can));
+                buttons.Add(Gated($"{Man(amount)} 사기", () => a.Buy(amount), can));
             }
 
             bool held = _finance.Market.Shares(SelectedStock) > 0;
@@ -101,7 +101,7 @@ namespace NthLife.UI
         {
             bool on = _finance.Newspaper;
             string text = on ? NewspaperText() : $"경제 신문 · 월 {UiText.Number(FinanceRules.NewspaperFee)}원 · 업종 힌트를 줘요";
-            return Row(text, WorkEventPresenter.Button(on ? "구독 끊기" : "구독하기", () => a.Newspaper(!on)));
+            return Row(text, Gated(on ? "구독 끊기" : "구독하기", () => a.Newspaper(!on)));
         }
 
         private string NewspaperText() => _finance.NewspaperPaid ? HintText() : "다음 월급날부터 신문이 와요"; // 제안

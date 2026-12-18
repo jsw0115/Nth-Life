@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using NthLife.Life;
 using NthLife.Tests;
@@ -323,6 +324,120 @@ namespace NthLife.UI.Tests
                 EndingFlowTests.Click(old, "5년 보내기");
                 Assert.That(finance.LivingLoan.IsOpen, Is.False, "노후 납입은 기존 길로 60달 다 나가요");
                 Assert.That(finance.LivingLoan.Defaulted, Is.False);
+            }
+        }
+
+        // 사직 결산이 끝난 취준 해 판이에요. loan이면 생활비 대출을 사직 결산 앞에 받아 둬요 (결정 549: 칩은 결산이 정해요).
+        private static TownRig ResignedRig(bool loan, long money = 500_000_000)
+        {
+            JobPlay jobs = JobPlay.HighSchoolOnly("female");
+            WorkSession work = HiredWork(jobs);
+            work.Events.Clear();
+            work.RequestResign();
+            PrepSlots(jobs);
+            var finance = new FinanceSession(jobs.School, new ConstantRandom(0.5));
+            if (loan)
+            {
+                finance.BorrowLiving(6_000_000);
+            }
+
+            TownRig rig = TownRig.AtYearEnd(jobs, work, finance);
+            rig.Set("_jobPresenter", new JobPresenter(jobs.School, jobs.Job, jobs.Rules));
+            rig.Call("OnYearEndConfirmed");
+            if (!rig.Loop.SlotLocked)
+            {
+                rig.Call("OnChoicePicked", rig.Loop.Slot.Affordable.First());
+            }
+
+            rig.Session.AddMoney(money - rig.Session.Money);
+            rig.StepMap();
+            return rig;
+        }
+
+        private static bool MenuOpens(TownRig rig)
+        {
+            rig.Call("OpenMoneyMenu", MoneyTab.House);
+            bool open = rig.Get<MoneyMenuView>("_moneyMenu").gameObject.activeSelf;
+            rig.Call("CloseMoneyMenu");
+            return open;
+        }
+
+        // 취준 해에는 생활비 대출이 열려 있을 때만 돈 칩이 켜지고 [돈 관리]가 열려요: 사직 결산 뒤와 이어 한 뒤가 같아요
+        // (결정 549, C5).
+        [Test]
+        public void JobSeekingChipOnOnlyWithLoan()
+        {
+            using (TownRig rig = ResignedRig(true))
+            {
+                Assert.That(rig.Grade.Hud.MoneyButtonOn, Is.True, "사직 결산 뒤 대출이 있으면 켜요");
+                Assert.That(MenuOpens(rig), Is.True);
+                rig.Call("SaveLife");
+                using (TownRig resumed = TownRig.Resumed(rig.Files))
+                {
+                    Assert.That((bool)resumed.Call("get_JobSeekingYear"), Is.True);
+                    Assert.That(resumed.Grade.Hud.MoneyButtonOn, Is.True, "이어 해도 켜요");
+                    Assert.That(MenuOpens(resumed), Is.True);
+                }
+            }
+
+            using (TownRig rig = ResignedRig(false))
+            {
+                Assert.That(rig.Grade.Hud.MoneyButtonOn, Is.False, "대출이 없으면 꺼요");
+                Assert.That(MenuOpens(rig), Is.False);
+                rig.Call("SaveLife");
+                using (TownRig resumed = TownRig.Resumed(rig.Files))
+                {
+                    Assert.That(resumed.Grade.Hud.MoneyButtonOn, Is.False);
+                    Assert.That(MenuOpens(resumed), Is.False);
+                }
+            }
+        }
+
+        // 취준 해 메뉴에서는 예금 빼기·주식 팔기·대출 갚기만 켜요. 기업 고르기도 켜요 (결정 550).
+        [Test]
+        public void JobSeekingOnlyTakeSellPayEnabled()
+        {
+            using (TownRig rig = ResignedRig(true))
+            {
+                FinanceSession finance = rig.Get<FinanceSession>("_finance");
+                finance.PutDeposit(5_000_000);
+                Assert.That(finance.BuyStock(0, 10_000_000), Is.GreaterThan(0));
+                rig.Call("OpenMoneyMenu", MoneyTab.House);
+                var menus = new[] { MoneyTab.House, MoneyTab.Saving, MoneyTab.Stock, MoneyTab.Lottery };
+                MoneyActions actions = (MoneyActions)rig.Call("NewMoneyActions");
+                var presenter = rig.Get<MoneyPresenter>("_moneyPresenter");
+                Assert.That(presenter.Restricted, Is.True);
+                string[] enabled = menus.SelectMany(t => EnabledLabels(presenter.Menu(t, actions))).ToArray();
+                Assert.That(enabled, Does.Contain("10만 빼기").And.Contain("100만 빼기").And.Contain("모두 빼기"));
+                Assert.That(enabled, Does.Contain("절반 팔기").And.Contain("모두 팔기"));
+                Assert.That(enabled, Does.Contain("100만").And.Contain("1,000만").And.Contain("전부"));
+                string[] blocked = enabled.Where(l => l.EndsWith("넣기") || l.EndsWith("사기") || l.StartsWith("월 ")
+                    || l == "해지" || l == "팔기" || l.StartsWith("구독") || l.Contains("보증금")).ToArray();
+                Assert.That(blocked, Is.Empty, string.Join(",", blocked));
+                Assert.That(EnabledLabels(presenter.Menu(MoneyTab.Lottery, actions)), Is.Empty);
+                Assert.That(enabled.Length, Is.EqualTo(3 + 2 + 3 + 10), "빼기 3 + 팔기 2 + 갚기 3 + 기업 10");
+            }
+        }
+
+        private static IEnumerable<string> EnabledLabels(MoneyMenuData data) =>
+            data.Rows.SelectMany(r => r.Buttons).Where(b => b.Enabled).Select(b => b.Label)
+                .Select(l => l.Contains("원") ? "기업" : l); // 기업 버튼 글자는 가격이 붙어요
+
+        // 취준 해에 대출을 전부 갚으면 메뉴가 열려 있는 동안은 칩이 그대로고, 메뉴를 닫을 때 꺼져요 (C5).
+        [Test]
+        public void ChipOffAfterPayingAll()
+        {
+            using (TownRig rig = ResignedRig(true))
+            {
+                rig.Call("OpenMoneyMenu", MoneyTab.House);
+                rig.Call("OnMoneyPayLiving", rig.Get<FinanceSession>("_finance").LivingLoan.Balance);
+                Assert.That(rig.Get<FinanceSession>("_finance").LivingLoan.IsOpen, Is.False);
+                Assert.That(rig.Grade.Hud.MoneyButtonOn, Is.True, "열려 있는 동안은 그대로예요");
+                rig.Call("OpenMoneyMenu", MoneyTab.Saving);
+                Assert.That(rig.Get<MoneyTab>("_moneyTab"), Is.EqualTo(MoneyTab.Saving), "탭은 바꿀 수 있어요");
+                rig.Call("CloseMoneyMenu");
+                Assert.That(rig.Grade.Hud.MoneyButtonOn, Is.False, "닫으면 꺼져요");
+                Assert.That(MenuOpens(rig), Is.False);
             }
         }
     }

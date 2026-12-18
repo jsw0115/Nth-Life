@@ -36,8 +36,15 @@ namespace NthLife.UI
         {
             LinkFinance(finance);
             ScheduleRumor();
-            _grade.Hud.SetMoneyButton(true);
+            RefreshMoneyChip();
         }
+
+        // 돈 칩과 [돈] 메뉴가 열리는 때: 직장·노후이거나, 취준 해인데 생활비 대출이 남아 있을 때예요 (결정 549, C5).
+        // 취준 해 값은 Task 5의 JobSeekingYear를 그대로 써요.
+        private bool MoneyOpen => _finance != null
+            && (Employed != null || Retired || (JobSeekingYear && _finance.LivingLoan.IsOpen));
+
+        private void RefreshMoneyChip() => _grade.Hud.SetMoneyButton(MoneyOpen);
 
         private void LinkFinance(FinanceSession finance)
         {
@@ -48,7 +55,7 @@ namespace NthLife.UI
         }
 
         // 이어 하기: 되살린 돈 세션을 이어요 (구현계획_저장 S14). 소문은 사건 섹션이 이미 되살려서 다시 잡지 않아요(두 번 뜨지 않게).
-        // 돈 칩은 저장하지 않고 사직한 해가 아니면 켜요. 당첨 카드 상금과 못 띄운 복권 글자는 저장 칸에서 읽어요 (Task 4b).
+        // 돈 칩은 저장하지 않고 MoneyOpen이면 켜요. 당첨 카드 상금과 못 띄운 복권 글자는 저장 칸에서 읽어요 (Task 4b).
         private void AttachSavedFinance(FinanceSession finance, FinanceSaveData data)
         {
             if (_work == null)
@@ -64,7 +71,7 @@ namespace NthLife.UI
             LinkFinance(finance);
             _lotteryPrize = data.lottery_prize;
             _lotteryFloat = string.IsNullOrEmpty(data.lottery_float) ? null : data.lottery_float;
-            _grade.Hud.SetMoneyButton(!_work.Resigned);
+            RefreshMoneyChip();
         }
 
         // 새 판·새 직장에서 돈 세션을 비우고 돈 칩을 눌리지 않게 해요 (직장 단계에서만 눌려요, 결정 370).
@@ -76,10 +83,10 @@ namespace NthLife.UI
             _moneyTab = MoneyTab.Saving;
             _lotteryPrize = 0;
             _lotteryFloat = null;
-            _grade.Hud.SetMoneyButton(false);
+            RefreshMoneyChip(); // _finance가 없어서 꺼져요
         }
 
-        // 사직한 해에는 돈 칩이 눌리지 않아요. 재입사하면 다시 잇고 새 해 소문을 잡아요.
+        // 재입사하면 돈 칩을 다시 켜고 새 해 소문을 잡아요.
         private void ResumeFinance()
         {
             if (_finance == null)
@@ -89,7 +96,7 @@ namespace NthLife.UI
 
             _work.Events.Cancel(WorkEventKind.StockRumor);
             ScheduleRumor();
-            _grade.Hud.SetMoneyButton(true);
+            RefreshMoneyChip();
         }
 
         // 올해 시장 계획의 소문 날에 소문 사건을 잡아요. 폭락 해는 날이 -1이라 잡히지 않아요 (M10, 결정 143).
@@ -104,7 +111,8 @@ namespace NthLife.UI
             return (_work.CompanyName, _work.Performance);
         }
 
-        // 연말 결산 확인 뒤: 올해 투자·예금을 확정하고 다음 해 소문을 잡아요. 사직이면 돈 칩을 끄고 재입사 때 이어요.
+        // 연말 결산 확인 뒤: 올해 투자·예금을 확정하고 다음 해 소문을 잡아요.
+        // 사직이면 생활비 대출이 없을 때 돈 칩을 꺼요 (결정 549).
         private void AfterWorkSettle(string company, int performance, YearEndReport report)
         {
             if (_finance == null)
@@ -117,19 +125,20 @@ namespace NthLife.UI
             _finance.YearEndHobby(); // 비혼이면 해마다 취미 덤 (결정 474)
             if (report.Resigned)
             {
-                _grade.Hud.SetMoneyButton(false);
+                RefreshMoneyChip();
                 return;
             }
 
             ScheduleRumor();
         }
 
-        // 돈 칩이나 소문 카드, 노후 카드가 [돈] 메뉴를 열어요. 직장·노후가 아니거나 마을이 안 보이거나 다른 팝업이 떠 있으면 열지 않아요.
+        // 돈 칩이나 소문 카드, 노후 카드가 [돈] 메뉴를 열어요. MoneyOpen이 아니거나(이미 열려 있으면 빼고)
+        // 마을이 안 보이거나 다른 팝업이 떠 있으면 열지 않아요.
         // 이미 열려 있으면 탭만 바꿔요.
         private void OpenMoneyMenu(MoneyTab tab)
         {
             bool open = _moneyMenu.gameObject.activeSelf;
-            if ((Employed == null && !Retired) || _finance == null || _touring || !_grade.gameObject.activeSelf
+            if (_finance == null || (!MoneyOpen && !open) || _touring || !_grade.gameObject.activeSelf
                 || (PopupOpen() && !open))
             {
                 return;
@@ -144,11 +153,16 @@ namespace NthLife.UI
         private void CloseMoneyMenu()
         {
             _moneyMenu.Hide();
+            RefreshMoneyChip(); // 취준 해에 대출을 다 갚았으면 메뉴를 닫을 때 칩이 꺼져요 (C5)
             _dayPassed = true; // 닫으면 마을 게이지·돈을 다시 보여 줘요
             SaveLifeIfAllowed();
         }
 
-        private void RefreshMoneyMenu() => _moneyMenu.Bind(_moneyPresenter.Menu(_moneyTab, NewMoneyActions()));
+        private void RefreshMoneyMenu()
+        {
+            _moneyPresenter.Restricted = JobSeekingYear; // 취준 해 메뉴는 빼기·팔기·갚기만 켜요 (결정 550)
+            _moneyMenu.Bind(_moneyPresenter.Menu(_moneyTab, NewMoneyActions()));
+        }
 
         // 메뉴 버튼이 부르는 일들이에요. 모두 Guarded라 빨리 두 번 눌러도 한 번만 처리해요.
         private MoneyActions NewMoneyActions()

@@ -658,5 +658,31 @@ namespace NthLife.UI.Tests
             Assert.That(UiText.LotteryFloat(new LotteryResult(1, 2, 20_000_000, new[] { 0, 0, 1, 0, 0 })), Is.Empty);
             Assert.That(UiText.LotteryFloat(new LotteryResult(1, 1, 1_000_000_000, new[] { 0, 1, 0, 0, 0 })), Is.Empty);
         }
+
+        // 취준 해 메뉴(Restricted)는 탭마다 빼기·팔기·갚기·기업 고르기만 켜고 나머지는 꺼요. 평소 메뉴는 그대로예요 (결정 550).
+        [Test]
+        public void RestrictedMenuEnablesOnlyTakeSellPay()
+        {
+            Begin(8, 300_000_000);
+            _finance.BorrowLiving(6_000_000);
+            _finance.PutDeposit(5_000_000);
+            Assert.That(_finance.BuyStock(0, 10_000_000), Is.GreaterThan(0));
+            string[] normal = AllEnabled();
+            _presenter.Restricted = true;
+            string[] enabled = AllEnabled();
+            Assert.That(normal, Does.Contain("10만 넣기").And.Contain("1장 사기").And.Contain("구독하기").And.Contain("사기"));
+            var allowed = new[] { "10만 빼기", "100만 빼기", "모두 빼기", "절반 팔기", "모두 팔기", "100만", "1,000만", "전부" };
+            Assert.That(enabled, Is.EquivalentTo(allowed.Concat(enabled.Where(l => l.Contains("원 ")))), "기업 버튼은 켜요");
+            Assert.That(enabled.Count(l => l.Contains("원 ")), Is.EqualTo(FinanceRules.StockCount));
+            _presenter.Restricted = false;
+            Assert.That(AllEnabled(), Is.EqualTo(normal));
+        }
+
+        private string[] AllEnabled()
+        {
+            var tabs = new[] { MoneyTab.House, MoneyTab.Saving, MoneyTab.Stock, MoneyTab.Lottery };
+            return tabs.SelectMany(t => Menu(t).Rows).SelectMany(r => r.Buttons).Where(b => b.Enabled)
+                .Select(b => b.Label).ToArray();
+        }
     }
 }

@@ -36,7 +36,7 @@ namespace NthLife.UI
             {
                 long amount = s_depositSteps[i];
                 string label = $"{Man(amount)} 넣기";
-                buttons[i] = WorkEventPresenter.Button(label, () => a.Put(amount), _school.Money >= amount);
+                buttons[i] = Gated(label, () => a.Put(amount), _school.Money >= amount);
             }
 
             return buttons;
@@ -62,7 +62,7 @@ namespace NthLife.UI
             {
                 string paid = UiText.Number(saving.Paid);
                 string text = $"적금 {saving.MonthsPaid}/{FinanceRules.SavingMonths}달 · 넣은 돈 {paid}원";
-                return Row(text, WorkEventPresenter.Button("해지", () => a.Cancel()));
+                return Row(text, Gated("해지", () => a.Cancel()));
             }
 
             bool can = YouthSaving.CanJoin(_school.Age, saving.Used);
@@ -71,7 +71,7 @@ namespace NthLife.UI
             for (int monthly = step; monthly <= FinanceRules.SavingMax; monthly += step)
             {
                 int amount = monthly;
-                buttons.Add(WorkEventPresenter.Button($"월 {Man(amount)}", () => a.Join(amount), can));
+                buttons.Add(Gated($"월 {Man(amount)}", () => a.Join(amount), can));
             }
 
             return Row(JoinText(saving.Used), buttons.ToArray());

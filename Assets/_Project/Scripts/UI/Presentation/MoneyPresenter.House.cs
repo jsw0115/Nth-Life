@@ -56,7 +56,7 @@ namespace NthLife.UI
             HousingLedger housing = _finance.Housing;
             HouseSale sale = _finance.PreviewSale();
             string price = $"집값 {UiText.Number(sale.Price)}원 · 산 값 {UiText.Number(housing.BoughtPrice)}원";
-            data.Rows.Add(Row(price, WorkEventPresenter.Button("팔기", a.SellHouse, sale.CanSell)));
+            data.Rows.Add(Row(price, Gated("팔기", a.SellHouse, sale.CanSell)));
             AddLoanRow(data, housing);
             AddLivingRow(data, a);
             data.Rows.Add(Row(sale.CanSell ? "팔아야 이사할 수 있어요" : "받는 돈이 모자라서 못 팔아요"));
@@ -103,7 +103,7 @@ namespace NthLife.UI
         {
             HousePurchase p = _finance.PreviewPurchase();
             string text = $"집값 {UiText.Number(p.Price)}원 · 계약금 {UiText.Number(p.Down)}원";
-            return Row(text, WorkEventPresenter.Button("사기", a.BuyHouse, p.CanBuy));
+            return Row(text, Gated("사기", a.BuyHouse, p.CanBuy));
         }
 
         // "지금 오피스텔 · 매달 800,000원(생활비 안) · 쉬기 회복 +5%", 내 집은 "지금 내 집 · 관리비 200,000원(생활비 안) · …"
@@ -134,7 +134,7 @@ namespace NthLife.UI
                 {
                     HomeStage to = stage;
                     bool can = housing.CanMoveTo(to, _school.Money);
-                    buttons.Add(WorkEventPresenter.Button(MoveLabel(housing, to), () => a.Move(to), can));
+                    buttons.Add(Gated(MoveLabel(housing, to), () => a.Move(to), can));
                 }
             }
 
