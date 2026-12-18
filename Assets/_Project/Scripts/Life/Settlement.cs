@@ -18,7 +18,7 @@ namespace NthLife.Life
 
         public bool EarlyEnded { get; set; }
 
-        /// <summary>생존 게이지가 두 번째로 0이 됐는지예요. 행복한 노후만 못 받아요 (결정 158·238).</summary>
+        /// <summary>생존 게이지가 두 번째로 0이 됐는지예요. 행복한 노후를 못 받고 환생석 두 배도 없어요 (결정 158·238·551).</summary>
         public bool SecondZero { get; set; }
 
         public bool Retired { get; set; }
@@ -78,7 +78,8 @@ namespace NthLife.Life
             }
 
             EndingLedger endings = Endings(input);
-            bool doubled = input.StartTier == LegacyRules.PoorStartTier && !input.EarlyEnded;
+            bool doubled = input.StartTier == LegacyRules.PoorStartTier
+                && !input.EarlyEnded && !input.SecondZero; // 결정 551
             int stones = Stones(account.badges, endings.Filled) * (doubled ? LegacyRules.PoorStartFactor : 1);
             var result = new SettlementResult(
                 endings.Best(), new List<EndingKind>(endings.Filled), stones, doubled && stones > 0);

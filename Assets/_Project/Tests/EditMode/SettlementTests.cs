@@ -178,6 +178,25 @@ namespace NthLife.Tests
         }
 
         [Test]
+        public void RetiredSecondZeroDoesNotDouble()
+        {
+            // 두 번째 0으로 끝난 판은 가난한 출발이어도 두 배를 못 받아요 (결정 551).
+            SettlementInput normal = Life(EndingKind.FullRetirement);
+            normal.StartTier = 1;
+            normal.SecondZero = true;
+            SettlementInput poor = Life(EndingKind.FullRetirement);
+            poor.StartTier = 0;
+            poor.SecondZero = true;
+
+            SettlementResult expected = Settle(normal);
+            SettlementResult result = Settle(poor);
+
+            Assert.IsFalse(result.Doubled);
+            CollectionAssert.AreEqual(expected.Badges, result.Badges);
+            Assert.AreEqual(expected.Stones, result.Stones);
+        }
+
+        [Test]
         public void NoEndingNoStones()
         {
             var account = new AccountData();
