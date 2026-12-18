@@ -224,7 +224,7 @@ namespace NthLife.Tests
             Assert.That(finance.Housing.LoanBalance, Is.GreaterThan(loan + due), "두 달 다 못 냈어요");
         }
 
-        // 월급날 차례 잠금 ② 주택 상환이 생활비 대출 납입보다 먼저예요. 생활비 뒤 남은 돈은 둘 중 하나만 낼 수 있어요.
+        // 월급날 차례 잠금 ② (마감 달 말고) 주택 상환이 생활비 대출 납입보다 먼저예요. 생활비 뒤 남은 돈은 둘 중 하나만 낼 수 있어요.
         [Test]
         public void PaydayRepaysHomeLoanBeforeLivingLoan()
         {
@@ -238,6 +238,25 @@ namespace NthLife.Tests
 
             Assert.That(finance.LivingLoan.Balance, Is.GreaterThan(balance), "생활비 대출은 이자만 붙었어요");
             Assert.That(finance.LivingLoan.DueMonths, Is.EqualTo(LivingLoan.Months - 2));
+        }
+
+        // 노후에서도 마감 달에는 생활비 대출이 먼저예요 (결정 545): 주택 상환과 마지막 납입을 더한 돈에 1원이 모자라도 안 끝나요.
+        [Test]
+        public void RetiredDeadlineMonthGapGoesOn()
+        {
+            var (school, finance) = JeonseAt65();
+            school.AddMoney(Rich);
+            finance.BorrowLiving(Start);
+            PassPaydays(finance, LivingLoan.Months - 1);
+            Assert.That(finance.LivingLoan.DueMonths, Is.EqualTo(1));
+            school.AddMoney(finance.Housing.Loan.Due + finance.LivingLoan.Due - 1 - school.Money);
+            int slots = school.SlotsDone;
+
+            BundleReport report = Retire(school, finance, 0).Pass(Hobbies);
+
+            Assert.That((report.DebtEnd, school.EndedByDebt), Is.EqualTo((false, false)));
+            Assert.That(finance.LivingLoan.IsOpen, Is.False);
+            Assert.That(school.SlotsDone, Is.GreaterThan(slots), "마감 달이 낀 칸을 지났어요");
         }
 
         // 생활비 대출을 받고 남은 달이 left달인 70세 판이에요 (월급 10만 원: 생활비 7만 · 연금 3만).

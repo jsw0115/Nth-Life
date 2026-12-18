@@ -842,7 +842,7 @@ namespace NthLife.Tests
             return finance;
         }
 
-        // 마감 달의 틈 (결정 541): 마지막 납입은 낼 수 있지만 주택 상환까지는 못 내는 돈이면 카드가 없고, 예전처럼 주택 상환을
+        // 마감 달의 틈 (결정 541·545): 마지막 납입은 낼 수 있지만 주택 상환까지는 못 내는 돈이면 카드가 없고, 주택 상환을
         // 못 낸 달이 되어 신용 −1이에요. 생활비 대출은 그 달에 다 갚아 마감을 넘기지 않아요.
         [Test]
         public void DeadlineMonthGapHasNoOfferAndLowersCredit()
@@ -862,10 +862,9 @@ namespace NthLife.Tests
             Assert.AreEqual(100_000L, school.Money);
         }
 
-        // 틈의 반대쪽 (결정 541): 주택 상환은 내고 남은 돈이 마지막 납입에 모자라면 주택 상환이 먼저라(R10) 생활비 대출 마감을
-        // 못 내서 빚으로 끝나요. 이 순서는 Task 6 때부터예요: 카드가 없으니 달라지지 않아요.
+        // 주택 상환을 낼 수 있어도 마감 달에는 생활비 대출이 먼저예요 (결정 545): 남은 돈이 1원 모자라 주택 상환을 못 내요.
         [Test]
-        public void DeadlineMonthGapPaysHomeLoanThenEndsByDebt()
+        public void DeadlineMonthGapPaysLivingLoanFirst()
         {
             var finance = OwnerAtDeadlineMonth(out var school);
             long last = finance.LivingLoan.Due;
@@ -875,8 +874,23 @@ namespace NthLife.Tests
             Assert.AreEqual(0L, finance.PaydayShort, "마감 달이라 카드가 없어요");
             finance.PassDay(Slot, Payday, true);
 
-            Assert.AreEqual(home, finance.PaydayRepaid, "주택 상환은 냈어요");
-            Assert.AreEqual(3, finance.Housing.Credit.Grade, "못 낸 달이 아니라서 신용이 그대로예요");
+            Assert.IsFalse(finance.LivingLoan.IsOpen, "마지막 납입을 먼저 냈어요");
+            Assert.AreEqual(0L, finance.PaydayRepaid, "주택 상환은 못 냈어요");
+            Assert.AreEqual(4, finance.Housing.Credit.Grade, "못 낸 달 −1");
+            Assert.AreEqual(HousingNote.CreditDown, finance.TakeHousingNote());
+            Assert.IsFalse(school.EndedByDebt);
+            Assert.AreEqual(home - 1, school.Money);
+        }
+
+        // 먼저 내도 마지막 납입에 모자라면 그대로 빚으로 끝나요 (결정 534·545).
+        [Test]
+        public void DeadlineMonthShortOfLivingStillEnds()
+        {
+            var finance = OwnerAtDeadlineMonth(out var school);
+            school.AddMoney(finance.LivingLoan.Due - 1);
+
+            finance.PassDay(Slot, Payday, true);
+
             Assert.IsTrue(finance.LivingLoan.Defaulted, "마지막 납입에 1원이 모자라요");
             Assert.IsTrue(school.EndedByDebt);
         }
