@@ -3,6 +3,7 @@ using System.Linq;
 using NthLife.Life;
 using NthLife.Tests;
 using NUnit.Framework;
+using TMPro;
 
 namespace NthLife.UI.Tests
 {
@@ -142,6 +143,25 @@ namespace NthLife.UI.Tests
                 Assert.That(rig.Session.EndedByDebt, Is.True);
                 Assert.That(rig.Loop.Held, Is.True);
                 Assert.That(run.Item1.Lines, Does.Contain(OfflinePresenter.DebtEndLine));
+            }
+        }
+
+        // 백그라운드에 둔 동안 마감을 넘겨 빚으로 끝나면 돌아와서 요약에 까닭 줄이 있고, 요약을 닫으면 마무리 화면이에요 (결정 544).
+        [Test]
+        public void OfflineDebtEndShowsFinalScreen()
+        {
+            using (TownRig rig = DeadlineMonthRig(false))
+            {
+                BackgroundFor(rig, (long)(30 * GameCalendar.DaySeconds * 1000f) + 1);
+                Assert.That(rig.Session.EndedByDebt, Is.True);
+                var popup = rig.Get<FamilyEventPopup>("_familyEvent");
+                Assert.That(FamilyTitle(rig), Is.EqualTo(OfflinePresenter.Title));
+                Assert.That(popup.GetComponentsInChildren<TMP_Text>().Select(t => t.text),
+                    Has.Some.Contain(OfflinePresenter.DebtEndLine));
+                rig.Call("OnPopupConfirmed");
+                rig.Frame(TownLoop.MaxStep); // 마을을 그리는 다음 프레임에 멈춘 까닭을 봐요 (ShowPaydayLoanCard)
+                Assert.That(rig.Get<FinalView>("_final").gameObject.activeSelf, Is.True, "마무리 화면");
+                Assert.That(CardTitle(rig), Is.Null, "다른 카드가 끼지 않아요");
             }
         }
 

@@ -130,6 +130,19 @@ namespace NthLife.Tests
             Assert.That(old.life.career.retired, Is.False);
         }
 
+        // 묶음 끝 나이(day_flow.bundle_end)가 없는 예전 세이브는 0이에요: 새 5년 묶음이에요 (결정 544, C9).
+        [Test]
+        public void OldSaveHasNoBundleEnd()
+        {
+            SaveData old = new TestSaveSerializer().FromJson(
+                "{\"life\":{\"in_progress\":true,\"day_flow\":{\"speed\":2,\"span_end\":0}}}");
+            DayFlowSaveData restored = null;
+
+            new FlowSection(() => new DayFlowSaveData(), data => restored = data).Restore(old.life);
+
+            Assert.That((restored.speed, restored.bundle_end), Is.EqualTo((2, 0)));
+        }
+
         [TestCase("Nobel")]
         [TestCase("1")]
         [TestCase("ceo")]

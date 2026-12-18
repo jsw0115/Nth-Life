@@ -1,3 +1,4 @@
+using System.Linq;
 using NthLife.DataModels;
 using NthLife.Life;
 using NthLife.Save;
@@ -130,24 +131,83 @@ namespace NthLife.UI.Tests
             }
         }
 
-        // 대출 카드가 뜬 채 껐다 켜면 아직 아무것도 빌리지 않은 노후 카드로 돌아가고, 다시 [5년 보내기]면 같은 카드가 떠요 (L11).
+        // 대출 카드가 뜬 채 껐다 켜면 아직 아무것도 빌리지 않은 노후 카드로 돌아가요. 묶음 끝 나이를 저장해서 [N년 보내기]의 N은
+        // 저장한 끝 − 나이이고, 누르면 첫 칸 앞에서 대출 카드를 다시 물어요. 받으면 저장한 끝에서 멈춰요 (결정 544, C9).
         [Test]
-        public void CardOpenReloadReturnsToOldAge()
+        public void CardOpenReloadKeepsBundleEnd()
         {
             using (TownRig rig = Retired(out JobPlay jobs, out _))
             {
+                int age = jobs.School.Age;
                 jobs.School.AddMoney(-jobs.School.Money);
                 Click(rig, "5년 보내기");
-                string offer = Message(rig);
                 Assert.That(Title(rig), Is.EqualTo("생활비가 모자라요"));
-                rig.Call("SaveLife");
+                Assert.That(Saved(rig.Files).day_flow.bundle_end, Is.EqualTo(age + 5), "카드를 띄울 때 저장해요");
+                rig.Saves.Data.life.day_flow.bundle_end = age + 2; // 묶음 도중(3년 뒤)에 멈춰 2년이 남은 판이에요
+                Assert.That(rig.Saves.Commit(), Is.True);
                 using (TownRig again = TownRig.Resumed(rig.Files))
                 {
                     Assert.That(Title(again), Is.EqualTo("노후"));
+                    Assert.That(Buttons(again), Does.Contain("2년 보내기"));
                     Assert.That(again.Get<FinanceSession>("_finance").LivingLoan.IsOpen, Is.False, "아직 안 빌렸어요");
-                    Click(again, "5년 보내기");
-                    Assert.That((Title(again), Message(again)), Is.EqualTo(("생활비가 모자라요", offer)));
+                    Click(again, "2년 보내기");
+                    Assert.That(Title(again), Is.EqualTo("생활비가 모자라요"), "첫 칸 앞에서 다시 물어요");
+                    Click(again, "대출 받기");
+                    Click(again, "확인");
+                    Assert.That(again.Session.Age, Is.EqualTo(age + 2), "저장한 끝에서 멈춰요");
+                    Assert.That(Buttons(again), Does.Contain("5년 보내기"), "끝난 묶음 뒤는 새 5년 묶음이에요");
+                    Assert.That(Saved(again.Files).day_flow.bundle_end, Is.Zero);
                 }
+            }
+        }
+
+        // 묶음 끝이 맞지 않는 세이브는 다른 깨진 세이브처럼 판을 버려요(조용히 0으로 바꾸지 않아요): 은퇴 중이 아닌데 0보다 큼,
+        // 음수, 나이 이하, 나이 + 5 초과, 100 초과 (결정 544, C9).
+        [Test]
+        public void CorruptBundleEndRejected()
+        {
+            using (TownRig working = TownRig.AtAcademy())
+            {
+                Assert.That(Rejected(working, working.Session.Age + 1), Is.True, "은퇴 중이 아니에요");
+            }
+
+            using (TownRig old = Retired(out JobPlay jobs, out _))
+            {
+                int age = jobs.School.Age;
+                Assert.That(Rejected(old, age + 5), Is.False, "나이 + 5까지는 받아요");
+                Assert.That(new[] { -1, age, age + 6 }.Select(end => Rejected(old, end)), Has.All.True);
+            }
+
+            using (TownRig late = LateRetired())
+            {
+                Assert.That(late.Session.Age, Is.EqualTo(97));
+                Assert.That(Rejected(late, RetirementRules.EndAge), Is.False);
+                Assert.That(Rejected(late, RetirementRules.EndAge + 1), Is.True, "나이 + 5 안이어도 100을 넘으면 안 돼요");
+            }
+        }
+
+        // 96세에 들어가 그해 결산에 은퇴한 97세 판이에요.
+        private static TownRig LateRetired()
+        {
+            JobPlay jobs = Hired(out WorkSession work, 96);
+            TownRig rig = Rig(jobs, work);
+            SettleYear(rig, jobs);
+            return rig;
+        }
+
+        // 저장한 판의 묶음 끝을 바꿔 다시 켜 봐요. 판을 버렸으면 true예요 (S9). 원래 세이브는 그대로 둬요.
+        private static bool Rejected(TownRig rig, int end)
+        {
+            rig.Call("SaveLife");
+            GameSaveStore saves = TownRig.NewSaves(rig.Files, true);
+            saves.Data.life.day_flow.bundle_end = end;
+            Assert.That(saves.Commit(), Is.True);
+            using (TownRig resumed = TownRig.Build())
+            {
+                resumed.Set("_saves", TownRig.NewSaves(rig.Files, true));
+                bool dropped = !(bool)resumed.Call("TryResumeLife");
+                Assert.That(Saved(rig.Files).in_progress, Is.EqualTo(!dropped), "버린 판을 저장했어요");
+                return dropped;
             }
         }
     }

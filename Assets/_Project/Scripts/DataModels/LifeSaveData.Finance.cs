@@ -156,5 +156,9 @@ namespace NthLife.DataModels
         public long money_before;
         /// <summary>칸 시작 때까지 낸 돈 (<c>_paidBefore</c>).</summary>
         public long paid_before;
+        /// <summary>
+        /// 대출 카드로 멈춘 노후 묶음의 끝 나이 (<c>_bundleEnd</c>, 결정 544·C9). 0이면 새 묶음이고, 예전 세이브는 0이에요.
+        /// </summary>
+        public int bundle_end;
     }
 }

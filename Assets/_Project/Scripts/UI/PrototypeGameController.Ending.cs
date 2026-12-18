@@ -16,7 +16,7 @@ namespace NthLife.UI
     {
         private RetireActivity[] _picks; // 노후 카드에서 고른 세 칸 (저장하지 않아요)
         private bool _endedByCard; // [여기서 끝내기]로 끝낸 판
-        private int _bundleEnd; // 대출 카드로 멈춘 묶음의 끝 나이예요. 0이면 새 묶음이에요 (저장하지 않아요, L11)
+        private int _bundleEnd; // 대출 카드로 멈춘 묶음의 끝 나이예요. 0이면 새 묶음이에요 (day_flow.bundle_end, C9)
 
         private bool Retired => _work != null && _work.IsRetired;
 
@@ -137,8 +137,8 @@ namespace NthLife.UI
         private WorkCardData OldAgeCard(RetirementSession retirement)
         {
             WorkCardData card = EndingPresenter.OldAge(retirement, _picks, _session, FirstOldAgeCard,
-                slot => Guarded(() => OnPickCycled(slot)), () => Guarded(OnBundlePassed),
-                () => Guarded(OpenMoneyFromOldAge), () => Guarded(OpenMenu));
+                slot => Guarded(() => OnPickCycled(slot)), () => Guarded(() => OnBundlePassed(false)),
+                () => Guarded(OpenMoneyFromOldAge), () => Guarded(OpenMenu), _bundleEnd);
             _oldAgeNews = PendingNews();
             if (_oldAgeNews.Count > 0)
             {
@@ -174,12 +174,11 @@ namespace NthLife.UI
         // [5년 보내기]: 바로 계산하고 결과 카드를 띄워요 (결정 488). 자녀 결혼을 굴린 결과라 바로 저장해요. 돈이 모자랄 칸
         // 앞에서 멈췄으면 그때까지의 결과 뒤에 대출 카드예요(한 칸도 안 지났고 입원도 없으면 바로 대출 카드, 결정 535). 묶음 도중에는
         // NextSlot을 거치지 않아서 다른 카드가 끼지 않아요.
-        private void OnBundlePassed()
+        private void OnBundlePassed(bool afterLoan)
         {
             ClearOldAgeNews();
             int slots = _session.SlotsDone;
-            RetirementSession retirement = NewRetirement();
-            BundleReport report = _bundleEnd > 0 ? retirement.Resume(_picks, _bundleEnd) : retirement.Pass(_picks);
+            BundleReport report = PassBundle(NewRetirement(), afterLoan);
             LoanOffer offer = report.LoanOffer;
             _bundleEnd = offer != null ? report.EndAge : 0;
             RefreshTown(); // 지난 해의 코인 (결정 300·359)
@@ -194,6 +193,11 @@ namespace NthLife.UI
             ShowCard(EndingPresenter.Result(report, () => Guarded(next)));
         }
 
+        // 멈춘 칸을 다시 묻지 않는 것은 [대출 받기] 바로 뒤뿐이에요. 다시 켜서 멈춘 묶음을 이어 가면 첫 칸부터 물어요 (C9).
+        private BundleReport PassBundle(RetirementSession retirement, bool afterLoan) => afterLoan
+            ? retirement.Resume(_picks, _bundleEnd)
+            : _bundleEnd > 0 ? retirement.Pass(_picks, _bundleEnd) : retirement.Pass(_picks);
+
         private void ShowLoanCard(LoanOffer offer) => ShowCard(EndingPresenter.LoanCard(offer,
             () => Guarded(() => OnLoanTaken(offer)), () => Guarded(OnLoanDeclined)));
 
@@ -201,7 +205,7 @@ namespace NthLife.UI
         private void OnLoanTaken(LoanOffer offer)
         {
             _finance.BorrowLiving(offer.Amount);
-            OnBundlePassed();
+            OnBundlePassed(true);
         }
 
         // [여기서 끝내기]: 생활비를 못 내서 그 자리에서 끝나요. 조기 종료 팝업 없이 마무리 화면이에요 (결정 533).
