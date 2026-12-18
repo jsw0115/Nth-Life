@@ -8,7 +8,7 @@
 | 작성 책임 역할 | Claude Code (조사 보조) |
 | 검토·승인 역할 | 프로젝트 오너 |
 | 상태 | Approved (결정 104) |
-| 버전 | 0.3.66 |
+| 버전 | 0.3.67 |
 | 작성일 | 2026-11-28 (갱신 2026-12-18) |
 
 이 문서는 문서를 찾는 출발점이에요. 문서를 새로 만들거나 옮기면 이 인덱스도 함께 고쳐요.
@@ -55,6 +55,7 @@
 |---|---|---|
 | [`../tools/prototype_sim/sim_high.py`](../tools/prototype_sim/sim_high.py), [`params_high_draft_v1.json`](../tools/prototype_sim/params_high_draft_v1.json), [`params_high_draft_v2.json`](../tools/prototype_sim/params_high_draft_v2.json), [`params_high_draft_v3.json`](../tools/prototype_sim/params_high_draft_v3.json), [`params_high_draft_v4.json`](../tools/prototype_sim/params_high_draft_v4.json) | 고교~취업 수치 초안 시뮬레이터 (v4가 최신. 기존 `sim.py`는 그대로) | GAME_BALANCE 보조 도구 |
 | [`../tools/prototype_sim/life_calc.py`](../tools/prototype_sim/life_calc.py), [`params_life_draft_v1.json`](../tools/prototype_sim/params_life_draft_v1.json), [`params_life_draft_v2.json`](../tools/prototype_sim/params_life_draft_v2.json), [`params_life_draft_v3.json`](../tools/prototype_sim/params_life_draft_v3.json), [`params_life_draft_v4.json`](../tools/prototype_sim/params_life_draft_v4.json), [`params_life_draft_v5.json`](../tools/prototype_sim/params_life_draft_v5.json), [`params_life_draft_v6.json`](../tools/prototype_sim/params_life_draft_v6.json) | 대학 이후 수치 초안의 계산 예 (v5 대학 등급별 월급 가산, v6은 D-20 유산 단계 비교를 더함) (연봉, 자산, 대출, 환생석. 무작위 없음, 결정 120) | GAME_BALANCE 보조 도구 |
+| [`../tools/prototype_sim/living_loan_calc.py`](../tools/prototype_sim/living_loan_calc.py) | 노후 생활비 대출이 바닥나는 경계 계산 (`life_calc.py`의 식을 가져다 씀, `params_life_draft_v6.json`을 읽음, 달 단위, 무작위 없음, 결정 552) | GAME_BALANCE 보조 도구 |
 | [`../tools/data_export/convert_prototype.py`](../tools/data_export/convert_prototype.py) | 수치 초안 파일 → 게임 데이터 형식 변환 | DATA_DESIGN 보조 도구 |
 | [`../tools/data_export/verify_prototype.py`](../tools/data_export/verify_prototype.py) | 게임 데이터로 `sim.py`와 같은 결과가 나오는지 확인 | DATA_DESIGN 보조 도구 |
 | [`../data/prototype/`](../data/prototype/) | 프로토타입 게임 데이터 초·중 27칸용 (`choices.json`, `schools.json`, `prototype_rules.json`). 시뮬레이터가 읽음. 결정 315부터 Unity 폴더와 **같지 않음** |
@@ -99,7 +100,7 @@
 | [`구현계획_가족.md`](구현계획_가족.md) | 구현 계획 (WU-10·11·12 연애·청혼·결혼·비혼·출산·자녀. 결정 436~438·446·447·469~486. 묶음 A WU-10 2026-12-12 구현함 feature/family-a, 묶음 B WU-11·12 2026-12-12 구현함 feature/family-b) | Approved | 직장 뼈대 다음 작업 단위의 파일·시그니처·테스트 (2026-12-12, 오너 선택·결정 469~474 반영) |
 | [`구현계획_엔딩대물림.md`](구현계획_엔딩대물림.md) | 구현 계획 (WU-13·14·15·16 엔딩·은퇴·노후·정산·대물림. 결정 439~443·448·487~511. 묶음 A WU-13·14 2026-12-13 구현함, PR #36·#37 머지, 묶음 B WU-15·16 2026-12-14 구현함 feature/ending-b) | Approved | 직장 뼈대 다음 작업 단위의 파일·시그니처·테스트 (2026-12-14, 오너 선택·결정 487~510 반영) |
 | [`구현계획_노후생활비.md`](구현계획_노후생활비.md) | 구현 계획 (WU-14 후속, 노후 생활비 70%와 생활비 대출·즉시 종료. 결정 529~543. 묶음 A 구현함(PR #46 머지, 직접 확인 안 함), 묶음 B 구현함(PR #47 머지, 직접 확인 안 함)) | Approved | 오너 승인 2026-12-16 |
-| [`구현계획_노후생활비후속.md`](구현계획_노후생활비후속.md) | 구현 계획 (WU-14 후속, 생활비 대출 알려진 점 고치기, 결정 544~554. 묶음 C-1·C-2 구현 전) | Approved | 오너 선택 2026-12-18 |
+| [`구현계획_노후생활비후속.md`](구현계획_노후생활비후속.md) | 구현 계획 (WU-14 후속, 생활비 대출 알려진 점 고치기, 결정 544~554. 묶음 C-1 구현함, C-2 구현 전) | Approved | 오너 선택 2026-12-18 |
 | [`구현계획_라이벌장면.md`](구현계획_라이벌장면.md) | 구현 계획 (WU-21 소꿉친구 라이벌 장면. 2026-12-14 구현함, PR #41 머지. 결정 314·449·514~518) | Approved | 오너 승인 2026-12-14 |
 | [`구현계획_달력개편.md`](구현계획_달력개편.md) | 구현 계획 (달력 개편: 한 해 4칸·240초, 한 달 = 하루, 밤에는 잠, 하늘·어둡기, 대학 계절학기 (결정 385·387~404). 2026-12-09 구현함, feature/calendar-4slots) | Approved | 직장 뼈대 다음 작업 단위의 파일·시그니처·테스트 (2026-12-08~09, 오너 선택 반영) |
 | [`구현계획_대학4년.md`](구현계획_대학4년.md) | 구현 계획 (대학 4년 설계를 Task 9개로 나눔, 결정 327로 실행함) | Draft | 설계 승인 뒤 파일·시그니처·테스트를 정해 둘 필요 |
@@ -432,3 +433,4 @@ flowchart LR
 | 0.3.64 | 2026-12-16 | Claude Code | `구현계획_노후생활비.md` 줄의 상태를 "묶음 A 구현함(머지 전), 묶음 B 구현 전"으로 (3장) |
 | 0.3.65 | 2026-12-16 | Claude Code | `구현계획_노후생활비.md` 줄의 상태를 "묶음 A PR #46 머지, 묶음 B 구현함(푸시·PR 전)"과 결정 529~543으로 (3장) |
 | 0.3.66 | 2026-12-18 | Claude Code | `구현계획_노후생활비후속.md` 등록 (3장, Approved, 결정 544~554), `구현계획_노후생활비.md` 줄에 PR #47 머지 |
+| 0.3.67 | 2026-12-18 | Claude Code | `living_loan_calc.py` 등록 (도구 표), `구현계획_노후생활비후속.md` 줄의 상태를 "묶음 C-1 구현함, C-2 구현 전"으로, 수치 초안 인생 전체 0.8.3 (결정 551·552) |
