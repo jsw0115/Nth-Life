@@ -59,6 +59,7 @@ namespace NthLife.UI
         {
             if (_work != null && JobFlow.BeforeSlot(_job) == JobStep.OpenSeason && _work.RetireIfDue())
             {
+                RefreshMoneyChip(); // 취준 해에 칩이 꺼져 있었다면 은퇴로 켜져요 (MoneyOpen)
                 SaveLifeIfAllowed();
             }
         }

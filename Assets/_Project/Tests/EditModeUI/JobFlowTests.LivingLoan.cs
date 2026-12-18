@@ -107,11 +107,12 @@ namespace NthLife.UI.Tests
             using (TownRig rig = DeadlineMonthRig(true))
             {
                 FinanceSession finance = rig.Get<FinanceSession>("_finance");
+                long due = finance.LivingLoan.Due;
                 rig.StepMap();
                 rig.PassDaysUntil(() => !finance.LivingLoan.IsOpen);
                 Assert.That(CardTitle(rig), Is.Null, "카드가 없어요");
-                Assert.That(rig.Grade.Hud.MoneyFloatText,
-                    Does.Contain(" · 대출 못 냈어요 · 생활비 대출 −₩"), "주택은 못 내도 생활비 대출 납입은 따로 보여요 (결정 544)");
+                Assert.That(rig.Grade.Hud.MoneyFloatText, Does.EndWith(" · 대출 못 냈어요 · 생활비 대출 −₩" + UiText.Number(due)),
+                    "주택은 못 내도 생활비 대출 납입은 따로 보여요 (결정 544)");
                 Assert.That(finance.Housing.Credit.Grade, Is.EqualTo(4), "못 낸 달 −1");
                 Assert.That(rig.Session.EndedByDebt, Is.False);
             }
@@ -389,6 +390,21 @@ namespace NthLife.UI.Tests
                 EndingFlowTests.Click(old, "5년 보내기");
                 Assert.That(finance.LivingLoan.IsOpen, Is.False, "노후 납입은 기존 길로 60달 다 나가요");
                 Assert.That(finance.LivingLoan.Defaulted, Is.False);
+            }
+        }
+
+        // 꺼 둔 동안 마감을 넘긴 취준 해도 요약을 닫으면 마무리 화면이에요 (결정 548, 재직 쪽은 OfflineDebtEndShowsFinalScreen).
+        [Test]
+        public void JobSeekingOfflineDebtEndShowsFinalScreen()
+        {
+            using (TownRig rig = JobSeekingRig(0, 1))
+            {
+                BackgroundFor(rig, (long)(30 * GameCalendar.DaySeconds * 1000f) + 1);
+                Assert.That(rig.Session.EndedByDebt, Is.True);
+                Assert.That(FamilyTitle(rig), Is.EqualTo(OfflinePresenter.Title));
+                rig.Call("OnPopupConfirmed");
+                rig.Frame(TownLoop.MaxStep);
+                Assert.That(rig.Get<FinalView>("_final").gameObject.activeSelf, Is.True, "마무리 화면");
             }
         }
 

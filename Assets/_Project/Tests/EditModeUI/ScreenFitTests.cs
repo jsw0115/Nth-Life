@@ -1316,7 +1316,7 @@ namespace NthLife.UI.Tests
             Action none = () => { };
             foreach (string title in new[] { EndingPresenter.LoanTitle, EndingPresenter.PaydayLoanTitle })
             {
-                foreach (int months in new[] { LivingLoan.Months, 59, 48 })
+                foreach (int months in new[] { LivingLoan.Months, 59, 48, 1 })
                 {
                     var offer = new LoanOffer
                     {
@@ -1324,7 +1324,9 @@ namespace NthLife.UI.Tests
                     };
                     WorkCardData card = EndingPresenter.LoanCard(offer, none, none, title);
                     Assert.That(card.Title, Is.EqualTo(title));
-                    Assert.That(card.Message, Does.Contain("대출 99,999,999,999원 · ").And.Contain(" · 연 6.5% · 월 "));
+                    Assert.That(card.Message, Does.Contain("대출 99,999,999,999원 · ").And.Contain(" · 연 6.5%"));
+                    Assert.That(card.Message, months == 1 ? Does.Contain("다음 월급날에 9,999,999,999원을 모두 갚아요")
+                        : Does.Contain(" · 월 "), "마지막 달은 월 납입 대신 모두 갚는 글자예요");
                     Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "대출 받기", "여기서 끝내기" }));
                     popup.Bind(card);
                     AssertCardFits(popup);

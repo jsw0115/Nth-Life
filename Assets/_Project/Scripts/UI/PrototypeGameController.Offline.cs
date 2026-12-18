@@ -109,11 +109,7 @@ namespace NthLife.UI
         // (최종 리뷰 B M-1).
         private void AddHousingLines(OfflineReport report)
         {
-            if (_offlineLiving > 0)
-            {
-                report.Lines.Insert(0, OfflinePresenter.LivingLine(_offlineLiving, _finance.LivingLoan.Balance));
-            }
-
+            InsertLivingLine(report);
             if (_offlineRepaid > 0)
             {
                 HomeLoan loan = _finance.Housing.Loan;
@@ -129,6 +125,14 @@ namespace NthLife.UI
             if (_offlineBenefit > 0)
             {
                 report.Lines.Insert(0, OfflinePresenter.BenefitLine(_offlineBenefit));
+            }
+        }
+
+        private void InsertLivingLine(OfflineReport report)
+        {
+            if (_offlineLiving > 0)
+            {
+                report.Lines.Insert(0, OfflinePresenter.LivingLine(_offlineLiving, _finance.LivingLoan.Balance));
             }
         }
 
