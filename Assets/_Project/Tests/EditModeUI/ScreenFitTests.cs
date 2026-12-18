@@ -830,6 +830,55 @@ namespace NthLife.UI.Tests
             AssertCardFits(popup);
         }
 
+        // 생활비 대출 줄(결정 553)까지 붙은 [집] 탭이 줄 8칸·버튼 5칸 안에서 가장 작은 화면에 들어가요:
+        // 사는 쪽은 전세 대출 + 청년월세 + 생활비 대출로 8줄, 내 집 쪽은 집 + 주택 대출 + 생활비 대출이에요.
+        [Test]
+        public void HouseTabFitsWithLivingRow()
+        {
+            WorkPlay play = WorkPlay.DebtThirty(borrowed: 30000000);
+            play.School.AddMoney(99_999_999_999L);
+            var finance = new FinanceSession(play.School, new FakeRandom());
+            var presenter = new MoneyPresenter(play.School, finance, () => 123_456_789L);
+            MoneyMenuView view = Build<MoneyMenuView>();
+            finance.BorrowLiving(99_999_999L);
+            finance.Housing.MoveTo(HomeStage.Jeonse, 100_000_000L); // 모자라 전세 대출을 빌려요
+            MoneyMenuData rent = presenter.Menu(MoneyTab.House, new MoneyActions());
+            AssertHasRows(rent, "청년월세", "대출 남은", "생활비 대출");
+            AssertLivingRowFits(rent, 8, view);
+        }
+
+        [Test]
+        public void OwnedHouseTabFitsWithLivingRow()
+        {
+            WorkPlay play = WorkPlay.DebtThirty(borrowed: 30000000);
+            play.School.AddMoney(99_999_999_999L);
+            var finance = new FinanceSession(play.School, new FakeRandom());
+            var presenter = new MoneyPresenter(play.School, finance, () => 123_456_789L);
+            MoneyMenuView view = Build<MoneyMenuView>();
+            Assert.That(finance.BuyHouse(), Is.True);
+            finance.BorrowLiving(99_999_999L);
+            MoneyMenuData owned = presenter.Menu(MoneyTab.House, new MoneyActions());
+            AssertHasRows(owned, "대출 남은", "생활비 대출");
+            AssertLivingRowFits(owned, 7, view);
+        }
+
+        private static void AssertHasRows(MoneyMenuData data, params string[] prefixes)
+        {
+            foreach (string prefix in prefixes)
+            {
+                Assert.That(data.Rows.Any(r => r.Text.StartsWith(prefix)), Is.True, prefix);
+            }
+        }
+
+        private void AssertLivingRowFits(MoneyMenuData data, int rows, MoneyMenuView view)
+        {
+            Assert.That(data.Rows.Count, Is.EqualTo(rows));
+            Assert.That(data.Rows.Count, Is.LessThanOrEqualTo(MoneyPresenter.MaxRows));
+            Assert.That(data.Rows.Max(r => r.Buttons.Count), Is.LessThanOrEqualTo(MoneyPresenter.MaxRowButtons));
+            view.Bind(data);
+            AssertFits(view);
+        }
+
         // 개발자 판의 가장 긴 결산에 집값 줄까지 더해져도 들어가요 (돈 줄 뒤 마지막 줄, 구현계획_주거 Task 9).
         [Test]
         public void YearEndCardFitsWithHouseLine()

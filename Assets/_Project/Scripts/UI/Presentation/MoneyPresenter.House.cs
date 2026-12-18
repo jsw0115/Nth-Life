@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using NthLife.Life;
 
@@ -45,6 +46,7 @@ namespace NthLife.UI
             }
 
             AddLoanRow(data, housing);
+            AddLivingRow(data, a);
             data.Rows.Add(BuyRow(a));
         }
 
@@ -56,6 +58,7 @@ namespace NthLife.UI
             string price = $"집값 {UiText.Number(sale.Price)}원 · 산 값 {UiText.Number(housing.BoughtPrice)}원";
             data.Rows.Add(Row(price, WorkEventPresenter.Button("팔기", a.SellHouse, sale.CanSell)));
             AddLoanRow(data, housing);
+            AddLivingRow(data, a);
             data.Rows.Add(Row(sale.CanSell ? "팔아야 이사할 수 있어요" : "받는 돈이 모자라서 못 팔아요"));
         }
 
@@ -71,6 +74,28 @@ namespace NthLife.UI
             {
                 data.Rows.Add(Row("대출 없어요"));
             }
+        }
+
+        // 생활비 대출이 열려 있으면 남은 빚·월 납입액과 먼저 갚기 버튼이에요 (결정 553). 버튼은 그 금액과 남은 빚 중 작은 만큼을
+        // 갚고, 가진 돈이 그만큼 안 되면 꺼요 (구현계획_노후생활비후속 C6). 먼저 갚아도 월 납입액은 그대로예요.
+        private void AddLivingRow(MoneyMenuData data, MoneyActions a)
+        {
+            LivingLoan loan = _finance.LivingLoan;
+            if (!loan.IsOpen)
+            {
+                return;
+            }
+
+            long left = loan.Balance;
+            string text = $"생활비 대출 남은 {UiText.Number(left)}원 · 월 {UiText.Number(loan.Due)}원";
+            data.Rows.Add(Row(text, PayButton("100만", 1_000_000L, left, a), PayButton("1,000만", 10_000_000L, left, a),
+                PayButton("전부", left, left, a)));
+        }
+
+        private CardButton PayButton(string label, long amount, long left, MoneyActions a)
+        {
+            long pay = Math.Min(amount, left);
+            return WorkEventPresenter.Button(label, () => a.PayLiving(pay), _school.Money >= pay);
         }
 
         // 집값과 계약금, [사기] (계약금이 모자라면 꺼요). 누르면 카드가 떠요.

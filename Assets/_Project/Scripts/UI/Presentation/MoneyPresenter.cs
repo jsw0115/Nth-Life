@@ -100,6 +100,9 @@ namespace NthLife.UI
 
         /// <summary>집 팔기 카드를 띄워요 ([집] 탭의 [팔기]).</summary>
         public Action SellHouse { get; set; } = () => { };
+
+        /// <summary>생활비 대출을 그 금액(원)만큼 먼저 갚아요 ([집] 탭, 결정 553). 남은 빚보다 많으면 빚만큼만 갚아요.</summary>
+        public Action<long> PayLiving { get; set; } = amount => { };
     }
 
     /// <summary>

@@ -167,6 +167,7 @@ namespace NthLife.UI
                 Move = stage => Guarded(() => OnHouseMove(stage)),
                 BuyHouse = () => Guarded(OnHouseBuy),
                 SellHouse = () => Guarded(OnHouseSell),
+                PayLiving = amount => Guarded(() => OnMoneyPayLiving(amount)),
             };
         }
 
@@ -202,6 +203,9 @@ namespace NthLife.UI
             _finance.SetNewspaper(on);
             AfterMoneyAction(true);
         }
+
+        // [집] 탭의 생활비 대출 먼저 갚기 (결정 553): 월 납입액은 그대로고 대출이 일찍 끝나요.
+        private void OnMoneyPayLiving(long amount) => AfterMoneyAction(_finance.PayOffLivingLoan(amount) > 0);
 
         private void OnMoneyTicket() => AfterMoneyAction(_finance.BuyTicket());
 
