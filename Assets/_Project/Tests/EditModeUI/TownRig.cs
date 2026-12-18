@@ -41,7 +41,8 @@ namespace NthLife.UI.Tests
             ("OpenWorkEvent", true), ("AttachFinance", true), ("OpenMoneyMenu", true), ("CloseMoneyMenu", true),
             ("ShowFinanceNews", true), ("ShowLotteryResult", true), ("OnMoneyPut", true), ("OnMoneyTake", true),
             ("OnMoneyJoin", true), ("OnMoneyCancel", true), ("OnMoneyBuy", true), ("OnMoneySell", true),
-            ("OnMoneyNewspaper", true), ("OnMoneyTicket", true), ("OnRejoinHired", true), ("NewMoneyActions", true),
+            ("OnMoneyNewspaper", true), ("OnMoneyPayLiving", true),
+            ("OnMoneyTicket", true), ("OnRejoinHired", true), ("NewMoneyActions", true),
             ("BeforeWorkSettle", true), ("AfterWorkSettle", true), ("RejoinJobSearchIfResigned", true),
             ("_saves", false), ("_closet", false), ("OpenMenu", true), ("OpenShop", true), ("OpenSettings", true),
             ("OnSettingToggled", true), ("OnMissedToggled", true), ("OnOutfitChanged", true),
@@ -74,6 +75,7 @@ namespace NthLife.UI.Tests
             ("OnSchoolPicked", true), ("_admission", false), ("_name", false), ("AbandonLife", true),
             ("ShowAlbum", true),
             ("_rival", false), ("_rivalNames", false), ("_saveNotice", false), ("ShowRivalStep", true),
+            ("OnWorkDay", true), ("get_JobSeekingYear", true), ("PassJobSeekingDayOffline", true),
         };
 
         /// <summary>시계를 따로 주지 않을 때 쓰는 날짜예요 (2026-12-09 수요일). 테스트가 실제 날짜에 기대지 않게 해요.</summary>

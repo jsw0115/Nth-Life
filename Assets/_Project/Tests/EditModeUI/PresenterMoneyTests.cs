@@ -248,6 +248,89 @@ namespace NthLife.UI.Tests
             Assert.That(data.Rows.Select(r => r.Text), Does.Not.Contain("팔아야 이사할 수 있어요"));
         }
 
+        // 생활비 대출 줄 (결정 553): 대출 줄 뒤에 남은 빚·월 납입액과 [100만] [1,000만] [전부]가 붙어요.
+        private MoneyRow LivingRow(MoneyActions actions = null)
+        {
+            return Menu(MoneyTab.House, actions).Rows.Single(r => r.Text.StartsWith("생활비 대출"));
+        }
+
+        [Test]
+        public void LivingLoanRowShowsWhenOpen()
+        {
+            Begin(8, 20_000_000);
+            _finance.BorrowLiving(5_000_000);
+
+            MoneyRow row = LivingRow();
+
+            Assert.That(row.Text, Is.EqualTo($"생활비 대출 남은 5,000,000원 · 월 {UiText.Number(_finance.LivingLoan.Due)}원"));
+            Assert.That(row.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "100만", "1,000만", "전부" }));
+            Assert.That(row.Buttons.All(b => b.Enabled), Is.True);
+        }
+
+        [Test]
+        public void LivingLoanRowFollowsHomeLoanRow()
+        {
+            Begin(8, 200_000_000);
+            Assert.That(_finance.BuyHouse(), Is.True);
+            _finance.BorrowLiving(5_000_000);
+
+            string[] texts = Menu(MoneyTab.House).Rows.Select(r => r.Text).ToArray();
+
+            int loan = System.Array.FindIndex(texts, t => t.StartsWith("대출 남은"));
+            Assert.That(texts[loan + 1], Does.StartWith("생활비 대출 남은"));
+        }
+
+        [Test]
+        public void NoRowWithoutLoan()
+        {
+            Begin(8, 20_000_000);
+            Assert.That(Menu(MoneyTab.House).Rows.Select(r => r.Text), Has.None.StartWith("생활비 대출"));
+            _finance.BorrowLiving(5_000_000);
+            _finance.PayOffLivingLoan(5_000_000);
+            Assert.That(Menu(MoneyTab.House).Rows.Select(r => r.Text), Has.None.StartWith("생활비 대출"));
+        }
+
+        // C6: 켜지는 조건은 가진 돈 >= min(버튼 금액, 남은 빚)이에요. 빚이 작으면 [100만]도 그 빚만큼만 갚아요.
+        [Test]
+        public void PayButtonsDisabledWhenShort()
+        {
+            Begin(8, 0);
+            _finance.BorrowLiving(30_000_000); // 가진 돈 3,000만
+            _school.AddMoney(-29_500_000);       // 가진 돈 50만, 빚 3,000만
+            Assert.That(LivingRow().Buttons.Select(b => b.Enabled), Is.EqualTo(new[] { false, false, false }));
+
+            _school.AddMoney(500_000);           // 100만 = 100만 버튼 금액
+            Assert.That(LivingRow().Buttons.Select(b => b.Enabled), Is.EqualTo(new[] { true, false, false }));
+        }
+
+        [Test]
+        public void SmallBalanceNeedsOnlyTheBalance()
+        {
+            Begin(8, 0);
+            _finance.BorrowLiving(300_000); // 가진 돈 30만 = 남은 빚
+            long paid = -1;
+
+            MoneyRow row = LivingRow(new MoneyActions { PayLiving = amount => paid = amount });
+
+            Assert.That(row.Buttons.Select(b => b.Enabled), Is.EqualTo(new[] { true, true, true }));
+            row.Buttons[0].Click();
+            Assert.That(paid, Is.EqualTo(300_000), "100만보다 빚이 적으면 빚만큼만 갚아요");
+        }
+
+        [Test]
+        public void PayAllClosesLoan()
+        {
+            Begin(8, 20_000_000);
+            _finance.BorrowLiving(5_000_000);
+            long before = _school.Money;
+            MoneyRow row = LivingRow(new MoneyActions { PayLiving = a => _finance.PayOffLivingLoan(a) });
+
+            row.Buttons[2].Click();
+
+            Assert.That(_finance.LivingLoan.IsOpen, Is.False);
+            Assert.That(_school.Money, Is.EqualTo(before - 5_000_000));
+        }
+
         [Test]
         public void SavingTabAt18HasNoJoin()
         {
@@ -574,6 +657,32 @@ namespace NthLife.UI.Tests
                 Is.EqualTo("복권 3등 +₩500,000"));
             Assert.That(UiText.LotteryFloat(new LotteryResult(1, 2, 20_000_000, new[] { 0, 0, 1, 0, 0 })), Is.Empty);
             Assert.That(UiText.LotteryFloat(new LotteryResult(1, 1, 1_000_000_000, new[] { 0, 1, 0, 0, 0 })), Is.Empty);
+        }
+
+        // 취준 해 메뉴(Restricted)는 탭마다 빼기·팔기·갚기·기업 고르기만 켜고 나머지는 꺼요. 평소 메뉴는 그대로예요 (결정 550).
+        [Test]
+        public void RestrictedMenuEnablesOnlyTakeSellPay()
+        {
+            Begin(8, 300_000_000);
+            _finance.BorrowLiving(6_000_000);
+            _finance.PutDeposit(5_000_000);
+            Assert.That(_finance.BuyStock(0, 10_000_000), Is.GreaterThan(0));
+            string[] normal = AllEnabled();
+            _presenter.Restricted = true;
+            string[] enabled = AllEnabled();
+            Assert.That(normal, Does.Contain("10만 넣기").And.Contain("1장 사기").And.Contain("구독하기").And.Contain("사기"));
+            var allowed = new[] { "10만 빼기", "100만 빼기", "모두 빼기", "절반 팔기", "모두 팔기", "100만", "1,000만", "전부" };
+            Assert.That(enabled, Is.EquivalentTo(allowed.Concat(enabled.Where(l => l.Contains("원 ")))), "기업 버튼은 켜요");
+            Assert.That(enabled.Count(l => l.Contains("원 ")), Is.EqualTo(FinanceRules.StockCount));
+            _presenter.Restricted = false;
+            Assert.That(AllEnabled(), Is.EqualTo(normal));
+        }
+
+        private string[] AllEnabled()
+        {
+            var tabs = new[] { MoneyTab.House, MoneyTab.Saving, MoneyTab.Stock, MoneyTab.Lottery };
+            return tabs.SelectMany(t => Menu(t).Rows).SelectMany(r => r.Buttons).Where(b => b.Enabled)
+                .Select(b => b.Label).ToArray();
         }
     }
 }

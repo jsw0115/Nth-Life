@@ -320,19 +320,20 @@ namespace NthLife.UI
             {
                 speed = _speed, span_kind = (int)_spanKind, span_end = (int)_spanEnd, delay = _delay,
                 running_title = _runningTitle ?? string.Empty, result_category = _resultCategory ?? string.Empty,
+                bundle_end = _bundleEnd,
             };
             _presenter.CaptureSlotStart(data);
             return data;
         }
 
         // 흐름 값을 되살려요. 배속은 버튼의 값이어야 하고, 기간이 있으면 기간 종류가 그 기간과 같고 끝 동작이 있어야 해요
-        // (기간이 없으면 끝 동작도 없음, S6).
+        // (기간이 없으면 끝 동작도 없음, S6). 노후 묶음 끝은 은퇴와 나이를 봐야 해서 직장·학교 칸 뒤인 여기서 봐요 (C9).
         private void RestoreFlow(DayFlowSaveData data)
         {
             if (!GameSpeed.IsSpeed(data.speed) || (_span != null && data.span_kind != (int)_span.LeaveKind)
-                || !SpanEndFits(data.span_end))
+                || !SpanEndFits(data.span_end) || !BundleEndFits(data.bundle_end))
             {
-                throw new ArgumentException("하루 흐름의 배속이나 기간 종류·끝 동작이 맞지 않아요.", nameof(data));
+                throw new ArgumentException("하루 흐름의 배속이나 기간 종류·끝 동작·묶음 끝이 맞지 않아요.", nameof(data));
             }
 
             _presenter.RestoreSlotStart(data);
@@ -342,9 +343,14 @@ namespace NthLife.UI
             _delay = data.delay;
             _runningTitle = data.running_title.Length > 0 ? data.running_title : null;
             _resultCategory = data.result_category.Length > 0 ? data.result_category : null;
+            _bundleEnd = data.bundle_end;
         }
 
         private bool SpanEndFits(int end) =>
             Enum.IsDefined(typeof(SpanEnd), end) && (_span == null) == (end == (int)SpanEnd.None);
+
+        // 0(새 묶음)이거나, 은퇴 중이면서 나이 < 끝 <= min(나이 + 5, 100)이에요 (C9).
+        private bool BundleEndFits(int end) => end == 0 || (Retired && _session.Age < end
+            && end <= Math.Min(_session.Age + RetirementRules.BundleYears, RetirementRules.EndAge));
     }
 }

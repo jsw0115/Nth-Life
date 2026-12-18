@@ -45,6 +45,10 @@ namespace NthLife.UI
         public static string LoanLine(long repaid, long left, bool interestOnly = false) =>
             $"{(interestOnly ? "대출 이자" : "대출 상환")} {UiText.Number(repaid)}원 · 남은 대출 {UiText.Number(left)}원";
 
+        /// <summary>꺼 둔 동안 낸 생활비 대출 납입액 줄: "생활비 대출 상환 300,000원 · 남은 생활비 대출 5,000,000원" (결정 544, 제안 문구).</summary>
+        public static string LivingLine(long repaid, long left) =>
+            $"생활비 대출 상환 {UiText.Number(repaid)}원 · 남은 생활비 대출 {UiText.Number(left)}원";
+
         /// <summary>꺼 둔 동안 받은 청년월세 지원금 줄: "청년월세 지원 +200,000원" (결정 463, 제안 문구).</summary>
         public static string SubsidyLine(long received) => $"청년월세 지원 +{UiText.Number(received)}원";
 

@@ -830,6 +830,55 @@ namespace NthLife.UI.Tests
             AssertCardFits(popup);
         }
 
+        // 생활비 대출 줄(결정 553)까지 붙은 [집] 탭이 줄 8칸·버튼 5칸 안에서 가장 작은 화면에 들어가요:
+        // 사는 쪽은 전세 대출 + 청년월세 + 생활비 대출로 8줄, 내 집 쪽은 집 + 주택 대출 + 생활비 대출이에요.
+        [Test]
+        public void HouseTabFitsWithLivingRow()
+        {
+            WorkPlay play = WorkPlay.DebtThirty(borrowed: 30000000);
+            play.School.AddMoney(99_999_999_999L);
+            var finance = new FinanceSession(play.School, new FakeRandom());
+            var presenter = new MoneyPresenter(play.School, finance, () => 123_456_789L);
+            MoneyMenuView view = Build<MoneyMenuView>();
+            finance.BorrowLiving(99_999_999L);
+            finance.Housing.MoveTo(HomeStage.Jeonse, 100_000_000L); // 모자라 전세 대출을 빌려요
+            MoneyMenuData rent = presenter.Menu(MoneyTab.House, new MoneyActions());
+            AssertHasRows(rent, "청년월세", "대출 남은", "생활비 대출");
+            AssertLivingRowFits(rent, 8, view);
+        }
+
+        [Test]
+        public void OwnedHouseTabFitsWithLivingRow()
+        {
+            WorkPlay play = WorkPlay.DebtThirty(borrowed: 30000000);
+            play.School.AddMoney(99_999_999_999L);
+            var finance = new FinanceSession(play.School, new FakeRandom());
+            var presenter = new MoneyPresenter(play.School, finance, () => 123_456_789L);
+            MoneyMenuView view = Build<MoneyMenuView>();
+            Assert.That(finance.BuyHouse(), Is.True);
+            finance.BorrowLiving(99_999_999L);
+            MoneyMenuData owned = presenter.Menu(MoneyTab.House, new MoneyActions());
+            AssertHasRows(owned, "대출 남은", "생활비 대출");
+            AssertLivingRowFits(owned, 7, view);
+        }
+
+        private static void AssertHasRows(MoneyMenuData data, params string[] prefixes)
+        {
+            foreach (string prefix in prefixes)
+            {
+                Assert.That(data.Rows.Any(r => r.Text.StartsWith(prefix)), Is.True, prefix);
+            }
+        }
+
+        private void AssertLivingRowFits(MoneyMenuData data, int rows, MoneyMenuView view)
+        {
+            Assert.That(data.Rows.Count, Is.EqualTo(rows));
+            Assert.That(data.Rows.Count, Is.LessThanOrEqualTo(MoneyPresenter.MaxRows));
+            Assert.That(data.Rows.Max(r => r.Buttons.Count), Is.LessThanOrEqualTo(MoneyPresenter.MaxRowButtons));
+            view.Bind(data);
+            AssertFits(view);
+        }
+
         // 개발자 판의 가장 긴 결산에 집값 줄까지 더해져도 들어가요 (돈 줄 뒤 마지막 줄, 구현계획_주거 Task 9).
         [Test]
         public void YearEndCardFitsWithHouseLine()
@@ -952,6 +1001,14 @@ namespace NthLife.UI.Tests
             AssertMoneyFloatFits(UiText.PayFloat(9_999_999, 0, 9_999_999, false, false)); // 5등급 최대 월급 + 대출 상환
             AssertMoneyFloatFits(UiText.PayFloat(9_999_999, 0, 9_999_999, true, false));
             AssertMoneyFloatFits(UiText.PayFloat(9_999_999, 0, 0, true, true));
+        }
+
+        // 월급 + 주택 상환 + 생활비 대출 납입이 한꺼번에 뜬 가장 긴 월급 글자도 가장 작은 화면(360×640)에 들어가요 (결정 544).
+        [Test]
+        public void HudFitsSalaryAndBothRepayments()
+        {
+            AssertMoneyFloatFits(UiText.PayFloat(9_999_999, 0, 9_999_999, false, false, 9_999_999));
+            AssertMoneyFloatFits(UiText.PayFloat(9_999_999, 0, 0, false, true, 9_999_999));
         }
 
         private void AssertMoneyFloatFits(string text)
@@ -1259,7 +1316,7 @@ namespace NthLife.UI.Tests
             Action none = () => { };
             foreach (string title in new[] { EndingPresenter.LoanTitle, EndingPresenter.PaydayLoanTitle })
             {
-                foreach (int months in new[] { LivingLoan.Months, 59, 48 })
+                foreach (int months in new[] { LivingLoan.Months, 59, 48, 1 })
                 {
                     var offer = new LoanOffer
                     {
@@ -1267,7 +1324,9 @@ namespace NthLife.UI.Tests
                     };
                     WorkCardData card = EndingPresenter.LoanCard(offer, none, none, title);
                     Assert.That(card.Title, Is.EqualTo(title));
-                    Assert.That(card.Message, Does.Contain("대출 99,999,999,999원 · ").And.Contain(" · 연 6.5% · 월 "));
+                    Assert.That(card.Message, Does.Contain("대출 99,999,999,999원 · ").And.Contain(" · 연 6.5%"));
+                    Assert.That(card.Message, months == 1 ? Does.Contain("다음 월급날에 9,999,999,999원을 모두 갚아요")
+                        : Does.Contain(" · 월 "), "마지막 달은 월 납입 대신 모두 갚는 글자예요");
                     Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "대출 받기", "여기서 끝내기" }));
                     popup.Bind(card);
                     AssertCardFits(popup);

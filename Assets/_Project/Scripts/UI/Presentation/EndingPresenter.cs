@@ -44,10 +44,10 @@ namespace NthLife.UI
 
         /// <summary>
         /// 노후 카드: 세 칸(누를 때마다 다음 일), [5년 보내기], [돈 관리], [메뉴]예요 (결정 440·488·495·496). 첫 카드가
-        /// 소득 공백이면 안내 한 줄이 붙어요 (G10).
+        /// 소득 공백이면 안내 한 줄이 붙어요 (G10). 대출 카드로 멈춘 묶음(bundleEnd &gt; 0)이면 [N년 보내기]의 N은 끝 − 나이예요 (C9).
         /// </summary>
         public static WorkCardData OldAge(RetirementSession session, RetireActivity[] picks, SchoolLifeSession school,
-            bool firstCard, Action<int> cycle, Action pass, Action money, Action menu)
+            bool firstCard, Action<int> cycle, Action pass, Action money, Action menu, int bundleEnd = 0)
         {
             var buttons = new List<CardButton>();
             for (var i = 0; i < picks.Length; i++)
@@ -56,7 +56,8 @@ namespace NthLife.UI
                 buttons.Add(Button($"{slot + 1}칸 · {UiText.ActivityName(picks[slot])}", () => cycle(slot)));
             }
 
-            int years = Math.Min(RetirementRules.BundleYears, RetirementRules.EndAge - school.Age);
+            int years = bundleEnd > 0 ? bundleEnd - school.Age
+                : Math.Min(RetirementRules.BundleYears, RetirementRules.EndAge - school.Age);
             buttons.Add(Button($"{years}년 보내기", pass));
             buttons.Add(Button("돈 관리", money));
             buttons.Add(Button("메뉴", menu));
@@ -111,17 +112,19 @@ namespace NthLife.UI
 
         /// <summary>
         /// 생활비 대출 카드예요: 노후 결과 카드나 직장 월급날 위에 뜨고 [대출 받기]·[여기서 끝내기]만 있어요 (결정 533~535). 글자는 제안이에요.
-        /// 기간은 새 대출(60달)만 "5년"이고, 합친 대출은 남은 달이에요.
+        /// 기간은 새 대출(60달)만 "5년"이고, 합친 대출은 남은 달이에요. 남은 달이 1이면 마지막 납입을 적어요 (결정 544).
         /// </summary>
         public static WorkCardData LoanCard(LoanOffer offer, Action take, Action end, string title = LoanTitle)
         {
             string term = offer.Months == LivingLoan.Months ? $"{LivingLoan.Months / 12}년" : $"남은 {offer.Months}달";
             string rate = (offer.Rate * 100).ToString("0.0", CultureInfo.InvariantCulture);
+            string terms = offer.Months == 1
+                ? $"다음 월급날에 {UiText.Number(offer.Monthly)}원을 모두 갚아요 · 연 {rate}%"
+                : $"{term} · 연 {rate}% · 월 {UiText.Number(offer.Monthly)}원";
             return new WorkCardData
             {
                 Title = title,
-                Message = $"대출 {UiText.Number(offer.Amount)}원 · {term} · 연 {rate}% · 월 {UiText.Number(offer.Monthly)}원"
-                    + "\n안 받으면 여기서 인생이 끝나요",
+                Message = $"대출 {UiText.Number(offer.Amount)}원 · {terms}" + "\n안 받으면 여기서 인생이 끝나요",
                 Buttons = new List<CardButton> { Button("대출 받기", take), Button("여기서 끝내기", end) },
             };
         }

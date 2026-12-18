@@ -465,17 +465,29 @@ namespace NthLife.UI
         /// <summary>
         /// 대출이 있는 월급날 글자: "+₩900,000 · 대출 −₩1,878,876". 전세 대출(이자만 내요)은 "대출 이자", 낼 돈이 모자라 못 냈으면
         /// "대출 못 냈어요"예요 (최종 리뷰 B I-1, 글자는 제안). 청년월세와 대출은 함께 나올 일이 없지만 둘 다 있어도 이어 붙여요.
+        /// 생활비 대출을 낸 달이면 맨 뒤에 " · 생활비 대출 −₩N"이 따로 붙어요 (결정 544).
         /// </summary>
-        public static string PayFloat(int net, int subsidy, long repaid, bool interestOnly, bool missed)
+        public static string PayFloat(int net, int subsidy, long repaid, bool interestOnly, bool missed,
+            long livingRepaid = 0)
         {
             string text = PayFloat(net, subsidy);
             if (repaid > 0)
             {
-                return text + (interestOnly ? " · 대출 이자 −₩" : " · 대출 −₩") + Number(repaid);
+                text += (interestOnly ? " · 대출 이자 −₩" : " · 대출 −₩") + Number(repaid);
+            }
+            else if (missed)
+            {
+                text += " · 대출 못 냈어요";
             }
 
-            return missed ? text + " · 대출 못 냈어요" : text;
+            return text + (livingRepaid > 0 ? " · " + LivingFloat(livingRepaid) : string.Empty);
         }
+
+        /// <summary>
+        /// 생활비 대출 납입 글자: "생활비 대출 −₩300,000". 월급 글자에는 " · "로 이어 붙이고, 월급이 없는 취준 해 월급날에는
+        /// 이 글자만 떠요 (결정 544, 글자는 제안).
+        /// </summary>
+        public static string LivingFloat(long repaid) => "생활비 대출 −₩" + Number(repaid);
 
         /// <summary>
         /// 복권 추첨 때 돈 칩에서 떠오르는 글자 (구현계획_돈메뉴 M16): 꽝은 "복권 꽝", 3·4등은 "복권 4등 +₩10,000". 1·2등은

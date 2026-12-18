@@ -16,6 +16,7 @@ namespace NthLife.UI
         private long _pausedAtUtc; // 백그라운드로 간 때(유닉스 밀리초). 0이면 간 적이 없어요
         private bool _offlineRunning; // 꺼 둔 진행이 하루를 처리하는 동안 OnWorkDay가 쉬어요
         private long _offlineRepaid; // 꺼 둔 진행에서 낸 대출 상환액 합계 (끝에 요약 줄 하나로 보여요)
+        private long _offlineLiving; // 꺼 둔 진행에서 낸 생활비 대출 납입액 합계 (결정 544)
         private long _offlineSubsidy; // 꺼 둔 진행에서 받은 청년월세 지원금 합계
         private long _offlineBenefit; // 꺼 둔 진행에서 받은 부모급여 합계 (결정 437)
 
@@ -86,6 +87,7 @@ namespace NthLife.UI
             var run = new OfflineRun(_loop, _session, _work, host);
             _offlineRunning = true;
             _offlineRepaid = 0;
+            _offlineLiving = 0;
             _offlineSubsidy = 0;
             _offlineBenefit = 0;
             try
@@ -102,11 +104,12 @@ namespace NthLife.UI
             }
         }
 
-        // 꺼 둔 동안 받은 청년월세 지원금·부모급여와 낸 대출 상환액을 요약 줄로 더해요 (구현계획_주거 H5·H12, 결정 437). 번 돈
+        // 꺼 둔 동안 받은 청년월세 지원금·부모급여와 낸 대출 상환액·생활비 대출 납입액을 요약 줄로 더해요 (구현계획_주거 H5·H12, 결정 437). 번 돈
         // 줄에는 이미 셈해져 있어요. 사건 줄이 많아 "그 밖에 N건"으로 잘려도 남게 맨 앞에 두고, 지원금 줄이 상환 줄 앞이에요
         // (최종 리뷰 B M-1).
         private void AddHousingLines(OfflineReport report)
         {
+            InsertLivingLine(report);
             if (_offlineRepaid > 0)
             {
                 HomeLoan loan = _finance.Housing.Loan;
@@ -122,6 +125,14 @@ namespace NthLife.UI
             if (_offlineBenefit > 0)
             {
                 report.Lines.Insert(0, OfflinePresenter.BenefitLine(_offlineBenefit));
+            }
+        }
+
+        private void InsertLivingLine(OfflineReport report)
+        {
+            if (_offlineLiving > 0)
+            {
+                report.Lines.Insert(0, OfflinePresenter.LivingLine(_offlineLiving, _finance.LivingLoan.Balance));
             }
         }
 
@@ -206,6 +217,7 @@ namespace NthLife.UI
         }
 
         // 꺼 둔 동안의 돈 하루: 월급날 적금 납입·신문값, 월말 이자·그래프·추첨이에요 (OnWorkDay의 돈 부분). 기간에는 없어요.
+        // 직장이 없는 취준 해는 PassJobSeekingDayOffline이 생활비 대출만 봐요 (결정 548).
         private void PassFinanceDayOffline(bool payday, OfflineReport report)
         {
             if (Employed == null || _span != null)
@@ -234,6 +246,7 @@ namespace NthLife.UI
         private void CountFinanceDayOffline(OfflineReport report)
         {
             _offlineRepaid += _finance.PaydayRepaid;
+            _offlineLiving += _finance.PaydayLivingRepaid;
             _offlineSubsidy += _finance.PaydaySubsidy;
             _offlineBenefit += _finance.PaydayParentBenefit;
             string notes = DrainHousingNotes(int.MaxValue); // 잔소리·청년월세 끝은 요약 줄로 (구현계획_주거 H12)
@@ -242,6 +255,23 @@ namespace NthLife.UI
                 report.Lines.Add(notes);
             }
 
+            StopAtDebtEndOffline(report);
+        }
+
+        // 꺼 둔 동안 취준 해의 하루예요: 달력 월급날이면 생활비 대출만 내요. 월급 횟수(report.Pays)는 직장 월급날만 세서 쓰지
+        // 않아요. 하루가 지난 뒤라 날 번호 - 1이에요. 기간 중에는 온라인(기간은 OnWorkDay를 안 불러요)처럼 내지 않아요 (결정 548).
+        private void PassJobSeekingDayOffline(OfflineReport report)
+        {
+            if (_span == null && PayLivingLoanIfJobSeeking(_loop.DayIndex - 1))
+            {
+                _offlineLiving += _finance.PaydayLivingRepaid;
+                StopAtDebtEndOffline(report);
+            }
+        }
+
+        // 생활비 대출 마감을 넘겨 빚으로 끝났으면 그 자리에서 진행을 멈추고 까닭 줄을 넣어요 (L9).
+        private void StopAtDebtEndOffline(OfflineReport report)
+        {
             if (_session.EndedByDebt && !_loop.Held)
             {
                 _loop.Held = true;
@@ -319,12 +349,13 @@ namespace NthLife.UI
                 }
             }
 
-            // 날마다: 월급날은 보고의 월급 횟수가 는 날이에요.
+            // 날마다: 월급날은 보고의 월급 횟수가 는 날이에요. 취준 해는 직장이 없어 앞은 쉬고 뒤가 생활비 대출만 내요 (결정 548).
             public void AfterDay(OfflineReport report)
             {
                 bool payday = report.Pays > _pays;
                 _pays = report.Pays;
                 _c.PassFinanceDayOffline(payday, report);
+                _c.PassJobSeekingDayOffline(report);
             }
         }
     }

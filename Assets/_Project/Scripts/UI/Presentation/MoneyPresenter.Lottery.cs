@@ -16,7 +16,7 @@ namespace NthLife.UI
             string text = $"1장 {UiText.Number(FinanceRules.TicketPrice)}원 · "
                 + $"이번 달 {box.BoughtThisMonth} / {FinanceRules.TicketsPerMonth}장{young}";
             bool can = box.CanBuy(_school.Age, _school.Money);
-            data.Rows.Add(Row(text, WorkEventPresenter.Button("1장 사기", () => a.Ticket(), can)));
+            data.Rows.Add(Row(text, Gated("1장 사기", () => a.Ticket(), can)));
             for (int i = 0; i < FinanceRules.RankOdds.Length; i++)
             {
                 string prize = UiText.Number(FinanceRules.RankPrize[i]);

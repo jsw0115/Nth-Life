@@ -104,7 +104,12 @@ namespace NthLife.Life
         /// 아무것도 바꾸지 않아요.
         /// </summary>
         public BundleReport Pass(IReadOnlyList<RetireActivity> picks) =>
-            Pass(picks, Math.Min(_school.Age + RetirementRules.BundleYears, RetirementRules.EndAge), true);
+            Pass(picks, Math.Min(_school.Age + RetirementRules.BundleYears, RetirementRules.EndAge));
+
+        /// <summary>
+        /// 고른 세 칸으로 endAge까지 보내요. 첫 칸부터 대출 카드를 물어요: 대출 카드로 멈춘 묶음을 다시 켠 뒤 이어 갈 때예요 (C9).
+        /// </summary>
+        public BundleReport Pass(IReadOnlyList<RetireActivity> picks, int endAge) => Pass(picks, endAge, true);
 
         /// <summary>
         /// 대출 카드 뒤 멈춘 묶음을 endAge까지 이어 보내요. 멈췄던 칸은 다시 묻지 않고, 그다음 칸부터 다시 봐요 (L11).

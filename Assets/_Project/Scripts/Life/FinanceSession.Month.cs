@@ -25,6 +25,12 @@ namespace NthLife.Life
         public long PaydayRepaid { get; private set; }
 
         /// <summary>
+        /// 방금 지난 PassDay(또는 취준 해 월급날)가 낸 생활비 대출 납입액이에요 (못 냈거나 대출이 없으면 0). 월급 글자와
+        /// 꺼 둔 동안 요약 줄에 보여 줘요 (결정 544). 저장하지 않아요.
+        /// </summary>
+        public long PaydayLivingRepaid { get; private set; }
+
+        /// <summary>
         /// 하루를 보내요. 월급날이면 대출 상환 → 생활비 대출 → 청년월세 지원 → 부모급여 → 적금 납입 → 신문값을 내고, 월말이면 본가 체력·멘탈 → 예금 이자 쌓기 →
         /// 그래프 한 칸 → 복권 추첨 순서예요. 생활비 대출 마감 달에만 생활비 대출이 대출 상환보다 먼저예요 (결정 545). 복권을 추첨했으면 그 결과를, 아니면 null을 돌려줘요.
         /// 노후(retired)에는 본가 월말 효과가 없고 본가 월 수도 늘지 않아요 (결정 502).
@@ -33,6 +39,7 @@ namespace NthLife.Life
         {
             PaydaySubsidy = 0;
             PaydayRepaid = 0;
+            PaydayLivingRepaid = 0;
             PaydayParentBenefit = 0;
             if (payday)
             {
@@ -102,6 +109,19 @@ namespace NthLife.Life
             }
         }
 
+        /// <summary>
+        /// 사직한 취준 해의 월급날(25일)이에요: 생활비 대출 납입만 내요. 주택·전세 상환, 청년월세, 부모급여, 적금, 신문은 전처럼
+        /// 멈춰요. 모자라면 카드 없이 이자만 붙고 남은 달이 줄며, 마감을 넘기면 빚으로 끝나요 (결정 548). 요약 줄용 값은 0으로 비워요.
+        /// </summary>
+        public void PassLivingLoanPayday()
+        {
+            PaydaySubsidy = 0;
+            PaydayRepaid = 0;
+            PaydayLivingRepaid = 0;
+            PaydayParentBenefit = 0;
+            PayLivingLoan();
+        }
+
         // 월급날 차례: 주택·전세 대출 상환 → 생활비 대출 납입 → 청년월세 → 부모급여 → 적금 → 신문 (결정 480·534, R10).
         // 생활비 대출 마감 달에는 앞의 둘이 바뀌어요 (결정 545).
         private void Payday()
@@ -141,6 +161,7 @@ namespace NthLife.Life
             if (due > 0 && _school.Money >= due)
             {
                 _school.AddMoney(-due);
+                PaydayLivingRepaid = due;
                 LivingLoan.Pay();
             }
             else

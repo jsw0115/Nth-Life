@@ -100,6 +100,9 @@ namespace NthLife.UI
 
         /// <summary>집 팔기 카드를 띄워요 ([집] 탭의 [팔기]).</summary>
         public Action SellHouse { get; set; } = () => { };
+
+        /// <summary>생활비 대출을 그 금액(원)만큼 먼저 갚아요 ([집] 탭, 결정 553). 남은 빚보다 많으면 빚만큼만 갚아요.</summary>
+        public Action<long> PayLiving { get; set; } = amount => { };
     }
 
     /// <summary>
@@ -130,6 +133,12 @@ namespace NthLife.UI
             _finance = finance ?? throw new ArgumentNullException(nameof(finance));
             _loanBalance = loanBalance ?? throw new ArgumentNullException(nameof(loanBalance));
         }
+
+        /// <summary>
+        /// true면 취준 해 메뉴예요 (결정 549·550): 예금 빼기·주식 팔기·생활비 대출 갚기와 기업 고르기만 켜고, 새로 사거나 들거나
+        /// 옮기는 버튼은 모두 꺼요. 꺼야 하는 버튼은 <see cref="Gated"/>로 만들어서 이 깃발 하나로 꺼져요.
+        /// </summary>
+        public bool Restricted { get; set; }
 
         /// <summary>주식 탭에서 골라 둔 기업 (0~9). 소문 카드의 [사러 가기]가 바꿔요.</summary>
         public int SelectedStock
@@ -172,6 +181,12 @@ namespace NthLife.UI
                 FireFill = (float)_finance.FireProgress(loan),
                 Tab = tab,
             };
+        }
+
+        // 취준 해 메뉴(Restricted)에서 꺼지는 버튼이에요. 평소에는 enabled 그대로예요.
+        private CardButton Gated(string label, Action click, bool enabled = true)
+        {
+            return WorkEventPresenter.Button(label, click, enabled && !Restricted);
         }
 
         private static MoneyRow Row(string text, params CardButton[] buttons)
