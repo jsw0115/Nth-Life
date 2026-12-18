@@ -186,6 +186,29 @@ namespace NthLife.Tests
             Assert.That(finance.Saving.MonthsPaid, Is.EqualTo(0));
         }
 
+        // 60세 1칸(월급날 둘): 돈이 생활비 두 번 + 10,000원이라 첫 월급날 뒤 38,000원에서 신문값(30,000원)을 내고, 그 탓에
+        // 둘째 월급날에 -20,000원이 돼요. 신문값을 안 빼면 10,000원이 남아 카드가 없어요 (C2).
+        [Test]
+        public void PaidNewspaperFeeMakesNextPaydayShort()
+        {
+            SchoolLifeSession school = WorkSessionTests.FinishedJobPrep(_rules);
+            var finance = new FinanceSession(school, new ConstantRandom(0.5));
+            finance.SetNewspaper(true);
+            while (school.Age < 60)
+            {
+                school.AddLeaveYear();
+            }
+
+            WorkSessionTests.Refill(school);
+            PassRetiredSlots(school, 1);
+            school.AddMoney(2 * 28_000 + 10_000 - school.Money);
+            int slots = school.SlotsDone;
+
+            BundleReport report = Retire(school, finance, 40_000).Pass(Hobbies); // 생활비 28,000원
+
+            Assert.That((report.LoanOffer != null, school.SlotsDone - slots), Is.EqualTo((true, 0)), "칸을 보내기 전에 떠요");
+        }
+
         // 65세 3칸(월급날 둘): 전세 이자와 큰 생활비 대출 납입 때문에 칸 부족분이 금액을 정해요. 받고 그 칸을 보내면 못 낸
         // 달이 없어요 (결정 547).
         [Test]

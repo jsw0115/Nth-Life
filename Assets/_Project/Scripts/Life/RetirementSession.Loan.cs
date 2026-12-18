@@ -29,6 +29,8 @@ namespace NthLife.Life
     public sealed partial class RetirementSession
     {
         // 카드 금액을 늘려 가는 횟수의 상한이에요 (C3). 남은 달이 칸 월급날 수보다 겨우 많으면 한 번에 조금씩만 줄어서예요.
+        // shortcut: 상한에 닿으면 모자란 채로 카드를 줘서(받은 칸에 Miss 가능) 현실적인 값은 약 100번이면 맞고(가장 느려도 한 번에
+        // 0.8배쯤 줄어요), 상한에 닿는 경우가 나오면 금액을 닫힌 식으로 풀어요.
         private const int MaxCoverSteps = 1000;
 
         // 그 나이의 월 연금이에요. 65세 전에는 0이에요.
