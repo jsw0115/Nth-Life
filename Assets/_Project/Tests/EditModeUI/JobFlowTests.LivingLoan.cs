@@ -109,7 +109,8 @@ namespace NthLife.UI.Tests
                 rig.StepMap();
                 rig.PassDaysUntil(() => !finance.LivingLoan.IsOpen);
                 Assert.That(CardTitle(rig), Is.Null, "카드가 없어요");
-                Assert.That(rig.Grade.Hud.MoneyFloatText, Does.EndWith(" · 대출 못 냈어요"));
+                Assert.That(rig.Grade.Hud.MoneyFloatText,
+                    Does.Contain(" · 대출 못 냈어요 · 생활비 대출 −₩"), "주택은 못 내도 생활비 대출 납입은 따로 보여요 (결정 544)");
                 Assert.That(finance.Housing.Credit.Grade, Is.EqualTo(4), "못 낸 달 −1");
                 Assert.That(rig.Session.EndedByDebt, Is.False);
             }
@@ -220,6 +221,50 @@ namespace NthLife.UI.Tests
                 Assert.That(CardTitle(rig), Is.Null, "카드가 없어요");
                 Assert.That(rig.Loop.Held, Is.False);
                 Assert.That(rig.Session.EndedByDebt, Is.False);
+            }
+        }
+
+        // 취준 해 월급날에는 월급이 없어서 "생활비 대출 −₩N" 글자만 떠요. 못 냈으면 글자가 없어요 (결정 544, C7).
+        [Test]
+        public void JobSeekingFloatShowsLivingRepaid()
+        {
+            using (TownRig rig = JobSeekingRig(10_000_000))
+            {
+                PassToPayday(rig);
+                long due = rig.Get<FinanceSession>("_finance").LivingLoan.Due;
+                rig.Grade.Hud.ClearFloat();
+                rig.PassDay();
+                Assert.That(rig.Grade.Hud.MoneyFloatText, Is.EqualTo("생활비 대출 −₩" + UiText.Number(due)));
+            }
+
+            using (TownRig rig = JobSeekingRig(0))
+            {
+                PassToPayday(rig);
+                rig.Grade.Hud.ClearFloat();
+                rig.PassDay();
+                Assert.That(rig.Grade.Hud.MoneyFloatShown, Is.False, "못 냈으면 글자가 없어요");
+            }
+        }
+
+        // 꺼 둔 동안 낸 생활비 대출 납입은 요약에 "상환 · 남은" 줄로 나와요: 취준 해와 직장 마감 달 둘 다예요 (결정 544, C7).
+        [Test]
+        public void OfflineSummaryShowsLivingLine()
+        {
+            long millis = (long)(30 * GameCalendar.DaySeconds * 1000f) + 1;
+            using (TownRig rig = JobSeekingRig(1_000_000))
+            {
+                LivingLoan loan = rig.Get<FinanceSession>("_finance").LivingLoan;
+                long due = loan.Due;
+                var run = ((OfflineReport, System.Action))rig.Call("RunOffline", millis);
+                Assert.That(run.Item1.Lines, Does.Contain(OfflinePresenter.LivingLine(due, loan.Balance)));
+                Assert.That(OfflinePresenter.LivingLine(due, loan.Balance), Does.StartWith("생활비 대출 상환 "));
+            }
+
+            using (TownRig rig = DeadlineMonthRig(true))
+            {
+                long due = rig.Get<FinanceSession>("_finance").LivingLoan.Due;
+                var run = ((OfflineReport, System.Action))rig.Call("RunOffline", millis);
+                Assert.That(run.Item1.Lines, Does.Contain(OfflinePresenter.LivingLine(due, 0)));
             }
         }
 

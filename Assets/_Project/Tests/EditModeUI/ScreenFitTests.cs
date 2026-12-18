@@ -1003,6 +1003,14 @@ namespace NthLife.UI.Tests
             AssertMoneyFloatFits(UiText.PayFloat(9_999_999, 0, 0, true, true));
         }
 
+        // 월급 + 주택 상환 + 생활비 대출 납입이 한꺼번에 뜬 가장 긴 월급 글자도 가장 작은 화면(360×640)에 들어가요 (결정 544).
+        [Test]
+        public void HudFitsSalaryAndBothRepayments()
+        {
+            AssertMoneyFloatFits(UiText.PayFloat(9_999_999, 0, 9_999_999, false, false, 9_999_999));
+            AssertMoneyFloatFits(UiText.PayFloat(9_999_999, 0, 0, false, true, 9_999_999));
+        }
+
         private void AssertMoneyFloatFits(string text)
         {
             GradeView view = Build<GradeView>();

@@ -393,7 +393,6 @@ namespace NthLife.UI.Tests
         [TestCase(59, "남은 59달")]
         [TestCase(48, "남은 48달")]
         [TestCase(12, "남은 12달")]
-        [TestCase(1, "남은 1달")]
         public void LoanCardTermText(int months, string term)
         {
             var offer = new LoanOffer { Amount = 1_000_000, Months = months, Rate = 0.05, Monthly = 20_000 };
@@ -402,6 +401,19 @@ namespace NthLife.UI.Tests
 
             Assert.That(card.Message, Does.Contain($" · {term} · 연 5.0% · "));
             Assert.That(card.Title, Is.EqualTo("생활비가 모자라요"), "제목을 안 주면 노후 제목이에요");
+        }
+
+        // 남은 1달이면 "남은 1달 · 월 N원" 대신 마지막 납입을 적어요 (결정 544, C8).
+        [Test]
+        public void LoanCardLastMonthText()
+        {
+            var offer = new LoanOffer { Amount = 1_000_000, Months = 1, Rate = 0.05, Monthly = 1_234_567 };
+
+            WorkCardData card = EndingPresenter.LoanCard(offer, () => { }, () => { });
+
+            Assert.That(card.Message, Does.StartWith("대출 1,000,000원 · 다음 월급날에 1,234,567원을 모두 갚아요 · 연 5.0%"));
+            Assert.That(card.Message, Does.Not.Contain("남은 1달").And.Not.Contain(" · 월 "));
+            Assert.That(card.Message, Does.EndWith("\n안 받으면 여기서 인생이 끝나요"));
         }
 
         // 한 칸도 못 보내고(또는 한 해 안에서) 멈춘 결과 카드는 나이가 같아서 제목에 나이를 하나만 적어요.

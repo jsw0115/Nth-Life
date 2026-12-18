@@ -713,6 +713,19 @@ namespace NthLife.UI.Tests
                 Is.EqualTo("+₩900,000 · 청년월세 +₩200,000 · 대출 −₩1,878,876"), "둘이 함께여도 안전해요");
         }
 
+        // 생활비 대출 납입은 주택 상환 글자 뒤에 따로 붙어요. 주택을 못 냈으면 "대출 못 냈어요"가 남아요 (결정 544, C7).
+        [Test]
+        public void PayFloatShowsLivingRepaid()
+        {
+            Assert.That(UiText.PayFloat(900000, 0, 1878876, false, false, 312345),
+                Is.EqualTo("+₩900,000 · 대출 −₩1,878,876 · 생활비 대출 −₩312,345"));
+            Assert.That(UiText.PayFloat(900000, 0, 0, false, true, 312345),
+                Is.EqualTo("+₩900,000 · 대출 못 냈어요 · 생활비 대출 −₩312,345"));
+            Assert.That(UiText.PayFloat(900000, 0, 0, false, false, 312345), Is.EqualTo("+₩900,000 · 생활비 대출 −₩312,345"));
+            Assert.That(UiText.PayFloat(900000, 0, 0, false, false, 0), Is.EqualTo("+₩900,000"), "안 냈으면 글자 없음");
+            Assert.That(UiText.LivingFloat(312345), Is.EqualTo("생활비 대출 −₩312,345"));
+        }
+
         private GradeView BuildGrade()
         {
             _root = new GameObject("root", typeof(RectTransform), typeof(Canvas));

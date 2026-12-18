@@ -111,17 +111,19 @@ namespace NthLife.UI
 
         /// <summary>
         /// 생활비 대출 카드예요: 노후 결과 카드나 직장 월급날 위에 뜨고 [대출 받기]·[여기서 끝내기]만 있어요 (결정 533~535). 글자는 제안이에요.
-        /// 기간은 새 대출(60달)만 "5년"이고, 합친 대출은 남은 달이에요.
+        /// 기간은 새 대출(60달)만 "5년"이고, 합친 대출은 남은 달이에요. 남은 달이 1이면 마지막 납입을 적어요 (결정 544).
         /// </summary>
         public static WorkCardData LoanCard(LoanOffer offer, Action take, Action end, string title = LoanTitle)
         {
             string term = offer.Months == LivingLoan.Months ? $"{LivingLoan.Months / 12}년" : $"남은 {offer.Months}달";
             string rate = (offer.Rate * 100).ToString("0.0", CultureInfo.InvariantCulture);
+            string terms = offer.Months == 1
+                ? $"다음 월급날에 {UiText.Number(offer.Monthly)}원을 모두 갚아요 · 연 {rate}%"
+                : $"{term} · 연 {rate}% · 월 {UiText.Number(offer.Monthly)}원";
             return new WorkCardData
             {
                 Title = title,
-                Message = $"대출 {UiText.Number(offer.Amount)}원 · {term} · 연 {rate}% · 월 {UiText.Number(offer.Monthly)}원"
-                    + "\n안 받으면 여기서 인생이 끝나요",
+                Message = $"대출 {UiText.Number(offer.Amount)}원 · {terms}" + "\n안 받으면 여기서 인생이 끝나요",
                 Buttons = new List<CardButton> { Button("대출 받기", take), Button("여기서 끝내기", end) },
             };
         }
