@@ -102,6 +102,18 @@ namespace NthLife.Life
             }
         }
 
+        /// <summary>
+        /// 사직한 취준 해의 월급날(25일)이에요: 생활비 대출 납입만 내요. 주택·전세 상환, 청년월세, 부모급여, 적금, 신문은 전처럼
+        /// 멈춰요. 모자라면 카드 없이 이자만 붙고 남은 달이 줄며, 마감을 넘기면 빚으로 끝나요 (결정 548). 요약 줄용 값은 0으로 비워요.
+        /// </summary>
+        public void PassLivingLoanPayday()
+        {
+            PaydaySubsidy = 0;
+            PaydayRepaid = 0;
+            PaydayParentBenefit = 0;
+            PayLivingLoan();
+        }
+
         // 월급날 차례: 주택·전세 대출 상환 → 생활비 대출 납입 → 청년월세 → 부모급여 → 적금 → 신문 (결정 480·534, R10).
         // 생활비 대출 마감 달에는 앞의 둘이 바뀌어요 (결정 545).
         private void Payday()

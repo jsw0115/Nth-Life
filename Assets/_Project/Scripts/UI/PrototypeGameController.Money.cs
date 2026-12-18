@@ -259,10 +259,10 @@ namespace NthLife.UI
         }
 
         // 돈 소식·글자를 띄워도 되는지: 마을이 보이고 팝업이 없고 칸이 진행 중이에요. 칸의 마지막 날이거나 칸이 끝난 사이면(곧 결산
-        // 화면이 마을을 덮어요) 아니에요.
-        private bool TownOpen()
+        // 화면이 마을을 덮어요) 아니에요. jobSeeking이면 직장이 없는 취준 해도 돼요 (빚으로 끝난 마무리 화면용, 결정 548).
+        private bool TownOpen(bool jobSeeking = false)
         {
-            return Employed != null && _finance != null && _loop != null && _grade.gameObject.activeSelf
+            return (Employed != null || jobSeeking) && _finance != null && _loop != null && _grade.gameObject.activeSelf
                 && !PopupOpen() && _loop.Slot != null && _loop.DayIndex < _loop.DaysInSlot;
         }
 

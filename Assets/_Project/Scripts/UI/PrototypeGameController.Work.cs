@@ -21,6 +21,10 @@ namespace NthLife.UI
         private InterviewSession _examRun; // 지금 풀고 있는 승진 시험 (없으면 null)
         private int _heldPay; // 대출 카드를 기다리는 월급날의 순수입 (돈 칩 글자용, 꺼 둔 동안 멈췄으면 0). 저장하지 않아요
 
+        // 사직하고 다시 들어가기 전인 취준 해예요. 입사 전(직장 없음)과 노후는 아니에요: 노후는 RetirementSession이 생활비 대출을
+        // 내요. 이 해에는 월급날마다 생활비 대출 납입만 흘러요 (결정 548).
+        private bool JobSeekingYear => _work != null && _work.Resigned && !Retired;
+
         private ScreenView[] WorkViews() => new ScreenView[] { _yearEnd, _workCard, _tapRush, _moneyMenu };
 
         // 새 판마다 직장을 비워요. 이전 판의 직장 세션은 같은 고교 세션에서 떼어 내요.
@@ -260,10 +264,12 @@ namespace NthLife.UI
 
         // 하루가 지날 때마다 불려요. 25일이면 월급에서 생활비를 뗀 금액을 "+₩"로 띄워요 (설계 3-3).
         // 직장 사건 일정도 하루 넘겨요. 꺼 둔 진행이 도는 동안은 그쪽이 하루를 처리해서 쉬어요 (구현계획_오프라인 Task 4).
+        // 직장이 없으면 취준 해의 생활비 대출만 봐요 (PassJobSeekingDay, 결정 548).
         private void OnWorkDay(int dayInSlot)
         {
             if (Employed == null || _offlineRunning)
             {
+                PassJobSeekingDay(dayInSlot);
                 return;
             }
 
@@ -280,6 +286,30 @@ namespace NthLife.UI
             int day = GameCalendar.DayOfYear(slotInYear, dayInSlot);
             bool open = WorkFlow.EventsOpen(_loop.Kind, _loop.Place) && !_loop.Asleep;
             _work.Events.PassDay(day, open, _loop.Kind == SlotKind.Parenting);
+        }
+
+        // 취준 해의 하루예요: 월급날이면 생활비 대출만 내고, 빚으로 끝났으면 날을 멈춰 마무리 화면이에요 (ShowPaydayLoanCard,
+        // 결정 548). 꺼 둔 진행이 도는 동안은 그쪽(PassFinanceDayOffline)이 내요.
+        private void PassJobSeekingDay(int dayInSlot)
+        {
+            if (!_offlineRunning && PayLivingLoanIfJobSeeking(dayInSlot))
+            {
+                _loop.Held = _session.EndedByDebt;
+            }
+        }
+
+        // 취준 해의 달력 월급날(25일)이면 생활비 대출 납입만 내고 true예요. 직장 월급날이 아니라서 카드도 HoldPayday도 거치지
+        // 않아요 (결정 548, C4). 온라인과 꺼 둔 동안이 같이 써요.
+        private bool PayLivingLoanIfJobSeeking(int dayInSlot)
+        {
+            if (!JobSeekingYear || _finance == null
+                || GameCalendar.Date(_session.SlotsDone % _rules.slots_per_year, dayInSlot).day != WorkRules.PayDay)
+            {
+                return false;
+            }
+
+            _finance.PassLivingLoanPayday();
+            return true;
         }
 
         // 돈 세션도 하루를 지나요: 월급날 청년월세·적금 납입·신문값, 월말 이자 쌓기·그래프·추첨. 소식은 카드로 차례로 떠요
@@ -311,7 +341,7 @@ namespace NthLife.UI
         // 날이 지나는 중(DayPassed)이 아니라 마을을 그릴 때(ShowDay) 띄워요: 다른 카드가 떠 있으면 닫힌 뒤예요.
         private void ShowPaydayLoanCard()
         {
-            if (_loop == null || !_loop.Held || !TownOpen())
+            if (_loop == null || !_loop.Held || !TownOpen(JobSeekingYear)) // 취준 해는 빚 종료로만 멈춰요 (결정 548)
             {
                 return;
             }

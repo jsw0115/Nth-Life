@@ -1,5 +1,6 @@
 using System.Linq;
 using NthLife.Life;
+using NthLife.Tests;
 using NUnit.Framework;
 
 namespace NthLife.UI.Tests
@@ -139,6 +140,189 @@ namespace NthLife.UI.Tests
                 Assert.That(rig.Session.EndedByDebt, Is.True);
                 Assert.That(rig.Loop.Held, Is.True);
                 Assert.That(run.Item1.Lines, Does.Contain(OfflinePresenter.DebtEndLine));
+            }
+        }
+
+        // 사직서를 낸 해를 결산해 취준 해 첫 칸(쉬기)에 들어간 판이에요 (결정 548). 생활비 대출 600만 원을 받아 남은 달이
+        // dueMonths가 되게 미리 내 두고, 돈은 money예요. owner면 내 집 대출도 있어요.
+        private static TownRig JobSeekingRig(long money, int dueMonths = LivingLoan.Months, bool owner = false)
+        {
+            JobPlay jobs = JobPlay.HighSchoolOnly("female");
+            WorkSession work = HiredWork(jobs);
+            work.Events.Clear();
+            work.RequestResign();
+            PrepSlots(jobs);
+            TownRig rig = TownRig.AtYearEnd(jobs, work, new FinanceSession(jobs.School, new ConstantRandom(0.5)));
+            rig.Set("_jobPresenter", new JobPresenter(jobs.School, jobs.Job, jobs.Rules)); // 마무리 화면의 입사 줄용
+            rig.Call("OnYearEndConfirmed");
+            Assert.That((bool)rig.Call("get_JobSeekingYear"), Is.True);
+            if (!rig.Loop.SlotLocked)
+            {
+                rig.Call("OnChoicePicked", rig.Loop.Slot.Affordable.First());
+            }
+
+            FinanceSession finance = rig.Get<FinanceSession>("_finance");
+            finance.BorrowLiving(6_000_000);
+            for (int i = LivingLoan.Months; i > dueMonths; i--)
+            {
+                rig.Session.AddMoney(finance.LivingLoan.Due - rig.Session.Money);
+                finance.PassDay(0, LoanPaydayIndex(), true);
+            }
+
+            if (owner)
+            {
+                rig.Session.AddMoney(200_000_000);
+                Assert.That(finance.BuyHouse(), Is.True);
+            }
+
+            rig.Session.AddMoney(money - rig.Session.Money);
+            rig.StepMap();
+            return rig;
+        }
+
+        // 다음에 지날 날이 월급날(25일)이 될 때까지 지나요.
+        private static void PassToPayday(TownRig rig) => rig.PassDaysUntil(() =>
+            GameCalendar.Date(rig.Session.SlotInYear, rig.Loop.DayIndex).day == WorkRules.PayDay);
+
+        // 사직 뒤 취준 해 25일에 생활비 대출 납입만 나가요: 남은 달 −1, 주택 대출은 그대로(상환이 멈춰요), 카드 없음 (결정 548).
+        [Test]
+        public void JobSeekingPaydayPaysLivingLoan()
+        {
+            using (TownRig rig = JobSeekingRig(10_000_000, owner: true))
+            {
+                FinanceSession finance = rig.Get<FinanceSession>("_finance");
+                long home = finance.Housing.LoanBalance;
+                PassToPayday(rig);
+                long money = rig.Session.Money;
+                long due = finance.LivingLoan.Due;
+                rig.PassDay();
+                Assert.That(rig.Session.Money, Is.EqualTo(money - due), "생활비 대출 납입만큼 줄어요");
+                Assert.That(finance.LivingLoan.DueMonths, Is.EqualTo(LivingLoan.Months - 1));
+                Assert.That(finance.Housing.LoanBalance, Is.EqualTo(home), "주택 상환은 멈춰요");
+                Assert.That(CardTitle(rig), Is.Null);
+                Assert.That(rig.Loop.Held, Is.False);
+            }
+        }
+
+        // 돈이 모자라면 카드 없이 이자만 붙고 남은 달이 줄어요. 날은 멈추지 않아요 (결정 548).
+        [Test]
+        public void JobSeekingShortMissesWithoutCard()
+        {
+            using (TownRig rig = JobSeekingRig(0))
+            {
+                LivingLoan loan = rig.Get<FinanceSession>("_finance").LivingLoan;
+                long balance = loan.Balance;
+                PassToPayday(rig);
+                rig.PassDay();
+                Assert.That(loan.DueMonths, Is.EqualTo(LivingLoan.Months - 1), "못 낸 달도 남은 달이 줄어요");
+                Assert.That(loan.Balance, Is.GreaterThan(balance), "이자만 붙어요");
+                Assert.That(CardTitle(rig), Is.Null, "카드가 없어요");
+                Assert.That(rig.Loop.Held, Is.False);
+                Assert.That(rig.Session.EndedByDebt, Is.False);
+            }
+        }
+
+        // 마감 달에 다 못 내면 그 자리에서 빚으로 끝나 마무리 화면이에요. 꺼 둔 동안이면 그 월급날에서 진행이 멈추고 까닭 줄이
+        // 있어요 (결정 548, L9).
+        [Test]
+        public void JobSeekingDeadlineEndsByDebt()
+        {
+            using (TownRig rig = JobSeekingRig(0, 1))
+            {
+                PassToPayday(rig);
+                rig.PassDay();
+                Assert.That(rig.Session.EndedByDebt, Is.True);
+                Assert.That(rig.Loop.Held, Is.True);
+                Assert.That(rig.Get<FinalView>("_final").gameObject.activeSelf, Is.True, "마무리 화면");
+            }
+
+            using (TownRig rig = JobSeekingRig(0, 1))
+            {
+                long millis = (long)(30 * GameCalendar.DaySeconds * 1000f) + 1;
+                var run = ((OfflineReport, System.Action))rig.Call("RunOffline", millis);
+                Assert.That(rig.Session.EndedByDebt, Is.True);
+                Assert.That(rig.Loop.Held, Is.True);
+                Assert.That(run.Item1.Days, Is.EqualTo(LoanPaydayIndex() + 1), "월급날에서 멈춰요");
+                Assert.That(run.Item1.Lines, Does.Contain(OfflinePresenter.DebtEndLine));
+            }
+        }
+
+        // 꺼 둔 동안 취준 해의 월급날도 화면에서 같은 날수를 흘린 판과 돈·장부가 같아요 (결정 548).
+        [Test]
+        public void OfflineJobSeekingMatchesOnline()
+        {
+            using (TownRig offline = JobSeekingRig(1_000_000))
+            using (TownRig online = JobSeekingRig(1_000_000))
+            {
+                long millis = (long)(30 * GameCalendar.DaySeconds * 1000f) + 1;
+                var run = ((OfflineReport, System.Action))offline.Call("RunOffline", millis);
+                PassDays(online, run.Item1.Days);
+                Assert.That(run.Item1.Days, Is.EqualTo(30));
+                Assert.That(Ledger(offline).DueMonths, Is.EqualTo(LivingLoan.Months - 1), "한 번 냈어요");
+                Assert.That(Ledger(offline), Is.EqualTo(Ledger(online)));
+                Assert.That(offline.Session.Money, Is.EqualTo(online.Session.Money));
+            }
+        }
+
+        // 취준 해의 월급날에 한 번 내고, 재입사한 뒤의 월급날에도 한 번만 내요: 새 갈래와 직장 월급날이 겹치지 않아요 (결정 548).
+        [Test]
+        public void RejoinPaysOncePerPayday()
+        {
+            JobPlay jobs = JobPlay.HighSchoolOnly("female");
+            WorkSession work = HiredWork(jobs);
+            work.Events.Clear();
+            work.RequestResign();
+            PrepSlots(jobs);
+            var finance = new FinanceSession(jobs.School, new ConstantRandom(0.5));
+            using (TownRig rig = TownRig.AtYearEnd(jobs, work, finance))
+            {
+                var (company, performance) = ((string, int))rig.Call("BeforeWorkSettle");
+                YearEndReport report = work.Settle();
+                rig.Call("AfterWorkSettle", company, performance, report);
+                rig.Call("RejoinJobSearchIfResigned", report);
+                finance.BorrowLiving(6_000_000);
+                rig.Session.AddMoney(100_000_000);
+                rig.Call("OnWorkDay", LoanPaydayIndex());
+                Assert.That(finance.LivingLoan.DueMonths, Is.EqualTo(LivingLoan.Months - 1), "취준 해 월급날 한 번");
+
+                jobs.ReachSeason(Career.Office);
+                Assert.That(jobs.ApplyAndDecide("E", true).Hired, Is.True);
+                rig.Call("OnRejoinHired");
+                Assert.That((bool)rig.Call("get_JobSeekingYear"), Is.False);
+                rig.Call("OnWorkDay", LoanPaydayIndex());
+                Assert.That(finance.LivingLoan.DueMonths, Is.EqualTo(LivingLoan.Months - 2), "재입사 뒤 월급날도 한 번");
+            }
+        }
+
+        // 입사 전과 노후(사직 뒤 은퇴한 판도)에는 새 갈래가 돌지 않아요. 노후 납입은 기존 길(RetirementSession)로만 나가요.
+        [Test]
+        public void JobSeekingBranchSkipsPreHireAndOldAge()
+        {
+            JobPlay jobs = JobPlay.HighSchoolOnly("female");
+            using (TownRig before = TownRig.WithPlay(jobs))
+            {
+                var finance = new FinanceSession(jobs.School, new ConstantRandom(0.5));
+                finance.BorrowLiving(6_000_000);
+                before.Set("_finance", finance);
+                before.Call("OnWorkDay", LoanPaydayIndex());
+                Assert.That((bool)before.Call("get_JobSeekingYear"), Is.False, "입사 전");
+                Assert.That(finance.LivingLoan.DueMonths, Is.EqualTo(LivingLoan.Months));
+            }
+
+            using (TownRig old = EndingFlowTests.Retired(out JobPlay retired, out WorkSession work))
+            {
+                // 사직한 뒤 취준 해 끝에 은퇴한 판과 같은 상태예요 (PresenterWorkTests.ResignedThenRetiredHud)
+                typeof(WorkSession).GetProperty(nameof(WorkSession.Resigned)).SetValue(work, true);
+                FinanceSession finance = old.Get<FinanceSession>("_finance");
+                finance.BorrowLiving(6_000_000);
+                retired.School.AddMoney(1_000_000_000);
+                old.Call("OnWorkDay", LoanPaydayIndex());
+                old.Call("PassJobSeekingDayOffline", new OfflineReport());
+                Assert.That((bool)old.Call("get_JobSeekingYear"), Is.False, "노후");
+                Assert.That(finance.LivingLoan.DueMonths, Is.EqualTo(LivingLoan.Months));
+                EndingFlowTests.Click(old, "5년 보내기");
+                Assert.That(finance.LivingLoan.IsOpen, Is.False, "노후 납입은 기존 길로 60달 다 나가요");
+                Assert.That(finance.LivingLoan.Defaulted, Is.False);
             }
         }
     }

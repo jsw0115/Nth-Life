@@ -895,6 +895,54 @@ namespace NthLife.Tests
             Assert.IsTrue(school.EndedByDebt);
         }
 
+        // 취준 해 월급날 (결정 548): 생활비 대출 납입만 내요. 주택 상환·신문값은 멈춰요. 모자라면 카드 없이 이자만 붙고 남은 달 −1이에요.
+        [Test]
+        public void JobSeekingPaydayPaysOnlyLivingLoan()
+        {
+            var finance = ShortOwner(out var school);
+            finance.BorrowLiving(6_000_000);
+            finance.SetNewspaper(true);
+            school.AddMoney(10_000_000 - school.Money);
+            long due = finance.LivingLoan.Due;
+            long home = finance.Housing.LoanBalance;
+
+            finance.PassLivingLoanPayday();
+
+            Assert.AreEqual(10_000_000 - due, school.Money, "생활비 대출 납입만 나가요");
+            Assert.AreEqual(59, finance.LivingLoan.DueMonths);
+            Assert.AreEqual(home, finance.Housing.LoanBalance, "주택 상환은 멈춰요");
+            Assert.AreEqual(0L, finance.PaydayRepaid);
+
+            school.AddMoney(-school.Money);
+            long balance = finance.LivingLoan.Balance;
+            finance.PassLivingLoanPayday();
+
+            Assert.AreEqual(58, finance.LivingLoan.DueMonths, "못 낸 달도 남은 달이 줄어요");
+            Assert.Greater(finance.LivingLoan.Balance, balance, "이자만 붙어요");
+            Assert.AreEqual(0L, school.Money);
+            Assert.IsFalse(school.EndedByDebt);
+        }
+
+        // 취준 해에도 마감 달에 다 못 내면 빚으로 끝나요 (결정 534·548).
+        [Test]
+        public void JobSeekingDeadlineEndsByDebt()
+        {
+            var finance = Begin(0, out var school);
+            finance.BorrowLiving(6_000_000);
+            for (var i = 0; i < LivingLoan.Months - 1; i++)
+            {
+                school.AddMoney(finance.LivingLoan.Due - school.Money);
+                finance.PassLivingLoanPayday();
+            }
+
+            Assert.AreEqual(1, finance.LivingLoan.DueMonths);
+            school.AddMoney(finance.LivingLoan.Due - 1 - school.Money);
+            finance.PassLivingLoanPayday();
+
+            Assert.IsTrue(finance.LivingLoan.Defaulted, "마지막 납입에 1원이 모자라요");
+            Assert.IsTrue(school.EndedByDebt);
+        }
+
         // 직장 칸 중간에 빚으로 끝나도 칸 끝(FinishSlot)이 조기 종료를 지우지 않아요 (Task 5 보고 걱정 3a).
         [Test]
         public void DebtEndSurvivesSlotEnd()

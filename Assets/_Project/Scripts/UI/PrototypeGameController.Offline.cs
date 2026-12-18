@@ -206,6 +206,7 @@ namespace NthLife.UI
         }
 
         // 꺼 둔 동안의 돈 하루: 월급날 적금 납입·신문값, 월말 이자·그래프·추첨이에요 (OnWorkDay의 돈 부분). 기간에는 없어요.
+        // 직장이 없는 취준 해는 PassJobSeekingDayOffline이 생활비 대출만 봐요 (결정 548).
         private void PassFinanceDayOffline(bool payday, OfflineReport report)
         {
             if (Employed == null || _span != null)
@@ -242,6 +243,22 @@ namespace NthLife.UI
                 report.Lines.Add(notes);
             }
 
+            StopAtDebtEndOffline(report);
+        }
+
+        // 꺼 둔 동안 취준 해의 하루예요: 달력 월급날이면 생활비 대출만 내요. 월급 횟수(report.Pays)는 직장 월급날만 세서 쓰지
+        // 않아요. 하루가 지난 뒤라 날 번호 - 1이에요. 기간 중에는 온라인(기간은 OnWorkDay를 안 불러요)처럼 내지 않아요 (결정 548).
+        private void PassJobSeekingDayOffline(OfflineReport report)
+        {
+            if (_span == null && PayLivingLoanIfJobSeeking(_loop.DayIndex - 1))
+            {
+                StopAtDebtEndOffline(report);
+            }
+        }
+
+        // 생활비 대출 마감을 넘겨 빚으로 끝났으면 그 자리에서 진행을 멈추고 까닭 줄을 넣어요 (L9).
+        private void StopAtDebtEndOffline(OfflineReport report)
+        {
             if (_session.EndedByDebt && !_loop.Held)
             {
                 _loop.Held = true;
@@ -319,12 +336,13 @@ namespace NthLife.UI
                 }
             }
 
-            // 날마다: 월급날은 보고의 월급 횟수가 는 날이에요.
+            // 날마다: 월급날은 보고의 월급 횟수가 는 날이에요. 취준 해는 직장이 없어 앞은 쉬고 뒤가 생활비 대출만 내요 (결정 548).
             public void AfterDay(OfflineReport report)
             {
                 bool payday = report.Pays > _pays;
                 _pays = report.Pays;
                 _c.PassFinanceDayOffline(payday, report);
+                _c.PassJobSeekingDayOffline(report);
             }
         }
     }
