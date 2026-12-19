@@ -110,8 +110,9 @@ namespace NthLife.Life
         }
 
         // 결정 483: 성과급은 늘리지 않은 실적(독기 포함)으로 셈하고, 네 칸 모두 육아 칸인 해는 0이에요.
-        private int YearBonus =>
-            AllParenting ? 0 : WorkRules.Bonus(MonthlyPay, Grit ? WorkRules.WithGrit(Performance) : Performance);
+        // 영업 팀원이 있으면 성과급이 늘어요 (T11, 결정 563).
+        private int YearBonus => AllParenting ? 0 : TeamRules.SalesBonus(
+            WorkRules.Bonus(MonthlyPay, Grit ? WorkRules.WithGrit(Performance) : Performance), Team.SalesCount);
 
         /// <summary>
         /// 학교 저장의 육아 칸 예약·지금 칸과 직장 저장의 남은 육아 칸이 맞는지 봐요 (직장 섹션이 직장을 만들기 전에 불러요).

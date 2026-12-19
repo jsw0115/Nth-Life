@@ -454,6 +454,7 @@ namespace NthLife.Life
             _yearLiving = 0;
             _yearApp = 0;
             Performance = StartPerformance();
+            RaiseTeamReputation();
             StartParentingYear();
             _performanceCarry = 0; // 실적이 새로 시작하니 앞 해의 나머지도 넘기지 않아요
             ClearExam();

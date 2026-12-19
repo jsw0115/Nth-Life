@@ -211,6 +211,7 @@ namespace NthLife.Life
             BossFavor = WorkRules.StartBossFavor;
             MissStreak = 0;
             _transferOffer = false;
+            Team.Clear(); // 새 회사에는 팀과 장비를 못 가져가요 (T9, 결정 567)
             ResetCompanyDeveloper();
         }
 
@@ -241,6 +242,7 @@ namespace NthLife.Life
             }
 
             Detach();
+            Team.Clear();
             DropParentalLeave();
             _school.EndWork();
         }

@@ -50,6 +50,10 @@ namespace NthLife.Life
         /// <summary>팀원 이름 목록이에요. 고용할 때 순서대로 써요 (초안, 결정 562).</summary>
         public static readonly string[] s_names = { "민지", "준호", "서연", "도윤", "하준", "지우" };
 
+        /// <summary>성과급에 영업 팀원 수만큼 배율을 곱해요. 반올림해서 정수로 돌려주고 0이면 0이에요 (초안, 결정 563).</summary>
+        public static int SalesBonus(int bonus, int salesCount) =>
+            (int)Math.Round(bonus * (100 + SalesBonusPercent * salesCount) / 100.0);
+
         /// <summary>고용 비용이에요. 월급(MonthlyPay)이 int라 long으로 계산해요 (결정 355).</summary>
         public static long HireCost(int monthlyPay) => (long)monthlyPay * HireMonths;
 
