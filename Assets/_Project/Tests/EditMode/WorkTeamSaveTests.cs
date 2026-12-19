@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
 using NthLife.Core;
@@ -204,6 +205,26 @@ namespace NthLife.Tests
             Assert.That(revived.Team.Members[2].Name, Is.EqualTo(TeamRules.s_names[3]));
             Assert.That(revived.Team.CoffeeTick, Is.EqualTo(1));
             LifeSaveAssert.AreSame(snap.Life.team, revived.Team.ToSave());
+        }
+
+        [Test]
+        public void ResigningMembersSurviveASaveAndReload()
+        {
+            Snap snap = AtLevel(3, work =>
+            {
+                FullTeam(work);
+                for (var year = 0; year < TeamRules.FatigueMax; year++)
+                {
+                    work.Team.EndYear();
+                }
+
+                work.Team.Interview(1);
+            });
+            WorkSession revived = Revive(snap);
+            Assert.That(revived.Team.ResigningMembers().Select(m => m.Name),
+                Is.EqualTo(new[] { TeamRules.s_names[0], TeamRules.s_names[2] }));
+            Assert.That(revived.ResigningIndex, Is.EqualTo(0));
+            Assert.That(revived.Team.Members[1].Fatigue, Is.EqualTo(TeamRules.FatigueMax + TeamRules.InterviewFatigue));
         }
 
         [Test]

@@ -63,7 +63,21 @@ namespace NthLife.Tests
             team.Clear();
             Assert.That(team.CoffeeTick, Is.EqualTo(0));
             Years(team, 3);
-            Assert.That(Hired(1).Members[0].Fatigue, Is.EqualTo(0));
+            team.Hire();
+            Assert.That(team.Members[0].Fatigue, Is.EqualTo(0));
+            Assert.That(team.CoffeeTick, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void CoffeeTickIgnoresYearsWithNoMembers()
+        {
+            WorkTeam team = new WorkTeam();
+            team.Buy(Equipment.Coffee);
+            Years(team, 3);
+            Assert.That(team.CoffeeTick, Is.EqualTo(0), "쉴 사람이 없는 해는 세지 않아요 (R7)");
+            team.Hire();
+            Years(team, 1);
+            Assert.That(team.Members[0].Fatigue, Is.EqualTo(0), "첫 해는 아직 안 올라요");
         }
 
         [Test]
