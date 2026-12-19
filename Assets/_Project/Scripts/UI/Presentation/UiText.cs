@@ -490,6 +490,22 @@ namespace NthLife.UI
         public static string LivingFloat(long repaid) => "생활비 대출 −₩" + Number(repaid);
 
         /// <summary>
+        /// 월급날 글자 전체: <see cref="PayFloat(int,int,long,bool,bool,long)"/> 뒤에 부모급여를 이어요. 월급 말고 세 마디가 더
+        /// 있으면(월급 · 주택 · 생활비 대출 · 부모급여) 한 줄이 360×640을 넘쳐서, 생활비 대출부터 둘째 줄로 내려요
+        /// (결정 558, MISMATCH-102). 마디가 셋 이하면 한 줄 그대로예요. 청년월세와 대출은 함께 나올 일이 없다고 보고
+        /// 주택 쪽을 한 마디로 세요 (둘이 함께면 첫 줄이 길어져요).
+        /// </summary>
+        public static string PayDayFloat(int net, int subsidy, long repaid, bool interestOnly, bool missed,
+            long livingRepaid, int benefit)
+        {
+            string first = PayFloat(net, subsidy, repaid, interestOnly, missed);
+            bool four = livingRepaid > 0 && benefit > 0 && (subsidy > 0 || repaid > 0 || missed);
+            return four
+                ? first + "\n" + LivingFloat(livingRepaid) + BenefitFloat(benefit)
+                : PayFloat(net, subsidy, repaid, interestOnly, missed, livingRepaid) + BenefitFloat(benefit);
+        }
+
+        /// <summary>
         /// 복권 추첨 때 돈 칩에서 떠오르는 글자 (구현계획_돈메뉴 M16): 꽝은 "복권 꽝", 3·4등은 "복권 4등 +₩10,000". 1·2등은
         /// 카드가 떠서 글자가 없어요. 산 장이 없으면(null) 빈 글자예요. 글자는 제안이에요.
         /// </summary>

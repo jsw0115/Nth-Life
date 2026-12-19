@@ -398,9 +398,8 @@ namespace NthLife.UI
 
             HomeLoan loan = _finance.Housing.Loan;
             long repaid = _finance.PaydayRepaid;
-            return UiText.PayFloat(net, _finance.PaydaySubsidy, repaid, loan != null && loan.InterestOnly,
-                loan != null && repaid == 0, _finance.PaydayLivingRepaid)
-                + UiText.BenefitFloat(_finance.PaydayParentBenefit);
+            return UiText.PayDayFloat(net, _finance.PaydaySubsidy, repaid, loan != null && loan.InterestOnly,
+                loan != null && repaid == 0, _finance.PaydayLivingRepaid, _finance.PaydayParentBenefit);
         }
 
         // 새 칸 아침(BeginSlotAtDawn): 앞 칸 마지막 밤까지 날짜가 된 사건을 줄에 세워요. 밤에는 기다렸으니 깬 지금 떠요

@@ -1011,6 +1011,15 @@ namespace NthLife.UI.Tests
             AssertMoneyFloatFits(UiText.PayFloat(9_999_999, 0, 0, false, true, 9_999_999));
         }
 
+        // 월급 + 주택 상환 + 생활비 대출 + 부모급여 넷이 한꺼번에 뜬 글자도 둘째 줄로 내려 360×640에 들어가요 (결정 558).
+        [Test]
+        public void HudFitsSalaryRepaymentsAndParentBenefit()
+        {
+            AssertMoneyFloatFits(UiText.PayDayFloat(9_999_999, 0, 9_999_999, false, false, 9_999_999, 9_999_999));
+            AssertMoneyFloatFits(UiText.PayDayFloat(9_999_999, 0, 0, false, true, 9_999_999, 9_999_999));
+            AssertMoneyFloatFits(UiText.PayDayFloat(9_999_999, 9_999_999, 0, false, false, 9_999_999, 9_999_999));
+        }
+
         private void AssertMoneyFloatFits(string text)
         {
             GradeView view = Build<GradeView>();
