@@ -735,6 +735,8 @@ namespace NthLife.UI.Tests
                 Is.EqualTo("+₩900,000 · 대출 −₩1,878,876\n생활비 대출 −₩312,345 · 부모급여 +₩1,000,000"));
             Assert.That(UiText.PayDayFloat(900000, 0, 0, false, true, 312345, 1000000),
                 Is.EqualTo("+₩900,000 · 대출 못 냈어요\n생활비 대출 −₩312,345 · 부모급여 +₩1,000,000"));
+            Assert.That(UiText.PayDayFloat(900000, 200000, 0, false, false, 312345, 1000000),
+                Is.EqualTo("+₩900,000 · 청년월세 +₩200,000\n생활비 대출 −₩312,345 · 부모급여 +₩1,000,000"), "청년월세도 주택 마디");
             Assert.That(UiText.PayDayFloat(900000, 0, 0, false, false, 312345, 1000000),
                 Is.EqualTo("+₩900,000 · 생활비 대출 −₩312,345 · 부모급여 +₩1,000,000"), "주택이 없으면 셋이라 한 줄");
             Assert.That(UiText.PayDayFloat(900000, 0, 1878876, false, false, 0, 1000000),

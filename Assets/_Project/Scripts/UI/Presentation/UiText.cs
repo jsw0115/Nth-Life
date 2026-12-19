@@ -492,7 +492,8 @@ namespace NthLife.UI
         /// <summary>
         /// 월급날 글자 전체: <see cref="PayFloat(int,int,long,bool,bool,long)"/> 뒤에 부모급여를 이어요. 월급 말고 세 마디가 더
         /// 있으면(월급 · 주택 · 생활비 대출 · 부모급여) 한 줄이 360×640을 넘쳐서, 생활비 대출부터 둘째 줄로 내려요
-        /// (결정 558, MISMATCH-102). 마디가 셋 이하면 한 줄 그대로예요.
+        /// (결정 558, MISMATCH-102). 마디가 셋 이하면 한 줄 그대로예요. 청년월세와 대출은 함께 나올 일이 없다고 보고
+        /// 주택 쪽을 한 마디로 세요 (둘이 함께면 첫 줄이 길어져요).
         /// </summary>
         public static string PayDayFloat(int net, int subsidy, long repaid, bool interestOnly, bool missed,
             long livingRepaid, int benefit)
