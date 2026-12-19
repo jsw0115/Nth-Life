@@ -477,5 +477,50 @@ namespace NthLife.Tests
 
             Assert.AreEqual(10_000_000L, finance.NetWorth(0));
         }
+
+        // 월급날 낸 생활비 대출 납입은 PaydayLivingRepaid에 담겨요. 대출이 없는 월급날과 월급날이 아닌 날은 0이에요 (결정 544).
+        [Test]
+        public void PaydayLivingRepaidHoldsPaidDue()
+        {
+            var finance = Begin(0, out _);
+            finance.PassDay(Slot, Payday, true);
+            Assert.AreEqual(0L, finance.PaydayLivingRepaid, "대출이 없어요");
+            finance.BorrowLiving(6_000_000);
+            long due = finance.LivingLoan.Due;
+
+            finance.PassDay(Slot, Payday, true);
+            Assert.AreEqual(due, finance.PaydayLivingRepaid, "낸 납입이에요");
+            finance.PassDay(Slot, Payday + 1, false);
+            Assert.AreEqual(0L, finance.PaydayLivingRepaid, "월급날이 아니에요");
+        }
+
+        // 돈이 모자라 못 낸 월급날은 0이에요 (결정 544).
+        [Test]
+        public void PaydayLivingRepaidIsZeroWhenShort()
+        {
+            var finance = Begin(0, out var school);
+            finance.BorrowLiving(6_000_000);
+            school.AddMoney(finance.LivingLoan.Due - 1 - school.Money);
+
+            finance.PassDay(Slot, Payday, true);
+
+            Assert.AreEqual(0L, finance.PaydayLivingRepaid, "모자라서 못 냈어요");
+            Assert.AreEqual(LivingLoan.Months - 1, finance.LivingLoan.DueMonths, "남은 달은 줄어요");
+        }
+
+        // 취준 해 월급날(PassLivingLoanPayday)도 낸 만큼만 담고, 못 내면 0이에요 (결정 548).
+        [Test]
+        public void PaydayLivingRepaidOnJobSeekingPayday()
+        {
+            var finance = Begin(0, out var school);
+            finance.BorrowLiving(6_000_000);
+            long due = finance.LivingLoan.Due;
+
+            finance.PassLivingLoanPayday();
+            Assert.AreEqual(due, finance.PaydayLivingRepaid, "낸 납입이에요");
+            school.AddMoney(-school.Money);
+            finance.PassLivingLoanPayday();
+            Assert.AreEqual(0L, finance.PaydayLivingRepaid, "돈이 모자라 못 냈어요");
+        }
     }
 }

@@ -521,5 +521,25 @@ namespace NthLife.UI.Tests
                 Assert.That(MenuOpens(rig), Is.False);
             }
         }
+
+        // 취준 해에 생활비 대출이 없어 돈 칩이 꺼진 채 60세에 은퇴하면 칩이 켜져요 (RetireAfterPrepYear, 결정 549).
+        [Test]
+        public void RetireAfterPrepYearTurnsMoneyChipOn()
+        {
+            JobPlay jobs = EndingFlowTests.Hired(out WorkSession work, 58);
+            PrepSlots(jobs);
+            work.RequestResign();
+            work.Settle();
+            jobs.Job.Rejoin(work.TotalYears);
+            jobs.Job.ChooseCareer(Career.Office);
+            PrepSlots(jobs);
+            using (TownRig rig = EndingFlowTests.Rig(jobs, work))
+            {
+                Assert.That(rig.Grade.Hud.MoneyButtonOn, Is.False, "취준 해 · 대출 없음");
+                rig.Call("NextSlot");
+                Assert.That(work.IsRetired, Is.True);
+                Assert.That(rig.Grade.Hud.MoneyButtonOn, Is.True, "은퇴로 칩이 켜져요");
+            }
+        }
     }
 }

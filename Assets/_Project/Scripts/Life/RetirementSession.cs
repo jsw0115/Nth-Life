@@ -100,8 +100,8 @@ namespace NthLife.Life
 
         /// <summary>
         /// 고른 세 칸으로 5년(100세나 두 번째 0이면 거기까지)을 보내요. 돈이 모자랄 칸 앞에서는 멈추고 LoanOffer를 내놓아요
-        /// (결정 535). 끝난 판이면 InvalidOperationException, 세 칸이 아니거나 고를 수 없는 일이 있으면 ArgumentException이고
-        /// 아무것도 바꾸지 않아요.
+        /// (결정 535). 끝난 판이면 InvalidOperationException, 세 칸이 아니거나 고를 수 없는 일이 있으면 ArgumentException,
+        /// 끝 나이가 범위를 벗어나면 ArgumentOutOfRangeException이고 아무것도 바꾸지 않아요.
         /// </summary>
         public BundleReport Pass(IReadOnlyList<RetireActivity> picks) =>
             Pass(picks, Math.Min(_school.Age + RetirementRules.BundleYears, RetirementRules.EndAge));
@@ -119,6 +119,7 @@ namespace NthLife.Life
         private BundleReport Pass(IReadOnlyList<RetireActivity> picks, int endAge, bool askFirst)
         {
             CheckPicks(picks);
+            CheckEndAge(endAge);
             var notes = new List<(Child child, FamilyNote note)>();
             var report = new BundleReport { FromAge = _school.Age, EndAge = endAge, Notes = notes };
             long money = _school.Money;
@@ -147,6 +148,15 @@ namespace NthLife.Life
             if (picks == null || picks.Count != RetirementRules.PickCount || !picks.All(CanPick))
             {
                 throw new ArgumentException("고를 수 있는 일 세 칸이 필요해요.", nameof(picks));
+            }
+        }
+
+        // 끝 나이는 지금 나이보다 크고 100 이하여야 해요. 아니면 아무것도 바꾸기 전에 막아요.
+        private void CheckEndAge(int endAge)
+        {
+            if (endAge <= _school.Age || endAge > RetirementRules.EndAge)
+            {
+                throw new ArgumentOutOfRangeException(nameof(endAge), "끝 나이는 지금 나이보다 크고 100 이하여야 해요.");
             }
         }
 

@@ -99,6 +99,47 @@ namespace NthLife.Tests
             Assert.Throws<InvalidOperationException>(() => session.Pass(Hobbies));
         }
 
+        // 끝 나이가 지금 나이 + 1이면 딱 한 해(칸 넷)만 보내요.
+        [Test]
+        public void PassOneYearEndsAtAgePlusOne()
+        {
+            var (school, finance) = At(60);
+            int slots = school.SlotsDone;
+
+            BundleReport report = Retire(school, finance).Pass(Hobbies, school.Age + 1);
+
+            Assert.That((report.FromAge, report.ToAge, school.Age), Is.EqualTo((60, 61, 61)));
+            Assert.That(school.SlotsDone, Is.EqualTo(slots + 4));
+        }
+
+        // 끝 나이가 지금 나이 이하이거나 100을 넘으면 막고, 돈·나이는 그대로예요 (F6).
+        [TestCase(0)]
+        [TestCase(-1)]
+        [TestCase(101)]
+        public void PassRejectsEndAgeOutOfRange(int offset)
+        {
+            var (school, finance) = At(60);
+            RetirementSession session = Retire(school, finance);
+            int endAge = offset == 0 ? school.Age : offset < 0 ? school.Age - 1 : offset;
+            (long money, int age) = (school.Money, school.Age);
+
+            Assert.Throws<ArgumentOutOfRangeException>(() => session.Pass(Hobbies, endAge));
+            Assert.Throws<ArgumentOutOfRangeException>(() => session.Resume(Hobbies, endAge));
+
+            Assert.That((school.Money, school.Age), Is.EqualTo((money, age)));
+        }
+
+        // 끝 나이가 100이면 막지 않고 거기까지 보내요.
+        [Test]
+        public void PassAllowsEndAgeHundred()
+        {
+            var (school, finance) = At(95, Rich);
+
+            BundleReport report = Retire(school, finance).Pass(Hobbies, RetirementRules.EndAge);
+
+            Assert.That(report.ToAge, Is.EqualTo(RetirementRules.EndAge));
+        }
+
         [TestCase(60, 0)]
         [TestCase(63, 36)]
         [TestCase(65, 60)]
