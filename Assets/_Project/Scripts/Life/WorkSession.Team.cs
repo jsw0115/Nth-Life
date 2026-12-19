@@ -1,3 +1,6 @@
+using System;
+using NthLife.DataModels;
+
 namespace NthLife.Life
 {
     /// <summary>
@@ -81,5 +84,24 @@ namespace NthLife.Life
         // 해 시작에 기획 팀원마다 평판을 올려요 (0~100에서 멈춰요).
         private void RaiseTeamReputation() =>
             Reputation = Clamp100(Reputation + Team.PlanningCount * TeamRules.PlanningReputation);
+
+        // ---- 저장·불러오기 (life.work_life.team) ----
+
+        private void TeamToSave(WorkLifeSaveData life) => life.team = Team.ToSave();
+
+        // 값이 맞고, 팀이나 장비는 일터에 붙어 있을 때만 있고, 0이 아닌 부서는 부서 직급 이상일 때만 있어요 (T9).
+        private static void CheckTeamSave(CareerData career, WorkLifeSaveData life)
+        {
+            TeamSaveData team = life.team;
+            bool valid = WorkTeam.IsValid(team);
+            bool hasTeam = valid && team != null && (team.members_dept.Length > 0 || team.equipment_mask != 0);
+            bool hasDept = hasTeam && Array.Exists(team.members_dept, dept => dept != (int)Dept.None);
+            if (!valid || (hasTeam && !career.attached) || (hasDept && career.level < TeamRules.DeptLevel))
+            {
+                throw new ArgumentException("직장 세이브의 팀 값이 맞지 않아요.", nameof(life));
+            }
+        }
+
+        private void RestoreTeam(WorkLifeSaveData life) => Team.Restore(life.team);
     }
 }

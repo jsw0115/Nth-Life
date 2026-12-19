@@ -73,6 +73,25 @@ namespace NthLife.DataModels
         /// 봐요.
         /// </summary>
         public int year_start_performance = -1;
+        /// <summary>
+        /// 일터 팀 (<c>WorkSession.Team</c>, 구현계획_팀부서장비 Task 4). 예전 세이브에는 칸이 없어서 처음 값(팀 없음)으로 열려요.
+        /// </summary>
+        public TeamSaveData team = new TeamSaveData();
+    }
+
+    /// <summary>
+    /// 일터 팀이에요 (<c>life.work_life.team</c>, <c>WorkTeam</c>). 팀원 이름은 저장하지 않고 이름 번호에서 순서로 다시
+    /// 만들어요. 처음 값은 팀 없음이에요.
+    /// </summary>
+    [Serializable]
+    public sealed class TeamSaveData
+    {
+        /// <summary>팀원마다 부서 (<c>Dept</c>), 고용한 차례대로예요. 팀원이 없으면 빈 배열이에요.</summary>
+        public int[] members_dept = new int[0];
+        /// <summary>갖춘 장비 비트 (<c>1 &lt;&lt; (int)Equipment</c>를 합친 값).</summary>
+        public int equipment_mask;
+        /// <summary>다음에 쓸 이름 번호 (<c>WorkTeam.NameCursor</c>).</summary>
+        public int name_cursor;
     }
 
     /// <summary>개발자 특화 상태예요 (<c>life.dev</c>, <c>WorkSession.Developer</c>, Task 4a).</summary>

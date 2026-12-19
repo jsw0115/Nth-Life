@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using NthLife.DataModels;
 
 namespace NthLife.Life
 {
@@ -96,6 +97,62 @@ namespace NthLife.Life
             NameCursor = 0;
         }
 
+        /// <summary>저장 칸에 담아요. 이름은 담지 않고 순서로 다시 만들어요.</summary>
+        public TeamSaveData ToSave()
+        {
+            var save = new TeamSaveData { equipment_mask = _equipmentMask, name_cursor = NameCursor };
+            save.members_dept = new int[_members.Count];
+            for (var i = 0; i < _members.Count; i++)
+            {
+                save.members_dept[i] = (int)_members[i].Dept;
+            }
+
+            return save;
+        }
+
+        /// <summary>
+        /// 저장 값이 맞는지 봐요: 팀원 수 0~최대, 부서와 장비 비트가 정해진 값, 이름 번호가 이름 목록 안. null은 팀 없음이에요.
+        /// </summary>
+        public static bool IsValid(TeamSaveData save)
+        {
+            if (save == null)
+            {
+                return true;
+            }
+
+            bool shaped = save.members_dept != null && save.members_dept.Length <= TeamRules.MaxMembers
+                && save.equipment_mask >= 0 && save.equipment_mask < 1 << Enum.GetValues(typeof(Equipment)).Length
+                && save.name_cursor >= 0 && save.name_cursor < TeamRules.s_names.Length;
+            return shaped && Array.TrueForAll(save.members_dept, dept => Enum.IsDefined(typeof(Dept), dept));
+        }
+
+        /// <summary>
+        /// 저장 값으로 되살려요. 값이 틀리면 ArgumentException이고 아무것도 안 바꿔요. null이면 팀 없음이에요.
+        /// 팀원 k번의 이름은 이름 번호에서 팀원 수만큼 거슬러 올라간 곳부터 차례로 이어요 (Hire와 같은 차례).
+        /// </summary>
+        public void Restore(TeamSaveData save)
+        {
+            if (!IsValid(save))
+            {
+                throw new ArgumentException("팀 세이브 값이 맞지 않아요.", nameof(save));
+            }
+
+            Clear();
+            if (save == null)
+            {
+                return;
+            }
+
+            int first = save.name_cursor - save.members_dept.Length;
+            for (var k = 0; k < save.members_dept.Length; k++)
+            {
+                _members.Add(new TeamMember(NameAt(first + k), (Dept)save.members_dept[k]));
+            }
+
+            _equipmentMask = save.equipment_mask;
+            NameCursor = save.name_cursor;
+        }
+
         /// <summary>연초 성과에 더할 값이에요: 팀원마다 (개발 3, 그 밖 2) + 모니터.</summary>
         public int PerformanceBonus
         {
@@ -117,6 +174,10 @@ namespace NthLife.Life
 
         /// <summary>휴식 회복에 더할 퍼센트예요 (의자가 있을 때만).</summary>
         public int ChairRestPercent => Has(Equipment.Chair) ? TeamRules.ChairRestPercent : 0;
+
+        // 이름 번호가 음수여도 목록 안으로 돌려요.
+        private static string NameAt(int index) =>
+            TeamRules.s_names[(index % TeamRules.s_names.Length + TeamRules.s_names.Length) % TeamRules.s_names.Length];
 
         private int CountOf(Dept dept)
         {

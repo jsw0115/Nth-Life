@@ -25,6 +25,7 @@ namespace NthLife.Life
             CareerToSave(career);
             BalanceToSave(life);
             WeekendToSave(life);
+            TeamToSave(life);
             DeveloperToSave(dev);
         }
 
@@ -51,6 +52,7 @@ namespace NthLife.Life
             RestoreCareer(career);
             RestoreBalance(life);
             RestoreWeekend(life);
+            RestoreTeam(life);
             RestoreDeveloper(dev);
             ExamRun = exam;
             if (career.attached)
@@ -102,6 +104,7 @@ namespace NthLife.Life
             CheckCareerSave(career);
             CheckBalanceSave(life);
             CheckWeekendSave(life);
+            CheckTeamSave(career, life);
             CheckDeveloperSave(dev);
         }
 
