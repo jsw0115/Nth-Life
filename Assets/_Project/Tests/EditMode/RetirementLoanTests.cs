@@ -101,7 +101,8 @@ namespace NthLife.Tests
         }
 
         // 카드 금액을 받고 endAge까지 이어 가요. 받은 장부가 카드와 같고, 지나간 월급날마다 생활비 대출을 다 낸 장부와 같아요
-        // (Miss가 있으면 이자만큼 어긋나요). 주택·전세 상환도 다 내서 신용이 그대로고 돈이 0 아래로 안 가요.
+        // (Miss가 있으면 이자만큼 어긋나요). 주택·전세 대출도 한 번도 못 낸 달이 없어요: 못 내면 이자가 붙어 잔액이 늘어서
+        // 신용이 이미 5등급이어도 잡혀요. 끝에 돈이 0 아래로 안 가요 (월급날 사이의 돈은 볼 수 없어요: 확인 필요).
         private static void AcceptAndPass(SchoolLifeSession school, FinanceSession finance, RetirementSession session,
             BundleReport stop, int endAge)
         {
@@ -111,19 +112,24 @@ namespace NthLife.Tests
             Assert.That((loan.DueMonths, loan.Rate, loan.Monthly),
                 Is.EqualTo((offer.Months, offer.Rate, offer.Monthly)));
             LivingLoan paid = LivingLoan.Restore(loan.Balance, loan.Rate, loan.DueMonths, loan.Monthly, loan.Defaulted);
-            int grade = finance.Housing.Credit.Grade;
+            (long home, int grade) = (finance.Housing.LoanBalance, finance.Housing.Credit.Grade);
 
             BundleReport rest = session.Resume(Hobbies, endAge);
 
+            Assert.That(finance.Housing.LoanBalance, Is.LessThanOrEqualTo(home), "주택·전세 상환을 못 낸 달이 있어요");
             Assert.That(rest.Living, Is.GreaterThan(0), "월급날이 지났어요");
-            for (long i = 0; i < rest.Living / session.Living; i++)
-            {
-                paid.Pay();
-            }
-
+            PayPaydays(paid, rest.Living / session.Living);
             Assert.That((loan.Balance, loan.DueMonths), Is.EqualTo((paid.Balance, paid.DueMonths)), "월급날마다 냈어요");
             Assert.That((finance.Housing.Credit.Grade, school.Money >= 0, rest.DebtEnd),
                 Is.EqualTo((grade, true, false)));
+        }
+
+        private static void PayPaydays(LivingLoan loan, long count)
+        {
+            for (long i = 0; i < count; i++)
+            {
+                loan.Pay();
+            }
         }
 
         // 이 칸 월급날 paydays번의 주택·전세 상환(H)은 낼 수 있고, 생활비 대출 납입(L)까지는 1원 모자라요. 생활비·연금은

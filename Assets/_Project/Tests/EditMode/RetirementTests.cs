@@ -99,6 +99,19 @@ namespace NthLife.Tests
             Assert.Throws<InvalidOperationException>(() => session.Pass(Hobbies));
         }
 
+        // 끝 나이가 지금 나이 + 1이면 딱 한 해(칸 넷)만 보내요.
+        [Test]
+        public void PassOneYearEndsAtAgePlusOne()
+        {
+            var (school, finance) = At(60);
+            int slots = school.SlotsDone;
+
+            BundleReport report = Retire(school, finance).Pass(Hobbies, school.Age + 1);
+
+            Assert.That((report.FromAge, report.ToAge, school.Age), Is.EqualTo((60, 61, 61)));
+            Assert.That(school.SlotsDone, Is.EqualTo(slots + 4));
+        }
+
         [TestCase(60, 0)]
         [TestCase(63, 36)]
         [TestCase(65, 60)]
