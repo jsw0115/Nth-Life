@@ -112,11 +112,12 @@ namespace NthLife.Tests
         }
 
         [Test]
-        public void RumorIsTheLastKind()
+        public void ResignationIsTheLastKindAfterRumor()
         {
             var kinds = (WorkEventKind[])Enum.GetValues(typeof(WorkEventKind));
-            Assert.That(kinds[kinds.Length - 1], Is.EqualTo(WorkEventKind.StockRumor));
-            Assert.That(kinds.Length, Is.EqualTo(4));
+            Assert.That(kinds[kinds.Length - 1], Is.EqualTo(WorkEventKind.TeamResignation));
+            Assert.That(kinds[kinds.Length - 2], Is.EqualTo(WorkEventKind.StockRumor));
+            Assert.That(kinds.Length, Is.EqualTo(5));
         }
 
         [Test]

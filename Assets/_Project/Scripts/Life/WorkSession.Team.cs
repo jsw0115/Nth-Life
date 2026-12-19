@@ -1,5 +1,6 @@
 using System;
 using NthLife.DataModels;
+using NthLife.Gauges;
 
 namespace NthLife.Life
 {
@@ -81,9 +82,79 @@ namespace NthLife.Life
             return true;
         }
 
+        /// <summary>사직서를 낸(피로가 가득 찬) 첫 팀원의 번호예요. 없으면 -1이에요.</summary>
+        public int ResigningIndex => Team.ResigningIndex();
+
+        /// <summary>[송별회] 비용이에요: 지금 월급 0.5개월분이에요 (결정 565).</summary>
+        public long FarewellCost => TeamRules.FarewellCost(MonthlyPay);
+
+        /// <summary>[면담]을 할 수 있는지: 일하는 중이고 사직서를 낸 팀원이 있어야 해요.</summary>
+        public bool CanInterview => IsEmployed && ResigningIndex >= 0;
+
+        /// <summary>[면담]: 내 멘탈이 줄고 그 팀원의 피로가 줄어요. 팀원은 남아요. 막히면 false예요 (결정 565).</summary>
+        public bool Interview()
+        {
+            if (!CanInterview)
+            {
+                return false;
+            }
+
+            WorkRules.AddSurvival(_school, GaugeType.Mental, TeamRules.InterviewMental);
+            Team.Interview(ResigningIndex);
+            return true;
+        }
+
+        /// <summary>[송별회]를 할 수 있는지: 면담과 같고, 돈이 비용 이상이어야 해요.</summary>
+        public bool CanFarewell => CanInterview && _school.Money >= FarewellCost;
+
+        /// <summary>[송별회]: 돈을 내고 팀원이 떠나며 평판이 올라요. 막히면 false예요 (결정 565).</summary>
+        public bool Farewell()
+        {
+            if (!CanFarewell)
+            {
+                return false;
+            }
+
+            _school.AddMoney(-FarewellCost);
+            Team.Remove(ResigningIndex);
+            Reputation = Clamp100(Reputation + TeamRules.FarewellReputation);
+            return true;
+        }
+
+        /// <summary>
+        /// 사직서 말풍선을 놓쳤어요: 그 팀원이 조용히 떠나요. 돈·평판은 그대로예요 (결정 572). 떠난 팀원의 이름을 돌려주고,
+        /// 사직서를 낸 팀원이 이미 없으면(팀이 비었어요) 아무것도 안 하고 null이에요.
+        /// </summary>
+        public string MissResignation()
+        {
+            int index = ResigningIndex;
+            if (index < 0)
+            {
+                return null;
+            }
+
+            string name = Team.Members[index].Name;
+            Team.Remove(index);
+            return name;
+        }
+
         // 해 시작에 기획 팀원마다 평판을 올려요 (0~100에서 멈춰요).
         private void RaiseTeamReputation() =>
             Reputation = Clamp100(Reputation + Team.PlanningCount * TeamRules.PlanningReputation);
+
+        // 연말에 팀원 피로를 올려요 (커피머신은 두 해에 한 번). 사직·정년 결산이면 이 뒤에 팀을 비워요 (결정 565).
+        private void EndTeamYear() => Team.EndYear();
+
+        // 해 시작에 피로가 가득 찬 팀원마다 사직서를 하나씩 줄 세워요. 앞 해에 안 눌린 사직서는 먼저 버려서 쌓이지 않아요
+        // (R4). 팀이 없으면 아무것도 안 세워요.
+        private void ScheduleTeamResignations()
+        {
+            Events.Cancel(WorkEventKind.TeamResignation);
+            for (var i = 0; i < Team.ResigningMembers().Count; i++)
+            {
+                Events.Schedule(WorkEventKind.TeamResignation, 0);
+            }
+        }
 
         // ---- 저장·불러오기 (life.work_life.team) ----
 

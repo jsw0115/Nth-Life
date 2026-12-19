@@ -710,3 +710,4 @@ cd tools/prototype_sim && python3 sim.py params_draft_v2.json
 | 0.4.80 | 2026-12-19 | Claude Code | WU-05 나머지(팀·부서·장비) 계획 작성(결정 561~568): 7-2에 MISMATCH-103([팀] 버튼 자리). 코드는 안 바꿈 |
 | 0.4.81 | 2026-12-19 | Claude Code | WU-05 팀·부서·장비 묶음 A 구현(결정 569·570, 87차): 7-2 MISMATCH-103 해결 표시(구현함, 직접 확인 안 함) |
 | 0.4.82 | 2026-12-19 | Claude Code | WU-05 묶음 A 최종 리뷰 반영(결정 571): 7-2 MISMATCH-103 ID 칸에 (해결) 표시, 문구는 PR 예정으로 |
+| 0.4.83 | 2026-12-19 | Claude Code | WU-05 묶음 B 구현(결정 572·577, feature/work-team-b, 푸시·PR 전, 직접 확인 안 함)과 미뤄 둔 정리 3건 계획(결정 573~576). 문서와 구현이 다른 곳은 새로 안 생김 |

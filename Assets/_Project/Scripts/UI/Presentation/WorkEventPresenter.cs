@@ -110,6 +110,29 @@ namespace NthLife.UI
         }
 
         /// <summary>
+        /// 사직서 카드: [면담]·[송별회]. 숫자는 TeamRules에서 와요 (구현계획_팀부서장비 Task 7, 결정 565). 돈이 모자라면
+        /// [송별회]는 닫히고 까닭이 버튼 글자에 있어요. 문구는 초안이에요.
+        /// </summary>
+        public static WorkCardData Resignation(
+            string name, bool canFarewell, long farewellCost, Action interview, Action farewell)
+        {
+            string talk = $"면담: 내 멘탈 {UiText.Signed(TeamRules.InterviewMental)}{Dot}"
+                + $"피로 {UiText.Signed(TeamRules.InterviewFatigue)}, 팀에 남아요";
+            string party = $"송별회: {UiText.Money(farewellCost)}{Dot}평판 {UiText.Signed(TeamRules.FarewellReputation)}";
+            return new WorkCardData
+            {
+                Title = UiText.WorkEventLabel(WorkEventKind.TeamResignation),
+                Message = $"팀원 {name}, 지쳐서 사직서를 냈어요\n{talk}\n{party}",
+                Buttons = new List<CardButton>
+                {
+                    Button($"면담{Dot}멘탈 {UiText.Signed(TeamRules.InterviewMental)}", interview),
+                    Button(canFarewell ? $"송별회{Dot}{UiText.Money(farewellCost)}" : $"송별회 불가{Dot}돈 부족",
+                        farewell, canFarewell),
+                },
+            };
+        }
+
+        /// <summary>
         /// 주식 급등 소문 카드: [사러 가기](돈 메뉴 주식 탭을 그 기업으로)·[넘기기]. 글자는 콘텐츠 목록 RUMOR-01이에요
         /// (구현계획_돈메뉴 M10). 소문이 맞는지는 알려 주지 않아요.
         /// </summary>

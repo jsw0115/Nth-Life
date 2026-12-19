@@ -275,5 +275,71 @@ namespace NthLife.Tests
             Assert.That(work.Performance, Is.InRange(0, 100));
             Assert.That(work.Team.Members.Count, Is.EqualTo(3), "육아휴직에서는 팀이 그대로예요");
         }
+
+        // ---- 팀원 피로와 사직서 대기 (Task 6, 결정 565) ----
+
+        private static void NextYear(SchoolLifeSession school, WorkSession work)
+        {
+            WorkSessionTests.Year(school, Place.Home);
+            WorkSessionTests.SettleWithExam(work);
+        }
+
+        // 사건 대기열에 있는 사직서(날이 안 된 것, 줄 선 것, 떠 있는 것)의 수예요.
+        private static int ResignationBubbles(WorkSession work)
+        {
+            WorkEventsSaveData events = work.Events.ToSave();
+            int kind = (int)WorkEventKind.TeamResignation;
+            return events.pending_kinds.FindAll(k => k == kind).Count + events.queue.FindAll(k => k == kind).Count
+                + (events.has_active && events.active_kind == kind ? 1 : 0);
+        }
+
+        [Test]
+        public void SettleRaisesFatigueEachYear()
+        {
+            var (school, work) = AtLevel(2);
+            Assert.That(work.Hire(), Is.True);
+            NextYear(school, work);
+            Assert.That(work.Team.Members[0].Fatigue, Is.EqualTo(1));
+            NextYear(school, work);
+            Assert.That(work.Team.Members[0].Fatigue, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void FatiguedMemberQueuesOneResignationAtYearStart()
+        {
+            var (school, work) = AtLevel(2);
+            Assert.That(work.Hire(), Is.True);
+            for (var year = 1; year <= 3; year++)
+            {
+                NextYear(school, work);
+                Assert.That(ResignationBubbles(work), Is.EqualTo(0), year + "년째");
+            }
+
+            NextYear(school, work);
+            Assert.That(work.Team.ResigningMembers().Count, Is.EqualTo(1));
+            Assert.That(ResignationBubbles(work), Is.EqualTo(1));
+            Assert.That(work.Events.Waiting, Is.GreaterThanOrEqualTo(1));
+
+            NextYear(school, work);
+            Assert.That(ResignationBubbles(work), Is.EqualTo(1), "안 눌러도 쌓이지 않아요 (R4)");
+        }
+
+        [Test]
+        public void ResignSettleLeavesNoTeamAndNoResignationBubble()
+        {
+            var (school, work) = AtLevel(2);
+            Assert.That(work.Hire(), Is.True);
+            for (var year = 1; year <= 3; year++)
+            {
+                NextYear(school, work);
+            }
+
+            work.RequestResign();
+            NextYear(school, work);
+
+            Assert.That(work.Resigned, Is.True);
+            Assert.That(work.Team.Members, Is.Empty);
+            Assert.That(ResignationBubbles(work), Is.EqualTo(0));
+        }
     }
 }

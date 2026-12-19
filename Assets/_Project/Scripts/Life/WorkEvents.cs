@@ -20,6 +20,9 @@ namespace NthLife.Life
 
         /// <summary>주식 급등 소문 (구현계획_돈메뉴 M10). 맨 뒤라 같은 날이면 다른 사건 뒤에 떠요.</summary>
         StockRumor,
+
+        /// <summary>팀원 사직서 (구현계획_팀부서장비 Task 7, 결정 565).</summary>
+        TeamResignation,
     }
 
     /// <summary>지금 말풍선으로 떠 있는 사건 하나예요.</summary>

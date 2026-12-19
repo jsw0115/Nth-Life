@@ -43,6 +43,7 @@ namespace NthLife.UI.Tests
             ("OnMoneyJoin", true), ("OnMoneyCancel", true), ("OnMoneyBuy", true), ("OnMoneySell", true),
             ("OnMoneyNewspaper", true), ("OnMoneyPayLiving", true),
             ("OnMoneyTicket", true), ("OnRejoinHired", true), ("NewMoneyActions", true),
+            ("TickWorkEvents", true), ("OnTransferHired", true),
             ("BeforeWorkSettle", true), ("AfterWorkSettle", true), ("RejoinJobSearchIfResigned", true),
             ("_saves", false), ("_closet", false), ("OpenMenu", true), ("OpenShop", true), ("OpenSettings", true),
             ("OnSettingToggled", true), ("OnMissedToggled", true), ("OnOutfitChanged", true),

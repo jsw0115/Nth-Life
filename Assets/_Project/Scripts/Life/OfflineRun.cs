@@ -287,6 +287,19 @@ namespace NthLife.Life
                     _report.OutageReports.Add($"{date} 서버 장애를 놓쳤어요 (실적 {Signed(WorkRules.OutageMissPerformance)}, "
                         + $"멘탈 {Signed(WorkRules.OutageMissMental)})");
                     break;
+                case WorkEventKind.TeamResignation:
+                    MissResignationLine(date);
+                    break;
+            }
+        }
+
+        // 사직서를 놓치면 사직서를 낸 팀원이 조용히 떠나요. 이미 없으면 줄도 없어요 (결정 572).
+        private void MissResignationLine(string date)
+        {
+            string left = _work.MissResignation();
+            if (left != null)
+            {
+                _report.Lines.Add($"{date} 팀원 {left}, 사직서를 내고 조용히 떠났어요");
             }
         }
     }

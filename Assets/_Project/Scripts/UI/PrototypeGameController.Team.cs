@@ -51,6 +51,31 @@ namespace NthLife.UI
             AfterTeamAction();
         }
 
+        // 사직서 카드: 사직서를 낸 첫 팀원으로 띄워요. 팀이 이미 비었으면 카드가 없어요 (이직·사직 뒤 남은 말풍선).
+        private void ShowResignationCard()
+        {
+            int index = _work.ResigningIndex;
+            if (index < 0)
+            {
+                return;
+            }
+
+            ShowCard(WorkEventPresenter.Resignation(_work.Team.Members[index].Name, _work.CanFarewell,
+                _work.FarewellCost, () => Guarded(OnInterview), () => Guarded(OnFarewell)));
+        }
+
+        private void OnInterview()
+        {
+            _work.Interview();
+            CloseWorkCard();
+        }
+
+        private void OnFarewell()
+        {
+            _work.Farewell();
+            CloseWorkCard();
+        }
+
         private void AfterTeamAction()
         {
             SyncTeamRest();
