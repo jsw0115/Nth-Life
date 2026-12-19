@@ -73,7 +73,8 @@ namespace NthLife.UI
             return work.Team.Members.Count >= TeamRules.MaxMembers ? "팀원 가득" : "돈 부족";
         }
 
-        // 안내 줄: 팀원 수와 해 시작 실적 보너스, 장비(산 것은 ✓). 이름과 부서는 팀원 버튼에 있어요. 자세한 까닭은 그 아래 줄이에요.
+        // 안내 줄: 팀원 수와 해 시작 실적 보너스, 장비(산 것은 ✓). 이름과 부서는 팀원 버튼에 있어요. 부서 직급 제한은 팀원 버튼이
+        // 꺼진 것으로 알려요: 안내 줄을 더하면 여덟 버튼이 찬 카드가 360x640에서 넘쳐요.
         private static string Message(WorkSession work)
         {
             WorkTeam team = work.Team;
@@ -101,11 +102,6 @@ namespace NthLife.UI
             else if (!work.CanHire && work.Team.Members.Count < TeamRules.MaxMembers)
             {
                 lines.Add($"고용 비용 {UiText.Money(work.HireCost)}");
-            }
-
-            if (work.Team.Members.Count > 0 && !work.CanAssign(0))
-            {
-                lines.Add($"부서는 {Rank(work, TeamRules.DeptLevel)}부터 정해요");
             }
         }
 

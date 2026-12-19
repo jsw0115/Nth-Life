@@ -881,7 +881,8 @@ namespace NthLife.UI.Tests
             WorkPlay play = WorkPlay.Tenured(2);
             play.Work.RequestResign();
             WorkCardData card = play.Presenter().Company(() => { }, () => { }, s_mon, () => { }, () => { }, () => { });
-            Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "이직 알아보기", "사직 취소", "주말 출근", "팀", "닫기" }));
+            Assert.That(card.Buttons.Select(b => b.Label),
+                Is.EqualTo(new[] { "이직 알아보기", "사직 취소", "주말 출근", "팀", "닫기" }));
             Assert.That(card.Buttons[0].Enabled, Is.False, "사직서를 낸 동안은 이직을 알아볼 수 없어요");
             Assert.That(card.Buttons[1].Enabled, Is.True);
         }

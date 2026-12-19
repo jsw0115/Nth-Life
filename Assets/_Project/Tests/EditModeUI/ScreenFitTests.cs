@@ -1157,6 +1157,24 @@ namespace NthLife.UI.Tests
             Assert.That(texts, Does.Contain("고용 불가 · 팀원 가득"));
         }
 
+        // 대리(부서 전)가 팀원 셋을 고용한 카드: 부서 안내 줄까지 더해져도 360x640 한 카드에 들어가요.
+        [Test]
+        public void TeamCardFitsForJuniorWithThreeMembers()
+        {
+            WorkPlay play = WorkPlay.AtLevel(2, basePay: 10_000_000);
+            play.School.AddMoney(1_000_000_000L);
+            for (var i = 0; i < TeamRules.MaxMembers; i++)
+            {
+                Assert.That(play.Work.Hire(), Is.True);
+            }
+
+            WorkCardData card = TeamPresenter.Card(play.Work, () => { }, i => { }, e => { }, () => { });
+            Assert.That(card.Buttons.Count, Is.EqualTo(WorkCardData.MaxButtons));
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            popup.Bind(card);
+            AssertCardFits(popup);
+        }
+
         // 어른 메뉴 카드 (결정 377·378·433): 판 포기까지 버튼 여섯, 설정 버튼 다섯, 상점 안내, 판 포기 확인이 한 카드에
         // 들어가요.
         [Test]

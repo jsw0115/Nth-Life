@@ -188,6 +188,8 @@ namespace NthLife.Tests
             Assert.That(TeamRules.SalesBonus(1000000, 0), Is.EqualTo(1000000));
             Assert.That(TeamRules.SalesBonus(1000000, 2), Is.EqualTo(1200000));
             Assert.That(TeamRules.SalesBonus(0, 3), Is.EqualTo(0));
+            Assert.That(TeamRules.SalesBonus(15, 1), Is.EqualTo(17), "16.5는 0에서 먼 쪽(17)이에요");
+            Assert.That(TeamRules.SalesBonus(35, 1), Is.EqualTo(39), "38.5도 짝수(38)가 아니라 39예요");
 
             var (school, work) = AtLevel(3);
             WorkSessionTests.Year(school, Place.Home);
