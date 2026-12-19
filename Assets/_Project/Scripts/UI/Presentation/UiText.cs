@@ -708,7 +708,10 @@ namespace NthLife.UI
             }
         }
 
-        /// <summary>사건을 놓쳤을 때 떠오르는 글자. 강제 야근은 놓쳤을 때의 대답대로예요 (E3·E8).</summary>
+        /// <summary>
+        /// 사건을 놓쳤을 때 떠오르는 글자. 강제 야근은 놓쳤을 때의 대답대로예요 (E3·E8). 사직서는 팀원 이름이 있어야 해서
+        /// <see cref="TeamQuietLeave"/>를 써요.
+        /// </summary>
         public static string WorkEventMissed(WorkEventKind kind, OvertimeAnswer missed)
         {
             switch (kind)
@@ -721,8 +724,6 @@ namespace NthLife.UI
                     return "마감 놓침";
                 case WorkEventKind.StockRumor:
                     return "소문은 흘려들었어요"; // 놓쳐도 아무 일 없어요 (M10)
-                case WorkEventKind.TeamResignation:
-                    return "팀원이 조용히 떠났어요"; // 결정 572
                 default:
                     return $"장애 놓침 · 실적 {Signed(WorkRules.OutageMissPerformance)}";
             }

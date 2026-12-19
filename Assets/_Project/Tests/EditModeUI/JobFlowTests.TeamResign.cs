@@ -128,6 +128,7 @@ namespace NthLife.UI.Tests
 
                 ShowEventBubble(rig, WorkEventKind.TeamResignation);
                 rig.Call("TickWorkEvents", WorkEvents.LifeSeconds);
+                Assert.That(WorkOf(rig).Events.Active, Is.Null, "사건이 실제로 놓쳐졌어요");
                 Assert.That(rig.Map.FloatText, Does.Not.Contain("떠났어요"));
             }
         }

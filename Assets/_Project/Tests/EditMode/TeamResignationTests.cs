@@ -83,6 +83,16 @@ namespace NthLife.Tests
         }
 
         [Test]
+        public void InterviewStopsMentalAtZero()
+        {
+            TiredTeam(1);
+            _school.Gauges.Set(GaugeType.Mental, 3);
+            Assert.That(_work.Interview(), Is.True);
+            Assert.That(Mental, Is.EqualTo(0));
+            Assert.That(_work.Team.Members[0].Fatigue, Is.EqualTo(TeamRules.FatigueMax + TeamRules.InterviewFatigue));
+        }
+
+        [Test]
         public void InterviewBlockedWithoutResigningMemberChangesNothing()
         {
             _work.Team.Hire();
