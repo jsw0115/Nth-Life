@@ -727,6 +727,22 @@ namespace NthLife.UI.Tests
             Assert.That(UiText.LivingFloat(312345), Is.EqualTo("생활비 대출 −₩312,345"));
         }
 
+        // 월급 · 주택 · 생활비 대출 · 부모급여 넷이면 생활비 대출부터 둘째 줄이에요. 셋 이하는 한 줄 그대로예요 (결정 558).
+        [Test]
+        public void PayDayFloatBreaksLineOnlyWithFourParts()
+        {
+            Assert.That(UiText.PayDayFloat(900000, 0, 1878876, false, false, 312345, 1000000),
+                Is.EqualTo("+₩900,000 · 대출 −₩1,878,876\n생활비 대출 −₩312,345 · 부모급여 +₩1,000,000"));
+            Assert.That(UiText.PayDayFloat(900000, 0, 0, false, true, 312345, 1000000),
+                Is.EqualTo("+₩900,000 · 대출 못 냈어요\n생활비 대출 −₩312,345 · 부모급여 +₩1,000,000"));
+            Assert.That(UiText.PayDayFloat(900000, 0, 0, false, false, 312345, 1000000),
+                Is.EqualTo("+₩900,000 · 생활비 대출 −₩312,345 · 부모급여 +₩1,000,000"), "주택이 없으면 셋이라 한 줄");
+            Assert.That(UiText.PayDayFloat(900000, 0, 1878876, false, false, 0, 1000000),
+                Is.EqualTo("+₩900,000 · 대출 −₩1,878,876 · 부모급여 +₩1,000,000"), "생활비가 없으면 셋이라 한 줄");
+            Assert.That(UiText.PayDayFloat(900000, 0, 1878876, false, false, 312345, 0),
+                Is.EqualTo(UiText.PayFloat(900000, 0, 1878876, false, false, 312345)), "부모급여가 없으면 셋이라 한 줄");
+        }
+
         private GradeView BuildGrade()
         {
             _root = new GameObject("root", typeof(RectTransform), typeof(Canvas));
