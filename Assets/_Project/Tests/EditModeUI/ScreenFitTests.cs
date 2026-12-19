@@ -1133,7 +1133,7 @@ namespace NthLife.UI.Tests
         }
 
         // 팀 카드 (구현계획_팀부서장비 Task 5): 팀원 셋(부서 기획·개발·영업)·장비 셋을 안 산 채로 월급이 1,000만원대라 값이 가장 긴
-        // 여덟 버튼, 막힌 이유 줄까지 360x640 한 카드에 들어가요.
+        // 여덟 버튼(막힌 이유는 [고용 불가 · ...] 버튼 글자)이 360x640 한 카드에 들어가요.
         [Test]
         public void TeamCardFits()
         {
@@ -1157,7 +1157,7 @@ namespace NthLife.UI.Tests
             Assert.That(texts, Does.Contain("고용 불가 · 팀원 가득"));
         }
 
-        // 대리(부서 전)가 팀원 셋을 고용한 카드: 부서 안내 줄까지 더해져도 360x640 한 카드에 들어가요.
+        // 대리(부서 전)가 팀원 셋을 고용한 카드: 부서 전이라 팀원 버튼이 꺼진 여덟 버튼 카드도 360x640 한 카드에 들어가요.
         [Test]
         public void TeamCardFitsForJuniorWithThreeMembers()
         {

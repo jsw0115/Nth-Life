@@ -232,6 +232,30 @@ namespace NthLife.Tests
             Assert.That(work.CanHire, Is.False, "일하는 중이 아니에요");
         }
 
+        // 정년퇴직 결산도 팀과 장비를 비워요 (결정 571): 노후 쉬기에 의자 덤이 안 붙고, 저장 검사와도 맞아요.
+        [Test]
+        public void RetirementClearsTeamAndSaveStaysValid()
+        {
+            var (school, work) = AtLevel(3);
+            HireAll(work, Dept.Dev, Dept.Sales);
+            work.Buy(Equipment.Chair);
+
+            work.ReserveRetirement();
+            WorkSessionTests.Year(school, Place.Home);
+            WorkSessionTests.SettleWithExam(work);
+
+            Assert.That(work.IsRetired, Is.True);
+            Assert.That(work.Team.Members, Is.Empty);
+            Assert.That(work.TeamChairPercent, Is.EqualTo(0));
+            var career = new CareerData();
+            var life = new WorkLifeSaveData();
+            var dev = new DevSaveData();
+            work.ToSave(career, life, dev);
+            Assert.That(WorkTeam.IsValid(life.team), Is.True);
+            Assert.That(life.team.members_dept, Is.Empty);
+            Assert.That(life.team.equipment_mask, Is.EqualTo(0));
+        }
+
         [Test]
         public void ParentingYearStaysInRange()
         {

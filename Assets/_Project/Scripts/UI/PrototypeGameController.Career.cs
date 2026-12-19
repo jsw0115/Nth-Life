@@ -116,7 +116,6 @@ namespace NthLife.UI
         {
             if (report.Resigned)
             {
-                SyncTeamRest(); // 사직하면 팀이 비어요
                 _job.Rejoin(_work.TotalYears);
                 Debug.Log($"[Prototype] 사직: 퇴직금 {report.Severance}원, 다시 취업 준비 (근속 {_work.TotalYears}년)");
             }

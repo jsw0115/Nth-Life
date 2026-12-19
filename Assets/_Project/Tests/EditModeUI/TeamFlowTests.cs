@@ -81,7 +81,7 @@ namespace NthLife.UI.Tests
 
             Assert.That(money - play.School.Money, Is.EqualTo(play.Work.HireCost));
             Assert.That(play.Work.Performance, Is.EqualTo(performance + TeamRules.MemberPerformance));
-            Assert.That(after.Message, Does.StartWith($"팀원 1/3명 · 해 시작 실적 +{TeamRules.MemberPerformance}"));
+            Assert.That(after.Message, Does.StartWith($"팀원 1/{TeamRules.MaxMembers}명 · 해 시작 실적 +{TeamRules.MemberPerformance}"));
             Assert.That(after.Buttons.Select(b => b.Label), Does.Contain($"{play.Work.Team.Members[0].Name} · 없음 ›"));
             Assert.That(ButtonOf(after, play.Work.Team.Members[0].Name).Enabled, Is.False, "부서는 3단계부터");
             ButtonOf(before, "고용").Click();
@@ -236,6 +236,28 @@ namespace NthLife.UI.Tests
 
                 Assert.That(work.Resigned, Is.True);
                 Assert.That(work.TeamChairPercent, Is.EqualTo(0));
+                Assert.That(rig.Get<FinanceSession>("_finance").TeamRestPercent, Is.EqualTo(0));
+                Assert.That(jobs.School.RecoveryBonusPercent, Is.EqualTo(rest));
+            }
+        }
+
+        // 정년퇴직 결산 뒤에는 팀이 비고 쉬기 덤이 의자 없는 값으로 돌아와요 (결정 571). 노후는 같은 돈 세션을 써요.
+        [Test]
+        public void RetirementYearEndClearsChairInFinance()
+        {
+            JobPlay jobs = EndingFlowTests.Hired(out WorkSession work, 59);
+            using (TownRig rig = EndingFlowTests.Rig(jobs, work))
+            {
+                jobs.School.AddMoney(Rich);
+                int rest = jobs.School.RecoveryBonusPercent;
+                Assert.That(work.Buy(Equipment.Chair), Is.True);
+                rig.Call("SyncTeamRest");
+                Assert.That(jobs.School.RecoveryBonusPercent, Is.EqualTo(rest + TeamRules.ChairRestPercent));
+
+                EndingFlowTests.SettleYear(rig, jobs);
+
+                Assert.That(work.IsRetired, Is.True);
+                Assert.That(work.Team.Has(Equipment.Chair), Is.False);
                 Assert.That(rig.Get<FinanceSession>("_finance").TeamRestPercent, Is.EqualTo(0));
                 Assert.That(jobs.School.RecoveryBonusPercent, Is.EqualTo(rest));
             }

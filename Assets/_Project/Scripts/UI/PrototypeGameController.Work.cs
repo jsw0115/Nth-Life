@@ -115,6 +115,7 @@ namespace NthLife.UI
             (string company, int performance) = BeforeWorkSettle();
             YearEndReport report = _work.Settle();
             AfterWorkSettle(company, performance, report);
+            SyncTeamRest(); // 사직·정년퇴직 결산이면 팀이 비어서 의자 덤도 0이에요
             CheckWorkAchievements(); // 승진·첫 배포·완납은 결산에서 정해져요
             RejoinJobSearchIfResigned(report);
             SaveLifeIfAllowed(); // 결산 확인 (S3 ③)
