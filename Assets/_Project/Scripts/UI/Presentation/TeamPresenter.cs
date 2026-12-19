@@ -8,7 +8,7 @@ namespace NthLife.UI
     /// <summary>
     /// 팀 카드에 보여 줄 값을 만들어요 (구현계획_팀부서장비 Task 5, 결정 561~568, 화면 명세 11-11). 회사 카드의 [팀]을 누르면
     /// 같은 카드 자리에 떠요. 버튼은 [고용], 팀원마다 하나(최대 3), 장비 3, [닫기]라서 딱 8개(MaxButtons)예요.
-    /// 값은 읽기만 하고, 문구는 모두 초안이에요. 묶음 B가 팀원 줄에 피로를 더할 수 있게 팀원 글자는 MemberLabel 하나에 모았어요.
+    /// 값은 읽기만 하고, 문구는 모두 초안이에요. 팀원 글자(이름·부서·피로)는 MemberLabel 하나에 모았어요.
     /// </summary>
     public static class TeamPresenter
     {
@@ -29,7 +29,7 @@ namespace NthLife.UI
             {
                 int index = i;
                 buttons.Add(WorkEventPresenter.Button(
-                    MemberLabel(work.Team.Members[i]) + " ›", () => cycle(index), work.CanAssign(index)));
+                    MemberLabel(work.Team.Members[i]), () => cycle(index), work.CanAssign(index)));
             }
 
             foreach (Equipment equipment in Enum.GetValues(typeof(Equipment)))
@@ -48,7 +48,9 @@ namespace NthLife.UI
             return (Dept)(((int)dept + 1) % count);
         }
 
-        private static string MemberLabel(TeamMember member) => member.Name + Dot + UiText.DeptName(member.Dept);
+        // 팀원 버튼 글자: "민지 · 개발 › 피로 2". 피로가 가득 차면 사직서가 와요 (결정 565, R6).
+        private static string MemberLabel(TeamMember member) =>
+            $"{member.Name}{Dot}{UiText.DeptName(member.Dept)} › 피로 {member.Fatigue}";
 
         private static CardButton EquipmentButton(WorkSession work, Equipment equipment, Action<Equipment> buy)
         {
@@ -65,6 +67,11 @@ namespace NthLife.UI
 
         private static string HireReason(WorkSession work)
         {
+            if (work.Resigned || work.IsRetired)
+            {
+                return "재직 아님";
+            }
+
             if (work.Level < TeamRules.HireLevel)
             {
                 return "직급 부족";
@@ -89,8 +96,9 @@ namespace NthLife.UI
 
         private static string EquipmentLine(WorkTeam team)
         {
-            string[] names = { "듀얼 모니터", "의자", "커피머신" };
-            return string.Join(Dot, names.Select((n, i) => team.Has((Equipment)i) ? n + " ✓" : n));
+            IEnumerable<string> names = Enum.GetValues(typeof(Equipment)).Cast<Equipment>()
+                .Select(e => UiText.EquipmentName(e, true) + (team.Has(e) ? " ✓" : string.Empty));
+            return string.Join(Dot, names);
         }
 
         private static void AddDetails(WorkSession work, List<string> lines)

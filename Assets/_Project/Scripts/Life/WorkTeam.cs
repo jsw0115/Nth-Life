@@ -46,8 +46,8 @@ namespace NthLife.Life
     /// <summary>일터 팀의 값 모델이에요: 팀원, 부서, 장비. WorkSession을 몰라요 (결정 561~564).</summary>
     public sealed class WorkTeam
     {
-        private readonly List<TeamMember> _members = new List<TeamMember>();
         private static readonly int s_equipmentLimit = 1 << Enum.GetValues(typeof(Equipment)).Length;
+        private readonly List<TeamMember> _members = new List<TeamMember>();
         private int _equipmentMask;
 
         /// <summary>커피머신이 있을 때 피로를 안 올리고 지나간 해 수예요 (0~<c>TeamRules.CoffeeYears</c>-1).</summary>
@@ -101,11 +101,20 @@ namespace NthLife.Life
         public IReadOnlyList<TeamMember> ResigningMembers() =>
             _members.FindAll(m => m.Fatigue >= TeamRules.FatigueMax);
 
+        /// <summary>사직서를 낼 첫 팀원의 번호예요. 없으면 -1이에요.</summary>
+        public int ResigningIndex() => _members.FindIndex(m => m.Fatigue >= TeamRules.FatigueMax);
+
         /// <summary>
         /// 한 해가 끝났어요: 팀원 피로가 모두 +1(가득 차면 그대로)이에요. 커피머신이 있으면 두 해에 한 번만 올려요.
+        /// 팀원이 없으면 커피머신도 해를 세지 않아요 (쉴 사람이 없는 기계는 나이를 안 먹어요, R7).
         /// </summary>
         public void EndYear()
         {
+            if (_members.Count == 0)
+            {
+                return;
+            }
+
             if (Has(Equipment.Coffee) && ++CoffeeTick < TeamRules.CoffeeYears)
             {
                 return;
@@ -200,11 +209,9 @@ namespace NthLife.Life
                 return;
             }
 
-            int first = save.name_cursor - save.members_dept.Length;
             for (var k = 0; k < save.members_dept.Length; k++)
             {
-                int name = At(save.members_name_index, k, WrapName(first + k));
-                _members.Add(new TeamMember(name, (Dept)save.members_dept[k], At(save.members_fatigue, k, 0)));
+                _members.Add(RestoreMember(save, k));
             }
 
             CoffeeTick = save.coffee_tick;
@@ -233,6 +240,14 @@ namespace NthLife.Life
 
         /// <summary>휴식 회복에 더할 퍼센트예요 (의자가 있을 때만).</summary>
         public int ChairRestPercent => Has(Equipment.Chair) ? TeamRules.ChairRestPercent : 0;
+
+        // 저장 칸에서 k번 팀원을 만들어요. 이름 번호 칸이 비었으면 Hire와 같은 차례로 거슬러 올라가 이어요.
+        private static TeamMember RestoreMember(TeamSaveData save, int k)
+        {
+            int first = save.name_cursor - save.members_dept.Length;
+            int name = At(save.members_name_index, k, WrapName(first + k));
+            return new TeamMember(name, (Dept)save.members_dept[k], At(save.members_fatigue, k, 0));
+        }
 
         // 이름 번호가 음수여도 목록 안으로 돌려요.
         private static int WrapName(int index) =>

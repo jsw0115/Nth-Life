@@ -323,13 +323,16 @@ namespace NthLife.UI
             }
         }
 
-        /// <summary>팀 장비 이름 (결정 564). 버튼에는 이 이름을, 안내 줄에는 줄여 쓴 "의자"를 써요.</summary>
-        public static string EquipmentName(Equipment equipment)
+        /// <summary>사직서를 놓쳐 팀원이 조용히 떠났을 때 글자예요 (결정 572). 이름 뒤 조사는 피했어요 (받침에 따라 달라서요).</summary>
+        public static string TeamQuietLeave(string name) => $"팀원 {name}, 조용히 떠났어요";
+
+        /// <summary>팀 장비 이름 (결정 564). 버튼에는 이 이름을, 안내 줄에는 줄여 쓴 "의자"(brief)를 써요.</summary>
+        public static string EquipmentName(Equipment equipment, bool brief = false)
         {
             switch (equipment)
             {
                 case Equipment.Monitor: return "듀얼 모니터";
-                case Equipment.Chair: return "인체공학 의자";
+                case Equipment.Chair: return brief ? "의자" : "인체공학 의자";
                 default: return "커피머신";
             }
         }

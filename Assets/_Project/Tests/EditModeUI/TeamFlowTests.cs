@@ -83,7 +83,8 @@ namespace NthLife.UI.Tests
             Assert.That(play.Work.Performance, Is.EqualTo(performance + TeamRules.MemberPerformance));
             string head = $"팀원 1/{TeamRules.MaxMembers}명 · 해 시작 실적 +{TeamRules.MemberPerformance}";
             Assert.That(after.Message, Does.StartWith(head));
-            Assert.That(after.Buttons.Select(b => b.Label), Does.Contain($"{play.Work.Team.Members[0].Name} · 없음 ›"));
+            string member = play.Work.Team.Members[0].Name;
+            Assert.That(after.Buttons.Select(b => b.Label), Does.Contain($"{member} · 없음 › 피로 0"));
             Assert.That(ButtonOf(after, play.Work.Team.Members[0].Name).Enabled, Is.False, "부서는 3단계부터");
             ButtonOf(before, "고용").Click();
             Assert.That(log, Is.EqualTo(new[] { "hire" }));
@@ -120,7 +121,8 @@ namespace NthLife.UI.Tests
             play.Work.Assign(0, Dept.Dev);
             WorkCardData card = Card(play);
             Assert.That(card.Message, Does.Contain($"해 시작 실적 +{TeamRules.DevPerformance}"));
-            Assert.That(card.Buttons.Select(b => b.Label), Does.Contain($"{play.Work.Team.Members[0].Name} · 개발 ›"));
+            string member = play.Work.Team.Members[0].Name;
+            Assert.That(card.Buttons.Select(b => b.Label), Does.Contain($"{member} · 개발 › 피로 0"));
         }
 
         [Test]
@@ -177,6 +179,69 @@ namespace NthLife.UI.Tests
         }
 
         [Test]
+        public void MemberButtonShowsFatigueAndStaysWithinEightButtons()
+        {
+            WorkPlay play = RichAt(3);
+            for (var i = 0; i < TeamRules.MaxMembers; i++)
+            {
+                play.Work.Hire();
+            }
+
+            play.Work.Team.EndYear();
+            play.Work.Team.EndYear();
+            WorkCardData card = Card(play);
+            string name = play.Work.Team.Members[1].Name;
+            Assert.That(card.Buttons.Select(b => b.Label), Does.Contain($"{name} · 없음 › 피로 2"));
+            Assert.That(card.Buttons.Count, Is.EqualTo(WorkCardData.MaxButtons));
+        }
+
+        [Test]
+        public void EquipmentLineUsesTheSharedNames()
+        {
+            WorkPlay play = RichAt(2);
+            play.Work.Buy(Equipment.Chair);
+            string line = Card(play).Message.Split('\n')[1];
+            Assert.That(line, Is.EqualTo(
+                $"{UiText.EquipmentName(Equipment.Monitor, true)} · {UiText.EquipmentName(Equipment.Chair, true)} ✓"
+                + $" · {UiText.EquipmentName(Equipment.Coffee, true)}"));
+        }
+
+        [Test]
+        public void HireReasonSaysNotEmployedAfterResigning()
+        {
+            WorkPlay play = WorkPlay.Tenured(1);
+            play.School.AddMoney(Rich);
+            play.Work.RequestResign();
+            play.Year();
+            Assert.That(play.Work.Settle().Resigned, Is.True);
+            Assert.That(ButtonOf(Card(play), "고용").Label, Is.EqualTo("고용 불가 · 재직 아님"));
+        }
+
+        [Test]
+        public void ResignationCardShowsNameChoicesAndCosts()
+        {
+            var log = new List<string>();
+            WorkCardData card = WorkEventPresenter.Resignation(
+                "민지", true, 1_500_000L, () => log.Add("talk"), () => log.Add("party"));
+            Assert.That(card.Title, Is.EqualTo("사직서 도착!"));
+            Assert.That(card.Message, Does.Contain("민지"));
+            Assert.That(card.Message, Does.Contain($"멘탈 {UiText.Signed(TeamRules.InterviewMental)}"));
+            Assert.That(card.Message, Does.Contain($"평판 {UiText.Signed(TeamRules.FarewellReputation)}"));
+            Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "면담 · 멘탈 −8", "송별회 · ₩ 1,500,000" }));
+            card.Buttons.ForEach(b => b.Click());
+            Assert.That(log, Is.EqualTo(new[] { "talk", "party" }));
+        }
+
+        [Test]
+        public void ResignationFarewellClosesWithReasonWhenPoor()
+        {
+            WorkCardData card = WorkEventPresenter.Resignation("준호", false, 900_000L, () => { }, () => { });
+            Assert.That(card.Buttons[0].Enabled, Is.True);
+            Assert.That(card.Buttons[1].Enabled, Is.False);
+            Assert.That(card.Buttons[1].Label, Is.EqualTo("송별회 불가 · 돈 부족"));
+        }
+
+        [Test]
         public void CardNeverExceedsMaxButtons()
         {
             WorkPlay play = RichAt(3);
@@ -219,6 +284,29 @@ namespace NthLife.UI.Tests
                 Assert.That(jobs.School.RecoveryBonusPercent, Is.EqualTo(rest + TeamRules.ChairRestPercent));
                 EndingFlowTests.Click(rig, "닫기");
                 Assert.That(EndingFlowTests.Title(rig), Does.Contain("급"), "회사 카드로 돌아와요");
+            }
+        }
+
+        // 실제 버튼 클릭: [고용]은 돈을 내고 카드를 다시 그리고, 팀원 버튼은 부서를 돌려요 (컨트롤러 OnHire·OnAssignCycle).
+        [Test]
+        public void HireAndAssignClicksGoThroughTheController()
+        {
+            JobPlay jobs = EndingFlowTests.Ceo(out WorkSession work);
+            using (TownRig rig = EndingFlowTests.Rig(jobs, work))
+            {
+                jobs.School.AddMoney(Rich);
+                long money = jobs.School.Money;
+                rig.Call("OpenCompanyCard");
+                EndingFlowTests.Click(rig, "팀");
+                EndingFlowTests.Click(rig, "고용 · " + UiText.Money(work.HireCost));
+
+                Assert.That(work.Team.Members.Count, Is.EqualTo(1));
+                Assert.That(money - jobs.School.Money, Is.EqualTo(TeamRules.HireCost(work.MonthlyPay)));
+                Assert.That(EndingFlowTests.Message(rig), Does.StartWith($"팀원 1/{TeamRules.MaxMembers}명"));
+                string name = work.Team.Members[0].Name;
+                EndingFlowTests.Click(rig, $"{name} · 없음 › 피로 0");
+                Assert.That(work.Team.Members[0].Dept, Is.EqualTo(Dept.Planning));
+                Assert.That(EndingFlowTests.Buttons(rig), Does.Contain($"{name} · 기획 › 피로 0"), "카드를 다시 그려요");
             }
         }
 

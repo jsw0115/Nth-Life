@@ -1175,6 +1175,43 @@ namespace NthLife.UI.Tests
             AssertCardFits(popup);
         }
 
+        // 사직서 카드 (구현계획_팀부서장비 Task 7): 가장 긴 이름과 억 단위 송별회비·돈이 모자라 닫힌 버튼도 360x640 한 카드에 들어가요.
+        [Test]
+        public void ResignationCardFits()
+        {
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            string name = TeamRules.s_names.OrderByDescending(n => n.Length).First();
+            popup.Bind(WorkEventPresenter.Resignation(name, true, 123_456_789L, () => { }, () => { }));
+            AssertCardFits(popup);
+            popup.Bind(WorkEventPresenter.Resignation(name, false, 123_456_789L, () => { }, () => { }));
+            AssertCardFits(popup);
+            Assert.That(popup.GetComponentsInChildren<TMP_Text>().Select(t => t.text), Does.Contain("송별회 불가 · 돈 부족"));
+        }
+
+        // 팀원 셋의 피로가 가득 찬 팀 카드(피로 글자가 붙은 팀원 버튼)도 한 카드에 들어가요.
+        [Test]
+        public void TeamCardWithFullFatigueFits()
+        {
+            WorkPlay play = WorkPlay.AtLevel(3, basePay: 10_000_000);
+            play.School.AddMoney(1_000_000_000L);
+            for (var i = 0; i < TeamRules.MaxMembers; i++)
+            {
+                Assert.That(play.Work.Hire(), Is.True);
+                Assert.That(play.Work.Assign(i, Dept.Planning), Is.True);
+            }
+
+            for (var year = 0; year < TeamRules.FatigueMax; year++)
+            {
+                play.Work.Team.EndYear();
+            }
+
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            popup.Bind(TeamPresenter.Card(play.Work, () => { }, i => { }, e => { }, () => { }));
+            AssertCardFits(popup);
+            Assert.That(popup.GetComponentsInChildren<TMP_Text>().Select(t => t.text),
+                Does.Contain($"{play.Work.Team.Members[0].Name} · 기획 › 피로 {TeamRules.FatigueMax}"));
+        }
+
         // 어른 메뉴 카드 (결정 377·378·433): 판 포기까지 버튼 여섯, 설정 버튼 다섯, 상점 안내, 판 포기 확인이 한 카드에
         // 들어가요.
         [Test]

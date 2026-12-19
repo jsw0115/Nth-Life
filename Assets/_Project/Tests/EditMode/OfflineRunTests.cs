@@ -228,6 +228,47 @@ namespace NthLife.Tests
         }
 
         [Test]
+        public void MissedResignationMakesTheTiredMemberLeaveQuietly()
+        {
+            WorkSlotRig();
+            AddTiredMembers(2);
+            _work.Team.Hire();
+            _work.Events.Schedule(WorkEventKind.TeamResignation, 3);
+            int reputation = _work.Reputation;
+            OfflineReport report = Run(Millis(8));
+            Assert.That(_work.Team.Members.Count, Is.EqualTo(2));
+            Assert.That(_work.Team.Members[0].Name, Is.EqualTo(TeamRules.s_names[1]));
+            Assert.That(report.Lines.Count, Is.EqualTo(1));
+            Assert.That(report.Lines[0], Does.EndWith($"팀원 {TeamRules.s_names[0]}, 사직서를 내고 조용히 떠났어요"));
+            Assert.That(_work.Reputation, Is.EqualTo(reputation));
+            Assert.That(_work.Events.Active, Is.Null);
+        }
+
+        [Test]
+        public void MissedResignationWithNoTiredMemberLeavesNoLine()
+        {
+            WorkSlotRig();
+            _work.Team.Hire();
+            _work.Events.Schedule(WorkEventKind.TeamResignation, 3);
+            OfflineReport report = Run(Millis(8));
+            Assert.That(_work.Team.Members.Count, Is.EqualTo(1));
+            Assert.That(report.Lines, Is.Empty);
+        }
+
+        private void AddTiredMembers(int count)
+        {
+            for (var i = 0; i < count; i++)
+            {
+                _work.Team.Hire();
+            }
+
+            for (var year = 0; year < TeamRules.FatigueMax; year++)
+            {
+                _work.Team.EndYear();
+            }
+        }
+
+        [Test]
         public void OutageReport()
         {
             (int performance, int mental, OfflineReport _) = OutageRun(false);
