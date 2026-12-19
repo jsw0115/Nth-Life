@@ -224,9 +224,10 @@ namespace NthLife.UI
         /// 회사 카드 (HUD 시간 칩을 누르면 열려요, 결정 412). 제목은 "다솜테크 C급", 줄은 직급·근속, 실적·평판·상사 호감,
         /// 번아웃이에요. [이직 알아보기]는 이직을 알아볼 수 없으면 꺼지고, 사직서를 냈으면 [사직서]가 [사직 취소]예요.
         /// [주말 출근]은 늘 켜져 있고, 토·일이면 "주말 출근!"이에요 (평일에 눌러도 주말 카드가 이유를 보여줘요, 결정 419).
-        /// 문구는 모두 제안이에요.
+        /// [팀]은 팀 카드를 열어요 (결정 566, 구현계획_팀부서장비 T8). 문구는 모두 제안이에요.
         /// </summary>
-        public WorkCardData Company(Action seek, Action resign, DateTime today, Action weekend, Action close)
+        public WorkCardData Company(
+            Action seek, Action resign, DateTime today, Action weekend, Action team, Action close)
         {
             return new WorkCardData
             {
@@ -237,6 +238,7 @@ namespace NthLife.UI
                     WorkEventPresenter.Button("이직 알아보기", seek, _work.CanSeekTransfer),
                     WorkEventPresenter.Button(_work.ResignPending ? "사직 취소" : "사직서", resign),
                     WorkEventPresenter.Button(WorkRules.IsWeekend(today) ? "주말 출근!" : "주말 출근", weekend),
+                    WorkEventPresenter.Button("팀", team),
                     WorkEventPresenter.Button("닫기", close),
                 },
             };

@@ -1095,7 +1095,7 @@ namespace NthLife.UI.Tests
             AssertCardFits(popup);
         }
 
-        // 회사 카드는 줄이 셋이고 버튼이 넷이에요. 번아웃 단계가 가장 긴 "지침" 쪽으로 가도 한 카드에 들어가요 (결정 412).
+        // 회사 카드는 줄이 셋이고 버튼이 다섯이에요. 번아웃 단계가 가장 긴 "지침" 쪽으로 가도 한 카드에 들어가요 (결정 412).
         [Test]
         public void CompanyCardFits()
         {
@@ -1104,7 +1104,7 @@ namespace NthLife.UI.Tests
             play.Work.RequestResign();
             WorkCardPopup popup = Build<WorkCardPopup>();
             var saturday = new DateTime(2026, 12, 12);
-            popup.Bind(play.Presenter().Company(() => { }, () => { }, saturday, () => { }, () => { }));
+            popup.Bind(play.Presenter().Company(() => { }, () => { }, saturday, () => { }, () => { }, () => { }));
             AssertCardFits(popup);
             var texts = popup.GetComponentsInChildren<TMP_Text>().Select(t => t.text).ToList();
             Assert.That(texts, Does.Contain("사직 취소"));
@@ -1130,6 +1130,31 @@ namespace NthLife.UI.Tests
             Assert.That(texts, Does.Contain("오늘은 월요일이에요 · 주말 수당 3개\n토·일에만 출근할 수 있어요"));
             popup.Bind(play.Presenter().Weekend(new DateTime(2026, 12, 19), false, () => { }, item => { }, () => { }));
             AssertCardFits(popup);
+        }
+
+        // 팀 카드 (구현계획_팀부서장비 Task 5): 팀원 셋(부서 기획·개발·영업)·장비 셋을 안 산 채로 월급이 1,000만원대라 값이 가장 긴
+        // 여덟 버튼, 막힌 이유 줄까지 360x640 한 카드에 들어가요.
+        [Test]
+        public void TeamCardFits()
+        {
+            WorkPlay play = WorkPlay.AtLevel(3, basePay: 10_000_000);
+            play.School.AddMoney(1_000_000_000L);
+            Assert.That(play.Work.MonthlyPay, Is.GreaterThanOrEqualTo(10_000_000));
+            Dept[] depts = { Dept.Planning, Dept.Dev, Dept.Sales };
+            for (var i = 0; i < depts.Length; i++)
+            {
+                Assert.That(play.Work.Hire(), Is.True);
+                Assert.That(play.Work.Assign(i, depts[i]), Is.True);
+            }
+
+            WorkCardData card = TeamPresenter.Card(play.Work, () => { }, i => { }, e => { }, () => { });
+            Assert.That(card.Buttons.Count, Is.EqualTo(WorkCardData.MaxButtons));
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            popup.Bind(card);
+            AssertCardFits(popup);
+            var texts = popup.GetComponentsInChildren<TMP_Text>().Select(t => t.text).ToList();
+            Assert.That(texts, Does.Contain("인체공학 의자 · " + UiText.Money(play.Work.EquipmentCost(Equipment.Chair))));
+            Assert.That(texts, Does.Contain("고용 불가 · 팀원 가득"));
         }
 
         // 어른 메뉴 카드 (결정 377·378·433): 판 포기까지 버튼 여섯, 설정 버튼 다섯, 상점 안내, 판 포기 확인이 한 카드에
