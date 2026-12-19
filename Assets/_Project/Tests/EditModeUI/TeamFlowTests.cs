@@ -81,7 +81,8 @@ namespace NthLife.UI.Tests
 
             Assert.That(money - play.School.Money, Is.EqualTo(play.Work.HireCost));
             Assert.That(play.Work.Performance, Is.EqualTo(performance + TeamRules.MemberPerformance));
-            Assert.That(after.Message, Does.StartWith($"팀원 1/{TeamRules.MaxMembers}명 · 해 시작 실적 +{TeamRules.MemberPerformance}"));
+            string head = $"팀원 1/{TeamRules.MaxMembers}명 · 해 시작 실적 +{TeamRules.MemberPerformance}";
+            Assert.That(after.Message, Does.StartWith(head));
             Assert.That(after.Buttons.Select(b => b.Label), Does.Contain($"{play.Work.Team.Members[0].Name} · 없음 ›"));
             Assert.That(ButtonOf(after, play.Work.Team.Members[0].Name).Enabled, Is.False, "부서는 3단계부터");
             ButtonOf(before, "고용").Click();
