@@ -47,6 +47,24 @@ namespace NthLife.Life
         /// <summary>의자가 휴식 회복에 더하는 퍼센트예요 (초안, 결정 564).</summary>
         public const int ChairRestPercent = 10;
 
+        /// <summary>팀원 피로의 가장 큰 값이에요. 이 값이 되면 사직서를 내요 (초안, 결정 565).</summary>
+        public const int FatigueMax = 4;
+
+        /// <summary>해마다 팀원 피로가 느는 값이에요 (초안, 결정 565).</summary>
+        public const int FatiguePerYear = 1;
+
+        /// <summary>커피머신이 있으면 피로가 몇 해에 한 번 느는지예요 (초안, 결정 565).</summary>
+        public const int CoffeeYears = 2;
+
+        /// <summary>[면담]이 내 멘탈에 더하는 값이에요 (초안, 결정 565).</summary>
+        public const int InterviewMental = -8;
+
+        /// <summary>[면담]이 그 팀원 피로에 더하는 값이에요 (초안, 결정 565).</summary>
+        public const int InterviewFatigue = -2;
+
+        /// <summary>[송별회]로 보낼 때 평판에 더하는 값이에요 (초안, 결정 565).</summary>
+        public const int FarewellReputation = 2;
+
         /// <summary>팀원 이름 목록이에요. 고용할 때 순서대로 써요 (초안, 결정 562).</summary>
         public static readonly string[] s_names = { "민지", "준호", "서연", "도윤", "하준", "지우" };
 
@@ -56,6 +74,9 @@ namespace NthLife.Life
 
         /// <summary>고용 비용이에요. 월급(MonthlyPay)이 int라 long으로 계산해요 (결정 355).</summary>
         public static long HireCost(int monthlyPay) => (long)monthlyPay * HireMonths;
+
+        /// <summary>[송별회] 비용이에요: 월급 0.5개월분(월급 ÷ 2)을 long으로 계산해요 (초안, 결정 355·565).</summary>
+        public static long FarewellCost(int monthlyPay) => (long)monthlyPay / 2;
 
         /// <summary>장비 값이에요. 월급 몇 개월치를 long으로 계산해요 (결정 355).</summary>
         public static long EquipmentCost(Equipment equipment, int monthlyPay)

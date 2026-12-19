@@ -700,6 +700,7 @@ namespace NthLife.UI
                 case WorkEventKind.ForcedOvertime: return "야근 요청!";
                 case WorkEventKind.DeadlineOvertime: return "마감 임박!";
                 case WorkEventKind.StockRumor: return "급등 소문!"; // 구현계획_돈메뉴 M10
+                case WorkEventKind.TeamResignation: return "사직서 도착!"; // 구현계획_팀부서장비 T7
                 default: return "서버 장애!";
             }
         }
@@ -717,6 +718,8 @@ namespace NthLife.UI
                     return "마감 놓침";
                 case WorkEventKind.StockRumor:
                     return "소문은 흘려들었어요"; // 놓쳐도 아무 일 없어요 (M10)
+                case WorkEventKind.TeamResignation:
+                    return "팀원이 조용히 떠났어요"; // 결정 572
                 default:
                     return $"장애 놓침 · 실적 {Signed(WorkRules.OutageMissPerformance)}";
             }

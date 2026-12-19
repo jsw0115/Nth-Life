@@ -443,6 +443,7 @@ namespace NthLife.Life
             TotalYears++;
             EndCareerYear(report);
             EndDeveloperYear();
+            EndTeamYear();
             NextYearOrLeave();
             return report;
         }
@@ -459,6 +460,7 @@ namespace NthLife.Life
             _performanceCarry = 0; // 실적이 새로 시작하니 앞 해의 나머지도 넘기지 않아요
             ClearExam();
             PlanEvents();
+            ScheduleTeamResignations();
         }
 
         // 다음 해 사건 일정을 뽑아요. 서버 장애는 개발자만 있고, 증설 뒤에는 1번이에요 (E12, D8).

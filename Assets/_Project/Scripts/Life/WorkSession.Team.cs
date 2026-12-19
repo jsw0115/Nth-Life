@@ -85,6 +85,20 @@ namespace NthLife.Life
         private void RaiseTeamReputation() =>
             Reputation = Clamp100(Reputation + Team.PlanningCount * TeamRules.PlanningReputation);
 
+        // 연말에 팀원 피로를 올려요 (커피머신은 두 해에 한 번). 사직·정년 결산이면 이 뒤에 팀을 비워요 (결정 565).
+        private void EndTeamYear() => Team.EndYear();
+
+        // 해 시작에 피로가 가득 찬 팀원마다 사직서를 하나씩 줄 세워요. 앞 해에 안 눌린 사직서는 먼저 버려서 쌓이지 않아요
+        // (R4). 팀이 없으면 아무것도 안 세워요.
+        private void ScheduleTeamResignations()
+        {
+            Events.Cancel(WorkEventKind.TeamResignation);
+            for (var i = 0; i < Team.ResigningMembers().Count; i++)
+            {
+                Events.Schedule(WorkEventKind.TeamResignation, 0);
+            }
+        }
+
         // ---- 저장·불러오기 (life.work_life.team) ----
 
         private void TeamToSave(WorkLifeSaveData life) => life.team = Team.ToSave();

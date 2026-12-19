@@ -80,8 +80,8 @@ namespace NthLife.DataModels
     }
 
     /// <summary>
-    /// 일터 팀이에요 (<c>life.work_life.team</c>, <c>WorkTeam</c>). 팀원 이름은 저장하지 않고 이름 번호에서 순서로 다시
-    /// 만들어요. 처음 값은 팀 없음이에요.
+    /// 일터 팀이에요 (<c>life.work_life.team</c>, <c>WorkTeam</c>). 팀원 이름은 글자 대신 이름 번호(<c>members_name_index</c>)로
+    /// 저장해요. 그 칸이 없는 예전 세이브는 이름 번호에서 순서로 다시 만들어요. 처음 값은 팀 없음이에요.
     /// </summary>
     [Serializable]
     public sealed class TeamSaveData
@@ -92,6 +92,12 @@ namespace NthLife.DataModels
         public int equipment_mask;
         /// <summary>다음에 쓸 이름 번호 (<c>WorkTeam.NameCursor</c>).</summary>
         public int name_cursor;
+        /// <summary>팀원마다 피로 (<c>TeamMember.Fatigue</c>). 칸이 없거나 비면 모두 0이에요 (예전 세이브).</summary>
+        public int[] members_fatigue = new int[0];
+        /// <summary>팀원마다 이름 번호 (<c>TeamMember.NameIndex</c>). 칸이 없거나 비면 이름 번호에서 순서로 다시 만들어요.</summary>
+        public int[] members_name_index = new int[0];
+        /// <summary>커피머신 해 카운트 (<c>WorkTeam.CoffeeTick</c>).</summary>
+        public int coffee_tick;
     }
 
     /// <summary>개발자 특화 상태예요 (<c>life.dev</c>, <c>WorkSession.Developer</c>, Task 4a).</summary>

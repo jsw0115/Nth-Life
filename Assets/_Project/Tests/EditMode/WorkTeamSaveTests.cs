@@ -175,6 +175,71 @@ namespace NthLife.Tests
             AssertRejected(snap, s => s.Life.team.name_cursor = -1);
         }
 
+        // 피로 2, 커피머신 한 해(CoffeeTick 1), 가운데 팀원이 떠나고 새로 한 명 더한 팀이에요.
+        private static void WornTeam(WorkSession work)
+        {
+            FullTeam(work);
+            work.Team.EndYear();
+            work.Team.EndYear();
+            work.Team.Interview(0);
+            work.Buy(Equipment.Coffee);
+            work.Team.EndYear();
+            work.Team.Remove(1);
+            Assert.That(work.Hire(), Is.True);
+        }
+
+        [Test]
+        public void FatigueNameIndexAndCoffeeTickRoundTrip()
+        {
+            Snap snap = AtLevel(3, WornTeam);
+            Assert.That(snap.Life.team.members_fatigue, Is.EqualTo(new[] { 0, 2, 0 }));
+            Assert.That(snap.Life.team.members_name_index, Is.EqualTo(new[] { 0, 2, 3 }));
+            Assert.That(snap.Life.team.coffee_tick, Is.EqualTo(1));
+
+            snap.Life = JsonUtility.FromJson<WorkLifeSaveData>(JsonUtility.ToJson(snap.Life));
+            WorkSession revived = Revive(snap);
+
+            Assert.That(revived.Team.Members[1].Name, Is.EqualTo(TeamRules.s_names[2]));
+            Assert.That(revived.Team.Members[1].Fatigue, Is.EqualTo(2));
+            Assert.That(revived.Team.Members[2].Name, Is.EqualTo(TeamRules.s_names[3]));
+            Assert.That(revived.Team.CoffeeTick, Is.EqualTo(1));
+            LifeSaveAssert.AreSame(snap.Life.team, revived.Team.ToSave());
+        }
+
+        [Test]
+        public void OldSaveWithoutFatigueFieldsOpensRested()
+        {
+            Snap snap = AtLevel(3, work => { FullTeam(work); work.Team.EndYear(); });
+            string json = JsonUtility.ToJson(snap.Life);
+            json = Regex.Replace(json, ",\"members_fatigue\":\\[[^\\]]*\\]", string.Empty);
+            json = Regex.Replace(json, ",\"members_name_index\":\\[[^\\]]*\\]", string.Empty);
+            json = Regex.Replace(json, ",\"coffee_tick\":\\d+", string.Empty);
+            Assert.That(json, Does.Not.Contain("members_fatigue").And.Not.Contain("coffee_tick"));
+            snap.Life = JsonUtility.FromJson<WorkLifeSaveData>(json);
+
+            WorkSession revived = Revive(snap);
+
+            Assert.That(revived.Team.Members.Count, Is.EqualTo(3));
+            Assert.That(revived.Team.Members[0].Fatigue, Is.EqualTo(0));
+            Assert.That(revived.Team.Members[2].Fatigue, Is.EqualTo(0));
+            Assert.That(revived.Team.Members[2].Name, Is.EqualTo(TeamRules.s_names[2]));
+            Assert.That(revived.Team.CoffeeTick, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void OutOfRangeFatigueNameIndexAndCoffeeTickAreRejected()
+        {
+            Snap snap = AtLevel(3, WornTeam);
+            AssertRejected(snap, s => s.Life.team.members_fatigue[1] = TeamRules.FatigueMax + 1);
+            AssertRejected(snap, s => s.Life.team.members_fatigue[1] = -1);
+            AssertRejected(snap, s => s.Life.team.members_fatigue = new[] { 0, 0 });
+            AssertRejected(snap, s => s.Life.team.members_name_index[1] = TeamRules.s_names.Length);
+            AssertRejected(snap, s => s.Life.team.members_name_index[1] = -1);
+            AssertRejected(snap, s => s.Life.team.members_name_index = new[] { 0, 1, 2, 3 });
+            AssertRejected(snap, s => s.Life.team.coffee_tick = TeamRules.CoffeeYears);
+            AssertRejected(snap, s => s.Life.team.coffee_tick = -1);
+        }
+
         [Test]
         public void DeptBelowLevelOrTeamWhileDetachedIsRejected()
         {
