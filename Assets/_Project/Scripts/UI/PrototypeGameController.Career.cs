@@ -37,7 +37,7 @@ namespace NthLife.UI
         {
             ShowCard(_workPresenter.Company(
                 () => Guarded(OnSeekTransfer), () => Guarded(OnResignAsked), _clock.Today,
-                () => Guarded(OpenWeekendCard),
+                () => Guarded(OpenWeekendCard), () => Guarded(OpenTeamCard),
                 () => Guarded(CloseWorkCard)));
         }
 
@@ -171,6 +171,7 @@ namespace NthLife.UI
             int oldPay = _work.MonthlyPay;
             _job.ConfirmHire();
             int severance = _work.ChangeCompany(WorkStart.From(_job.Hire));
+            SyncTeamRest(); // 이직하면 팀이 비어요
             Debug.Log($"[Prototype] 이직: {_work.CompanyName} {_work.CompanyGrade}급, 월급 {oldPay} → {_work.MonthlyPay}원, "
                 + $"퇴직금 {severance}원");
             CheckWorkAchievements(); // 이직 성공
@@ -183,6 +184,7 @@ namespace NthLife.UI
             int oldPay = _work.MonthlyPay;
             _job.ConfirmHire();
             WorkFlow.Rejoin(_job, _work, WorkStart.From(_job.Hire));
+            SyncTeamRest();
             ResumeFinance(); // 사직한 해에 꺼 둔 돈 칩을 다시 켜고 새 해 소문을 잡아요
             Debug.Log($"[Prototype] 재입사: {_work.CompanyName} {_work.CompanyGrade}급, 월급 {_work.MonthlyPay}원");
             _afterTransfer = NextAfterYearEnd;

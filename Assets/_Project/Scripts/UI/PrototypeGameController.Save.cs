@@ -182,6 +182,7 @@ namespace NthLife.UI
                 _rival = Rival.From(life.rival);
                 RestorePlaySeconds(life.play_seconds);
                 RestoreClaimed(life.pending_events.claimed_kind);
+                SyncTeamRest(); // 의자 쉬기 덤은 저장하지 않아서 팀에서 다시 넣어요 (주거가 없어도 해요)
             }
 
             return failed;

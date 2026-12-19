@@ -211,6 +211,7 @@ namespace NthLife.Life
             BossFavor = WorkRules.StartBossFavor;
             MissStreak = 0;
             _transferOffer = false;
+            Team.Clear(); // 새 회사에는 팀과 장비를 못 가져가요 (T9, 결정 567)
             ResetCompanyDeveloper();
         }
 
@@ -236,11 +237,17 @@ namespace NthLife.Life
         {
             if (!Resigned)
             {
+                if (IsRetired)
+                {
+                    Team.Clear(); // 정년퇴직하면 팀과 장비도 없어져요: 노후 쉬기에 의자 덤이 안 붙어요 (결정 571)
+                }
+
                 StartNewYear();
                 return;
             }
 
             Detach();
+            Team.Clear();
             DropParentalLeave();
             _school.EndWork();
         }

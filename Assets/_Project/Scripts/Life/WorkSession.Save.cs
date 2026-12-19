@@ -25,6 +25,7 @@ namespace NthLife.Life
             CareerToSave(career);
             BalanceToSave(life);
             WeekendToSave(life);
+            TeamToSave(life);
             DeveloperToSave(dev);
         }
 
@@ -49,14 +50,21 @@ namespace NthLife.Life
             RestoreBase(career);
             RestorePromotion(career);
             RestoreCareer(career);
-            RestoreBalance(life);
-            RestoreWeekend(life);
+            RestoreWorkLife(life);
             RestoreDeveloper(dev);
             ExamRun = exam;
             if (career.attached)
             {
                 Attach();
             }
+        }
+
+        // 직장 생활 칸(균형·주말·팀)을 되살려요.
+        private void RestoreWorkLife(WorkLifeSaveData life)
+        {
+            RestoreBalance(life);
+            RestoreWeekend(life);
+            RestoreTeam(life);
         }
 
         // 막 만든 세션이에요 (Begin도 입사 뒤 어떤 일도 아직 없어요).
@@ -102,6 +110,7 @@ namespace NthLife.Life
             CheckCareerSave(career);
             CheckBalanceSave(life);
             CheckWeekendSave(life);
+            CheckTeamSave(career, life);
             CheckDeveloperSave(dev);
         }
 

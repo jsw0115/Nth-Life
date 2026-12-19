@@ -45,6 +45,44 @@ namespace NthLife.Tests
         }
 
         [Test]
+        public void ChairAddsToRestBonusAndSurvivesRemoval()
+        {
+            var finance = Begin(60_000_000, out var school, out var work);
+            Assert.IsTrue(finance.MoveHome(HomeStage.Jeonse));
+            Wed(finance, work);
+
+            finance.SetTeamRestPercent(10);
+
+            Assert.AreEqual(40, school.RecoveryBonusPercent, "전세 10% + 결혼 20% + 의자 10%");
+            finance.SetTeamRestPercent(0);
+            Assert.AreEqual(30, school.RecoveryBonusPercent, "의자를 비우면 30%로 돌아와요");
+        }
+
+        [Test]
+        public void ChairKeepsAfterMovingAndMarrying()
+        {
+            var finance = Begin(60_000_000, out var school, out var work);
+            finance.SetTeamRestPercent(10);
+            Assert.AreEqual(10, school.RecoveryBonusPercent);
+
+            Assert.IsTrue(finance.MoveHome(HomeStage.Jeonse));
+            Assert.AreEqual(20, school.RecoveryBonusPercent, "이사해도 의자 10%가 남아요");
+            Wed(finance, work);
+
+            Assert.AreEqual(40, school.RecoveryBonusPercent, "결혼해도 의자 10%가 남아요");
+            Assert.AreEqual(10, finance.TeamRestPercent);
+        }
+
+        [Test]
+        public void NegativeChairIsRejected()
+        {
+            var finance = Begin(0, out _, out _);
+
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => finance.SetTeamRestPercent(-1));
+            Assert.AreEqual(0, finance.TeamRestPercent);
+        }
+
+        [Test]
         public void UnmarriedSameBonus()
         {
             var finance = Begin(0, out var school, out var work);

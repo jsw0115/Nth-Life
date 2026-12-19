@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using NthLife.Core;
 using NthLife.DataModels;
@@ -114,13 +115,33 @@ namespace NthLife.Life
         public void RestoreFamily(FamilySaveData data) => Family.Restore(data, _school.SlotsDone);
 
         /// <summary>
-        /// [집 쉬기] 덤을 맞춰요: 사는 곳 덤 + 결혼·비혼이면 20% (F8). 한 해 칸에 나누는 일은 기존 그대로예요 (결정 456·467).
+        /// 팀 의자가 더하는 [집 쉬기] 덤(%)이에요. 0이면 의자가 없어요 (결정 561~564, 초안). 저장하지 않아요: 일하는 팀에서
+        /// 나오는 값이라, 불러온 뒤 컨트롤러가 <see cref="SetTeamRestPercent"/>로 다시 넣어요.
+        /// </summary>
+        public int TeamRestPercent { get; private set; }
+
+        /// <summary>팀 의자의 쉬기 덤을 바꾸고 바로 합쳐서 넣어요. 이직·사직이나 의자를 비울 때는 0이에요.</summary>
+        public void SetTeamRestPercent(int percent)
+        {
+            if (percent < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(percent), percent, "의자 쉬기 덤은 0 이상이에요");
+            }
+
+            TeamRestPercent = percent;
+            ApplyRestBonus();
+        }
+
+        /// <summary>
+        /// [집 쉬기] 덤을 맞춰요: 사는 곳 덤 + 결혼·비혼이면 20% (F8) + 팀 의자 덤. 한 해 칸에 나누는 일은 기존 그대로예요
+        /// (결정 456·467).
         /// </summary>
         public void ApplyRestBonus()
         {
             bool family = Family.Relation == Relation.Married || Family.Relation == Relation.Unmarried;
             int home = HousingRules.RestBonusPercent[(int)Housing.Stage];
-            _school.SetRecoveryBonus(WorkSession.RestId, home + (family ? FamilyRules.RestBonusPercent : 0));
+            int total = home + (family ? FamilyRules.RestBonusPercent : 0) + TeamRestPercent;
+            _school.SetRecoveryBonus(WorkSession.RestId, total);
         }
     }
 }

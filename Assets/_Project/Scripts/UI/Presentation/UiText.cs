@@ -311,6 +311,29 @@ namespace NthLife.UI
             }
         }
 
+        /// <summary>팀원 부서 이름: 없음·기획·개발·영업 (구현계획_팀부서장비, 결정 563).</summary>
+        public static string DeptName(Dept dept)
+        {
+            switch (dept)
+            {
+                case Dept.Planning: return "기획";
+                case Dept.Dev: return "개발";
+                case Dept.Sales: return "영업";
+                default: return "없음";
+            }
+        }
+
+        /// <summary>팀 장비 이름 (결정 564). 버튼에는 이 이름을, 안내 줄에는 줄여 쓴 "의자"를 써요.</summary>
+        public static string EquipmentName(Equipment equipment)
+        {
+            switch (equipment)
+            {
+                case Equipment.Monitor: return "듀얼 모니터";
+                case Equipment.Chair: return "인체공학 의자";
+                default: return "커피머신";
+            }
+        }
+
         /// <summary>주말에 출근한 직후 캐릭터 위에 띄우는 글자예요: "주말 출근 · 실적 +2 · 수당 +1" (제안 문구).</summary>
         public static string WeekendWorked()
         {

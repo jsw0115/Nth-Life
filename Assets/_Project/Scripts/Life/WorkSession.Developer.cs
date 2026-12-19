@@ -121,9 +121,9 @@ namespace NthLife.Life
             }
         }
 
-        // 해 시작 실적: 진로 능력치 + 리팩토링 보너스 + 부채 깎기, 0~100으로 잘라요 (D4).
+        // 해 시작 실적: 진로 능력치 + 리팩토링 보너스 + 부채 깎기 + 팀 값, 0~100으로 잘라요 (D4, 결정 563).
         private int StartPerformance() =>
-            Clamp100(CareerAbilityValue() + RefactorBonus + WorkRules.DebtPenalty(TechDebt));
+            Clamp100(CareerAbilityValue() + RefactorBonus + WorkRules.DebtPenalty(TechDebt) + Team.PerformanceBonus);
 
         // 결산 끝(새 해 시작 앞)에 올해 리팩토링 표시를 비우고, 개발자면 부채를 +10 쌓아요 (100에서 멈춤, D3).
         private void EndDeveloperYear()
