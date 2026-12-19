@@ -101,8 +101,9 @@ namespace NthLife.Tests
         }
 
         // 카드 금액을 받고 endAge까지 이어 가요. 받은 장부가 카드와 같고, 지나간 월급날마다 생활비 대출을 다 낸 장부와 같아요
-        // (Miss가 있으면 이자만큼 어긋나요). 주택·전세 대출도 한 번도 못 낸 달이 없어요: 못 내면 이자가 붙어 잔액이 늘어서
-        // 신용이 이미 5등급이어도 잡혀요. 끝에 돈이 0 아래로 안 가요 (월급날 사이의 돈은 볼 수 없어요: 확인 필요).
+        // (Miss가 있으면 이자만큼 어긋나요). 전세(이자만 내는 장부)는 못 낸 달에 이자가 붙어 잔액이 늘어서 신용이 이미
+        // 5등급이어도 잡혀요. 원리금 대출은 원금 상환이 가릴 수 있고, 주택 대출이 없으면 아무것도 안 봐요. 끝에 돈이 0 아래로
+        // 안 가요 (월급날마다 보려면 운영 코드에 훅이 필요해요).
         private static void AcceptAndPass(SchoolLifeSession school, FinanceSession finance, RetirementSession session,
             BundleReport stop, int endAge)
         {
