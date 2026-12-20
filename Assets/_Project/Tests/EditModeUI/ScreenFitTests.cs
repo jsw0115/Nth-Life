@@ -70,13 +70,25 @@ namespace NthLife.UI.Tests
             foreach (TMP_Text text in view.GetComponentsInChildren<TMP_Text>())
             {
                 bool oneLine = text.textWrappingMode == TextWrappingModes.NoWrap;
-                if (oneLine && text.preferredWidth > text.rectTransform.rect.width + 1f)
+                if (oneLine && TextWidth(text) > text.rectTransform.rect.width + 1f)
                 {
                     cut.Add(text.text);
                 }
             }
 
             Assert.That(cut, Is.Empty, "가로로 잘린 글자");
+        }
+
+        // 자동 크기 글자는 선호 폭이 가장 큰 크기 기준이라, 줄어든 뒤 그려진 폭으로 재요 (결정 576).
+        private static float TextWidth(TMP_Text text)
+        {
+            if (!text.enableAutoSizing)
+            {
+                return text.preferredWidth;
+            }
+
+            text.ForceMeshUpdate();
+            return text.renderedWidth;
         }
 
         private void PlayToEnd()
@@ -224,6 +236,35 @@ namespace NthLife.UI.Tests
             {
                 Assert.That(assets.BodyFont.HasCharacter(c, true, true), Is.True, $"폰트에 없는 글자 U+{(int)c:X4}");
             }
+        }
+
+        // 취업 준비 해의 가장 긴 시간 글자와 8자리 돈에서, 시간 글자가 줄어 칩 안에 들어가고 형편 칩에 안 닿아요 (결정 527·576).
+        [Test]
+        public void LongJobPrepTimeShrinksInsideItsChip()
+        {
+            GradeView view = Build<GradeView>();
+            GradeScreenData data = _presenter.Grade(false);
+            data.Hud.Time = "26세 · 취업 준비 1년차 · 겨울방학";
+            data.Hud.Money = 14_588_219L;
+            view.Bind(data);
+            LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)view.transform.Find("Content"));
+            TMP_Text time = HudText(view, data.Hud.Time);
+            TMP_Text money = HudText(view, UiText.Money(data.Hud.Money));
+            var timeChip = (RectTransform)time.transform.parent;
+            var tierChip = (RectTransform)HudText(view, UiText.Tier(data.Hud.Tier)).transform.parent;
+            Assert.That(time.renderedWidth, Is.LessThanOrEqualTo(time.rectTransform.rect.width + 1f), "시간 글자가 칸보다 넓어요");
+            Assert.That(Right(timeChip), Is.LessThan(Left(tierChip)), "시간 칩이 형편 칩에 닿아요");
+            var moneyChip = (RectTransform)money.transform.parent;
+            float margin = Right(moneyChip) - (Left(money.rectTransform) + money.renderedWidth);
+            Assert.That(margin, Is.GreaterThanOrEqualTo(MoneyChipRightMargin), "돈 글자 끝에서 칩 끝까지");
+        }
+
+        // 돈 글자 끝에서 칩 끝까지 최소 여백(월드 단위, 칩 안쪽 여백 24의 절반). 확인 필요: 오너가 눈으로 보고 정해요 (결정 576).
+        private const float MoneyChipRightMargin = 12f;
+
+        private static TMP_Text HudText(ScreenView view, string text)
+        {
+            return view.GetComponentsInChildren<TMP_Text>().First(t => t.text == text);
         }
 
         // 학교 단계(고교·재수·대학)에서 나올 수 있는 가장 긴 시간 글자 (휴학 2년·재수 1년·대학 4년까지 훑어서 가장 긴 것).
