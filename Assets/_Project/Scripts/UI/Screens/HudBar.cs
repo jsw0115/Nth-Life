@@ -167,7 +167,8 @@ namespace NthLife.UI
 
             _moneyFitted = _money.text;
             GameObject chip = _money.transform.parent.gameObject;
-            LayoutElement element = chip.GetComponent<LayoutElement>() ?? chip.AddComponent<LayoutElement>();
+            LayoutElement element = chip.GetComponent<LayoutElement>();
+            element = element != null ? element : chip.AddComponent<LayoutElement>();
             // 칩 배치는 다음 배치 때야 갱신돼서, 글자 폭에 칩 안쪽 여백을 더해 구해요.
             element.minWidth = _money.preferredWidth + chip.GetComponent<LayoutGroup>().padding.horizontal;
         }
