@@ -89,13 +89,21 @@ namespace NthLife.UI
             }
         }
 
-        // 쉬는 시간이 끝났는데 칸이 없어요. 마을이 보이고 팝업이 없으면 다음 칸이 시작되지 않은 멈춤이라 상태를 남겨요 (결정 528).
-        // rig.Frame처럼 Update를 거치지 않고 불려도 팝업 아래에서는 아무것도 하지 않아요.
+        // 쉬는 시간이 끝났는데 칸이 없어요. 마을이 보이고 팝업·카드가 없으면 다음 칸이 시작되지 않은 멈춤이에요 (결정 528):
+        // 상태를 남기고 NextSlot으로 이어요(승진 시험처럼 기다리는 카드가 있으면 NextSlot이 그 카드를 띄워요). 안내 팝업의 이어 갈
+        // 동작이 남았으면 그 동작을 건너뛰지 않게 남기기만 해요. 칸 사이에는 늘 자고 있어서(Asleep) 잠은 보지 않아요.
+        // rig.Frame처럼 Update를 거치지 않고 불려도 팝업 아래에서는 아무것도 하지 않아요. 노후·마무리 화면은 TimeRuns가 막아요.
         private void OnNoSlot()
         {
-            if (TimeRuns())
+            if (!TimeRuns() || _loop.Held)
             {
-                NoteStall();
+                return;
+            }
+
+            NoteStall();
+            if (_afterPopup == null)
+            {
+                NextSlot();
             }
         }
 

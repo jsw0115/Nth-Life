@@ -160,7 +160,7 @@ namespace NthLife.UI
             _final.RestartPressed += () => Guarded(ShowOnlyStart);
             _final.AlbumPressed += () => Guarded(() => ShowAlbum(0));
             _final.TourPressed += () => Guarded(StartTour);
-            _grade.MenuPressed += () => Guarded(OpenMenu);
+            _grade.MenuPressed += () => Guarded(OnMenuPressed);
             _grade.SpeedPressed += () => Guarded(OnSpeedPressed);
             _closetView.Closed += () => Guarded(_closetView.Hide);
             _achievements.Closed += () => Guarded(_achievements.Hide);

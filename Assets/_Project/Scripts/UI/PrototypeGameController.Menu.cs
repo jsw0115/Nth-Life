@@ -115,6 +115,16 @@ namespace NthLife.UI
             RunOfflineAfterPause();
         }
 
+        // 마을 위 [메뉴] 알약이에요. 카드(승진 시험 안내 등)가 떠 있으면 열지 않아요: 메뉴 카드가 그 카드를 덮고 [닫기]로 닫히면
+        // 다음 칸이 시작되지 않아요 (결정 528). 노후 카드·은퇴 확인·포기 확인 카드 안에서 메뉴로 가는 길은 OpenMenu를 바로 불러요.
+        private void OnMenuPressed()
+        {
+            if (!_workCard.gameObject.activeSelf)
+            {
+                OpenMenu();
+            }
+        }
+
         // [메뉴 · N코인] 알약: 옷장·상점·업적·설정 카드를 한 곳에서 골라요 (결정 377). 판이 진행 중이면 [이 판 포기하기]도
         // 있어요 (결정 433).
         private void OpenMenu()

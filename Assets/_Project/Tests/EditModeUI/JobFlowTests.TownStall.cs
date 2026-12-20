@@ -1,3 +1,5 @@
+using System;
+using System.Linq;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using NthLife.DataModels;
@@ -81,6 +83,132 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 시험 카드가 떠 있으면 마을의 [메뉴] 알약을 눌러도 메뉴가 그 카드를 덮지 않아요 (결정 528). 카드가 없을 때 알약이
+        // 메뉴를 여는 것은 MenuPillOpensTheMenuAndStopsTime, 카드 안의 [메뉴]·[취소]는 노후·포기·은퇴 시험이 봐요.
+        [Test]
+        public void MenuPillKeepsExamCard()
+        {
+            using (TownRig rig = ExamYearMarriedRig())
+            {
+                LeaveThenExamCard(rig);
+                PressMenuPill(rig);
+                Assert.That(CardTitle(rig), Is.EqualTo(ExamTitle));
+            }
+        }
+
+        // 해 중간 칸 사이에 쉬는 시간이 끝났는데 칸·팝업이 없으면(기다리는 카드도 없음) 안전망이 다음 칸을 시작해요 (결정 528).
+        [Test]
+        public void NetStartsNextSlot()
+        {
+            using (TownRig rig = ExamYearMarriedRig())
+            {
+                StallMidYear(rig);
+                LogAssert.Expect(LogType.Warning, new Regex("칸이 시작되지 않은 마을"));
+                rig.Call("Update");
+                Assert.That(rig.Loop.Slot, Is.Not.Null);
+            }
+        }
+
+        // 안전망은 멈출 까닭이 있으면 칸을 시작하지 않아요: 카드(메뉴), 안내 팝업의 이어 갈 동작, 월급날 대출 카드 대기(Held),
+        // 정년 뒤 노후, 판이 끝난 마무리 화면. rig.Frame은 Update의 문(TimeRuns)을 거치지 않아서 안전망 스스로 막아야 해요.
+        [TestCase("card")]
+        [TestCase("afterPopup")]
+        [TestCase("held")]
+        [TestCase("retired")]
+        [TestCase("final")]
+        public void NetHoldsWhenStopped(string reason)
+        {
+            using (TownRig rig = ExamYearMarriedRig())
+            {
+                StallMidYear(rig);
+                Block(rig, reason);
+                for (var i = 0; i < 3; i++)
+                {
+                    rig.Frame(TownLoop.MaxStep);
+                }
+
+                Assert.That(rig.Loop.Slot, Is.Null);
+                Assert.That(CardTitle(rig), Is.EqualTo(reason == "card" ? "메뉴" : null));
+            }
+        }
+
+        // 같은 멈춤 상태는 경고를 한 번만 남겨요 (이어 갈 동작이 남아 안전망이 칸을 시작하지 않는 동안).
+        [Test]
+        public void StallWarnedOnce()
+        {
+            using (TownRig rig = ExamYearMarriedRig())
+            {
+                StallMidYear(rig);
+                Block(rig, "afterPopup");
+                Assert.That(StallWarningsOver(rig, 3), Is.EqualTo(1));
+                Assert.That(rig.Loop.Slot, Is.Null);
+            }
+        }
+
+        // 프레임을 그만큼 돌리는 동안 남은 멈춤 경고 수예요.
+        private static int StallWarningsOver(TownRig rig, int frames)
+        {
+            var count = 0;
+            Application.LogCallback counter = (text, stack, type) =>
+                count += type == LogType.Warning && text.Contains("칸이 시작되지 않은 마을") ? 1 : 0;
+            Application.logMessageReceived += counter;
+            try
+            {
+                for (var i = 0; i < frames; i++)
+                {
+                    rig.Frame(TownLoop.MaxStep);
+                }
+            }
+            finally
+            {
+                Application.logMessageReceived -= counter;
+            }
+
+            return count;
+        }
+
+        // 멈출 까닭 하나를 만들어요.
+        private static void Block(TownRig rig, string reason)
+        {
+            switch (reason)
+            {
+                case "card":
+                    rig.Call("OpenMenu");
+                    break;
+                case "afterPopup":
+                    rig.Set("_afterPopup", (Action)(() => { }));
+                    break;
+                case "held":
+                    rig.Loop.Held = true;
+                    break;
+                case "retired":
+                    typeof(WorkSession).GetProperty(nameof(WorkSession.IsRetired))
+                        .SetValue(rig.Get<WorkSession>("_work"), true);
+                    break;
+                default:
+                    rig.Call("ShowFinal");
+                    break;
+            }
+        }
+
+        // 해 첫 칸을 마치고 쉬는 시간만 0으로 만들어요: 칸 없음, 팝업 없음, 기다리는 단계 화면 없음.
+        private static void StallMidYear(TownRig rig)
+        {
+            rig.Refill();
+            rig.PassDaysUntil(() => rig.Loop.Slot == null);
+            Assert.That(CardTitle(rig), Is.Null);
+            Assert.That(rig.Get<WorkSession>("_work").ExamDue, Is.False, "해 중간이에요");
+            rig.Set("_delay", 0f);
+        }
+
+        // 마을의 [메뉴] 알약을 눌러요 (편집 모드에서는 버튼을 직접 이어야 해요).
+        private static void PressMenuPill(TownRig rig)
+        {
+            rig.Set("_locked", false);
+            typeof(GradeView).GetMethod("Wire", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(rig.Grade, null);
+            rig.Grade.GetComponentsInChildren<Button>(true).First(b => b.name == GradeView.MenuName).onClick.Invoke();
+        }
+
         // 관측한 멈춤 상태예요: 쉬는 시간 0, 칸 없음, 팝업 없음, 육아 칸 예약, 시험 대기.
         private static void AssertStalled(TownRig rig)
         {
@@ -89,7 +217,7 @@ namespace NthLife.UI.Tests
             Assert.That((bool)rig.Call("PopupOpen"), Is.False);
             Assert.That(rig.Session.ParentingPending, Is.True);
             Assert.That(rig.Get<WorkSession>("_work").ExamDue, Is.True);
-            TestContext.WriteLine($"asleep={rig.Loop.Asleep}, paused={rig.Loop.Paused}, held={rig.Loop.Held}");
+            Assert.That(rig.Loop.Asleep, Is.True, "칸 사이에는 자고 있어요 (그래서 안전망은 잠을 보지 않아요)");
         }
 
         // [4개월]을 고르고 쉬는 시간이 지나 시험 카드가 뜬 때까지 가요.
