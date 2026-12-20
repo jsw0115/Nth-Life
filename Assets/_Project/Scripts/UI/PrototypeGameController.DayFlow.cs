@@ -20,6 +20,8 @@ namespace NthLife.UI
         private bool _daySaveDue; // 이번 프레임에 날이 지나서 판을 저장할 차례예요 (S3 ①, Tick이 끝난 뒤 저장)
         private string _runningTitle; // 선택·입원 칸의 이름 (장소 칸은 null)
         private string _resultCategory; // 선택·입원 칸이 끝나면 띄울 결과 화면의 계열 (장소 칸은 null)
+        private OfflineStop? _lastOfflineStop; // 마지막 꺼 둔 진행이 멈춘 까닭 (멈춤 로그용, 결정 528)
+        private string _stallNote; // 마지막으로 남긴 멈춤 로그 (같은 상태를 다시 남기지 않게)
 
         // 마을이 보이고 팝업이 없을 때만 시간이 흘러요 (마을 방치 화면 설계 4장). 팝업 중에는 말풍선을 감춰요.
         private void Update()
@@ -73,6 +75,10 @@ namespace NthLife.UI
             {
                 WaitForNextSlot(seconds);
             }
+            else if (_loop.Slot == null)
+            {
+                OnNoSlot();
+            }
             else if (_loop.Tick(seconds))
             {
                 OnSlotDone();
@@ -81,6 +87,32 @@ namespace NthLife.UI
             {
                 ShowStatus();
             }
+        }
+
+        // 쉬는 시간이 끝났는데 칸이 없어요. 마을이 보이고 팝업이 없으면 다음 칸이 시작되지 않은 멈춤이라 상태를 남겨요 (결정 528).
+        // rig.Frame처럼 Update를 거치지 않고 불려도 팝업 아래에서는 아무것도 하지 않아요.
+        private void OnNoSlot()
+        {
+            if (TimeRuns())
+            {
+                NoteStall();
+            }
+        }
+
+        // 멈춘 상태를 경고로 남겨요. 같은 상태는 프레임마다 다시 남기지 않아요 (다음 칸으로 넘어가면 다시 남겨요).
+        private void NoteStall()
+        {
+            string note = "[Prototype] 칸이 시작되지 않은 마을 (결정 528): "
+                + $"afterPopup={_afterPopup != null}, claimedEvent={_claimedEvent}, locked={_locked}, "
+                + $"offlineStop={(_lastOfflineStop.HasValue ? _lastOfflineStop.Value.ToString() : "없음")}, "
+                + $"examDue={_work?.ExamDue == true}, parentingPending={_session.ParentingPending}";
+            if (note == _stallNote)
+            {
+                return;
+            }
+
+            _stallNote = note;
+            Debug.LogWarning(note);
         }
 
         // 날이 지났으면 판을 저장해요 (S3 ①, 결정 383). Tick이 다 끝난 뒤라 칸·마을 상태가 맞아요 (DayPassed 안에서는 안 함).

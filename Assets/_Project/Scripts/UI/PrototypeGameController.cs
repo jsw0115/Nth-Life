@@ -292,6 +292,7 @@ namespace NthLife.UI
             if (_delay <= 0f)
             {
                 _delay = 0f; // 음수로 남으면 그 칸의 저장이 이어 하기에서 거부돼요 (FlowSection delay >= 0)
+                _stallNote = null; // 다음 멈춤은 같은 상태여도 다시 남겨요 (결정 528)
                 NextSlot();
             }
         }
