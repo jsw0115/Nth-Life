@@ -145,6 +145,20 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 안전망이 풀어 준 뒤 같은 상태로 또 멈추면 경고를 다시 남겨요 (안전망이 멈춤을 감추니 로그가 유일한 흔적이에요).
+        [Test]
+        public void StallWarnedAgainAfterNet()
+        {
+            using (TownRig rig = ExamYearMarriedRig())
+            {
+                StallMidYear(rig);
+                Assert.That(StallWarningsOver(rig, 1), Is.EqualTo(1));
+                Assert.That(rig.Loop.Slot, Is.Not.Null, "안전망이 칸을 시작했어요");
+                StallMidYear(rig);
+                Assert.That(StallWarningsOver(rig, 1), Is.EqualTo(1));
+            }
+        }
+
         // 프레임을 그만큼 돌리는 동안 남은 멈춤 경고 수예요.
         private static int StallWarningsOver(TownRig rig, int frames)
         {
