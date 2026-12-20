@@ -171,19 +171,17 @@ namespace NthLife.UI.Tests
         private static TownRig JobSeekingRig(long money, int dueMonths = LivingLoan.Months, bool owner = false)
         {
             JobPlay jobs = JobPlay.HighSchoolOnly("female");
-            WorkSession work = HiredWork(jobs);
-            work.Events.Clear();
-            work.RequestResign();
-            PrepSlots(jobs);
-            TownRig rig = TownRig.AtYearEnd(jobs, work, new FinanceSession(jobs.School, new ConstantRandom(0.5)));
-            rig.Set("_jobPresenter", new JobPresenter(jobs.School, jobs.Job, jobs.Rules)); // 마무리 화면의 입사 줄용
-            rig.Call("OnYearEndConfirmed");
+            WorkSession work = ResignedWork(jobs);
+            TownRig rig = ResignedYearEnd(jobs, work, new FinanceSession(jobs.School, new ConstantRandom(0.5)));
             Assert.That((bool)rig.Call("get_JobSeekingYear"), Is.True);
-            if (!rig.Loop.SlotLocked)
-            {
-                rig.Call("OnChoicePicked", rig.Loop.Slot.Affordable.First());
-            }
+            PickFirstChoice(rig);
+            BorrowAndSettle(rig, money, dueMonths, owner);
+            return rig;
+        }
 
+        // 생활비 대출 600만 원을 받아 남은 달이 dueMonths가 되게 미리 내 두고, 돈을 money로 맞춰요 (owner면 내 집 대출도 있어요).
+        private static void BorrowAndSettle(TownRig rig, long money, int dueMonths, bool owner)
+        {
             FinanceSession finance = rig.Get<FinanceSession>("_finance");
             finance.BorrowLiving(6_000_000);
             for (int i = LivingLoan.Months; i > dueMonths; i--)
@@ -200,7 +198,6 @@ namespace NthLife.UI.Tests
 
             rig.Session.AddMoney(money - rig.Session.Money);
             rig.StepMap();
-            return rig;
         }
 
         // 다음에 지날 날이 월급날(25일)이 될 때까지 지나요.
@@ -336,19 +333,11 @@ namespace NthLife.UI.Tests
         public void RejoinPaysOncePerPayday()
         {
             JobPlay jobs = JobPlay.HighSchoolOnly("female");
-            WorkSession work = HiredWork(jobs);
-            work.Events.Clear();
-            work.RequestResign();
-            PrepSlots(jobs);
+            WorkSession work = ResignedWork(jobs);
             var finance = new FinanceSession(jobs.School, new ConstantRandom(0.5));
             using (TownRig rig = TownRig.AtYearEnd(jobs, work, finance))
             {
-                var (company, performance) = ((string, int))rig.Call("BeforeWorkSettle");
-                YearEndReport report = work.Settle();
-                rig.Call("AfterWorkSettle", company, performance, report);
-                rig.Call("RejoinJobSearchIfResigned", report);
-                finance.BorrowLiving(6_000_000);
-                rig.Session.AddMoney(100_000_000);
+                SettleResignedAndBorrow(rig, work, finance);
                 rig.Call("OnWorkDay", LoanPaydayIndex());
                 Assert.That(finance.LivingLoan.DueMonths, Is.EqualTo(LivingLoan.Months - 1), "취준 해 월급날 한 번");
 
@@ -361,9 +350,26 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 사직 결산을 하고 취준 해로 들어가 생활비 대출을 받고 돈을 넉넉히 둬요.
+        private static void SettleResignedAndBorrow(TownRig rig, WorkSession work, FinanceSession finance)
+        {
+            var (company, performance) = ((string, int))rig.Call("BeforeWorkSettle");
+            YearEndReport report = work.Settle();
+            rig.Call("AfterWorkSettle", company, performance, report);
+            rig.Call("RejoinJobSearchIfResigned", report);
+            finance.BorrowLiving(6_000_000);
+            rig.Session.AddMoney(100_000_000);
+        }
+
         // 입사 전과 노후(사직 뒤 은퇴한 판도)에는 새 갈래가 돌지 않아요. 노후 납입은 기존 길(RetirementSession)로만 나가요.
         [Test]
         public void JobSeekingBranchSkipsPreHireAndOldAge()
+        {
+            AssertBranchSkipsPreHire();
+            AssertBranchSkipsOldAge();
+        }
+
+        private static void AssertBranchSkipsPreHire()
         {
             JobPlay jobs = JobPlay.HighSchoolOnly("female");
             using (TownRig before = TownRig.WithPlay(jobs))
@@ -375,7 +381,10 @@ namespace NthLife.UI.Tests
                 Assert.That((bool)before.Call("get_JobSeekingYear"), Is.False, "입사 전");
                 Assert.That(finance.LivingLoan.DueMonths, Is.EqualTo(LivingLoan.Months));
             }
+        }
 
+        private static void AssertBranchSkipsOldAge()
+        {
             using (TownRig old = EndingFlowTests.Retired(out JobPlay retired, out WorkSession work))
             {
                 // 사직한 뒤 취준 해 끝에 은퇴한 판과 같은 상태예요 (PresenterWorkTests.ResignedThenRetiredHud)
@@ -408,28 +417,47 @@ namespace NthLife.UI.Tests
             }
         }
 
-        // 사직 결산이 끝난 취준 해 판이에요. loan이면 생활비 대출을 사직 결산 앞에 받아 둬요 (결정 549: 칩은 결산이 정해요).
-        private static TownRig ResignedRig(bool loan, long money = 500_000_000)
+        // 입사한 판에서 사직서를 내고 칸을 채워 둬요.
+        private static WorkSession ResignedWork(JobPlay jobs)
         {
-            JobPlay jobs = JobPlay.HighSchoolOnly("female");
             WorkSession work = HiredWork(jobs);
             work.Events.Clear();
             work.RequestResign();
             PrepSlots(jobs);
+            return work;
+        }
+
+        // 사직 결산을 넘겨 취준 해로 들어가요.
+        private static TownRig ResignedYearEnd(JobPlay jobs, WorkSession work, FinanceSession finance)
+        {
+            TownRig rig = TownRig.AtYearEnd(jobs, work, finance);
+            rig.Set("_jobPresenter", new JobPresenter(jobs.School, jobs.Job, jobs.Rules)); // 마무리 화면의 입사 줄용
+            rig.Call("OnYearEndConfirmed");
+            return rig;
+        }
+
+        // 첫 칸이 잠기지 않았으면 첫 보기를 골라요.
+        private static void PickFirstChoice(TownRig rig)
+        {
+            if (!rig.Loop.SlotLocked)
+            {
+                rig.Call("OnChoicePicked", rig.Loop.Slot.Affordable.First());
+            }
+        }
+
+        // 사직 결산이 끝난 취준 해 판이에요. loan이면 생활비 대출을 사직 결산 앞에 받아 둬요 (결정 549: 칩은 결산이 정해요).
+        private static TownRig ResignedRig(bool loan, long money = 500_000_000)
+        {
+            JobPlay jobs = JobPlay.HighSchoolOnly("female");
+            WorkSession work = ResignedWork(jobs);
             var finance = new FinanceSession(jobs.School, new ConstantRandom(0.5));
             if (loan)
             {
                 finance.BorrowLiving(6_000_000);
             }
 
-            TownRig rig = TownRig.AtYearEnd(jobs, work, finance);
-            rig.Set("_jobPresenter", new JobPresenter(jobs.School, jobs.Job, jobs.Rules));
-            rig.Call("OnYearEndConfirmed");
-            if (!rig.Loop.SlotLocked)
-            {
-                rig.Call("OnChoicePicked", rig.Loop.Slot.Affordable.First());
-            }
-
+            TownRig rig = ResignedYearEnd(jobs, work, finance);
+            PickFirstChoice(rig);
             rig.Session.AddMoney(money - rig.Session.Money);
             rig.StepMap();
             return rig;
@@ -448,6 +476,12 @@ namespace NthLife.UI.Tests
         [Test]
         public void JobSeekingChipOnOnlyWithLoan()
         {
+            AssertChipOnWithLoan();
+            AssertChipOffWithoutLoan();
+        }
+
+        private static void AssertChipOnWithLoan()
+        {
             using (TownRig rig = ResignedRig(true))
             {
                 Assert.That(rig.Grade.Hud.MoneyButtonOn, Is.True, "사직 결산 뒤 대출이 있으면 켜요");
@@ -460,7 +494,10 @@ namespace NthLife.UI.Tests
                     Assert.That(MenuOpens(resumed), Is.True);
                 }
             }
+        }
 
+        private static void AssertChipOffWithoutLoan()
+        {
             using (TownRig rig = ResignedRig(false))
             {
                 Assert.That(rig.Grade.Hud.MoneyButtonOn, Is.False, "대출이 없으면 꺼요");
