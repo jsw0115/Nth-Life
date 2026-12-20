@@ -41,6 +41,9 @@ namespace NthLife.UI
         /// <summary>돈 칩이 지금 눌리는 칩인지 ("›"가 붙어 있어요).</summary>
         public bool MoneyButtonOn => _moneyOn;
 
+        /// <summary>지금 시간 칩 글자.</summary>
+        public string TimeText => _time.text;
+
         /// <summary>떠오르는 월급 글자.</summary>
         public string MoneyFloatText => _moneyFloat.text;
 

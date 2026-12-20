@@ -385,6 +385,17 @@ namespace NthLife.UI.Tests
             Assert.That(Map.Walking, Is.False, "지도가 도착해요");
         }
 
+        /// <summary>
+        /// 해가 바뀐 때(끝난 해와 다음 칸의 시간 글자가 달라요) 상단 시간 칩이 다음 칸(새 해)을 가리키는지 봐요 (결정 575).
+        /// </summary>
+        public void AssertTimeChipIsNextSlot(string because)
+        {
+            var presenter = Get<PrototypePresenter>("_presenter");
+            string next = presenter.Grade(false).Hud.Time;
+            Assert.That(presenter.Grade(true).Hud.Time, Is.Not.EqualTo(next), "해가 바뀐 때예요: " + because);
+            Assert.That(Grade.Hud.TimeText, Is.EqualTo(next), because);
+        }
+
         /// <summary>생존 게이지를 가득 채워 다음 칸이 멈추거나 입원하지 않게 해요.</summary>
         public void Refill()
         {

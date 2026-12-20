@@ -538,7 +538,10 @@ namespace NthLife.UI
                 SaveLifeOrAccount(); // 코인을 준 해(판)와 함께 써요: 따로 쓰면 켤 때 같은 해 코인을 또 받아요 (Task 5b)
             }
 
-            _grade.Bind(_presenter.Grade(yearDone));
+            GradeScreenData town = _presenter.Grade(yearDone);
+            // 칩만 다음 칸(새 해)이에요: 해 끝에 뜨는 카드·팝업과 같은 때를 가리켜요 (결정 527·575)
+            town.Hud = _presenter.Grade(false).Hud;
+            _grade.Bind(town);
             _grade.Map.SetAffordable(_loop, Employed); // 직장의 [취미]는 닫혀 보이지 않아요 (구현계획_직장말풍선 E4)
         }
 

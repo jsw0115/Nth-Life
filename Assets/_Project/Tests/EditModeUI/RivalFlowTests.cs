@@ -40,6 +40,19 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 고3 모의고사 카드는 고2 마지막 칸이 끝난 뒤(해 끝) 떠요. 상단 칩도 카드와 같은 고3 첫 칸이에요 (결정 527·575).
+        [Test]
+        public void MockCardChipIsNewYear()
+        {
+            using (TownRig rig = NewLife())
+            {
+                ConfirmWithoutEffect(rig);
+                PlayUntil(rig, () => CardShown(rig));
+                Assert.That(Title(rig), Is.EqualTo(MockTitle));
+                rig.AssertTimeChipIsNextSlot("모의고사 카드");
+            }
+        }
+
         [Test]
         public void RivalWaitsForSaveNotice()
         {
