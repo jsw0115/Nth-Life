@@ -32,7 +32,7 @@ namespace NthLife.UI
         [SerializeField] private Button _moneyButton;
         private bool _moneyOn;
         private string _moneyValue;
-        private LayoutElement _moneyChip; // 줄이 모자라도 돈 칩은 안 줄고 시간 칩이 줄어요 (결정 576)
+        private string _moneyFitted; // 돈 칩 최소 폭을 맞춘 글자 (글자가 바뀔 때만 다시 재요)
 
         /// <summary>시간 칩을 눌렀을 때. 직전 Show가 TimeTappable일 때만 불려요 (결정 412).</summary>
         public event Action TimeTapped;
@@ -73,7 +73,6 @@ namespace NthLife.UI
             hud._tier = ui.Chip(row, string.Empty, UiTheme.Wealth);
             ui.Spacer(row);
             hud._money = ui.Chip(row, string.Empty, UiTheme.Money);
-            hud._moneyChip = hud._money.transform.parent.gameObject.AddComponent<LayoutElement>();
             hud._moneyButton = ui.Pressable(hud._money.transform.parent.GetComponent<ClayBox>());
             hud._moneyButton.onClick.AddListener(hud.OnMoneyTapped);
             hud._moneyButton.interactable = false;
@@ -91,6 +90,7 @@ namespace NthLife.UI
             _timeButton.onClick.AddListener(OnTimeTapped);
             _moneyButton.onClick.RemoveAllListeners();
             _moneyButton.onClick.AddListener(OnMoneyTapped);
+            ShrinkToFit(_time); // 이 변경 전에 저장된 씬도 자동 크기가 켜져요 (결정 576)
         }
 
         /// <summary>
@@ -153,9 +153,23 @@ namespace NthLife.UI
             if (_moneyValue != null)
             {
                 _money.text = _moneyOn ? _moneyValue + MoneyMark : _moneyValue;
-                // 칩 배치는 다음 배치 때야 갱신돼서, 글자 폭에 칩 안쪽 여백을 더해 구해요.
-                _moneyChip.minWidth = _money.preferredWidth + _moneyChip.GetComponent<LayoutGroup>().padding.horizontal;
+                FitMoneyChip();
             }
+        }
+
+        // 줄이 모자라도 돈 칩은 안 줄고 시간 칩이 줄어요 (결정 576). 씬에 저장되지 않아서 없으면 그때 달아요.
+        private void FitMoneyChip()
+        {
+            if (_money.text == _moneyFitted)
+            {
+                return;
+            }
+
+            _moneyFitted = _money.text;
+            GameObject chip = _money.transform.parent.gameObject;
+            LayoutElement element = chip.GetComponent<LayoutElement>() ?? chip.AddComponent<LayoutElement>();
+            // 칩 배치는 다음 배치 때야 갱신돼서, 글자 폭에 칩 안쪽 여백을 더해 구해요.
+            element.minWidth = _money.preferredWidth + chip.GetComponent<LayoutGroup>().padding.horizontal;
         }
 
         private void OnMoneyTapped()
@@ -183,8 +197,14 @@ namespace NthLife.UI
         }
 
         // 시간 글자가 칩 폭보다 길면(취업 준비 해 "26세 · 취업 준비 1년차 · 겨울방학") 글자를 줄여 한 줄에 넣어요 (결정 527·576).
+        // shortcut: 가장 긴 글자도 약 10.2(시안)까지 줄어 최소 10에 거의 닿아요. 더 긴 시간 글자가 생기면 최소 크기를 낮추거나 문구를 줄여요.
         private static void ShrinkToFit(TextMeshProUGUI text)
         {
+            if (text.enableAutoSizing)
+            {
+                return;
+            }
+
             text.fontSizeMax = text.fontSize;
             text.fontSizeMin = UiFactory.Px(TimeMinFontSize);
             text.enableAutoSizing = true;

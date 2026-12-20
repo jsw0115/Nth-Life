@@ -239,24 +239,48 @@ namespace NthLife.UI.Tests
         }
 
         // 취업 준비 해의 가장 긴 시간 글자와 8자리 돈에서, 시간 글자가 줄어 칩 안에 들어가고 형편 칩에 안 닿아요 (결정 527·576).
-        [Test]
-        public void LongJobPrepTimeShrinksInsideItsChip()
+        // oldScene이면 이 변경 전에 저장된 씬처럼 칩 상태를 지우고 실행 때처럼 Wire만 불러요 (Build는 다시 안 돌아요).
+        [TestCase(false)]
+        [TestCase(true)]
+        public void LongJobPrepTimeShrinksInsideItsChip(bool oldScene)
         {
             GradeView view = Build<GradeView>();
+            if (oldScene)
+            {
+                StripChipState(view.Hud);
+                view.Hud.Wire();
+            }
+
             GradeScreenData data = _presenter.Grade(false);
             data.Hud.Time = "26세 · 취업 준비 1년차 · 겨울방학";
             data.Hud.Money = 14_588_219L;
             view.Bind(data);
             LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)view.transform.Find("Content"));
             TMP_Text time = HudText(view, data.Hud.Time);
-            TMP_Text money = HudText(view, UiText.Money(data.Hud.Money));
-            var timeChip = (RectTransform)time.transform.parent;
             var tierChip = (RectTransform)HudText(view, UiText.Tier(data.Hud.Tier)).transform.parent;
-            Assert.That(time.renderedWidth, Is.LessThanOrEqualTo(time.rectTransform.rect.width + 1f), "시간 글자가 칸보다 넓어요");
-            Assert.That(Right(timeChip), Is.LessThan(Left(tierChip)), "시간 칩이 형편 칩에 닿아요");
-            var moneyChip = (RectTransform)money.transform.parent;
-            float margin = Right(moneyChip) - (Left(money.rectTransform) + money.renderedWidth);
+            Assert.That(TextWidth(time), Is.LessThanOrEqualTo(time.rectTransform.rect.width + 1f), "시간 글자가 칸보다 넓어요");
+            Assert.That(Right((RectTransform)time.transform.parent), Is.LessThan(Left(tierChip)), "시간 칩이 형편 칩에 닿아요");
+            AssertMoneyMargin(HudText(view, UiText.Money(data.Hud.Money)));
+        }
+
+        private static void AssertMoneyMargin(TMP_Text money)
+        {
+            money.ForceMeshUpdate();
+            var chip = (RectTransform)money.transform.parent;
+            float margin = Right(chip) - (Left(money.rectTransform) + money.renderedWidth);
             Assert.That(margin, Is.GreaterThanOrEqualTo(MoneyChipRightMargin), "돈 글자 끝에서 칩 끝까지");
+        }
+
+        // 이 변경 전에 저장된 씬 모양: 시간 글자 자동 크기가 꺼져 있고 돈 칩에 LayoutElement가 없어요.
+        private static void StripChipState(HudBar hud)
+        {
+            const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance
+                | System.Reflection.BindingFlags.NonPublic;
+            var time = (TMP_Text)typeof(HudBar).GetField("_time", flags).GetValue(hud);
+            var money = (TMP_Text)typeof(HudBar).GetField("_money", flags).GetValue(hud);
+            time.enableAutoSizing = false;
+            time.fontSize = UiFactory.Px(12f);
+            UnityEngine.Object.DestroyImmediate(money.transform.parent.GetComponent<LayoutElement>());
         }
 
         // 돈 글자 끝에서 칩 끝까지 최소 여백(월드 단위, 칩 안쪽 여백 24의 절반). 확인 필요: 오너가 눈으로 보고 정해요 (결정 576).
