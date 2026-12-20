@@ -682,12 +682,18 @@ namespace NthLife.UI
         public static string SlotPhrase(string doing, Place place, bool vacation, bool working) =>
             vacation && !working ? VacationPhrase(doing, place) : doing;
 
-        /// <summary>"입원 중 · 12일 남음 · 다음: 밖에서 놀기" 모양.</summary>
+        /// <summary>
+        /// "입원 중 · 12일 남음 · 다음: 밖에서 놀기" 모양. 마디(" · "로 나뉜 덩어리)는 줄바꿈 금지(TMP nobr)라
+        /// "남음"처럼 낱말 한가운데서 줄이 갈라지지 않아요 (결정 526·574). 아래 안내 줄 말고는 쓰지 않아요.
+        /// </summary>
         public static string During(string doing, int daysLeft, string next)
         {
             string queued = string.IsNullOrEmpty(next) ? string.Empty : $" · 다음: {next}";
-            return $"{doing} · {daysLeft}일 남음{queued}";
+            return NoBreak($"{doing} · {daysLeft}일 남음{queued}");
         }
+
+        /// <summary>" · "로 나뉜 마디마다 줄바꿈 금지(TMP nobr)를 씌워요. 마디 사이 " · "에서는 줄이 바뀔 수 있어요.</summary>
+        public static string NoBreak(string text) => "<nobr>" + text.Replace(" · ", "</nobr> · <nobr>") + "</nobr>";
 
         /// <summary>수업 중 말풍선 버튼 글자 "언어!" (하루 흐름 ★3).</summary>
         public static string BubbleLabel(GaugeType type) => GaugeName(type) + "!";

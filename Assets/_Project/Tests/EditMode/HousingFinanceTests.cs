@@ -913,6 +913,12 @@ namespace NthLife.Tests
             Assert.AreEqual(home, finance.Housing.LoanBalance, "주택 상환은 멈춰요");
             Assert.AreEqual(0L, finance.PaydayRepaid);
 
+            AssertShortPaydayOnlyAddsInterest(finance, school);
+        }
+
+        // 돈을 다 쓰고 맞은 두 번째 월급날: 카드 없이 이자만 붙고 남은 달이 줄어요.
+        private static void AssertShortPaydayOnlyAddsInterest(FinanceSession finance, SchoolLifeSession school)
+        {
             school.AddMoney(-school.Money);
             long balance = finance.LivingLoan.Balance;
             finance.PassLivingLoanPayday();

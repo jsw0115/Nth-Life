@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using NthLife.Characters;
 using NthLife.DataModels;
 using NthLife.Life;
@@ -69,13 +70,25 @@ namespace NthLife.UI.Tests
             foreach (TMP_Text text in view.GetComponentsInChildren<TMP_Text>())
             {
                 bool oneLine = text.textWrappingMode == TextWrappingModes.NoWrap;
-                if (oneLine && text.preferredWidth > text.rectTransform.rect.width + 1f)
+                if (oneLine && TextWidth(text) > text.rectTransform.rect.width + 1f)
                 {
                     cut.Add(text.text);
                 }
             }
 
             Assert.That(cut, Is.Empty, "가로로 잘린 글자");
+        }
+
+        // 자동 크기 글자는 선호 폭이 가장 큰 크기 기준이라, 줄어든 뒤 그려진 폭으로 재요 (결정 576).
+        private static float TextWidth(TMP_Text text)
+        {
+            if (!text.enableAutoSizing)
+            {
+                return text.preferredWidth;
+            }
+
+            text.ForceMeshUpdate();
+            return text.renderedWidth;
         }
 
         private void PlayToEnd()
@@ -225,6 +238,59 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 취업 준비 해의 가장 긴 시간 글자와 8자리 돈에서, 시간 글자가 줄어 칩 안에 들어가고 형편 칩에 안 닿아요 (결정 527·576).
+        // oldScene이면 이 변경 전에 저장된 씬처럼 칩 상태를 지우고 실행 때처럼 Wire만 불러요 (Build는 다시 안 돌아요).
+        [TestCase(false)]
+        [TestCase(true)]
+        public void LongJobPrepTimeShrinksInsideItsChip(bool oldScene)
+        {
+            GradeView view = Build<GradeView>();
+            if (oldScene)
+            {
+                StripChipState(view.Hud);
+                view.Hud.Wire();
+            }
+
+            GradeScreenData data = _presenter.Grade(false);
+            data.Hud.Time = "26세 · 취업 준비 1년차 · 겨울방학";
+            data.Hud.Money = 14_588_219L;
+            view.Bind(data);
+            LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)view.transform.Find("Content"));
+            TMP_Text time = HudText(view, data.Hud.Time);
+            var tierChip = (RectTransform)HudText(view, UiText.Tier(data.Hud.Tier)).transform.parent;
+            Assert.That(TextWidth(time), Is.LessThanOrEqualTo(time.rectTransform.rect.width + 1f), "시간 글자가 칸보다 넓어요");
+            Assert.That(Right((RectTransform)time.transform.parent), Is.LessThan(Left(tierChip)), "시간 칩이 형편 칩에 닿아요");
+            AssertMoneyMargin(HudText(view, UiText.Money(data.Hud.Money)));
+        }
+
+        private static void AssertMoneyMargin(TMP_Text money)
+        {
+            money.ForceMeshUpdate();
+            var chip = (RectTransform)money.transform.parent;
+            float margin = Right(chip) - (Left(money.rectTransform) + money.renderedWidth);
+            Assert.That(margin, Is.GreaterThanOrEqualTo(MoneyChipRightMargin), "돈 글자 끝에서 칩 끝까지");
+        }
+
+        // 이 변경 전에 저장된 씬 모양: 시간 글자 자동 크기가 꺼져 있고 돈 칩에 LayoutElement가 없어요.
+        private static void StripChipState(HudBar hud)
+        {
+            const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance
+                | System.Reflection.BindingFlags.NonPublic;
+            var time = (TMP_Text)typeof(HudBar).GetField("_time", flags).GetValue(hud);
+            var money = (TMP_Text)typeof(HudBar).GetField("_money", flags).GetValue(hud);
+            time.enableAutoSizing = false;
+            time.fontSize = UiFactory.Px(12f);
+            UnityEngine.Object.DestroyImmediate(money.transform.parent.GetComponent<LayoutElement>());
+        }
+
+        // 돈 글자 끝에서 칩 끝까지 최소 여백(월드 단위, 칩 안쪽 여백 24의 절반). 확인 필요: 오너가 눈으로 보고 정해요 (결정 576).
+        private const float MoneyChipRightMargin = 12f;
+
+        private static TMP_Text HudText(ScreenView view, string text)
+        {
+            return view.GetComponentsInChildren<TMP_Text>().First(t => t.text == text);
+        }
+
         // 학교 단계(고교·재수·대학)에서 나올 수 있는 가장 긴 시간 글자 (휴학 2년·재수 1년·대학 4년까지 훑어서 가장 긴 것).
         // 취업 준비 해("27세 · 취업 준비 1년차 · 여름방학")는 칭호 없이도 칩 줄이 넘쳐서 뺐어요 (기존 한계, 보고서 참고).
         private string LongestSchoolTime()
@@ -281,6 +347,43 @@ namespace NthLife.UI.Tests
             status.ForceMeshUpdate();
             Assert.That(status.textInfo.lineCount, Is.LessThanOrEqualTo(2), "길어도 두 줄 안이에요");
             Assert.That(status.isTextOverflowing, Is.False, "글자를 줄여 칸 안에 들어가요");
+        }
+
+        // 상태 줄은 마디("N일 남음", "자는 중", "다음: …") 한가운데서 줄이 갈라지지 않아요 (결정 526·574).
+        [TestCase("자는 중", 93, null, 1, 0)]
+        [TestCase("자는 중", 117, null, 1, 0)]
+        [TestCase("자는 중", 117, null, 4, 99_999_999)]
+        [TestCase("문제집 풀기 하는 중", 117, null, 1, 0)]
+        [TestCase("푹 쉬는 중", 117, null, 1, 99_999_999)]
+        [TestCase("방학 · 집에서 쉬는 중", 93, null, 4, 0)]
+        [TestCase("문제집 풀기 하는 중", 9, "밖에서 놀기", 4, 9999)]
+        public void StatusSegmentsStayOnOneLine(string doing, int daysLeft, string next, int speed, int coins)
+        {
+            GradeView view = Build<GradeView>();
+            view.Bind(_presenter.Grade(false));
+            view.SetSpeed(speed);
+            view.SetCoins(coins);
+            string text = UiText.During(doing, daysLeft, next);
+            view.SetStatus(text);
+            AssertFits(view);
+            TMP_Text status = Array.Find(view.GetComponentsInChildren<TMP_Text>(), t => t.text == text);
+            status.ForceMeshUpdate();
+            Assert.That(status.textInfo.lineCount, Is.LessThanOrEqualTo(2), "두 줄 안이에요");
+            AssertSegmentsOnOneLine(status, Regex.Replace(text, "<[^>]+>", string.Empty));
+        }
+
+        // plainText는 " · "로 마디가 나뉘어요. 마디마다 처음과 끝 글자가 같은 줄에 있어야 해요.
+        private static void AssertSegmentsOnOneLine(TMP_Text status, string plainText)
+        {
+            TMP_CharacterInfo[] chars = status.textInfo.characterInfo;
+            string plain = string.Concat(chars.Take(status.textInfo.characterCount).Select(c => c.character));
+            foreach (string segment in plainText.Split(new[] { " · " }, StringSplitOptions.None))
+            {
+                int first = plain.IndexOf(segment, StringComparison.Ordinal);
+                Assert.That(first, Is.GreaterThanOrEqualTo(0), $"'{segment}'이 글자에 있어요: {plain}");
+                Assert.That(chars[first + segment.Length - 1].lineNumber, Is.EqualTo(chars[first].lineNumber),
+                    $"'{segment}'이 한 줄 안에 있어요: {plain}");
+            }
         }
 
         // [메뉴 · 999코인] 알약이 가장 긴 안내 줄 옆에서도 한 줄로 안내 줄 안에 들어가요 (결정 377).

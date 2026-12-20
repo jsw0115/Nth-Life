@@ -187,6 +187,7 @@ namespace NthLife.UI
         // 업적을 한 번 살피고 저장해요. 하루라도 지났거나 시계가 거꾸로 갔으면 요약 팝업을 띄우고, 닫으면 멈춘 곳이에요 (O10).
         private void FinishOffline(OfflineReport report, Action showStop)
         {
+            _lastOfflineStop = report.Stop; // 멈춤 로그용 (결정 528)
             CheckWorkAchievements();
             EarnYearCoinsOffline();
             SaveLifeOrAccount();

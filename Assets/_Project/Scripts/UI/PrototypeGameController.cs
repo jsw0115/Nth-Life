@@ -160,7 +160,7 @@ namespace NthLife.UI
             _final.RestartPressed += () => Guarded(ShowOnlyStart);
             _final.AlbumPressed += () => Guarded(() => ShowAlbum(0));
             _final.TourPressed += () => Guarded(StartTour);
-            _grade.MenuPressed += () => Guarded(OpenMenu);
+            _grade.MenuPressed += () => Guarded(OnMenuPressed);
             _grade.SpeedPressed += () => Guarded(OnSpeedPressed);
             _closetView.Closed += () => Guarded(_closetView.Hide);
             _achievements.Closed += () => Guarded(_achievements.Hide);
@@ -292,6 +292,7 @@ namespace NthLife.UI
             if (_delay <= 0f)
             {
                 _delay = 0f; // 음수로 남으면 그 칸의 저장이 이어 하기에서 거부돼요 (FlowSection delay >= 0)
+                _stallNote = null; // 다음 멈춤은 같은 상태여도 다시 남겨요 (결정 528)
                 NextSlot();
             }
         }
@@ -537,7 +538,10 @@ namespace NthLife.UI
                 SaveLifeOrAccount(); // 코인을 준 해(판)와 함께 써요: 따로 쓰면 켤 때 같은 해 코인을 또 받아요 (Task 5b)
             }
 
-            _grade.Bind(_presenter.Grade(yearDone));
+            GradeScreenData town = _presenter.Grade(yearDone);
+            // 칩만 다음 칸(새 해)이에요: 해 끝에 뜨는 카드·팝업과 같은 때를 가리켜요 (결정 527·575)
+            town.Hud = _presenter.Grade(false).Hud;
+            _grade.Bind(town);
             _grade.Map.SetAffordable(_loop, Employed); // 직장의 [취미]는 닫혀 보이지 않아요 (구현계획_직장말풍선 E4)
         }
 

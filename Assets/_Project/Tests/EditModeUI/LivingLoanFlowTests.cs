@@ -139,26 +139,37 @@ namespace NthLife.UI.Tests
             using (TownRig rig = Retired(out JobPlay jobs, out _))
             {
                 int age = jobs.School.Age;
-                jobs.School.AddMoney(-jobs.School.Money);
-                Click(rig, "5년 보내기");
-                Assert.That(Title(rig), Is.EqualTo("생활비가 모자라요"));
-                Assert.That(Saved(rig.Files).day_flow.bundle_end, Is.EqualTo(age + 5), "카드를 띄울 때 저장해요");
-                rig.Saves.Data.life.day_flow.bundle_end = age + 2; // 묶음 도중(3년 뒤)에 멈춰 2년이 남은 판이에요
-                Assert.That(rig.Saves.Commit(), Is.True);
+                OpenCardAndSaveMidBundle(rig, jobs, age);
                 using (TownRig again = TownRig.Resumed(rig.Files))
                 {
-                    Assert.That(Title(again), Is.EqualTo("노후"));
-                    Assert.That(Buttons(again), Does.Contain("2년 보내기"));
-                    Assert.That(again.Get<FinanceSession>("_finance").LivingLoan.IsOpen, Is.False, "아직 안 빌렸어요");
-                    Click(again, "2년 보내기");
-                    Assert.That(Title(again), Is.EqualTo("생활비가 모자라요"), "첫 칸 앞에서 다시 물어요");
-                    Click(again, "대출 받기");
-                    Click(again, "확인");
-                    Assert.That(again.Session.Age, Is.EqualTo(age + 2), "저장한 끝에서 멈춰요");
-                    Assert.That(Buttons(again), Does.Contain("5년 보내기"), "끝난 묶음 뒤는 새 5년 묶음이에요");
-                    Assert.That(Saved(again.Files).day_flow.bundle_end, Is.Zero);
+                    AssertResumedAtBundleEnd(again, age);
                 }
             }
+        }
+
+        // 대출 카드를 띄워 묶음 끝을 저장한 뒤, 묶음 도중(3년 뒤)에 멈춰 2년이 남은 판으로 바꿔 저장해요.
+        private static void OpenCardAndSaveMidBundle(TownRig rig, JobPlay jobs, int age)
+        {
+            jobs.School.AddMoney(-jobs.School.Money);
+            Click(rig, "5년 보내기");
+            Assert.That(Title(rig), Is.EqualTo("생활비가 모자라요"));
+            Assert.That(Saved(rig.Files).day_flow.bundle_end, Is.EqualTo(age + 5), "카드를 띄울 때 저장해요");
+            rig.Saves.Data.life.day_flow.bundle_end = age + 2;
+            Assert.That(rig.Saves.Commit(), Is.True);
+        }
+
+        private static void AssertResumedAtBundleEnd(TownRig again, int age)
+        {
+            Assert.That(Title(again), Is.EqualTo("노후"));
+            Assert.That(Buttons(again), Does.Contain("2년 보내기"));
+            Assert.That(again.Get<FinanceSession>("_finance").LivingLoan.IsOpen, Is.False, "아직 안 빌렸어요");
+            Click(again, "2년 보내기");
+            Assert.That(Title(again), Is.EqualTo("생활비가 모자라요"), "첫 칸 앞에서 다시 물어요");
+            Click(again, "대출 받기");
+            Click(again, "확인");
+            Assert.That(again.Session.Age, Is.EqualTo(age + 2), "저장한 끝에서 멈춰요");
+            Assert.That(Buttons(again), Does.Contain("5년 보내기"), "끝난 묶음 뒤는 새 5년 묶음이에요");
+            Assert.That(Saved(again.Files).day_flow.bundle_end, Is.Zero);
         }
 
         // 묶음 끝이 맞지 않는 세이브는 다른 깨진 세이브처럼 판을 버려요(조용히 0으로 바꾸지 않아요): 은퇴 중이 아닌데 0보다 큼,

@@ -2918,7 +2918,7 @@ namespace NthLife.UI.Tests
                 Assert.That(WorkFlow.OnLeave(rig.Loop.Kind), Is.True, "주말 출근은 휴직이라 막혀요");
                 rig.StepMap();
                 rig.Frame(TownLoop.MaxStep);
-                Assert.That(rig.Grade.StatusText, Does.StartWith("육아 중"));
+                Assert.That(rig.Grade.StatusText, Does.StartWith("<nobr>육아 중</nobr>"));
                 rig.PassDaysUntil(() => rig.Loop.Slot == null);
                 Assert.That(work.Events.Active, Is.Null, "사건이 뜨지 않아요");
                 Assert.That(work.Events.Waiting, Is.EqualTo(0), "육아 칸의 사건은 버려져 뒤에 뜨지 않아요");
