@@ -57,9 +57,10 @@ namespace NthLife.UI.Tests
         [Test]
         public void DoingLineCountsDaysLeftInsteadOfSeconds()
         {
-            Assert.That(UiText.Doing("문제집 풀기", 37, null), Is.EqualTo("문제집 풀기 하는 중 · 37일 남음"));
+            Assert.That(UiText.Doing("문제집 풀기", 37, null),
+                Is.EqualTo(StatusLineExpect.Of("문제집 풀기 하는 중", "37일 남음")));
             Assert.That(UiText.Doing("문제집 풀기", 1, "학원에서 공부하기"),
-                Is.EqualTo("문제집 풀기 하는 중 · 1일 남음 · 다음: 학원에서 공부하기"));
+                Is.EqualTo(StatusLineExpect.Of("문제집 풀기 하는 중", "1일 남음", "다음: 학원에서 공부하기")));
         }
 
         [Test]
@@ -69,8 +70,9 @@ namespace NthLife.UI.Tests
             Assert.That(UiText.DoingPhrase("강제 휴식", "rest"), Is.EqualTo("푹 쉬는 중"));
             Assert.That(UiText.DoingPhrase("문제집 풀기", "study"), Is.EqualTo("문제집 풀기 하는 중"));
             Assert.That(UiText.DoingPhrase("문제집 풀기", null), Is.EqualTo("문제집 풀기 하는 중"));
-            Assert.That(UiText.During("입원 중", 12, null), Is.EqualTo("입원 중 · 12일 남음"));
-            Assert.That(UiText.During("푹 쉬는 중", 3, "밖에서 놀기"), Is.EqualTo("푹 쉬는 중 · 3일 남음 · 다음: 밖에서 놀기"));
+            Assert.That(UiText.During("입원 중", 12, null), Is.EqualTo(StatusLineExpect.Of("입원 중", "12일 남음")));
+            Assert.That(UiText.During("푹 쉬는 중", 3, "밖에서 놀기"),
+                Is.EqualTo(StatusLineExpect.Of("푹 쉬는 중", "3일 남음", "다음: 밖에서 놀기")));
         }
 
         [Test]
@@ -223,14 +225,18 @@ namespace NthLife.UI.Tests
             {
                 TownLoop loop = rig.Loop;
                 rig.PassDaysUntil(() => loop.Asleep);
-                Assert.That(rig.Grade.StatusText, Is.EqualTo($"자는 중 · {loop.DaysInSlot - loop.DayIndex}일 남음"));
+                Assert.That(rig.Grade.StatusText, Is.EqualTo(Sleeping(loop)));
                 rig.PassDay();
-                Assert.That(rig.Grade.StatusText, Is.EqualTo($"자는 중 · {loop.DaysInSlot - loop.DayIndex}일 남음"));
+                Assert.That(rig.Grade.StatusText, Is.EqualTo(Sleeping(loop)));
                 rig.PassDaysUntil(() => !loop.Asleep);
-                Assert.That(rig.Grade.StatusText, Does.Not.StartWith("자는 중"));
-                Assert.That(rig.Grade.StatusText, Does.Contain($"하는 중 · {loop.DaysInSlot - loop.DayIndex}일 남음"));
+                Assert.That(rig.Grade.StatusText, Does.Not.Contain("자는 중"));
+                Assert.That(rig.Grade.StatusText,
+                    Does.Contain($"하는 중</nobr> · <nobr>{loop.DaysInSlot - loop.DayIndex}일 남음</nobr>"));
             }
         }
+
+        private static string Sleeping(TownLoop loop) =>
+            StatusLineExpect.Of("자는 중", $"{loop.DaysInSlot - loop.DayIndex}일 남음");
 
         // 2배속·4배속에서는 밤이 되는 그 틱에 걷지 않고 집에서 자고, 아침에는 칸의 장소에 바로 있어요 (결정 404).
         // 칸의 장소·보기·도착은 그대로예요.

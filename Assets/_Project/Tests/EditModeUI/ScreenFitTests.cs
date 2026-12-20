@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using NthLife.Characters;
 using NthLife.DataModels;
 using NthLife.Life;
@@ -281,6 +282,43 @@ namespace NthLife.UI.Tests
             status.ForceMeshUpdate();
             Assert.That(status.textInfo.lineCount, Is.LessThanOrEqualTo(2), "길어도 두 줄 안이에요");
             Assert.That(status.isTextOverflowing, Is.False, "글자를 줄여 칸 안에 들어가요");
+        }
+
+        // 상태 줄은 마디("N일 남음", "자는 중", "다음: …") 한가운데서 줄이 갈라지지 않아요 (결정 526·574).
+        [TestCase("자는 중", 93, null, 1, 0)]
+        [TestCase("자는 중", 117, null, 1, 0)]
+        [TestCase("자는 중", 117, null, 4, 99_999_999)]
+        [TestCase("문제집 풀기 하는 중", 117, null, 1, 0)]
+        [TestCase("푹 쉬는 중", 117, null, 1, 99_999_999)]
+        [TestCase("방학 · 집에서 쉬는 중", 93, null, 4, 0)]
+        [TestCase("문제집 풀기 하는 중", 9, "밖에서 놀기", 4, 9999)]
+        public void StatusSegmentsStayOnOneLine(string doing, int daysLeft, string next, int speed, int coins)
+        {
+            GradeView view = Build<GradeView>();
+            view.Bind(_presenter.Grade(false));
+            view.SetSpeed(speed);
+            view.SetCoins(coins);
+            string text = UiText.During(doing, daysLeft, next);
+            view.SetStatus(text);
+            AssertFits(view);
+            TMP_Text status = Array.Find(view.GetComponentsInChildren<TMP_Text>(), t => t.text == text);
+            status.ForceMeshUpdate();
+            Assert.That(status.textInfo.lineCount, Is.LessThanOrEqualTo(2), "두 줄 안이에요");
+            AssertSegmentsOnOneLine(status, Regex.Replace(text, "<[^>]+>", string.Empty));
+        }
+
+        // plainText는 " · "로 마디가 나뉘어요. 마디마다 처음과 끝 글자가 같은 줄에 있어야 해요.
+        private static void AssertSegmentsOnOneLine(TMP_Text status, string plainText)
+        {
+            TMP_CharacterInfo[] chars = status.textInfo.characterInfo;
+            string plain = string.Concat(chars.Take(status.textInfo.characterCount).Select(c => c.character));
+            foreach (string segment in plainText.Split(new[] { " · " }, StringSplitOptions.None))
+            {
+                int first = plain.IndexOf(segment, StringComparison.Ordinal);
+                Assert.That(first, Is.GreaterThanOrEqualTo(0), $"'{segment}'이 글자에 있어요: {plain}");
+                Assert.That(chars[first + segment.Length - 1].lineNumber, Is.EqualTo(chars[first].lineNumber),
+                    $"'{segment}'이 한 줄 안에 있어요: {plain}");
+            }
         }
 
         // [메뉴 · 999코인] 알약이 가장 긴 안내 줄 옆에서도 한 줄로 안내 줄 안에 들어가요 (결정 377).

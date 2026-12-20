@@ -357,7 +357,7 @@ namespace NthLife.UI
             }
 
             int left = SpanLoop.DaysInSpan - _span.DayIndex;
-            _grade.SetStatus($"{UiText.SpanName(_spanKind)} · {left}일 남음");
+            _grade.SetStatus(UiText.NoBreak($"{UiText.SpanName(_spanKind)} · {left}일 남음"));
         }
 
         private void FinishSpan() => EndSpan()?.Invoke();
