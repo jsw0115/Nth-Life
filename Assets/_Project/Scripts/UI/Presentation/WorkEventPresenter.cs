@@ -207,14 +207,12 @@ namespace NthLife.UI
 
         /// <summary>
         /// 첫 입사 이사 카드: [본가에 남기][원룸 구하기][오피스텔] (결정 434·459, 구현계획_주거 H7). 보증금이 모자라면 그 버튼이
-        /// 꺼져요. 전세는 [집] 탭에서만 옮겨요. 글자는 제안이에요.
+        /// 꺼지고 줄에 까닭이 나와요 (게시판 56). 전세는 [집] 탭에서만 옮겨요. 글자는 제안이에요.
         /// </summary>
         public static WorkCardData MoveCard(HousingLedger housing, long money, Action<HomeStage> pick)
         {
-            string note = $"월세·관리비는 생활비(월급의 {WorkRules.LivingPercent}%) 안에서 나가요";
-            var lines = new List<string> { "회사 생활이 시작됐어요. 본가에 남을까요, 나가서 살까요?" };
-            lines.AddRange(new[] { HomeStage.Parents, HomeStage.OneRoom, HomeStage.Officetel }.Select(MoveLine));
-            lines.Add(note);
+            IEnumerable<string> lines = new[] { HomeStage.Parents, HomeStage.OneRoom, HomeStage.Officetel }
+                .Select(stage => MoveLine(stage, housing.Shortage(stage, money)));
             return new WorkCardData
             {
                 Title = "독립할까요?",
@@ -272,9 +270,15 @@ namespace NthLife.UI
             };
         }
 
-        // "오피스텔: 매달 800,000원 · 보증금 1,000만 · 쉬기 회복 +5%"
-        private static string MoveLine(HomeStage stage)
+        // "오피스텔: 매달 800,000원 · 보증금 1,000만 · 쉬기 회복 +5%", 못 고르면 "오피스텔: 보증금이 300만 원 모자라요".
+        // 모자란 돈은 만 원 단위로 올려요 (버리면 그만큼 모아도 또 모자라요).
+        private static string MoveLine(HomeStage stage, long shortage)
         {
+            if (shortage > 0)
+            {
+                return $"{UiText.HomeStageName(stage)}: 보증금이 {UiText.ManEok(shortage + 9_999L)} 원 모자라요";
+            }
+
             var parts = new List<string> { $"매달 {UiText.Number(HousingRules.MonthlyCost[(int)stage])}원" };
             long deposit = HousingRules.Deposit[(int)stage];
             if (deposit > 0)

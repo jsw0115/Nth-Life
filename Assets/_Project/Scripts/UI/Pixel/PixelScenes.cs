@@ -18,8 +18,12 @@ namespace NthLife.UI
         /// <summary>모든 장면 이름이에요 (테스트와 미리보기가 하나씩 돌아요).</summary>
         public static readonly string[] Names =
         {
-            "street", "home", "school", "playground", "academy", "company", "amusement", "arcade", "cinema", "cafe",
+            "street", "street_work", "home", "home_oneroom", "home_rental", "home_owned", "home_boxes",
+            "home_oneroom_boxes", "home_rental_boxes", "home_owned_boxes", "school", "playground", "academy", "company",
+            "amusement", "arcade", "cinema", "cafe",
         };
+
+        private const string BoxesSuffix = "_boxes";
 
         private const int Cells = 8;
         private const float WallHeight = 40f;
@@ -126,8 +130,8 @@ namespace NthLife.UI
         {
             switch (name)
             {
-                case "street": return Street();
-                case "home": return Home();
+                case "street": return Street(false);
+                case "street_work": return Street(true);
                 case "school": return School();
                 case "playground": return Playground();
                 case "academy": return Academy();
@@ -136,7 +140,7 @@ namespace NthLife.UI
                 case "arcade": return Arcade();
                 case "cinema": return Cinema();
                 case "cafe": return Cafe();
-                default: return null;
+                default: return IsHome(name) ? HomeRoom(name) : null;
             }
         }
 
@@ -230,25 +234,24 @@ namespace NthLife.UI
             }
         }
 
-        // 두 벽과 바둑판 바닥, 바닥 두께, 벽 윗선을 그려요.
+        // 두 벽과 바둑판 바닥, 바닥 두께, 벽 윗선을 그려요. 원룸은 n칸이 더 작아요.
         private static void Shell(PixelCanvas c, Color32 bg, Color32 wallL, Color32 wallR, Color32 floorA,
-            Color32 floorB)
+            Color32 floorB, int n = Cells)
         {
             c.Rect(0, 0, Size, Size, bg);
-            var all = new Vector2(0f, Cells);
+            var all = new Vector2(0f, n);
             OnWall(c, true, all, new Vector2(0f, WallHeight), wallL);
             OnWall(c, false, all, new Vector2(0f, WallHeight), wallR);
             OnWall(c, true, all, new Vector2(0f, 4f), PixelCanvas.Shade(wallL, 0.86f));
             OnWall(c, false, all, new Vector2(0f, 4f), PixelCanvas.Shade(wallR, 0.86f));
-            PixelIso.Checker(c, s_room, Cells, Cells, floorA, floorB);
-            Slab(c, floorA);
-            Outline(c, PixelCanvas.Shade(wallL, 0.62f));
+            PixelIso.Checker(c, s_room, n, n, floorA, floorB);
+            Slab(c, floorA, n);
+            Outline(c, PixelCanvas.Shade(wallL, 0.62f), n);
         }
 
-        private static void Slab(PixelCanvas c, Color32 floor)
+        private static void Slab(PixelCanvas c, Color32 floor, float n = Cells)
         {
             Vector2 o = s_room;
-            float n = Cells;
             var left = new[] { PixelIso.P(o, 0f, n), PixelIso.P(o, n, n), PixelIso.P(o, n, n, -6f),
                 PixelIso.P(o, 0f, n, -6f) };
             var right = new[] { PixelIso.P(o, n, 0f), PixelIso.P(o, n, n), PixelIso.P(o, n, n, -6f),
@@ -257,10 +260,9 @@ namespace NthLife.UI
             c.Poly(right, PixelCanvas.Shade(floor, 0.46f));
         }
 
-        private static void Outline(PixelCanvas c, Color32 line)
+        private static void Outline(PixelCanvas c, Color32 line, float n)
         {
             Vector2 o = s_room;
-            float n = Cells;
             Vector2 top = PixelIso.P(o, 0f, 0f, WallHeight);
             PixelIso.Edge(c, top, PixelIso.P(o, 0f, n, WallHeight), line);
             PixelIso.Edge(c, top, PixelIso.P(o, n, 0f, WallHeight), line);

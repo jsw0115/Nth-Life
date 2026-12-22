@@ -262,6 +262,59 @@ namespace NthLife.UI.Tests
             Assert.That(fill.color.b, Is.EqualTo(expected.b).Within(0.004f));
         }
 
+        // 직장의 부업은 집 책상이에요. 버튼은 그대로 [부업] 자리예요 (게시판 8).
+        [Test]
+        public void SideJobHappensAtTheHomeDesk()
+        {
+            _map.SetStage("work");
+            _map.WalkTo(Place.Academy);
+            _map.Step(0.01f);
+            Assert.That(_map.Position, Is.EqualTo(TownMap.Stand(Place.Home)));
+            Assert.That(_map.CurrentScene, Is.EqualTo("home"));
+            _map.SetStage("high");
+            _map.Teleport(Place.Academy);
+            Assert.That(_map.CurrentScene, Is.EqualTo("academy"));
+        }
+
+        // 취업 준비와 직장의 거리에는 학교 대신 회사 건물이 있고, 장면은 사무실이에요 (게시판 8).
+        [TestCase("jobprep")]
+        [TestCase("work")]
+        public void OfficeStandsWhereTheSchoolWas(string stage)
+        {
+            _map.SetStage(stage);
+            _map.WalkTo(Place.Work);
+            Assert.That(_map.CurrentScene, Is.EqualTo("street"));
+            Assert.That(Named<Image>("뒤").sprite, Is.SameAs(PixelScenes.Find("street_work").back));
+            _map.JumpTo(Place.Work);
+            Assert.That(_map.CurrentScene, Is.EqualTo("company"));
+            _map.JumpTo(Place.School);
+            Assert.That(_map.CurrentScene, Is.EqualTo("company"), "학교 버튼 자리가 회사예요");
+            _map.SetStage("high");
+            _map.WalkTo(Place.Home);
+            Assert.That(Named<Image>("뒤").sprite, Is.SameAs(PixelScenes.Find("street").back));
+        }
+
+        // 이사하면 짐 상자가 있는 새 집이 보이고, 나갔다 오면 상자가 없어요 (게시판 56).
+        [Test]
+        public void MovingShowsBoxesOnce()
+        {
+            _map.SetHome(HomeStage.OneRoom);
+            Assert.That(_map.CurrentScene, Is.EqualTo("home_oneroom_boxes"));
+            Assert.That(PeopleShown(), Is.Zero, "모르는 사람이 없어요");
+            _map.JumpTo(Place.School);
+            _map.JumpHome();
+            Assert.That(_map.CurrentScene, Is.EqualTo("home_oneroom"));
+            _map.JumpTo(Place.School);
+            _map.SetHome(HomeStage.Owned);
+            Assert.That(_map.CurrentScene, Is.EqualTo("school"));
+            _map.JumpHome();
+            Assert.That(_map.CurrentScene, Is.EqualTo("home_owned_boxes"), "밖에서 이사하면 처음 들어갈 때 보여요");
+            _map.SetHome(HomeStage.Parents);
+            _map.Teleport(Place.Home);
+            Assert.That(_map.CurrentScene, Is.EqualTo("home"), "이어 하기와 새 인생에는 상자가 없어요");
+            Assert.That(PeopleShown(), Is.EqualTo(2), "본가에는 부모님이 있어요");
+        }
+
         // 계절마다 잔디 색이 다르고, 겨울 외투는 바깥에서만 입어요 (게시판 31).
         [Test]
         public void SeasonChangesTheGrassAndTheCoatIsOnlyWornOutside()

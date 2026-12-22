@@ -1,3 +1,4 @@
+using NthLife.Life;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -174,12 +175,12 @@ namespace NthLife.UI.Tests
         [Test]
         public void EveryRoomHasASpotInsideAndPeopleOnTheFloor()
         {
-            foreach (string name in new[] { "home", "school", "playground", "academy", "company" })
+            foreach (string name in System.Array.FindAll(PixelScenes.Names, room => !room.StartsWith("street")))
             {
                 PixelScenes.Scene scene = PixelScenes.Find(name);
                 Assert.That(scene.spot.x, Is.InRange(0.1f, 0.9f), name);
                 Assert.That(scene.spot.y, Is.InRange(0.1f, 0.6f), name);
-                Assert.That(scene.people.Length, Is.InRange(1, 5), name);
+                Assert.That(scene.people.Length, Is.InRange(PixelScenes.IsHome(name) ? 0 : 1, 5), name);
             }
 
             Assert.That(PixelScenes.Find("nowhere"), Is.Null);
@@ -193,7 +194,7 @@ namespace NthLife.UI.Tests
             foreach (string name in PixelScenes.Names)
             {
                 PixelScenes.Scene scene = PixelScenes.Find(name);
-                for (int i = 0; name != "street" && i < scene.people.Length; i++)
+                for (int i = 0; !name.StartsWith("street") && i < scene.people.Length; i++)
                 {
                     float x = scene.people[i].spot.x;
                     Assert.That(Gap(x, scene.spot.x), Is.GreaterThanOrEqualTo(18f), $"{name}: 나와 {i}번 사람");
@@ -203,6 +204,27 @@ namespace NthLife.UI.Tests
                     }
                 }
             }
+        }
+
+        // 네 집은 서로 다른 그림이고, 이사한 날의 그림도 달라요. 모르는 사람은 없고 본가에만 부모님이 있어요 (게시판 56).
+        [Test]
+        public void EveryHomeIsItsOwnRoomAndOnlyParentsLiveInTheFirst()
+        {
+            var seen = new System.Collections.Generic.HashSet<Sprite>();
+            foreach (HomeStage home in System.Enum.GetValues(typeof(HomeStage)))
+            {
+                foreach (bool boxes in new[] { false, true })
+                {
+                    PixelScenes.Scene scene = PixelScenes.Find(PixelScenes.HomeName(home, boxes));
+                    Assert.That(scene, Is.Not.Null, home.ToString());
+                    seen.Add(scene.back);
+                    string[] people = System.Array.ConvertAll(scene.people, person => person.who);
+                    Assert.That(people, Is.EqualTo(home == HomeStage.Parents
+                        ? new[] { "female_parent", "male_parent" } : new string[0]));
+                }
+            }
+
+            Assert.That(seen.Count, Is.EqualTo(8), "오피스텔과 전세는 같은 방이에요");
         }
 
         // 거리에 서 있는 사람은 내가 걷는 줄에서 사람 키(44점)보다 멀어요. 걷는 사람은 스쳐 지나가요.

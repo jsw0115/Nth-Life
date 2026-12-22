@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using NthLife.Life;
 using UnityEngine;
 
@@ -9,17 +10,20 @@ namespace NthLife.UI
     {
         private const int IconWidth = 30;
         private const int IconHeight = 48;
-        private static readonly Sprite[] s_icons = new Sprite[Places.Stops];
+        private static readonly Dictionary<string, Sprite> s_icons = new Dictionary<string, Sprite>();
 
-        /// <summary>거리 건물(0~4)을 잘라 만든 아래 버튼 그림. 거리가 안 그려졌으면 null.</summary>
-        public static Sprite StopIcon(int stop)
+        /// <summary>
+        /// 거리(street, street_work) 건물(0~4)을 잘라 만든 아래 버튼 그림. 거리가 안 그려졌으면 null.
+        /// </summary>
+        public static Sprite StopIcon(int stop, string name = "street")
         {
-            if (s_icons[stop] != null)
+            string key = name + stop;
+            if (s_icons.TryGetValue(key, out Sprite hit) && hit != null)
             {
-                return s_icons[stop];
+                return hit;
             }
 
-            Scene street = Find("street");
+            Scene street = Find(name);
             if (street == null)
             {
                 return null;
@@ -28,10 +32,11 @@ namespace NthLife.UI
             float x = s_stops[stop] - IconWidth / 2f;
             float top = Mathf.Clamp(Lane(s_stops[stop]) - 45f - IconHeight / 2f, 0f, Size - IconHeight);
             var rect = new Rect(Mathf.Clamp(x, 0f, Size - IconWidth), Size - top - IconHeight, IconWidth, IconHeight);
-            s_icons[stop] = Sprite.Create(street.back.texture, rect, new Vector2(0.5f, 0.5f), 100f);
-            s_icons[stop].name = "거리 건물 " + stop;
-            s_icons[stop].hideFlags = HideFlags.HideAndDontSave;
-            return s_icons[stop];
+            Sprite icon = Sprite.Create(street.back.texture, rect, new Vector2(0.5f, 0.5f), 100f);
+            icon.name = "거리 건물 " + stop;
+            icon.hideFlags = HideFlags.HideAndDontSave;
+            s_icons[key] = icon;
+            return icon;
         }
 
         // ---- 거리의 놀이동산 입구 ------------------------------------------------------------

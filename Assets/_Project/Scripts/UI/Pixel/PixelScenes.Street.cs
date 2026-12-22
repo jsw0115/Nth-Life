@@ -23,12 +23,21 @@ namespace NthLife.UI
 
         private static float Lane(float x) => 56f + x * 0.5f;
 
-        private static Scene Street()
+        // office면 학교 자리에 회사 건물이 서요 (취업 준비·직장, 게시판 8).
+        private static Scene Street(bool office)
         {
             var c = new PixelCanvas(Size, Size);
             Ground(c);
             Cottage(c, 0);
-            Schoolhouse(c, 1);
+            if (office)
+            {
+                Tower(c, 1);
+            }
+            else
+            {
+                Schoolhouse(c, 1);
+            }
+
             Institute(c, 2);
             Park(c, 3);
             Funhouse(c, 4);

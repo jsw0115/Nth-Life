@@ -103,6 +103,8 @@ namespace NthLife.UI
         private bool _tour;
         private bool _hintChoosing;
         private string _venue = "amusement";
+        private HomeStage _home = HomeStage.Parents;
+        private bool _boxes; // 막 이사해서 짐 상자가 있는 집인지 (집을 나서면 없어져요, 저장하지 않아요)
         private bool[] _can = { true, true, true, true, true, true };
         private bool[] _closed = new bool[6];
         private bool[] _vacation = new bool[6];
@@ -129,7 +131,7 @@ namespace NthLife.UI
         /// <summary>지금 보여 주는 동작.</summary>
         public string CurrentAction => _action;
 
-        /// <summary>지금 보이는 장면 이름 (street, home, school, academy, playground, amusement, arcade, cinema, cafe).</summary>
+        /// <summary>지금 보이는 장면 이름 (street, school, company 등). 집은 모두 home으로 시작해요.</summary>
         public string CurrentScene { get; private set; }
 
         /// <summary>거리에서의 캐릭터 비율 위치. 도착하면 그 장소의 위치예요.</summary>
@@ -208,21 +210,44 @@ namespace NthLife.UI
         public static Vector2 Stand(Place place) => PixelScenes.StreetStand(Places.StopOf(place));
 
         // 그 장소에 들어가면 보이는 장면. 놀러가기는 뽑힌 곳(놀이공원·오락실·영화관·카페)이에요.
-        private string SceneFor(Place place) => place == Place.Outing ? _venue : Places.SceneOf(place, null);
+        private string SceneFor(Place place)
+        {
+            string scene = place == Place.Outing ? _venue : Places.SceneOf(place, null);
+            return scene == "home" ? PixelScenes.HomeName(_home, _boxes) : scene;
+        }
+
+        // 누른 버튼의 장소에서 실제로 서는 곳이에요 (게시판 8). 취준·직장의 학교 버튼은 회사이고, 직장의 [부업]은 집 책상이에요.
+        // 부업은 버튼과 저장에서는 학원 자리 그대로예요.
+        private Place At(Place place) => place == Place.Academy && _townStage == "work"
+            ? Place.HomeStudy : Places.InStage(place, _townStage);
+
+        // 취업 준비와 직장의 거리에는 학교 자리에 회사 건물이 있어요 (게시판 8).
+        private string Street => _townStage == "work" || _townStage == "jobprep" ? "street_work" : "street";
+
+        private PixelScenes.Scene Picture(string scene) =>
+            PixelScenes.Find(scene == "street" ? Street : scene, _phase, _season);
 
         /// <summary>버튼을 연결해요 (실행 중 한 번).</summary>
         public void Wire()
         {
+            PaintIcons();
             for (int i = 0; i < _places.Length; i++)
             {
                 var place = (Place)i;
-                // 건물 그림은 코드로 그린 것이라 씬에 저장되지 않아서 실행할 때 끼워요.
-                _pictures[i].sprite = PixelScenes.StopIcon(Places.StopOf(place));
                 _places[i].onClick.RemoveAllListeners();
                 _places[i].onClick.AddListener(() => Tapped?.Invoke(place));
             }
 
             _tap.Wire(() => BubbleTapped?.Invoke());
+        }
+
+        // 건물 그림은 코드로 그린 것이라 씬에 저장되지 않아서 실행할 때 끼워요.
+        private void PaintIcons()
+        {
+            for (int i = 0; i < _pictures.Length; i++)
+            {
+                _pictures[i].sprite = PixelScenes.StopIcon(Places.StopOf(At((Place)i)), Street);
+            }
         }
 
         /// <summary>고교 생활 보기에서는 돈과 상관없이 어디든 갈 수 있고, 다음 항목 안내도 없어요.</summary>
@@ -325,6 +350,26 @@ namespace NthLife.UI
             {
                 _townStage = stage;
                 PaintPlates();
+                PaintIcons();
+                ShowSky();
+            }
+        }
+
+        /// <summary>
+        /// 사는 집을 바꿔요 (게시판 56). 이사했으면 짐 상자가 있는 집이 한 번 보이고, 집을 나서거나 순간 이동하면 없어져요.
+        /// </summary>
+        public void SetHome(HomeStage home)
+        {
+            if (home == _home)
+            {
+                return;
+            }
+
+            _home = home;
+            _boxes = true;
+            if (PixelScenes.IsHome(CurrentScene))
+            {
+                Show(SceneFor(Place.Home));
             }
         }
 
@@ -384,22 +429,24 @@ namespace NthLife.UI
         /// <summary>새 인생을 시작할 때 그 장소 안에 세워요.</summary>
         public void Teleport(Place place)
         {
-            _place = _here = place;
+            _here = place;
+            _place = At(place);
+            _boxes = false;
             _sleeping = false;
             _phase = SkyPhase.Day; // 앞 인생의 시간대(밤 하늘)를 남기지 않아요. 시계는 다음 SetClock이 다시 맞춰요
-            _position = _target = Stand(place);
+            _position = _target = Stand(_place);
             _arrivalPending = false;
             _floatLeft = 0f;
             Bubble(string.Empty);
             _action = "idle";
-            Show(SceneFor(place));
+            Show(SceneFor(_place));
         }
 
         /// <summary>그 장소로 걸어가요. 이미 거기면 다음 Step에서 도착을 알려요.</summary>
         public void WalkTo(Place place)
         {
             _here = place;
-            Walk(place);
+            Walk(At(place));
         }
 
         /// <summary>
@@ -423,7 +470,7 @@ namespace NthLife.UI
         public void JumpTo(Place place)
         {
             _here = place;
-            Jump(place);
+            Jump(At(place));
         }
 
         private void Jump(Place place)
@@ -542,8 +589,9 @@ namespace NthLife.UI
 
         private void Show(string scene)
         {
+            _boxes &= PixelScenes.IsHome(scene) || !PixelScenes.IsHome(CurrentScene);
             CurrentScene = scene;
-            ShowPicture(PixelScenes.Find(scene, _phase, _season));
+            ShowPicture(Picture(scene));
             DressPeople(scene);
             PaintPlates();
             Dress();
@@ -603,7 +651,7 @@ namespace NthLife.UI
         // 캐릭터가 깜빡여서, 페이드 없이 그림만 바꿔요(덮개 색이 부드럽게 이어 줌). 창밖 하늘이 없는 장면은 그대로예요.
         private void ShowSky()
         {
-            PixelScenes.Scene next = PixelScenes.Find(CurrentScene, _phase, _season);
+            PixelScenes.Scene next = Picture(CurrentScene);
             if (next != null)
             {
                 _scene = next;
@@ -725,6 +773,11 @@ namespace NthLife.UI
             string stage = key.Substring(cut + 1);
             var random = new SystemRandom(Seed(scene, index));
             Appearance look = Appearance.Roll(wardrobe.Table, gender, random);
+            if (stage == "parent")
+            {
+                look.Skin = _look.Skin; // 부모님은 나와 피부색이 같아요
+            }
+
             string[] tracks = stage == "worker" ? s_workTracks : stage == "university" ? s_campusTracks : null;
             string track = tracks != null ? tracks[random.Next(tracks.Length)] : null;
             OutfitData outfit = Wardrobe.InSeason(wardrobe.DefaultFor(gender, stage, track), Weather);
@@ -747,7 +800,7 @@ namespace NthLife.UI
         {
             if (who != "peer" && who != "peer2")
             {
-                return who;
+                return _stage == "senior" ? who.Replace("_parent", "_senior") : who; // 내가 노년이면 부모님도 노년이에요
             }
 
             bool male = _gender == "male";
