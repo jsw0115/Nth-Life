@@ -116,6 +116,17 @@ namespace NthLife.Tests
         private OfflineReport Run(long millis, FakeHost host = null) =>
             new OfflineRun(_loop, _school, _work, host ?? new FakeHost()).Run(millis);
 
+        // 요약에 보여 줄 게이지 변화예요 (게시판 46).
+        [Test]
+        public void ReportCountsGaugeChanges()
+        {
+            WorkRig();
+            int before = _school.Gauges.Get(GaugeType.Stamina);
+            OfflineReport report = Run(60L * 1000);
+            Assert.That(report.GaugeChanges[GaugeType.Stamina],
+                Is.EqualTo(_school.Gauges.Get(GaugeType.Stamina) - before));
+        }
+
         // 멈춘 칸의 게이지가 돌아와 있으면 꺼 둔 진행도 화면처럼 저절로 풀고 이어 가요 (게시판 54).
         [Test]
         public void RecoveredPauseFlowsOfflineToo()

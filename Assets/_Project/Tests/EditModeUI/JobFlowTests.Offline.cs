@@ -30,6 +30,9 @@ namespace NthLife.UI.Tests
                 Assert.That(FamilyTitle(rig), Is.EqualTo(OfflinePresenter.Title), "요약 팝업");
                 Assert.That(WorkFlow.BeforeSlot(rig.Get<WorkSession>("_work")), Is.EqualTo(WorkStep.YearEnd));
                 Assert.That(rig.Loop.Slot, Is.Null, "다음 칸을 시작하지 않았어요");
+                Assert.That(string.Join("\n", rig.Get<FamilyEventPopup>("_familyEvent")
+                    .GetComponentsInChildren<TMPro.TMP_Text>().Select(text => text.text)),
+                    Does.Contain("연말 결산에서 멈췄어요")); // 게시판 79
                 rig.Call("OnPopupConfirmed");
                 Assert.That(rig.Get<YearEndView>("_yearEnd").gameObject.activeSelf, Is.True, "연말 결산 카드");
             }

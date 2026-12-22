@@ -620,16 +620,48 @@ namespace NthLife.UI
         /// 꺼 둔 진행이 멈춘 까닭 한 줄이에요 (O5). 시간을 다 쓴 경우는 따로 알릴 일이 없어서 빈 글자예요.
         /// 가족 사건 같은 팝업은 제안 문구예요.
         /// </summary>
-        public static string OfflineStopText(OfflineStop stop)
+        public static string OfflineStopText(OfflineStop stop, string name = "")
         {
             switch (stop)
             {
-                case OfflineStop.StageStep: return "할 일이 기다리고 있어요";
+                case OfflineStop.StageStep:
+                    return name.Length > 0 ? $"{name}에서 멈췄어요" : "할 일이 기다리고 있어요";
                 case OfflineStop.NeedsChoice: return "고를 차례예요";
                 case OfflineStop.Hospital: return "입원했어요";
                 case OfflineStop.Popup: return "확인할 일이 기다리고 있어요";
                 case OfflineStop.SpanEnded: return "기간이 끝났어요";
                 default: return string.Empty;
+            }
+        }
+
+        /// <summary>꺼 둔 진행이 멈춘 직장 화면 이름이에요 (게시판 79).</summary>
+        public static string StageName(WorkStep step)
+        {
+            switch (step)
+            {
+                case WorkStep.Ending: return "엔딩";
+                case WorkStep.OldAge: return "노후 계획";
+                case WorkStep.Exam: return "승진 시험";
+                case WorkStep.Track: return "트랙 선택";
+                case WorkStep.Servers: return "서버 증설";
+                case WorkStep.TransferOffer: return "이직 제안";
+                case WorkStep.YearEnd: return "연말 결산";
+                default: return string.Empty;
+            }
+        }
+
+        /// <summary>꺼 둔 진행이 멈춘 취업·대학 화면 이름이에요 (게시판 79).</summary>
+        public static string StageName(JobStep job, CampusStep campus)
+        {
+            switch (job)
+            {
+                case JobStep.PickCareer: return "진로 고르기";
+                case JobStep.OpenSeason:
+                case JobStep.CompanyPick: return "회사 지원";
+                case JobStep.Join: return "입사";
+                default:
+                    return campus == CampusStep.TermBill ? "등록금"
+                        : campus == CampusStep.LeaveOffer ? "휴학 정하기" : string.Empty;
             }
         }
 

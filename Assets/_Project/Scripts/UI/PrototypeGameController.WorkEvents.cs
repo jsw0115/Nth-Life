@@ -207,6 +207,11 @@ namespace NthLife.UI
         private void OnDeadlineSnack(bool success, LateSnack snack)
         {
             _work.FinishDeadline(success, snack);
+            if (success && _work.IsDeveloper)
+            {
+                GrantAll(new[] { AchievementTable.FirstDeploy }); // 첫 배포는 첫 마감 성공이에요 (게시판 55)
+            }
+
             CloseWorkCard();
         }
 

@@ -3143,6 +3143,7 @@ namespace NthLife.UI.Tests
                 rig.Get<WorkSession>("_work").StartParentalLeave(2);
                 rig.Refill();
                 rig.WaitForNextSlot();
+                rig.StepMap(); // 첫 칸이 회사라 집까지 걸어가요 (게시판 55)
                 Assert.That(rig.Loop.Tap(Place.School), Is.True);
                 Place? queued = rig.Loop.Queued;
                 Assert.That(queued, Is.Not.Null);
@@ -3182,6 +3183,7 @@ namespace NthLife.UI.Tests
                 rig.Refill();
                 rig.WaitForNextSlot();
                 Assert.That(rig.Loop.Kind, Is.EqualTo(SlotKind.Parenting));
+                rig.StepMap(); // 첫 칸이 회사라 집까지 걸어가요 (게시판 55)
                 rig.PassDaysUntil(() => rig.Loop.Slot == null);
                 Assert.That(work.Events.Waiting, Is.EqualTo(1), "육아 칸 동안 기다려요");
                 rig.Refill();

@@ -18,6 +18,7 @@ namespace NthLife.Life
         private readonly WorkSession _work;
         private readonly IOfflineHost _host;
         private readonly Dictionary<GaugeType, int> _floors = new Dictionary<GaugeType, int>();
+        private readonly Dictionary<GaugeType, int> _before = new Dictionary<GaugeType, int>();
         private OfflineReport _report;
         private long _left;
 
@@ -98,6 +99,7 @@ namespace NthLife.Life
             _floors.Clear();
             foreach (GaugeType type in GaugeTypes.Survival)
             {
+                _before[type] = _school.Gauges.Get(type);
                 _floors[type] = Math.Min(OfflineRules.SurvivalFloor, _school.Gauges.Get(type));
             }
         }
@@ -105,6 +107,11 @@ namespace NthLife.Life
         private OfflineReport Close()
         {
             _report.MoneyAfter = _school.Money;
+            foreach (GaugeType type in GaugeTypes.Survival)
+            {
+                _report.GaugeChanges[type] = _school.Gauges.Get(type) - _before[type];
+            }
+
             return _report;
         }
 

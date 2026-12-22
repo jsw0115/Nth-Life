@@ -188,19 +188,14 @@ namespace NthLife.Tests
             Assert.That(AchievementJudge.Work(work), Does.Contain(AchievementTable.DebtFree));
         }
 
+        // 첫 해를 마친 것만으로는 안 받고, 앱을 출시하면 받아요. 마감 성공은 화면이 그때 줘요 (게시판 55).
         [Test]
-        public void FirstDeployDeveloperOnly()
+        public void FirstDeployNeedsADeploy()
         {
             var (devSchool, dev) = Begun(50, 4, Career.Developer);
-            Assert.That(AchievementJudge.Work(dev), Does.Not.Contain(AchievementTable.FirstDeploy), "결산 전");
             SettleYear(devSchool, dev);
             Assert.That(dev.TotalYears, Is.EqualTo(1));
-            Assert.That(AchievementJudge.Work(dev), Does.Contain(AchievementTable.FirstDeploy));
-
-            var (officeSchool, office) = Begun(50, 4, Career.Office);
-            SettleYear(officeSchool, office);
-            Assert.That(office.TotalYears, Is.EqualTo(1));
-            Assert.That(AchievementJudge.Work(office), Does.Not.Contain(AchievementTable.FirstDeploy));
+            Assert.That(AchievementJudge.Work(dev), Does.Not.Contain(AchievementTable.FirstDeploy));
         }
 
         [Test]

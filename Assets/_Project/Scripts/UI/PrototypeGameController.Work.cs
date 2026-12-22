@@ -51,6 +51,11 @@ namespace NthLife.UI
             _grade.SetStatus(string.Empty);
             RefreshTown();
             ShowOnly(_grade);
+            if (_session.Gauges.LowestSurvival() >= _rules.warning_threshold)
+            {
+                _loop.Tap(Place.Work); // 첫 칸은 회사("더 일하기")예요. 지쳤으면 집에 둬요 (게시판 55)
+            }
+
             NextSlot();
             ShowMoveCardIfDue(); // 첫 입사에만 "독립할까요?" (구현계획_주거 H7)
             int coins = _coins.ForMoment(CoinMoment.Hired);

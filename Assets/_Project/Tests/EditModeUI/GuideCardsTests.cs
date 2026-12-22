@@ -206,6 +206,37 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // [첫 출근하기] 뒤 첫 칸은 회사("더 일하기")예요 (게시판 55).
+        [Test]
+        public void FirstSlotAfterHiringIsAtWork()
+        {
+            JobPlay jobs = JobPlay.Graduated("female");
+            jobs.ReachSeason(Career.Office);
+            Assert.That(jobs.ApplyAndDecide("E", true).Hired, Is.True);
+            using (TownRig rig = TownRig.WithPlay(jobs))
+            {
+                rig.Refill();
+                rig.Call("ShowJoin");
+                rig.Call("StartWork");
+                Assert.That(rig.Loop.Place, Is.EqualTo(Place.Work));
+            }
+        }
+
+        // 개발자가 마감을 해내면 "첫 배포"예요. 실패는 아니에요 (게시판 55).
+        [TestCase(true, true)]
+        [TestCase(false, false)]
+        public void FirstDeadlineSuccessIsTheFirstDeploy(bool success, bool granted)
+        {
+            WorkPlay play = WorkPlay.Begin(Career.Developer);
+            play.Work.Events.Clear();
+            using (TownRig rig = TownRig.AtWork(play))
+            {
+                rig.Call("OnDeadlineSnack", success, LateSnack.None);
+                Assert.That(rig.Saves.Data.account.achievements.Contains(AchievementTable.FirstDeploy),
+                    Is.EqualTo(granted));
+            }
+        }
+
         [Test]
         public void GuideCardTextsAreInTheFont()
         {

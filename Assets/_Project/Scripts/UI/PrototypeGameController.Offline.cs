@@ -154,6 +154,7 @@ namespace NthLife.UI
         {
             if (report.Stop == OfflineStop.StageStep)
             {
+                report.StopName = StopName(host.ResultDue);
                 _delay = 0f;
             }
             else if (_loop.Slot == null && _delay <= 0f)
@@ -169,6 +170,23 @@ namespace NthLife.UI
             bool resultDue = host.ResultDue;
             FamilyEvent family = host.Family;
             return (report, () => ShowOfflineStop(resultDue, family));
+        }
+
+        // 어느 화면 앞에서 멈췄는지 이름이에요. StageStepDue와 같은 차례예요 (게시판 79).
+        private string StopName(bool resultDue)
+        {
+            if (resultDue)
+            {
+                return "선택 결과";
+            }
+
+            if (EndingDue)
+            {
+                return UiText.StageName(WorkStep.Ending);
+            }
+
+            return Employed != null ? UiText.StageName(WorkFlow.BeforeSlot(_work))
+                : UiText.StageName(JobFlow.BeforeSlot(_job), _university.NextStep());
         }
 
         // 멈춘 곳의 화면: 끝난 선택·입원 칸이면 결과 화면, 아니면 이어 하기와 같은 규칙(S5)으로 정하고 가족 팝업을 얹어요.
