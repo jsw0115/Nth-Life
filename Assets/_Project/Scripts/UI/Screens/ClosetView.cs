@@ -74,7 +74,7 @@ namespace NthLife.UI
 
             if (Wardrobe.IsPaid(outfit))
             {
-                return ("결제 준비 중 (로드맵 5단계)", false);
+                return ("결제 준비 중", false);
             }
 
             if (closet.Owns(outfit.id))
@@ -166,7 +166,10 @@ namespace NthLife.UI
             Tile(DefaultId, basic, "기본 착장", "무료");
             foreach (OutfitData outfit in _wardrobe.Shop)
             {
-                Tile(outfit.id, outfit, outfit.name, Note(outfit));
+                if (!Wardrobe.IsPaid(outfit)) // 결제가 생길 때까지 숨겨요 (임시)
+                {
+                    Tile(outfit.id, outfit, outfit.name, Note(outfit));
+                }
             }
         }
 
@@ -177,7 +180,7 @@ namespace NthLife.UI
                 return "입는 중";
             }
 
-            return _closet.Owns(outfit.id) ? "가진 옷" : Wardrobe.IsPaid(outfit) ? "결제 상품" : $"{outfit.price}코인";
+            return _closet.Owns(outfit.id) ? "가진 옷" : $"{outfit.price}코인";
         }
 
         private void Tile(string id, OutfitData outfit, string name, string note)

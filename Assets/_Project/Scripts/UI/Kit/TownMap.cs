@@ -15,6 +15,7 @@ namespace NthLife.UI
     /// </summary>
     public sealed class TownMap : MonoBehaviour
     {
+        private const float RoleMinFontSize = 6f; // 버튼의 "유료"·값 범위 글자가 줄어드는 가장 작은 크기 (초안)
         private const float WalkSpeed = 0.3f; // 장면 비율/초 (점으로 48점쯤)
         private const float Stride = 20f / PixelScenes.Size; // 걸음 한 바퀴(두 걸음)에 나아가는 거리 (장면 비율)
         // 화면에 꼭 보여 줄 가운데 부분(점). 방·거리가 모두 이 안에 들어와서, 나머지 하늘은 잘려도 돼요.
@@ -86,6 +87,7 @@ namespace NthLife.UI
         private string _gender;
         private string _stage;
         private string _townStage; // 버튼 이름·"유료" 표시의 단계 (SetStage). _stage는 모습의 단계예요.
+        private Func<Place, (int Min, int Max)?> _price; // 유료 버튼에 적을 값 범위 (게시판 20)
         private int _targetSlot = -1; // 버튼을 누르면 적용되는 칸의 한 해 안 번호 (SetTargetSlot). 모르면 -1
         private string _track;
         private string _action = "idle";
@@ -303,6 +305,7 @@ namespace NthLife.UI
         public void SetAffordable(TownLoop loop, WorkSession work)
         {
             SetTargetSlot(loop.TargetSlotInYear); // "유료"·"무료"를 누르면 적용되는 칸 기준으로 (결정 405)
+            _price = loop.PriceAt;
             if (work == null)
             {
                 _hobbyNote = null;
@@ -676,6 +679,7 @@ namespace NthLife.UI
                 Color line = blocked ? UiTheme.DisabledLine : here ? UiTheme.Primary : next ? UiTheme.Ink : UiTheme.Line;
                 _plates[i].SetColors(fill, line);
                 bool paid = Places.Paid((Place)i, _townStage, _targetSlot);
+                UiFactory.ShrinkToFit(_roles[i], RoleMinFontSize); // 값 범위가 길면 줄여요 (게시판 20)
                 _roles[i].text = blocked ? Blocked(i) : Role(i, paid);
                 _roles[i].color = blocked ? UiTheme.DangerInk : paid ? UiTheme.Primary : UiTheme.Good;
             }
@@ -689,7 +693,14 @@ namespace NthLife.UI
                 return _hobbyNote;
             }
 
-            return paid ? "유료" : "무료";
+            return paid ? Price(i) : "무료";
+        }
+
+        // 값 범위를 알면 적어요. 둘러보기나 판정 없이 칠한 버튼은 "유료"예요 (게시판 20).
+        private string Price(int i)
+        {
+            (int Min, int Max)? range = _tour ? null : _price?.Invoke((Place)i);
+            return range.HasValue ? UiText.PriceRange(range.Value.Min, range.Value.Max) : "유료";
         }
 
         private string Blocked(int i) => _closed[i] ? UiText.ClosedRole(_vacation[i]) : "돈 부족";

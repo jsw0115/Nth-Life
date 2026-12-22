@@ -231,6 +231,10 @@ namespace NthLife.Life
             return _session.CanDoAt(place, slot) && !Closed(place, slot);
         }
 
+        /// <summary>그 장소 버튼을 누르면 적용되는 칸의 비용 범위예요 (게시판 20).</summary>
+        public (int Min, int Max)? PriceAt(Place place) =>
+            _session.PriceAt(Places.InStage(place, _session.Stage), TargetSlot());
+
         /// <summary>그 장소가 쉬는지: 방학의 학교, 또는 이 단계에 할 일이 없는 곳 (취준 놀이터).</summary>
         public bool IsClosed(Place place) => Closed(Places.InStage(place, _session.Stage), TargetSlot());
 

@@ -54,6 +54,8 @@ namespace NthLife.UI
             UiFactory.Flex(line, 1f, 0f);
             UiFactory.NoWrap(Ui.Text(top, data.RateText, TextStyle.Strong(13, UiTheme.Primary)));
             Ui.Text(card.Rect, data.Hint, TextStyle.Body(12, UiTheme.SubInk));
+            Ui.Text(card.Rect, data.PayText, TextStyle.Strong(12, UiTheme.Ink));
+            Ui.Text(card.Rect, data.RateDetail, TextStyle.Body(11, UiTheme.Muted));
             if (data.Open)
             {
                 Action apply = data.Apply;

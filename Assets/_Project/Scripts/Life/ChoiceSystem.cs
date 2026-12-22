@@ -107,13 +107,17 @@ namespace NthLife.Life
             return place == Place.Home || TownPool(place, stage, money, slotInYear).Count > 0;
         }
 
+        /// <summary>그 장소에서 그 칸에 뽑힐 수 있는 보기예요. 돈과 상관없이 봐요 (게시판 20).</summary>
+        public List<ChoiceData> At(Place place, string stage, int slotInYear) =>
+            TownPool(place, stage, long.MaxValue, slotInYear);
+
         /// <summary>
-        /// 그 칸의 비례 비용을 지금 돈으로 낼 수 있는지 (결정 390). 나머지 때문에 실제로는 반올림 값(Preview)보다 1원 더
-        /// 낼 수 있어서 올림 값(SlotWeight.Ceiling)으로 봐요. 그래야 돈이 0 아래로 내려가지 않아요.
+        /// 그 칸의 비례 비용을 지금 돈으로 낼 수 있는지 (결정 390). 나머지 때문에 실제로는 반올림 값(PreviewMoney)보다
+        /// 100원 더 낼 수 있어서 올림 값(SlotWeight.CeilingMoney)으로 봐요. 그래야 돈이 0 아래로 내려가지 않아요.
         /// </summary>
         public static bool CanPay(ChoiceData choice, long money, int slotInYear)
         {
-            return SlotWeight.Ceiling(choice.cost.money, slotInYear) <= money;
+            return SlotWeight.CeilingMoney(choice.cost.money, slotInYear) <= money;
         }
 
         /// <summary>

@@ -12,6 +12,8 @@ namespace NthLife.UI
     {
         Primary,
         Secondary,
+        /// <summary>되돌리기 어려운 일 (빨간 글자와 테두리, 게시판 35).</summary>
+        Danger,
     }
 
     /// <summary>
@@ -44,6 +46,13 @@ namespace NthLife.UI
             _label.text = text;
         }
 
+        /// <summary>종류(색)를 바꿔요 (게시판 35·37).</summary>
+        public void SetKind(ButtonKind kind)
+        {
+            _kind = kind;
+            SetInteractable(_button.interactable);
+        }
+
         /// <summary>
         /// 누를 수 있는지 정하고 모양을 바꿔요.
         /// </summary>
@@ -51,9 +60,11 @@ namespace NthLife.UI
         {
             _button.interactable = interactable;
             Color fill = _kind == ButtonKind.Primary ? UiTheme.Primary : UiTheme.Surface;
-            _box.SetColors(interactable ? fill : UiTheme.Disabled, interactable ? UiTheme.Line : UiTheme.DisabledLine);
+            Color line = _kind == ButtonKind.Danger ? UiTheme.Danger : UiTheme.Line;
+            _box.SetColors(interactable ? fill : UiTheme.Disabled, interactable ? line : UiTheme.DisabledLine);
             _box.SetShadow(interactable);
-            Color ink = _kind == ButtonKind.Primary ? Color.white : UiTheme.Ink;
+            Color ink = _kind == ButtonKind.Primary ? Color.white
+                : _kind == ButtonKind.Danger ? UiTheme.Danger : UiTheme.Ink;
             _label.color = interactable ? ink : UiTheme.DisabledInk;
         }
 

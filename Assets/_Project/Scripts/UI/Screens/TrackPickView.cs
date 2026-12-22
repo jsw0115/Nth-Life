@@ -17,6 +17,7 @@ namespace NthLife.UI
         public void Bind(TrackPickScreenData data)
         {
             _hud.Show(data.Hud);
+            ScreenParts.SetHeading(_list.parent, data.Title, data.Subtitle);
             Clear(_list);
             foreach (TrackCardData track in data.Tracks)
             {
@@ -29,7 +30,7 @@ namespace NthLife.UI
         {
             RectTransform column = ScreenColumn(ui);
             _hud = HudBar.Create(ui, column);
-            ScreenParts.Heading(ui, column, "고교 졸업!", "수능 전에 어느 쪽으로 준비할지 골라요");
+            ScreenParts.Heading(ui, column, "고3 겨울 · 수능을 준비해요", "어느 쪽으로 준비할지 골라요");
             _list = ui.ColumnNode(column, "Tracks", 10);
             ui.Spacer(column);
         }

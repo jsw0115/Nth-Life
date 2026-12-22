@@ -15,6 +15,8 @@ namespace NthLife.UI
         public bool Enabled { get; set; } = true;
         /// <summary>골라져 있는지 (돈 메뉴의 기업 버튼처럼 눌러서 고른 칸을 강조할 때). 카드에서는 쓰지 않아요.</summary>
         public bool Selected { get; set; }
+        /// <summary>버튼 종류 (주요·보통·위험, 게시판 35).</summary>
+        public ButtonKind Kind { get; set; } = ButtonKind.Primary;
         /// <summary>눌렀을 때.</summary>
         public Action Click { get; set; } = () => { };
     }
@@ -197,7 +199,7 @@ namespace NthLife.UI
             return new WorkCardData
             {
                 Title = "워라밸",
-                Message = $"워라밸 포인트 {work.LifePoints}점",
+                Message = $"워라밸 포인트 {work.LifePoints}점\n야근을 거절하면 1점", // 게시판 58
                 Buttons = buttons,
             };
         }
@@ -237,7 +239,7 @@ namespace NthLife.UI
         /// 집 사기 카드: 집값, 계약금·대출, 월 상환액·기간, 금리(신용 등급 기준)와 [사기][그만두기] (H15, 결정 460). 살 수 없으면
         /// [사기]가 꺼져요. 글자는 제안이에요.
         /// </summary>
-        public static WorkCardData BuyCard(HousePurchase p, int grade, Action buy, Action cancel)
+        public static WorkCardData BuyCard(HousePurchase p, int grade, int age, Action buy, Action cancel)
         {
             string rate = (p.Rate * 100).ToString("0.0", CultureInfo.InvariantCulture);
             var lines = new[]
@@ -246,8 +248,16 @@ namespace NthLife.UI
                 $"계약금 {UiText.Number(p.Down)}원{Dot}대출 {UiText.Number(p.Loan)}원",
                 $"월 상환액 {UiText.Number(p.Monthly)}원{Dot}{HousingRules.LoanMonths / 12}년",
                 $"연 {rate}% (신용 {grade}등급)",
+                PayoffLine(age + HousingRules.LoanMonths / 12),
             };
             return HouseCard("집 사기", lines, Button("사기", buy, p.CanBuy), cancel);
+        }
+
+        // 언제까지 갚는지. 은퇴 나이를 넘기면 그 뒤에도 나간다고 알려 줘요 (게시판 83-10).
+        private static string PayoffLine(int endAge)
+        {
+            string line = $"{endAge}세까지 갚아요";
+            return endAge > WorkRules.RetireAge ? line + Dot + "은퇴 뒤에도 매달 나가요" : line;
         }
 
         /// <summary>

@@ -305,18 +305,20 @@ namespace NthLife.UI.Tests
             int cancelled = 0;
             var purchase = new HousePurchase(500_000_000, 150_000_000, 350_000_000, 1_878_876, 0.05, true);
 
-            WorkCardData card = WorkEventPresenter.BuyCard(purchase, 3, () => bought++, () => cancelled++);
+            WorkCardData card = WorkEventPresenter.BuyCard(purchase, 3, 55, () => bought++, () => cancelled++);
 
             Assert.That(card.Title, Is.EqualTo("집 사기"));
             Assert.That(card.Message, Is.EqualTo("집값 500,000,000원\n계약금 150,000,000원 · 대출 350,000,000원\n"
-                + "월 상환액 1,878,876원 · 30년\n연 5.0% (신용 3등급)"));
+                + "월 상환액 1,878,876원 · 30년\n연 5.0% (신용 3등급)\n85세까지 갚아요 · 은퇴 뒤에도 매달 나가요"));
             Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "사기", "그만두기" }));
             Assert.That(card.Buttons.Select(b => b.Enabled), Is.EqualTo(new[] { true, true }));
             card.Buttons[0].Click();
             card.Buttons[1].Click();
             Assert.That((bought, cancelled), Is.EqualTo((1, 1)));
             var short_ = new HousePurchase(500_000_000, 150_000_000, 350_000_000, 1_878_876, 0.05, false);
-            Assert.That(WorkEventPresenter.BuyCard(short_, 3, s_none, s_none).Buttons[0].Enabled, Is.False);
+            Assert.That(WorkEventPresenter.BuyCard(short_, 3, 55, s_none, s_none).Buttons[0].Enabled, Is.False);
+            Assert.That(WorkEventPresenter.BuyCard(purchase, 3, 25, s_none, s_none).Message,
+                Does.EndWith("55세까지 갚아요"), "은퇴 전에 다 갚으면 은퇴 말이 없어요");
         }
 
         // 집 팔기 카드: 집값, 남은 대출, 세금(차익의 20%), 받는 돈. 못 팔면 [팔기]가 꺼져요.

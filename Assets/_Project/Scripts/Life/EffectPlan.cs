@@ -53,7 +53,7 @@ namespace NthLife.Life
                 gauges[i] = SlotWeight.Apply(_gauges[i], slotInYear, ref carry[i]);
             }
 
-            return new EffectPlan(gauges, SlotWeight.Apply(Money, slotInYear, ref carry[Types.Length]));
+            return new EffectPlan(gauges, SlotWeight.ApplyMoney(Money, slotInYear, ref carry[Types.Length]));
         }
 
         /// <summary>게이지 9개(GaugeType 순서)와 돈(끝)을 길이 CarrySize 배열로 돌려줘요 (판 저장).</summary>

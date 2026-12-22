@@ -30,16 +30,6 @@ namespace NthLife.Life
         }
 
         /// <summary>
-        /// 그 칸 몫의 올림(값 × 분자 / 365를 +무한 쪽으로)이에요. carry는 −364~364라 Apply의 몫은 이 값을 넘지 않아요.
-        /// 비용을 낼 수 있는지 볼 때 써요 (나머지 때문에 Preview보다 1 더 낼 수 있어요).
-        /// </summary>
-        public static int Ceiling(int value, int slotInYear)
-        {
-            long scaled = (long)value * Numerator(slotInYear);
-            return (int)(scaled >= 0 ? (scaled + Denominator - 1) / Denominator : scaled / Denominator);
-        }
-
-        /// <summary>
         /// 칸마다 한 번 굴리는 확률을 한 해 4칸에 맞춰 바꿔요 (결정 406). perOldSlot은 한 해 3칸이던 때 칸마다의 확률
         /// p이고, 돌려주는 값은 1 − (1 − p)^(3/4)예요. 한 해 4번 굴려도 한 해에 한 번 이상 일어날 확률이 3칸 때와 같아요
         /// (10% → 약 7.6%).
@@ -47,6 +37,34 @@ namespace NthLife.Life
         public static double PerSlotChance(double perOldSlot)
         {
             return 1.0 - Math.Pow(1.0 - perOldSlot, (double)BaseSlots / GameCalendar.SlotsPerYear);
+        }
+
+        /// <summary>날수로 나눈 돈의 단위(원, 초안)예요 (게시판 39, D-01).</summary>
+        public const int MoneyUnit = 100;
+
+        private const int MoneyDenominator = Denominator * MoneyUnit;
+
+        /// <summary>돈의 몫이에요. MoneyUnit 단위로 자르고 버린 몫은 carry로 넘겨서 한 해 합계는 그대로예요.</summary>
+        public static int ApplyMoney(int value, int slotInYear, ref int carry)
+        {
+            long total = (long)value * Numerator(slotInYear) + carry;
+            carry = (int)(total % MoneyDenominator);
+            return (int)(total / MoneyDenominator) * MoneyUnit;
+        }
+
+        /// <summary>ApplyMoney의 몫이 넘지 않는 값이에요. 비용을 낼 수 있는지 볼 때 써요.</summary>
+        public static int CeilingMoney(int value, int slotInYear)
+        {
+            long scaled = (long)value * Numerator(slotInYear);
+            long units = scaled >= 0 ? (scaled + MoneyDenominator - 1) / MoneyDenominator : scaled / MoneyDenominator;
+            return (int)units * MoneyUnit;
+        }
+
+        /// <summary>화면에 보여 줄 돈의 몫이에요. carry 없이 MoneyUnit 단위로 반올림해요.</summary>
+        public static int PreviewMoney(int value, int slotInYear)
+        {
+            double units = (double)value * Numerator(slotInYear) / MoneyDenominator;
+            return (int)Math.Round(units, MidpointRounding.AwayFromZero) * MoneyUnit;
         }
 
         /// <summary>화면에 보여 줄 그 칸의 몫이에요. carry 없이 반올림해요 (돈 검사는 Ceiling).</summary>

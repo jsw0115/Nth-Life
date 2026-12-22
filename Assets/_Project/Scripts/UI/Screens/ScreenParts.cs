@@ -22,6 +22,14 @@ namespace NthLife.UI
             }
         }
 
+        /// <summary>저장된 씬의 화면 제목을 값으로 바꿔요 (게시판 43·45). column은 Heading을 만든 곳이에요.</summary>
+        public static void SetHeading(Transform column, string title, string subtitle)
+        {
+            TMP_Text[] texts = column.Find("Heading").GetComponentsInChildren<TMP_Text>(true);
+            texts[0].text = title;
+            texts[1].text = subtitle;
+        }
+
         /// <summary>
         /// 카드 위 제목 줄을 만들고 돌려줘요 (오른쪽에 꼬리표를 더 붙일 수 있음).
         /// </summary>

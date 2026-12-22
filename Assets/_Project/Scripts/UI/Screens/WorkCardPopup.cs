@@ -14,12 +14,16 @@ namespace NthLife.UI
         // 버튼 글자 크기예요. 가장 긴 야식 버튼("컵라면 · 멘탈 +2 · 체력 +2 · 건강 −2")이 한 줄에 들어가게 기본(20)보다 작아요.
         private const float ButtonTextSize = 17f;
 
+        private const float GapHeight = 12f; // 위험한 버튼 위 틈 (시안 단위, 초안, 게시판 35)
+
         private static readonly TextAlignmentOptions s_center = TextAlignmentOptions.Center;
 
         [SerializeField] private TextMeshProUGUI _title;
         [SerializeField] private TextMeshProUGUI _message;
         [SerializeField] private ClayButton[] _buttons;
         [SerializeField] private ClayButton _footer;
+
+        private RectTransform _gap; // 위험한 버튼 위의 틈 (실행할 때 만들어요)
 
         /// <summary>
         /// 값을 보여 줘요. 버튼은 필요한 만큼만 보이고, 맨 아래 줄은 글자가 있을 때만 보여요.
@@ -34,6 +38,7 @@ namespace NthLife.UI
                 BindButton(_buttons[i], i < data.Buttons.Count ? data.Buttons[i] : null);
             }
 
+            PlaceGap(data);
             bool hasFooter = !string.IsNullOrEmpty(data.Footer);
             _footer.gameObject.SetActive(hasFooter);
             _footer.SetLabel(data.Footer);
@@ -62,6 +67,43 @@ namespace NthLife.UI
         {
         }
 
+        // 위험한 버튼은 위 버튼과 떨어뜨려요 (게시판 35). 첫 칸이면 틈이 필요 없어요.
+        private void PlaceGap(WorkCardData data)
+        {
+            int at = DangerIndex(data);
+            if (at > 0 && _gap == null)
+            {
+                _gap = Ui.Node(_buttons[0].transform.parent, "틈");
+                UiFactory.Size(_gap, -1f, GapHeight);
+            }
+
+            if (_gap == null)
+            {
+                return;
+            }
+
+            _gap.gameObject.SetActive(at > 0);
+            if (at > 0)
+            {
+                _gap.SetAsLastSibling(); // 앞에 있던 틈이 번호를 밀지 않게
+                _gap.SetSiblingIndex(_buttons[at].transform.GetSiblingIndex());
+            }
+        }
+
+        // 첫 칸이 아닌 위험 버튼의 번호예요. 없으면 -1이에요.
+        private int DangerIndex(WorkCardData data)
+        {
+            for (int i = 1; i < _buttons.Length && i < data.Buttons.Count; i++)
+            {
+                if (data.Buttons[i].Kind == ButtonKind.Danger)
+                {
+                    return i;
+                }
+            }
+
+            return -1;
+        }
+
         // 보일 때(Show)도 다시 잠가요.
         private void OnEnable() => LockInput();
 
@@ -74,6 +116,7 @@ namespace NthLife.UI
             }
 
             button.SetLabel(data.Label);
+            button.SetKind(data.Kind);
             button.SetInteractable(data.Enabled);
             button.OnClick(Unlocked(data.Click));
         }

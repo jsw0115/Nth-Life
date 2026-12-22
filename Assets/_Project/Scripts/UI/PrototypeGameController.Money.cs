@@ -289,18 +289,22 @@ namespace NthLife.UI
             }
 
             WorkCardData card = NewsCard(_finance.TakeNews());
-            if (card != null)
+            if (card == null)
             {
-                RefreshHud(); // 당첨금·만기금이 이미 들어와 있으니 돈 칩을 먼저 맞춰요
-                ShowCard(card);
+                ShowFamilyFloats(); // 주식 없는 폭락 한 줄
+                return;
             }
+
+            RefreshHud(); // 당첨금·만기금이 이미 들어와 있으니 돈 칩을 먼저 맞춰요
+            ShowCard(card);
         }
 
         private WorkCardData NewsCard(FinanceNews news)
         {
             if (news == FinanceNews.Crash && !_finance.HasStocks())
             {
-                _grade.Map.Float("폭락장이에요 · 가진 주식은 없어요"); // 고를 것이 없어 카드 대신 글자예요 (게시판 80)
+                // 고를 것이 없어 카드 대신 글자예요 (게시판 80). 머리 위 글자는 업적 소식에 덮여서 돈 칩 대기 줄에 넣어요.
+                _familyFloats.Enqueue("폭락장이에요 · 가진 주식은 없어요");
                 return NewsCard(_finance.TakeNews());
             }
 

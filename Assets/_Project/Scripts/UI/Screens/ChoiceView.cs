@@ -21,11 +21,17 @@ namespace NthLife.UI
         public void Bind(ChoiceScreenData data)
         {
             _hud.Show(data.Hud);
+            ScreenParts.SetHeading(_cards.parent, data.Title, data.Subtitle);
             ShowPills(data.Survival);
             Clear(_cards);
             foreach (ChoiceCardData card in data.Cards)
             {
                 ScreenParts.ChoiceCard(Ui, _cards, card);
+            }
+
+            if (data.Footnote.Length > 0)
+            {
+                Ui.Text(_cards, data.Footnote, TextStyle.Body(11, UiTheme.Muted).Aligned(TextAlignmentOptions.Center));
             }
         }
 

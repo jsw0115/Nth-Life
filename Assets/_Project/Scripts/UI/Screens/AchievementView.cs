@@ -20,7 +20,6 @@ namespace NthLife.UI
         /// <summary>칭호 칩을 담는 칸 이름.</summary>
         public const string TitleChipsName = "칭호 칩";
 
-        private const float LockedAlpha = 0.55f;
         // 칩 칸은 가장 긴 칭호("월화수목금금금" 7자, 글자 11)가 들어가는 폭이에요. 카드 안쪽 폭 300에 세 칸이 줄바꿈돼요 (제안).
         private const float ChipWidth = 94f;
         private const float ChipHeight = 26f;
@@ -113,7 +112,7 @@ namespace NthLife.UI
             _close = ui.Pressable(close);
         }
 
-        // 받은 줄은 연두 바탕, 아직 켜지지 않은 줄은 이름과 조건만 흐리게 해서 "준비 중" 꼬리표는 또렷해요.
+        // 받은 줄은 연두 바탕이에요.
         private void Row(AchievementLine line)
         {
             ClayBox card = Ui.Box(_list, line.Name, BoxStyle.Card(line.Done ? UiTheme.Wealth : UiTheme.Surface));
@@ -127,12 +126,6 @@ namespace NthLife.UI
             if (line.Done)
             {
                 Ui.Tag(bottom, "받았어요", UiTheme.GoodSoft, UiTheme.Good);
-            }
-            else if (line.Locked)
-            {
-                Ui.Tag(bottom, "준비 중", UiTheme.Disabled, UiTheme.DisabledInk);
-                top.gameObject.AddComponent<CanvasGroup>().alpha = LockedAlpha;
-                condition.gameObject.AddComponent<CanvasGroup>().alpha = LockedAlpha;
             }
         }
     }

@@ -139,6 +139,41 @@ namespace NthLife.UI.Tests
             AssertNoStyle(AllText(data));
         }
 
+        // 회사를 고를 때 월급과 합격률이 그 숫자인 까닭이 보여요 (게시판 12).
+        [Test]
+        public void CompanyCardsShowPayAndRateBreakdown()
+        {
+            JobPlay play = JobPlay.Graduated("female");
+            play.ReachSeason(Career.Developer);
+            CompanyCardData card = play.Presenter().CompanyPick(g => { }, () => { }).Cards[0];
+            HireProfile me = play.Job.Profile();
+            int pay = HiringRules.StartingPay("S", me.Education, me.UniversityGrade);
+            Assert.That(card.PayText, Is.EqualTo($"월급 {UiText.Number(pay)}원"));
+            Assert.That(card.RateDetail, Does.StartWith($"기본 {HiringRules.BaseRate("S")}%"));
+            Assert.That(card.RateDetail, Does.Not.Contain("+0").And.Not.Contain("−0"));
+        }
+
+        // 이직 카드의 "옮긴 뒤 월급"은 실제로 옮겼을 때의 월급과 같아요 (게시판 83-6).
+        [Test]
+        public void TransferCardPayMatchesThePayAfterMoving()
+        {
+            JobPlay play = JobPlay.HighSchoolOnly("female");
+            WorkSession work = JobFlowTests.HiredWork(play);
+            JobFlowTests.PrepSlots(play);
+            work.Settle();
+            int before = work.MonthlyPay;
+            work.BeginTransfer();
+            play.Job.OpenTransfer(work.TotalYears, work.CompanyGrade);
+            CompanyPickScreenData data = play.Presenter().CompanyPick(g => { }, () => { }, work);
+            string shown = data.Cards.Single(card => card.Grade == "D").PayText;
+            string current = data.Cards.Single(card => card.Grade == "E").PayText;
+            Assert.That(current, Is.EqualTo($"지금 월급 {UiText.Number(before)}원"));
+            Assert.That(play.ApplyAndDecide("D", true).Hired, Is.True);
+            play.Job.ConfirmHire();
+            work.ChangeCompany(WorkStart.From(play.Job.Hire));
+            Assert.That(shown, Is.EqualTo($"월급 {UiText.Number(before)}원 → {UiText.Number(work.MonthlyPay)}원"));
+        }
+
         [Test]
         public void HighSchoolLocksAndAppliedCardsSayWhy()
         {
@@ -345,7 +380,7 @@ namespace NthLife.UI.Tests
             Assert.That(data.Lines, Is.EqualTo(new[]
             {
                 hire.CompanyName, "직급 사원", $"월급 {UiText.Number(hire.MonthlyPay)}원", $"입사 나이 {hire.AgeAtHire}세",
-                $"학자금 대출 잔액 {UiText.Number(hire.LoanBalance)}원",
+                $"학자금 대출 잔액 {UiText.Number(hire.LoanBalance)}원", "출근은 매일 자동이에요",
             }));
             Assert.That(hire.LoanBalance, Is.GreaterThan(0));
             Assert.That(data.StartLabel, Is.EqualTo("첫 출근하기"));
@@ -427,6 +462,19 @@ namespace NthLife.UI.Tests
             Assert.That(town.Grade(false).CharacterKey, Is.EqualTo("male_university"));
         }
 
+        // 취업 준비는 학기가 아니고 카드 수가 달라요 (게시판 43). 부제의 수는 보이는 카드 수예요.
+        [Test]
+        public void JobPrepChoiceCountsItsCards()
+        {
+            JobPlay play = JobPlay.HighSchoolOnly("female");
+            var town = new PrototypePresenter(play.School, play.Rules, TestData.Schools());
+            play.Job.ChooseCareer(Career.Office);
+            ChoiceScreenData data = town.Choice(play.School.BeginSlot(), pick => { }, () => { });
+            var words = new Dictionary<int, string> { { 2, "둘" }, { 3, "셋" }, { 4, "넷" }, { 5, "다섯" } };
+            Assert.That(data.Title, Is.EqualTo("취업 준비, 이번엔 뭘 할까?"));
+            Assert.That(data.Subtitle, Is.EqualTo($"{words[data.Cards.Count]} 중 하나를 골라요"), "카드 " + data.Cards.Count);
+        }
+
         [Test]
         public void UniversityGraduateClockReadsJobPrep()
         {
@@ -448,7 +496,6 @@ namespace NthLife.UI.Tests
             Assert.That(UiText.TownName(Place.School, "university"), Is.EqualTo("대학"));
             Assert.That(UiText.TownName(Place.School, "high"), Is.EqualTo("학교"));
             Assert.That(UiText.TownName(Place.Academy, "high"), Is.EqualTo("학원"));
-            Assert.That(UiText.PlaceName(Place.Work), Is.EqualTo("회사에서 일하기"));
             Assert.That(UiText.CareerName(Career.Developer), Is.EqualTo("개발자"));
             Assert.That(UiText.CareerName(Career.Office), Is.EqualTo("회사원"));
         }

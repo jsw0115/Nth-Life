@@ -12,7 +12,7 @@ namespace NthLife.UI
     {
         private static readonly TextAlignmentOptions s_center = TextAlignmentOptions.Center;
 
-        private const float ValueMinFontSize = 6f; // 앞뒤 값 글자가 줄어드는 가장 작은 크기 (시안 단위, 초안, 게시판 24)
+        private const float ValueMinFontSize = 5f; // 앞뒤 값 글자가 줄어드는 가장 작은 크기 (시안 단위, 초안, 게시판 24)
         private const float TagPadding = 8f; // 바뀐 만큼 꼬리표의 가로 안쪽 여백 (시안 단위)
 
         [SerializeField] private HudBar _hud;

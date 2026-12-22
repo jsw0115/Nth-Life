@@ -128,7 +128,7 @@ namespace NthLife.UI
         private void ShowCompanyPick()
         {
             _companyPick.Bind(_jobPresenter.CompanyPick(
-                grade => Guarded(() => OnCompanyApply(grade)), () => Guarded(OnNextYear)));
+                grade => Guarded(() => OnCompanyApply(grade)), () => Guarded(OnNextYear), _work));
             ShowOnly(_companyPick);
         }
 

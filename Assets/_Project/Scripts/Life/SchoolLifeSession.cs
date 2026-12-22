@@ -40,6 +40,7 @@ namespace NthLife.Life
         private int _universityYears;
         private int _leaveYears;
         private int _jobPrepYears;
+        private int _prepYearsAtResign; // 마지막 사직 때까지의 취준 해 (0 = 사직한 적 없음)
         private bool _working;
         private int _workStartSlot = -1;
         private int _workSlots;
@@ -123,6 +124,9 @@ namespace NthLife.Life
         public string Stage =>
             _working ? "work" : IsJobPrepPhase ? "jobprep" : _universityYears > 0 ? "university" : "high";
 
+        /// <summary>마을 버튼 이름의 단계예요. 재수 해는 "retake"예요 (게시판 83-2).</summary>
+        public string TownStage => Stage == "high" && _retakeYears > 0 ? "retake" : Stage;
+
         /// <summary>직장을 시작했는지. 직장 단계는 취준 해를 끝낸 뒤에만 열려요 (직장 뼈대 설계 3-8).</summary>
         public bool IsWorkPhase => _working;
 
@@ -134,6 +138,9 @@ namespace NthLife.Life
 
         /// <summary>더한 취준 해의 수. 상한은 없어요 (취업 설계 4-1).</summary>
         public int JobPrepYears => _jobPrepYears;
+
+        /// <summary>마지막 사직 때까지 더한 취준 해. 0이면 사직한 적이 없거나 옛 저장이에요 (게시판 83-5).</summary>
+        public int PrepYearsAtResign => _prepYearsAtResign;
 
         /// <summary>대학을 시작했는지.</summary>
         public bool IsUniversityPhase => _universityYears > 0;
@@ -271,6 +278,7 @@ namespace NthLife.Life
             _universityYears = 0;
             _leaveYears = 0;
             _jobPrepYears = 0;
+            _prepYearsAtResign = 0;
             _working = false;
             SetRecoveryBonus(null, 0); // 집 쉬기 덤은 한 인생의 것: 새 인생은 본가(0%)에서 시작해요 (결정 456)
             _workStartSlot = -1;
@@ -396,6 +404,7 @@ namespace NthLife.Life
             }
 
             _workSlots += SlotsDone - _workStartSlot;
+            _prepYearsAtResign = _jobPrepYears;
             _working = false;
         }
 
@@ -436,7 +445,7 @@ namespace NthLife.Life
         {
             EnsurePlayable();
             int allowance = GetsAllowance ? _rules.allowance_per_slot[WealthTier] : 0;
-            SlotAllowance = SlotWeight.Apply(allowance, SlotInYear, ref _carry[_carry.Length - 1]);
+            SlotAllowance = SlotWeight.ApplyMoney(allowance, SlotInYear, ref _carry[_carry.Length - 1]);
             Money += SlotAllowance;
             Array.Clear(_slotDecay, 0, _slotDecay.Length);
             foreach (GaugeType type in GaugeTypes.Survival)
@@ -668,6 +677,19 @@ namespace NthLife.Life
         public bool CanDoAt(Place place, int slotIndex)
         {
             return _choiceSystem.CanDoAt(place, Stage, Money, slotIndex % _rules.slots_per_year);
+        }
+
+        /// <summary>
+        /// 그 장소에서 slotIndex번째 칸에 드는 비용의 범위(원)예요 (게시판 20). 돈이 드는 보기가 없으면 null이에요.
+        /// </summary>
+        public (int Min, int Max)? PriceAt(Place place, int slotIndex)
+        {
+            int inYear = slotIndex % _rules.slots_per_year;
+            var prices = _choiceSystem.At(place, Stage, inYear)
+                .ConvertAll(choice => SlotWeight.PreviewMoney(choice.cost.money, inYear));
+            prices.RemoveAll(price => price <= 0);
+            prices.Sort();
+            return prices.Count == 0 ? ((int, int)?)null : (prices[0], prices[prices.Count - 1]);
         }
 
         /// <summary>
@@ -967,6 +989,7 @@ namespace NthLife.Life
             data.working = _working;
             data.work_start_slot = _workStartSlot;
             data.work_slots = _workSlots;
+            data.prep_years_at_resign = _prepYearsAtResign;
             data.technical_at_graduation = _technicalAtGraduation;
             data.hospital_pending = _hospitalPending;
             data.parenting_pending = _parentingPending;
@@ -1083,6 +1106,7 @@ namespace NthLife.Life
             _working = data.working;
             _workStartSlot = data.work_start_slot;
             _workSlots = data.work_slots;
+            _prepYearsAtResign = data.prep_years_at_resign;
             _technicalAtGraduation = data.technical_at_graduation;
             _hospitalPending = data.hospital_pending;
             _parentingPending = data.parenting_pending;

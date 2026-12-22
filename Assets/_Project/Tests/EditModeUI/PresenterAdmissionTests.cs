@@ -38,6 +38,34 @@ namespace NthLife.UI.Tests
             _presenter = new AdmissionPresenter(_school, _admission, _rules, TestData.Schools(), TestData.Universities());
         }
 
+        // 수능은 졸업 전이에요. 재수 뒤에는 재수 해가 끝났다고 말해요 (게시판 45·83-2).
+        [Test]
+        public void TrackPickSaysWhichWinterItIs()
+        {
+            Setup(TestData.GeneralHigh);
+            TrackPickScreenData first = _presenter.TrackPick(key => { });
+            Assert.That(first.Title, Is.EqualTo("고3 겨울 · 수능을 준비해요"));
+            Assert.That(first.Hud.Time, Does.Not.Contain("졸업"));
+            _school.AddRetakeYear();
+            Assert.That(_presenter.TrackPick(key => { }).Title, Is.EqualTo("재수 1년 끝!"));
+        }
+
+        [Test]
+        public void RetakeTownCallsTheSchoolButtonRetakeAcademy()
+        {
+            Setup(TestData.GeneralHigh);
+            Assert.That(_school.TownStage, Is.EqualTo("high"));
+            _school.AddRetakeYear();
+            Assert.That(_school.TownStage, Is.EqualTo("retake"));
+            Assert.That(UiText.TownName(Place.School, _school.TownStage), Is.EqualTo("재수 학원"));
+            Assert.That(UiText.TownName(Place.Academy, _school.TownStage), Is.EqualTo("학원"));
+            foreach (Place place in new[] { Place.School, Place.Academy, Place.Outing })
+            {
+                Assert.That(Places.Paid(place, "retake", GameCalendar.WinterSlot),
+                    Is.EqualTo(Places.Paid(place, "high", GameCalendar.WinterSlot)));
+            }
+        }
+
         [Test]
         public void TrackPickMarksTheDefaultTrackAsRecommended()
         {
@@ -54,7 +82,7 @@ namespace NthLife.UI.Tests
             Setup(TestData.GeneralHigh);
             _admission.ChooseTrack("science");
             ExamResultScreenData data = _presenter.ExamResult();
-            Assert.That(data.Notice, Is.EqualTo("이 시험은 실력으로만 결정됩니다. 유료 아이템과 광고 보상은 적용되지 않습니다."));
+            Assert.That(data.Notice, Is.EqualTo("이 시험은 실력으로만 결정돼요. 유료 아이템과 광고 보상은 적용되지 않아요."));
             Assert.That(data.Areas.Select(a => a.Name), Is.EqualTo(new[] { "국어", "수학", "영어", "탐구" }));
             Assert.That(data.Grade, Is.EqualTo(_admission.Exam.Grade));
         }
@@ -129,6 +157,8 @@ namespace NthLife.UI.Tests
             MajorCardData engineering = data.Majors[0];
             Assert.That(engineering.BonusText, Does.Contain("가산 +3%p"));
             Assert.That(data.Majors[2].BonusText, Is.Empty);
+            Assert.That(engineering.Universities[0].OddsText, Does.Match(@"^합격률 \d+% \(가산 전 \d+%\)$"), "게시판 20");
+            Assert.That(data.Majors[2].Universities[0].OddsText, Does.Match(@"^합격률 \d+%$"));
             Assert.That(engineering.Universities.Count, Is.GreaterThan(0));
             Assert.That(engineering.Universities.All(u => u.OddsText.StartsWith("합격률 ")), Is.True);
         }
@@ -152,7 +182,7 @@ namespace NthLife.UI.Tests
             ApplyResult result = _admission.Apply("univ_b", "major_engineering");
             EnrollResultScreenData admitted = _presenter.EnrollResult();
             Assert.That(admitted.Headline, Is.EqualTo("합격!"));
-            Assert.That(admitted.Title, Does.Contain("B급 대학(가칭)").And.Contain("공대"));
+            Assert.That(admitted.Title, Does.Contain("새봄대학교").And.Contain("공대"));
             Assert.That(result.Admitted, Is.True);
         }
 
@@ -163,7 +193,7 @@ namespace NthLife.UI.Tests
             _admission.ChooseTrack("science");
             _admission.ContinueToPath();
             ApplyResult rejected = _admission.Apply("univ_b", "major_engineering");
-            Assert.That(_presenter.RejectedNotice(rejected), Does.Contain("불합격").And.Contain("B급 대학(가칭)"));
+            Assert.That(_presenter.RejectedNotice(rejected), Does.Contain("불합격").And.Contain("새봄대학교"));
             _admission.SkipCollege();
             EnrollResultScreenData skipped = _presenter.EnrollResult();
             Assert.That(skipped.Headline, Is.EqualTo("진학 안 함"));
@@ -188,7 +218,8 @@ namespace NthLife.UI.Tests
             _admission.ChooseTrack("science");
             _admission.ContinueToPath();
             _admission.Apply("univ_b", "major_engineering");
-            Assert.That(_presenter.EnrollSummary(), Is.EqualTo("입학: B급 대학(가칭) 공대"));
+            Assert.That(_presenter.EnrollSummary(), Is.EqualTo("입학: 새봄대학교 공대"));
+            Assert.That(_presenter.EnrollResult().Lines, Does.Contain("고등학교를 졸업했어요"), "게시판 45");
             Setup(TestData.GeneralHigh);
             _admission.ChooseTrack("science");
             _admission.ContinueToPath();

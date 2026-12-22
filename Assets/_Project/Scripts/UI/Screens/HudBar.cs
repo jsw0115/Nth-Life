@@ -18,7 +18,7 @@ namespace NthLife.UI
         private const float FloatStartBelow = 4f; // 칩 아래 끝에서 글자 위쪽까지 처음 간격 (시안 단위)
         private const float FloatRise = 14f; // 떠오르는 높이 (시안 단위)
         private const int FloatSortingOrder = 1; // 뒤에 오는 상태 카드보다 위에 그려요
-        private const float TimeMinFontSize = 8f; // 시간 칩 글자가 줄어드는 가장 작은 크기 (시안 단위, 초안, 게시판 25)
+        private const float TimeMinFontSize = 7f; // 시간 칩 글자가 줄어드는 가장 작은 크기 (시안 단위, 초안, 게시판 25)
         private const string MoneyMark = " ›"; // 돈 칩이 눌리는 칩일 때 글자 끝에 붙어요 (결정 370, 결정 422: U+203A, 폰트에 있어요)
 
         [SerializeField] private TextMeshProUGUI _time;
@@ -33,6 +33,7 @@ namespace NthLife.UI
         private bool _moneyOn;
         private string _moneyValue;
         private string _moneyFitted; // 돈 칩 최소 폭을 맞춘 글자 (글자가 바뀔 때만 다시 재요)
+        private string _tierFitted;
 
         /// <summary>시간 칩을 눌렀을 때. 직전 Show가 TimeTappable일 때만 불려요 (결정 412).</summary>
         public event Action TimeTapped;
@@ -122,6 +123,7 @@ namespace NthLife.UI
             _timeTappable = data.TimeTappable;
             _timeButton.interactable = data.TimeTappable; // 눌러도 소용없는 화면에서는 눌림 색도 안 나요
             _tier.text = string.IsNullOrEmpty(data.TierText) ? UiText.Tier(data.Tier) : data.TierText;
+            FitChip(_tier, ref _tierFitted); // "지하철 출근"이 잘리지 않아요 (게시판 60)
             _moneyValue = UiText.Money(data.Money);
             ShowMoney();
         }
@@ -154,24 +156,24 @@ namespace NthLife.UI
             if (_moneyValue != null)
             {
                 _money.text = _moneyOn ? _moneyValue + MoneyMark : _moneyValue;
-                FitMoneyChip();
+                FitChip(_money, ref _moneyFitted);
             }
         }
 
-        // 줄이 모자라도 돈 칩은 안 줄고 시간 칩이 줄어요 (결정 576). 씬에 저장되지 않아서 없으면 그때 달아요.
-        private void FitMoneyChip()
+        // 줄이 모자라도 돈·형편 칩은 안 줄고 시간 칩이 줄어요 (결정 576). 씬에 저장되지 않아서 없으면 그때 달아요.
+        private static void FitChip(TextMeshProUGUI label, ref string fitted)
         {
-            if (_money.text == _moneyFitted)
+            if (label.text == fitted)
             {
                 return;
             }
 
-            _moneyFitted = _money.text;
-            GameObject chip = _money.transform.parent.gameObject;
+            fitted = label.text;
+            GameObject chip = label.transform.parent.gameObject;
             LayoutElement element = chip.GetComponent<LayoutElement>();
             element = element != null ? element : chip.AddComponent<LayoutElement>();
             // 칩 배치는 다음 배치 때야 갱신돼서, 글자 폭에 칩 안쪽 여백을 더해 구해요.
-            element.minWidth = _money.preferredWidth + chip.GetComponent<LayoutGroup>().padding.horizontal;
+            element.minWidth = label.preferredWidth + chip.GetComponent<LayoutGroup>().padding.horizontal;
         }
 
         private void OnMoneyTapped()

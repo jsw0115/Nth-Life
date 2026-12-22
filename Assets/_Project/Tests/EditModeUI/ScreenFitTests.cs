@@ -79,6 +79,65 @@ namespace NthLife.UI.Tests
             }
 
             Assert.That(cut, Is.Empty, "가로로 잘린 글자");
+            AssertWordsWhole(view);
+        }
+
+        // 줄은 띄어쓰기에서만 바꾸고(결정 587), 가운뎃점은 줄 끝에 혼자 남지 않아요 (게시판 41·83-11).
+        private static void AssertWordsWhole(ScreenView view)
+        {
+            var broken = new List<string>();
+            foreach (TMP_Text text in view.GetComponentsInChildren<TMP_Text>())
+            {
+                text.ForceMeshUpdate();
+                TMP_TextInfo info = text.textInfo;
+                for (int i = 1; i < info.lineCount; i++)
+                {
+                    int first = info.lineInfo[i].firstCharacterIndex;
+                    string before = string.Concat(info.characterInfo.Take(first).Select(c => c.character));
+                    if (!char.IsWhiteSpace(before[before.Length - 1]) || before.TrimEnd().EndsWith("·"))
+                    {
+                        broken.Add($"{before} / {info.characterInfo[first].character}…");
+                    }
+                }
+            }
+
+            Assert.That(broken, Is.Empty, "낱말 가운데나 가운뎃점 뒤에서 줄이 바뀌었어요");
+        }
+
+        [Test]
+        public void HangulBreaksOnlyAtSpaces() =>
+            Assert.That(TMP_Settings.useModernHangulLineBreakingRules, Is.True);
+
+        // "하는 중 ·"처럼 점만 남지 않고 점이 다음 마디와 함께 넘어가요 (게시판 41). 폭은 점까지만 들어가게 좁혀요.
+        [Test]
+        public void MiddleDotMovesToTheNextLineWithItsSegment()
+        {
+            TextMeshProUGUI text = _ui.Text(_root.transform, "카페에서 ·", TextStyle.Body(14, Color.black));
+            float width = text.preferredWidth + 2f;
+            text.rectTransform.sizeDelta = new Vector2(width, 200f);
+            text.text = "카페에서 · 노는 중";
+            text.ForceMeshUpdate();
+            TMP_LineInfo second = text.textInfo.lineInfo[1];
+            Assert.That(text.textInfo.characterInfo[second.firstCharacterIndex].character, Is.EqualTo('·'));
+        }
+
+        // 저장된 화면의 글자도 다시 만들지 않고 같은 규칙을 따라요 (게시판 41).
+        [Test]
+        public void SavedSceneTextsKeepTheMiddleDotWithTheNextWord()
+        {
+            Scene scene = EditorSceneManager.OpenPreviewScene("Assets/_Project/Scenes/Main.unity");
+            try
+            {
+                GradeView saved = scene.GetRootGameObjects()
+                    .SelectMany(root => root.GetComponentsInChildren<GradeView>(true)).First();
+                GradeView view = UnityEngine.Object.Instantiate(saved, _root.transform);
+                view.EnsureBuilt(_ui);
+                Assert.That(view.GetComponentsInChildren<TMP_Text>(true).All(t => t.textPreprocessor != null));
+            }
+            finally
+            {
+                EditorSceneManager.ClosePreviewScene(scene);
+            }
         }
 
         // 자동 크기 글자는 선호 폭이 가장 큰 크기 기준이라, 줄어든 뒤 그려진 폭으로 재요 (결정 576).
@@ -168,7 +227,7 @@ namespace NthLife.UI.Tests
             GradeScreenData data = WorkGrade();
             data.Hud.Money = money;
             data.Hud.Time = UiText.WorkTime(60, "테크리드", 2);
-            data.Hud.TierText = UiText.CommuteName(Commute.Subway);
+            data.Hud.TierText = UiText.CommuteChip(Commute.Subway);
             view.Bind(data);
             view.Hud.SetMoneyButton(true);
             AssertFits(view);
@@ -183,10 +242,10 @@ namespace NthLife.UI.Tests
             GradeScreenData data = WorkGrade();
             data.Hud.Money = 99_999_999_999L;
             data.Hud.Time = UiText.WorkTime(60, "테크리드", 2);
-            data.Hud.TierText = UiText.CommuteName(Commute.Subway);
+            data.Hud.TierText = UiText.CommuteChip(Commute.Subway);
             view.Bind(data);
             AssertFits(view);
-            Assert.That(Array.Exists(view.GetComponentsInChildren<TMP_Text>(), t => t.text == "지하철"), Is.True);
+            Assert.That(Array.Exists(view.GetComponentsInChildren<TMP_Text>(), t => t.text == "지하철 출근"), Is.True);
             string tierName = UiText.Tier(data.Hud.Tier);
             Assert.That(Array.Exists(view.GetComponentsInChildren<TMP_Text>(), t => t.text == tierName),
                 Is.False, "형편 이름 대신 이동 수단이에요");
@@ -242,9 +301,11 @@ namespace NthLife.UI.Tests
 
         // 취업 준비 해의 가장 긴 시간 글자와 8자리 돈에서, 시간 글자가 줄어 칩 안에 들어가고 형편 칩에 안 닿아요 (결정 527·576).
         // oldScene이면 이 변경 전에 저장된 씬처럼 칩 상태를 지우고 실행 때처럼 Wire만 불러요 (Build는 다시 안 돌아요).
-        [TestCase(false)]
-        [TestCase(true)]
-        public void LongJobPrepTimeShrinksInsideItsChip(bool oldScene)
+        [TestCase(false, "26세 · 취업 준비 1년차 · 겨울방학", "")]
+        [TestCase(true, "26세 · 취업 준비 1년차 · 겨울방학", "")]
+        [TestCase(true, "60세 · 재취업 준비 10년차 · 겨울방학", "원룸 월세")]
+        [TestCase(true, "60세 · 재취업 준비 10년차 · 겨울방학", "원룸 월세", true)]
+        public void LongJobPrepTimeShrinksInsideItsChip(bool oldScene, string when, string home, bool large = false)
         {
             GradeView view = Build<GradeView>();
             if (oldScene)
@@ -254,12 +315,15 @@ namespace NthLife.UI.Tests
             }
 
             GradeScreenData data = _presenter.Grade(false);
-            data.Hud.Time = "26세 · 취업 준비 1년차 · 겨울방학";
+            ((RectTransform)view.transform).sizeDelta = UiTheme.ReferenceSize(large); // 큰 글자는 좁게 그려요 (게시판 37)
+            data.Hud.Time = when;
+            data.Hud.TierText = home;
             data.Hud.Money = 14_588_219L;
             view.Bind(data);
             LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)view.transform.Find("Content"));
             TMP_Text time = HudText(view, data.Hud.Time);
-            var tierChip = (RectTransform)HudText(view, UiText.Tier(data.Hud.Tier)).transform.parent;
+            string tier = home.Length > 0 ? home : UiText.Tier(data.Hud.Tier);
+            var tierChip = (RectTransform)HudText(view, tier).transform.parent;
             Assert.That(TextWidth(time), Is.LessThanOrEqualTo(time.rectTransform.rect.width + 1f), "시간 글자가 칸보다 넓어요");
             Assert.That(Right((RectTransform)time.transform.parent), Is.LessThan(Left(tierChip)), "시간 칩이 형편 칩에 닿아요");
             AssertMoneyMargin(HudText(view, UiText.Money(data.Hud.Money)));
@@ -381,7 +445,7 @@ namespace NthLife.UI.Tests
         {
             GradeView view = Build<GradeView>();
             view.Bind(_presenter.Grade(false));
-            const string longest = "방학 · 집에서 쉬는 중 · 61일 남음 · 다음: 학원에서 공부하기";
+            const string longest = "방학 · 집에서 쉬는 중 · 61일 남음";
             view.SetStatus(longest);
             AssertFits(view);
             TMP_Text status = Array.Find(view.GetComponentsInChildren<TMP_Text>(), t => t.text == longest);
@@ -390,21 +454,21 @@ namespace NthLife.UI.Tests
             Assert.That(status.isTextOverflowing, Is.False, "글자를 줄여 칸 안에 들어가요");
         }
 
-        // 상태 줄은 마디("N일 남음", "자는 중", "다음: …") 한가운데서 줄이 갈라지지 않아요 (결정 526·574).
-        [TestCase("자는 중", 93, null, 1, 0)]
-        [TestCase("자는 중", 117, null, 1, 0)]
-        [TestCase("자는 중", 117, null, 4, 99_999_999)]
-        [TestCase("문제집 풀기 하는 중", 117, null, 1, 0)]
-        [TestCase("푹 쉬는 중", 117, null, 1, 99_999_999)]
-        [TestCase("방학 · 집에서 쉬는 중", 93, null, 4, 0)]
-        [TestCase("문제집 풀기 하는 중", 9, "밖에서 놀기", 4, 9999)]
-        public void StatusSegmentsStayOnOneLine(string doing, int daysLeft, string next, int speed, int coins)
+        // 상태 줄은 마디("N일 남음", "자는 중") 한가운데서 줄이 갈라지지 않아요 (결정 526·574).
+        [TestCase("자는 중", 93, 1, 0)]
+        [TestCase("자는 중", 117, 1, 0)]
+        [TestCase("자는 중", 117, 4, 99_999_999)]
+        [TestCase("문제집 풀기 하는 중", 117, 1, 0)]
+        [TestCase("푹 쉬는 중", 117, 1, 99_999_999)]
+        [TestCase("방학 · 집에서 쉬는 중", 93, 4, 0)]
+        [TestCase("문제집 풀기 하는 중", 9, 4, 9999)]
+        public void StatusSegmentsStayOnOneLine(string doing, int daysLeft, int speed, int coins)
         {
             GradeView view = Build<GradeView>();
             view.Bind(_presenter.Grade(false));
             view.SetSpeed(speed);
             view.SetCoins(coins);
-            string text = UiText.During(doing, daysLeft, next);
+            string text = UiText.During(doing, daysLeft);
             view.SetStatus(text);
             AssertFits(view);
             TMP_Text status = Array.Find(view.GetComponentsInChildren<TMP_Text>(), t => t.text == text);
@@ -433,7 +497,7 @@ namespace NthLife.UI.Tests
         {
             GradeView view = Build<GradeView>();
             view.Bind(_presenter.Grade(false));
-            view.SetStatus("방학 · 집에서 쉬는 중 · 61일 남음 · 다음: 학원에서 공부하기");
+            view.SetStatus("방학 · 집에서 쉬는 중 · 61일 남음");
             view.SetCoins(999);
             AssertFits(view);
             Assert.That(view.CoinsText, Is.EqualTo("메뉴 · 999코인"));
@@ -454,7 +518,7 @@ namespace NthLife.UI.Tests
         {
             GradeView view = Build<GradeView>();
             view.Bind(_presenter.Grade(false));
-            view.SetStatus("방학 · 집에서 쉬는 중 · 61일 남음 · 다음: 학원에서 공부하기");
+            view.SetStatus("방학 · 집에서 쉬는 중 · 61일 남음");
             view.SetCoins(99999);
             AssertFits(view);
             Assert.That(view.CoinsText, Is.EqualTo("메뉴 · 99999코인"));
@@ -596,14 +660,36 @@ namespace NthLife.UI.Tests
             AssertFits(view);
         }
 
-        // 게시판 50·52·73·78·80·83에서 더한 글자가 모두 폰트에 있어요.
+        // 바뀐 버튼 이름("더 일하기"·"워라밸"·"재수 학원")과 값 범위가 마을 버튼에 들어가요 (게시판 20·49·58·83-2).
+        [TestCase("work")]
+        [TestCase("retake")]
+        [TestCase("high")]
+        public void TownButtonTextsFit(string stage)
+        {
+            GradeView view = Build<GradeView>();
+            GradeScreenData data = stage == "work" ? WorkGrade() : _presenter.Grade(false);
+            data.TownStage = stage;
+            view.Bind(data);
+            if (stage != "work")
+            {
+                view.Map.SetAffordable(new TownLoop(_session, TestData.Rules()), null);
+            }
+
+            AssertFits(view);
+        }
+
+        // 게시판에서 더한 글자가 모두 폰트에 있어요.
         [Test]
         public void BoardTextsAreInTheFont()
         {
             var assets = AssetDatabase.LoadAssetAtPath<UiAssets>("Assets/_Project/Art/UI/UiAssets.asset");
             const string texts = "특급승진은 놓쳤어요 정규 심사는 내년 확률 1년 해 보니 별거 없더라 너도 올해는 될 줄 알았는데 이번엔 후배가 "
                 + "됐대 힘내, 오늘 밥은 내가 살게 합격률 %p 45세까지 폭락장이에요 가진 주식은 없어요 작년에 2년 전에 점으로 대학에 "
-                + "갔어요 출석 도장 휴직 이 판에 쓴 환생석은 돌아오지 않아요";
+                + "갔어요 출석 도장 휴직 이 판에 쓴 환생석은 돌아오지 않아요 재취업 준비 더 일하기 워라밸 야근을 거절하면 1점 출근은 매일 자동이에요 "
+                + "세까지 갚아요 은퇴 뒤에도 매달 나가요 에서 노는 중 별마루대학교 가온누리 새봄 늘해랑 해솔 달빛 다온전문대학 "
+                + "결정돼요 적용되지 않아요 조언이 아니에요 가산 전 벌이 모범생 자유로운 영혼 쪽 한가운데 이번 학기 방학 용돈 만원 ~"
+                + "고3 겨울 수능을 준비해요 재수 1년 끝! 학원 어느 쪽으로 취업 둘 셋 넷 다섯 중 하나를 골라요 글자 크기 크게 보통 버전 "
+                + "답하지 않고 넘어가면 이 대답이에요 고등학교를 졸업했어요 여행 중 지하철 출근";
             Assert.That(texts.Where(c => !assets.BodyFont.HasCharacter(c, true, true)), Is.Empty);
             Assert.That(assets.TitleFont.HasCharacter('휴', true, true), Is.True, "계열 그림 자리 글자");
         }
@@ -1164,7 +1250,7 @@ namespace NthLife.UI.Tests
             view.Bind(presenter.Menu(MoneyTab.House, new MoneyActions()));
             AssertFits(view);
             WorkCardPopup popup = Build<WorkCardPopup>();
-            popup.Bind(WorkEventPresenter.BuyCard(purchase, 5, () => { }, () => { }));
+            popup.Bind(WorkEventPresenter.BuyCard(purchase, 5, 55, () => { }, () => { }));
             AssertCardFits(popup);
             var sale = new HouseSale(999_999_999_999L, 999_999_999_999L, 99_999_999_999L, -99_999_999_999L, false);
             popup.Bind(WorkEventPresenter.SellCard(sale, () => { }, () => { }));
@@ -1646,7 +1732,8 @@ namespace NthLife.UI.Tests
             AssertCardFits(popup);
             popup.Bind(MenuPresenter.Shop(() => { }, () => { }));
             AssertCardFits(popup);
-            popup.Bind(MenuPresenter.Settings(new SettingsData(), key => { }, () => { }));
+            var settings = new SettingsData { missed_overtime_accept = true };
+            popup.Bind(MenuPresenter.Settings(settings, key => { }, () => { }, "10.20.30"));
             AssertCardFits(popup);
         }
 
@@ -1733,6 +1820,7 @@ namespace NthLife.UI.Tests
                 .Where(t => t.GetPreferredValues(t.text).x > ((RectTransform)t.transform.parent).rect.width + 1f)
                 .Select(t => t.text).ToList();
             Assert.That(wide, Is.Empty, "버튼 한 줄을 넘는 글자");
+            AssertWordsWhole(popup);
         }
 
         [Test]

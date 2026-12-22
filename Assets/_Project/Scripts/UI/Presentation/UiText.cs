@@ -37,26 +37,13 @@ namespace NthLife.UI
                 case SettingKey.Sound: return "소리: " + OnOff(s.sound_on);
                 case SettingKey.Vibration: return "진동: " + OnOff(s.vibration_on);
                 case SettingKey.Notification: return "알림: " + OnOff(s.notification_on);
+                case SettingKey.MissedOvertime: return "놓친 강제 야근: " + (s.missed_overtime_accept ? "받기" : "거절");
+                case SettingKey.TextSize: return "글자 크기: " + (s.large_text ? "크게" : "보통");
                 default: throw new ArgumentOutOfRangeException(nameof(key));
             }
         }
 
         private static string OnOff(bool on) => on ? "켜짐" : "꺼짐";
-
-        /// <summary>하려는 일의 이름 (마을 아래 버튼 6개와 같아요, 결정 310).</summary>
-        public static string PlaceName(Place place)
-        {
-            switch (place)
-            {
-                case Place.Home: return "집에서 쉬기";
-                case Place.HomeStudy: return "집에서 공부하기";
-                case Place.School: return "학교에서 공부하기";
-                case Place.Academy: return "학원에서 공부하기";
-                case Place.Playground: return "밖에서 놀기";
-                case Place.Work: return "회사에서 일하기";
-                default: return "놀러가기";
-            }
-        }
 
         /// <summary>
         /// 마을 아래 버튼에 적는 짧은 이름. 대학 단계에서는 학교가 "대학", 학원이 "도서관"이에요 (결정 325).
@@ -78,11 +65,22 @@ namespace NthLife.UI
             {
                 case Place.Home: return "집 쉬기";
                 case Place.HomeStudy: return "집 공부";
-                case Place.School: return stage == "jobprep" ? "회사" : stage == "university" ? "대학" : "학교";
-                case Place.Academy: return stage == "high" ? "학원" : "도서관";
+                case Place.School: return SchoolName(stage);
+                case Place.Academy: return stage == "high" || stage == "retake" ? "학원" : "도서관";
                 case Place.Playground: return "밖 놀기";
                 case Place.Work: return "회사";
                 default: return "놀러가기";
+            }
+        }
+
+        private static string SchoolName(string stage)
+        {
+            switch (stage)
+            {
+                case "jobprep": return "회사";
+                case "university": return "대학";
+                case "retake": return "재수 학원";
+                default: return "학교";
             }
         }
 
@@ -93,10 +91,10 @@ namespace NthLife.UI
             {
                 case Place.Home: return "집 쉬기";
                 case Place.HomeStudy: return "공부";
-                case Place.School: return "회사";
-                case Place.Work: return "회사";
+                case Place.School: return "더 일하기"; // 출근은 자동이라 이 버튼은 야근이에요 (게시판 49)
+                case Place.Work: return "더 일하기";
                 case Place.Academy: return "부업";
-                case Place.Playground: return "취미";
+                case Place.Playground: return "워라밸";
                 default: return "여행";
             }
         }
@@ -111,7 +109,7 @@ namespace NthLife.UI
         public static string ClosedRole(bool vacation) => vacation ? "방학" : "쉬어요";
 
         /// <summary>직장 [취미] 버튼의 설명 ("워라밸 3점"). 제안 (구현계획_직장말풍선 최종 리뷰).</summary>
-        public static string LifePointsNote(int points) => $"워라밸 {points}점";
+        public static string LifePointsNote(int points) => $"{points}점";
 
         /// <summary>쉬는 장소를 눌렀을 때 말풍선 글자.</summary>
         public static string ClosedTap(bool vacation) =>
@@ -136,6 +134,9 @@ namespace NthLife.UI
 
         /// <summary>번아웃 휴직 칸의 계열이에요 (게시판 83-1). 판 저장에 이 글자가 남으니 바꾸지 않아요.</summary>
         public const string LeaveKey = "leave";
+
+        /// <summary>직장에서 놀러가는 칸의 갈래예요. 버튼·예약처럼 "여행"이라고 해요 (게시판 62).</summary>
+        public const string TripKey = "trip";
 
         /// <summary>계열 이름. rest는 강제 휴식, hospital은 입원, leave는 번아웃 휴직이에요.</summary>
         public static string Category(string key)
@@ -263,6 +264,9 @@ namespace NthLife.UI
 
         /// <summary>이동 수단 이름: "도보", "버스", "지하철", "자차" (결정 230). 직장 단계 형편 칩에 보여요.</summary>
         public static string CommuteName(Commute commute) => s_commutes[(int)commute];
+
+        /// <summary>직장 단계 형편 칩: "도보 출근" (게시판 60).</summary>
+        public static string CommuteChip(Commute commute) => CommuteName(commute) + " 출근";
 
         private static readonly string[] s_burnouts = { "정상", "피곤", "지침", "번아웃" };
 
@@ -568,6 +572,18 @@ namespace NthLife.UI
 
         private static readonly string[] s_homes = { "알뜰한 집", "소박한 집", "포근한 집", "여유로운 집", "넉넉한 집" };
 
+        /// <summary>장소 값 범위 "3만~15만원" (게시판 20). 1만 원 아래는 원 단위 그대로예요.</summary>
+        public static string PriceRange(int min, int max) =>
+            min == max ? Short(min) + "원" : $"{Low(min, max)}~{Short(max)}원";
+
+        // 둘 다 만 단위면 앞의 "만"은 한 번만 써서 좁은 버튼에 들어가게 해요: "3~15.1만원".
+        private static string Low(int min, int max) =>
+            min >= 10000 && max >= 10000 ? Short(min).TrimEnd('만') : Short(min);
+
+        private static string Short(int value) => value < 10000
+            ? Number(value) : (value / 10000.0).ToString("0.#", CultureInfo.InvariantCulture) + "만";
+
+
         /// <summary>"포근한 집" (형편 0~4의 이름, 결정 331). 번호는 화면에 보이지 않아요.</summary>
         public static string Tier(int tier) => s_homes[tier];
 
@@ -652,13 +668,12 @@ namespace NthLife.UI
             }
         }
 
-        /// <summary>아래 한 줄 안내 "문제집 풀기 하는 중 · 37일 남음 · 다음: 학원에서 공부하기".</summary>
-        public static string Doing(string title, int daysLeft, string next) =>
-            During(DoingPhrase(title, null), daysLeft, next);
+        /// <summary>아래 한 줄 안내 "문제집 풀기 하는 중 · 37일 남음". 예약한 다음 일은 초록 띠가 알려 줘요 (게시판 63).</summary>
+        public static string Doing(string title, int daysLeft) => During(DoingPhrase(title, null), daysLeft);
 
         /// <summary>
         /// 지금 하는 일 문구. 입원은 "입원 중", 번아웃 휴직은 "휴직 중", 강제 휴식(rest)은 "푹 쉬는 중",
-        /// 육아 칸은 "육아 중", 계절학기는 "계절학기 듣는 중", 그 밖에는 "{title} 하는 중".
+        /// 놀러가는 곳은 "{title}에서 노는 중", 육아 칸은 "육아 중", 계절학기는 "계절학기 듣는 중", 그 밖에는 "{title} 하는 중".
         /// </summary>
         public static string DoingPhrase(string title, string categoryKey)
         {
@@ -668,8 +683,19 @@ namespace NthLife.UI
                 case LeaveKey: return "휴직 중";
                 case "rest": return "푹 쉬는 중";
                 case ParentingKey: return "육아 중";
-                default: return title == UniversityRules.SeasonalTitle ? $"{title} 듣는 중" : $"{title} 하는 중";
+                case TripKey: return $"{title} 여행 중";
+                default: return TitlePhrase(title);
             }
+        }
+
+        private static string TitlePhrase(string title)
+        {
+            if (Outings.IsVenueTitle(title))
+            {
+                return $"{title}에서 노는 중";
+            }
+
+            return title == UniversityRules.SeasonalTitle ? $"{title} 듣는 중" : $"{title} 하는 중";
         }
 
         /// <summary>
@@ -689,17 +715,13 @@ namespace NthLife.UI
             vacation && !working ? VacationPhrase(doing, place) : doing;
 
         /// <summary>
-        /// "입원 중 · 12일 남음 · 다음: 밖에서 놀기" 모양. 마디(" · "로 나뉜 덩어리)는 줄바꿈 금지(TMP nobr)라
+        /// "입원 중 · 12일 남음" 모양. 마디(" · "로 나뉜 덩어리)는 줄바꿈 금지(TMP nobr)라
         /// "남음"처럼 낱말 한가운데서 줄이 갈라지지 않아요 (결정 526·574). 아래 안내 줄 말고는 쓰지 않아요.
         /// </summary>
-        public static string During(string doing, int daysLeft, string next)
-        {
-            string queued = string.IsNullOrEmpty(next) ? string.Empty : $" · 다음: {next}";
-            return NoBreak($"{doing} · {daysLeft}일 남음{queued}");
-        }
+        public static string During(string doing, int daysLeft) => NoBreak($"{doing} · {daysLeft}일 남음");
 
         /// <summary>" · "로 나뉜 마디마다 줄바꿈 금지(TMP nobr)를 씌워요. 마디 사이 " · "에서는 줄이 바뀔 수 있어요.</summary>
-        public static string NoBreak(string text) => "<nobr>" + text.Replace(" · ", "</nobr> · <nobr>") + "</nobr>";
+        public static string NoBreak(string text) => "<nobr>" + text.Replace(" · ", "</nobr> <nobr>· ") + "</nobr>";
 
         /// <summary>수업 중 말풍선 버튼 글자 "언어!" (하루 흐름 ★3).</summary>
         public static string BubbleLabel(GaugeType type) => GaugeName(type) + "!";

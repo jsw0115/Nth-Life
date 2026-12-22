@@ -77,15 +77,16 @@ namespace NthLife.Life
 
         /// <summary>
         /// 그 취준 보기 한 번이 더하는 합격률(%p)이에요. 합격률과 관계없는 보기는 0이에요 (게시판 73).
-        /// shortcut: 인턴은 경력 보정 상한(CareerMax)을 안 봐요. 재취업 5년 차부터는 실제로 안 오르니 그때 경력을 받게 바꿔요.
+        /// 인턴은 경력 보정 상한(CareerMax)까지만 올라요: 경력 5년부터는 0이에요.
         /// </summary>
-        public static int ChoiceBonus(string choiceId)
+        public static int ChoiceBonus(string choiceId, int careerYears)
         {
             switch (choiceId)
             {
                 case JobPrepRules.InterviewStudyId: return InterviewStudyBonus;
                 case JobPrepRules.SuitId: return SuitBonus;
-                case JobPrepRules.InternId: return InternCareer;
+                case JobPrepRules.InternId:
+                    return CareerBonus(careerYears, true) - CareerBonus(careerYears, false);
                 default: return 0;
             }
         }
@@ -165,12 +166,30 @@ namespace NthLife.Life
         /// <summary>표시 합격률 (회사 고르기 화면). 코딩 테스트 점수가 없으면 개발자도 0을 더해요.</summary>
         public static int ShownRate(HireProfile p, string companyGrade, int? codingScore)
         {
-            int rate = BaseRate(companyGrade) + UniversityBonus(p.UniversityGrade);
-            rate += p.VocationalPreferred ? VocationalPreferred : 0;
-            rate += Adjust(p.Ability) + CareerBonus(p) + Math.Min(p.Certificates * CertificateEach, CertificateMax);
-            rate += p.Career == Career.Developer && codingScore.HasValue ? Adjust(codingScore.Value) : 0;
-            rate += p.MajorMatch ? MajorMatchBonus : 0;
-            return Clamp(rate + ExtraBonus(p));
+            var rate = 0;
+            foreach (int part in RateParts(p, companyGrade, codingScore))
+            {
+                rate += part;
+            }
+
+            return Clamp(rate);
+        }
+
+        /// <summary>
+        /// 표시 합격률의 항목별 값이에요 (게시판 12). 순서: 기본, 대학, 취업학교, 능력, 경력, 자격증, 코딩, 전공,
+        /// 면접 스터디, 정장, 회사원 연습 (뒤의 셋은 이 구현에서 새로 더한 제안값).
+        /// </summary>
+        public static int[] RateParts(HireProfile p, string companyGrade, int? codingScore)
+        {
+            return new[]
+            {
+                BaseRate(companyGrade), UniversityBonus(p.UniversityGrade),
+                p.VocationalPreferred ? VocationalPreferred : 0, Adjust(p.Ability),
+                CareerBonus(p.CareerYears, p.Intern), Math.Min(p.Certificates * CertificateEach, CertificateMax),
+                p.Career == Career.Developer && codingScore.HasValue ? Adjust(codingScore.Value) : 0,
+                p.MajorMatch ? MajorMatchBonus : 0, p.InterviewStudy ? InterviewStudyBonus : 0,
+                p.Suit ? SuitBonus : 0, p.Career == Career.Office ? p.PracticeLevel * OfficePracticeBonus : 0,
+            };
         }
 
         /// <summary>최종 합격률 = 표시 합격률 + 지식 문제 + 성향 문제.</summary>
@@ -234,15 +253,8 @@ namespace NthLife.Life
         }
 
         // 경력 보정: 경력 연수 × 2 + 인턴 2, 최대 10 (구현 계획 R17).
-        private static int CareerBonus(HireProfile p) =>
-            Math.Min(p.CareerYears * CareerPerYear + (p.Intern ? InternCareer : 0), CareerMax);
-
-        // 이 구현에서 새로 더한 보정: 스터디, 정장, 회사원 연습 (제안값).
-        private static int ExtraBonus(HireProfile p)
-        {
-            int bonus = (p.InterviewStudy ? InterviewStudyBonus : 0) + (p.Suit ? SuitBonus : 0);
-            return bonus + (p.Career == Career.Office ? p.PracticeLevel * OfficePracticeBonus : 0);
-        }
+        private static int CareerBonus(int years, bool intern) =>
+            Math.Min(years * CareerPerYear + (intern ? InternCareer : 0), CareerMax);
 
         private static int IndexOf(string grade)
         {

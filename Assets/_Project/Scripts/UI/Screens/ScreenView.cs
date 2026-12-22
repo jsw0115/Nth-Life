@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -44,6 +45,11 @@ namespace NthLife.UI
             {
                 Build(ui);
                 _built = true;
+            }
+
+            foreach (TMP_Text text in GetComponentsInChildren<TMP_Text>(true))
+            {
+                text.textPreprocessor = DotBinder.Instance; // 저장된 화면의 글자에도 붙여요 (저장되지 않는 값이에요)
             }
 
             if (Application.isPlaying)

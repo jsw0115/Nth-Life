@@ -169,11 +169,39 @@ namespace NthLife.UI.Tests
         {
             WorkPlay play = Resigned();
             PrototypePresenter town = Town(play);
+            town.SetFinance(new FinanceSession(play.School, new SystemRandom(1)));
             Assert.That(town.Grade(true).Hud.Time, Does.StartWith($"{play.School.Age - 1}세 · "));
             play.School.AddJobPrepYear();
-            Assert.That(town.Grade(false).Hud.Time, Is.EqualTo($"{play.School.Age}세 · 취업 준비 2년차 · 1학기"));
+            Assert.That(town.Grade(false).Hud.Time, Is.EqualTo($"{play.School.Age}세 · 재취업 준비 1년차 · 1학기"));
+            Assert.That(town.Grade(false).Hud.TierText, Is.EqualTo(UiText.HomeStageName(HomeStage.Parents)));
             play.Slot(Place.Home);
-            Assert.That(town.Grade(false).Hud.Time, Is.EqualTo($"{play.School.Age}세 · 취업 준비 2년차 · 여름방학"));
+            Assert.That(town.Grade(false).Hud.Time, Is.EqualTo($"{play.School.Age}세 · 재취업 준비 1년차 · 여름방학"));
+        }
+
+        // 경력 5년이면 경력 보정이 이미 상한이라 인턴은 합격률을 올리지 않아요. 안 오르는 값은 적지 않아요 (게시판 73).
+        [TestCase(3, "합격률 +2%p")]
+        [TestCase(4, null)]
+        public void InternCardShowsOnlyTheRealHireRateGain(int years, string rate)
+        {
+            WorkPlay play = WorkPlay.Tenured(years);
+            play.Work.RequestResign();
+            play.Year();
+            play.Work.Settle();
+            ChoiceData intern = play.School.FindChoice(JobPrepRules.InternId);
+            var slot = new SlotStart { Options = { intern }, Affordable = { intern } };
+            string card = Town(play).Choice(slot, picked => { }, () => { }).Cards[0].Effect;
+            Assert.That(card, rate != null ? Does.Contain(rate) : Does.Not.Contain("합격률"));
+        }
+
+        // 직장인에게는 용돈 줄이 없어요 (게시판 38).
+        [Test]
+        public void WorkerFootnoteHasNoAllowanceLine()
+        {
+            WorkPlay play = WorkPlay.Tenured(1);
+            PrototypePresenter town = Town(play);
+            town.Snapshot();
+            play.Slot(Place.Home);
+            Assert.That(town.Result("집에서 쉬기", "rest").Footnote, Does.Not.Contain("용돈"));
         }
 
         // 한 해 다니고 다음 해에 사직서를 내 결산까지 마친 판이에요 (직장 8칸).
@@ -216,7 +244,7 @@ namespace NthLife.UI.Tests
             HudData hud = town.Grade(false).Hud;
             Assert.That(play.Work.RankName, Is.EqualTo("과장"));
             Assert.That(hud.Time, Is.EqualTo($"{play.School.Age}세 · 과장 · 상반기"));
-            Assert.That(hud.TierText, Is.EqualTo("지하철"));
+            Assert.That(hud.TierText, Is.EqualTo("지하철 출근"));
             Assert.That(UiText.CommuteName(Commute.Walk), Is.EqualTo("도보"));
             Assert.That(UiText.CommuteName(Commute.Bus), Is.EqualTo("버스"));
             Assert.That(UiText.CommuteName(Commute.Car), Is.EqualTo("자차"));
@@ -228,10 +256,10 @@ namespace NthLife.UI.Tests
         {
             WorkPlay play = WorkPlay.AtLevel(3);
             WorkPresenter presenter = play.Presenter();
-            Assert.That(presenter.YearEnd(p => { }, () => { }).Hud.TierText, Is.EqualTo("지하철"));
+            Assert.That(presenter.YearEnd(p => { }, () => { }).Hud.TierText, Is.EqualTo("지하철 출근"));
             InterviewSession run = InterviewSession.PromotionExam(
                 TestData.Bank(), Career.Office, "C", 4, new SystemRandom(3));
-            Assert.That(presenter.ExamQuiz(run, i => { }).Hud.TierText, Is.EqualTo("지하철"));
+            Assert.That(presenter.ExamQuiz(run, i => { }).Hud.TierText, Is.EqualTo("지하철 출근"));
         }
 
         [Test]
@@ -615,9 +643,9 @@ namespace NthLife.UI.Tests
             Assert.That(UiText.WorkTerm(2), Is.EqualTo("하반기"));
             Assert.That(UiText.TownName(Place.Home, "work"), Is.EqualTo("집 쉬기"));
             Assert.That(UiText.TownName(Place.HomeStudy, "work"), Is.EqualTo("공부"));
-            Assert.That(UiText.TownName(Place.School, "work"), Is.EqualTo("회사"));
+            Assert.That(UiText.TownName(Place.School, "work"), Is.EqualTo("더 일하기"));
             Assert.That(UiText.TownName(Place.Academy, "work"), Is.EqualTo("부업"));
-            Assert.That(UiText.TownName(Place.Playground, "work"), Is.EqualTo("취미"));
+            Assert.That(UiText.TownName(Place.Playground, "work"), Is.EqualTo("워라밸"));
             Assert.That(UiText.TownName(Place.Outing, "work"), Is.EqualTo("여행"));
         }
 
@@ -717,12 +745,12 @@ namespace NthLife.UI.Tests
                 view.Map.SetAffordable(loop, play.Work);
                 TMP_Text[] texts = view.Map.GetComponentsInChildren<TMP_Text>();
                 Assert.That(texts.Select(t => t.text), Does.Not.Contain("쉬어요"));
-                TMP_Text note = texts.Single(t => t.text == "워라밸 2점");
+                TMP_Text note = texts.Single(t => t.text == "2점");
                 Assert.That(note.color, Is.Not.EqualTo(UiTheme.DangerInk), "닫힌 빨간 글자가 아니에요");
                 view.Map.SetAffordable(loop, null);
                 texts = view.Map.GetComponentsInChildren<TMP_Text>();
                 Assert.That(texts.Select(t => t.text), Does.Contain("쉬어요"), "직장이 아니면 원래대로");
-                Assert.That(texts.Select(t => t.text), Does.Not.Contain("워라밸 2점"));
+                Assert.That(texts.Select(t => t.text), Does.Not.Contain("2점"));
             }
             finally
             {

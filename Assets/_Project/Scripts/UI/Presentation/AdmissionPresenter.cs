@@ -14,7 +14,7 @@ namespace NthLife.UI
     public sealed class AdmissionPresenter
     {
         /// <summary>정정당당 문구 (설계 4-2, 결정 247).</summary>
-        public const string FairPlayNotice = "이 시험은 실력으로만 결정됩니다. 유료 아이템과 광고 보상은 적용되지 않습니다.";
+        public const string FairPlayNotice = "이 시험은 실력으로만 결정돼요. 유료 아이템과 광고 보상은 적용되지 않아요.";
 
         private static readonly string[] s_trackKeys = { SuneungRules.Science, SuneungRules.Humanities, SuneungRules.Arts };
         // 영역마다 규칙 한두 줄이에요 (게시판 14, 문구는 제안).
@@ -55,7 +55,8 @@ namespace NthLife.UI
         public TrackPickScreenData TrackPick(Action<string> pick)
         {
             string recommended = _admission.DefaultTrack();
-            var data = new TrackPickScreenData { Hud = Hud("고교 졸업") };
+            var data = new TrackPickScreenData { Hud = Hud("고3 겨울") };
+            MarkRetake(data);
             foreach (string key in s_trackKeys)
             {
                 string captured = key;
@@ -106,6 +107,20 @@ namespace NthLife.UI
                     : $"맞힘 {game.Right} · 틀림 {game.Wrong} → 시험 {game.Score}점\n능력치와 반씩 섞은 점수예요",
                 ButtonLabel = last ? "수능 결과 보기" : "다음 영역으로",
             };
+        }
+
+        // 재수 뒤 수능은 졸업 뒤예요 (게시판 83-2).
+        private void MarkRetake(TrackPickScreenData data)
+        {
+            int retakes = _session.RetakeYears;
+            if (retakes <= 0)
+            {
+                return;
+            }
+
+            data.Hud = Hud($"재수 {retakes}년 끝");
+            data.Title = $"재수 {retakes}년 끝!";
+            data.Subtitle = "수능 전에 어느 쪽으로 준비할지 골라요";
         }
 
         /// <summary>수능 결과. 영역 4개와 점수, 등급이에요.</summary>
@@ -186,6 +201,11 @@ namespace NthLife.UI
         public EnrollResultScreenData EnrollResult()
         {
             var data = new EnrollResultScreenData { Hud = Hud("입학") };
+            if (_admission.RetakeCount == 0)
+            {
+                data.Lines.Add("고등학교를 졸업했어요"); // 졸업 말은 수능 결과 뒤에 해요 (게시판 45)
+            }
+
             if (_admission.SkippedCollege)
             {
                 data.Headline = "진학 안 함";
@@ -194,6 +214,12 @@ namespace NthLife.UI
                 return data;
             }
 
+            ApplyAdmitted(data);
+            return data;
+        }
+
+        private void ApplyAdmitted(EnrollResultScreenData data)
+        {
             UniversityData university = _table.universities.First(u => u.id == _admission.EnrolledUniversityId);
             MajorData major = _table.majors.FirstOrDefault(m => m.id == _admission.EnrolledMajorId);
             data.Headline = "합격!";
@@ -203,8 +229,6 @@ namespace NthLife.UI
             {
                 data.Lines.Add($"재수 {_admission.RetakeCount}번 끝에 들어갔어요");
             }
-
-            return data;
         }
 
         /// <summary>최종 요약에 넣을 한 줄 ("입학: B급 대학(가칭) 공대", "진학 안 함").</summary>
@@ -233,9 +257,11 @@ namespace NthLife.UI
                 string universityId = university.id;
                 string majorId = option.Major.id;
                 int odds = UniversitySystem.Odds(option.Grade, university, option.Bonus, 0);
+                int plain = UniversitySystem.Odds(option.Grade, university, 0, 0); // 가산 없는 원래 확률 (게시판 20)
+                string before = plain == odds ? string.Empty : $" (가산 전 {plain}%)";
                 card.Universities.Add(new UniversityRowData
                 {
-                    Name = university.name, GradeText = $"{university.grade}급", OddsText = $"합격률 {odds}%",
+                    Name = university.name, GradeText = $"{university.grade}급", OddsText = $"합격률 {odds}%{before}",
                     Pick = () => apply(universityId, majorId),
                 });
             }

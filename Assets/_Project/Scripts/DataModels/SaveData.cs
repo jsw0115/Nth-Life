@@ -142,6 +142,8 @@ namespace NthLife.DataModels
         /// 칸만 남겨 뒀어요. 아무도 읽지 않아요.
         /// </summary>
         public bool missed_overtime_accept;
+        /// <summary>글자를 크게 보는지 (게시판 37). 예전 세이브에 없으면 보통이에요.</summary>
+        public bool large_text;
     }
 
     /// <summary>

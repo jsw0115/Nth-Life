@@ -18,6 +18,9 @@ namespace NthLife.Life
         /// <summary>직장 여행(연차)의 멘탈 효과. 4곳 모두 같아요 (직장 뼈대 설계 3-2, 제안값).</summary>
         private const int WorkMental = 15;
 
+        /// <summary>놀러가기에서 가는 곳의 이름인지 ("카페").</summary>
+        public static bool IsVenueTitle(string title) => System.Array.IndexOf(s_titles, title) >= 0;
+
         /// <summary>고교(17~19세) 놀러가기 선택지 4개.</summary>
         public static List<ChoiceData> Drafts() => Drafts("high");
 

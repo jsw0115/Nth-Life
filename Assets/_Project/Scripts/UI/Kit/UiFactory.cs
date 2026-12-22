@@ -265,6 +265,7 @@ namespace NthLife.UI
             text.alignment = style.Align;
             text.textWrappingMode = TextWrappingModes.Normal;
             text.raycastTarget = false;
+            text.textPreprocessor = DotBinder.Instance;
             text.text = value;
             return text;
         }
@@ -395,5 +396,16 @@ namespace NthLife.UI
             LayoutElement element = target.GetComponent<LayoutElement>();
             return element != null ? element : target.gameObject.AddComponent<LayoutElement>();
         }
+    }
+
+    /// <summary>
+    /// " · "의 점을 다음 마디에 묶어 줄 끝에 점이 남지 않게 해요 (게시판 41). text 값은 그대로이고 그릴 때만 바꿔요.
+    /// 글꼴에 없는 글자(U+00A0)를 쓰지 않으려고 nobr 태그로 띄어쓰기를 묶어요.
+    /// </summary>
+    public sealed class DotBinder : ITextPreprocessor
+    {
+        public static readonly DotBinder Instance = new DotBinder();
+
+        public string PreprocessText(string text) => text?.Replace(" · ", " <nobr>· </nobr>");
     }
 }
