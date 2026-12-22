@@ -11,6 +11,7 @@ import os
 import re
 import sqlite3
 import sys
+import unicodedata
 from collections import Counter, defaultdict
 from contextlib import redirect_stdout
 from fractions import Fraction as F
@@ -19,6 +20,7 @@ MAX_SHARE = 0.4        # 정답이 가장 긴 보기이거나 같은 순위의 �
 MIN_RANKED = 20        # 수를 고르는 문항이 이보다 적은 묶음은 순위가 우연히 몰릴 수 있어 안 봐요
 MAX_TEXT = 251         # 지금 화면에 맞는 가장 긴 문제 글자 수 (JI-DEV-H-09, ScreenFitTests)
 MAX_LINES = 14
+MAX_CODE_WIDTH = 34    # v1에서 가장 넓은 코드 줄 (eq_d_h04). 한글은 두 칸으로 세요
 MAX_OPTION = 26        # ScreenFitTests.LongestQuiz의 보기 글자 수
 EXAM_QUESTIONS = 10    # 한 시험의 문항 수 (HiringRules.CodingQuestions)
 RECENT_EXAMS = 2       # 최근에 낸 문제로 빼는 시험 수 (문제 id 20개)
@@ -403,11 +405,17 @@ def explanation_errors(q, expected):
 
 # ---- 묶음 ----
 
+def code_width(line):
+    return sum(2 if unicodedata.east_asian_width(c) in 'WF' else 1 for c in line)
+
+
 def fit_errors(q):
     options = q.get('options') or [a['text'] for a in q['answers']]
     errors = [f'보기가 {len(o)}자 (최대 {MAX_OPTION}자): {o}' for o in options if len(o) > MAX_OPTION]
     if len(q['text']) > MAX_TEXT or q['text'].count('\n') >= MAX_LINES:
         errors.append('문제가 지금 화면에 맞는 길이를 넘음')
+    if any(code_width(line) > MAX_CODE_WIDTH for line in split_code(q['text'])[1].splitlines()):
+        errors.append(f'코드 줄이 {MAX_CODE_WIDTH}칸을 넘음')
     if any(re.search(r'<[^>\n]*>', t) for t in [*options, q['explanation']]):
         errors.append('화면 글자 꾸밈 태그로 읽힐 수 있는 <…>가 있음')
     return errors

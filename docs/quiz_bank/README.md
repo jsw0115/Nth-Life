@@ -65,6 +65,7 @@ cd tools/content_gen && python3 -I verify_quiz_bank.py ../../data/quiz_bank/v2 .
 | `job_*`, `company_interview`, `major_*` | 너무 뻔하던 오답을 다시 썼어요. 바꾼 문항은 각 파일의 변경 이력에 있어요 |
 | [`style_interview`](./v2/style_interview.md) | 정답이 없어서 해설에 "무엇을 보는 질문인지"를 적었어요. 보기는 그대로예요 |
 
+- 게임이 읽는 여섯 파일(`exam_*`, `job_*`, `company_interview`, `style_interview`)은 `Assets/_Project/Data/QuizBank/v1/`에 있어요. 폴더 이름은 v1이지만 내용은 `data/quiz_bank/v2/`와 같아요 (씬 연결과 C# 경로를 지키려고 자리만 그대로 둠).
 - 시험의 오답을 다시 고른 까닭: v1 개발자 90문항은 정답이 모두 "보기에서 두 번째로 작은 수"였어요.
 - 3문항 이상인 틀이 난이도마다 10개 넘게 있어요. 지난 두 해의 20문항을 빼도 틀이 안 겹치게 10문항을 뽑을 수 있어요.
 - `verify_quiz_bank.py`는 시험 360문항의 정답을 모두, 면접은 계산할 수 있는 문항만 다시 구해요. 나머지 면접 문항은 사람이 읽어야 해요.

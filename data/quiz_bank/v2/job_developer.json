@@ -432,7 +432,7 @@
     "O(n³)"
    ],
    "answer_index": 0,
-   "explanation": "기준값이 늘 맨 끝이라 하나씩만 줄어서 O(n²)이 돼요.",
+   "explanation": "기준값이 늘 가장 작은 값이라 하나씩만 줄어서 O(n²)이 돼요.",
    "template": "ji_dev_h_07"
   },
   {

@@ -374,7 +374,7 @@ def append_len(first, added):
 
 
 def dict_price(prices, pick, k):
-    inside = ', '.join(f'"{name}": {price}' for name, price in prices)
+    inside = (',\n' + ' ' * 9).join(f'"{name}": {price}' for name, price in prices)
     table = dict(prices)
     return code_number(f'price = {{{inside}}}\nv = price["{pick}"] * {k}', 'v',
                        [p * k for name, p in prices if name != pick] + [table[pick], sum(table.values())],
