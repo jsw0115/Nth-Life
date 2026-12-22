@@ -361,6 +361,8 @@ namespace NthLife.Tests
             Assert.That(actual.Tally.KnownWrong, Is.EqualTo(expected.Tally.KnownWrong));
             Assert.That(actual.Tally.StyleMatch, Is.EqualTo(expected.Tally.StyleMatch));
             Assert.That(actual.Tally.StyleMiss, Is.EqualTo(expected.Tally.StyleMiss));
+            Assert.That(actual.HelpsLeft, Is.EqualTo(expected.HelpsLeft));
+            Assert.That(actual.Picked, Is.EqualTo(expected.Picked));
             Assert.That(actual.Items.Count, Is.EqualTo(expected.Items.Count));
             for (int i = 0; i < expected.Items.Count; i++)
             {
@@ -369,6 +371,7 @@ namespace NthLife.Tests
                 Assert.That(actual.Items[i].Options, Is.EqualTo(expected.Items[i].Options), "보기 차례 " + i);
                 Assert.That(actual.Items[i].AnswerIndex, Is.EqualTo(expected.Items[i].AnswerIndex));
                 Assert.That(actual.Items[i].Styles, Is.EqualTo(expected.Items[i].Styles));
+                Assert.That(actual.Items[i].Removed, Is.EqualTo(expected.Items[i].Removed), "지운 보기 " + i);
             }
         }
 
@@ -393,6 +396,34 @@ namespace NthLife.Tests
 
             Assert.That(revived.Done && revived.Score == test.Score, Is.True);
             AssertSameQuiz(test, revived);
+        }
+
+        // 진로 능력치로 받은 도움과 공개한 정답은 껐다 켜도 그대로예요. 다시 차거나 답을 바꿀 수 없어요 (게시판 9).
+        [Test]
+        public void QuizHelpAndRevealKept()
+        {
+            Stage control = JobStage(graduate: true);
+            control.School.Gauges.Set(JobPrepRules.CareerAbility(Career.Developer, Education.University), 100);
+            ReachSeason(control, Career.Developer);
+            InterviewSession test = control.Job.Apply("B").CodingTest;
+            Assert.That(test.HelpsLeft, Is.GreaterThan(0), "지원할 때 진로 능력치를 넘겨요");
+            int helps = test.HelpsLeft;
+            Assert.That(test.RemoveWrong(new SystemRandom(3)), Is.True);
+            InterviewSession helped = Revive(control).Job.Current.CodingTest;
+            Assert.That(helped.HelpsLeft, Is.EqualTo(helps - 1));
+            AssertSameQuiz(test, helped);
+            while (!test.Done)
+            {
+                int wrong = Enumerable.Range(0, test.Current.Options.Count)
+                    .First(i => i != test.Current.AnswerIndex && !test.Current.Removed.Contains(i));
+                Assert.That(test.TryAnswer(test.Index % 2 == 0 ? wrong : test.Current.AnswerIndex), Is.True);
+                InterviewSession revived = Revive(control).Job.Current.CodingTest;
+                AssertSameQuiz(test, revived);
+                Assert.That(revived.Revealed && !revived.TryAnswer(0), Is.True, "켠 뒤에도 답을 못 바꿔요");
+                test.Next();
+            }
+
+            AssertSameQuiz(test, Revive(control).Job.Current.CodingTest);
         }
 
         [Test]
@@ -647,6 +678,43 @@ namespace NthLife.Tests
             Assert.Throws<ArgumentException>(QuizRestoreOf(data => data.correct_count++));
             Assert.Throws<ArgumentException>(QuizRestoreOf(data => data.known_right++));
             Assert.Throws<ArgumentException>(QuizRestoreOf(data => data.style_miss = -1));
+        }
+
+        // 보기 5개인 승진 시험에서 보기 하나를 지우고 정답(보여 주는 중)까지 저장한 값을 망가뜨려요 (게시판 9).
+        private static TestDelegate HelpRestoreOf(Action<QuizSaveData> spoil)
+        {
+            return () =>
+            {
+                InterviewSession run = InterviewSession.PromotionExam(
+                    TestData.Bank(), Career.Office, "S", 2, new SystemRandom(5), 90);
+                run.RemoveWrong(new SystemRandom(1));
+                run.Answer(run.Current.AnswerIndex);
+                QuizSaveData data = run.ToSave();
+                spoil(data);
+                InterviewSession.Restore(data);
+            };
+        }
+
+        [Test]
+        public void BadQuizHelpIsReportedAsArgumentExceptions()
+        {
+            Assert.DoesNotThrow(HelpRestoreOf(data => { }));
+            Assert.DoesNotThrow(HelpRestoreOf(data => data.items[0].removed = null), "없는 목록은 지운 적이 없는 것이에요");
+            Assert.DoesNotThrow(HelpRestoreOf(data => data.items[0].explanation = null));
+            Assert.Throws<ArgumentException>(HelpRestoreOf(data => data.helps_left = -1));
+            Assert.Throws<ArgumentException>(HelpRestoreOf(data => data.helps_left = 4));
+            Assert.Throws<ArgumentException>(HelpRestoreOf(data => data.picked = 5));
+            Assert.Throws<ArgumentException>(HelpRestoreOf(data => data.picked = -1));
+            Assert.Throws<ArgumentException>(HelpRestoreOf(data => data.picked = data.items[0].removed[0]));
+            Assert.Throws<ArgumentException>(HelpRestoreOf(d => d.items[0].removed.Add(d.items[0].removed[0])));
+            Assert.Throws<ArgumentException>(HelpRestoreOf(d => d.items[1].removed.Add(d.items[1].answer_index)));
+            Assert.Throws<ArgumentException>(HelpRestoreOf(data => data.items[1].removed.Add(9)));
+            Assert.Throws<ArgumentException>(HelpRestoreOf(d => d.items[1].removed.AddRange(new[] { 0, 1, 2, 3 })));
+            Assert.Throws<ArgumentException>(HelpRestoreOf(data =>
+            {
+                data.index = 0;
+                data.correct_count = data.known_right = 0;
+            }), "답한 문항이 없는데 정답을 보여 줄 수 없어요");
         }
 
         [Test]

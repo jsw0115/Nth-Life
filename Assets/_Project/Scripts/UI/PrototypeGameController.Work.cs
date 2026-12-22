@@ -152,7 +152,8 @@ namespace NthLife.UI
         private void StartExam()
         {
             _examRun = InterviewSession.PromotionExam(
-                _quizBank, _work.Career, _work.CompanyGrade, _work.Level + 1, _random);
+                _quizBank, _work.Career, _work.CompanyGrade, _work.Level + 1, _random,
+                _session.Gauges.Get(_work.CareerAbility));
             _work.ExamRun = _examRun;
             SaveLifeIfAllowed(); // 뽑은 문항 (S16)
             ShowExamQuestion();

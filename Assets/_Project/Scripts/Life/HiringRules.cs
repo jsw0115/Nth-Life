@@ -90,6 +90,12 @@ namespace NthLife.Life
         public const int CodingQuestions = 10;
         public const int CodingPointsEach = 10;
 
+        /// <summary>시험 한 번에 쓸 수 있는 보기 지우기의 가장 큰 수 (게시판 9).</summary>
+        public const int MaxHelps = 3;
+
+        /// <summary>보기 지우기 한 번마다 필요한 진로 능력치: 30·60·90에 1·2·3번. 초안 (게시판 9).</summary>
+        public const int AbilityPerHelp = 30;
+
         /// <summary>고졸이 S·A에 지원하려면 필요한 경력 (설계 6-1, 결정 156).</summary>
         public const int HighSchoolTransferYears = 3;
 
@@ -161,6 +167,11 @@ namespace NthLife.Life
 
         /// <summary>코딩 테스트·면접 보기 수 (결정 263).</summary>
         public static int OptionCount(string grade) => s_options[IndexOf(grade)];
+
+        /// <summary>
+        /// 시험 한 번에 쓸 수 있는 보기 지우기 수예요. 게임에서 키운 진로 능력치로만 정해요 (결정 581, 게시판 9).
+        /// </summary>
+        public static int HelpCount(int ability) => Math.Max(0, Math.Min(MaxHelps, ability / AbilityPerHelp));
 
         /// <summary>면접 문항 수 (결정 251). 성향 문제 1개를 포함해요.</summary>
         public static int InterviewQuestions(string grade) => s_questions[IndexOf(grade)];

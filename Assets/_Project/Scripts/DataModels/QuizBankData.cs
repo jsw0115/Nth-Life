@@ -41,6 +41,10 @@ namespace NthLife.DataModels
         public int answer_index;
         /// <summary>보기와 성향 (성향형). 5개예요.</summary>
         public StyleAnswerData[] answers = new StyleAnswerData[0];
+        /// <summary>한 줄 해설. 없으면 빈 글자이고 화면이 해설 줄을 보여 주지 않아요 (게시판 9).</summary>
+        public string explanation = "";
+        /// <summary>같은 틀에서 나온 문항을 묶는 이름. 없으면 빈 글자예요 (게시판 51).</summary>
+        public string template = "";
     }
 
     /// <summary>성향형 보기 한 개예요.</summary>
