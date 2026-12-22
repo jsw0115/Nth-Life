@@ -433,11 +433,7 @@ namespace NthLife.UI.Tests
                 Assert.That(rig.Loop.ClockMinutes, Is.LessThan(18 * 60));
                 Assert.That(rig.Map.CurrentScene, Is.EqualTo("company"));
                 Assert.That(rig.Map.ShownAction, Is.EqualTo("type"));
-                for (int i = 0; i < 2000 && rig.Loop.ClockMinutes < 18 * 60; i++)
-                {
-                    rig.Frame(TownLoop.MaxStep / 10f);
-                }
-
+                rig.GoOffWork();
                 Assert.That(rig.Loop.ClockMinutes, Is.GreaterThanOrEqualTo(18 * 60));
                 Assert.That(rig.Get<bool>("_atOffice"), Is.False);
                 Assert.That(rig.Map.CurrentScene, Is.Not.EqualTo("company"), "퇴근하면 고른 장소예요");

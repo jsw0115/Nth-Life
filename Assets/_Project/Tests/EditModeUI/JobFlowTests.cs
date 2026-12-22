@@ -2379,6 +2379,7 @@ namespace NthLife.UI.Tests
         {
             using (TownRig rig = HiredRig())
             {
+                rig.GoOffWork(); // 직장의 낮에는 회사 장면이에요 (E-01)
                 rig.Map.JumpHome();
                 Assert.That(rig.Map.CurrentScene, Is.EqualTo("home"));
                 ClickCard(rig, "원룸 구하기");
@@ -2387,6 +2388,7 @@ namespace NthLife.UI.Tests
                 rig.Call("SaveLife");
                 using (TownRig resumed = TownRig.Resumed(rig.Files))
                 {
+                    resumed.GoOffWork();
                     resumed.Map.JumpHome();
                     Assert.That(resumed.Map.CurrentScene, Is.EqualTo("home_oneroom"));
                 }
