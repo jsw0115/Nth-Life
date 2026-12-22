@@ -275,6 +275,23 @@ namespace NthLife.UI.Tests
             Assert.That(answered, Is.EqualTo(2));
         }
 
+        // 승진 시험도 능력치 도움과 정답 공개를 같이 써요 (게시판 9).
+        [Test]
+        public void ExamQuizShowsHelpAndReveal()
+        {
+            WorkPresenter presenter = WorkPlay.AtLevelTwo().Presenter();
+            InterviewSession run = InterviewSession.PromotionExam(
+                TestData.Bank(), Career.Office, "C", 3, new SystemRandom(7), 60);
+            Assert.That(presenter.ExamQuiz(run, i => { }).HelpLabel, Does.StartWith("보기 지우기 2 · "));
+            run.TryAnswer(0);
+            var next = 0;
+            QuizScreenData shown = presenter.ExamQuiz(run, i => { }, null, () => next++);
+            Assert.That(shown.Revealed && shown.Picked == 0, Is.True);
+            Assert.That(shown.Header, Is.EqualTo("승진 시험 1/10"));
+            shown.Next();
+            Assert.That(next, Is.EqualTo(1));
+        }
+
         [Test]
         public void ExamResultCard()
         {

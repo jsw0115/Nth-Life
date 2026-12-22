@@ -992,7 +992,21 @@ namespace NthLife.UI.Tests
             companies.Bind(presenter.CompanyPick(g => { }, () => { }));
             AssertFits(companies);
             QuizView quiz = Build<QuizView>();
-            quiz.Bind(LongestQuiz(presenter));
+            QuizScreenData longest = LongestQuiz(presenter);
+            longest.HelpLabel = "보기 지우기 3 · 수학·과학 실력";
+            quiz.Bind(longest);
+            AssertFits(quiz);
+            longest.Revealed = true;
+            longest.CorrectOption = 1;
+            longest.Explanation = "이진 탐색은 정렬된 목록에서 가운데 값과 견주어 볼 범위를 절반씩 줄여 나가요. "
+                + "그래서 `mid` 값은 처음에 4이고, 다음에는 1이에요.";
+            quiz.Bind(longest);
+            AssertFits(quiz);
+            longest.Interviewer = new InterviewerData { Company = "꿈틀소프트", Line = "마지막 질문이에요. 천천히 답해 주세요." };
+            quiz.Bind(longest);
+            AssertFits(quiz);
+            longest.Revealed = false;
+            quiz.Bind(longest);
             AssertFits(quiz);
             JobApplication app = play.Job.Apply("C");
             play.AnswerAll(app.CodingTest, true);
@@ -1381,6 +1395,48 @@ namespace NthLife.UI.Tests
                 Options = new List<string> { option, option, option, option, option },
                 Notice = AdmissionPresenter.FairPlayNotice,
             };
+        }
+
+        // 면접관과 말풍선까지 스크롤 없이 한눈에 보여요 (게시판 10). [보기 지우기]나 정답·해설이 있을 때도 같아요.
+        [TestCase("S")]
+        [TestCase("A")]
+        [TestCase("B")]
+        public void InterviewQuestionShowsWithoutScrolling(string grade)
+        {
+            JobPlay play = JobPlay.Graduated("female");
+            play.ReachSeason(Career.Office);
+            JobApplication app = play.Job.Apply(grade);
+            QuizView quiz = Build<QuizView>();
+            while (!app.Interview.Done)
+            {
+                QuizScreenData data = play.Presenter().Quiz(
+                    app.Interview, JobPresenter.InterviewTitle(app.Company), i => { });
+                AssertNoScroll(quiz, data);
+                data.HelpLabel = "보기 지우기 3 · 말하기 실력";
+                AssertNoScroll(quiz, data);
+                data.Revealed = true;
+                data.Explanation = "받는 사람이 바로 움직일 수 있게 할 일과 기한을 먼저 적고, 까닭은 그 뒤에 짧게 붙여요.";
+                AssertNoScroll(quiz, data);
+                app.Interview.Answer(0);
+                app.Interview.Next();
+            }
+        }
+
+        private static void AssertNoScroll(QuizView quiz, QuizScreenData data)
+        {
+            quiz.Bind(data);
+            AssertFits(quiz);
+            var scroll = quiz.GetComponentInChildren<ScrollRect>();
+            Assert.That(scroll.content.rect.height, Is.LessThanOrEqualTo(scroll.viewport.rect.height),
+                $"{data.Question} / {data.HelpLabel} / {data.Revealed}");
+        }
+
+        [Test]
+        public void ExamIntroFits()
+        {
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            popup.Bind(WorkPlay.AtLevelTwo().Presenter().ExamIntro(() => { }));
+            AssertCardFits(popup);
         }
 
         [Test]
@@ -1814,6 +1870,55 @@ namespace NthLife.UI.Tests
             popup.Bind(WorkEventPresenter.Outage(() => clicks++));
             button.onClick.Invoke();
             Assert.That(clicks, Is.EqualTo(1), "다시 그리면 또 잠겨요");
+        }
+
+        // 보기나 [다음]을 두 번 눌러도 새로 그린 버튼(다음 문항의 보기, 결과 화면)은 0.4초 동안 안 눌려요 (게시판 9).
+        [Test]
+        public void QuizAndResultIgnoreTheSecondTap()
+        {
+            float now = 10f;
+            int answers = 0, nexts = 0, results = 0;
+            QuizView quiz = Build<QuizView>();
+            quiz.Clock = () => now;
+            var data = new QuizScreenData
+            {
+                Question = "`v`의 값은?", Options = new List<string> { "1", "2", "3" }, Removed = new[] { 1 },
+                Answer = i => answers++, Next = () => nexts++, Explanation = "해설이에요", CorrectOption = 2,
+            };
+            quiz.Bind(data);
+            Button[] options = quiz.GetComponentsInChildren<Button>().Where(b => b.name.StartsWith("Option")).ToArray();
+            Assert.That(options.Select(b => b.name), Is.EqualTo(new[] { "Option 1", "Option 3" }), "지운 보기는 없어요");
+            options[0].onClick.Invoke();
+            Assert.That(answers, Is.EqualTo(0), "0.4초 안의 탭은 무시해요");
+            now += 0.41f;
+            options[0].onClick.Invoke();
+            Assert.That(answers, Is.EqualTo(1));
+            data.Revealed = true;
+            quiz.Bind(data);
+            AssertRevealTaps(quiz, () => now += 0.41f, () => nexts);
+            ApplyResultView result = Build<ApplyResultView>();
+            result.Clock = () => now;
+            Action tapped = () => results++;
+            result.Bind(new ApplyResultScreenData { Primary = tapped, SecondaryLabel = "다른 회사", Secondary = tapped });
+            foreach (Button button in result.GetComponentsInChildren<Button>())
+            {
+                button.onClick.Invoke();
+            }
+
+            Assert.That(results, Is.EqualTo(0), "[다음]을 두 번 눌러도 결과를 지나치지 않아요");
+        }
+
+        private static void AssertRevealTaps(QuizView quiz, Action wait, Func<int> nexts)
+        {
+            Button next = quiz.GetComponentsInChildren<Button>().Single(b => b.transform.parent.name == "Options");
+            string[] texts = quiz.GetComponentsInChildren<TMP_Text>().Select(t => t.text).ToArray();
+            Assert.That(texts, Does.Contain("틀렸어요").And.Contain("<noparse>해설이에요</noparse>"));
+            Assert.That(texts.Any(t => t.StartsWith("정답 · ")) && texts.Any(t => t.StartsWith("내 답 · ")), Is.True);
+            next.onClick.Invoke();
+            Assert.That(nexts(), Is.EqualTo(0), "보기를 두 번 눌러도 정답을 지나치지 않아요");
+            wait();
+            next.onClick.Invoke();
+            Assert.That(nexts(), Is.EqualTo(1));
         }
 
         [Test]

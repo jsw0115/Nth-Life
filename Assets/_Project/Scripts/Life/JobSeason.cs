@@ -188,11 +188,11 @@ namespace NthLife.Life
             var app = new JobApplication { Company = company, ShownRate = shown };
             if (Career == Career.Developer)
             {
-                app.CodingTest = InterviewSession.CodingTest(_bank, grade, _random);
+                app.CodingTest = NewCodingTest(grade);
             }
             else
             {
-                app.Interview = InterviewSession.Interview(_bank, Career, company, _random);
+                app.Interview = NewInterview(company);
             }
 
             Current = app;
@@ -236,7 +236,7 @@ namespace NthLife.Life
                 throw new InvalidOperationException("지금은 면접을 시작할 수 없어요.");
             }
 
-            Current.Interview = InterviewSession.Interview(_bank, Career, Current.Company, _random);
+            Current.Interview = NewInterview(Current.Company);
         }
 
         /// <summary>

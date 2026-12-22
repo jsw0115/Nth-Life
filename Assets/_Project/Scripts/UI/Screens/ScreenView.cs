@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
@@ -15,9 +16,20 @@ namespace NthLife.UI
 
         private const float RiseDesign = 10f;
 
+        // 새로 그린 뒤 버튼을 받지 않는 시간(초, 실제 시간). 제안값 (구현계획_직장말풍선 최종 리뷰 Important 2).
+        private const float InputLockSeconds = 0.4f;
+
         [SerializeField] private bool _built;
         [SerializeField] private CanvasGroup _fade;
         [SerializeField] private RectTransform _rise;
+
+        private float _lockedAt = float.NegativeInfinity;
+
+        /// <summary>지금 시각(초)을 주는 시계예요. 기본은 <see cref="Time.unscaledTime"/>이고, 테스트가 바꿔 끼워요.</summary>
+        public Func<float> Clock { get; set; } = () => Time.unscaledTime;
+
+        /// <summary>마지막으로 <see cref="LockInput"/>을 부른 뒤 0.4초가 안 지나 버튼을 무시하는 중인지.</summary>
+        public bool InputLocked => Clock() - _lockedAt < InputLockSeconds;
 
         /// <summary>실행 중 동적 요소(카드 등)를 만들 때 쓰는 팩토리.</summary>
         protected UiFactory Ui { get; private set; }
@@ -86,6 +98,21 @@ namespace NthLife.UI
         {
             _fade = fade;
             _rise = rise;
+        }
+
+        /// <summary>잠깐 버튼을 받지 않아요. 앞 화면을 두 번 누른 손가락이 새로 그린 버튼을 누르지 않게요.</summary>
+        protected void LockInput() => _lockedAt = Clock();
+
+        /// <summary>잠겨 있지 않을 때만 할 일을 불러요.</summary>
+        protected Action Unlocked(Action action)
+        {
+            return () =>
+            {
+                if (!InputLocked)
+                {
+                    action?.Invoke();
+                }
+            };
         }
 
         /// <summary>숨겨요.</summary>

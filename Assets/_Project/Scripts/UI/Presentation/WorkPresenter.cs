@@ -157,8 +157,8 @@ namespace NthLife.UI
         }
 
         /// <summary>
-        /// 승진 시험 안내 카드 ("대리 → 과장 승진 시험이에요", 10문항 · 시간 제한 없음). 특급 해면 특급 조건과 확률을
-        /// 더해요. 결정 149·263·344, 게시판 50.
+        /// 승진 시험 안내 카드 ("대리 → 과장 승진 시험이에요", 10문항 · 시간 제한 없음, 승진 점수 식). 특급 해면 특급 조건과
+        /// 확률을 더해요. 결정 149·263·344, 게시판 50·51.
         /// </summary>
         public WorkCardData ExamIntro(Action start)
         {
@@ -168,23 +168,23 @@ namespace NthLife.UI
             {
                 Title = "승진 시험",
                 Message = $"{_work.RankName} → {NextRank()} 승진 시험이에요\n"
-                    + $"{WorkRules.ExamQuestions}문항 · 시간 제한 없음{special}",
+                    + $"{WorkRules.ExamQuestions}문항 · 시간 제한 없음\n"
+                    + $"실적 40 + 평판 20 + 호감 20 + 시험 20, {WorkRules.PassScore}점이면 승진{special}",
                 Buttons = new List<CardButton> { WorkEventPresenter.Button("시험 보기", start) },
             };
         }
 
         /// <summary>승진 시험 문항 하나 (머리 글자 "승진 시험 2/10"). JobPresenter.Quiz와 같은 모양이에요.</summary>
-        public QuizScreenData ExamQuiz(InterviewSession run, Action<int> answer)
+        public QuizScreenData ExamQuiz(
+            InterviewSession run, Action<int> answer, Action help = null, Action next = null)
         {
             const string title = "승진 시험";
-            QuizItem item = run.Current;
-            JobPresenter.SplitCode(item.Text, out string question, out string code);
-            return new QuizScreenData
-            {
-                Hud = Hud(title),
-                Header = $"{title} {run.Index + 1}/{run.Items.Count}", Question = question, Code = code,
-                Options = new List<string>(item.Options), Notice = AdmissionPresenter.FairPlayNotice, Answer = answer,
-            };
+            QuizScreenData data = JobPresenter.QuizOf(run, title, _work.CareerAbility);
+            data.Hud = Hud(title);
+            data.Answer = answer;
+            data.Help = help;
+            data.Next = next;
+            return data;
         }
 
         /// <summary>시험을 마친 카드. 승진은 연말 결산에서 정해져요.</summary>

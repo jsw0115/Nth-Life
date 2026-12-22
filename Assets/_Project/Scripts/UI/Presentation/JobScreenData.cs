@@ -83,6 +83,33 @@ namespace NthLife.UI
         public string Notice { get; set; } = string.Empty;
         /// <summary>보기 번호로 답할 때.</summary>
         public Action<int> Answer { get; set; } = index => { };
+        /// <summary>지운 보기 번호들. 화면에 그리지 않아요 (게시판 9).</summary>
+        public IReadOnlyList<int> Removed { get; set; } = new int[0];
+        /// <summary>[보기 지우기] 글자. 빈 글자면 버튼이 없어요.</summary>
+        public string HelpLabel { get; set; } = string.Empty;
+        /// <summary>보기를 지울 때.</summary>
+        public Action Help { get; set; }
+        /// <summary>정답을 보여 주는 중인지. 그동안은 보기를 누를 수 없고 [다음]이 나와요.</summary>
+        public bool Revealed { get; set; }
+        /// <summary>고른 보기 번호 (정답을 보여 줄 때만).</summary>
+        public int Picked { get; set; }
+        /// <summary>정답 보기 번호 (정답을 보여 줄 때만).</summary>
+        public int CorrectOption { get; set; }
+        /// <summary>한 줄 해설. 빈 글자면 줄이 없어요.</summary>
+        public string Explanation { get; set; } = string.Empty;
+        /// <summary>[다음]을 누를 때.</summary>
+        public Action Next { get; set; }
+        /// <summary>면접관. 면접이 아니면(코딩 테스트, 승진 시험) null이에요 (게시판 10).</summary>
+        public InterviewerData Interviewer { get; set; }
+    }
+
+    /// <summary>면접관 한 사람이에요 (게시판 10).</summary>
+    public sealed class InterviewerData
+    {
+        /// <summary>회사 이름. 얼굴을 정하는 씨앗이라 같은 회사는 늘 같은 사람이에요.</summary>
+        public string Company { get; set; } = string.Empty;
+        /// <summary>질문 앞에 하는 말. 회사 분위기에 따라 말투가 달라요.</summary>
+        public string Line { get; set; } = string.Empty;
     }
 
     /// <summary>코딩 테스트 결과·면접 결과.</summary>

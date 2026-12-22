@@ -83,6 +83,10 @@ namespace NthLife.Life
         /// <summary>칸 기록.</summary>
         public IReadOnlyList<SlotRecord> History => _history;
 
+        /// <summary>내가 고른 활동이 아닌 칸의 이름인지 (강제 휴식, 입원, 육아).</summary>
+        public static bool IsForcedLabel(string label) =>
+            label == ForcedRestLabel || label == HospitalLabel || label == ParentingLabel;
+
         /// <summary>그해 칸이 모두 끝났는지.</summary>
         public bool IsYearComplete => SlotsDone > 0 && SlotsDone % _rules.slots_per_year == 0;
 

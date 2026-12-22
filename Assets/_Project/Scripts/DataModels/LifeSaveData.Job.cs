@@ -44,6 +44,8 @@ namespace NthLife.DataModels
         public int certificate_carry;
         /// <summary>지원 시즌.</summary>
         public JobSeasonSaveData season = new JobSeasonSaveData();
+        /// <summary>최근에 낸 시험 문항 id들, 오래된 것부터. 옛 세이브는 빈 목록이에요 (게시판 51).</summary>
+        public List<string> recent_questions = new List<string>();
     }
 
     /// <summary>
@@ -148,9 +150,15 @@ namespace NthLife.DataModels
         public int style_match;
         /// <summary>성향이 안 맞은 수.</summary>
         public int style_miss;
+        /// <summary>남은 보기 지우기 수. 옛 세이브는 0번이에요 (게시판 9).</summary>
+        public int helps_left;
+        /// <summary>바로 앞 문항의 정답을 보여 주는 중인지. 옛 세이브는 아니에요 (게시판 9).</summary>
+        public bool revealed;
+        /// <summary>정답을 보여 주는 문항에서 고른 보기 번호. revealed일 때만 써요.</summary>
+        public int picked;
     }
 
-    /// <summary>시험 문항 한 개예요 (<c>QuizItem</c> 5개 값).</summary>
+    /// <summary>시험 문항 한 개예요 (<c>QuizItem</c>).</summary>
     [Serializable]
     public sealed class QuizItemSaveData
     {
@@ -164,5 +172,9 @@ namespace NthLife.DataModels
         public int answer_index = -1;
         /// <summary>보기별 성향 (성향 문항만, 아니면 빈 목록).</summary>
         public List<string> styles = new List<string>();
+        /// <summary>한 줄 해설 (없으면 빈 글자).</summary>
+        public string explanation = "";
+        /// <summary>지운 보기 번호들. 옛 세이브는 빈 목록이에요 (게시판 9).</summary>
+        public List<int> removed = new List<int>();
     }
 }

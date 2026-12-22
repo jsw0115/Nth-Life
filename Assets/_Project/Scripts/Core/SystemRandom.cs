@@ -17,6 +17,18 @@ namespace NthLife.Core
             _random = new Random(seed);
         }
 
+        /// <summary>글자로 정하는 시드예요. string.GetHashCode와 달리 켤 때마다, 기기마다 같아요.</summary>
+        public static int SeedOf(string text)
+        {
+            int seed = 17;
+            foreach (char c in text)
+            {
+                seed = unchecked(seed * 31 + c);
+            }
+
+            return seed;
+        }
+
         /// <inheritdoc />
         public double NextDouble()
         {

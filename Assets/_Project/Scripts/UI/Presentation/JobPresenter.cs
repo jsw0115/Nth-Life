@@ -21,6 +21,16 @@ namespace NthLife.UI
         private const string AppliedNotice = "다음 해에 다시 지원할 수 있어요";
         private const string CurrentNotice = "지금 다니는 회사예요";
 
+        // 면접관이 질문 앞에 하는 말: 첫 질문, 중간, 마지막 질문 (초안, 게시판 10).
+        private static readonly Dictionary<string, string[]> s_interviewerLines = new Dictionary<string, string[]>
+        {
+            ["cooperation"] = new[] { "와 줘서 고마워요. 우리 편하게 이야기해요.", "이 이야기도 같이 해 볼까요?",
+                "마지막으로 하나만 더 들려줘요." },
+            ["challenge"] = new[] { "반가워요! 바로 시작할게요!", "다음 질문, 바로 갈게요!", "마지막이에요! 마음껏 말해 봐요!" },
+            ["stability"] = new[] { "어서 오세요. 차례대로 여쭤볼게요.", "다음 질문을 드릴게요.",
+                "마지막 질문이에요. 천천히 답해 주세요." },
+        };
+
         private readonly SchoolLifeSession _session;
         private readonly JobSearchSession _job;
 
@@ -78,20 +88,48 @@ namespace NthLife.UI
             return data;
         }
 
-        /// <summary>지금 문항 (머리 글자 "{title} 2/10"). 끝난 문항 묶음이면 예외예요.</summary>
-        public QuizScreenData Quiz(InterviewSession run, string title, Action<int> answer)
+        /// <summary>지금 문항이나 정답을 보여 주는 문항 (머리 글자 "{title} 2/10"). 끝난 문항 묶음이면 예외예요.</summary>
+        public QuizScreenData Quiz(
+            InterviewSession run, string title, Action<int> answer, Action help = null, Action next = null)
         {
-            QuizItem item = run.Current;
+            QuizScreenData data = QuizOf(run, title, JobPrepRules.CareerAbility(_job.Career, _job.Education));
+            data.Hud = Hud(title);
+            data.Answer = answer;
+            data.Help = help;
+            data.Next = next;
+            JobApplication app = _job.Current;
+            data.Interviewer = app != null && run == app.Interview ? InterviewerOf(app.Company, run) : null;
+            return data;
+        }
+
+        // 회사 성향마다 말투가 달라요 (게시판 10). 성향 이름은 말에 넣지 않아요 (결정 134).
+        private static InterviewerData InterviewerOf(Company company, InterviewSession run)
+        {
+            string[] lines = s_interviewerLines[company.Style];
+            int last = run.Items.Count - 1;
+            int part = run.ShownIndex == 0 ? 0 : run.ShownIndex == last ? 2 : 1;
+            return new InterviewerData { Company = company.Name, Line = lines[part] };
+        }
+
+        /// <summary>
+        /// 코딩 테스트·면접·승진 시험이 같이 쓰는 문항 값이에요. ability는 보기 지우기를 준 진로 능력치라 버튼에 이름을 적어요
+        /// (게시판 9). 칩 줄과 누를 때 할 일은 부르는 쪽이 채워요.
+        /// </summary>
+        public static QuizScreenData QuizOf(InterviewSession run, string title, GaugeType ability)
+        {
+            QuizItem item = run.Revealed ? run.Items[run.ShownIndex] : run.Current;
             SplitCode(item.Text, out string question, out string code);
             return new QuizScreenData
             {
-                Hud = Hud(title), Header = $"{title} {run.Index + 1}/{run.Items.Count}", Question = question,
-                Code = code, Options = new List<string>(item.Options), Notice = AdmissionPresenter.FairPlayNotice,
-                Answer = answer,
+                Header = $"{title} {run.ShownIndex + 1}/{run.Items.Count}", Question = question, Code = code,
+                Options = new List<string>(item.Options), Notice = AdmissionPresenter.FairPlayNotice,
+                Removed = item.Removed, Revealed = run.Revealed, Picked = run.Picked,
+                CorrectOption = item.AnswerIndex, Explanation = item.Explanation,
+                HelpLabel = run.CanRemove ? $"보기 지우기 {run.HelpsLeft} · {UiText.GaugeName(ability)} 실력" : string.Empty,
             };
         }
 
-        /// <summary>코딩 테스트 결과: 점수와 코딩 테스트 전후의 표시 합격률.</summary>
+        /// <summary>코딩 테스트 결과: 점수, 맞힌 수, 코딩 테스트 전후의 표시 합격률, 축하 (게시판 9).</summary>
         public ApplyResultScreenData CodingResult(Action interview, Action other)
         {
             JobApplication app = _job.Current;
@@ -101,11 +139,16 @@ namespace NthLife.UI
                 Hud = Hud("결과"), Headline = app.Company.Name, Title = $"{CodingTitle} {app.CodingScore}점",
                 PrimaryLabel = "면접 보기", Primary = interview, SecondaryLabel = "다른 회사 고르기", Secondary = other,
             };
+            data.Lines.Add($"{app.CodingTest.Items.Count}문항 가운데 {app.CodingTest.CorrectCount}문항을 맞혔어요");
             data.Lines.Add($"합격률 {before}% → {app.ShownRate}%");
+            data.Lines.Add(app.ShownRate > before ? "축하해요! 합격률이 올랐어요" : "면접에서 더 올릴 수 있어요");
             return data;
         }
 
-        /// <summary>면접 결과: 합격 여부와 최종 합격률만 보여 줘요 (맞힌 수는 성향 문항이 섞여 보여 주지 않아요).</summary>
+        /// <summary>
+        /// 면접 결과: 합격 여부와 최종 합격률만 보여 줘요. 면접에는 늘 성향 문항이 있어서, 맞힌 수나 오른 폭을 보여 주면 성향이
+        /// 맞았는지 계산할 수 있어요 (결정 134).
+        /// </summary>
         public ApplyResultScreenData InterviewResult(HireResult result, Action next)
         {
             var data = new ApplyResultScreenData

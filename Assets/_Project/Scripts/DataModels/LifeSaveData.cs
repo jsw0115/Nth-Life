@@ -303,6 +303,8 @@ namespace NthLife.DataModels
         public bool dating;
         /// <summary>이별 횟수.</summary>
         public int breakups;
+        /// <summary>다녀온 휴학 종류들 (<c>LeaveKind</c>). 옛 세이브는 빈 목록이에요 (게시판 10).</summary>
+        public List<int> leave_kinds = new List<int>();
     }
 
     /// <summary>

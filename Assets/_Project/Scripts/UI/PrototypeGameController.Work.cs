@@ -153,7 +153,9 @@ namespace NthLife.UI
         private void StartExam()
         {
             _examRun = InterviewSession.PromotionExam(
-                _quizBank, _work.Career, _work.CompanyGrade, _work.Level + 1, _random);
+                _quizBank, _work.Career, _work.CompanyGrade, _work.Level + 1, _random,
+                _session.Gauges.Get(_work.CareerAbility), _job.RecentQuestions);
+            _job.RememberQuestions(_examRun);
             _work.ExamRun = _examRun;
             SaveLifeIfAllowed(); // 뽑은 문항 (S16)
             ShowExamQuestion();
@@ -165,28 +167,47 @@ namespace NthLife.UI
         private void ResumeExam()
         {
             _examRun = _work.ExamRun;
-            if (_examRun.Done)
-            {
-                FinishExam();
-                return;
-            }
-
-            ShowExamQuestion();
+            AfterExamStep();
         }
 
         private void ShowExamQuestion()
         {
-            _quiz.Bind(_workPresenter.ExamQuiz(_examRun, index => Guarded(() => OnExamAnswered(index))));
+            _quiz.Bind(_workPresenter.ExamQuiz(_examRun, index => Guarded(() => OnExamAnswered(index)),
+                () => Guarded(OnExamHelp), () => Guarded(OnExamNext)));
             ShowOnly(_quiz);
         }
 
-        // 마지막 문항을 풀면 점수를 넣고(특급 주사위는 여기서 한 번, P11) 결과 카드를 마을 위에 띄워요. 문항마다 답 바로 뒤
-        // 저장해요 (결정 386).
+        // 문항마다 답 바로 뒤, 정답을 보여 주기 전에 저장해요 (결정 386, 게시판 9). 코딩 테스트의 OnQuiz…와 같아요.
         private void OnExamAnswered(int index)
         {
-            _examRun.Answer(index);
-            SaveLifeIfAllowed();
-            if (!_examRun.Done)
+            if (_examRun.TryAnswer(index))
+            {
+                SaveLifeIfAllowed();
+                AfterExamStep();
+            }
+        }
+
+        private void OnExamNext()
+        {
+            if (_examRun.Next())
+            {
+                AfterExamStep();
+            }
+        }
+
+        private void OnExamHelp()
+        {
+            if (_examRun.RemoveWrong(_helpRandom))
+            {
+                SaveLifeIfAllowed();
+                ShowExamQuestion();
+            }
+        }
+
+        // 마지막 문항의 정답까지 보면 점수를 넣고(특급 주사위는 여기서 한 번, P11) 결과 카드를 마을 위에 띄워요.
+        private void AfterExamStep()
+        {
+            if (_examRun.Showing)
             {
                 ShowExamQuestion();
                 return;

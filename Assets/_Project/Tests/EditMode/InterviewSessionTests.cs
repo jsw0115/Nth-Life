@@ -280,5 +280,157 @@ namespace NthLife.Tests
 
             Assert.That(session.Score, Is.EqualTo(70));
         }
+
+        // ---- 보기 지우기, 정답 공개 (게시판 9, 결정 581) ----
+
+        private static InterviewSession Helped(string grade, int ability, int seed = 1)
+        {
+            return InterviewSession.CodingTest(Bank(), grade, new SystemRandom(seed), ability);
+        }
+
+        [TestCase(0, 0)]
+        [TestCase(29, 0)]
+        [TestCase(30, 1)]
+        [TestCase(59, 1)]
+        [TestCase(60, 2)]
+        [TestCase(89, 2)]
+        [TestCase(90, 3)]
+        [TestCase(100, 3)]
+        public void HelpCountFollowsAbility(int ability, int helps)
+        {
+            Company company = Companies.Of("C");
+            Assert.That(HiringRules.HelpCount(ability), Is.EqualTo(helps));
+            Assert.That(Helped("C", ability).HelpsLeft, Is.EqualTo(helps), "코딩 테스트");
+            Assert.That(InterviewSession.PromotionExam(Bank(), Career.Office, "C", 2, new SystemRandom(1), ability)
+                .HelpsLeft, Is.EqualTo(helps), "승진 시험");
+            Assert.That(InterviewSession.Interview(Bank(), Career.Office, company, new SystemRandom(1), ability)
+                .HelpsLeft, Is.EqualTo(helps), "면접");
+        }
+
+        // 능력치를 넘겨도 문항은 그대로예요: 문항을 뽑는 무작위를 더 쓰지 않아요.
+        [Test]
+        public void AbilityDoesNotChangeTheDrawnItems()
+        {
+            var plain = Helped("A", 0, 9).Items.Select(i => i.QuestionId + i.AnswerIndex);
+            Assert.That(Helped("A", 100, 9).Items.Select(i => i.QuestionId + i.AnswerIndex), Is.EqualTo(plain));
+        }
+
+        [Test]
+        public void RemoveWrongKeepsTheAnswerAndTwoOptions()
+        {
+            for (int seed = 1; seed <= 30; seed++)
+            {
+                foreach (string grade in s_grades)
+                {
+                    InterviewSession session = Helped(grade, 100, seed);
+                    int removable = Math.Min(3, HiringRules.OptionCount(grade) - 2);
+                    var random = new SystemRandom(seed);
+                    for (int i = 0; i < removable; i++)
+                    {
+                        Assert.That(session.RemoveWrong(random), Is.True);
+                    }
+
+                    Assert.That(session.HelpsLeft, Is.EqualTo(3 - removable));
+                    Assert.That(session.RemoveWrong(random), Is.False, "보기 2개는 남아요: " + grade);
+                    Assert.That(session.HelpsLeft, Is.EqualTo(3 - removable), "못 지우면 수가 줄지 않아요");
+                    Assert.That(session.Current.Removed.Distinct().Count(), Is.EqualTo(removable));
+                    Assert.That(session.Current.Removed, Has.No.Member(session.Current.AnswerIndex));
+                }
+            }
+        }
+
+        // 늘 첫 오답을 지우면 지운 자리로 정답을 알 수 있어요. 어느 오답이든 지워질 수 있어야 해요.
+        [Test]
+        public void RemovedPlaceDoesNotTellTheAnswer()
+        {
+            var places = new HashSet<int>();
+            for (int seed = 1; seed <= 40; seed++)
+            {
+                InterviewSession session = Helped("S", 30);
+                session.RemoveWrong(new SystemRandom(seed));
+                places.Add(session.Current.Removed[0]);
+            }
+
+            Assert.That(places.Count, Is.EqualTo(4), "보기 5개 가운데 오답 4개가 모두 나와요");
+        }
+
+        [Test]
+        public void HelpsRunOutAndDoNotRefill()
+        {
+            InterviewSession session = Helped("C", 30);
+            Assert.That(session.RemoveWrong(new SystemRandom(1)), Is.True);
+            session.Answer(session.Current.AnswerIndex);
+            session.Next();
+            Assert.That(session.CanRemove, Is.False);
+            Assert.That(session.RemoveWrong(new SystemRandom(1)), Is.False);
+            Assert.That(session.Current.Removed, Is.Empty);
+        }
+
+        [Test]
+        public void RemovedOptionCannotBePicked()
+        {
+            InterviewSession session = Helped("C", 30);
+            session.RemoveWrong(new SystemRandom(1));
+            int removed = session.Current.Removed[0];
+            Assert.That(session.TryAnswer(removed), Is.False);
+            Assert.Throws<ArgumentOutOfRangeException>(() => session.Answer(removed));
+            Assert.That(session.Index, Is.EqualTo(0));
+        }
+
+        // 답을 냄 → 정답 공개 → [다음]. 공개한 동안 다시 눌러도 답과 점수가 바뀌지 않아요.
+        [Test]
+        public void RevealedAnswerIsFinal()
+        {
+            InterviewSession session = Helped("C", 90);
+            int answer = session.Current.AnswerIndex;
+            int wrong = (answer + 1) % session.Current.Options.Count;
+            Assert.That(session.Next(), Is.False, "아직 답하지 않았어요");
+            Assert.That(session.TryAnswer(wrong), Is.True);
+            Assert.That((session.Revealed, session.Picked, session.ShownIndex), Is.EqualTo((true, wrong, 0)));
+            Assert.That(session.TryAnswer(answer), Is.False);
+            Assert.That(session.RemoveWrong(new SystemRandom(1)), Is.False, "공개한 동안은 못 지워요");
+            Assert.That((session.CorrectCount, session.Index, session.HelpsLeft), Is.EqualTo((0, 1, 3)));
+            Assert.That(session.Next(), Is.True);
+            Assert.That(session.Next(), Is.False, "[다음]을 두 번 눌러도 문항을 건너뛰지 않아요");
+            Assert.That((session.Revealed, session.ShownIndex, session.Index), Is.EqualTo((false, 1, 1)));
+        }
+
+        // 성향 문항은 맞음·틀림이나 지운 보기로 회사 성향이 드러나지 않게 해요 (결정 134).
+        [Test]
+        public void StyleItemIsNeitherHelpedNorRevealed()
+        {
+            InterviewSession session = InterviewSession.Interview(
+                Bank(), Career.Office, Companies.Of("S"), new SystemRandom(2), 100);
+            while (!session.Current.IsStyle)
+            {
+                session.TryAnswer(session.Current.AnswerIndex);
+                session.Next();
+            }
+
+            Assert.That(session.HelpsLeft, Is.EqualTo(3));
+            Assert.That(session.CanRemove || session.RemoveWrong(new SystemRandom(1)), Is.False);
+            Assert.That(session.TryAnswer(0), Is.True);
+            Assert.That(session.Done && !session.Revealed, Is.True);
+            Assert.That(session.TryAnswer(0), Is.False, "끝난 뒤의 탭은 무시해요");
+        }
+
+        [Test]
+        public void ExplanationComesFromTheBank()
+        {
+            QuizBankData exam = TestData.QuizBank("exam_developer");
+            foreach (QuizQuestionData q in exam.questions)
+            {
+                q.explanation = "해설 " + q.id;
+            }
+
+            var bank = new QuizBank(
+                exam, TestData.QuizBank("job_developer"), TestData.QuizBank("job_office"),
+                TestData.QuizBank("company_interview"), TestData.QuizBank("style_interview"),
+                TestData.QuizBank("exam_office"));
+            InterviewSession session = InterviewSession.CodingTest(bank, "C", new SystemRandom(1));
+            Assert.That(session.Items.All(i => i.Explanation == "해설 " + i.QuestionId), Is.True);
+            InterviewSession revived = InterviewSession.Restore(session.ToSave());
+            Assert.That(revived.Items.All(i => i.Explanation == "해설 " + i.QuestionId), Is.True, "세이브에도 있어요");
+        }
     }
 }
