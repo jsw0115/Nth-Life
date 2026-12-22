@@ -139,6 +139,30 @@ namespace NthLife.UI.Tests
             AssertNoStyle(AllText(data));
         }
 
+        // 정장은 회사 고르기에서 바로 사고 합격률 +1%p를 적어요 (게시판 11).
+        [Test]
+        public void CompanyPickSellsTheSuit()
+        {
+            JobPlay play = JobPlay.Graduated("female");
+            play.ReachSeason(Career.Office);
+            var bought = 0;
+            CompanyPickScreenData Pick() => play.Presenter().CompanyPick(g => { }, () => { }, () => bought++);
+            play.School.AddMoney(-play.School.Money);
+            Assert.That(Pick().SuitLabel, Is.EqualTo("정장 사기 · 20만 원 · 돈이 모자라요"));
+            Assert.That(Pick().CanBuySuit, Is.False);
+            play.School.AddMoney(200_000);
+            CompanyPickScreenData rich = Pick();
+            Assert.That(rich.SuitLabel, Is.EqualTo("정장 사기 · 20만 원 · 합격률 +1%p"));
+            Assert.That(rich.CanBuySuit, Is.True);
+            rich.BuySuit();
+            Assert.That(bought, Is.EqualTo(1));
+            play.Job.BuySuit();
+            Assert.That(Pick().SuitLabel, Is.EqualTo("정장 있음 · 합격률 +1%p"));
+            Assert.That(Pick().CanBuySuit, Is.False);
+            HireResult result = play.ApplyAndDecide("C", true);
+            Assert.That(play.Presenter().InterviewResult(result, () => { }).Lines, Does.Contain("정장 · 합격률 +1%p"));
+        }
+
         [Test]
         public void HighSchoolLocksAndAppliedCardsSayWhy()
         {

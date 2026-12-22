@@ -21,6 +21,7 @@ namespace NthLife.UI
             _hud.Show(data.Hud);
             _title.text = data.Title;
             Clear(_list);
+            Suit(data);
             foreach (CompanyCardData card in data.Cards)
             {
                 Card(card);
@@ -43,6 +44,22 @@ namespace NthLife.UI
         /// <inheritdoc />
         protected override void Wire()
         {
+        }
+
+        // [정장 사기]는 회사 목록 맨 위에 둬요 (게시판 11). 살 수 없으면 흐려요.
+        private void Suit(CompanyPickScreenData data)
+        {
+            ClayBox card = Ui.Box(_list, "정장", BoxStyle.Card(UiTheme.Surface));
+            Ui.Column(card, 2, 10, 12);
+            Ui.Text(card.Rect, data.SuitLabel, TextStyle.Strong(14, UiTheme.Primary));
+            if (data.CanBuySuit)
+            {
+                Action buy = data.BuySuit;
+                Ui.Pressable(card).onClick.AddListener(() => buy());
+                return;
+            }
+
+            card.gameObject.AddComponent<CanvasGroup>().alpha = 0.5f;
         }
 
         private void Card(CompanyCardData data)

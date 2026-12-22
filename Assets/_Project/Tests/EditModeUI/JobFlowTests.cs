@@ -1287,6 +1287,34 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 회사 고르기에서 정장을 사면 저장되고, 면접 때 그 정장을 입어요 (게시판 11).
+        [Test]
+        public void SuitBoughtAtCompanyPickIsWornToTheInterview()
+        {
+            JobPlay jobs = JobPlay.HighSchoolOnly("female");
+            jobs.ReachSeason(Career.Office);
+            jobs.School.AddMoney(1_000_000);
+            using (TownRig rig = TownRig.WithPlay(jobs))
+            {
+                rig.Call("ShowCompanyPick");
+                CompanyPickView pick = rig.Get<CompanyPickView>("_companyPick");
+                Button buy = System.Array.Find(pick.GetComponentsInChildren<Button>(true),
+                    button => button.transform.parent.name == "정장" || button.name == "정장");
+                Assert.That(buy, Is.Not.Null, "[정장 사기] 버튼");
+                long money = jobs.School.Money;
+                buy.onClick.Invoke();
+                Assert.That(jobs.Job.HasSuit, Is.True);
+                Assert.That(jobs.School.Money, Is.EqualTo(money - 200_000));
+                rig.Call("OnCompanyApply", "E");
+                CharacterRig worn = rig.Get<QuizView>("_quiz").GetComponentInChildren<CharacterRig>(true);
+                Assert.That(worn?.OutfitId, Is.EqualTo("shop_suit"));
+                using (TownRig resumed = TownRig.Resumed(rig.Files))
+                {
+                    Assert.That(resumed.Get<JobSearchSession>("_job").HasSuit, Is.True);
+                }
+            }
+        }
+
         // 코딩 테스트 4번 문항까지 풀고 저장하면, 켰을 때 5번째 문항이고 마지막 답 뒤 코딩 점수가 매겨져요 (결정 386).
         [Test]
         public void QuizResumeRepointsRun()
