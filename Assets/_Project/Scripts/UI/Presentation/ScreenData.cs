@@ -119,7 +119,7 @@ namespace NthLife.UI
     {
         /// <summary>이름.</summary>
         public string Name { get; set; } = string.Empty;
-        /// <summary>전 값 글자.</summary>
+        /// <summary>전 값 글자. 비어 있으면 바뀐 만큼만 보여요 (합격률).</summary>
         public string Before { get; set; } = string.Empty;
         /// <summary>후 값 글자.</summary>
         public string After { get; set; } = string.Empty;

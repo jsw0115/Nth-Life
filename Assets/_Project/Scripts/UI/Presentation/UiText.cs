@@ -406,6 +406,9 @@ namespace NthLife.UI
             return value > 0 ? "+" + value : value < 0 ? "−" + (-value) : "0";
         }
 
+        /// <summary>합격률이 오른 만큼: "+2%p" (게시판 73).</summary>
+        public static string PercentPoint(int value) => Signed(value) + "%p";
+
         /// <summary>비용: "150,000원", 0이면 "무료".</summary>
         public static string Won(long value)
         {

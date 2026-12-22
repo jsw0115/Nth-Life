@@ -596,6 +596,32 @@ namespace NthLife.UI.Tests
             AssertFits(view);
         }
 
+        // 앞뒤 값이 없는 줄(합격률)은 화살표 없이 바뀐 만큼만 보여요 (게시판 73).
+        [Test]
+        public void ResultChangeWithoutValuesHasNoArrow()
+        {
+            _session.BeginSlot();
+            ResultScreenData data = _presenter.Result("정장 사기", "play");
+            data.Changes = new List<ChangeLine> { new ChangeLine { Name = "합격률", Delta = 1, DeltaText = "+1%p" } };
+            ResultView view = Build<ResultView>();
+            view.Bind(data);
+            AssertFits(view);
+            Assert.That(view.GetComponentsInChildren<TMP_Text>().Select(text => text.text),
+                Does.Contain("+1%p").And.None.Contains("→"));
+        }
+
+        // 파이어족 글자가 없으면(46세부터) 막대까지 감추고, 다시 있으면 보여요 (게시판 78).
+        [Test]
+        public void MoneyMenuHidesTheFireBarWithoutText()
+        {
+            MoneyMenuView view = Build<MoneyMenuView>();
+            Transform block = view.GetComponentsInChildren<Transform>().First(node => node.name == "파이어족");
+            view.Bind(new MoneyMenuData());
+            Assert.That(block.gameObject.activeSelf, Is.False);
+            view.Bind(new MoneyMenuData { FireText = "파이어족까지" });
+            Assert.That(block.gameObject.activeSelf, Is.True);
+        }
+
         // 1억이 넘는 금액도 마지막 숫자가 다음 줄로 떨어지지 않아요 (게시판 24).
         [TestCase(13_406_790L, 1_002_740L)]
         [TestCase(123_456_789L, -150_410L)]

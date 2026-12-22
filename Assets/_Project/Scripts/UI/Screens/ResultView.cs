@@ -79,8 +79,8 @@ namespace NthLife.UI
             TextMeshProUGUI name = UiFactory.NoWrap(Ui.Text(row, change.Name, TextStyle.Body(14, UiTheme.Ink)));
             KeepWidth(name, name, 0f);
             Ui.Spacer(row);
-            TextMeshProUGUI value = Ui.Text(
-                row, $"{change.Before} → {change.After}", TextStyle.Strong(14, UiTheme.Ink));
+            string values = change.Before.Length > 0 ? $"{change.Before} → {change.After}" : string.Empty;
+            TextMeshProUGUI value = Ui.Text(row, values, TextStyle.Strong(14, UiTheme.Ink));
             UiFactory.ShrinkToFit(UiFactory.NoWrap(value), ValueMinFontSize); // 억 단위 돈도 한 줄이에요 (게시판 24)
             bool up = change.Delta > 0;
             Color fill = up ? UiTheme.GoodSoft : UiTheme.DangerSoft;

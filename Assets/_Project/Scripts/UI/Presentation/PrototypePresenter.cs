@@ -27,6 +27,14 @@ namespace NthLife.UI
             GaugeType.Sports, GaugeType.Stamina, GaugeType.Health, GaugeType.Mental,
         };
 
+        private const string NoChange = "변화 없음";
+        private const string HireRate = "합격률";
+
+        private static readonly string[] s_hireChoices =
+        {
+            JobPrepRules.InterviewStudyId, JobPrepRules.SuitId, JobPrepRules.InternId,
+        };
+
         private readonly SchoolLifeSession _session;
         private readonly PrototypeRulesData _rules;
         private readonly SchoolTable _schools;
@@ -209,6 +217,7 @@ namespace NthLife.UI
             }
 
             AddChange(changes, "돈", moneyBefore, _session.Money, true);
+            AddHireRate(changes);
             return changes;
         }
 
@@ -313,7 +322,7 @@ namespace NthLife.UI
                 }
             }
 
-            return parts.Count == 0 ? "변화 없음" : string.Join(" · ", parts);
+            return parts.Count == 0 ? NoChange : string.Join(" · ", parts);
         }
 
         private static int Shown(int value, int slotInYear)
@@ -439,10 +448,36 @@ namespace NthLife.UI
                 Title = choice.title,
                 CategoryKey = choice.category,
                 Cost = UiText.Won(SlotWeight.Preview(choice.cost.money, _session.SlotInYear)),
-                Effect = EffectText(choice.effects, _session.SlotInYear),
+                Effect = CardEffect(choice),
                 Enabled = enabled,
                 Pick = () => pick(choice),
             };
+        }
+
+        // 게이지 효과 뒤에 합격률 효과를 붙여요. 게이지가 안 바뀌는 보기는 합격률만 적어요 (게시판 73).
+        private string CardEffect(ChoiceData choice)
+        {
+            string effect = EffectText(choice.effects, _session.SlotInYear);
+            int chance = HiringRules.ChoiceBonus(choice.id);
+            string rate = $"{HireRate} {UiText.PercentPoint(chance)}";
+            return chance == 0 ? effect : effect == NoChange ? rate : $"{effect} · {rate}";
+        }
+
+        // 막 끝난 취준 칸이 합격률을 올렸으면 그 줄을 더해요. 이어 한 판에서도 맞도록 선택 기록의 이름으로 찾아요 (게시판 73).
+        private void AddHireRate(List<ChangeLine> list)
+        {
+            if (_session.Stage != "jobprep" || _session.History.Count == 0)
+            {
+                return;
+            }
+
+            string last = _session.History[_session.History.Count - 1].Label;
+            string id = Array.Find(s_hireChoices, choice => _session.FindChoice(choice).title == last);
+            int chance = HiringRules.ChoiceBonus(id);
+            if (chance > 0)
+            {
+                list.Add(new ChangeLine { Name = HireRate, Delta = chance, DeltaText = UiText.PercentPoint(chance) });
+            }
         }
 
         private ChoiceCardData RestCard(Action rest)

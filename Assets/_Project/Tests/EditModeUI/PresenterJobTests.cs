@@ -338,6 +338,28 @@ namespace NthLife.UI.Tests
             Assert.That(town.Final(0f).History.Last().Key, Is.EqualTo("취업 준비 1년차 · 겨울방학"));
         }
 
+        // 합격률이 오르는 취준 보기는 카드·결과 화면·떠오르는 글자에 합격률을 적어요 (게시판 73).
+        [TestCase(JobPrepRules.InterviewStudyId, "합격률 +2%p", 2)]
+        [TestCase(JobPrepRules.SuitId, "합격률 +1%p", 1)]
+        [TestCase(JobPrepRules.InternId, "체력 −10 · 합격률 +2%p", 2)]
+        [TestCase(JobPrepRules.RestId, null, 0)]
+        public void HiringChoicesShowTheirChance(string id, string effect, int chance)
+        {
+            JobPlay play = JobPlay.HighSchoolOnly("female");
+            play.Job.ChooseCareer(Career.Office);
+            var town = new PrototypePresenter(play.School, play.Rules, TestData.Schools());
+            ChoiceData choice = play.School.FindChoice(id);
+            var slot = new SlotStart { Options = { choice }, Affordable = { choice } };
+            string card = town.Choice(slot, picked => { }, () => { }).Cards[0].Effect;
+            Assert.That(card, effect != null ? Is.EqualTo(effect) : Does.Not.Contain("합격률"));
+            town.Snapshot();
+            play.Do(id);
+            string[] rates = town.Result(choice.title, choice.category).Changes
+                .Where(change => change.Name == "합격률").Select(change => change.DeltaText).ToArray();
+            Assert.That(rates, Is.EqualTo(chance > 0 ? new[] { $"+{chance}%p" } : new string[0]));
+            Assert.That(town.FloatText().Contains("합격률"), Is.EqualTo(chance > 0));
+        }
+
         [Test]
         public void MilitaryYearAddsAgeInJobPrep()
         {
