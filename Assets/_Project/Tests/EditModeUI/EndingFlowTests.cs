@@ -196,6 +196,21 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 은퇴한 판을 다음 날 켜면 첫 노후 카드에 오늘 도장이 보여요. 학교도 직장도 아닌 말이에요 (게시판 83-7).
+        [Test]
+        public void LaunchStampInOldAgeIsNeitherSchoolNorWork()
+        {
+            using (TownRig saved = Retired(out _, out _))
+            {
+                saved.Call("OnApplicationPause", true);
+                var clock = new FakeClock { Today = TownRig.DefaultDay.AddDays(1), UtcNow = TownRig.DefaultDay };
+                using (TownRig rig = TownRig.Build(saved.Files, clock))
+                {
+                    Assert.That(Message(rig), Does.Contain("출석 도장 · 환생석 +1 (2일째)"));
+                }
+            }
+        }
+
         [Test]
         public void SlotButtonCyclesWithoutGrandchild()
         {

@@ -248,7 +248,8 @@ namespace NthLife.Life
             };
         }
 
-        private bool HasStocks()
+        /// <summary>주식을 한 주라도 갖고 있는지.</summary>
+        public bool HasStocks()
         {
             for (int i = 0; i < Market.Stocks.Count; i++)
             {

@@ -156,14 +156,19 @@ namespace NthLife.UI
             return place == Place.Academy && _work.Career == Career.Office ? "개발자만 할 수 있어요" : null;
         }
 
-        /// <summary>승진 시험 안내 카드 ("대리 → 과장 승진 시험이에요", 10문항 · 시간 제한 없음). 결정 263·344.</summary>
+        /// <summary>
+        /// 승진 시험 안내 카드 ("대리 → 과장 승진 시험이에요", 10문항 · 시간 제한 없음). 특급 해면 특급 조건과 확률을
+        /// 더해요. 결정 149·263·344, 게시판 50.
+        /// </summary>
         public WorkCardData ExamIntro(Action start)
         {
+            string special = _work.IsSpecialYear
+                ? $"\n특급승진: 승진 점수 {WorkRules.SpecialScore}점 이상이면 {_work.SpecialChance}% 확률" : string.Empty;
             return new WorkCardData
             {
                 Title = "승진 시험",
                 Message = $"{_work.RankName} → {NextRank()} 승진 시험이에요\n"
-                    + $"{WorkRules.ExamQuestions}문항 · 시간 제한 없음",
+                    + $"{WorkRules.ExamQuestions}문항 · 시간 제한 없음{special}",
                 Buttons = new List<CardButton> { WorkEventPresenter.Button("시험 보기", start) },
             };
         }
@@ -208,16 +213,30 @@ namespace NthLife.UI
             };
         }
 
-        /// <summary>승진에서 누락한 해의 동기 단톡방 카드. 말은 정해진 제안 문구예요 (무작위 없음).</summary>
+        /// <summary>
+        /// 승진에서 누락한 해의 동기 단톡방 카드. 말은 정해진 제안 문구예요 (무작위 없음). 연속 누락 수로 대화가 달라져요
+        /// (게시판 52).
+        /// </summary>
         public WorkCardData GroupChat(Action close)
         {
             return new WorkCardData
             {
                 Title = "동기 단톡방",
-                Message = $"김동기: 나 {NextRank()} 됐다!!\n이동기: 와 축하해~ 다음은 너야\n"
-                    + $"독기가 생겼어요 · 다음 심사까지 실적 +{WorkRules.GritPercent}%",
+                Message = $"{GroupTalk()}\n독기가 생겼어요 · 다음 심사까지 실적 +{WorkRules.GritPercent}%",
                 Buttons = new List<CardButton> { WorkEventPresenter.Button("확인", close) },
             };
+        }
+
+        // 카드는 결산 뒤에 떠서 첫 누락이면 연속 수가 이미 1이에요. 세 번째부터는 같은 대화예요.
+        private string GroupTalk()
+        {
+            switch (_work.MissStreak)
+            {
+                case 0:
+                case 1: return $"김동기: 나 {NextRank()} 됐다!!\n이동기: 와 축하해~ 다음은 너야";
+                case 2: return $"김동기: {NextRank()} 1년 해 보니 별거 없더라\n이동기: 너도 올해는 될 줄 알았는데";
+                default: return $"김동기: 이번엔 후배가 {NextRank()} 됐대\n이동기: 힘내, 오늘 밥은 내가 살게";
+            }
         }
 
         /// <summary>
@@ -398,7 +417,12 @@ namespace NthLife.UI
         /// </summary>
         public List<string> PromotionLines(YearEndReport report)
         {
-            var lines = new List<string> { WithScore(PromotionLine(report), report.Score) };
+            // 심사한 해인데 NotYet이면 특급에서 떨어진 해예요. 줄에 점수가 이미 있어서 또 붙이지 않아요 (게시판 50).
+            bool specialMissed = report.Promotion == PromotionOutcome.NotYet && report.Score > 0;
+            var lines = new List<string>
+            {
+                specialMissed ? SpecialMissLine(report) : WithScore(PromotionLine(report), report.Score),
+            };
             Commute next = WorkRules.CommuteOf(_work.Level + 1);
             if (report.Promotion == PromotionOutcome.Promoted && next != _work.Commute)
             {
@@ -408,18 +432,16 @@ namespace NthLife.UI
             return lines;
         }
 
-        // 점수가 있으면 줄 끝에 " (승진 점수 72.0)"을 붙여요. 줄이 이미 ")"로 끝나면 그 괄호 안에 " · 승진 점수 72.0"을 넣어요.
+        // 정년 해는 내년 심사가 없어서 약속하지 않아요.
+        private static string SpecialMissLine(YearEndReport report) =>
+            $"특급승진은 놓쳤어요 · 점수 {ScoreText(report.Score)}{(report.Retired ? string.Empty : " · 정규 심사는 내년")}";
+
+        private static string ScoreText(double score) => score.ToString("F1", CultureInfo.InvariantCulture);
+
+        // 점수가 있으면 줄 끝에 " (승진 점수 72.0)"을 붙여요.
         private static string WithScore(string line, double score)
         {
-            if (score <= 0)
-            {
-                return line;
-            }
-
-            string text = $"승진 점수 {score.ToString("F1", CultureInfo.InvariantCulture)}";
-            return line.EndsWith(")", StringComparison.Ordinal)
-                ? $"{line.Substring(0, line.Length - 1)} · {text})"
-                : $"{line} ({text})";
+            return score <= 0 ? line : $"{line} (승진 점수 {ScoreText(score)})";
         }
 
         private string PromotionLine(YearEndReport report)

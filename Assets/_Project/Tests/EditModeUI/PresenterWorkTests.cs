@@ -501,13 +501,48 @@ namespace NthLife.UI.Tests
 
         private static string Won(int amount) => amount > 0 ? $"{UiText.Number(amount)}원" : "없음";
 
-        // 특급 심사 해에 떨어진(NotYet) 줄은 이미 괄호가 있어서 점수를 그 괄호 안에 넣어요.
-        [Test]
-        public void SpecialYearNotYetPutsScoreInsideTheParentheses()
+        // 특급 심사 해에 떨어진(NotYet) 줄은 "심사 전"이 아니라 놓쳤다고 알려요 (게시판 50). 정년 해는 내년이 없어요.
+        [TestCase(false, "특급승진은 놓쳤어요 · 점수 98.4 · 정규 심사는 내년")]
+        [TestCase(true, "특급승진은 놓쳤어요 · 점수 98.4")]
+        public void SpecialYearNotYetSaysItWasMissed(bool retired, string expected)
         {
-            var notYet = new YearEndReport { Promotion = PromotionOutcome.NotYet, NewRank = "사원", Score = 85 };
+            var notYet = new YearEndReport
+            {
+                Promotion = PromotionOutcome.NotYet, NewRank = "사원", Score = 98.4, Retired = retired,
+            };
             string line = WorkPlay.Begin().Presenter().PromotionLines(notYet).Single();
-            Assert.That(line, Is.EqualTo("승진 · 아직 심사 전이에요 (사원 1년째 · 승진 점수 85.0)"));
+            Assert.That(line, Is.EqualTo(expected));
+        }
+
+        // 특급 해의 시험 안내에만 특급 조건과 학력별 확률이 있어요 (결정 149, 게시판 50).
+        [TestCase(2, true)]
+        [TestCase(1, false)]
+        public void ExamIntroTellsTheSpecialChance(int firstYears, bool special)
+        {
+            WorkPlay play = WorkPlay.Begin(firstYears: firstYears);
+            play.Year();
+            Assert.That(play.Work.ExamDue, Is.True);
+            string message = play.Presenter().ExamIntro(() => { }).Message;
+            Assert.That(message.Contains("특급승진: 승진 점수 90점 이상이면 30% 확률"), Is.EqualTo(special), message);
+        }
+
+        // 연속으로 누락하면 단톡방 대화가 달라져요. 첫 대화는 그대로예요 (게시판 52).
+        [Test]
+        public void GroupChatChangesWithEachMiss()
+        {
+            WorkPlay play = WorkPlay.Begin(firstYears: 1);
+            var chats = new List<string>();
+            for (var year = 0; year < 4; year++)
+            {
+                play.Year();
+                play.Work.RecordExam(0, new FakeRandom(0.99));
+                Assert.That(play.Work.Settle().Promotion, Is.EqualTo(PromotionOutcome.Missed));
+                chats.Add(play.Presenter().GroupChat(() => { }).Message);
+            }
+
+            Assert.That(chats[0], Does.StartWith("김동기: 나 대리 됐다!!\n이동기: 와 축하해~ 다음은 너야\n"));
+            Assert.That(chats.Distinct().Count(), Is.EqualTo(3), "세 번째부터는 같은 대화예요");
+            Assert.That(chats, Is.All.Contains("다음 심사까지 실적 +20%"));
         }
 
         [Test]

@@ -157,7 +157,7 @@ namespace NthLife.UI
             (string label, bool enabled) = ActionFor(picked, _closet, _gender, _stage);
             _action.SetLabel(label);
             _action.SetInteractable(enabled);
-            BuildTiles(shown);
+            BuildTiles(_wardrobe.DefaultFor(_gender, _stage, _track)); // 고른 옷을 미리 봐도 첫 칸은 기본 착장이에요
         }
 
         private void BuildTiles(OutfitData basic)

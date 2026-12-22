@@ -500,6 +500,7 @@ namespace NthLife.UI.Tests
             WorkPlay play = WorkPlay.Begin();
             play.School.AddMoney(1_000_000);
             FinanceSession finance = Finance(play, Draws(0.1, 0.0, 0.5));
+            finance.BuyStock(0, 500_000); // 폭락 카드는 주식이 있을 때만 떠요 (게시판 80)
             using (TownRig rig = AtWorkWith(play, finance))
             {
                 Assert.That(finance.BuyTicket(), Is.True);
@@ -514,6 +515,66 @@ namespace NthLife.UI.Tests
                 Assert.That((bool)rig.Call("PopupOpen"), Is.False);
             }
         }
+
+        // 주식이 없으면 폭락 카드 대신 글자 한 줄이고, 뒤에 쌓인 소식이 바로 이어서 떠요 (게시판 80).
+        [Test]
+        public void CrashWithoutStocksIsOneLine()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            play.School.AddMoney(1_000_000);
+            FinanceSession finance = Finance(play, Draws(0.1, 0.0, 0.5));
+            using (TownRig rig = AtWorkWith(play, finance))
+            {
+                Assert.That(finance.BuyTicket(), Is.True);
+                rig.Call("ShowLotteryResult", finance.PassDay(Slot, MonthEnd, false));
+                rig.Call("ShowFinanceNews");
+                Assert.That(rig.Map.FloatText, Does.Contain("폭락장"));
+                Assert.That(CardTitle(rig), Is.EqualTo("복권 1등 당첨!"));
+            }
+        }
+
+        // 워라밸 카드에서 점수를 쓰면 카드 뒤 마을의 점수와 게이지도 바로 바뀌어요 (게시판 59).
+        [Test]
+        public void SpendingPointsRefreshesTheTownBehind()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            for (var i = 0; i < 4; i++)
+            {
+                play.Work.DeclineOvertime();
+            }
+
+            using (TownRig rig = AtWorkWith(play, Finance(play, Draws(0.5, 0.0, 0.5))))
+            {
+                rig.Session.Gauges.Set(GaugeType.Mental, 33);
+                rig.Call("RefreshTown");
+                rig.Call("OpenLifePoints");
+                Assert.That(TownTexts(rig), Does.Contain("워라밸 4점").And.Contain("33"));
+                Click(rig, "멘탈 +10 (1점)");
+                Assert.That(TownTexts(rig), Does.Contain("워라밸 3점").And.Contain("43"));
+                Click(rig, "운동 열기 (3점)");
+                Assert.That(TownTexts(rig), Does.Contain("워라밸 0점"));
+            }
+        }
+
+        // 주말 수당을 커피로 바꾸면 카드 뒤 마을의 체력도 바로 바뀌어요 (게시판 59).
+        [Test]
+        public void ExchangingTokensRefreshesTheTownBehind()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            Assert.That(play.Work.WorkWeekend(new System.DateTime(2026, 12, 5), false), Is.True, "토요일");
+            using (TownRig rig = AtWorkWith(play, Finance(play, Draws(0.5, 0.0, 0.5))))
+            {
+                rig.Session.Gauges.Set(GaugeType.Stamina, 33);
+                rig.Call("RefreshTown");
+                rig.Call("OpenCompanyCard");
+                Click(rig, "주말 출근");
+                Click(rig, "커피 (수당 1) 체력 +5");
+                Assert.That(TownTexts(rig), Does.Contain("38"));
+            }
+        }
+
+        private static string[] TownTexts(TownRig rig) =>
+            rig.Grade.GetComponentsInChildren<TMP_Text>().Select(text => text.text).ToArray();
 
         [Test]
         public void SellingOnCrashSellsEveryShare()
@@ -578,6 +639,7 @@ namespace NthLife.UI.Tests
             WorkPlay play = WorkPlay.Begin();
             play.School.AddMoney(1_000_000);
             FinanceSession finance = Finance(play, Draws(0.1, 0.0, 0.5));
+            finance.BuyStock(0, 500_000); // 폭락 카드는 주식이 있을 때만 떠요 (게시판 80)
             using (TownRig rig = AtWorkWith(play, finance))
             {
                 rig.Call("OpenMoneyMenu", MoneyTab.Saving);
@@ -597,6 +659,7 @@ namespace NthLife.UI.Tests
             WorkPlay play = WorkPlay.Begin();
             play.School.AddMoney(1_000_000);
             FinanceSession finance = Finance(play, Draws(0.1, 0.0, 0.5));
+            finance.BuyStock(0, 500_000); // 폭락 카드는 주식이 있을 때만 떠요 (게시판 80)
             using (TownRig rig = AtWorkWith(play, finance))
             {
                 var hospital = rig.Get<HospitalPopup>("_hospital");
@@ -2063,6 +2126,89 @@ namespace NthLife.UI.Tests
             Assert.That(admission.Apply(option.Universities[0].id, option.Major.id).Admitted, Is.True);
             rig.Call("OnEnrollNext");
             Assert.That(rig.Get<LeavePickView>("_leavePick").gameObject.activeSelf, Is.True, "휴학 제안");
+        }
+
+        // 직장에 다니는 판을 다음 날 켜면 "출근 도장"이에요. 판을 되살린 뒤에 글자를 만들어요 (게시판 83-7).
+        [Test]
+        public void LaunchStampAtWorkSaysCommute()
+        {
+            using (TownRig saved = WorkingRig())
+            {
+                saved.Call("OnApplicationPause", true);
+                var clock = new FakeClock { Today = TownRig.DefaultDay.AddDays(1), UtcNow = TownRig.DefaultDay };
+                using (TownRig rig = TownRig.Build(saved.Files, clock))
+                {
+                    Assert.That(rig.Get<string>("_attendanceNews"), Is.EqualTo("출근 도장 · 환생석 +1 (2일째)"));
+                }
+            }
+        }
+
+        // 취준 해에는 학교도 직장도 아니라서 "출석 도장"이에요 (게시판 83-7).
+        [Test]
+        public void StampWhileJobSeekingIsNeutral()
+        {
+            JobPlay jobs = JobPlay.HighSchoolOnly("female");
+            jobs.Job.ChooseCareer(Career.Office);
+            using (TownRig rig = TownRig.WithPlay(jobs))
+            {
+                rig.Get<FakeClock>("_clock").Today = TownRig.DefaultDay.AddDays(1);
+                rig.Call("OnApplicationPause", false);
+                Assert.That(rig.Get<string>("_attendanceNews"), Is.EqualTo("출석 도장 · 환생석 +1 (2일째)"));
+            }
+        }
+
+        // 번아웃으로 쉬는 칸은 진행 줄과 결과 화면이 "입원"이 아니라 "휴직"이에요 (게시판 83-1).
+        [Test]
+        public void BurnoutLeaveIsNotCalledHospital()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            play.TiredSlots(WorkRules.BurnoutSlots);
+            play.Work.Events.Clear();
+            var finance = new FinanceSession(play.School, new FakeRandom(Enumerable.Repeat(0.5, 21).ToArray()));
+            using (TownRig rig = TownRig.AtYearEnd(play, finance))
+            {
+                rig.Call("OnYearEndConfirmed");
+                Assert.That(play.Work.PendingLeave, Is.EqualTo(LeaveCause.Burnout));
+                rig.Call("OnHospitalConfirmed");
+                Assert.That(rig.Get<string>("_resultCategory"), Is.EqualTo("leave"));
+                rig.StepMap();
+                rig.Refill();
+                rig.PassDaysUntil(() => rig.Loop.Slot == null);
+                string[] texts = rig.Get<ResultView>("_result").GetComponentsInChildren<TMP_Text>()
+                    .Select(text => text.text).ToArray();
+                Assert.That(texts, Does.Contain("휴직").And.Contain("휴").And.No.Member("입원"));
+            }
+        }
+
+        // 쓰러진 칸은 그대로 "입원"이에요 (게시판 83-1).
+        [Test]
+        public void CollapseLeaveIsStillHospital()
+        {
+            using (TownRig rig = HiredRig(scheduleLeave: true))
+            {
+                rig.Call("OnHospitalConfirmed");
+                Assert.That(rig.Get<string>("_resultCategory"), Is.EqualTo("hospital"));
+            }
+        }
+
+        // 졸업 때의 "솔로"가 아니라 지금 가족을 마무리 화면에 적어요 (게시판 68).
+        [Test]
+        public void FinalSaysTheFamilyOfToday()
+        {
+            using (TownRig rig = TownRig.Build())
+            {
+                EnterUniversity(rig, "female");
+                Graduate(rig);
+                rig.Call("ShowFinal");
+                Assert.That(EndingFlowTests.FinalTexts(rig), Does.Contain("전공 ").And.Not.Contain("솔로"));
+                Assert.That(EndingFlowTests.FinalTexts(rig).Split('\n'), Does.Contain("미혼"));
+            }
+
+            using (TownRig rig = MarriedRig(30, child: true))
+            {
+                rig.Call("ShowFinal");
+                Assert.That(EndingFlowTests.FinalTexts(rig).Split('\n'), Does.Contain("결혼 · 자녀 1명"));
+            }
         }
 
         // 대학을 학교 세션에서 바로 마쳐요 (휴학은 거절, 등록금은 대출). 마을 칸은 시작하지 않아요.

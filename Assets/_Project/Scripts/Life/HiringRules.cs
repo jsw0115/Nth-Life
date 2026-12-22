@@ -75,6 +75,21 @@ namespace NthLife.Life
         /// <summary>정장 보정. 제안값 (TBD-005, 확인 필요).</summary>
         public const int SuitBonus = 1;
 
+        /// <summary>
+        /// 그 취준 보기 한 번이 더하는 합격률(%p)이에요. 합격률과 관계없는 보기는 0이에요 (게시판 73).
+        /// shortcut: 인턴은 경력 보정 상한(CareerMax)을 안 봐요. 재취업 5년 차부터는 실제로 안 오르니 그때 경력을 받게 바꿔요.
+        /// </summary>
+        public static int ChoiceBonus(string choiceId)
+        {
+            switch (choiceId)
+            {
+                case JobPrepRules.InterviewStudyId: return InterviewStudyBonus;
+                case JobPrepRules.SuitId: return SuitBonus;
+                case JobPrepRules.InternId: return InternCareer;
+                default: return 0;
+            }
+        }
+
         /// <summary>회사원 연습 한 단계당 보정. 제안값 (TBD-005, 확인 필요).</summary>
         public const int OfficePracticeBonus = 1;
 

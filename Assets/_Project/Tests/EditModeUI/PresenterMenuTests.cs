@@ -85,7 +85,7 @@ namespace NthLife.UI.Tests
             string log = string.Empty;
             WorkCardData card = MenuPresenter.AbandonLife(() => log += "Y", () => log += "N");
             Assert.That(card.Title, Is.EqualTo("이 판 포기하기"));
-            Assert.That(card.Message, Is.EqualTo("이 판을 포기할까요?\n코인과 업적은 남아요"));
+            Assert.That(card.Message, Is.EqualTo("이 판을 포기할까요?\n코인과 업적은 남아요\n이 판에 쓴 환생석은 돌아오지 않아요"));
             Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "포기하기", "취소" }));
             card.Buttons[0].Click();
             card.Buttons[1].Click();

@@ -303,6 +303,12 @@ namespace NthLife.UI
 
         private WorkCardData NewsCard(FinanceNews news)
         {
+            if (news == FinanceNews.Crash && !_finance.HasStocks())
+            {
+                _grade.Map.Float("폭락장이에요 · 가진 주식은 없어요"); // 고를 것이 없어 카드 대신 글자예요 (게시판 80)
+                return NewsCard(_finance.TakeNews());
+            }
+
             Action close = () => Guarded(CloseNewsCard);
             switch (news)
             {

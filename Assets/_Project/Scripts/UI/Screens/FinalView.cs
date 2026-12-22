@@ -60,35 +60,24 @@ namespace NthLife.UI
 
             ShowHistory(data.History);
             _tour.gameObject.SetActive(data.CanTour);
+            ScrollToTop();
         }
 
-        // 빈 줄은 감추고, 보이는 줄은 글자 높이를 지켜요.
-        private void ShowLine(TextMeshProUGUI label, string text)
+        // 빈 줄은 감춰요.
+        private static void ShowLine(TextMeshProUGUI label, string text)
         {
             label.text = text;
             label.gameObject.SetActive(!string.IsNullOrEmpty(text));
-            KeepHeight(label, text);
         }
 
-        // 입학·졸업·입사·직장 줄(과 정산 줄)이 여러 줄이면 칸이 모자랄 때 글자끼리 겹치지 않게, 글자 높이는 지켜요.
-        // 모자란 만큼은 게이지 칸과 선택 기록 칸이 줄어들어요 (직장 뼈대 설계 3-7).
-        private void KeepHeight(TextMeshProUGUI label, string text)
+        // 화면을 다음 판에서 다시 써서, 밀어 둔 자리를 맨 위로 돌려요.
+        private void ScrollToTop()
         {
-            float width = ((RectTransform)transform).rect.width;
-            if (width < 1f)
+            var scroll = _headline.GetComponentInParent<ScrollRect>(true);
+            if (scroll != null)
             {
-                width = 360f * UiTheme.Unit;
+                scroll.content.anchoredPosition = Vector2.zero;
             }
-
-            var keep = label.GetComponent<LayoutElement>();
-            if (keep == null)
-            {
-                keep = label.gameObject.AddComponent<LayoutElement>();
-            }
-
-            // 화면 양옆 16, 카드 안쪽 16 (ScreenColumn·BuildTop)
-            float inner = width - 2f * (16f + 16f) * UiTheme.Unit;
-            keep.minHeight = string.IsNullOrEmpty(text) ? -1f : label.GetPreferredValues(text, inner, 0f).y;
         }
 
         /// <summary>이번 인생에서 받은 코인 ("엔딩 코인 +50 · 모은 코인 120"). 빈 글자면 감춰요.</summary>
@@ -102,9 +91,12 @@ namespace NthLife.UI
         protected override void Build(UiFactory ui)
         {
             RectTransform column = ScreenColumn(ui);
-            BuildTop(ui, column);
-            BuildGrid(ui, column);
-            BuildHistory(ui, column);
+            // 줄이 많은 판은 카드가 눌리지 않고 통째로 밀어 봐요. 버튼은 늘 아래에 있어요 (게시판 67).
+            RectTransform cards = ScreenParts.ScrollList(ui, column);
+            cards.GetComponent<VerticalLayoutGroup>().spacing = UiFactory.Px(10);
+            BuildTop(ui, cards);
+            BuildGrid(ui, cards);
+            BuildHistory(ui, cards);
             _tour = ui.ActionButton(column, "고교 생활 보기", ButtonKind.Primary, "school");
             RectTransform row = ui.RowNode(column, "Next", 8);
             _album = ui.ActionButton(row, "앨범 보기", ButtonKind.Secondary);
@@ -178,11 +170,10 @@ namespace NthLife.UI
         private void BuildHistory(UiFactory ui, Transform parent)
         {
             ClayBox card = ui.Card(parent, "선택 기록", 6);
-            UiFactory.Flex(card, 1f, 1f);
             RectTransform header = ScreenParts.CardHeader(ui, card.Rect, "선택 기록");
             ui.Spacer(header);
             _historyCount = ui.Text(header, string.Empty, TextStyle.Strong(12, UiTheme.Muted));
-            _history = ScreenParts.ScrollList(ui, card.Rect);
+            _history = ui.ColumnNode(card.Rect, "Rows", 4);
         }
     }
 }

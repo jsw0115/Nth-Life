@@ -30,9 +30,21 @@ namespace NthLife.UI
             };
         }
 
-        /// <summary>수능 결과 화면의 한 줄. 라이벌이 없으면 빈 글자예요.</summary>
-        public static string ExamLine(Rival r) =>
-            r.Known ? $"소꿉친구 {r.Name} · {Grade(r.Score)}등급 · {r.Score:0.0}점" : string.Empty;
+        /// <summary>
+        /// 수능 결과 화면의 한 줄. 라이벌이 없으면 빈 글자예요. 재수한 해(retakes가 1 이상)면 친구는 첫 수능 점수로 이미
+        /// 대학에 갔어요 (게시판 83-3).
+        /// </summary>
+        public static string ExamLine(Rival r, int retakes)
+        {
+            if (!r.Known)
+            {
+                return string.Empty;
+            }
+
+            string when = retakes == 1 ? "작년에" : $"{retakes}년 전에";
+            return retakes > 0 ? $"소꿉친구 {r.Name} · {when} {r.Score:0.0}점으로 대학에 갔어요"
+                : $"소꿉친구 {r.Name} · {Grade(r.Score)}등급 · {r.Score:0.0}점";
+        }
 
         private static string Grade(int score) => SuneungSystem.GradeOf(score, false);
     }

@@ -40,6 +40,26 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 재수하면 친구는 이미 대학에 갔어요. 같은 점수를 올해 점수처럼 다시 적지 않아요 (게시판 83-3).
+        [TestCase(1, "작년에")]
+        [TestCase(2, "2년 전에")]
+        public void RetakeExamLineSaysTheRivalAlreadyEnrolled(int retakes, string when)
+        {
+            using (TownRig rig = SeenIntro(SchoolSlots))
+            {
+                for (var i = 0; i < retakes; i++)
+                {
+                    ToPathPick(rig).StartRetake();
+                    PassSlots(rig, rig.Session.HighSchoolSlots - rig.Session.SlotsDone);
+                    rig.Call("ShowTrackPick");
+                }
+
+                rig.Get<AdmissionSession>("_admissionSession").ChooseTrack(SuneungRules.Science);
+                rig.Call("ShowExamResult");
+                Assert.That(ExamTexts(rig), Has.Member($"소꿉친구 바다 · {when} 40.0점으로 대학에 갔어요"));
+            }
+        }
+
         // 고3 모의고사 카드는 고2 마지막 칸이 끝난 뒤(해 끝) 떠요. 상단 칩도 카드와 같은 고3 첫 칸이에요 (결정 527·575).
         [Test]
         public void MockCardChipIsNewYear()

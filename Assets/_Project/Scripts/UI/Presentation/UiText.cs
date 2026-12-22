@@ -136,7 +136,10 @@ namespace NthLife.UI
             }
         }
 
-        /// <summary>계열 이름. rest는 강제 휴식, hospital은 입원이에요.</summary>
+        /// <summary>번아웃 휴직 칸의 계열이에요 (게시판 83-1). 판 저장에 이 글자가 남으니 바꾸지 않아요.</summary>
+        public const string LeaveKey = "leave";
+
+        /// <summary>계열 이름. rest는 강제 휴식, hospital은 입원, leave는 번아웃 휴직이에요.</summary>
         public static string Category(string key)
         {
             switch (key)
@@ -145,6 +148,7 @@ namespace NthLife.UI
                 case "play": return "놀기";
                 case "arts": return "예체능";
                 case "hospital": return "입원";
+                case LeaveKey: return "휴직";
                 default: return "휴식";
             }
         }
@@ -158,6 +162,7 @@ namespace NthLife.UI
                 case "play": return "놀";
                 case "arts": return "예";
                 case "hospital": return "병";
+                case LeaveKey: return "휴";
                 default: return "쉼";
             }
         }
@@ -172,6 +177,7 @@ namespace NthLife.UI
                 case "study": Set(0x8EC9FF, 0xDDEFFF, 0x2E6DA8, out tile, out tagFill, out tagInk); break;
                 case "play": Set(0xFFD45C, 0xFFF3C4, 0x8A5D00, out tile, out tagFill, out tagInk); break;
                 case "arts": Set(0xFFB3C7, 0xFFE1EA, 0xB23A63, out tile, out tagFill, out tagInk); break;
+                case LeaveKey:
                 case "hospital": Set(0xA8E6CF, 0xDDF5E8, 0x1E7A4C, out tile, out tagFill, out tagInk); break;
                 default: Set(0xFF9C9C, 0xFFE1E1, 0xC62828, out tile, out tagFill, out tagInk); break;
             }
@@ -406,6 +412,9 @@ namespace NthLife.UI
             return value > 0 ? "+" + value : value < 0 ? "−" + (-value) : "0";
         }
 
+        /// <summary>합격률이 오른 만큼: "+2%p" (게시판 73).</summary>
+        public static string PercentPoint(int value) => Signed(value) + "%p";
+
         /// <summary>비용: "150,000원", 0이면 "무료".</summary>
         public static string Won(long value)
         {
@@ -547,11 +556,12 @@ namespace NthLife.UI
 
         /// <summary>
         /// 출석 도장을 찍었을 때 떠오르는 글자: "출근 도장 · 환생석 +1 (3일째)". 직장 전에는 "등교 도장"이고,
+        /// 학교를 마쳤는데 일하지 않으면(취준·은퇴, afterSchool) "출석 도장"이에요 (게시판 83-7).
         /// 7일째 보너스 날은 "+4"예요 (결정 6, 358). 글자는 제안이에요.
         /// </summary>
-        public static string AttendanceFloat(AttendanceResult r, bool working)
+        public static string AttendanceFloat(AttendanceResult r, bool working, bool afterSchool = false)
         {
-            string stamp = working ? "출근 도장" : "등교 도장";
+            string stamp = working ? "출근 도장" : afterSchool ? "출석 도장" : "등교 도장";
             return $"{stamp} · 환생석 +{r.Stones} ({r.Streak}일째)";
         }
 
@@ -652,14 +662,15 @@ namespace NthLife.UI
             During(DoingPhrase(title, null), daysLeft, next);
 
         /// <summary>
-        /// 지금 하는 일 문구. 입원은 "입원 중", 강제 휴식(rest)은 "푹 쉬는 중", 육아 칸은 "육아 중", 계절학기는 "계절학기 듣는 중",
-        /// 그 밖에는 "{title} 하는 중".
+        /// 지금 하는 일 문구. 입원은 "입원 중", 번아웃 휴직은 "휴직 중", 강제 휴식(rest)은 "푹 쉬는 중",
+        /// 육아 칸은 "육아 중", 계절학기는 "계절학기 듣는 중", 그 밖에는 "{title} 하는 중".
         /// </summary>
         public static string DoingPhrase(string title, string categoryKey)
         {
             switch (categoryKey)
             {
                 case "hospital": return "입원 중";
+                case LeaveKey: return "휴직 중";
                 case "rest": return "푹 쉬는 중";
                 case ParentingKey: return "육아 중";
                 default: return title == UniversityRules.SeasonalTitle ? $"{title} 듣는 중" : $"{title} 하는 중";
@@ -879,8 +890,10 @@ namespace NthLife.UI
         {
             bool ended = Enum.TryParse(entry.ending, out EndingKind kind);
             string rank = string.IsNullOrEmpty(entry.rank) ? "직급 없음" : entry.rank;
-            return $"{entry.name} · {entry.age}세 · {(ended ? EndingName(kind) : "평범한 삶")}\n"
-                + $"{rank} · {Money(entry.net_worth)} · {entry.family} · {PlayTime(entry.play_seconds)}";
+            string ending = ended ? EndingName(kind) : "평범한 삶";
+            string rankPart = rank == ending ? string.Empty : rank + " · "; // "대표" 엔딩은 직급과 같은 말이에요 (게시판 83-8)
+            return $"{entry.name} · {entry.age}세 · {ending}\n"
+                + $"{rankPart}{Money(entry.net_worth)} · {entry.family} · {PlayTime(entry.play_seconds)}";
         }
 
         /// <summary>노후 카드의 일 이름 (결정 440).</summary>

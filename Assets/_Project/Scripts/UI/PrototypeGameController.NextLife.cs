@@ -52,8 +52,16 @@ namespace NthLife.UI
                 NetWorth = FinalNetWorth(), Children = children, PlaySeconds = playSeconds,
                 Name = _name.Length > 0 ? _name : ChildNames.Pick(_random, 1)[0],
                 Rank = _work?.RankName ?? string.Empty,
-                Family = UiText.AlbumFamily(_finance?.Family.Relation ?? Relation.Single, children.Count),
+                Family = FamilyText(),
             };
+        }
+
+        // 지금 가족 글자예요 (마무리 화면과 앨범이 같이 써요). 직장 전이라 돈 세션이 없으면 대학의 연애로 봐요.
+        private string FamilyText()
+        {
+            Relation before = _university != null && _university.Dating ? Relation.Dating : Relation.Single;
+            FamilyLedger family = _finance?.Family;
+            return UiText.AlbumFamily(family?.Relation ?? before, family?.Children.Count ?? 0);
         }
 
         // 순자산이에요. 돈 세션이 없으면 가진 돈에서 학자금을 빼요. 0 아래는 정산이 0으로 봐요.

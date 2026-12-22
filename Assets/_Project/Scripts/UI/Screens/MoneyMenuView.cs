@@ -41,6 +41,7 @@ namespace NthLife.UI
             _cash.text = data.Cash;
             _net.text = data.NetWorth;
             _fire.text = data.FireText;
+            _fire.transform.parent.gameObject.SetActive(data.FireText.Length > 0); // 글자가 없으면 막대까지 감춰요 (게시판 78)
             float fill = Mathf.Clamp01(data.FireFill);
             _fireBar.gameObject.SetActive(fill > 0f);
             _fireBar.anchorMax = new Vector2(fill, 1f);

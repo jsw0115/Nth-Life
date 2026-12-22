@@ -177,11 +177,15 @@ namespace NthLife.UI
             {
                 Cash = $"가진 돈 {UiText.Number(_school.Money)}원",
                 NetWorth = $"순자산 {UiText.Number(net)}원 · 신용 {_finance.Housing.Credit.Grade}등급",
-                FireText = $"파이어족까지 {UiText.Eok(net)} / {UiText.Eok(FinanceRules.FireGoal)}",
+                FireText = FireText(net),
                 FireFill = (float)_finance.FireProgress(loan),
                 Tab = tab,
             };
         }
+
+        // 파이어족은 45세까지라(결정 121) 그 뒤에는 빈 글자예요. 화면이 막대까지 감춰요 (게시판 78).
+        private string FireText(long net) => _school.Age > EndingRules.FireMaxAge ? string.Empty
+            : $"파이어족까지 {UiText.Eok(net)} / {UiText.Eok(FinanceRules.FireGoal)} · {EndingRules.FireMaxAge}세까지";
 
         // 취준 해 메뉴(Restricted)에서 꺼지는 버튼이에요. 평소에는 enabled 그대로예요.
         private CardButton Gated(string label, Action click, bool enabled = true)

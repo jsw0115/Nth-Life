@@ -77,7 +77,7 @@ namespace NthLife.UI.Tests
             ("ShowAlbum", true),
             ("_rival", false), ("_rivalNames", false), ("_saveNotice", false), ("ShowRivalStep", true),
             ("OnWorkDay", true), ("get_JobSeekingYear", true), ("PassJobSeekingDayOffline", true),
-            ("OpenCompanyCard", true), ("SyncTeamRest", true),
+            ("OpenCompanyCard", true), ("OpenLifePoints", true), ("SyncTeamRest", true),
             ("_sound", false), ("LateUpdate", true), ("ShowYearEnd", true),
         };
 
