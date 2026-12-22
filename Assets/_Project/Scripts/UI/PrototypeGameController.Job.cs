@@ -191,6 +191,7 @@ namespace NthLife.UI
         {
             HireResult result = _job.Decide();
             SaveLifeIfAllowed();
+            HearSuccess(result.Hired);
             ShowInterviewResult(result);
         }
 

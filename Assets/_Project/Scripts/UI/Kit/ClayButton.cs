@@ -63,7 +63,11 @@ namespace NthLife.UI
         public void OnClick(Action action)
         {
             _button.onClick.RemoveAllListeners();
-            _button.onClick.AddListener(() => action());
+            _button.onClick.AddListener(() =>
+            {
+                SoundPlayer.Play(SfxId.Tap);
+                action();
+            });
         }
     }
 }
