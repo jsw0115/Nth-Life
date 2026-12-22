@@ -2349,6 +2349,35 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 이사한 인생 다음의 새 인생은 상자 없는 본가에서 시작해요 (게시판 56).
+        [Test]
+        public void NextLifeStartsAtTheParentsHome()
+        {
+            using (TownRig rig = HiredRig())
+            {
+                ClickCard(rig, "원룸 구하기");
+                rig.Call("ShowDay");
+                rig.Call("BeginLife", 0, "female", TestData.GeneralHigh);
+                Assert.That(rig.Map.CurrentScene, Is.EqualTo("home"));
+                rig.Call("ShowDay");
+                Assert.That(rig.Map.CurrentScene, Is.EqualTo("home"));
+            }
+        }
+
+        // 컨트롤러가 만든 판의 발표자가 그 판의 대학 세션을 알아요. 모르면 대학생이 모두 사복이 돼요 (게시판 31).
+        [Test]
+        public void ControllerTellsThePresenterItsUniversity()
+        {
+            using (TownRig rig = TownRig.Build())
+            {
+                rig.Call("BeginLife", 0, "female", TestData.GeneralHigh);
+                System.Reflection.FieldInfo field = typeof(PrototypePresenter).GetField("_university",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                Assert.That(field.GetValue(rig.Get<PrototypePresenter>("_presenter")),
+                    Is.SameAs(rig.Get<UniversitySession>("_university")).And.Not.Null);
+            }
+        }
+
         // 인턴은 사복으로 사무실에서 하고, 끝나면 평가 한 줄이 그 칸에만 떠요 (게시판 8).
         [Test]
         public void InternWorksAtTheOfficeAndGetsAReview()
@@ -2357,15 +2386,7 @@ namespace NthLife.UI.Tests
             jobs.Job.ChooseCareer(Career.Office);
             using (TownRig rig = TownRig.WithPlay(jobs))
             {
-                rig.Call("NextSlot"); // 새 해의 첫 칸은 카드로 골라요
-                rig.Call("OnChoicePicked", rig.Loop.Slot.Affordable[0]);
-                rig.StepMap();
-                rig.PassDaysUntil(() => rig.Loop.Slot == null);
-                rig.Call("OnResultConfirmed");
-                rig.Call("TapPlace", Place.School);
-                rig.WaitForNextSlot();
-                rig.StepMap();
-                rig.PassDay();
+                StartInternSlot(rig);
                 Assert.That(rig.Map.CurrentScene, Is.EqualTo("company"));
                 Assert.That((rig.Map.Stage, rig.Map.Track), Is.EqualTo(("university", LookStage.Casual)));
                 rig.PassDaysUntil(() => jobs.Job.InternDone);
@@ -2375,6 +2396,19 @@ namespace NthLife.UI.Tests
                 jobs.Do(JobPrepRules.RestId);
                 Assert.That(town.FloatText(), Does.Not.Contain("평가"), "다음 칸에는 없어요");
             }
+        }
+
+        private static void StartInternSlot(TownRig rig)
+        {
+            rig.Call("NextSlot"); // 새 해의 첫 칸은 카드로 골라요
+            rig.Call("OnChoicePicked", rig.Loop.Slot.Affordable[0]);
+            rig.StepMap();
+            rig.PassDaysUntil(() => rig.Loop.Slot == null);
+            rig.Call("OnResultConfirmed");
+            rig.Call("TapPlace", Place.School);
+            rig.WaitForNextSlot();
+            rig.StepMap();
+            rig.PassDay();
         }
 
         // [본가에 남기]도 물은 것으로 적고 카드를 닫아요 (주거는 그대로 본가).

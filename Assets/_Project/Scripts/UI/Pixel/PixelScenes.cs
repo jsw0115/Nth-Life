@@ -107,22 +107,22 @@ namespace NthLife.UI
             try
             {
                 Scene made = Make(name);
-                if (made != null && s_usedSky)
-                {
-                    s_hasSky.Add(name);
-                }
-
-                if (made != null && s_usedSeason)
-                {
-                    s_hasSeason.Add(name);
-                }
-
+                Note(s_hasSky, name, s_usedSky);
+                Note(s_hasSeason, name, s_usedSeason);
                 return made;
             }
             finally
             {
                 s_drawing = SkyPhase.Day;
                 s_season = Season.Spring;
+            }
+        }
+
+        private static void Note(HashSet<string> names, string name, bool used)
+        {
+            if (used)
+            {
+                names.Add(name);
             }
         }
 

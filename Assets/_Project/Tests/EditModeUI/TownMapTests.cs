@@ -310,7 +310,9 @@ namespace NthLife.UI.Tests
             _map.JumpHome();
             Assert.That(_map.CurrentScene, Is.EqualTo("home_owned_boxes"), "밖에서 이사하면 처음 들어갈 때 보여요");
             _map.SetHome(HomeStage.Parents);
+            string[] family = FamilyLooks();
             _map.Teleport(Place.Home);
+            Assert.That(FamilyLooks(), Is.EqualTo(family), "이삿짐이 있어도 같은 부모님이에요");
             Assert.That(_map.CurrentScene, Is.EqualTo("home"), "이어 하기와 새 인생에는 상자가 없어요");
             Assert.That(PeopleShown(), Is.EqualTo(2), "본가에는 부모님이 있어요");
         }
@@ -342,6 +344,13 @@ namespace NthLife.UI.Tests
             Assert.That(PeopleShown(), Is.Zero);
             _map.SetSleeping(false);
             Assert.That(PeopleShown(), Is.GreaterThan(0));
+        }
+
+        private string[] FamilyLooks()
+        {
+            CharacterRig[] rigs = Named<Transform>("뒤").parent.GetComponentsInChildren<CharacterRig>();
+            return System.Array.ConvertAll(System.Array.FindAll(rigs, rig => rig.transform.parent.name == "사람"),
+                rig => rig.Look.Key);
         }
 
         private int PeopleShown()

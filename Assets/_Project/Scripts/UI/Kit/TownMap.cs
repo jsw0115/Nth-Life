@@ -762,22 +762,25 @@ namespace NthLife.UI
         {
             int cut = key != null ? key.IndexOf('_') : -1;
             Wardrobe wardrobe = _parts != null ? _parts.Wardrobe : null;
-            _people[index].gameObject.SetActive(cut > 0 && wardrobe != null);
-            if (cut <= 0 || wardrobe == null)
+            bool shown = cut > 0 && wardrobe != null;
+            _people[index].gameObject.SetActive(shown);
+            if (shown)
             {
-                _crowd[index].Dress(null, null, null, null);
+                DressPasserby(index, key.Substring(0, cut), key.Substring(cut + 1), scene);
                 return;
             }
 
-            string gender = key.Substring(0, cut);
-            string stage = key.Substring(cut + 1);
-            var random = new SystemRandom(Seed(scene, index));
-            Appearance look = Appearance.Roll(wardrobe.Table, gender, random);
-            if (stage == "parent")
-            {
-                look.Skin = _look.Skin; // 부모님은 나와 피부색이 같아요
-            }
+            _crowd[index].Dress(null, null, null, null);
+        }
 
+        private void DressPasserby(int index, string gender, string stage, string scene)
+        {
+            Wardrobe wardrobe = _parts.Wardrobe;
+            bool home = PixelScenes.IsHome(scene);
+            // 집 사람은 이삿짐이 있는 그림에서도 같은 가족이에요 (게시판 56).
+            var random = new SystemRandom(Seed(home ? "home" : scene, index));
+            Appearance look = Appearance.Roll(wardrobe.Table, gender, random);
+            look.Skin = home ? _look.Skin : look.Skin;
             string[] tracks = stage == "worker" ? s_workTracks : stage == "university" ? s_campusTracks : null;
             string track = tracks != null ? tracks[random.Next(tracks.Length)] : null;
             OutfitData outfit = Wardrobe.InSeason(wardrobe.DefaultFor(gender, stage, track), Weather);
