@@ -1716,6 +1716,11 @@ namespace NthLife.UI.Tests
                     int leaves = resumed.Get<UniversitySession>("_university").LeaveCount;
                     SpanDays(resumed, SpanLoop.DaysInSpan);
                     Assert.That(resumed.Get<SpanLoop>("_span"), Is.Null, "기간이 끝났어요");
+                    if (end != SpanEnd.LeavePopup)
+                    {
+                        resumed.Call("OnPopupConfirmed"); // 병역의 끝은 전역 카드를 먼저 확인해요 (게시판 71)
+                    }
+
                     Assert.That(EndScreen(resumed, end).gameObject.activeSelf, Is.True, "끝 동작의 화면");
                     int added = end == SpanEnd.LeavePopup ? 1 : 0;
                     Assert.That(resumed.Get<UniversitySession>("_university").LeaveCount, Is.EqualTo(leaves + added));

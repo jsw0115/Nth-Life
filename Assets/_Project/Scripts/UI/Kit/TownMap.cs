@@ -90,6 +90,8 @@ namespace NthLife.UI
         private string _track;
         private string _action = "idle";
         private bool _studyRoom; // 학원 자리에서 마지막으로 한 것이 책상 공부인지
+        private string _away; // 지금 장소 대신 보여 주는 장면
+        private string _uniform; // 그동안 입는 옷 id (병역 군복). 있으면 장소를 누를 수 없어요.
         private Image _front; // 앉는 책상 앞면. 저장된 씬에도 생기게 처음 필요할 때 만들어요.
         private float _time;
         private float _floatLeft;
@@ -215,6 +217,11 @@ namespace NthLife.UI
         // 그 장소에 들어가면 보이는 장면. 놀러가기는 뽑힌 곳(놀이공원·오락실·영화관·카페)이에요.
         private string SceneFor(Place place)
         {
+            if (_away != null)
+            {
+                return _away;
+            }
+
             string scene = place == Place.Outing ? _venue : Places.SceneOf(place, null);
             if (scene == "academy" && _studyRoom) // 앉아서 하는 공부는 체육관이 아니라 교실·도서관이에요 (게시판 3)
             {
@@ -406,7 +413,16 @@ namespace NthLife.UI
         /// <summary>옷장에서 옷을 바꾼 뒤 다시 입혀요.</summary>
         public void Dress()
         {
-            _rig.DressFor(_look, _gender, _stage, _track, _closet, Weather);
+            OutfitData uniform = Uniform;
+            if (uniform != null)
+            {
+                _rig.Dress(_look, uniform, _gender, _stage);
+            }
+            else
+            {
+                _rig.DressFor(_look, _gender, _stage, _track, _closet, Weather);
+            }
+
             Apply();
         }
 
@@ -425,6 +441,8 @@ namespace NthLife.UI
         }
 
         // 옷이 따르는 계절이에요. 겨울 외투는 바깥에서만 입고 실내에서는 봄·가을 옷이에요.
+        private OutfitData Uniform => _uniform == null ? null : _parts?.Wardrobe?.Find(_uniform);
+
         private Season Weather
         {
             get
@@ -537,6 +555,27 @@ namespace NthLife.UI
             {
                 Show(SceneFor(Place.Academy));
             }
+        }
+
+        // 지금 장소 대신 그 장면을 보여 주고(휴학·병역 한 해), uniform이 있으면 그 옷을 입혀요 (게시판 4·71). 옷장에서 입은 옷은
+        // 그대로라 null로 되돌리면 다시 입어요. 걷고 있으면 도착할 때 바뀌어요.
+        public void SetAway(string scene, string uniform = null)
+        {
+            if (scene == _away && uniform == _uniform)
+            {
+                return;
+            }
+
+            _away = scene;
+            _uniform = uniform;
+            if (CurrentScene != null && CurrentScene != "street")
+            {
+                Show(SceneFor(_place));
+                return;
+            }
+
+            Dress();
+            PaintPlates();
         }
 
         /// <summary>머리 위 말풍선. 빈 글자면 감춰요.</summary>
@@ -693,7 +732,9 @@ namespace NthLife.UI
             {
                 bool here = i == ButtonOf(_here);
                 bool next = i == _next;
-                bool blocked = !_tour && !_can[i];
+                bool serving = _uniform != null; // 복무 중에는 누를 수 없어요 (게시판 71)
+                bool blocked = !_tour && (serving || !_can[i]);
+                _places[i].interactable = !serving;
                 Color fill = blocked ? UiTheme.Disabled : here ? UiTheme.Wealth : next ? UiTheme.Money : UiTheme.Surface;
                 Color line = blocked ? UiTheme.DisabledLine : here ? UiTheme.Primary : next ? UiTheme.Ink : UiTheme.Line;
                 _plates[i].SetColors(fill, line);
@@ -714,7 +755,8 @@ namespace NthLife.UI
             return paid ? "유료" : "무료";
         }
 
-        private string Blocked(int i) => _closed[i] ? UiText.ClosedRole(_vacation[i]) : "돈 부족";
+        private string Blocked(int i) =>
+            _uniform != null ? "복무 중" : _closed[i] ? UiText.ClosedRole(_vacation[i]) : "돈 부족";
 
         // 일하는 곳(Place.Work)은 버튼이 없고 학교 버튼 자리에 있어요 (취업 구현 계획 R5).
         private static int ButtonOf(Place place) => place == Place.Work ? (int)Place.School : (int)place;
@@ -808,7 +850,7 @@ namespace NthLife.UI
             look.Skin = home ? _look.Skin : look.Skin;
             string[] tracks = stage == "worker" ? s_workTracks : stage == "university" ? s_campusTracks : null;
             string track = tracks != null ? tracks[random.Next(tracks.Length)] : null;
-            OutfitData outfit = Wardrobe.InSeason(wardrobe.DefaultFor(gender, stage, track), Weather);
+            OutfitData outfit = Uniform ?? Wardrobe.InSeason(wardrobe.DefaultFor(gender, stage, track), Weather);
             _crowd[index].Dress(look, outfit, gender, stage);
         }
 

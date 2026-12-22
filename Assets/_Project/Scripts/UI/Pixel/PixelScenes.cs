@@ -20,7 +20,8 @@ namespace NthLife.UI
         {
             "street", "street_work", "home", "home_oneroom", "home_rental", "home_owned", "home_boxes",
             "home_oneroom_boxes", "home_rental_boxes", "home_owned_boxes", "school", "playground", "academy", "company",
-            "amusement", "arcade", "cinema", "cafe", "academy_class", "library",
+            "amusement", "arcade", "cinema", "cafe", "academy_class", "library", "cafe_abroad",
+            "dorm", "barracks", "drill",
         };
 
         private const string BoxesSuffix = "_boxes";
@@ -140,6 +141,10 @@ namespace NthLife.UI
                 case "academy": return Academy();
                 case "academy_class": return AcademyClass();
                 case "library": return Library();
+                case "cafe_abroad": return CafeAbroad();
+                case "dorm": return Dorm();
+                case "barracks": return Barracks();
+                case "drill": return Drill();
                 case "company": return Company();
                 case "amusement": return Amusement();
                 case "arcade": return Arcade();

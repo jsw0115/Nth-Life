@@ -77,6 +77,10 @@ namespace NthLife.UI.Tests
         [TestCase("academy")]
         [TestCase("academy_class")]
         [TestCase("library")]
+        [TestCase("drill")]
+        [TestCase("barracks")]
+        [TestCase("dorm")]
+        [TestCase("cafe_abroad")]
         [TestCase("company")]
         [TestCase("amusement")]
         [TestCase("arcade")]
@@ -114,6 +118,18 @@ namespace NthLife.UI.Tests
             _map.SetStage("university");
             _map.SetAction("write");
             Assert.That(_map.CurrentScene, Is.EqualTo("library"));
+        }
+
+        // 다른 장면을 대신 보여 주는 동안에도 도착은 그대로이고, 되돌리면 그 장소예요 (게시판 4).
+        [Test]
+        public void AwayReplacesThePlaceUntilCleared()
+        {
+            _map.SetAway("cafe_abroad");
+            Assert.That(_map.CurrentScene, Is.EqualTo("cafe_abroad"));
+            _map.Teleport(Place.Home);
+            Assert.That(_map.CurrentScene, Is.EqualTo("cafe_abroad"));
+            _map.SetAway(null);
+            Assert.That(_map.CurrentScene, Is.EqualTo("home"));
         }
 
         private RectTransform Child(string name) => System.Array.Find(

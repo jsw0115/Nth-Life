@@ -43,6 +43,11 @@ namespace NthLife.UI
             _grade.Map.SetTapBubble(null);
             _grade.Map.Bubble(string.Empty);
             _grade.Map.SetAction("idle");
+            if (_span != null)
+            {
+                ShowSpanScene();
+            }
+
             if (FastNight)
             {
                 _grade.Map.JumpHome();
@@ -69,7 +74,13 @@ namespace NthLife.UI
         {
             _nightWalk = false;
             _grade.Map.SetSleeping(false);
-            if (_span != null || _loop == null || _loop.Kind == SlotKind.Hospital)
+            if (_span != null)
+            {
+                ShowSpanScene();
+                return;
+            }
+
+            if (_loop == null || _loop.Kind == SlotKind.Hospital)
             {
                 return;
             }

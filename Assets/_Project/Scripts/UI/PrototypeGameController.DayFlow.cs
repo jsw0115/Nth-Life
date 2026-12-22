@@ -276,10 +276,33 @@ namespace NthLife.UI
             RefreshTown();
             ShowOnly(_grade);
             _grade.Map.SetNext(null);
-            _grade.Map.SetAction("idle");
             _grade.Map.Bubble(string.Empty);
             _grade.Map.SetTapBubble(null);
+            _grade.Map.JumpHome();
+            ShowSpanScene();
             SaveLifeIfAllowed();
+            ShowSpanCard(kind == LeaveKind.Military ? UniversityPresenter.Enlisted() : null);
+        }
+
+        // 휴학·병역 한 해에는 그 기간의 장소를 보여 주고 병역은 군복을 입어요 (게시판 4·71). 알바 1년은 집 그대로예요.
+        private void ShowSpanScene()
+        {
+            string uniform = _spanKind == LeaveKind.Military ? "military_uniform" : null;
+            _grade.Map.SetAway(UniversityPresenter.SpanScene(_spanKind, _span.Asleep), uniform);
+            _grade.Map.SetAction(UniversityPresenter.SpanAction(_spanKind));
+        }
+
+        // 기간 중 카드(입대·첫 휴가·엽서)는 시간을 멈추고 [확인]으로 닫아요. null이면 아무것도 안 해요.
+        private void ShowSpanCard(FamilyPopupData card)
+        {
+            if (card == null)
+            {
+                return;
+            }
+
+            _afterPopup = null;
+            _familyEvent.Bind(card);
+            _familyEvent.Show();
         }
 
         private void HookSpan(SpanLoop span, LeaveKind kind, SpanEnd after)
@@ -304,6 +327,21 @@ namespace NthLife.UI
 
         // 기간이 끝난 뒤 할 동작이에요 (S6). 휴학 안내는 끝난 기간의 종류를 지금 읽어 둬요(기간을 비운 뒤 불러요).
         private Action AfterSpanOf(SpanEnd end)
+        {
+            Action next = EndOf(end);
+            if (_spanKind != LeaveKind.Military || end == SpanEnd.LeavePopup || next == null)
+            {
+                return next; // 휴학 병역은 휴학 안내가 곧 전역 카드예요
+            }
+
+            return () =>
+            {
+                ShowSpanCard(_universityPresenter.Discharged());
+                _afterPopup = next;
+            };
+        }
+
+        private Action EndOf(SpanEnd end)
         {
             LeaveKind kind = _spanKind;
             switch (end)
@@ -334,6 +372,7 @@ namespace NthLife.UI
             {
                 _grade.Map.Teleport(Place.Home);
                 _grade.Map.SetNext(null);
+                ShowSpanScene();
             }
             else
             {
@@ -364,6 +403,7 @@ namespace NthLife.UI
 
         private void TickSpan(float seconds)
         {
+            int from = _span.DayIndex;
             if (_span.Tick(seconds))
             {
                 FinishSpan();
@@ -372,6 +412,7 @@ namespace NthLife.UI
 
             int left = SpanLoop.DaysInSpan - _span.DayIndex;
             _grade.SetStatus(UiText.NoBreak($"{UiText.SpanName(_spanKind)} · {left}일 남음"));
+            ShowSpanCard(UniversityPresenter.SpanCard(_spanKind, from, _span.DayIndex));
         }
 
         private void FinishSpan() => EndSpan()?.Invoke();
@@ -389,6 +430,7 @@ namespace NthLife.UI
         {
             _span = null;
             _spanEnd = SpanEnd.None;
+            _grade.Map.SetAway(null);
         }
 
         private void OnChoicePicked(ChoiceData choice)

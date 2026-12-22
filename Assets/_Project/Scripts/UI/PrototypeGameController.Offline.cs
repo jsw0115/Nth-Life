@@ -93,7 +93,7 @@ namespace NthLife.UI
             try
             {
                 (OfflineReport report, Action showStop) =
-                    _span != null ? EndSpanRun(run.RunSpan(_span, millis)) : EndTownRun(run.Run(millis), host);
+                    _span != null ? EndSpanRun(run, millis) : EndTownRun(run.Run(millis), host);
                 AddHousingLines(report);
                 return (report, showStop);
             }
@@ -138,14 +138,22 @@ namespace NthLife.UI
 
         // 기간이 끝났으면 기간을 비우고 끝 동작을 돌려줘요. 기간의 끝(세션 쪽)은 RunSpan이 이미 했어요 (FinishSpan 한 번).
         // 하루도 안 지났으면 다시 그릴 것이 없어요 (상태 줄을 지우지 않게).
-        private (OfflineReport, Action) EndSpanRun(OfflineReport report)
+        private (OfflineReport, Action) EndSpanRun(OfflineRun run, long millis)
         {
+            int from = _span.DayIndex;
+            OfflineReport report = run.RunSpan(_span, millis);
             if (report.Stop == OfflineStop.SpanEnded)
             {
                 return (report, EndSpan());
             }
 
-            return (report, report.Days > 0 ? ShowResumedTown : (Action)null);
+            int to = _span.DayIndex;
+            Action show = () =>
+            {
+                ShowResumedTown();
+                ShowSpanCard(UniversityPresenter.SpanCard(_spanKind, from, to)); // 지나간 카드는 마지막 것만 (E-08)
+            };
+            return (report, report.Days > 0 ? show : null);
         }
 
         // 칸 사이에서 멈췄으면 쉬는 시간을 맞춰 저장한 판이 같은 곳을 다시 띄우게 해요: 단계 화면이면 곧바로 NextSlot,
