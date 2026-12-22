@@ -18,7 +18,8 @@ namespace NthLife.UI
         private AchievementBook _book;
 
         // 오늘 도장을 찍어요. 세이브를 아직 못 열었거나 쓸 수 없으면(앱보다 새로운 세이브 등) 받아도 남지 않으니 찍지 않아요.
-        // 같은 날 두 번째거나 날짜가 거꾸로 가면 아무 일도 없어요. 직장에 다니면 "출근 도장"이에요 (결정 6, 358).
+        // 같은 날 두 번째거나 날짜가 거꾸로 가면 아무 일도 없어요. 직장에 다니면 "출근 도장"이고,
+        // 취준 해와 은퇴 뒤는 "출석 도장"이에요 (결정 6, 358, 게시판 83-7).
         private void StampAttendance()
         {
             if (_saves == null || !_saves.CanWrite)
@@ -32,7 +33,9 @@ namespace NthLife.UI
                 return;
             }
 
-            _attendanceNews = UiText.AttendanceFloat(result, Employed != null);
+            bool working = Employed != null && !Retired;
+            bool afterSchool = _work != null || (_session != null && _session.IsJobPrepPhase);
+            _attendanceNews = UiText.AttendanceFloat(result, working, afterSchool);
             SaveAccount();
             GrantAll(AchievementJudge.Attendance(result.Streak));
         }

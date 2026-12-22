@@ -596,6 +596,18 @@ namespace NthLife.UI.Tests
             AssertFits(view);
         }
 
+        // 게시판 50·52·73·78·80·83에서 더한 글자가 모두 폰트에 있어요.
+        [Test]
+        public void BoardTextsAreInTheFont()
+        {
+            var assets = AssetDatabase.LoadAssetAtPath<UiAssets>("Assets/_Project/Art/UI/UiAssets.asset");
+            const string texts = "특급승진은 놓쳤어요 정규 심사는 내년 확률 1년 해 보니 별거 없더라 너도 올해는 될 줄 알았는데 이번엔 후배가 "
+                + "됐대 힘내, 오늘 밥은 내가 살게 합격률 %p 45세까지 폭락장이에요 가진 주식은 없어요 작년에 2년 전에 점으로 대학에 "
+                + "갔어요 출석 도장 휴직 이 판에 쓴 환생석은 돌아오지 않아요";
+            Assert.That(texts.Where(c => !assets.BodyFont.HasCharacter(c, true, true)), Is.Empty);
+            Assert.That(assets.TitleFont.HasCharacter('휴', true, true), Is.True, "계열 그림 자리 글자");
+        }
+
         // 앞뒤 값이 없는 줄(합격률)은 화살표 없이 바뀐 만큼만 보여요 (게시판 73).
         [Test]
         public void ResultChangeWithoutValuesHasNoArrow()

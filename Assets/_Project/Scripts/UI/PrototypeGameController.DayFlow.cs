@@ -390,7 +390,9 @@ namespace NthLife.UI
         private void OnHospitalConfirmed()
         {
             _hospital.Hide();
-            RunChosen("입원", "hospital", _loop.StartHospital);
+            // 번아웃이면 병원이 아니라 휴직이에요. 쓰러졌거나 예전 세이브의 "hospital"은 그대로 입원이에요 (게시판 83-1).
+            bool burnout = _work != null && _work.PendingLeave == LeaveCause.Burnout;
+            RunChosen(burnout ? "휴직" : "입원", burnout ? UiText.LeaveKey : "hospital", _loop.StartHospital);
         }
 
         // 고른 칸도 곧바로 끝내지 않고 그 장소로 걸어가 날짜를 흘려요 (하루 흐름 R2). 결과는 칸이 끝난 뒤 보여요.

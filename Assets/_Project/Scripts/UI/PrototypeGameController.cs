@@ -102,13 +102,14 @@ namespace NthLife.UI
 
             BuildViews();
             OpenSaves();
-            StampAttendance(); // 앱을 켠 날의 출석 도장 (결정 6, 358)
             ApplyWornTitle();
             Subscribe();
             _grade.Map.Tapped += OnPlaceTapped;
             _grade.Map.Arrived += OnArrived;
             _grade.Map.BubbleTapped += OnBubbleTapped;
-            if (!TryResumeLife()) // 저장한 판이 있으면 그 판의 화면으로 켜요 (구현계획_저장 S5·S9)
+            bool resumed = TryResumeLife(); // 저장한 판이 있으면 그 판의 화면으로 켜요 (구현계획_저장 S5·S9)
+            StampAttendance(); // 앱을 켠 날의 출석 도장 (결정 6, 358). 이어 한 판은 되살릴 때 이미 찍었어요
+            if (!resumed)
             {
                 ShowOnlyStart();
             }
@@ -723,7 +724,7 @@ namespace NthLife.UI
         private void ShowExamResult()
         {
             ExamResultScreenData data = _admissionPresenter.ExamResult();
-            data.RivalText = RivalPresenter.ExamLine(_rival);
+            data.RivalText = RivalPresenter.ExamLine(_rival, _admissionSession.RetakeCount);
             _examResult.Bind(data);
             ShowOnly(_examResult);
         }

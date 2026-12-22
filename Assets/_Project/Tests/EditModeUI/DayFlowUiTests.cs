@@ -67,6 +67,7 @@ namespace NthLife.UI.Tests
         public void HospitalAndRestReadAsStatesNotActivities()
         {
             Assert.That(UiText.DoingPhrase("입원", "hospital"), Is.EqualTo("입원 중"));
+            Assert.That(UiText.DoingPhrase("휴직", "leave"), Is.EqualTo("휴직 중"), "게시판 83-1");
             Assert.That(UiText.DoingPhrase("강제 휴식", "rest"), Is.EqualTo("푹 쉬는 중"));
             Assert.That(UiText.DoingPhrase("문제집 풀기", "study"), Is.EqualTo("문제집 풀기 하는 중"));
             Assert.That(UiText.DoingPhrase("문제집 풀기", null), Is.EqualTo("문제집 풀기 하는 중"));
