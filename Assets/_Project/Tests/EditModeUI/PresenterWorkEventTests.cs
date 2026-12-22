@@ -155,6 +155,25 @@ namespace NthLife.UI.Tests
             Assert.That(BossPresenter.Name(ceo), Is.EqualTo("이사회"));
         }
 
+        // E-04: 동료에게 갚을 부탁은 이직하거나 정년퇴직하면 사라져요.
+        [Test]
+        public void TransferAndRetirementDropTheFavor()
+        {
+            WorkPlay moved = OwingFavor(WorkPlay.Tenured(3));
+            moved.MoveToBrightLabs();
+            Assert.That(moved.Work.Inbox.Count, Is.EqualTo(0));
+            WorkPlay retired = OwingFavor(WorkPlay.Retiring(3));
+            Assert.That(retired.Work.Settle().Retired, Is.True);
+            Assert.That(retired.Work.Inbox.Count, Is.EqualTo(0));
+        }
+
+        private static WorkPlay OwingFavor(WorkPlay play)
+        {
+            play.Work.Miss(new WorkEvent(WorkEventKind.ServerOutage, 5));
+            Assert.That(play.Work.AskColleague(play.Work.Inbox.Items.Last()), Is.True);
+            return play;
+        }
+
         private static WorkCardData Dressed(WorkSession work, WorkEventKind kind)
         {
             WorkCardData card = WorkEventPresenter.Overtime(s_none, s_none);

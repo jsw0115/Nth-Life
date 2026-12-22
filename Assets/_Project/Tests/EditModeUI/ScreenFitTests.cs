@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Text.RegularExpressions;
 using NthLife.Characters;
 using NthLife.DataModels;
@@ -1275,8 +1276,38 @@ namespace NthLife.UI.Tests
             {
                 popup.Bind(card);
                 AssertCardFits(popup);
+                foreach (TMP_Text text in popup.GetComponentsInChildren<TMP_Text>())
+                {
+                    AssertGlyphs(text.font, text.text);
+                }
             }
         }
+
+        // 글자가 그려지는 폰트에 모두 있어요.
+        private static void AssertGlyphs(TMP_FontAsset font, string text) => Assert.That(
+            text.Where(c => c != '\n' && !font.HasCharacter(c, true, true)).Distinct(), Is.Empty, "폰트에 없는 글자");
+
+        // 카드에 다 나오지 않는 글(상사 성, 한마디, 상황)과, 머리 모양·안경마다의 얼굴 그림이에요 (게시판 47).
+        [Test]
+        public void BossTextsAreInTheFontAndEveryFaceDraws()
+        {
+            var assets = AssetDatabase.LoadAssetAtPath<UiAssets>("Assets/_Project/Art/UI/UiAssets.asset");
+            string all = string.Concat((string[])BossField("s_surnames"))
+                + string.Concat(((string[][])BossField("s_remarks")).SelectMany(line => line))
+                + string.Concat(((string[][][])BossField("s_situations")).SelectMany(t => t).SelectMany(line => line));
+            AssertGlyphs(assets.BodyFont, all);
+            MethodInfo look = typeof(BossPresenter).GetMethod("Look", BindingFlags.Static | BindingFlags.NonPublic);
+            for (uint i = 0; i < 10; i++)
+            {
+                uint seed = ((i % 5) << 4) | ((i / 5) << 16);
+                var drawn = (PixelLook)look.Invoke(null, new object[] { seed });
+                Assert.That(() => PixelFigure.Draw(drawn, new PixelPose(new CharacterPose { Eyes = 1f })),
+                    Throws.Nothing);
+            }
+        }
+
+        private static object BossField(string name) =>
+            typeof(BossPresenter).GetField(name, BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
 
         // 게시판 47·75: 얼굴·시킨 사람·상황·호감이 붙은 가장 긴 카드들이에요 (상황 다섯 개를 모두 돌려요).
         [Test]
