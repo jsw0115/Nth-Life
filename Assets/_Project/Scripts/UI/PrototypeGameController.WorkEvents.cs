@@ -100,8 +100,8 @@ namespace NthLife.UI
                     ShowOvertimeCard(late);
                     break;
                 case WorkEventKind.DeadlineOvertime:
-                    ShowCard(WorkEventPresenter.Deadline(() => Guarded(() => OnDeadlineStart(late)),
-                        () => Guarded(() => OnDeadlineSkipped(late)), LaterButton(late)));
+                    ShowEventCard(WorkEventPresenter.Deadline(() => Guarded(() => OnDeadlineStart(late)),
+                        () => Guarded(() => OnDeadlineSkipped(late)), LaterButton(late)), late);
                     break;
                 case WorkEventKind.StockRumor:
                     ShowRumorCard();
@@ -109,9 +109,12 @@ namespace NthLife.UI
                 case WorkEventKind.TeamResignation:
                     ShowResignationCard(late);
                     break;
+                case WorkEventKind.ColleagueFavor:
+                    ShowCard(WorkEventPresenter.Favor(() => Guarded(() => OnFavorHelped(late)), LaterButton(late)));
+                    break;
                 default:
-                    ShowCard(WorkEventPresenter.Outage(
-                        () => Guarded(() => OnOutageHandled(late)), LaterButton(late)));
+                    ShowEventCard(WorkEventPresenter.Outage(
+                        () => Guarded(() => OnOutageHandled(late)), LaterButton(late)), late);
                     break;
             }
         }
@@ -135,9 +138,9 @@ namespace NthLife.UI
 
         private void ShowOvertimeCard(InboxItem late)
         {
-            ShowCard(WorkEventPresenter.Overtime(
+            ShowEventCard(WorkEventPresenter.Overtime(
                 () => Guarded(() => ShowSnacks("야근해요", snack => OnOvertimeSnack(snack, late))),
-                () => Guarded(() => OnOvertimeDeclined(late)), LaterButton(late)));
+                () => Guarded(() => OnOvertimeDeclined(late)), LaterButton(late)), late);
         }
 
         private void ShowSnacks(string title, Action<LateSnack> pick)

@@ -30,6 +30,42 @@ namespace NthLife.UI
         // 업무함에서 연 카드에만 있는 [나중에]: 일을 남겨 두고 업무함으로 돌아가요.
         private Action LaterButton(InboxItem late) => late == null ? (Action)null : () => Guarded(ShowInbox);
 
+        // 업무함에서 연 사건 카드에는 맡기기·부탁 버튼이 더 있어요 (게시판 74). 말풍선에서 바로 연 카드(null)는 직접 해요.
+        private void ShowEventCard(WorkCardData data, InboxItem late)
+        {
+            if (late != null)
+            {
+                TeamPresenter.AddHelpers(data, _work, late,
+                    () => Guarded(() => ShowJuniorPick(late)), () => Guarded(() => OnAskColleague(late)));
+            }
+
+            ShowCard(data);
+        }
+
+        private void ShowJuniorPick(InboxItem late)
+        {
+            ShowCard(TeamPresenter.PickJunior(_work, late, nameIndex => Guarded(() => OnDelegate(late, nameIndex)),
+                () => Guarded(() => OpenWorkEvent(new WorkEvent(late.Kind, late.Day), late))));
+        }
+
+        private void OnDelegate(InboxItem late, int nameIndex)
+        {
+            _work.Delegate(late, nameIndex);
+            FinishEventCard(late);
+        }
+
+        private void OnAskColleague(InboxItem late)
+        {
+            _work.AskColleague(late);
+            FinishEventCard(late);
+        }
+
+        private void OnFavorHelped(InboxItem late)
+        {
+            _work.RepayFavor(late);
+            FinishEventCard(late);
+        }
+
         // [넘기기]: 업무함의 마감이면 버리고 정리한 것으로 쳐요 (벌점은 없어요).
         private void OnDeadlineSkipped(InboxItem late)
         {

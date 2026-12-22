@@ -1236,6 +1236,46 @@ namespace NthLife.UI.Tests
             AssertCardFits(popup);
         }
 
+        // 게시판 74: 업무함의 가장 긴 야근 카드(맡기기·부탁 버튼), 후배 셋 고르기, 고용 확인, 까닭이 붙은 사직서, 동료의 부탁.
+        [Test]
+        public void DelegationCardsFit()
+        {
+            WorkPlay play = WorkPlay.AtLevel(3, basePay: 10_000_000);
+            play.School.AddMoney(1_000_000_000L);
+            Dept[] depts = { Dept.None, Dept.Planning, Dept.Sales };
+            for (var i = 0; i < depts.Length; i++)
+            {
+                play.Work.Team.Hire();
+                play.Work.Team.Assign(i, depts[i]);
+            }
+
+            play.Work.AskColleague(Missed(play.Work, WorkEventKind.ServerOutage));
+            InboxItem item = Missed(play.Work, WorkEventKind.ForcedOvertime);
+            Action none = () => { };
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            WorkCardData late = WorkEventPresenter.Overtime(none, none, none);
+            TeamPresenter.AddHelpers(late, play.Work, item, none, none);
+            Assert.That(late.Buttons.Select(b => b.Label), Does.Contain("동료에게 부탁하기 · 갚기 전"));
+            Assert.That(late.Buttons.Last().Label, Is.EqualTo("나중에"));
+            popup.Bind(late);
+            AssertCardFits(popup);
+            popup.Bind(TeamPresenter.PickJunior(play.Work, item, i => { }, none));
+            AssertCardFits(popup);
+            popup.Bind(TeamPresenter.HireConfirm(play.Work, none, none));
+            AssertCardFits(popup);
+            popup.Bind(WorkEventPresenter.Resignation(
+                "김하늘", true, 123_456_789L, none, none, none, UiText.ResignReason(new TeamMember(0, Dept.Planning))));
+            AssertCardFits(popup);
+            popup.Bind(WorkEventPresenter.Favor(none, none));
+            AssertCardFits(popup);
+        }
+
+        private static InboxItem Missed(WorkSession work, WorkEventKind kind)
+        {
+            work.Miss(new WorkEvent(kind, 300));
+            return work.Inbox.Items.Last(i => i.Kind == kind);
+        }
+
         // 회사 카드는 줄이 셋이고 버튼이 여섯이에요. 번아웃 단계가 가장 긴 "지침" 쪽으로 가도 한 카드에 들어가요 (결정 412).
         [Test]
         public void CompanyCardFits()
@@ -1314,6 +1354,22 @@ namespace NthLife.UI.Tests
             Assert.That(card.Buttons.Count, Is.EqualTo(WorkCardData.MaxButtons));
             WorkCardPopup popup = Build<WorkCardPopup>();
             popup.Bind(card);
+            AssertCardFits(popup);
+        }
+
+        // 직급 이름이 더 긴 개발자(시니어부터)의 부서 전 팀원 버튼도 한 줄이에요 (게시판 74).
+        [Test]
+        public void TeamCardFitsForJuniorDeveloper()
+        {
+            WorkPlay play = WorkPlay.AtLevel(2, Career.Developer, basePay: 10_000_000);
+            play.School.AddMoney(1_000_000_000L);
+            for (var i = 0; i < TeamRules.MaxMembers; i++)
+            {
+                Assert.That(play.Work.Hire(), Is.True);
+            }
+
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            popup.Bind(TeamPresenter.Card(play.Work, () => { }, i => { }, e => { }, () => { }));
             AssertCardFits(popup);
         }
 

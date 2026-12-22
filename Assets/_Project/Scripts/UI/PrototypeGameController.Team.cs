@@ -14,8 +14,14 @@ namespace NthLife.UI
         private void OpenTeamCard()
         {
             ShowCard(TeamPresenter.Card(_work,
-                () => Guarded(OnHire), index => Guarded(() => OnAssignCycle(index)),
+                () => Guarded(AskHire), index => Guarded(() => OnAssignCycle(index)),
                 equipment => Guarded(() => OnBuy(equipment)), () => Guarded(ShowCompanyCard)));
+        }
+
+        // 돈이 크게 드는 일이라 먼저 물어요 (게시판 74). [그만두기]는 팀 카드로 돌아가요.
+        private void AskHire()
+        {
+            ShowCard(TeamPresenter.HireConfirm(_work, () => Guarded(OnHire), () => Guarded(OpenTeamCard)));
         }
 
         private void OnHire()
@@ -62,7 +68,7 @@ namespace NthLife.UI
 
             ShowCard(WorkEventPresenter.Resignation(_work.Team.Members[index].Name, _work.CanFarewell,
                 _work.FarewellCost, () => Guarded(() => OnInterview(late)), () => Guarded(() => OnFarewell(late)),
-                LaterButton(late)));
+                LaterButton(late), UiText.ResignReason(_work.Team.Members[index])));
         }
 
         private void OnInterview(InboxItem late)

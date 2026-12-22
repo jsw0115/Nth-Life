@@ -1,3 +1,5 @@
+using System;
+using System.Linq;
 using System.Collections.Generic;
 using NthLife.Core;
 using NthLife.Life;
@@ -218,6 +220,73 @@ namespace NthLife.UI.Tests
                 ClickCard(resumed, "3월 6일 · 서버 장애");
                 ClickCard(resumed, "대응하기");
                 Assert.That(CardTitle(resumed), Is.Null, "남은 일이 없으면 마을이에요");
+            }
+        }
+
+        // 게시판 74: 업무함에서 연 일은 후배에게 맡길 수 있고, [뒤로]는 그 일의 카드로 돌아와요.
+        [Test]
+        public void DelegatingFromTheInboxTiresTheJunior()
+        {
+            using (TownRig rig = YearEndRig(WorkEventKind.ServerOutage))
+            {
+                WorkSession work = InboxWork(rig);
+                work.Team.Hire();
+                ClickCard(rig, "3월 4일 · 서버 장애");
+                Assert.That(CardButtons(rig), Does.Contain("후배에게 맡기기").And.Contain("동료에게 부탁하기"));
+                ClickCard(rig, "후배에게 맡기기");
+                Assert.That(CardTitle(rig), Is.EqualTo("누구에게 맡길까요?"));
+                ClickCard(rig, "뒤로");
+                Assert.That(CardTitle(rig), Is.EqualTo("서버 장애!"));
+                ClickCard(rig, "후배에게 맡기기");
+                ClickCard(rig, $"{work.Team.Members[0].Name} · 부서 없음 · 피로 0 · 절반");
+                Assert.That(work.Team.Members[0].Fatigue, Is.EqualTo(1));
+                Assert.That(work.Inbox.Count, Is.EqualTo(0));
+                Assert.That(CardTitle(rig), Is.EqualTo(ExamTitle));
+            }
+        }
+
+        // E-04: 부탁하면 "동료의 부탁"이 남지만 해는 넘어가고, 나중에 업무함에서 갚아요.
+        [Test]
+        public void TheColleagueFavorStaysAndIsRepaidFromTheInbox()
+        {
+            using (TownRig rig = YearEndRig(WorkEventKind.ServerOutage))
+            {
+                WorkSession work = InboxWork(rig);
+                ClickCard(rig, "3월 4일 · 서버 장애");
+                Assert.That(CardButtons(rig), Does.Not.Contain("후배에게 맡기기"), "후배가 없어요");
+                ClickCard(rig, "동료에게 부탁하기");
+                Assert.That(CardTitle(rig), Is.EqualTo(ExamTitle), "빚만 남으면 멈추지 않아요");
+                Assert.That(work.Inbox.Items.Single().Kind, Is.EqualTo(WorkEventKind.ColleagueFavor));
+                rig.Call("ShowInbox");
+                ClickCard(rig, "3월 4일 · 동료의 부탁");
+                Assert.That(CardTitle(rig), Is.EqualTo("동료의 부탁!"));
+                ClickCard(rig, "도와주기");
+                Assert.That(work.Inbox.Count, Is.EqualTo(0));
+            }
+        }
+
+        // 종류를 늘리면 이름과 카드 갈래를 함께 넣어야 해요 (기본 갈래는 서버 장애예요).
+        [Test]
+        public void EveryKindHasItsOwnNameAndCard()
+        {
+            var kinds = Enum.GetValues(typeof(WorkEventKind)).Cast<WorkEventKind>().ToList();
+            Assert.That(kinds.Select(UiText.WorkEventLabel).Distinct().Count(), Is.EqualTo(kinds.Count));
+            using (TownRig rig = YearEndRig())
+            {
+                WorkSession work = InboxWork(rig);
+                work.Team.Hire();
+                for (var i = 0; i < TeamRules.FatigueMax; i++)
+                {
+                    work.Team.EndYear();
+                }
+
+                foreach (WorkEventKind kind in kinds.Where(k => k != WorkEventKind.StockRumor))
+                {
+                    var item = new InboxItem(kind, 3);
+                    work.Inbox.Add(item);
+                    rig.Call("OpenWorkEvent", new WorkEvent(kind, 3), item);
+                    Assert.That(CardTitle(rig), Is.EqualTo(UiText.WorkEventLabel(kind)), kind.ToString());
+                }
             }
         }
 

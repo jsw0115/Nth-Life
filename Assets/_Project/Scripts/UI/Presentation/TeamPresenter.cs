@@ -29,7 +29,7 @@ namespace NthLife.UI
             {
                 int index = i;
                 buttons.Add(WorkEventPresenter.Button(
-                    MemberLabel(work.Team.Members[i]), () => cycle(index), work.CanAssign(index)));
+                    MemberLabel(work, index), () => cycle(index), work.CanAssign(index)));
             }
 
             foreach (Equipment equipment in Enum.GetValues(typeof(Equipment)))
@@ -41,6 +41,63 @@ namespace NthLife.UI
             return new WorkCardData { Title = "우리 팀", Message = Message(work), Buttons = buttons };
         }
 
+        /// <summary>
+        /// 업무함에서 연 사건 카드에 [후배에게 맡기기](후배가 있을 때)·[동료에게 부탁하기]를 [나중에] 위에 넣어요 (게시판 74).
+        /// </summary>
+        public static void AddHelpers(
+            WorkCardData card, WorkSession work, InboxItem item, Action delegateWork, Action ask)
+        {
+            if (!WorkSession.CanHandOver(item.Kind))
+            {
+                return;
+            }
+
+            var helpers = new List<CardButton>();
+            if (work.Team.Members.Count > 0)
+            {
+                bool free = work.Team.Members.Any(m => m.Fatigue < TeamRules.FatigueMax);
+                helpers.Add(WorkEventPresenter.Button(
+                    free ? "후배에게 맡기기" : "후배에게 맡기기 · 모두 지쳤어요", delegateWork, free));
+            }
+
+            bool can = work.CanAskColleague(item);
+            helpers.Add(WorkEventPresenter.Button(can ? "동료에게 부탁하기" : "동료에게 부탁하기 · 갚기 전", ask, can));
+            card.Buttons.InsertRange(card.Buttons.Count - 1, helpers);
+        }
+
+        /// <summary>누구에게 맡길지 고르는 카드예요. 고른 팀원의 이름 번호를 넘겨요.</summary>
+        public static WorkCardData PickJunior(WorkSession work, InboxItem item, Action<int> pick, Action back)
+        {
+            List<CardButton> buttons = work.Team.Members.Select(member => WorkEventPresenter.Button(
+                JuniorLabel(member, item.Kind), () => pick(member.NameIndex),
+                member.Fatigue < TeamRules.FatigueMax)).ToList();
+            buttons.Add(WorkEventPresenter.Button("뒤로", back));
+            return new WorkCardData
+            {
+                Title = "누구에게 맡길까요?",
+                Message = "맡기면 그 후배 피로가 +1이에요\n맞는 부서면 보상을 다 받아요",
+                Buttons = buttons,
+            };
+        }
+
+        /// <summary>고용 확인 카드예요 (게시판 74): 돈이 얼마 드는지 먼저 보여 줘요.</summary>
+        public static WorkCardData HireConfirm(WorkSession work, Action hire, Action cancel) => new WorkCardData
+        {
+            Title = "팀원을 뽑을까요?",
+            Message = $"월급 {TeamRules.HireMonths}달치 {UiText.Money(work.HireCost)}이 들어요",
+            Buttons = new List<CardButton>
+            {
+                WorkEventPresenter.Button("뽑기", hire), WorkEventPresenter.Button("그만두기", cancel),
+            },
+        };
+
+        private static string JuniorLabel(TeamMember member, WorkEventKind kind)
+        {
+            string dept = member.Dept == Dept.None ? "부서 없음" : UiText.DeptName(member.Dept);
+            string share = TeamRules.Matches(member.Dept, kind) ? "전액" : "절반";
+            return $"{member.Name}{Dot}{dept}{Dot}피로 {member.Fatigue}{Dot}{share}";
+        }
+
         /// <summary>팀원 버튼을 눌렀을 때 다음 부서예요: 없음 → 기획 → 개발 → 영업 → 없음.</summary>
         public static Dept NextDept(Dept dept)
         {
@@ -48,9 +105,15 @@ namespace NthLife.UI
             return (Dept)(((int)dept + 1) % count);
         }
 
-        // 팀원 버튼 글자: "민지 · 개발 › 피로 2". 피로가 가득 차면 사직서가 와요 (결정 565, R6).
-        private static string MemberLabel(TeamMember member) =>
-            $"{member.Name}{Dot}{UiText.DeptName(member.Dept)} › 피로 {member.Fatigue}";
+        // 팀원 버튼 글자: "민지 · 개발 › 피로 2". 부서 직급 전에는 언제 정하는지 적어요 (게시판 74). 피로가 가득 차면 사직서가 와요.
+        private static string MemberLabel(WorkSession work, int index)
+        {
+            TeamMember member = work.Team.Members[index];
+            string dept = member.Dept != Dept.None ? UiText.DeptName(member.Dept)
+                : work.CanAssign(index) ? "부서 없음"
+                : $"부서는 {Rank(work, TeamRules.DeptLevel)}부터";
+            return $"{member.Name}{Dot}{dept} › 피로 {member.Fatigue}";
+        }
 
         private static CardButton EquipmentButton(WorkSession work, Equipment equipment, Action<Equipment> buy)
         {
