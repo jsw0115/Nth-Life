@@ -836,6 +836,10 @@ namespace NthLife.UI
         /// <summary>노후 묶음 동안의 자녀 소식이에요. 나이를 적지 않아요.</summary>
         public static string ChildGrewText(string name) => $"{Subject(name)} 인생의 새 단계에 들어섰어요";
 
+        /// <summary>어른 자녀가 노후에 한 번 보태 주는 돈이에요 (게시판 77).</summary>
+        public static string ChildHelpText(string name) =>
+            $"{Subject(name)} {Number(RetirementRules.ChildHelp)}원을 보태 줘요";
+
         private static readonly string[] s_endings =
         {
             "투자의 신", "대표", "CTO", "파이어족", "정년퇴직", "행복한 노후", "조기 종료",
@@ -893,7 +897,7 @@ namespace NthLife.UI
         public const string ParentingKey = "parenting";
 
         // 이름 뒤 주격 조사: 받침이 있으면 "이", 없으면 "가"예요 (한글 음절이 아니면 "가").
-        private static string Subject(string name)
+        internal static string Subject(string name)
         {
             char last = name[name.Length - 1];
             bool batchim = last >= '가' && last <= '힣' && (last - '가') % 28 != 0;

@@ -132,7 +132,7 @@ namespace NthLife.UI
                 return;
             }
 
-            NextAfterYearEnd();
+            ShowFarewellOrNext(report);
         }
 
         // 다음 칸으로 가요. 은퇴면 노후, 트랙·서버 증설을 골라야 하면 그 카드가 떠요(ShowWorkStep). 카드가 떠 있으면

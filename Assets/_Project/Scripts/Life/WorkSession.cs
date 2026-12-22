@@ -166,6 +166,9 @@ namespace NthLife.Life
         /// <summary>정년·사직 퇴직금(원). 월급 × 그 회사 근속이에요. 정년도 사직도 아니면 0.</summary>
         public int Severance { get; set; }
 
+        /// <summary>결산 앞에 함께 일하던 후배 이름이에요. 은퇴하면 팀이 비어서 미리 담아요 (게시판 76).</summary>
+        public string[] Juniors { get; set; } = Array.Empty<string>();
+
         /// <summary>이번 결산으로 정년퇴직하는지.</summary>
         public bool Retired { get; set; }
 
@@ -418,6 +421,7 @@ namespace NthLife.Life
                 Bonus = YearBonus, YearPay = _yearPay, YearLiving = _yearLiving,
                 Learning = WorkRules.Learning(_start.CompanyGrade), Grit = Grit,
                 TechDebt = TechDebt, DebtPenalty = WorkRules.DebtPenalty(TechDebt), AppIncome = _yearApp,
+                Juniors = JuniorNames(),
             };
             PreviewPromotion(report);
             PreviewLoan(report);

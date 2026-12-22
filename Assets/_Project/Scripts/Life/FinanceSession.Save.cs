@@ -25,6 +25,8 @@ namespace NthLife.Life
                 lottery = Lottery.ToSave(),
                 stock = Market.ToSave(),
                 living_loan = LivingLoan.ToSave(),
+                spending_level = SpendingLevel,
+                child_helped = ChildHelped,
             };
             foreach (FinanceNews news in _news)
             {
@@ -53,9 +55,9 @@ namespace NthLife.Life
         // 새로 만든 세션에만 불러와요. 소식·금액·생활비 대출을 먼저 검사하고, 예금·적금·복권·주식은 각자 검사한 뒤 되살려요.
         private void Restore(FinanceSaveData data)
         {
-            if (!data.has_finance || data.last_payout < 0)
+            if (!data.has_finance || data.last_payout < 0 || !ValidSpending(data.spending_level))
             {
-                throw new ArgumentException("돈 세션 세이브가 없거나 지난 만기 금액이 맞지 않아요.", nameof(data));
+                throw new ArgumentException("돈 세션 세이브가 없거나 만기 금액·생활비 단계가 맞지 않아요.", nameof(data));
             }
 
             FinanceNews[] news = ReadNews(data);
@@ -66,6 +68,7 @@ namespace NthLife.Life
             Lottery.Restore(data.lottery);
             Market.Restore(data.stock);
             LivingLoan = living;
+            (SpendingLevel, ChildHelped) = (data.spending_level, data.child_helped);
             Newspaper = data.newspaper;
             NewspaperPaid = data.newspaper_paid;
             LastPayout = data.last_payout;

@@ -30,6 +30,10 @@ namespace NthLife.DataModels
         public StockSaveData stock = new StockSaveData();
         /// <summary>생활비 대출 장부 (결정 534, 예전 세이브엔 없어요: 빚(balance)이 0이면 대출 없음).</summary>
         public LivingLoanSaveData living_loan = new LivingLoanSaveData();
+        /// <summary>노후 생활비 단계 (게시판 77, 예전 세이브엔 없어요: 0이면 예전과 같은 100%).</summary>
+        public int spending_level;
+        /// <summary>자녀가 이미 도와줬는지 (게시판 77, 예전 세이브엔 없어요: 아직).</summary>
+        public bool child_helped;
         /// <summary>당첨 카드가 보여 줄 상금 (<c>_lotteryPrize</c>).</summary>
         public long lottery_prize;
         /// <summary>다음 날 띄울 돈 칩 글자 (<c>_lotteryFloat</c>, 없으면 빈 글자).</summary>

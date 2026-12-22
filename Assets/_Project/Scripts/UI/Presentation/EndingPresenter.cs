@@ -43,11 +43,13 @@ namespace NthLife.UI
         }
 
         /// <summary>
-        /// 노후 카드: 세 칸(누를 때마다 다음 일), [5년 보내기], [돈 관리], [메뉴]예요 (결정 440·488·495·496). 첫 카드가
-        /// 소득 공백이면 안내 한 줄이 붙어요 (G10). 대출 카드로 멈춘 묶음(bundleEnd &gt; 0)이면 [N년 보내기]의 N은 끝 − 나이예요 (C9).
+        /// 노후 카드: 세 칸(누를 때마다 다음 일), [생활비](지금 단계와 돈이 떨어지는 나이, 게시판 77), [5년 보내기],
+        /// [돈 관리], [메뉴]예요 (결정 440·488·495·496). 첫 카드가 소득 공백이면 안내 한 줄이 붙어요 (G10).
+        /// 대출 카드로 멈춘 묶음(bundleEnd &gt; 0)이면 [N년 보내기]의 N은 끝 − 나이예요 (C9).
         /// </summary>
         public static WorkCardData OldAge(RetirementSession session, RetireActivity[] picks, SchoolLifeSession school,
-            bool firstCard, Action<int> cycle, Action pass, Action money, Action menu, int bundleEnd = 0)
+            bool firstCard, Action<int> cycle, Action pass, Action spending, Action money, Action menu,
+            int bundleEnd = 0)
         {
             var buttons = new List<CardButton>();
             for (var i = 0; i < picks.Length; i++)
@@ -58,12 +60,100 @@ namespace NthLife.UI
 
             int years = bundleEnd > 0 ? bundleEnd - school.Age
                 : Math.Min(RetirementRules.BundleYears, RetirementRules.EndAge - school.Age);
+            string percent = $"생활비 {RetirementRules.SpendingPercents[session.SpendingLevel]}%";
+            buttons.Add(Button($"{percent} · {RunOutText(session.RunOutAge(picks))}", spending));
             buttons.Add(Button($"{years}년 보내기", pass));
             buttons.Add(Button("돈 관리", money));
-            buttons.Add(Button("메뉴", menu));
             string message = OldAgeMessage(session, school, firstCard);
-            return new WorkCardData { Title = "노후", Message = message, Buttons = buttons };
+            return new WorkCardData
+            {
+                Title = "노후", Message = message, Buttons = buttons, Footer = "메뉴", FooterTap = menu,
+            };
         }
+
+        // 생활비 단계의 이름이에요 (RetirementRules.SpendingPercents의 차례, 게시판 77).
+        private static readonly string[] s_spending = { "지금처럼", "보통", "아끼기" };
+
+        /// <summary>
+        /// 생활비 고르기 카드예요: 단계마다 월 생활비와 멘탈, 버튼에는 그렇게 살 때 돈이 떨어지는 나이예요 (게시판 77).
+        /// </summary>
+        public static WorkCardData Spending(RetirementSession session, RetireActivity[] picks, bool inDebt,
+            Action<int> choose, Action back, bool studentLoan = false)
+        {
+            List<int> levels = Enumerable.Range(0, s_spending.Length).ToList();
+            List<string> lines = levels.Select(level => SpendingLine(session, level)).ToList();
+            if (inDebt)
+            {
+                // 은퇴 뒤에는 학자금을 갚을 길이 없어요.
+                lines.Add(studentLoan ? "학자금이 남아 있어 행복한 노후는 못 받아요" : "100세까지 대출을 다 갚아야 행복한 노후예요");
+            }
+
+            List<CardButton> buttons = levels.Select(level => Button(
+                $"{SpendingName(level)} · {RunOutText(session.RunOutAge(picks, level))}",
+                () => choose(level))).ToList();
+            buttons.Add(Button("돌아가기", back));
+            return new WorkCardData { Title = "생활비 고르기", Message = string.Join("\n", lines), Buttons = buttons };
+        }
+
+        private static string SpendingName(int level) =>
+            $"{s_spending[level]} {RetirementRules.SpendingPercents[level]}%";
+
+        private static string SpendingLine(RetirementSession session, int level)
+        {
+            int mental = RetirementRules.SpendingMental[level];
+            return $"{SpendingName(level)} · 월 {UiText.Number(session.LivingAt(level))}원"
+                + (mental > 0 ? $" · 해마다 멘탈 −{mental}" : string.Empty);
+        }
+
+        private static string RunOutText(int? age) =>
+            age.HasValue ? $"{age}세에 돈이 떨어져요" : "100세까지 괜찮아요";
+
+        /// <summary>노후 이야기 카드예요: 둘 중 하나를 고르면 멘탈이나 건강이 조금 올라요 (게시판 76).</summary>
+        public static WorkCardData Story(OldAgeStory story, Action<GaugeType, int> choose) => new WorkCardData
+        {
+            Title = story.Title,
+            Message = story.Message,
+            Buttons = new List<CardButton>
+            {
+                Button($"{story.MentalChoice} · 멘탈 +{RetirementRules.StoryMental}",
+                    () => choose(GaugeType.Mental, RetirementRules.StoryMental)),
+                Button($"{story.HealthChoice} · 건강 +{RetirementRules.StoryHealth}",
+                    () => choose(GaugeType.Health, RetirementRules.StoryHealth)),
+            },
+        };
+
+        /// <summary>
+        /// 은퇴하는 날의 송별회 카드예요 (게시판 76). 직급은 내려가지 않아서 마지막 직급이 최고 직급이에요. 후배가 없으면 그 줄이
+        /// 없어요.
+        /// </summary>
+        public static WorkCardData Farewell(int years, string rank, IReadOnlyList<string> juniors, Action close)
+        {
+            string together = juniors.Count > 0 ? $"\n함께한 후배 · {string.Join(", ", juniors)}" : string.Empty;
+            return new WorkCardData
+            {
+                Title = "송별회",
+                Message = $"동료들이 꽃다발을 들고 모였어요\n다닌 햇수 · {years}년\n최고 직급 · {rank}{together}",
+                Buttons = new List<CardButton> { Button("고마웠어요", close) },
+            };
+        }
+
+        /// <summary>돈이 모자랄 때 대출 카드보다 먼저 한 번 뜨는 자녀 도움 카드예요 (게시판 77).</summary>
+        public static WorkCardData ChildHelp(string name, Action take) => new WorkCardData
+        {
+            Title = "자녀가 도와줘요",
+            Message = $"{UiText.ChildHelpText(name)}\n도움은 이번 한 번이에요",
+            Buttons = new List<CardButton> { Button("고마워", take) },
+        };
+
+        /// <summary>노후 카드 끝에 소식을 붙여요. 셋부터는 카드가 넘치지 않게 첫 줄과 남은 수만 적어요 (게시판 77).</summary>
+        public static void AddNews(WorkCardData card, IReadOnlyList<string> news)
+        {
+            IEnumerable<string> lines = news.Count <= MaxNewsLines ? news
+                : news.Take(1).Append($"소식 {news.Count - 1}개 더 · [메뉴]의 [업적]에서 봐요");
+            card.Message += string.Concat(lines.Select(line => "\n" + line));
+        }
+
+        private const int MaxNewsLines = 2;
 
         private static string OldAgeMessage(RetirementSession session, SchoolLifeSession school, bool firstCard)
         {

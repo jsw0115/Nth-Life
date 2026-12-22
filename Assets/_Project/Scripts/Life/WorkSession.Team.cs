@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using NthLife.DataModels;
 using NthLife.Gauges;
 
@@ -144,6 +145,8 @@ namespace NthLife.Life
 
         // 연말에 팀원 피로를 올려요 (커피머신은 두 해에 한 번). 사직·정년 결산이면 이 뒤에 팀을 비워요 (결정 565).
         private void EndTeamYear() => Team.EndYear();
+
+        private string[] JuniorNames() => Team.Members.Select(member => member.Name).ToArray();
 
         // 해 시작에 피로가 가득 찬 팀원마다 사직서를 하나씩 줄 세워요. 앞 해의 사직서는 업무함 정리로 이미 비었어요
         // (PlanYear도 비워요). 팀이 없으면 아무것도 안 세워요.

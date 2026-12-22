@@ -49,6 +49,7 @@ namespace NthLife.UI
                 Filled = _endings.Filled, Age = _session.Age, Health = _session.Gauges.Get(GaugeType.Health),
                 Mental = _session.Gauges.Get(GaugeType.Mental), EarlyEnded = _session.IsEarlyEnded,
                 SecondZero = _session.ZeroLimitReached, Retired = Retired, StartTier = _session.WealthTier,
+                InDebt = InDebt,
                 NetWorth = FinalNetWorth(), Children = children, PlaySeconds = playSeconds,
                 Name = _name.Length > 0 ? _name : ChildNames.Pick(_random, 1)[0],
                 Rank = _work?.RankName ?? string.Empty,
@@ -64,12 +65,14 @@ namespace NthLife.UI
             return UiText.AlbumFamily(family?.Relation ?? before, family?.Children.Count ?? 0);
         }
 
+        private long StudentLoan => (_work?.Loan ?? _university?.Loan)?.Balance ?? 0;
+
+        // 남은 빚은 어떤 것이든 행복한 노후를 막아요. 돈 세션이 없는 판의 학자금도요 (게시판 77).
+        private bool InDebt => StudentLoan > 0 || (_finance != null && _finance.HasDebt);
+
         // 순자산이에요. 돈 세션이 없으면 가진 돈에서 학자금을 빼요. 0 아래는 정산이 0으로 봐요.
-        private long FinalNetWorth()
-        {
-            long loan = (_work?.Loan ?? _university?.Loan)?.Balance ?? 0;
-            return _finance != null ? _finance.NetWorth(loan) : _session.Money - loan;
-        }
+        private long FinalNetWorth() =>
+            _finance != null ? _finance.NetWorth(StudentLoan) : _session.Money - StudentLoan;
 
         private void OpenNextLife()
         {

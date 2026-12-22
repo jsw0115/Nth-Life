@@ -126,8 +126,9 @@ namespace NthLife.UI.Tests
                 Assert.That(rig.Get<FinalView>("_final").gameObject.activeSelf, Is.False);
                 Assert.That(Buttons(rig), Is.EqualTo(new[]
                 {
-                    "1칸 · 건강 관리", "2칸 · 취미", "3칸 · 집 쉬기", "5년 보내기", "돈 관리", "메뉴",
+                    "1칸 · 건강 관리", "2칸 · 취미", "3칸 · 집 쉬기", SpendingButton(rig), "5년 보내기", "돈 관리", "메뉴",
                 }));
+                Assert.That(SpendingButton(rig), Does.StartWith("생활비 100% · "));
                 Assert.That(Message(rig), Does.Contain("소득 공백").And.Contain("65세부터"));
                 rig.Call("CloseWorkCard");
                 Assert.That((bool)rig.Call("TimeRuns"), Is.False, "노후에는 날이 흐르지 않아요");
@@ -151,7 +152,7 @@ namespace NthLife.UI.Tests
                 Click(rig, Buttons(rig)[0]);
                 Assert.That(Message(rig), Does.Contain(news), "칸을 바꿔 다시 그려도 남아요");
                 Click(rig, "5년 보내기");
-                Click(rig, "확인");
+                CloseResult(rig);
                 Assert.That(Message(rig), Does.Not.Contain(news).And.Not.Contain("도장"));
             }
         }
@@ -191,7 +192,7 @@ namespace NthLife.UI.Tests
                 rig.Get<FakeClock>("_clock").Today = TownRig.DefaultDay.AddDays(1);
                 rig.Call("OnApplicationPause", false);
                 Click(rig, "5년 보내기");
-                Click(rig, "확인");
+                CloseResult(rig);
                 Assert.That(Message(rig), Does.Contain("(2일째)").And.Not.Contain("(1일째)"));
             }
         }
@@ -236,7 +237,7 @@ namespace NthLife.UI.Tests
                 Click(rig, "5년 보내기");
                 Assert.That(Title(rig), Is.EqualTo("31세 → 36세"));
                 Assert.That(Message(rig), Does.Contain("현금"));
-                Click(rig, "확인");
+                CloseResult(rig);
                 Assert.That(Message(rig), Does.Contain("소득 공백").And.Not.Contain("65세부터"));
             }
         }
@@ -270,7 +271,7 @@ namespace NthLife.UI.Tests
                 for (var i = 0; i < 8 && Title(rig) == OldAgeTitle; i++)
                 {
                     Click(rig, "5년 보내기");
-                    Click(rig, "확인");
+                    CloseResult(rig);
                 }
 
                 Assert.That(jobs.School.Age, Is.EqualTo(100));
@@ -290,7 +291,7 @@ namespace NthLife.UI.Tests
                 Click(rig, "3칸 · 건강 관리");
                 jobs.School.Gauges.Set(GaugeType.Stamina, 0);
                 Click(rig, "5년 보내기");
-                Click(rig, "확인");
+                CloseResult(rig);
                 while (jobs.School.Age < 99)
                 {
                     jobs.School.AddLeaveYear();
@@ -345,6 +346,7 @@ namespace NthLife.UI.Tests
                 Assert.That((work.IsRetired, work.TotalYears), Is.EqualTo((false, 1)));
                 FinishYearFromRunningSlot(rig, jobs);
                 Assert.That((work.IsRetired, work.TotalYears), Is.EqualTo((true, 2)));
+                Click(rig, "고마웠어요"); // 송별회 (게시판 76)
                 Assert.That(Title(rig), Is.EqualTo(OldAgeTitle));
             }
         }
@@ -357,7 +359,7 @@ namespace NthLife.UI.Tests
             {
                 Assert.That(work.Resigned, Is.False);
                 Click(rig, "5년 보내기");
-                Click(rig, "확인");
+                CloseResult(rig);
                 rig.Call("SaveLife");
                 using (TownRig resumed = TownRig.Resumed(rig.Files))
                 {
@@ -463,7 +465,7 @@ namespace NthLife.UI.Tests
         {
             Action none = () => { };
             RetireActivity[] picks = { RetireActivity.HealthCare, RetireActivity.HealthCare, RetireActivity.HomeRest };
-            return EndingPresenter.OldAge(session, picks, school, false, i => { }, none, none, none).Message;
+            return EndingPresenter.OldAge(session, picks, school, false, i => { }, none, none, none, none).Message;
         }
 
         // 대표도 100세가 되는 결산에서 은퇴해 곧바로 마무리예요. 카드 없이 적고 정년퇴직은 아니에요 (결정 507).
@@ -619,7 +621,7 @@ namespace NthLife.UI.Tests
                 Assert.That(Ledger(rig).Filled, Is.Empty, "취준 해의 은퇴는 정년퇴직이 아니에요");
                 CheckMoneyAndMenuComeBack(rig);
                 Click(rig, "5년 보내기");
-                Click(rig, "확인");
+                CloseResult(rig);
                 rig.Call("SaveLife");
                 using (TownRig resumed = TownRig.Resumed(rig.Files))
                 {
@@ -759,7 +761,18 @@ namespace NthLife.UI.Tests
             return rig;
         }
 
+        // 한 해를 결산하고, 은퇴한 해면 송별회 카드(게시판 76)를 닫아요.
         internal static void SettleYear(TownRig rig, JobPlay jobs)
+        {
+            SettleOnly(rig, jobs);
+            if (Title(rig) == "송별회")
+            {
+                Click(rig, "고마웠어요");
+            }
+        }
+
+        // 결산만 하고 뜬 카드는 그대로 둬요.
+        internal static void SettleOnly(TownRig rig, JobPlay jobs)
         {
             JobFlowTests.PrepSlots(jobs);
             rig.Call("NextSlot");
@@ -811,6 +824,17 @@ namespace NthLife.UI.Tests
                 .FirstOrDefault(b => b.GetComponentInChildren<TMP_Text>().text == label);
             Assert.That(button, Is.Not.Null, $"[{label}] 버튼이 없어요: {Title(rig)}");
             button.GetComponentInChildren<Button>().onClick.Invoke();
+        }
+
+        // 생활비 단계 버튼의 글자예요. 돈이 떨어지는 나이가 붙어요 (게시판 77).
+        internal static string SpendingButton(TownRig rig) => Buttons(rig).Single(b => b.StartsWith("생활비 "));
+
+        // 묶음을 끝까지 보낸 결과 카드를 닫고, 이어 뜬 이야기(게시판 76)에서 첫 고르기를 눌러요.
+        internal static void CloseResult(TownRig rig)
+        {
+            Click(rig, "확인");
+            Assert.That(Buttons(rig).Length, Is.EqualTo(2), "이야기 카드예요");
+            Click(rig, Buttons(rig)[0]);
         }
 
         private static string[] HudTexts(TownRig rig) =>
