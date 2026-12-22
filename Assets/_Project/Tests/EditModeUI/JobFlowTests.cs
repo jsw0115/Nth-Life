@@ -544,7 +544,7 @@ namespace NthLife.UI.Tests
         public void SpendingPointsRefreshesTheTownBehind()
         {
             WorkPlay play = WorkPlay.Begin();
-            for (var i = 0; i < 4; i++)
+            for (var i = 0; i < 2; i++) // 거절 한 번에 워라밸 2점 (게시판 48)
             {
                 play.Work.DeclineOvertime();
             }
