@@ -143,6 +143,11 @@ namespace NthLife.UI
     /// </summary>
     public abstract class PopupView : ScreenView
     {
+        /// <summary>어두운 배경 오브젝트 이름 (테스트·씬 확인용).</summary>
+        public const string DimName = "어두운 배경";
+
+        private const float SafeAreaReach = 200f; // 안전 영역 밖(노치·홈 막대)까지 덮게 넘치는 길이 (시안 단위, 게시판 27)
+
         /// <summary>
         /// 어두운 배경과 가운데 상자(폭 312)를 만들고 상자를 돌려줘요.
         /// </summary>
@@ -150,7 +155,11 @@ namespace NthLife.UI
         {
             var rect = (RectTransform)transform;
             UiFactory.Stretch(rect, 0f);
-            gameObject.AddComponent<Image>().color = UiTheme.Dim;
+            Image dim = ui.Picture(rect, DimName, null);
+            UiFactory.Stretch(dim.rectTransform, -SafeAreaReach);
+            dim.preserveAspect = false;
+            dim.color = UiTheme.Dim;
+            dim.raycastTarget = true; // 뒤 화면을 누르지 못하게 해요
             ClayBox modal = ui.Box(rect, "Modal", new BoxStyle(UiTheme.Surface, UiTheme.Ink, 24, 2, 5));
             modal.Rect.anchorMin = modal.Rect.anchorMax = new Vector2(0.5f, 0.5f);
             modal.Rect.sizeDelta = new Vector2(UiFactory.Px(312f), 0f);

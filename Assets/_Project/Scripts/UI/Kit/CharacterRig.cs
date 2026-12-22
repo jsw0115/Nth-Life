@@ -173,12 +173,32 @@ namespace NthLife.UI
 
             if (s_cache.Count > CacheLimit)
             {
-                s_cache.Clear();
+                DropUnused();
             }
 
             Texture2D texture = PixelFigure.Draw(look, pose).ToTexture("도트 캐릭터");
             s_cache[key] = texture;
             return texture;
+        }
+
+        // 보관함이 차면 지금 화면에 안 쓰는 그림을 지워요. 그림은 HideAndDontSave라 목록에서만 빼면 메모리에 계속 남고,
+        // 쓰는 중인 그림까지 지우면 자세를 한 번만 잡는 옷장 칸이 하얗게 비어요 (게시판 28).
+        private static void DropUnused()
+        {
+            var used = new HashSet<Texture>();
+            foreach (CharacterRig rig in Resources.FindObjectsOfTypeAll<CharacterRig>())
+            {
+                used.Add(rig.Image);
+            }
+
+            foreach (string key in new List<string>(s_cache.Keys))
+            {
+                if (s_cache[key] == null || !used.Contains(s_cache[key]))
+                {
+                    DestroyImmediate(s_cache[key]);
+                    s_cache.Remove(key);
+                }
+            }
         }
 
         private RawImage Raw()

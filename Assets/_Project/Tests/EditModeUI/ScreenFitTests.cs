@@ -1612,6 +1612,54 @@ namespace NthLife.UI.Tests
             Assert.That(popup.GetComponentsInChildren<TMP_Text>().Select(t => t.text), Does.Contain(data.ButtonLabel));
         }
 
+        // 팝업의 어두운 배경은 안전 영역(팝업 칸) 밖 노치와 홈 막대까지 덮어요 (게시판 27).
+        [Test]
+        public void PopupDimReachesPastTheSafeArea()
+        {
+            FamilyEventPopup popup = Build<FamilyEventPopup>();
+            var dim = (RectTransform)popup.transform.Find(PopupView.DimName);
+            Rect safe = ((RectTransform)popup.transform).rect;
+            Assert.That(dim.rect.height, Is.GreaterThan(safe.height + 200f * UiTheme.Unit));
+            Assert.That(dim.GetSiblingIndex(), Is.Zero);
+            Assert.That(dim.GetComponent<Image>().raycastTarget, Is.True);
+        }
+
+        // 거리에서 집·학교 앞에 서도 날짜 줄이 머리와 "나" 표시를 가리지 않고, 놀이동산 앞 발도 틀 안이에요 (게시판 28).
+        [TestCase(640f)]
+        [TestCase(780f)]
+        public void DatePillDoesNotCoverTheHeadOnTheStreet(float height)
+        {
+            GradeView view = Build<GradeView>();
+            ((RectTransform)view.transform).sizeDelta = new Vector2(Width, height * UiTheme.Unit);
+            view.Bind(_presenter.Grade(false));
+            view.Map.SetDate("3월 12일 · 1학기 · 저녁");
+            view.Map.Teleport(Place.Outing);
+            LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)view.transform.Find("Content"));
+            view.Map.WalkTo(Place.Home);
+            view.Map.Step(0f);
+            RectTransform walker = Named(view, "캐릭터");
+            Rect frame = InFrame(view, Named(view, "장면"));
+            Assert.That(InFrame(view, walker).yMin, Is.GreaterThanOrEqualTo(frame.yMin), "놀이동산 앞 발");
+            for (int i = 0; i < 100 && view.Map.Walking && view.Map.Position != TownMap.Stand(Place.Home); i++)
+            {
+                Assert.That(InFrame(view, Named(view, "나")).yMax, Is.LessThanOrEqualTo(
+                    InFrame(view, Named(view, "날짜")).yMin + 1f), "날짜 줄이 가려요");
+                view.Map.Step(0.05f);
+            }
+        }
+
+        private static RectTransform Named(Component view, string name) =>
+            view.GetComponentsInChildren<RectTransform>(true).First(rect => rect.name == name);
+
+        private static Rect InFrame(ScreenView view, RectTransform part)
+        {
+            var corners = new Vector3[4];
+            part.GetWorldCorners(corners);
+            Vector3 low = view.transform.InverseTransformPoint(corners[0]);
+            Vector3 high = view.transform.InverseTransformPoint(corners[2]);
+            return Rect.MinMaxRect(low.x, low.y, high.x, high.y);
+        }
+
         [Test]
         public void PlaceButtonsShowTheirBuildingAndAreBigEnough()
         {

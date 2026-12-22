@@ -115,7 +115,7 @@ namespace NthLife.UI
             Stripes(c, 7.1f, new Vector2(0.8f, 2.4f), new Vector2(10f, 16f));
             Carousel(c);
             Balloons(c, PixelIso.P(s_room, 1.6f, 4.2f));
-            return Finish("amusement", c, Cell(3.4f, 3.8f), Folk("peer", 5f, 5.8f), Folk("peer2", 1.4f, 3f));
+            return Finish("amusement", c, Cell(3.4f, 3.8f), Folk("peer", 7f, 5f), Folk("peer2", 3f, 6.4f));
         }
 
         // 빨강·흰 줄무늬 앞면 (왼쪽 면).
@@ -165,7 +165,7 @@ namespace NthLife.UI
             }
 
             Claw(c, 0.3f, 3.6f);
-            return Finish("arcade", c, Cell(4.8f, 4.4f), Folk("peer", 2.8f, 2.2f), Folk("peer2", 6.4f, 5.6f));
+            return Finish("arcade", c, Cell(4.8f, 4.4f), Folk("peer", 2.4f, 5.2f), Folk("peer2", 7f, 3.2f));
         }
 
         // 오락기: 몸통, 까만 화면과 연두 불빛, 버튼.
@@ -250,7 +250,7 @@ namespace NthLife.UI
             Table(c, 3f, 3.4f);
             Table(c, 5.2f, 5.2f);
             Plant(c, 0.5f, 6.8f);
-            return Finish("cafe", c, Cell(2f, 5.2f), Folk("female_worker", 4.6f, 2.6f), Folk("peer", 6.6f, 6.6f));
+            return Finish("cafe", c, Cell(2f, 5.2f), Folk("female_worker", 4.6f, 2.6f), Folk("peer", 6.2f, 6.8f));
         }
 
         // 오른쪽 벽의 메뉴 칠판과 컵 선반.

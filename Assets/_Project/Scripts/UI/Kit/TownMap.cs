@@ -34,6 +34,10 @@ namespace NthLife.UI
         private const float TapAboveHead = 18f; // 말풍선 아래 끝이 머리보다 위인 높이 (시안 단위, "나" 표시 위)
         private const float TapMargin = 3f; // 말풍선과 장면 틀 사이 여백 (시안 단위)
         private const float DateBand = 34f; // 장면 위쪽 날짜 줄이 차지하는 높이 (여백 8 + 줄 26, 시안 단위)
+        // 거리에서 가장 높이 서는 집 앞의 머리 끝과 가장 낮게 서는 놀이동산 앞의 발끝 아래 (장면 점, 위가 0, 게시판 28)
+        private const float StreetHead = 19f;
+        private const float StreetFeet = 118f;
+        private const float NameTag = 16f; // 머리 위 "나" 표시 높이 (시안 단위)
 
         // Place 순서: 집 쉬기, 집 공부, 학교, 학원, 밖 놀기, 놀러가기 (결정 310). 이름은 UiText.TownName이에요.
         // 일하는 곳(Place.Work)은 맨 뒤라 버튼이 없어요 (취업 구현 계획 R5). 건물 앞 보도는 거리 그림에 있어요.
@@ -538,6 +542,9 @@ namespace NthLife.UI
             _scene = next;
             SetPicture(_back, _scene?.back);
             TintFrame(_scene);
+            float before = _content.anchoredPosition.y;
+            FitContent(); // 거리는 그림을 내려서 보여 줘요. 사라지는 앞 장면은 보이던 자리에 그대로 둬요
+            _fadeBack.rectTransform.anchoredPosition = new Vector2(0f, before - _content.anchoredPosition.y);
         }
 
         /// <summary>
@@ -682,6 +689,7 @@ namespace NthLife.UI
             _people[index].gameObject.SetActive(cut > 0 && wardrobe != null);
             if (cut <= 0 || wardrobe == null)
             {
+                _crowd[index].Dress(null, null, null, null);
                 return;
             }
 
@@ -741,10 +749,18 @@ namespace NthLife.UI
                 return;
             }
 
-            Color tint = _cover != null ? _cover.color : Color.clear;
-            Color mixed = Color.Lerp(_frameColor, tint, tint.a);
-            mixed.a = _frameColor.a;
-            _frameImage.color = mixed;
+            _frameImage.color = Covered(_frameColor, _cover != null ? _cover.color : Color.clear);
+        }
+
+        /// <summary>
+        /// 덮개 색을 알파만큼 덮은 색이에요. 화면이 섞는 것과 같게 선형 색으로 섞어요 (감마 색으로 섞으면 그림 안과 밖의
+        /// 색이 달라 밤에 세로 띠가 보여요, 게시판 27).
+        /// </summary>
+        public static Color Covered(Color under, Color cover)
+        {
+            Color mixed = Color.Lerp(under.linear, cover.linear, cover.a).gamma;
+            mixed.a = under.a;
+            return mixed;
         }
 
         private static void SetPicture(Image image, Sprite sprite)
@@ -807,6 +823,7 @@ namespace NthLife.UI
                     spot.y = PixelScenes.RoadY(spot.x) + person.spot.y;
                 }
 
+                _people[i].gameObject.SetActive(_crowd[i].Dressed && !Sleeping); // 자는 동안 손님은 없어요 (게시판 28)
                 PutFeet(_people[i], spot);
                 float walked = Mathf.Abs(person.speed) * _time / Stride / CharacterPose.WalkCycles;
                 CharacterPose pose = CharacterPose.For(walks ? "walk" : "idle", (walks ? walked : _time) + i * 0.7f);
@@ -947,7 +964,17 @@ namespace NthLife.UI
             float fit = Mathf.Min(box.width / CoreWidth, box.height / CoreHeight) * scale;
             int k = Mathf.Max(1, Mathf.FloorToInt(fit + 0.01f));
             _content.sizeDelta = Vector2.one * (PixelScenes.Size * k / scale);
-            _content.anchoredPosition = new Vector2(0f, (CoreCenterY - PixelScenes.Size / 2f) * -k / scale);
+            float center = CurrentScene == "street" ? StreetCenter(box.height, k / scale) : CoreCenterY;
+            _content.anchoredPosition = new Vector2(0f, (center - PixelScenes.Size / 2f) * k / scale);
+        }
+
+        // 거리에서는 위쪽 날짜 줄이 머리와 "나" 표시를 가리지 않게 그림을 내려요. 발이 틀 아래로 나가지 않는 만큼만이에요.
+        // height는 틀 높이, dot은 장면 점 하나의 크기예요 (게시판 28).
+        private static float StreetCenter(float height, float dot)
+        {
+            float half = height / dot / 2f;
+            float top = StreetHead - UiFactory.Px(DateBand + NameTag) / dot;
+            return Mathf.Min(CoreCenterY, Mathf.Max(top, StreetFeet - half * 2f) + half);
         }
 
         // 칸 끝 글자는 두 줄(윗줄 효과, 아랫줄 개발자 소식, 결정 410)까지 높이가 늘어요. 윗변을 한 줄일 때와 같은 자리에 두고

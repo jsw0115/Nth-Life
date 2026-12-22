@@ -46,7 +46,8 @@ namespace NthLife.UI
                 new Person { who = "female_worker", spot = new Vector2(0.5f, 0.025f), speed = -0.22f },
                 new Person { who = "male_elementary", spot = new Vector2(0.7f, -0.02f), speed = 0.17f },
                 new Person { who = "male_worker", spot = new Vector2(0.88f, 0.02f), speed = -0.19f },
-                new Person { who = "peer2", spot = new Vector2(0.37f, RoadY(0.37f) - 0.025f), speed = 0f },
+                // 서 있는 친구는 길 건너 잔디밭이라 지나가는 나를 가리지 않아요 (게시판 28).
+                new Person { who = "peer2", spot = Norm(new Vector2(40f, 112f)), speed = 0f },
             };
         }
 

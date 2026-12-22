@@ -14,6 +14,12 @@ namespace NthLife.UI
         /// <summary>장면 그림 한 변의 점 수.</summary>
         public const int Size = 160;
 
+        /// <summary>모든 장면 이름이에요 (테스트와 미리보기가 하나씩 돌아요).</summary>
+        public static readonly string[] Names =
+        {
+            "street", "home", "school", "playground", "academy", "company", "amusement", "arcade", "cinema", "cafe",
+        };
+
         private const int Cells = 8;
         private const float WallHeight = 40f;
         private static readonly Vector2 s_room = new Vector2(80f, 62f);

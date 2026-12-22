@@ -186,6 +186,41 @@ namespace NthLife.UI.Tests
             Assert.That(PixelScenes.Find("home"), Is.SameAs(PixelScenes.Find("home")), "한 번 그린 장면을 다시 써요");
         }
 
+        // 사람 폭이 17~20점이라 18점보다 가까우면 서로 가려요 (게시판 28).
+        [Test]
+        public void PeopleStandApartInEveryRoom()
+        {
+            foreach (string name in PixelScenes.Names)
+            {
+                PixelScenes.Scene scene = PixelScenes.Find(name);
+                for (int i = 0; name != "street" && i < scene.people.Length; i++)
+                {
+                    float x = scene.people[i].spot.x;
+                    Assert.That(Gap(x, scene.spot.x), Is.GreaterThanOrEqualTo(18f), $"{name}: 나와 {i}번 사람");
+                    for (int j = 0; j < i; j++)
+                    {
+                        Assert.That(Gap(x, scene.people[j].spot.x), Is.GreaterThanOrEqualTo(18f), $"{name}: {j}와 {i}");
+                    }
+                }
+            }
+        }
+
+        // 거리에 서 있는 사람은 내가 걷는 줄에서 사람 키(44점)보다 멀어요. 걷는 사람은 스쳐 지나가요.
+        [Test]
+        public void NobodyStandsInTheWayOnTheStreet()
+        {
+            foreach (PixelScenes.Person person in PixelScenes.Find("street").people)
+            {
+                if (person.speed == 0f)
+                {
+                    float gap = PixelScenes.RoadY(person.spot.x) - person.spot.y;
+                    Assert.That(gap * PixelScenes.Size, Is.GreaterThanOrEqualTo(44f));
+                }
+            }
+        }
+
+        private static float Gap(float a, float b) => Mathf.Round(Mathf.Abs(a - b) * PixelScenes.Size);
+
         // 창밖 하늘만 시간대 색으로 바뀌고 나머지 점은 그대로예요 (달력 개편 1-4). 회사는 창밖 하늘(0xA9D4F5)이에요.
         [TestCase("home", 0xBFE3F0)]
         [TestCase("company", 0xA9D4F5)]

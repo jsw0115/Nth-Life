@@ -20,7 +20,7 @@ namespace NthLife.UI
             Books(c, new Rect(6.3f, 0.2f, 1.5f, 0.8f), 12f, 3);
             Desk(c, 3.4f, 0.4f);
             Plant(c, 0.5f, 6.8f);
-            return Finish("home", c, Cell(4.6f, 5f), Folk("female_worker", 6.4f, 5.6f));
+            return Finish("home", c, Cell(4.6f, 5f), Folk("female_worker", 6.6f, 3.6f));
         }
 
         private static void Bed(PixelCanvas c)
@@ -57,7 +57,7 @@ namespace NthLife.UI
             }
 
             Plant(c, 7f, 6.9f);
-            return Finish("school", c, Cell(1.6f, 6.4f), Folk("peer", 3.6f, 6.6f), Folk("female_worker", 2.2f, 1.4f));
+            return Finish("school", c, Cell(1.6f, 6.4f), Folk("peer", 4.4f, 6f), Folk("female_worker", 2.2f, 1.4f));
         }
 
         private static void Blackboard(PixelCanvas c)
@@ -90,7 +90,7 @@ namespace NthLife.UI
             Tree(c, 6.2f, 1.2f);
             Box(c, 0.8f, 6.3f, 2f, 0.7f, 5f, Rgb(0xC98B55));
             Ball(c, 3.6f, 4.9f);
-            return Finish("playground", c, Cell(3.5f, 3.2f), Folk("peer", 5.4f, 5.4f), Folk("peer2", 2.2f, 5.2f));
+            return Finish("playground", c, Cell(3.5f, 3.2f), Folk("peer", 6.4f, 3.6f), Folk("peer2", 2.2f, 5.2f));
         }
 
         private static void Clouds(PixelCanvas c)
@@ -157,7 +157,7 @@ namespace NthLife.UI
             Mats(c, 6f, 4.4f);
             Ball(c, 6.6f, 6.4f);
             Ball(c, 1.4f, 6.6f);
-            return Finish("academy", c, Cell(3.6f, 4.2f), Folk("peer", 6.2f, 5.8f), Folk("male_worker", 5.2f, 2.2f));
+            return Finish("academy", c, Cell(3.6f, 4.2f), Folk("peer", 2.4f, 6.4f), Folk("male_worker", 5.2f, 2.2f));
         }
 
         private static void Mirror(PixelCanvas c)
@@ -190,7 +190,7 @@ namespace NthLife.UI
             Box(c, 7f, 6.8f, 0.7f, 0.7f, 18f, Rgb(0x6FB7D8));
             Plant(c, 0.5f, 6.8f);
             Person boss = Folk("female_worker", 3.8f, 5.4f);
-            return Finish("company", c, Cell(5.6f, 4.8f), boss, Folk("male_worker", 7f, 4.4f));
+            return Finish("company", c, Cell(5.6f, 4.8f), boss, Folk("male_worker", 7.2f, 3.6f));
         }
 
         private static void Skyline(PixelCanvas c)

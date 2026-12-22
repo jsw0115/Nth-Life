@@ -246,6 +246,45 @@ namespace NthLife.UI.Tests
             Assert.That(fill.color.grayscale, Is.LessThan(dayFrame.grayscale), "그림 밖 빈자리도 같이 어두워져요");
         }
 
+        // 화면은 덮개를 선형 색으로 섞어요. 그림 밖 빈자리도 같은 색이어야 밤에 세로 띠가 안 보여요 (게시판 27).
+        [TestCase(2 * 60)]
+        [TestCase(18 * 60)]
+        [TestCase(6 * 60)]
+        public void FrameMatchesTheCoveredPicture(int minutes)
+        {
+            _map.SetClock(minutes);
+            Image fill = Named<Transform>(TownMap.CoverName).parent.parent.GetComponent<Image>();
+            Color under = Named<Image>("뒤").sprite.texture.GetPixel(1, PixelScenes.Size - 2);
+            Color cover = _map.CoverColor;
+            Color expected = (cover.linear * cover.a + under.linear * (1f - cover.a)).gamma;
+            Assert.That(fill.color.r, Is.EqualTo(expected.r).Within(0.004f));
+            Assert.That(fill.color.g, Is.EqualTo(expected.g).Within(0.004f));
+            Assert.That(fill.color.b, Is.EqualTo(expected.b).Within(0.004f));
+        }
+
+        // 자는 동안에는 손님이 없고, 깨면 다시 있어요 (게시판 28).
+        [Test]
+        public void GuestsAreGoneWhileSleeping()
+        {
+            Assert.That(PeopleShown(), Is.GreaterThan(0));
+            _map.SetSleeping(true);
+            _map.Step(0.1f);
+            Assert.That(PeopleShown(), Is.Zero);
+            _map.SetSleeping(false);
+            Assert.That(PeopleShown(), Is.GreaterThan(0));
+        }
+
+        private int PeopleShown()
+        {
+            int count = 0;
+            foreach (Transform item in Named<Transform>("뒤").parent)
+            {
+                count += item.name == "사람" && item.gameObject.activeSelf ? 1 : 0;
+            }
+
+            return count;
+        }
+
         // 시간대가 바뀌면 창밖 하늘 그림만 바로 바꿔요. 앞 장면 층(사람·캐릭터 위)은 쓰지 않아서 캐릭터가 깜빡이지
         // 않아요(덮개 색이 이미 부드럽게 바뀜). 거리 ↔ 실내 페이드는 그대로예요.
         [Test]
