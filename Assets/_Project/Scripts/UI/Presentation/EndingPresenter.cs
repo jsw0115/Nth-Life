@@ -88,7 +88,8 @@ namespace NthLife.UI
             }
 
             List<CardButton> buttons = levels.Select(level => Button(
-                $"{SpendingName(level)} · {RunOutText(session.RunOutAge(picks, level))}", () => choose(level))).ToList();
+                $"{SpendingName(level)} · {RunOutText(session.RunOutAge(picks, level))}",
+                () => choose(level))).ToList();
             buttons.Add(Button("돌아가기", back));
             return new WorkCardData { Title = "생활비 고르기", Message = string.Join("\n", lines), Buttons = buttons };
         }
@@ -105,6 +106,35 @@ namespace NthLife.UI
 
         private static string RunOutText(int? age) =>
             age.HasValue ? $"{age}세에 돈이 떨어져요" : "100세까지 괜찮아요";
+
+        /// <summary>노후 이야기 카드예요: 둘 중 하나를 고르면 멘탈이나 건강이 조금 올라요 (게시판 76).</summary>
+        public static WorkCardData Story(OldAgeStory story, Action<GaugeType, int> choose) => new WorkCardData
+        {
+            Title = story.Title,
+            Message = story.Message,
+            Buttons = new List<CardButton>
+            {
+                Button($"{story.MentalChoice} · 멘탈 +{RetirementRules.StoryMental}",
+                    () => choose(GaugeType.Mental, RetirementRules.StoryMental)),
+                Button($"{story.HealthChoice} · 건강 +{RetirementRules.StoryHealth}",
+                    () => choose(GaugeType.Health, RetirementRules.StoryHealth)),
+            },
+        };
+
+        /// <summary>
+        /// 은퇴하는 날의 송별회 카드예요 (게시판 76). 직급은 내려가지 않아서 마지막 직급이 최고 직급이에요. 후배가 없으면 그 줄이
+        /// 없어요.
+        /// </summary>
+        public static WorkCardData Farewell(int years, string rank, IReadOnlyList<string> juniors, Action close)
+        {
+            string together = juniors.Count > 0 ? $"\n함께한 후배 · {string.Join(", ", juniors)}" : string.Empty;
+            return new WorkCardData
+            {
+                Title = "송별회",
+                Message = $"동료들이 꽃다발을 들고 모였어요\n다닌 햇수 · {years}년\n최고 직급 · {rank}{together}",
+                Buttons = new List<CardButton> { Button("고마웠어요", close) },
+            };
+        }
 
         /// <summary>돈이 모자랄 때 대출 카드보다 먼저 한 번 뜨는 자녀 도움 카드예요 (게시판 77).</summary>
         public static WorkCardData ChildHelp(string name, Action take) => new WorkCardData

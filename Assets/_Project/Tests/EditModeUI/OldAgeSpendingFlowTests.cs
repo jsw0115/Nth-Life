@@ -35,7 +35,7 @@ namespace NthLife.UI.Tests
                 Assert.That(SpendingButton(rig), Does.StartWith("생활비 60% · "));
                 using (TownRig again = TownRig.Resumed(rig.Files))
                 {
-                    Assert.That(Message(again), Is.EqualTo(Message(rig)));
+                    Assert.That(Message(again), Does.Contain($"생활비 월 {UiText.Number(full * 60 / 100)}원"));
                     Assert.That(SpendingButton(again), Is.EqualTo(SpendingButton(rig)));
                 }
             }
@@ -124,7 +124,7 @@ namespace NthLife.UI.Tests
 
                 rig.Call("NextSlot");
                 Click(rig, "1년 보내기");
-                Click(rig, "확인");
+                CloseResult(rig);
                 Assert.That(jobs.School.Age, Is.EqualTo(100));
                 Assert.That(Ledger(rig).Filled.Contains(EndingKind.HappyOld), Is.EqualTo(payOff));
                 Assert.That(FinalTexts(rig), payOff ? Does.Contain("행복한 노후") : Does.Not.Contain("행복한 노후"));

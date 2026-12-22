@@ -897,7 +897,7 @@ namespace NthLife.UI
         public const string ParentingKey = "parenting";
 
         // 이름 뒤 주격 조사: 받침이 있으면 "이", 없으면 "가"예요 (한글 음절이 아니면 "가").
-        private static string Subject(string name)
+        internal static string Subject(string name)
         {
             char last = name[name.Length - 1];
             bool batchim = last >= '가' && last <= '힣' && (last - '가') % 28 != 0;

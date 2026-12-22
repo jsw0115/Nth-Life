@@ -38,6 +38,12 @@ namespace NthLife.Life
         /// <summary>도와줄 수 있는 자녀의 나이. 초안 (게시판 77).</summary>
         public const int HelperAge = 20;
 
+        /// <summary>노후 이야기 카드의 첫 고르기가 올리는 멘탈. 초안 (게시판 76).</summary>
+        public const int StoryMental = 5;
+
+        /// <summary>노후 이야기 카드의 둘째 고르기가 올리는 건강. 초안 (게시판 76).</summary>
+        public const int StoryHealth = 3;
+
         /// <summary>건강 관리: 건강 +5, 30만 원. 초안 (결정 440).</summary>
         public const int CareHealth = 5;
 

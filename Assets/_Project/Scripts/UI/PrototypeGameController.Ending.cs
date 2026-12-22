@@ -129,6 +129,9 @@ namespace NthLife.UI
 
             ShowOnly(_grade);
             _grade.SetStatus(string.Empty);
+            _grade.Map.Teleport(Place.Home); // 은퇴한 뒤에 [회사]가 지금 장소로 남지 않게 (게시판 76)
+            _grade.Map.SetNext(null);
+            _grade.Map.SetHint(string.Empty, false);
             RefreshHud();
             ShowCard(OldAgeCard(retirement));
         }
@@ -190,7 +193,7 @@ namespace NthLife.UI
             _bundleEnd = offer != null ? report.EndAge : 0;
             RefreshTown(); // 지난 해의 코인 (결정 300·359)
             SaveLifeIfAllowed();
-            Action next = offer == null ? OnBundleClosed : (Action)(() => ShowShortCard(offer));
+            Action next = offer == null ? (Action)(() => ShowStory(report)) : () => ShowShortCard(offer);
             if (offer != null && _session.SlotsDone == slots && !report.Hospital)
             {
                 next();
@@ -241,6 +244,46 @@ namespace NthLife.UI
             _bundleEnd = 0;
             _session.EndByDebt();
             ShowFinal();
+        }
+
+        // 끝까지 보낸 묶음이면 결과 카드 뒤에 이야기 한 장이에요. 100세도 마무리 앞에 봐요. 두 번째 0이나 빚으로 끝난 판은 바로
+        // 마무리예요. 카드가 뜬 채 꺼지면 결과 카드처럼 다시 안 떠요 (게시판 76).
+        private void ShowStory(BundleReport report)
+        {
+            OldAgeStory story = report.SecondZero || report.DebtEnd ? null
+                : OldAgeStories.Pick(report.EndAge, new OldAgeFacts(_finance.Family, _rival.Name));
+            if (story == null)
+            {
+                OnBundleClosed();
+                return;
+            }
+
+            ShowCard(EndingPresenter.Story(story, (type, gain) => Guarded(() => OnStoryChosen(type, gain))));
+        }
+
+        private void OnStoryChosen(GaugeType type, int gain)
+        {
+            _session.AddGauge(type, gain);
+            OnBundleClosed();
+        }
+
+        // 결산 뒤예요: 은퇴한 해면 노후로 가기 전에 송별회 카드를 한 번 띄워요. 100세에 끝난 판은 바로 마무리예요 (게시판 76).
+        private void ShowFarewellOrNext(YearEndReport report)
+        {
+            if (!report.Retired || LifeOver)
+            {
+                NextAfterYearEnd();
+                return;
+            }
+
+            ShowCard(EndingPresenter.Farewell(_work.TotalYears, _work.RankName, report.Juniors,
+                () => Guarded(OnFarewellClosed)));
+        }
+
+        private void OnFarewellClosed()
+        {
+            CloseWorkCard();
+            NextAfterYearEnd();
         }
 
         private void OnBundleClosed()

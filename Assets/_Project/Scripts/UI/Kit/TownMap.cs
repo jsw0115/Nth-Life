@@ -169,6 +169,9 @@ namespace NthLife.UI
         /// <summary>아래 버튼 위 안내 글자.</summary>
         public string HintText => _hint.text;
 
+        /// <summary>아래 버튼에 "지금 장소"로 칠한 곳.</summary>
+        public Place Here => _here;
+
         private string Shown => _arrivalPending && CurrentScene == "street" ? "walk" : Sleeping ? "rest" : _action;
 
         // 거리에서 걸을 때는 길을 따라 가는 쪽(오른쪽 아래 45° 또는 왼쪽 위 −135°), 서 있을 때는 보는 사람 쪽이에요.

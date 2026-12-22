@@ -1499,6 +1499,36 @@ namespace NthLife.UI.Tests
             ids.Select(id => UiText.AchievementFloat(AchievementTable.Find(id)))
                 .Prepend("출근 도장 · 환생석 +1 (999일째)").ToList();
 
+        // 노후 이야기 카드는 모든 나이·가족에서, 송별회는 가장 긴 직급과 이름에서 들어가요. 글자가 모두 폰트에 있어요 (게시판 76).
+        [Test]
+        public void StoryAndFarewellCardsFit()
+        {
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            var cards = OldAgeStoryTests.AllFacts().SelectMany(f => Enumerable.Range(5, 16).Select(
+                step => EndingPresenter.Story(OldAgeStories.Pick(step * 5, f), (type, gain) => { }))).ToList();
+            string[] juniors = { "가나다라마바사아", "가나다라마바사아", "가나다라마바사아" };
+            foreach (Career career in Enum.GetValues(typeof(Career)))
+            {
+                foreach (WorkTrack track in Enum.GetValues(typeof(WorkTrack)))
+                {
+                    string rank = WorkRules.RankName(career, track, WorkRules.TopLevel);
+                    cards.Add(EndingPresenter.Farewell(79, rank, juniors, () => { }));
+                }
+            }
+
+            var assets = AssetDatabase.LoadAssetAtPath<UiAssets>("Assets/_Project/Art/UI/UiAssets.asset");
+            foreach (WorkCardData card in cards)
+            {
+                popup.Bind(card);
+                AssertCardFits(popup);
+                string text = card.Title + card.Message + string.Concat(card.Buttons.Select(b => b.Label));
+                foreach (char c in text.Where(c => c != '\n'))
+                {
+                    Assert.That(assets.BodyFont.HasCharacter(c, true, true), Is.True, $"폰트에 없는 글자 {c}");
+                }
+            }
+        }
+
         // 소식 두 줄까지는 그대로 보이고, 셋부터는 첫 줄과 남은 수예요 (게시판 77).
         [Test]
         public void OldAgeNewsFoldsFromThree()
