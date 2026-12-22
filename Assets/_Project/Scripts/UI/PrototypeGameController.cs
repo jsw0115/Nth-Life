@@ -118,8 +118,9 @@ namespace NthLife.UI
         {
             var school = new ScreenView[]
             {
-                _start, _grade, _choice, _result, _hospital, _earlyEnd, _admission, _trackPick, _examResult, _pathPick,
-                _enrollResult, _leavePick, _termBill, _familyEvent, _graduation, _final, _closetView, _achievements,
+                _start, _grade, _choice, _result, _hospital, _earlyEnd, _admission, _trackPick, _suneungPlay,
+                _examResult, _pathPick, _enrollResult, _leavePick, _termBill, _familyEvent, _graduation, _final,
+                _closetView, _achievements,
             };
             return school.Concat(JobViews()).Concat(WorkViews()).ToArray();
         }
@@ -132,7 +133,7 @@ namespace NthLife.UI
             _universities = JsonUtility.FromJson<UniversityTable>(_universitiesJson.text);
             string error = PrototypeDataCheck.Validate(choices, schools, _rules)
                 ?? PrototypeDataCheck.ValidateUniversities(_universities) ?? PrototypeDataCheck.ValidateWork(choices)
-                ?? LoadQuizBank();
+                ?? LoadQuizBank() ?? LoadSuneungBank();
             if (error != null)
             {
                 Debug.LogError("[Prototype] 데이터 오류: " + error);
@@ -711,19 +712,18 @@ namespace NthLife.UI
             ShowOnly(_trackPick);
         }
 
-        // 수능을 봐요. 굴린 결과라 바로 저장해요 (S3 ③).
+        // 수능을 시작해요. 고른 성향을 바로 저장해요 (S3 ③).
         private void OnTrackPicked(string track)
         {
-            _admissionSession.ChooseTrack(track);
-            GrantAll(AchievementJudge.Suneung(_admissionSession.Exam.Grade)); // 수능 S (ACH-10, 결정 32)
+            _admissionSession.StartExam(track);
             SaveLifeIfAllowed();
-            ShowExamResult();
+            ShowExamArea();
         }
 
         private void ShowExamResult()
         {
             ExamResultScreenData data = _admissionPresenter.ExamResult();
-            data.RivalText = RivalPresenter.ExamLine(_rival);
+            data.RivalText = RivalPresenter.ExamLine(_rival, _admissionSession.Exam);
             _examResult.Bind(data);
             ShowOnly(_examResult);
         }
@@ -733,6 +733,9 @@ namespace NthLife.UI
         {
             switch (ResumeRules.AdmissionScreenOf(_admissionSession.Phase, _university.Started, JobStarted))
             {
+                case AdmissionScreen.ExamArea:
+                    ShowExamArea();
+                    break;
                 case AdmissionScreen.ExamResult:
                     ShowExamResult();
                     break;

@@ -1466,7 +1466,7 @@ namespace NthLife.UI.Tests
         }
 
         // 고교 3년을 (생존 게이지를 채우며) 마친 학교 세션을 넣고 BuildSessions로 그 판의 세션을 만들어요.
-        private static void EnterAfterHighSchool(TownRig rig, string gender)
+        internal static void EnterAfterHighSchool(TownRig rig, string gender)
         {
             PrototypeRulesData rules = TestData.Rules();
             var school = new SchoolLifeSession(TestData.Choices(), TestData.Schools(), rules, new SystemRandom(7));
@@ -1774,7 +1774,7 @@ namespace NthLife.UI.Tests
             }
         }
 
-        // 수능(진로 성향 고르기)을 보면 바로 저장해요. 그 세이브로 켜면 같은 수능 결과 화면이에요 (S3 ③).
+        // 진로 성향을 고르면 바로 저장해요. 그 세이브로 켜면 1교시 앞이에요 (S3 ③, 게시판 14).
         [Test]
         public void SavedRightAfterRollsSuneung()
         {
@@ -1785,12 +1785,12 @@ namespace NthLife.UI.Tests
                 long count = SavedCount(saved);
                 PickFirstTrack(saved);
                 Assert.That(SavedCount(saved), Is.GreaterThan(count));
-                Assert.That(SavedLife(saved).education.admission.phase, Is.EqualTo((int)AdmissionPhase.ExamResult));
+                Assert.That(SavedLife(saved).education.admission.phase, Is.EqualTo((int)AdmissionPhase.Exam));
                 using (TownRig resumed = TownRig.Resumed(saved.Files))
                 {
-                    double score = saved.Get<AdmissionSession>("_admissionSession").Exam.Score;
-                    Assert.That(resumed.Get<AdmissionSession>("_admissionSession").Exam.Score, Is.EqualTo(score));
-                    Assert.That(resumed.Get<ExamResultView>("_examResult").gameObject.activeSelf, Is.True);
+                    string track = saved.Get<AdmissionSession>("_admissionSession").Track;
+                    Assert.That(resumed.Get<AdmissionSession>("_admissionSession").Track, Is.EqualTo(track));
+                    Assert.That(resumed.Get<SuneungPlayView>("_suneungPlay").gameObject.activeSelf, Is.True);
                 }
             }
         }

@@ -60,6 +60,65 @@ namespace NthLife.UI.Tests
         }
 
         [Test]
+        public void ExamAreaCardShowsRuleAndFinishedAreas()
+        {
+            Setup(TestData.GeneralHigh);
+            _admission.StartExam("science");
+            ExamAreaScreenData first = _presenter.ExamArea();
+            Assert.That(first.Title, Is.EqualTo("수능 1교시 · 국어"));
+            Assert.That(first.DoneText, Is.Empty);
+            _admission.FinishArea(0, 70);
+            ExamAreaScreenData second = _presenter.ExamArea();
+            Assert.That(second.Title, Is.EqualTo("수능 2교시 · 수학"));
+            Assert.That(second.DoneText, Is.EqualTo("끝낸 영역: 국어 50점"));
+            Assert.That(_presenter.ExamOutcome(0, null).Headline, Is.EqualTo("국어 50점"));
+        }
+
+        [Test]
+        public void ExamResultShowsScaleCutsAndGrowth()
+        {
+            Setup(TestData.GeneralHigh);
+            _school.Gauges.Set(GaugeType.MathScience, 42);
+            _admission.ChooseTrack("science");
+            ExamResultScreenData data = _presenter.ExamResult();
+            Assert.That(data.ScoreText, Does.EndWith("점 / 100점"));
+            Assert.That(data.CutText, Does.Contain($"S {SuneungRules.GeneralCuts[0]:0.#}"));
+            Assert.That(data.GrowthText, Does.Contain($"+{42 - _rules.start_ability}"));
+            Assert.That(data.PracticalText, Is.Empty, "예체능 성향만 실기를 보여요");
+        }
+
+        // 게시판 81: 예체능은 실기 점수와 "수능 X + 실기 Y → Z"를 보여요.
+        [Test]
+        public void ArtsShowsPracticalScoreAndSum()
+        {
+            Setup(TestData.GeneralHigh);
+            _school.Gauges.Set(GaugeType.Sports, 44);
+            _admission.ChooseTrack("arts");
+            double exam = _admission.Exam.Score;
+            double sum = SuneungSystem.ArtsScore(exam, _school.Gauges);
+            Assert.That(_presenter.ExamResult().PracticalText,
+                Does.StartWith("실기(").And.Contain("44점").And.Contain($"{sum:0.0}점"));
+            _admission.ContinueToPath();
+            PathPickScreenData path = _presenter.PathPick((university, major) => { }, () => { });
+            Assert.That(path.Majors[3].ScoreText, Does.StartWith($"수능 {exam:0.0} + 실기 44 → {sum:0.0} (반씩 · "));
+            Assert.That(path.Majors[0].ScoreText, Is.Empty);
+        }
+
+        [Test]
+        public void FriendLineShowsTheDifference()
+        {
+            int score = SuneungSystem.Estimate(40);
+            Assert.That(FriendLine(score + 3.25, false), Does.EndWith("내가 3.3점 앞서요"));
+            Assert.That(FriendLine(score - 2, false), Does.EndWith("내가 2.0점 뒤져요"));
+            Assert.That(FriendLine(score, false), Does.EndWith("나와 똑같아요"));
+            Assert.That(FriendLine(45, true), Does.EndWith("내가 5.0점 앞서요"), "옛 수능은 옛 점수끼리 견줘요");
+        }
+
+        private static string FriendLine(double mine, bool oldScale) => RivalPresenter.ExamLine(
+            Rival.From(new RivalSaveData { name = "바다", score = 40 }),
+            new SuneungResult { Score = mine, OldScale = oldScale });
+
+        [Test]
         public void PathPickListsFourMajorsWithGradeAndOdds()
         {
             Setup("school_science_high");

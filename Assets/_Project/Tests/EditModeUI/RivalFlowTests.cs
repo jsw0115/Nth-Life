@@ -34,9 +34,9 @@ namespace NthLife.UI.Tests
                 ConfirmWithoutEffect(rig);
                 Assert.That(rig.Reload().Data.life.rival.seen, Is.EqualTo(2));
                 TakeExam(rig);
-                string grade = SuneungSystem.GradeOf(rival.Score, false);
-                string line = $"소꿉친구 {rival.Name} · {grade}등급 · {rival.Score:0.0}점";
-                Assert.That(ExamTexts(rig), Has.Member(line));
+                int score = rival.ExamScore(false);
+                string line = $"소꿉친구 {rival.Name} · {SuneungSystem.GradeOf(score, false)}등급 · {score:0.0}점 · ";
+                Assert.That(ExamTexts(rig), Has.Some.StartWith(line), "나와의 차이도 보여요 (게시판 14)");
             }
         }
 

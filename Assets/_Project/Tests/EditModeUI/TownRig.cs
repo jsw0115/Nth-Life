@@ -74,7 +74,7 @@ namespace NthLife.UI.Tests
             ("_endings", false), ("_earlyEnd", false), ("NewRetirement", true),
             ("_final", false), ("CloseWorkCard", true),
             ("OnSchoolPicked", true), ("_admission", false), ("_name", false), ("AbandonLife", true),
-            ("ShowAlbum", true),
+            ("ShowAlbum", true), ("_suneungPlay", false), ("ShowExamArea", true),
             ("_rival", false), ("_rivalNames", false), ("_saveNotice", false), ("ShowRivalStep", true),
             ("OnWorkDay", true), ("get_JobSeekingYear", true), ("PassJobSeekingDayOffline", true),
             ("OpenCompanyCard", true), ("SyncTeamRest", true),

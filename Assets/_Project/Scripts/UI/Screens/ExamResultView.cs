@@ -16,6 +16,9 @@ namespace NthLife.UI
         [SerializeField] private TextMeshProUGUI _track;
         [SerializeField] private TextMeshProUGUI _grade;
         [SerializeField] private TextMeshProUGUI _score;
+        [SerializeField] private TextMeshProUGUI _cuts;
+        [SerializeField] private TextMeshProUGUI _practical;
+        [SerializeField] private TextMeshProUGUI _growth;
         [SerializeField] private TextMeshProUGUI _rival;
         [SerializeField] private RectTransform _areas;
         [SerializeField] private ClayButton _next;
@@ -33,8 +36,10 @@ namespace NthLife.UI
             _track.text = $"{data.TrackName} 준비";
             _grade.text = data.Grade;
             _score.text = data.ScoreText;
-            _rival.text = data.RivalText;
-            _rival.gameObject.SetActive(data.RivalText.Length > 0);
+            _cuts.text = data.CutText;
+            ShowLine(_practical, data.PracticalText);
+            ShowLine(_growth, data.GrowthText);
+            ShowLine(_rival, data.RivalText);
             Clear(_areas);
             foreach (ExamAreaLine area in data.Areas)
             {
@@ -49,6 +54,8 @@ namespace NthLife.UI
             _hud = HudBar.Create(ui, column);
             ScreenParts.Heading(ui, column, "수능 결과", string.Empty);
             BuildGrade(ui, column);
+            _practical = ui.Text(column, string.Empty, TextStyle.Strong(12, UiTheme.Primary).Aligned(s_center));
+            _growth = ui.Text(column, string.Empty, TextStyle.Strong(12, UiTheme.SubInk).Aligned(s_center));
             _rival = ui.Text(column, string.Empty, TextStyle.Strong(12, UiTheme.SubInk).Aligned(s_center));
             ClayBox card = ui.Card(column, "영역", 6);
             ScreenParts.CardHeader(ui, card.Rect, "영역별 점수");
@@ -71,6 +78,13 @@ namespace NthLife.UI
             _track = ui.Text(card.Rect, string.Empty, TextStyle.Strong(12, UiTheme.Primary).Aligned(s_center));
             _grade = ui.Text(card.Rect, string.Empty, TextStyle.Heading(44).Aligned(s_center));
             _score = ui.Text(card.Rect, string.Empty, TextStyle.Body(12, UiTheme.SubInk).Aligned(s_center));
+            _cuts = ui.Text(card.Rect, string.Empty, TextStyle.Body(11, UiTheme.Muted).Aligned(s_center));
+        }
+
+        private static void ShowLine(TextMeshProUGUI line, string text)
+        {
+            line.text = text;
+            line.gameObject.SetActive(text.Length > 0);
         }
 
         private void AreaRow(ExamAreaLine area)
