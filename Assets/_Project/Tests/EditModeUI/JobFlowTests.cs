@@ -942,11 +942,24 @@ namespace NthLife.UI.Tests
                 rig.Call("OnMoneyTake", 400_000L);
                 Assert.That(finance.Deposit.Balance, Is.EqualTo(600_000L));
                 rig.Call("OnMoneyJoin", 100_000);
+                Assert.That(finance.Saving.Joined, Is.False, "한 번 더 물어요 (게시판 57)");
+                ConfirmCard(rig);
                 Assert.That(finance.Saving.Joined, Is.True);
                 rig.Call("OnMoneyCancel");
                 Assert.That(finance.Saving.Joined, Is.False);
                 Assert.That(play.School.Money, Is.EqualTo(start - 600_000L));
             }
+        }
+
+        // 카드의 첫 버튼을 눌러요 (입력 잠금 시간을 건너뛰어요).
+        private static void ConfirmCard(TownRig rig)
+        {
+            var card = rig.Get<WorkCardPopup>("_workCard");
+            float now = 1000000f; // 카드가 묶인 실제 시각보다 뒤예요
+            card.Clock = () => now += 10f;
+            rig.Set("_locked", false);
+            card.GetComponentsInChildren<UnityEngine.UI.Button>().First().onClick.Invoke();
+            rig.Set("_locked", false);
         }
 
         [Test]
@@ -2176,7 +2189,9 @@ namespace NthLife.UI.Tests
                 rig.PassDaysUntil(() => rig.Loop.Slot == null);
                 string[] texts = rig.Get<ResultView>("_result").GetComponentsInChildren<TMP_Text>()
                     .Select(text => text.text).ToArray();
-                Assert.That(texts, Does.Contain("휴직").And.Contain("휴").And.No.Member("입원"));
+                Assert.That(texts, Does.Contain("휴직").And.No.Member("입원"));
+                Assert.That(rig.Get<ResultView>("_result").GetComponentsInChildren<UnityEngine.UI.Image>()
+                    .Select(image => image.sprite), Does.Contain(PixelIcons.Category(UiText.LeaveKey))); // 게시판 42
             }
         }
 

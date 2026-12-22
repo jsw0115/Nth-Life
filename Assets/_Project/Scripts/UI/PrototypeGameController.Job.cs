@@ -310,7 +310,9 @@ namespace NthLife.UI
 
         private void ShowHire()
         {
-            _hire.Bind(_jobPresenter.Hire(() => Guarded(StartWork)));
+            HireScreenData hire = _jobPresenter.Hire(() => Guarded(StartWork));
+            hire.Dress = _grade.Map.DressLikeMe;
+            _hire.Bind(hire);
             ShowOnly(_hire);
         }
 

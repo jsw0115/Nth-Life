@@ -13,6 +13,10 @@ namespace NthLife.UI
         public HudData Hud { get; set; } = new HudData();
         /// <summary>제목 ("34세 결산").</summary>
         public string Title { get; set; } = string.Empty;
+        /// <summary>크게 보여 주는 줄 (승진, 성과급, 번 돈). 나머지는 [자세히] 안이에요 (게시판 53).</summary>
+        public List<string> Highlights { get; set; } = new List<string>();
+        /// <summary>[자세히] 맨 아래 작은 글: 성과급 기준, 기술 부채 줄이는 법 (게시판 53).</summary>
+        public string Note { get; set; } = string.Empty;
         /// <summary>결산 줄.</summary>
         public List<string> Lines { get; set; } = new List<string>();
         /// <summary>지금 고른 상환 비율 (5, 10, 20).</summary>

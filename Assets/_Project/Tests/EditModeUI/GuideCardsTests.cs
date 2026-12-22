@@ -1,0 +1,218 @@
+using System.Linq;
+using System.Reflection;
+using NthLife.Characters;
+using NthLife.DataModels;
+using NthLife.Life;
+using NthLife.Tests;
+using NUnit.Framework;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace NthLife.UI.Tests
+{
+    /// <summary>
+    /// 고객 게시판 카드와 메뉴 (CB-04): 축하 화면(16), 분류 그림(42), 결산 큰 줄(53), 돈 메뉴(57), 옷장 확인(66),
+    /// 구경에서 마무리로(83-4).
+    /// </summary>
+    public sealed class GuideCardsTests
+    {
+        private static string Texts(Component view) =>
+            string.Join("\n", view.GetComponentsInChildren<TMP_Text>().Select(text => text.text));
+
+        private static ClayButton Named(TownRig rig, Component view, string label)
+        {
+            rig.Set("_locked", false);
+            return view.GetComponentsInChildren<ClayButton>()
+                .FirstOrDefault(b => b.GetComponentInChildren<TMP_Text>().text == label);
+        }
+
+        private static void Press(TownRig rig, Component view, string label)
+        {
+            ClayButton button = Named(rig, view, label);
+            Assert.That(button, Is.Not.Null, $"[{label}] 버튼이 없어요");
+            button.GetComponent<Button>().onClick.Invoke();
+        }
+
+        private static float Bottom(RectTransform rect)
+        {
+            var corners = new Vector3[4];
+            rect.GetWorldCorners(corners);
+            return corners[0].y;
+        }
+
+        [Test]
+        public void CategoryTilesArePictures()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                var view = rig.Get<ResultView>("_result");
+                view.Show();
+                view.Bind(new ResultScreenData { Title = "공부", CategoryKey = "study" });
+                Image picture = view.GetComponentsInChildren<Image>().FirstOrDefault(i => i.name == "분류 그림");
+                Assert.That(picture, Is.Not.Null);
+                Assert.That(picture.sprite, Is.Not.Null);
+                Assert.That(Texts(view).Split('\n'), Has.None.EqualTo("공"));
+                Sprite[] all = new[] { "study", "play", "arts", "rest", "hospital" }
+                    .Select(PixelIcons.Category).ToArray();
+                Assert.That(all.Distinct().Count(), Is.EqualTo(all.Length));
+            }
+        }
+
+        [Test]
+        public void JoiningShowsTheCharacterAndConfetti()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                var enroll = rig.Get<EnrollResultView>("_enrollResult");
+                var data = new EnrollResultScreenData { Title = "한빛대", Dress = rig.Map.DressLikeMe };
+                enroll.Show();
+                enroll.Bind(data);
+                enroll.Bind(data); // 다시 그려도 하나예요
+                Assert.That(enroll.GetComponentsInChildren<CharacterRig>().Count(), Is.EqualTo(1));
+                Assert.That(enroll.GetComponentsInChildren<Image>().Count(i => i.name == "꽃가루"), Is.GreaterThan(5));
+                Assert.That(Named(rig, enroll, "다음"), Is.Not.Null);
+                var hire = rig.Get<HireView>("_hire");
+                hire.Show();
+                hire.Bind(new HireScreenData { Dress = rig.Map.DressLikeMe });
+                Assert.That(hire.GetComponentsInChildren<CharacterRig>().Count(), Is.EqualTo(1));
+                var graduation = rig.Get<GraduationView>("_graduation");
+                graduation.Show();
+                graduation.Bind(new GraduationScreenData { Dress = rig.Map.DressLikeMe });
+                Assert.That(graduation.GetComponentsInChildren<CharacterRig>().Count(), Is.EqualTo(1));
+            }
+        }
+
+        [Test]
+        public void YearEndShowsThreeBigLinesAndTheRestOnRequest()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            play.Year();
+            YearEndScreenData data = play.Presenter().YearEnd(p => { }, () => { });
+            Assert.That(data.Highlights.Count, Is.GreaterThanOrEqualTo(3));
+            Assert.That(data.Highlights[1], Does.StartWith("성과급"));
+            Assert.That(data.Highlights[2], Does.Contain("월급"));
+            Assert.That(data.Note, Does.Contain("60"), "성과급 기준을 적어요");
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                var view = rig.Get<YearEndView>("_yearEnd");
+                view.Show();
+                view.Bind(data);
+                Assert.That(Texts(view), Does.Contain(data.Highlights[2]).And.Not.Contain("직장 학습"));
+                Press(rig, view, "자세히");
+                Assert.That(Texts(view), Does.Contain("직장 학습"));
+                view.Bind(data); // 상환 비율을 골라도 펼친 채예요
+                Assert.That(Texts(view), Does.Contain("직장 학습"));
+                Press(rig, view, "간단히");
+                Assert.That(Texts(view), Does.Not.Contain("직장 학습"));
+            }
+        }
+
+        [Test]
+        public void CloseStaysAtTheSameSpotOnEveryMoneyTab()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            play.School.AddMoney(10_000_000);
+            play.Work.Events.Clear();
+            using (TownRig rig = TownRig.AtWork(play))
+            {
+                rig.Call("AttachFinance", new FinanceSession(play.School, new FakeRandom(0.5, 0.0, 0.5)));
+                var menu = rig.Get<MoneyMenuView>("_moneyMenu");
+                var spots = new System.Collections.Generic.List<float>();
+                foreach (MoneyTab tab in new[] { MoneyTab.House, MoneyTab.Saving, MoneyTab.Stock, MoneyTab.Lottery })
+                {
+                    rig.Call("OpenMoneyMenu", tab);
+                    Canvas.ForceUpdateCanvases();
+                    LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)menu.transform);
+                    spots.Add(Bottom((RectTransform)Named(rig, menu, "닫기").transform));
+                }
+
+                Assert.That(spots.Max() - spots.Min(), Is.LessThan(1f), string.Join(",", spots));
+            }
+        }
+
+        [Test]
+        public void SavingAsksBeforeJoiningAndAShortGraphSaysWhen()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            play.School.AddMoney(10_000_000);
+            play.Work.Events.Clear();
+            var finance = new FinanceSession(play.School, new FakeRandom(0.5, 0.0, 0.5));
+            using (TownRig rig = TownRig.AtWork(play))
+            {
+                rig.Call("AttachFinance", finance);
+                rig.Call("OpenMoneyMenu", MoneyTab.Stock);
+                Assert.That(Texts(rig.Get<MoneyMenuView>("_moneyMenu")), Does.Contain("다음 달부터 나와요"));
+                rig.Call("OpenMoneyMenu", MoneyTab.Saving);
+                rig.Call("OnMoneyJoin", 100_000);
+                Assert.That(finance.Saving.Joined, Is.False, "확인하기 전이에요");
+                var card = rig.Get<WorkCardPopup>("_workCard");
+                float now = 1000000f; // 화면이 묶인 실제 시각보다 뒤예요
+                card.Clock = () => now += 10f;
+                Press(rig, card, "가입하기");
+                Assert.That(finance.Saving.Joined, Is.True);
+                Assert.That(card.gameObject.activeSelf, Is.False);
+            }
+        }
+
+        [Test]
+        public void FirstSalaryCountsAsPaidFromThenOn()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            Assert.That(play.Work.Paid, Is.False);
+            for (int day = 0; day < GameCalendar.DaysIn(0); day++)
+            {
+                play.Work.PassDay(0, day);
+            }
+
+            Assert.That(play.Work.Paid, Is.True);
+        }
+
+        [Test]
+        public void ClosetAsksOnceMoreAndCheersAfterBuying()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                var view = rig.Get<ClosetView>("_closetView");
+                var closet = new Closet(new ClosetData { coins = 100 });
+                view.Open(closet, new Appearance(), "male", "high", null);
+                view.Select("shop_mint_hoodie");
+                Tap(view);
+                Assert.That(closet.Owns("shop_mint_hoodie"), Is.False);
+                Assert.That(Named(rig, view, "80코인으로 살까요?"), Is.Not.Null);
+                Tap(view);
+                Assert.That(closet.Equipped, Is.EqualTo("shop_mint_hoodie"), "산 옷을 바로 입어요");
+                Assert.That(closet.Coins, Is.EqualTo(20));
+                Assert.That(Texts(view), Does.Contain(UiText.ClosetCheer));
+            }
+        }
+
+        // 화면 버튼은 실행 중에만 이어져서 아래 큰 버튼의 동작을 바로 불러요.
+        private static void Tap(ClosetView view) =>
+            typeof(ClosetView).GetMethod("Act", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(view, null);
+
+        [Test]
+        public void TourUsesTheUniformAndReturnsToTheFinalScreen()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                rig.Call("StartTour");
+                FieldInfo worn = typeof(TownMap).GetField("_closet", BindingFlags.Instance | BindingFlags.NonPublic);
+                Assert.That(worn.GetValue(rig.Map), Is.Null, "구경 중에는 고교 교복이에요");
+                Assert.That(Texts(rig.Grade), Does.Contain("마무리로"));
+                rig.Call("OnGradeAction");
+                Assert.That(rig.Get<FinalView>("_final").gameObject.activeSelf, Is.True);
+                Assert.That(worn.GetValue(rig.Map), Is.Not.Null);
+            }
+        }
+
+        [Test]
+        public void GuideCardTextsAreInTheFont()
+        {
+            var assets = UnityEditor.AssetDatabase.LoadAssetAtPath<UiAssets>("Assets/_Project/Art/UI/UiAssets.asset");
+            string texts = UiText.MoneyEntryWord + UiText.ClosetCheer + "자세히 간단히 다음 그래프는 다음 달부터 나와요 다달이 넣을까요? 가입하기 돌아가기"
+                + "코인으로 살까요? 새 옷이에요! 잘 어울려요 마무리로 번 돈 넘으면 받아요 리팩토링 한 칸이면 −30";
+            Assert.That(texts.Where(c => !assets.BodyFont.HasCharacter(c, true, true)), Is.Empty);
+        }
+    }
+}

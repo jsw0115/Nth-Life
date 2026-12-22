@@ -61,6 +61,7 @@ namespace NthLife.UI
             BuildFire(ui, column);
             BuildTabs(ui, column);
             BuildRows(ui, column);
+            ui.Spacer(column); // [닫기]는 탭과 상관없이 늘 맨 아래예요 (게시판 57)
             TextStyle notice = TextStyle.Body(10, UiTheme.Muted).Aligned(TextAlignmentOptions.Center);
             _notice = ui.Text(column, string.Empty, notice);
             _close = ui.ActionButton(column, "닫기", ButtonKind.Secondary);

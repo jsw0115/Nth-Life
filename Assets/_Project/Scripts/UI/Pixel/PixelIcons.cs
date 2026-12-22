@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace NthLife.UI
@@ -15,8 +16,84 @@ namespace NthLife.UI
         private static readonly Color32 s_white = PixelCanvas.Rgb(0xFFFFFF);
         private static readonly Color32 s_shade = PixelCanvas.Rgb(0xEFE3CC);
         private static readonly Color32 s_note = PixelCanvas.Rgb(0xD4553A);
+        private const int CategorySize = 16;
+        private static readonly Dictionary<string, Sprite> s_categories = new Dictionary<string, Sprite>();
         private static Sprite s_bubble;
         private static Sprite s_fast;
+
+        /// <summary>보기 분류의 도트 그림이에요: 책, 공, 팔레트, 병원 십자, 그 밖(쉼·휴학)은 달 (게시판 42).</summary>
+        public static Sprite Category(string key)
+        {
+            string name = key == "study" || key == "play" || key == "arts" || key == "hospital" ? key : "rest";
+            if (!s_categories.TryGetValue(name, out Sprite sprite) || sprite == null)
+            {
+                var c = new PixelCanvas(CategorySize, CategorySize);
+                DrawCategory(c, name);
+                s_categories[name] = sprite = ToSprite(c, "분류 " + name);
+            }
+
+            return sprite;
+        }
+
+        private static void DrawCategory(PixelCanvas c, string name)
+        {
+            switch (name)
+            {
+                case "study": Book(c); break;
+                case "play": Ball(c); break;
+                case "arts": Palette(c); break;
+                case "hospital": Cross(c); break;
+                default: Moon(c); break;
+            }
+        }
+
+        private static void Book(PixelCanvas c)
+        {
+            c.Rect(1, 3, 14, 11, s_line);
+            c.Rect(2, 4, 12, 9, s_note);
+            c.Rect(3, 3, 5, 9, s_white);
+            c.Rect(9, 3, 4, 9, s_white);
+            for (int y = 5; y < 11; y += 2)
+            {
+                c.Rect(4, y, 3, 1, s_shade);
+                c.Rect(9, y, 3, 1, s_shade);
+            }
+        }
+
+        private static void Ball(PixelCanvas c)
+        {
+            c.Ellipse(8f, 8f, 7f, 7f, s_line);
+            c.Ellipse(8f, 8f, 6f, 6f, s_white);
+            c.Rect(2, 7, 12, 2, s_note);
+            c.Rect(7, 2, 2, 12, s_note);
+        }
+
+        private static void Palette(PixelCanvas c)
+        {
+            c.Ellipse(8f, 8f, 7.5f, 6.5f, s_line);
+            c.Ellipse(8f, 8f, 6.5f, 5.5f, s_shade);
+            c.Ellipse(5f, 6f, 1.5f, 1.5f, s_note);
+            c.Ellipse(9f, 5f, 1.5f, 1.5f, PixelCanvas.Rgb(0x3E7BD6));
+            c.Ellipse(11.5f, 8f, 1.5f, 1.5f, PixelCanvas.Rgb(0x58A85C));
+            c.Ellipse(6f, 10.5f, 1.8f, 1.8f, s_line);
+        }
+
+        private static void Cross(PixelCanvas c)
+        {
+            c.Rect(2, 2, 12, 12, s_line);
+            c.Rect(3, 3, 10, 10, s_white);
+            c.Rect(7, 4, 2, 8, s_note);
+            c.Rect(4, 7, 8, 2, s_note);
+        }
+
+        // 초승달: 노란 동그라미에서 오른쪽 위를 비워요.
+        private static void Moon(PixelCanvas c)
+        {
+            c.Ellipse(8f, 8f, 7f, 7f, s_line);
+            c.Ellipse(8f, 8f, 6f, 6f, PixelCanvas.Rgb(0xF6C945));
+            c.Ellipse(11f, 6f, 4.5f, 4.5f, s_line);
+            c.Ellipse(11.5f, 5.5f, 4f, 4f, default);
+        }
 
         /// <summary>흰 둥근 말풍선(꼬리가 아래로) 안에 붉은 8분음표가 있는 그림 (하루 흐름 ★3, 수업 중 말풍선).</summary>
         public static Sprite NoteBubble()

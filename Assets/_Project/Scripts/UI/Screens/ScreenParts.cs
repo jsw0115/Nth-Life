@@ -1,3 +1,4 @@
+using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -33,7 +34,7 @@ namespace NthLife.UI
         }
 
         /// <summary>
-        /// 계열 색 정사각형 + 글자 한 자 (그림 자리).
+        /// 계열 색 정사각형 + 분류 도트 그림 (게시판 42).
         /// </summary>
         public static void CategoryTile(UiFactory ui, Transform parent, string key, float size)
         {
@@ -41,8 +42,44 @@ namespace NthLife.UI
             ClayBox box = ui.Box(parent, "Icon", new BoxStyle(tile, UiTheme.Ink, size * 0.24f, 2, 0));
             UiFactory.Size(box, size, size);
             ui.Row(box, 0, 0, 0).childAlignment = TextAnchor.MiddleCenter;
-            TextStyle style = TextStyle.Heading(size * 0.46f).Aligned(TextAlignmentOptions.Center);
-            ui.Text(box.Rect, UiText.CategoryLetter(key), style);
+            Image picture = ui.Picture(box.Rect, "분류 그림", PixelIcons.Category(key));
+            UiFactory.Size(picture, size * 0.7f, size * 0.7f);
+        }
+
+        private const float FigureHeight = 110f;
+        private const int ConfettiCount = 14;
+
+        /// <summary>
+        /// 축하 줄 맨 위에 주인공과 꽃가루를 올려요 (게시판 16). dress가 없으면 아무것도 안 해요.
+        /// </summary>
+        public static void Celebrate(UiFactory ui, Transform lines, Action<CharacterRig> dress)
+        {
+            if (dress == null)
+            {
+                return;
+            }
+
+            CharacterRig figure = SceneArt.Figure(ui, lines, FigureHeight);
+            dress(figure);
+            Transform row = figure.transform.parent.parent;
+            row.SetAsFirstSibling();
+            for (int i = 0; i < ConfettiCount; i++)
+            {
+                Confetti(ui, row, i);
+            }
+        }
+
+        // 가운데 캐릭터를 비우고 양옆에 흩어요. 자리는 늘 같아요.
+        private static void Confetti(UiFactory ui, Transform row, int i)
+        {
+            RectTransform piece = ui.Node(row, "꽃가루");
+            Color[] colors = { UiTheme.Primary, UiTheme.Money, UiTheme.Good, UiTheme.Danger };
+            piece.gameObject.AddComponent<Image>().color = colors[i % colors.Length];
+            float side = (i % 7) * 0.045f + 0.06f;
+            var at = new Vector2(i < ConfettiCount / 2 ? side : 1f - side, ((i * 5) % 7) / 7f + 0.08f);
+            piece.anchorMin = piece.anchorMax = at;
+            piece.sizeDelta = new Vector2(UiFactory.Px(5f), UiFactory.Px(8f));
+            piece.localRotation = Quaternion.Euler(0f, 0f, i * 37f);
         }
 
         /// <summary>

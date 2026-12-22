@@ -30,6 +30,7 @@ namespace NthLife.UI
         private string _stage;
         private string _track;
         private string _selected = DefaultId;
+        private string _asking; // "살까요?"를 물은 옷이에요
 
         /// <summary>[닫기]를 눌렀을 때.</summary>
         public event Action Closed;
@@ -50,6 +51,7 @@ namespace NthLife.UI
             _stage = stage;
             _track = track;
             _selected = closet.Equipped ?? DefaultId;
+            _asking = null;
             Refresh();
         }
 
@@ -57,6 +59,7 @@ namespace NthLife.UI
         public void Select(string id)
         {
             _selected = id ?? DefaultId;
+            _asking = null;
             Refresh();
         }
 
@@ -216,9 +219,17 @@ namespace NthLife.UI
             UiFactory.NoWrap(Ui.Text(parent, text, style.Aligned(TextAlignmentOptions.Center)));
         }
 
+        // 코인은 되돌릴 수 없으니 한 번 더 눌러야 사요 (게시판 66).
+        private void Ask(OutfitData picked)
+        {
+            _asking = picked.id;
+            _action.SetLabel($"{picked.price}코인으로 살까요?");
+        }
+
         private void Act()
         {
             OutfitData picked = _wardrobe.Find(_selected);
+            bool cheer = false;
             if (picked == null)
             {
                 _closet.Equip(null);
@@ -227,13 +238,24 @@ namespace NthLife.UI
             {
                 _closet.Equip(picked.id);
             }
-            else
+            else if (_asking != picked.id)
             {
-                _closet.Buy(picked);
+                Ask(picked);
+                return;
+            }
+            else if (_closet.Buy(picked) == BuyResult.Bought)
+            {
+                _closet.Equip(picked.id);
+                cheer = true;
             }
 
+            _asking = null;
             Changed?.Invoke();
             Refresh();
+            if (cheer)
+            {
+                _picked.text = $"{picked.name}\n{UiText.ClosetCheer}";
+            }
         }
     }
 }

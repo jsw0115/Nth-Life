@@ -19,16 +19,44 @@ namespace NthLife.UI
         [SerializeField] private ClayButton[] _repayButtons;
         [SerializeField] private ClayButton _confirm;
 
+        private bool _open; // [자세히]를 펼쳤는지. 상환 비율을 골라 다시 그려도 그대로예요
+
+        private void OnDisable() => _open = false;
+
+        // 평소에는 큰 줄만, [자세히]를 누르면 모든 줄이에요 (게시판 53).
+        private void ShowLines(YearEndScreenData data)
+        {
+            Clear(_lines);
+            bool brief = !_open && data.Highlights.Count > 0;
+            TextStyle style = brief ? TextStyle.Heading(20) : TextStyle.Body(14, UiTheme.Ink);
+            foreach (string line in brief ? data.Highlights : data.Lines)
+            {
+                Ui.Text(_lines, line, style.Aligned(s_center));
+            }
+
+            if (!brief && data.Note.Length > 0)
+            {
+                Ui.Text(_lines, data.Note, TextStyle.Body(12, UiTheme.Muted).Aligned(s_center));
+            }
+
+            if (data.Highlights.Count > 0)
+            {
+                ClayButton more = Ui.ActionButton(_lines, brief ? "자세히" : "간단히", ButtonKind.Secondary);
+                UiFactory.Size(more, -1f, 40f);
+                more.OnClick(() =>
+                {
+                    _open = !_open;
+                    ShowLines(data);
+                });
+            }
+        }
+
         /// <summary>값을 보여 줘요. 버튼 동작은 데이터 안의 Action이에요.</summary>
         public void Bind(YearEndScreenData data)
         {
             _hud.Show(data.Hud);
             _title.text = data.Title;
-            Clear(_lines);
-            foreach (string line in data.Lines)
-            {
-                Ui.Text(_lines, line, TextStyle.Body(14, UiTheme.Ink).Aligned(s_center));
-            }
+            ShowLines(data);
 
             _repay.gameObject.SetActive(data.ShowRepay);
             for (int i = 0; i < s_percents.Length; i++)

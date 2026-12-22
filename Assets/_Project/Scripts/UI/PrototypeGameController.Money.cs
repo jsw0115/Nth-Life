@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using NthLife.DataModels;
 using NthLife.Life;
@@ -196,7 +197,20 @@ namespace NthLife.UI
 
         private void OnMoneyTake(long amount) => AfterMoneyAction(_finance.TakeDeposit(amount));
 
-        private void OnMoneyJoin(int monthly) => AfterMoneyAction(_finance.JoinSaving(monthly));
+        // 적금은 달마다 나가는 돈이라 한 번 더 물어요 (게시판 57).
+        private void OnMoneyJoin(int monthly) => ShowCard(new WorkCardData
+        {
+            Title = "적금", Message = $"다달이 {UiText.Number(monthly)}원씩 넣을까요?",
+            Buttons = new List<CardButton>
+            {
+                WorkEventPresenter.Button("가입하기", () => Guarded(() =>
+                {
+                    _workCard.Hide();
+                    AfterMoneyAction(_finance.JoinSaving(monthly));
+                })),
+            },
+            Footer = "돌아가기", FooterTap = () => Guarded(_workCard.Hide),
+        });
 
         private void OnMoneyCancel() => AfterMoneyAction(_finance.CancelSaving() > 0);
 

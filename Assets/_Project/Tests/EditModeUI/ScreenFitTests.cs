@@ -926,6 +926,7 @@ namespace NthLife.UI.Tests
             data.ShowRepay = false;
             view.Bind(data);
             AssertFits(view);
+            AssertFitsExpanded(view);
         }
 
         // 개발자 판: 기술 부채·스택 카드·앱 수입 줄이 모두 있는 해에 학자금과 정년퇴직 줄까지 겹쳐요.
@@ -947,6 +948,7 @@ namespace NthLife.UI.Tests
             data.ShowRepay = false;
             view.Bind(data);
             AssertFits(view);
+            AssertFitsExpanded(view);
         }
 
         // 개발자 판의 가장 긴 결산(학자금·정년퇴직·기술 부채·스택 카드·앱 수입)에 돈 줄 둘(투자·예금, 적금)이 더해져도 들어가요
@@ -968,6 +970,16 @@ namespace NthLife.UI.Tests
             AssertFits(view);
             data.ShowRepay = false;
             view.Bind(data);
+            AssertFits(view);
+            AssertFitsExpanded(view);
+        }
+
+        // 큰 줄 대신 모든 줄을 편 카드도 들어가요 (게시판 53).
+        private static void AssertFitsExpanded(YearEndView view)
+        {
+            view.GetComponentsInChildren<ClayButton>()
+                .First(button => button.GetComponentInChildren<TMP_Text>().text == "자세히")
+                .GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
             AssertFits(view);
         }
 

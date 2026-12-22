@@ -59,7 +59,35 @@ namespace NthLife.UI
             data.Lines.Add(MoneyLine(report));
             AddHouseLine(data.Lines);
             AddHobbyLine(data.Lines);
+            data.Highlights = Highlights(report);
+            data.Note = Note(report);
             return data;
+        }
+
+        // [자세히] 아래에 적는 법이에요: 성과급 기준과 기술 부채 줄이는 법 (게시판 53).
+        private string Note(YearEndReport report)
+        {
+            string note = $"성과급은 실적 {WorkRules.BonusFloor} 넘으면 받아요";
+            return _work.Career == Career.Developer && report.TechDebt > 0
+                ? $"{note}\n기술 부채는 리팩토링 한 칸이면 −{WorkRules.RefactorDebt}" : note;
+        }
+
+        // 크게 보여 줄 줄: 승진, 성과급, 번 돈. 회사를 나가는 해는 그 말도 크게 보여요 (게시판 53).
+        private List<string> Highlights(YearEndReport report)
+        {
+            string bonus = report.Bonus > 0
+                ? $"성과급 {UiText.Number(report.Bonus)}원" : $"성과급 없음 (실적 {WorkRules.BonusFloor} 넘으면 받아요)";
+            var lines = new List<string>
+            {
+                PromotionLines(report)[0], bonus, $"한 해 월급 {UiText.Number(report.YearPay)}원",
+            };
+            if (report.Retired || report.Resigned)
+            {
+                string money = MoneyLine(report);
+                lines.Add(money.Substring(money.IndexOf('\n') + 1));
+            }
+
+            return lines;
         }
 
         // 내 집이 있으면 돈 줄 뒤에 "내 집 515,000,000원 · 산 값보다 +3%"예요. 퍼센트는 산 뒤 누적 변화예요(올해 변동은 결산을 확인할 때

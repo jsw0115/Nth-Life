@@ -15,7 +15,7 @@ namespace NthLife.UI.Tests
     /// </summary>
     public sealed class GuideStartTests
     {
-        private static float s_now;
+        private static float s_now = 1000000f; // 카드가 묶인 실제 시각보다 뒤예요
 
         private static void Press(Component screen, TownRig rig, string name)
         {

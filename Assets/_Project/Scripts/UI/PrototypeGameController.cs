@@ -80,6 +80,20 @@ namespace NthLife.UI
             }
         }
 
+        // 마을 위 큰 버튼이에요. 고교 생활 구경에서는 마무리 화면으로 돌아가요.
+        private void OnGradeAction()
+        {
+            if (!_touring)
+            {
+                ShowOnlyStart();
+                return;
+            }
+
+            _touring = false;
+            _grade.Map.SetPerson(_look, _closet);
+            ShowOnly(_final);
+        }
+
         /// <summary>
         /// 시작 화면만 보이게 해요. 정산하고 다음 인생이 아직이면 시작 화면 대신 [다음 인생] 카드예요.
         /// </summary>
@@ -153,7 +167,7 @@ namespace NthLife.UI
         private void Subscribe()
         {
             _start.GenderChosen += gender => Guarded(() => OnGenderChosen(gender));
-            _grade.ActionPressed += () => Guarded(ShowOnlyStart);
+            _grade.ActionPressed += () => Guarded(OnGradeAction);
             _result.Confirmed += () => Guarded(OnResultConfirmed);
             _hospital.Confirmed += () => Guarded(OnHospitalConfirmed);
             _earlyEnd.Confirmed += () => Guarded(ShowFinal);
@@ -472,8 +486,10 @@ namespace NthLife.UI
 
         private void ShowGraduation()
         {
-            _graduation.Bind(_universityPresenter.Graduation(
-                () => Guarded(OnServeMilitary), () => Guarded(StartJobSearch)));
+            GraduationScreenData graduation = _universityPresenter.Graduation(
+                () => Guarded(OnServeMilitary), () => Guarded(StartJobSearch));
+            graduation.Dress = _grade.Map.DressLikeMe;
+            _graduation.Bind(graduation);
             ShowOnly(_graduation);
             int coins = _coins.ForMoment(CoinMoment.Graduation);
             PayCoins(coins, "졸업");
@@ -703,6 +719,7 @@ namespace NthLife.UI
         {
             _touring = true;
             ClearNight();
+            _grade.Map.SetPerson(_look, null); // 구경하는 동안은 옷장 옷이 아니라 고교 교복이에요 (게시판 83-4)
             _grade.Bind(_presenter.Tour());
             _grade.SetStatus("장소를 눌러 고교 생활을 구경해요");
             _grade.Map.SetDate(null);
@@ -836,7 +853,9 @@ namespace NthLife.UI
 
         private void ShowEnrollResult()
         {
-            _enrollResult.Bind(_admissionPresenter.EnrollResult());
+            EnrollResultScreenData enrolled = _admissionPresenter.EnrollResult();
+            enrolled.Dress = _grade.Map.DressLikeMe;
+            _enrollResult.Bind(enrolled);
             ShowOnly(_enrollResult);
         }
 

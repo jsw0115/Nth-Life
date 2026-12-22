@@ -110,6 +110,7 @@ namespace NthLife.UI
         {
             (_session.SlotsDone > 0, UiText.ChoiceWord), (_session.Tendency.Score != 0, UiText.TendencyWord),
             (_closet.Coins > 0, UiText.CoinWord), (account.rebirth_stones > 0, UiText.StoneWord),
+            (_work != null && _work.Paid, UiText.MoneyEntryWord),
         };
 
         // 졸업·취업·승진·결혼 코인이에요 (게시판 30). 받은 기록은 판에, 코인은 계정에 남아서 부르는 쪽이 함께 저장해요.

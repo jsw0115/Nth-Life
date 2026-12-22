@@ -43,6 +43,12 @@ namespace NthLife.UI
         public const string CoinWord = "코인은 옷장에서 옷을 살 때 써요";
         public const string StoneWord = "환생석은 다음 인생을 고를 때 써요";
 
+        /// <summary>첫 월급 때 돈 메뉴 입구를 알려 줘요 (게시판 57, 문구는 제안).</summary>
+        public const string MoneyEntryWord = "월급이 들어왔어요 · 돈을 누르면 관리해요";
+
+        /// <summary>옷을 산 뒤의 축하 글자예요 (게시판 66, 문구는 제안).</summary>
+        public const string ClosetCheer = "새 옷이에요! 잘 어울려요";
+
         /// <summary>옷장에 적는 코인 버는 법 (게시판 30).</summary>
         public const string CoinWays = "코인은 해마다, 졸업·취업·승진·결혼 때 받아요";
 
@@ -181,20 +187,6 @@ namespace NthLife.UI
                 case "hospital": return "입원";
                 case LeaveKey: return "휴직";
                 default: return "휴식";
-            }
-        }
-
-        /// <summary>계열 그림 자리 글자 한 자.</summary>
-        public static string CategoryLetter(string key)
-        {
-            switch (key)
-            {
-                case "study": return "공";
-                case "play": return "놀";
-                case "arts": return "예";
-                case "hospital": return "병";
-                case LeaveKey: return "휴";
-                default: return "쉼";
             }
         }
 
