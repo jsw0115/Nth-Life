@@ -15,10 +15,6 @@ namespace NthLife.UI
     {
         private const string Dot = " · ";
 
-        /// <summary>
-        /// 팀 카드예요. 안내 줄은 팀원 수·해 시작 실적 보너스, 장비(산 것은 ✓)예요. 고용이 막히면 까닭을 [고용 불가 · …] 버튼 글자에 적어요.
-        /// 팀원 버튼은 누르면 부서가 없음 → 기획 → 개발 → 영업 → 없음으로 돌아요 (부서는 과장·시니어부터).
-        /// </summary>
         // 팀원 이름 목록(TeamRules.s_names) 차례의 그림 성별이에요.
         private static readonly string[] s_faces =
         {
@@ -58,6 +54,10 @@ namespace NthLife.UI
             return people.ToArray();
         }
 
+        /// <summary>
+        /// 팀 카드예요. 안내 줄은 팀원 수·해 시작 실적 보너스, 장비(산 것은 ✓)예요. 고용이 막히면 까닭을 [고용 불가 · …] 버튼 글자에 적어요.
+        /// 팀원 버튼은 누르면 부서가 없음 → 기획 → 개발 → 영업 → 없음으로 돌아요 (부서는 과장·시니어부터).
+        /// </summary>
         public static WorkCardData Card(
             WorkSession work, Action hire, Action<int> cycle, Action<Equipment> buy, Action close)
         {

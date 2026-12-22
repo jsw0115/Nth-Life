@@ -18,7 +18,6 @@ namespace NthLife.UI
         private int _speed = 1;
         private bool _dayPassed;
         private const int OfficeCloseMinutes = 18 * 60; // 퇴근 시각 (E-01)
-
         private bool _atOffice; // 지금 회사 장면을 보여 주는지
         private bool _daySaveDue; // 이번 프레임에 날이 지나서 판을 저장할 차례예요 (S3 ①, Tick이 끝난 뒤 저장)
         private string _runningTitle; // 선택·입원 칸의 이름 (장소 칸은 null)
