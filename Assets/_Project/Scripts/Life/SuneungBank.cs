@@ -45,22 +45,19 @@ namespace NthLife.Life
                 return "수능 자료가 네 묶음이 아니에요.";
             }
 
-            for (int area = 0; area < _areas.Length; area++)
-            {
-                SuneungQuestionData[] questions = _areas[area].questions;
-                if (questions.Length < SuneungPlayRules.FreeQuestions)
-                {
-                    return SuneungRules.AreaNames[area] + " 문항이 모자라요.";
-                }
+            return Enumerable.Range(0, _areas.Length).Select(AreaError).FirstOrDefault(error => error != null);
+        }
 
-                SuneungQuestionData broken = questions.FirstOrDefault(q => !Fits(area, q));
-                if (broken != null)
-                {
-                    return broken.id + ": 수능 문항의 모양이 맞지 않아요.";
-                }
+        private string AreaError(int area)
+        {
+            SuneungQuestionData[] questions = _areas[area].questions;
+            if (questions.Length < SuneungPlayRules.FreeQuestions)
+            {
+                return SuneungRules.AreaNames[area] + " 문항이 모자라요.";
             }
 
-            return null;
+            SuneungQuestionData broken = questions.FirstOrDefault(q => !Fits(area, q));
+            return broken == null ? null : broken.id + ": 수능 문항의 모양이 맞지 않아요.";
         }
 
         private static bool Fits(int area, SuneungQuestionData q)

@@ -171,9 +171,7 @@ namespace NthLife.Tests
 
             if (phase == AdmissionPhase.Exam)
             {
-                admission.StartExam("humanities");
-                admission.FinishArea(0, 60);
-                return admission;
+                return MidExam(admission);
             }
 
             admission.ChooseTrack("humanities");
@@ -183,6 +181,13 @@ namespace NthLife.Tests
                 Leave(admission, phase);
             }
 
+            return admission;
+        }
+
+        private static AdmissionSession MidExam(AdmissionSession admission)
+        {
+            admission.StartExam("humanities");
+            admission.FinishArea(0, 60);
             return admission;
         }
 

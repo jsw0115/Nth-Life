@@ -711,21 +711,24 @@ namespace NthLife.UI.Tests
             ((RectTransform)view.transform).sizeDelta = new Vector2(Width, height * UiTheme.Unit);
             view.Bind(data);
             AssertFits(view);
-            foreach (bool free in new[] { false, true })
-            {
-                view.Bind(data);
-                view.Begin(free);
-                AssertFits(view);
-                view.Step(5.9f);
-                AssertInside(view);
-            }
-
+            AssertGameFits(view, data, false);
+            AssertGameFits(view, data, true);
             view.ShowOutcome(new ExamOutcomeData
             {
                 Headline = "탐구 100점", ButtonLabel = "다음 영역으로",
                 Detail = "맞힘 36 · 틀림 10 → 시험 100점\n능력치와 반씩 섞은 점수예요",
             });
             AssertFits(view);
+        }
+
+        // 낱말이 땅에 닿기 직전(5.9초)까지 봐요.
+        private static void AssertGameFits(SuneungPlayView view, ExamAreaScreenData data, bool free)
+        {
+            view.Bind(data);
+            view.Begin(free);
+            AssertFits(view);
+            view.Step(5.9f);
+            AssertInside(view);
         }
 
         // 앞 영역을 끝낸 채로 그 영역의 규칙 카드를 만들어요 (끝낸 영역 줄이 가장 길어요).
