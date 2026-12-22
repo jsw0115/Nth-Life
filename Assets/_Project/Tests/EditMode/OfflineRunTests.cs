@@ -116,6 +116,22 @@ namespace NthLife.Tests
         private OfflineReport Run(long millis, FakeHost host = null) =>
             new OfflineRun(_loop, _school, _work, host ?? new FakeHost()).Run(millis);
 
+        // 멈춘 칸의 게이지가 돌아와 있으면 꺼 둔 진행도 화면처럼 저절로 풀고 이어 가요 (게시판 54).
+        [Test]
+        public void RecoveredPauseFlowsOfflineToo()
+        {
+            WorkRig();
+            SetGauge(_school, GaugeType.Mental, DangerMental);
+            _loop.Tap(Place.School);
+            Assert.That(_loop.Begin(), Is.EqualTo(SlotKind.Place));
+            _loop.Arrive();
+            Assert.That(_loop.Paused, Is.True);
+            Refill(_school);
+            OfflineReport report = Run(Millis(3));
+            Assert.That(_loop.Paused, Is.False);
+            Assert.That(report.Days, Is.GreaterThan(0));
+        }
+
         [Test]
         public void ElapsedRules()
         {

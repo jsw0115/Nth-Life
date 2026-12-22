@@ -327,6 +327,7 @@ namespace NthLife.UI.Tests
                 play.School.AddGauge(GaugeType.Coding, 2);
                 rig.Call("FinishPlaceSlot", WorkNews.Blog);
                 Assert.That(rig.Map.FloatText, Is.EqualTo("코딩 +2\n블로그 · 평판 +2"));
+                rig.DrainFloats(); // 앞 글자가 떠 있으면 줄을 서요 (게시판 61)
                 rig.Call("FinishPlaceSlot", WorkNews.None);
                 Assert.That(rig.Map.FloatText, Is.EqualTo("코딩 +2"), "소식이 없으면 효과 글자만");
             }
@@ -361,7 +362,14 @@ namespace NthLife.UI.Tests
             {
                 long before = play.School.Money;
                 TownLoop loop = rig.Loop;
+                rig.PassDay();
+                rig.DrainFloats(); // 켤 때 도장 글자가 먼저 지나가요 (게시판 61)
                 rig.PassDaysUntil(() => loop.Slot == null);
+                for (int i = 0; i < 8 && rig.Map.FloatText != "체력 +3 · 건강 +1"; i++)
+                {
+                    rig.Map.Step(TownMap.FloatSeconds); // 업적 글자 뒤에 칸 글자가 와요
+                }
+
                 Assert.That(play.School.Money, Is.GreaterThan(before), "월급날이 지났어요");
                 Assert.That(rig.Map.FloatText, Is.EqualTo("체력 +3 · 건강 +1"));
             }
@@ -780,6 +788,7 @@ namespace NthLife.UI.Tests
             {
                 TownLoop loop = rig.Loop;
                 rig.PassDaysUntil(() => loop.DayIndex > payDay - 1);
+                rig.DrainFloats(); // 앞서 뜬 도장 글자가 지나가요 (게시판 61)
                 long before = play.School.Money;
                 rig.PassDay();
                 Assert.That(loop.Asleep, Is.True);

@@ -4,6 +4,7 @@ using System.Linq;
 using NthLife.Characters;
 using NthLife.Core;
 using NthLife.DataModels;
+using NthLife.Gauges;
 using NthLife.Life;
 using UnityEngine;
 
@@ -271,6 +272,10 @@ namespace NthLife.UI
             {
                 _grade.Map.SetHint($"{UiText.SpanName(_spanKind)}이에요 · 한 해가 지나면 돌아와요", false);
             }
+            else if (_loop.Paused)
+            {
+                _grade.Map.SetHint(UiText.PausedHint, false, true);
+            }
             else if (NightInSlot)
             {
                 _grade.Map.SetHint(UiText.SleepHint, false);
@@ -282,9 +287,27 @@ namespace NthLife.UI
             }
             else
             {
-                _grade.Map.SetHint("다음에 할 일을 아래에서 골라 주세요", true);
+                _grade.Map.SetHint(ChooseHint(), true);
             }
         }
+
+        private const int LowGaugeMargin = 10; // 멈춤 기준보다 이만큼 위부터 미리 알려요 (초안, 게시판 54)
+
+        // 게이지가 멈춤 기준에 가까우면 그 말을, 진행 중인 칸이면 어느 칸을 고르는지를 적어요 (게시판 19·54).
+        private string ChooseHint()
+        {
+            int stop = _rules.warning_threshold;
+            int low = _session.Gauges.LowestSurvival();
+            if (low < stop + LowGaugeMargin)
+            {
+                return UiText.LowGaugeHint(GaugeTypes.Survival.First(t => _session.Gauges.Get(t) == low), stop);
+            }
+
+            return _loop.SlotLocked ? UiText.NextSlotHint(TargetTerm()) : "다음에 할 일을 아래에서 골라 주세요";
+        }
+
+        private string TargetTerm() => _session.IsWorkPhase
+            ? UiText.WorkTerm(_loop.TargetSlotInYear) : UiText.TermName(_loop.TargetSlotInYear);
 
         // 칸 사이 쉬는 시간(결과를 읽는 시간)이 지나면 다음 칸을 시작해요. 날짜는 건너뛰지 않아요.
         private void WaitForNextSlot(float seconds)
@@ -620,12 +643,15 @@ namespace NthLife.UI
         // 누를 수 없는 버튼의 말풍선: 돈 부족, 방학·쉬는 곳, 직장의 닫힌 [부업]·[취미]는 그 이유예요 (직장 설계 3-2).
         private string RefusedText(Place place)
         {
+            bool next = _loop.SlotLocked; // 진행 중이면 다음 칸 얘기라고 밝혀요 (게시판 19)
             if (!_loop.IsClosed(place))
             {
-                return "돈이 모자라요";
+                return next ? UiText.NoMoneyNext(TargetTerm()) : "돈이 모자라요";
             }
 
-            return WorkClosedReason(place) ?? UiText.ClosedTap(!_loop.ClosedForStage(place));
+            bool vacation = !_loop.ClosedForStage(place);
+            string later = next && vacation ? UiText.ClosedNext(TargetTerm()) : UiText.ClosedTap(vacation);
+            return WorkClosedReason(place) ?? later;
         }
 
         // 고교 생활 보기는 입학한 학교의 모습으로 보여 줘요.

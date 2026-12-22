@@ -374,6 +374,15 @@ namespace NthLife.UI.Tests
             Assert.That(Loop.Slot, Is.Not.Null, "쉬는 시간이 끝나면 다음 칸이 시작돼요");
         }
 
+        /// <summary>줄 서 있는 떠오르는 글자를 모두 흘려보내요 (게시판 61).</summary>
+        public void DrainFloats()
+        {
+            for (int i = 0; i < 8 && Map.FloatText.Length > 0; i++)
+            {
+                Map.Step(TownMap.FloatSeconds);
+            }
+        }
+
         /// <summary>지도가 도착할 때까지 걸려요.</summary>
         public void StepMap()
         {

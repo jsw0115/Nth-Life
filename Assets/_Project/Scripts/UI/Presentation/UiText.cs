@@ -27,6 +27,25 @@ namespace NthLife.UI
         /// <summary>밤에 아래 버튼 위 안내. 자는 동안에도 다음 칸 예약은 받아요 (결정 388, 제안 문구).</summary>
         public const string SleepHint = "잘 시간이에요 · 다음 칸 예약은 돼요";
 
+        /// <summary>위험해 시간이 멈춘 마을의 빨간 안내 띠 (게시판 17).</summary>
+        public const string PausedHint = "시간이 멈췄어요 · 쉴 곳을 골라 주세요";
+
+        /// <summary>게이지가 멈춤 기준에 가까울 때의 안내 (게시판 54).</summary>
+        public static string LowGaugeHint(GaugeType type, int stopBelow) =>
+            $"{GaugeName(type)}이 낮아요 · {stopBelow} 아래면 시간이 멈춰요";
+
+        /// <summary>진행 중인 칸에서는 장소 버튼이 다음 칸 얘기예요 (게시판 19).</summary>
+        public static string NextSlotHint(string term) => $"다음: {term}에 갈 곳을 골라 주세요";
+
+        /// <summary>학교·대학 칸 이름: "1학기", "여름방학". 직장은 <see cref="WorkTerm"/>이에요.</summary>
+        public static string TermName(int slotInYear) => s_terms[slotInYear % s_terms.Length];
+
+        /// <summary>진행 중에 다음 칸의 방학 학교를 눌렀을 때 (게시판 19).</summary>
+        public static string ClosedNext(string term) => $"다음은 {term}이라 학교가 쉬어요";
+
+        /// <summary>진행 중에 다음 칸에 돈이 모자란 곳을 눌렀을 때 (게시판 19).</summary>
+        public static string NoMoneyNext(string term) => $"다음 {term}에 쓸 돈이 모자라요";
+
         /// <summary>
         /// 설정 카드 버튼 글자 ("소리: 켜짐", "놓친 강제 야근: 거절"). 놓친 강제 야근은 값이 거절이면 "거절",
         /// 받기이면 "받기"예요 (결정 352, 구현계획_어른메뉴 Task 3).

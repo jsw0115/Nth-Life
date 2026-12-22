@@ -185,6 +185,7 @@ namespace NthLife.Life
         // 칸이 시간을 흘릴 수 없는 때예요: 위험으로 멈췄거나, 고르거나 입원을 확인해야 해요 (육아 칸은 Begin이 곧바로 흘려요). 걸어가는 동안은 건너뛰어요 (O8).
         private OfflineStop? Blocked()
         {
+            _loop.ReleaseIfRecovered(); // 화면과 같은 규칙이에요 (게시판 54)
             if (_loop.Paused)
             {
                 return OfflineStop.NeedsChoice;

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using NthLife.Characters;
 using NthLife.Core;
 using NthLife.DataModels;
@@ -86,6 +87,8 @@ namespace NthLife.UI
         private string _action = "idle";
         private float _time;
         private float _floatLeft;
+        private const int MaxQueuedFloats = 4; // 초안 (게시판 61)
+        private readonly Queue<string> _floats = new Queue<string>();
         private float _fadeLeft;
         private float _walkTime;
         private float _walkDistance;
@@ -96,7 +99,8 @@ namespace NthLife.UI
         private float _yaw = CharacterPose.StandYaw;
         private int _next = -1;
         private bool _tour;
-        private bool _hintChoosing;
+        private bool _dim;
+        private const float DimAlpha = 0.3f; // 멈춘 장면에 더 까는 검정 (초안, 게시판 17)
         private string _venue = "amusement";
         private bool[] _can = { true, true, true, true, true, true };
         private bool[] _closed = new bool[6];
@@ -285,7 +289,8 @@ namespace NthLife.UI
         /// <summary>
         /// 아래 버튼 위의 안내 글자예요. 비우면 감춰요. choosing이면 "골라 주세요"(노랑), 아니면 예약됨(초록)이에요.
         /// </summary>
-        public void SetHint(string text, bool choosing)
+        /// <remarks>danger면 빨간 띠에 흰 글자예요 (시간이 멈춤, 게시판 17).</remarks>
+        public void SetHint(string text, bool choosing, bool danger = false)
         {
             bool shown = !string.IsNullOrEmpty(text) && !_tour;
             if (_hintBox.gameObject.activeSelf != shown)
@@ -293,15 +298,19 @@ namespace NthLife.UI
                 _hintBox.gameObject.SetActive(shown);
             }
 
-            if (!shown || (_hint.text == text && _hintChoosing == choosing))
+            if (!shown)
             {
                 return;
             }
 
+            // 색과 글자가 같으면 TMP·Image는 다시 그리지 않아요.
             _hint.text = text;
-            _hintChoosing = choosing;
-            _hintBox.SetColors(choosing ? UiTheme.Money : UiTheme.Wealth, UiTheme.Ink);
+            _hint.color = danger ? Color.white : UiTheme.Ink;
+            _hintBox.SetColors(danger ? UiTheme.Danger : choosing ? UiTheme.Money : UiTheme.Wealth, UiTheme.Ink);
         }
+
+        /// <summary>시간이 멈춘 동안 장면을 살짝 어둡게 해요 (게시판 17). 다음 <see cref="SetClock"/>부터예요.</summary>
+        public void SetDim(bool dim) => _dim = dim;
         /// <summary>대학 단계면 학교 버튼이 "대학", 학원 버튼이 "도서관"으로 나와요 (결정 325).</summary>
         public void SetCampus(bool campus) => SetStage(campus ? "university" : "high");
 
@@ -361,6 +370,8 @@ namespace NthLife.UI
             _position = _target = Stand(place);
             _arrivalPending = false;
             _floatLeft = 0f;
+            _floats.Clear();
+            _dim = false;
             Bubble(string.Empty);
             _action = "idle";
             Show(SceneFor(place));
@@ -451,11 +462,33 @@ namespace NthLife.UI
             SetLabel(_bubble, Sleeping && _said.Length == 0 ? UiText.Snore : _said);
         }
 
-        /// <summary>머리 위로 떠올랐다 사라지는 글자.</summary>
+        /// <summary>
+        /// 머리 위로 떠올랐다 사라지는 글자. 앞 글자가 떠 있으면 줄을 서요 (게시판 61). 줄이 길면 오래된 것부터 버려요.
+        /// </summary>
         public void Float(string text)
+        {
+            if (_floatLeft <= 0f)
+            {
+                ShowFloat(text);
+                return;
+            }
+
+            if (text != _float.text && !_floats.Contains(text))
+            {
+                _floats.Enqueue(text);
+            }
+
+            if (_floats.Count > MaxQueuedFloats)
+            {
+                _floats.Dequeue();
+            }
+        }
+
+        private void ShowFloat(string text)
         {
             GrowDown(_float);
             SetLabel(_float, text);
+            _float.transform.parent.parent.SetAsLastSibling(); // 말풍선에 가리지 않게 맨 앞이에요
             _floatLeft = FloatSeconds;
         }
 
@@ -464,6 +497,11 @@ namespace NthLife.UI
         {
             _time += seconds;
             _floatLeft = Mathf.Max(0f, _floatLeft - seconds);
+            if (_floatLeft <= 0f && _floats.Count > 0)
+            {
+                ShowFloat(_floats.Dequeue());
+            }
+
             _fadeLeft = Mathf.Max(0f, _fadeLeft - seconds);
             _blend = Mathf.Min(1f, _blend + seconds / BlendSeconds);
             _yaw = Mathf.MoveTowards(_yaw, YawTarget, TurnSpeed * seconds);
@@ -547,7 +585,7 @@ namespace NthLife.UI
         /// </summary>
         public void SetClock(int minutes)
         {
-            Color tint = TimeOfDay.Tint(minutes);
+            Color tint = _dim ? Darken(TimeOfDay.Tint(minutes)) : TimeOfDay.Tint(minutes);
             if (_cover != null)
             {
                 _cover.color = tint;
@@ -767,6 +805,7 @@ namespace NthLife.UI
             MovePeople();
             SortDepth();
             PlaceTapBubble();
+            PlaceSpeech();
             FadeOldScene();
             float rise = (1f - _floatLeft / FloatSeconds) * 24f;
             var box = (RectTransform)_float.transform.parent.parent;
@@ -917,6 +956,34 @@ namespace NthLife.UI
             float top = seen.yMax - (DateShown ? UiFactory.Px(DateBand) : 0f); // 왼쪽 위 날짜 줄과 겹치지 않게
             float y = Mathf.Max(seen.yMin, Mathf.Min(head.y, top - size.y - margin));
             rect.anchoredPosition = new Vector2(x, y);
+        }
+
+        // "너무 힘들어..." 같은 말은 내 머리 위에 떠요 (게시판 54). 능력치 말풍선이 떠 있으면 그 위예요. 씬에 저장된
+        // 자리는 장면 가운데라서 보일 때 옮겨요. 보이는 곳 밖으로는 나가지 않아요.
+        private void PlaceSpeech()
+        {
+            var row = (RectTransform)_bubble.transform.parent.parent;
+            if (!row.gameObject.activeSelf)
+            {
+                return;
+            }
+
+            row.anchorMin = row.anchorMax = new Vector2(0.5f, 0.5f);
+            row.sizeDelta = new Vector2(_bubble.preferredWidth + UiFactory.Px(24f), row.sizeDelta.y);
+            Rect seen = VisibleArea();
+            float margin = UiFactory.Px(TapMargin);
+            Vector2 head = HeadTop();
+            float x = TapBubble.KeepInside(head.x, row.sizeDelta.x / 2f + margin, seen.xMin, seen.xMax);
+            float y = _tap.Shown ? head.y + ((RectTransform)_tap.transform).sizeDelta.y : head.y;
+            float top = seen.yMax - (DateShown ? UiFactory.Px(DateBand) : 0f) - row.sizeDelta.y - margin;
+            row.anchoredPosition = new Vector2(x, Mathf.Max(seen.yMin, Mathf.Min(y, top)));
+        }
+
+        private static Color Darken(Color tint)
+        {
+            float alpha = DimAlpha + tint.a * (1f - DimAlpha);
+            float keep = tint.a * (1f - DimAlpha) / alpha;
+            return new Color(tint.r * keep, tint.g * keep, tint.b * keep, alpha);
         }
 
         // "나" 표시 위쪽 (그림 칸 가운데를 0으로 한 위치).

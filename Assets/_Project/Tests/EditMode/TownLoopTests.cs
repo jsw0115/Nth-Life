@@ -365,7 +365,7 @@ namespace NthLife.Tests
 
             Assert.That(changes, Is.EqualTo(new[] { true, false, true, false, true, false, true }), "1학기 4달");
             Assert.That(_loop.Asleep, Is.True, "칸 사이에는 아직 자요");
-            Assert.That(_loop.ClockMinutes, Is.EqualTo(GameCalendar.WakeMinutes), "칸 사이는 07:00");
+            Assert.That(_loop.ClockMinutes, Is.EqualTo(GameCalendar.BedMinutes), "칸 사이는 앞 칸의 마지막 밤 (게시판 64)");
             _loop.Finish(Place.Home);
             _loop.Begin();
             Assert.That(changes[changes.Count - 1], Is.False, "마지막 아침은 다음 칸 시작");

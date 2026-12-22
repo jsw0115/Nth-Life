@@ -79,7 +79,20 @@ namespace NthLife.UI
             {
                 OnNoSlot();
             }
-            else if (_loop.Tick(seconds))
+            else
+            {
+                TickSlot(seconds);
+            }
+        }
+
+        private void TickSlot(float seconds)
+        {
+            if (_loop.ReleaseIfRecovered() && _loop.Arrived)
+            {
+                ShowActivity(); // 지친 자세와 "너무 힘들어..."를 지워요 (게시판 54)
+            }
+
+            if (_loop.Tick(seconds))
             {
                 OnSlotDone();
             }
@@ -165,6 +178,7 @@ namespace NthLife.UI
             }
 
             int clock = ClockNow;
+            _grade.Map.SetDim(_span == null && _loop.Paused);
             _grade.Map.SetClock(clock);
             _grade.Map.SetDate(DateLine(TimeOfDay.PhaseOf(clock)));
             ShowBubble();
@@ -206,10 +220,12 @@ namespace NthLife.UI
                 return UiText.SpanDate(_span.DayIndex, _spanKind, phase);
             }
 
-            int slotInYear = _session.SlotsDone % _rules.slots_per_year;
+            bool last = _loop.SleptOver; // 칸 사이에는 앞 칸의 마지막 날이에요 (게시판 64)
+            int slotInYear = (_session.SlotsDone - (last ? 1 : 0)) % _rules.slots_per_year;
+            int day = last ? GameCalendar.DaysIn(slotInYear) - 1 : _loop.DayIndex;
             return _session.IsWorkPhase
-                ? UiText.WorkDate(slotInYear, _loop.DayIndex, phase)
-                : UiText.SlotDate(slotInYear, _loop.DayIndex, phase);
+                ? UiText.WorkDate(slotInYear, day, phase)
+                : UiText.SlotDate(slotInYear, day, phase);
         }
 
         private void OnBubbleTapped()

@@ -393,7 +393,7 @@ namespace NthLife.UI.Tests
                 span.TickDay();
                 span.TickDay();
                 rig.Frame(0f);
-                Assert.That(rig.Loop.ClockMinutes, Is.EqualTo(GameCalendar.WakeMinutes), "칸 시계는 아침");
+                Assert.That(rig.Loop.ClockMinutes, Is.EqualTo(GameCalendar.BedMinutes), "칸 시계는 잠든 그대로 (게시판 64)");
                 Assert.That(rig.Map.DateText, Does.EndWith("병역 중 · 밤"));
                 Assert.That(rig.Map.CoverColor.a, Is.GreaterThanOrEqualTo(0.45f));
             }
