@@ -96,11 +96,22 @@ namespace NthLife.Tests
             Assert.That(Places.Of(hands), Is.EqualTo(Place.Academy));
         }
 
+        // 부업은 책상 앞에서 해요. 저장과 버튼의 장소는 그대로 학원 자리예요 (게시판 8).
+        [TestCase("choice_work_side_job")]
+        [TestCase("choice_work_side_job_blog")]
+        [TestCase("choice_work_side_job_app")]
+        public void SideJobIsDeskWork(string id)
+        {
+            ChoiceData side = System.Array.Find(TestData.Choices().choices, c => c.id == id);
+            Assert.That(Places.Of(side), Is.EqualTo(Place.Academy));
+            Assert.That(Places.ActionFor(Place.Academy, side), Is.EqualTo("study"));
+        }
+
         [Test]
         public void WorkSharesSchoolBuilding()
         {
             Assert.That(Places.StopOf(Place.Work), Is.EqualTo(Places.StopOf(Place.School)));
-            Assert.That(Places.SceneOf(Place.Work, null), Is.EqualTo("school"));
+            Assert.That(Places.SceneOf(Place.Work, null), Is.EqualTo("company"), "회사와 인턴은 사무실이에요 (게시판 8)");
             Assert.That(Places.ActionFor(Place.Work, null), Is.EqualTo("study"));
             Assert.That(Places.Paid(Place.Work), Is.False);
             Assert.That(Places.ButtonCount, Is.EqualTo(6));

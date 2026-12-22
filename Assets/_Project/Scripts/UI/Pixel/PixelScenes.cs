@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using NthLife.Life;
 using UnityEngine;
 
 namespace NthLife.UI
@@ -14,6 +15,16 @@ namespace NthLife.UI
         /// <summary>장면 그림 한 변의 점 수.</summary>
         public const int Size = 160;
 
+        /// <summary>모든 장면 이름이에요 (테스트와 미리보기가 하나씩 돌아요).</summary>
+        public static readonly string[] Names =
+        {
+            "street", "street_work", "home", "home_oneroom", "home_rental", "home_owned", "home_boxes",
+            "home_oneroom_boxes", "home_rental_boxes", "home_owned_boxes", "school", "playground", "academy", "company",
+            "amusement", "arcade", "cinema", "cafe",
+        };
+
+        private const string BoxesSuffix = "_boxes";
+
         private const int Cells = 8;
         private const float WallHeight = 40f;
         private static readonly Vector2 s_room = new Vector2(80f, 62f);
@@ -21,6 +32,9 @@ namespace NthLife.UI
         private static readonly HashSet<string> s_hasSky = new HashSet<string>();
         private static SkyPhase s_drawing = SkyPhase.Day; // 지금 그리는 그림의 시간대
         private static bool s_usedSky; // 지금 그리는 그림이 창밖 하늘을 썼는지
+        private static readonly HashSet<string> s_hasSeason = new HashSet<string>();
+        private static Season s_season = Season.Spring; // 지금 그리는 그림의 계절
+        private static bool s_usedSeason; // 지금 그리는 그림이 잔디·잎 색을 썼는지
 
         /// <summary>장면 속 지나가는 사람. speed가 0이 아니면 거리 위를 걸어요(spot.y는 길 위 줄 어긋남).</summary>
         public sealed class Person
@@ -47,33 +61,35 @@ namespace NthLife.UI
 
         /// <summary>
         /// 그 시간대의 장면이에요 (달력 개편 1-4). 창밖 하늘이 있는 장면(집·학교·회사·카페)만 하늘색을 바꾼 그림을 따로
-        /// 그리고, 거리처럼 창밖 하늘이 없는 장면은 낮 그림을 그대로 돌려줘요. 그림은 장면 이름 + 시간대로 기억해요.
+        /// 그리고, 거리처럼 창밖 하늘이 없는 장면은 낮 그림을 그대로 돌려줘요. 잔디와 나무가 있는 장면은 계절마다 색이 달라요
+        /// (게시판 31). 그림은 장면 이름 + 시간대 + 계절로 기억해요.
         /// </summary>
-        public static Scene Find(string name, SkyPhase phase)
+        public static Scene Find(string name, SkyPhase phase, Season season = Season.Spring)
         {
-            Scene day = Cached(name, SkyPhase.Day);
-            if (day == null || phase == SkyPhase.Day || !s_hasSky.Contains(name))
+            Scene plain = Cached(name, SkyPhase.Day, Season.Spring);
+            if (plain == null)
             {
-                return day;
+                return null;
             }
 
-            return Cached(name, phase);
+            return Cached(name, s_hasSky.Contains(name) ? phase : SkyPhase.Day,
+                s_hasSeason.Contains(name) ? season : Season.Spring);
         }
 
-        private static Scene Cached(string name, SkyPhase phase)
+        private static Scene Cached(string name, SkyPhase phase, Season season)
         {
             if (name == null)
             {
                 return null;
             }
 
-            string key = phase == SkyPhase.Day ? name : name + "/" + phase;
+            string key = name + "/" + phase + "/" + season;
             if (s_scenes.TryGetValue(key, out Scene hit) && hit.back != null)
             {
                 return hit;
             }
 
-            Scene made = Make(name, phase);
+            Scene made = Make(name, phase, season);
             if (made != null)
             {
                 s_scenes[key] = made;
@@ -82,24 +98,31 @@ namespace NthLife.UI
             return made;
         }
 
-        // 그 시간대의 하늘색으로 그려요. 낮으로 그릴 때 창밖 하늘을 쓴 장면을 적어 두어 다른 시간대 그림을 만들지 정해요.
-        private static Scene Make(string name, SkyPhase phase)
+        // 그 시간대의 하늘색, 그 계절의 잔디색으로 그려요. 하늘과 잔디를 쓴 장면을 적어 두어 다른 그림을 만들지 정해요.
+        private static Scene Make(string name, SkyPhase phase, Season season)
         {
             s_drawing = phase;
-            s_usedSky = false;
+            s_season = season;
+            s_usedSky = s_usedSeason = false;
             try
             {
                 Scene made = Make(name);
-                if (made != null && s_usedSky)
-                {
-                    s_hasSky.Add(name);
-                }
-
+                Note(s_hasSky, name, s_usedSky);
+                Note(s_hasSeason, name, s_usedSeason);
                 return made;
             }
             finally
             {
                 s_drawing = SkyPhase.Day;
+                s_season = Season.Spring;
+            }
+        }
+
+        private static void Note(HashSet<string> names, string name, bool used)
+        {
+            if (used)
+            {
+                names.Add(name);
             }
         }
 
@@ -107,8 +130,8 @@ namespace NthLife.UI
         {
             switch (name)
             {
-                case "street": return Street();
-                case "home": return Home();
+                case "street": return Street(false);
+                case "street_work": return Street(true);
                 case "school": return School();
                 case "playground": return Playground();
                 case "academy": return Academy();
@@ -117,7 +140,7 @@ namespace NthLife.UI
                 case "arcade": return Arcade();
                 case "cinema": return Cinema();
                 case "cafe": return Cafe();
-                default: return null;
+                default: return IsHome(name) ? HomeRoom(name) : null;
             }
         }
 
@@ -142,6 +165,29 @@ namespace NthLife.UI
                 default: return Rgb(day);
             }
         }
+
+        // 계절마다 다른 색 (봄은 원래 그림 색, 나머지는 초안, 게시판 31).
+        private static Color32 Seasonal(int spring, int summer, int autumn, int winter)
+        {
+            s_usedSeason = true;
+            switch (s_season)
+            {
+                case Season.Summer: return Rgb(summer);
+                case Season.Autumn: return Rgb(autumn);
+                case Season.Winter: return Rgb(winter);
+                default: return Rgb(spring);
+            }
+        }
+
+        private static Color32 Lawn() => Seasonal(0x9ED985, 0x7CC867, 0xD9C27A, 0xEEF4F7);
+
+        private static Color32 LawnDark() => Seasonal(0x92CF7B, 0x70BC5C, 0xCFB66C, 0xE1EAF0);
+
+        private static Color32 Leaf() => Seasonal(0x4F9E44, 0x3A8A38, 0xD9822B, 0xC4D3DC);
+
+        private static Color32 LeafLight() => Seasonal(0x66B856, 0x4FA548, 0xEDA23E, 0xF4F9FB);
+
+        private static Color32 LeafDark() => Seasonal(0x3F8338, 0x2E702E, 0xB8621F, 0xA5B8C4);
 
         private static Vector2 Norm(Vector2 px) => new Vector2(px.x / Size, 1f - px.y / Size);
 
@@ -188,25 +234,24 @@ namespace NthLife.UI
             }
         }
 
-        // 두 벽과 바둑판 바닥, 바닥 두께, 벽 윗선을 그려요.
+        // 두 벽과 바둑판 바닥, 바닥 두께, 벽 윗선을 그려요. 원룸은 n칸이 더 작아요.
         private static void Shell(PixelCanvas c, Color32 bg, Color32 wallL, Color32 wallR, Color32 floorA,
-            Color32 floorB)
+            Color32 floorB, int n = Cells)
         {
             c.Rect(0, 0, Size, Size, bg);
-            var all = new Vector2(0f, Cells);
+            var all = new Vector2(0f, n);
             OnWall(c, true, all, new Vector2(0f, WallHeight), wallL);
             OnWall(c, false, all, new Vector2(0f, WallHeight), wallR);
             OnWall(c, true, all, new Vector2(0f, 4f), PixelCanvas.Shade(wallL, 0.86f));
             OnWall(c, false, all, new Vector2(0f, 4f), PixelCanvas.Shade(wallR, 0.86f));
-            PixelIso.Checker(c, s_room, Cells, Cells, floorA, floorB);
-            Slab(c, floorA);
-            Outline(c, PixelCanvas.Shade(wallL, 0.62f));
+            PixelIso.Checker(c, s_room, n, n, floorA, floorB);
+            Slab(c, floorA, n);
+            Outline(c, PixelCanvas.Shade(wallL, 0.62f), n);
         }
 
-        private static void Slab(PixelCanvas c, Color32 floor)
+        private static void Slab(PixelCanvas c, Color32 floor, float n = Cells)
         {
             Vector2 o = s_room;
-            float n = Cells;
             var left = new[] { PixelIso.P(o, 0f, n), PixelIso.P(o, n, n), PixelIso.P(o, n, n, -6f),
                 PixelIso.P(o, 0f, n, -6f) };
             var right = new[] { PixelIso.P(o, n, 0f), PixelIso.P(o, n, n), PixelIso.P(o, n, n, -6f),
@@ -215,10 +260,9 @@ namespace NthLife.UI
             c.Poly(right, PixelCanvas.Shade(floor, 0.46f));
         }
 
-        private static void Outline(PixelCanvas c, Color32 line)
+        private static void Outline(PixelCanvas c, Color32 line, float n)
         {
             Vector2 o = s_room;
-            float n = Cells;
             Vector2 top = PixelIso.P(o, 0f, 0f, WallHeight);
             PixelIso.Edge(c, top, PixelIso.P(o, 0f, n, WallHeight), line);
             PixelIso.Edge(c, top, PixelIso.P(o, n, 0f, WallHeight), line);

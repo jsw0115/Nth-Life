@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using NthLife.Life;
 using UnityEngine;
 
@@ -9,17 +10,20 @@ namespace NthLife.UI
     {
         private const int IconWidth = 30;
         private const int IconHeight = 48;
-        private static readonly Sprite[] s_icons = new Sprite[Places.Stops];
+        private static readonly Dictionary<string, Sprite> s_icons = new Dictionary<string, Sprite>();
 
-        /// <summary>거리 건물(0~4)을 잘라 만든 아래 버튼 그림. 거리가 안 그려졌으면 null.</summary>
-        public static Sprite StopIcon(int stop)
+        /// <summary>
+        /// 거리(street, street_work) 건물(0~4)을 잘라 만든 아래 버튼 그림. 거리가 안 그려졌으면 null.
+        /// </summary>
+        public static Sprite StopIcon(int stop, string name = "street")
         {
-            if (s_icons[stop] != null)
+            string key = name + stop;
+            if (s_icons.TryGetValue(key, out Sprite hit) && hit != null)
             {
-                return s_icons[stop];
+                return hit;
             }
 
-            Scene street = Find("street");
+            Scene street = Find(name);
             if (street == null)
             {
                 return null;
@@ -28,10 +32,11 @@ namespace NthLife.UI
             float x = s_stops[stop] - IconWidth / 2f;
             float top = Mathf.Clamp(Lane(s_stops[stop]) - 45f - IconHeight / 2f, 0f, Size - IconHeight);
             var rect = new Rect(Mathf.Clamp(x, 0f, Size - IconWidth), Size - top - IconHeight, IconWidth, IconHeight);
-            s_icons[stop] = Sprite.Create(street.back.texture, rect, new Vector2(0.5f, 0.5f), 100f);
-            s_icons[stop].name = "거리 건물 " + stop;
-            s_icons[stop].hideFlags = HideFlags.HideAndDontSave;
-            return s_icons[stop];
+            Sprite icon = Sprite.Create(street.back.texture, rect, new Vector2(0.5f, 0.5f), 100f);
+            icon.name = "거리 건물 " + stop;
+            icon.hideFlags = HideFlags.HideAndDontSave;
+            s_icons[key] = icon;
+            return icon;
         }
 
         // ---- 거리의 놀이동산 입구 ------------------------------------------------------------
@@ -107,15 +112,15 @@ namespace NthLife.UI
             c.Rect(0, 0, Size, Size, Rgb(0xC4E9F6));
             Clouds(c);
             Wheel(c, new Vector2(80f, 34f), 24f, Rgb(0xF2C14E));
-            PixelIso.Checker(c, s_room, Cells, Cells, Rgb(0x9ED985), Rgb(0x92CF7B));
-            Slab(c, Rgb(0x9ED985));
+            PixelIso.Checker(c, s_room, Cells, Cells, Lawn(), LawnDark());
+            Slab(c, Lawn());
             Fence(c);
             Rug(c, new Rect(2.4f, 2.6f, 3f, 3f), Rgb(0xE6CC85), Rgb(0xF3E2AC));
             Box(c, 0.8f, 6f, 1.6f, 1.1f, 16f, Rgb(0xF6F0D8));
             Stripes(c, 7.1f, new Vector2(0.8f, 2.4f), new Vector2(10f, 16f));
             Carousel(c);
             Balloons(c, PixelIso.P(s_room, 1.6f, 4.2f));
-            return Finish("amusement", c, Cell(3.4f, 3.8f), Folk("peer", 5f, 5.8f), Folk("peer2", 1.4f, 3f));
+            return Finish("amusement", c, Cell(3.4f, 3.8f), Folk("peer", 7f, 5f), Folk("peer2", 3f, 6.4f));
         }
 
         // 빨강·흰 줄무늬 앞면 (왼쪽 면).
@@ -165,7 +170,7 @@ namespace NthLife.UI
             }
 
             Claw(c, 0.3f, 3.6f);
-            return Finish("arcade", c, Cell(4.8f, 4.4f), Folk("peer", 2.8f, 2.2f), Folk("peer2", 6.4f, 5.6f));
+            return Finish("arcade", c, Cell(4.8f, 4.4f), Folk("peer", 2.4f, 5.2f), Folk("peer2", 7f, 3.2f));
         }
 
         // 오락기: 몸통, 까만 화면과 연두 불빛, 버튼.
@@ -250,7 +255,7 @@ namespace NthLife.UI
             Table(c, 3f, 3.4f);
             Table(c, 5.2f, 5.2f);
             Plant(c, 0.5f, 6.8f);
-            return Finish("cafe", c, Cell(2f, 5.2f), Folk("female_worker", 4.6f, 2.6f), Folk("peer", 6.6f, 6.6f));
+            return Finish("cafe", c, Cell(2f, 5.2f), Folk("female_worker", 4.6f, 2.6f), Folk("peer", 6.2f, 6.8f));
         }
 
         // 오른쪽 벽의 메뉴 칠판과 컵 선반.

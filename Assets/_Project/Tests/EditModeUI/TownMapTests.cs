@@ -246,6 +246,124 @@ namespace NthLife.UI.Tests
             Assert.That(fill.color.grayscale, Is.LessThan(dayFrame.grayscale), "그림 밖 빈자리도 같이 어두워져요");
         }
 
+        // 화면은 덮개를 선형 색으로 섞어요. 그림 밖 빈자리도 같은 색이어야 밤에 세로 띠가 안 보여요 (게시판 27).
+        [TestCase(2 * 60)]
+        [TestCase(18 * 60)]
+        [TestCase(6 * 60)]
+        public void FrameMatchesTheCoveredPicture(int minutes)
+        {
+            _map.SetClock(minutes);
+            Image fill = Named<Transform>(TownMap.CoverName).parent.parent.GetComponent<Image>();
+            Color under = Named<Image>("뒤").sprite.texture.GetPixel(1, PixelScenes.Size - 2);
+            Color cover = _map.CoverColor;
+            Color expected = (cover.linear * cover.a + under.linear * (1f - cover.a)).gamma;
+            Assert.That(fill.color.r, Is.EqualTo(expected.r).Within(0.004f));
+            Assert.That(fill.color.g, Is.EqualTo(expected.g).Within(0.004f));
+            Assert.That(fill.color.b, Is.EqualTo(expected.b).Within(0.004f));
+        }
+
+        // 직장의 부업은 집 책상이에요. 버튼은 그대로 [부업] 자리예요 (게시판 8).
+        [Test]
+        public void SideJobHappensAtTheHomeDesk()
+        {
+            _map.SetStage("work");
+            _map.WalkTo(Place.Academy);
+            _map.Step(0.01f);
+            Assert.That(_map.Position, Is.EqualTo(TownMap.Stand(Place.Home)));
+            Assert.That(_map.CurrentScene, Is.EqualTo("home"));
+            _map.SetStage("high");
+            _map.Teleport(Place.Academy);
+            Assert.That(_map.CurrentScene, Is.EqualTo("academy"));
+        }
+
+        // 취업 준비와 직장의 거리에는 학교 대신 회사 건물이 있고, 장면은 사무실이에요 (게시판 8).
+        [TestCase("jobprep")]
+        [TestCase("work")]
+        public void OfficeStandsWhereTheSchoolWas(string stage)
+        {
+            _map.SetStage(stage);
+            _map.WalkTo(Place.Work);
+            Assert.That(_map.CurrentScene, Is.EqualTo("street"));
+            Assert.That(Named<Image>("뒤").sprite, Is.SameAs(PixelScenes.Find("street_work").back));
+            _map.JumpTo(Place.Work);
+            Assert.That(_map.CurrentScene, Is.EqualTo("company"));
+            _map.JumpTo(Place.School);
+            Assert.That(_map.CurrentScene, Is.EqualTo("company"), "학교 버튼 자리가 회사예요");
+            _map.SetStage("high");
+            _map.WalkTo(Place.Home);
+            Assert.That(Named<Image>("뒤").sprite, Is.SameAs(PixelScenes.Find("street").back));
+        }
+
+        // 이사하면 짐 상자가 있는 새 집이 보이고, 나갔다 오면 상자가 없어요 (게시판 56).
+        [Test]
+        public void MovingShowsBoxesOnce()
+        {
+            _map.SetHome(HomeStage.OneRoom);
+            Assert.That(_map.CurrentScene, Is.EqualTo("home_oneroom_boxes"));
+            Assert.That(PeopleShown(), Is.Zero, "모르는 사람이 없어요");
+            _map.JumpTo(Place.School);
+            _map.JumpHome();
+            Assert.That(_map.CurrentScene, Is.EqualTo("home_oneroom"));
+            _map.JumpTo(Place.School);
+            _map.SetHome(HomeStage.Owned);
+            Assert.That(_map.CurrentScene, Is.EqualTo("school"));
+            _map.JumpHome();
+            Assert.That(_map.CurrentScene, Is.EqualTo("home_owned_boxes"), "밖에서 이사하면 처음 들어갈 때 보여요");
+            _map.SetHome(HomeStage.Parents);
+            string[] family = FamilyLooks();
+            _map.Teleport(Place.Home);
+            Assert.That(FamilyLooks(), Is.EqualTo(family), "이삿짐이 있어도 같은 부모님이에요");
+            Assert.That(_map.CurrentScene, Is.EqualTo("home"), "이어 하기와 새 인생에는 상자가 없어요");
+            Assert.That(PeopleShown(), Is.EqualTo(2), "본가에는 부모님이 있어요");
+        }
+
+        // 계절마다 잔디 색이 다르고, 겨울 외투는 바깥에서만 입어요 (게시판 31).
+        [Test]
+        public void SeasonChangesTheGrassAndTheCoatIsOnlyWornOutside()
+        {
+            string indoor = _map.Look.Key;
+            _map.SetSeason(Season.Winter);
+            Assert.That(_map.Look.Key, Is.EqualTo(indoor));
+            _map.WalkTo(Place.Outing);
+            Assert.That(_map.Look.Outer, Is.EqualTo("outer_coat"));
+            Color snow = Named<Image>("뒤").sprite.texture.GetPixel(1, PixelScenes.Size - 2);
+            _map.SetSeason(Season.Spring);
+            Assert.That(_map.Look.Outer, Is.Null);
+            Assert.That(Named<Image>("뒤").sprite.texture.GetPixel(1, PixelScenes.Size - 2), Is.Not.EqualTo(snow));
+            Assert.That(PixelScenes.Find("cafe", SkyPhase.Day, Season.Winter).back,
+                Is.SameAs(PixelScenes.Find("cafe").back), "잔디가 없는 방은 한 장이에요");
+        }
+
+        // 자는 동안에는 손님이 없고, 깨면 다시 있어요 (게시판 28).
+        [Test]
+        public void GuestsAreGoneWhileSleeping()
+        {
+            Assert.That(PeopleShown(), Is.GreaterThan(0));
+            _map.SetSleeping(true);
+            _map.Step(0.1f);
+            Assert.That(PeopleShown(), Is.Zero);
+            _map.SetSleeping(false);
+            Assert.That(PeopleShown(), Is.GreaterThan(0));
+        }
+
+        private string[] FamilyLooks()
+        {
+            CharacterRig[] rigs = Named<Transform>("뒤").parent.GetComponentsInChildren<CharacterRig>();
+            return System.Array.ConvertAll(System.Array.FindAll(rigs, rig => rig.transform.parent.name == "사람"),
+                rig => rig.Look.Key);
+        }
+
+        private int PeopleShown()
+        {
+            int count = 0;
+            foreach (Transform item in Named<Transform>("뒤").parent)
+            {
+                count += item.name == "사람" && item.gameObject.activeSelf ? 1 : 0;
+            }
+
+            return count;
+        }
+
         // 시간대가 바뀌면 창밖 하늘 그림만 바로 바꿔요. 앞 장면 층(사람·캐릭터 위)은 쓰지 않아서 캐릭터가 깜빡이지
         // 않아요(덮개 색이 이미 부드럽게 바뀜). 거리 ↔ 실내 페이드는 그대로예요.
         [Test]

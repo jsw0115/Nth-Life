@@ -128,7 +128,8 @@ namespace NthLife.Characters
 
             public void Arm(string slot, bool back)
             {
-                bool longSleeve = _outfit.top == "hoodie" || _outfit.top == "shirt" || _outfit.top == "knit";
+                bool longSleeve = !_outfit.short_sleeves
+                    && (_outfit.top == "hoodie" || _outfit.top == "shirt" || _outfit.top == "knit");
                 bool coat = _outfit.outer == "blazer" || _outfit.outer == "coat" || _outfit.outer == "cardigan";
                 Add("arm_skin", "skin", slot, back);
                 Add(longSleeve ? "sleeve_long" : "sleeve_short", "top", slot, back);

@@ -166,6 +166,7 @@ namespace NthLife.UI
 
             int clock = ClockNow;
             _grade.Map.SetClock(clock);
+            _grade.Map.SetSeason(SeasonNow);
             _grade.Map.SetDate(DateLine(TimeOfDay.PhaseOf(clock)));
             ShowBubble();
             ShowKaltoeIfPending(); // 다른 화면에 가려 못 띄운 칼퇴 안내를 마을이 보일 때 다시 띄워요
@@ -197,6 +198,19 @@ namespace NthLife.UI
 
         // 지금 시계(분, 결정 389). 한 해 기간에는 기간의 시계예요 (그동안 칸 시계는 멈춰 있어요).
         private int ClockNow => _span != null ? _span.ClockMinutes : _loop.ClockMinutes;
+
+        // 날짜 줄과 같은 날의 계절 (게시판 31).
+        private Season SeasonNow
+        {
+            get
+            {
+                int slot = _session.SlotsDone % _rules.slots_per_year;
+                int month = _span != null
+                    ? GameCalendar.DateOfYear(Mathf.Clamp(_span.DayIndex, 0, SpanLoop.DaysInSpan - 1)).month
+                    : GameCalendar.Date(slot, Mathf.Clamp(_loop.DayIndex, 0, GameCalendar.DaysIn(slot) - 1)).month;
+                return GameCalendar.SeasonOf(month);
+            }
+        }
 
         // "3월 12일 · 1학기 · 저녁" (결정 396).
         private string DateLine(SkyPhase phase)

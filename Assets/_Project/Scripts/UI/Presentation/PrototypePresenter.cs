@@ -44,6 +44,8 @@ namespace NthLife.UI
         private long _paidBefore;
         private WorkSession _work;
         private FinanceSession _finance;
+        private UniversitySession _university;
+        private const string InternReview = "평가 좋음"; // 인턴이 끝나면 한 줄 (게시판 8). 합격률은 게시판 73이 적어요
 
         /// <summary>
         /// 세션, 규칙, 학교 데이터를 받아 만들어요.
@@ -67,6 +69,9 @@ namespace NthLife.UI
 
         /// <summary>돈 세션을 알려 줘요. 은퇴한 판의 둘째 칩에 사는 곳을 보여 줘요 (결정 522). 새 판이면 null이에요.</summary>
         public void SetFinance(FinanceSession finance) => _finance = finance;
+
+        /// <summary>대학 세션을 알려 줘요. 대학생 옷은 전공을 따라요 (게시판 31). 새 판마다 새 세션이에요.</summary>
+        public void SetUniversity(UniversitySession university) => _university = university;
 
         /// <summary>
         /// 칸을 시작한 직후(용돈·자연 감소 뒤) 값을 기억해요. 선택 결과의 "전" 값이에요.
@@ -114,8 +119,7 @@ namespace NthLife.UI
             int perYear = _rules.slots_per_year;
             int slot = yearDone ? _session.SlotsDone - 1 : _session.SlotsDone;
             bool campus = _session.IsUniversityPhase;
-            // 대학·취준 모습 그림은 아직 없어서 고교 모습을 써요 (제안). 고졸 취준도 "jobprep" 그림 키가 없어요.
-            string stage = campus || _session.IsJobPrepPhase ? "high" : _session.Stage;
+            (string stage, string track) = Look(slot);
             var data = new GradeScreenData
             {
                 Hud = GradeHud(slot),
@@ -124,7 +128,8 @@ namespace NthLife.UI
                 Stage = stage,
                 Campus = campus,
                 TownStage = _session.Stage,
-                Track = Places.TrackOf(_session.EnrolledSchoolId),
+                Track = track,
+                Home = _finance?.Housing.Stage ?? HomeStage.Parents,
                 Survival = Lines(s_survival, true),
                 Abilities = Lines(GaugeTypes.Abilities, false),
                 WarningHint = $"하나라도 {_rules.warning_threshold} 미만이면 경고",
@@ -134,6 +139,14 @@ namespace NthLife.UI
             };
             ApplyTendency(data, ClampSlot(slot) / perYear);
             return data;
+        }
+
+        // 그 칸의 겉모습 단계와 계열 (게시판 31). 해가 막 끝난 때는 끝난 해의 칸이라 졸업하기 전까지 교복이에요.
+        private (string Stage, string Track) Look(int slot)
+        {
+            return LookStage.Of(_session.Stage, slot >= _rules.years * _rules.slots_per_year,
+                _work != null && _work.IsRetired, _session.EnrolledSchoolId, _university?.Major?.id,
+                _work?.Career ?? Career.Developer);
         }
 
         /// <summary>
@@ -146,6 +159,7 @@ namespace NthLife.UI
             data.Hud.Time = (school != null ? school.name : "고교") + " 생활";
             data.Stage = "high";
             data.TownStage = "high";
+            data.Home = HomeStage.Parents;
             data.Track = Places.TrackOf(_session.EnrolledSchoolId);
             data.CharacterKey = CharacterKeys.For(_session.Gender, data.Stage);
             data.ActionLabel = "처음으로";
@@ -163,7 +177,7 @@ namespace NthLife.UI
                 parts.Add($"{change.Name} {change.DeltaText}");
             }
 
-            return string.Join(" · ", parts);
+            return UiText.SlotFloat(string.Join(" · ", parts), JustInterned ? $"인턴 {InternReview}" : string.Empty);
         }
 
         /// <summary>
@@ -198,7 +212,7 @@ namespace NthLife.UI
             var data = new ResultScreenData
             {
                 Hud = Hud(_session.SlotsDone - 1),
-                Title = title,
+                Title = JustInterned ? $"{title} · {InternReview}" : title,
                 CategoryKey = categoryKey,
                 Footnote = Footnote(),
                 Notice = Notice(),
@@ -206,6 +220,10 @@ namespace NthLife.UI
             data.Changes = Changes(_moneyBefore);
             return data;
         }
+
+        // 막 끝난 칸이 인턴이었는지. 이어 한 판에서도 맞도록 선택 기록으로 봐요 (게시판 8).
+        private bool JustInterned => _session.Stage == "jobprep" && _session.History.Count > 0
+            && _session.History[_session.History.Count - 1].Label == _session.FindChoice(JobPrepRules.InternId)?.title;
 
         // Snapshot 뒤로 바뀐 게이지와 돈이에요. 돈은 moneyBefore부터 셈해요.
         private List<ChangeLine> Changes(long moneyBefore)

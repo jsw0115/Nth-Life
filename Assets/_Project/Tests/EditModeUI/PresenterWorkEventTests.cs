@@ -284,8 +284,12 @@ namespace NthLife.UI.Tests
             Assert.That(card.Title, Is.EqualTo("독립할까요?"));
             Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "본가에 남기", "원룸 구하기", "오피스텔" }));
             Assert.That(card.Buttons.Select(b => b.Enabled), Is.EqualTo(new[] { true, true, false }));
-            Assert.That(card.Message, Does.Contain("본가에 남을까요, 나가서 살까요?"));
-            Assert.That(card.Message, Does.Contain("생활비(월급의 70%) 안"));
+            string[] lines = card.Message.Split('\n');
+            Assert.That(lines.Length, Is.EqualTo(3), "집마다 한 줄이에요 (게시판 56)");
+            Assert.That(lines[1], Is.EqualTo("원룸 월세: 매달 500,000원"));
+            Assert.That(lines[2], Is.EqualTo("오피스텔: 보증금이 1,000만 원 모자라요"), "못 고르는 까닭");
+            string[] near = WorkEventPresenter.MoveCard(housing, 6_995_000, stage => { }).Message.Split('\n');
+            Assert.That(near[2], Is.EqualTo("오피스텔: 보증금이 301만 원 모자라요"), "만 원 단위로 올려요");
             card.Buttons[1].Click();
             Assert.That(picked, Is.EqualTo(HomeStage.OneRoom));
             card.Buttons[0].Click();

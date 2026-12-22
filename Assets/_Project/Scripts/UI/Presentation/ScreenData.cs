@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using NthLife.Life;
 using UnityEngine;
 
 namespace NthLife.UI
@@ -62,6 +63,8 @@ namespace NthLife.UI
         public bool Campus { get; set; }
         /// <summary>마을 버튼 이름을 고르는 단계 ("high", "university", "jobprep"). 그림 단계(Stage)와 따로예요.</summary>
         public string TownStage { get; set; } = "high";
+        /// <summary>사는 집. 집 장면이 이 값을 따라요 (게시판 56).</summary>
+        public HomeStage Home { get; set; } = HomeStage.Parents;
         /// <summary>생존 게이지 3개.</summary>
         public List<GaugeLine> Survival { get; set; } = new List<GaugeLine>();
         /// <summary>능력치 게이지 6개.</summary>

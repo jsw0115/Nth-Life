@@ -2,43 +2,9 @@ using UnityEngine;
 
 namespace NthLife.UI
 {
-    // 방 다섯 개: 집, 학교, 놀이터, 학원·체육관, 회사 (결정 305). 가구는 먼 것(gx+gy가 작은 것)부터 그려요.
+    // 방 네 개: 학교, 놀이터, 학원·체육관, 회사 (결정 305). 집은 PixelScenes.Homes.cs예요. 가구는 먼 것(gx+gy가 작은 것)부터 그려요.
     public static partial class PixelScenes
     {
-        // ---- 집 ------------------------------------------------------------------------------
-
-        private static Scene Home()
-        {
-            var c = new PixelCanvas(Size, Size);
-            Shell(c, Rgb(0xF7EBD7), Rgb(0xF6E3C8), Rgb(0xEBCFAE), Rgb(0xE2B27A), Rgb(0xD7A56C));
-            Window(c, true, new Vector2(2.6f, 5.4f), new Vector2(14f, 33f), WindowSky());
-            Picture(c, false, new Vector2(3.2f, 4.6f), new Vector2(18f, 32f), Rgb(0xF2C14E), Rgb(0xF9E4A0));
-            Rug(c, new Rect(3f, 3f, 3.6f, 3.2f), Rgb(0xD9776B), Rgb(0xEE9A8A));
-            Bed(c);
-            Box(c, 6.3f, 0.2f, 1.5f, 0.8f, 32f, Rgb(0xB77746));
-            Books(c, new Rect(6.3f, 0.2f, 1.5f, 0.8f), 22f, 1);
-            Books(c, new Rect(6.3f, 0.2f, 1.5f, 0.8f), 12f, 3);
-            Desk(c, 3.4f, 0.4f);
-            Plant(c, 0.5f, 6.8f);
-            return Finish("home", c, Cell(4.6f, 5f), Folk("female_worker", 6.4f, 5.6f));
-        }
-
-        private static void Bed(PixelCanvas c)
-        {
-            Box(c, 0.3f, 0.5f, 2.6f, 3.6f, 5f, Rgb(0xB97A4E));
-            Box(c, 0.4f, 0.6f, 2.4f, 3.4f, 8f, Rgb(0xF6F1E7));
-            Box(c, 0.4f, 1.9f, 2.4f, 2.1f, 9f, Rgb(0x7FB6D9));
-            Box(c, 0.7f, 0.7f, 1.8f, 0.9f, 10f, Rgb(0xFFFFFF));
-        }
-
-        private static void Desk(PixelCanvas c, float gx, float gy)
-        {
-            Box(c, gx, gy, 2.2f, 1.2f, 9f, Rgb(0xCB8F58));
-            Atop(c, 9f, new Rect(gx + 0.5f, gy + 0.2f, 0.9f, 0.7f), 2f, Rgb(0xAEB5BD));
-            Atop(c, 9f, new Rect(gx + 1.6f, gy + 0.3f, 0.4f, 0.4f), 4f, Rgb(0xE07A5F));
-            Box(c, gx + 0.6f, gy + 1.5f, 0.9f, 0.9f, 5f, Rgb(0xE07A5F));
-        }
-
         // ---- 학교 ----------------------------------------------------------------------------
 
         private static Scene School()
@@ -57,7 +23,7 @@ namespace NthLife.UI
             }
 
             Plant(c, 7f, 6.9f);
-            return Finish("school", c, Cell(1.6f, 6.4f), Folk("peer", 3.6f, 6.6f), Folk("female_worker", 2.2f, 1.4f));
+            return Finish("school", c, Cell(1.6f, 6.4f), Folk("peer", 4.4f, 6f), Folk("female_worker", 2.2f, 1.4f));
         }
 
         private static void Blackboard(PixelCanvas c)
@@ -82,15 +48,15 @@ namespace NthLife.UI
             var c = new PixelCanvas(Size, Size);
             c.Rect(0, 0, Size, Size, Rgb(0xC4E9F6));
             Clouds(c);
-            PixelIso.Checker(c, s_room, Cells, Cells, Rgb(0x9ED985), Rgb(0x92CF7B));
-            Slab(c, Rgb(0x9ED985));
+            PixelIso.Checker(c, s_room, Cells, Cells, Lawn(), LawnDark());
+            Slab(c, Lawn());
             Fence(c);
             Rug(c, new Rect(4.4f, 4.4f, 3.2f, 3.2f), Rgb(0xE6CC85), Rgb(0xF3E2AC));
             Slide(c);
             Tree(c, 6.2f, 1.2f);
             Box(c, 0.8f, 6.3f, 2f, 0.7f, 5f, Rgb(0xC98B55));
             Ball(c, 3.6f, 4.9f);
-            return Finish("playground", c, Cell(3.5f, 3.2f), Folk("peer", 5.4f, 5.4f), Folk("peer2", 2.2f, 5.2f));
+            return Finish("playground", c, Cell(3.5f, 3.2f), Folk("peer", 6.4f, 3.6f), Folk("peer2", 2.2f, 5.2f));
         }
 
         private static void Clouds(PixelCanvas c)
@@ -129,9 +95,9 @@ namespace NthLife.UI
         {
             Box(c, gx + 0.1f, gy + 0.1f, 0.4f, 0.4f, 18f, Rgb(0x8A5A3B));
             Vector2 p = PixelIso.P(s_room, gx + 0.3f, gy + 0.3f, 30f);
-            c.Ellipse(p.x, p.y, 15f, 13f, Rgb(0x4F9E44));
-            c.Ellipse(p.x - 3f, p.y - 3f, 10f, 8f, Rgb(0x66B856));
-            c.Ellipse(p.x + 7f, p.y + 4f, 6f, 5f, Rgb(0x3F8338));
+            c.Ellipse(p.x, p.y, 15f, 13f, Leaf());
+            c.Ellipse(p.x - 3f, p.y - 3f, 10f, 8f, LeafLight());
+            c.Ellipse(p.x + 7f, p.y + 4f, 6f, 5f, LeafDark());
         }
 
         private static void Ball(PixelCanvas c, float gx, float gy)
@@ -157,7 +123,7 @@ namespace NthLife.UI
             Mats(c, 6f, 4.4f);
             Ball(c, 6.6f, 6.4f);
             Ball(c, 1.4f, 6.6f);
-            return Finish("academy", c, Cell(3.6f, 4.2f), Folk("peer", 6.2f, 5.8f), Folk("male_worker", 5.2f, 2.2f));
+            return Finish("academy", c, Cell(3.6f, 4.2f), Folk("peer", 2.4f, 6.4f), Folk("male_worker", 5.2f, 2.2f));
         }
 
         private static void Mirror(PixelCanvas c)
@@ -190,7 +156,7 @@ namespace NthLife.UI
             Box(c, 7f, 6.8f, 0.7f, 0.7f, 18f, Rgb(0x6FB7D8));
             Plant(c, 0.5f, 6.8f);
             Person boss = Folk("female_worker", 3.8f, 5.4f);
-            return Finish("company", c, Cell(5.6f, 4.8f), boss, Folk("male_worker", 7f, 4.4f));
+            return Finish("company", c, Cell(5.6f, 4.8f), boss, Folk("male_worker", 7.2f, 3.6f));
         }
 
         private static void Skyline(PixelCanvas c)

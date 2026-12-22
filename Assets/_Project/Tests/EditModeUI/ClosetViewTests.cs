@@ -3,6 +3,7 @@ using NthLife.DataModels;
 using NthLife.Life;
 using NthLife.Tests;
 using NUnit.Framework;
+using TMPro;
 using UnityEditor;
 using UnityEngine;
 
@@ -85,6 +86,28 @@ namespace NthLife.UI.Tests
             {
                 Object.DestroyImmediate(root);
             }
+        }
+
+        // 입은 채로 단계가 바뀌어 못 입게 된 옷은 "입는 중"이 아니에요 (게시판 65).
+        [Test]
+        public void WornOutfitThatNoLongerFitsSaysSo()
+        {
+            _data.owned.Add("shop_doctor");
+            _closet.Equip("shop_doctor");
+            OutfitData worn = Find("shop_doctor");
+            Assert.That(ClosetView.ActionFor(worn, _closet, "male", "worker"), Is.EqualTo(("입는 중", false)));
+            Assert.That(ClosetView.ActionFor(worn, _closet, "male", "elementary"),
+                Is.EqualTo(("지금 단계에서는 못 입어요", false)));
+        }
+
+        // 회사원 판에서 옷장을 열면 기본 착장이 회사원 정장이에요 (게시판 65).
+        [Test]
+        public void OfficeWorkerOpensTheClosetInASuit()
+        {
+            using TownRig rig = TownRig.AtWork(WorkPlay.Begin(Career.Office));
+            rig.Call("OpenCloset");
+            var texts = rig.Get<ClosetView>("_closetView").GetComponentsInChildren<TMP_Text>(true);
+            Assert.That(System.Array.Exists(texts, text => text.text == "기본 착장 · 회사원 정장"), Is.True);
         }
 
         [Test]

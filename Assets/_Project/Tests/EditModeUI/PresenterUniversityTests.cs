@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using NthLife.Characters;
 using NthLife.DataModels;
 using NthLife.Gauges;
 using NthLife.Life;
@@ -42,6 +43,19 @@ namespace NthLife.UI.Tests
             _univ = new UniversitySession(_school, admission, TestData.Universities(), new FakeRandom());
             _univ.Begin();
             _presenter = new UniversityPresenter(_school, _univ, _rules);
+        }
+
+        // 대학생은 고교 계열이 아니라 전공에 맞는 옷이에요 (게시판 31).
+        [Test]
+        public void StudentsLookLikeTheirMajor()
+        {
+            Enroll("female");
+            var town = new PrototypePresenter(_school, _rules, TestData.Schools());
+            town.SetUniversity(_univ);
+            GradeScreenData grade = town.Grade(false);
+            Assert.That(grade.Stage, Is.EqualTo("university"));
+            Assert.That(grade.Track, Is.EqualTo(LookStage.TrackOfMajor(_univ.Major.id)));
+            Assert.That(grade.Track, Is.Not.EqualTo(LookStage.Casual));
         }
 
         private void SetMoney(long money) => _school.AddMoney(money - _school.Money);
