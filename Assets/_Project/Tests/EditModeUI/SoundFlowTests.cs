@@ -96,7 +96,7 @@ namespace NthLife.UI.Tests
             using (TownRig rig = TownRig.AtWork(WorkPlay.Begin()))
             {
                 Listen(rig);
-                rig.Call("OpenWorkEvent", new WorkEvent(WorkEventKind.DeadlineOvertime));
+                rig.Call("OpenWorkEvent", new WorkEvent(WorkEventKind.DeadlineOvertime), null);
                 rig.Set("_claimedEvent", (int)WorkEventKind.DeadlineOvertime);
                 Frame(rig);
                 rig.Call("CloseWorkCard");

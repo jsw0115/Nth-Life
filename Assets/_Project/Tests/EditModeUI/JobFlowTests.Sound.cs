@@ -63,6 +63,7 @@ namespace NthLife.UI.Tests
             WorkPlay play = WorkPlay.Begin(ability: 84, firstYears: 1);
             play.Year();
             play.Work.RecordExam(100, new FakeRandom(0.99));
+            play.Work.ClearInbox(); // 업무함 정리가 먼저예요 (결정 580)
             Assert.That(play.Work.Preview().Promotion, Is.EqualTo(PromotionOutcome.Promoted));
             using (TownRig rig = TownRig.AtYearEnd(play, null))
             {
