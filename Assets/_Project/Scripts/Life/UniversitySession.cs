@@ -116,9 +116,13 @@ namespace NthLife.Life
             {
                 List<LeaveKind> own = _leaveKinds.Where(kind => kind != LeaveKind.Military).ToList();
                 return own.Count > 0 ? UniversityRules.LeaveName(own[own.Count - 1])
-                    : LeaveCount > _leaveKinds.Count ? "휴학" : null;
+                    : UnknownOwnLeaves > 0 ? "휴학" : null;
             }
         }
+
+        // 종류를 모르는 휴학 가운데 병역이 아닌 수예요. 옛 세이브는 병역을 마쳤으면 그중 하나를 병역으로 쳐요 (게시판 10).
+        private int UnknownOwnLeaves => LeaveCount - _leaveKinds.Count
+            - (MilitaryServed && !_leaveKinds.Contains(LeaveKind.Military) ? 1 : 0);
 
         /// <summary>병역을 마쳤는지.</summary>
         public bool MilitaryServed { get; private set; }
