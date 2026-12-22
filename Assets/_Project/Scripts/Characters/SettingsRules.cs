@@ -13,8 +13,6 @@ namespace NthLife.Characters
         Vibration,
         /// <summary>알림.</summary>
         Notification,
-        /// <summary>놓친 강제 야근의 기본 대답 (결정 352).</summary>
-        MissedOvertime,
         /// <summary>글자 크기 보통·크게 (게시판 37).</summary>
         TextSize,
     }
@@ -39,9 +37,6 @@ namespace NthLife.Characters
                 case SettingKey.Notification:
                     s.notification_on = !s.notification_on;
                     break;
-                case SettingKey.MissedOvertime:
-                    s.missed_overtime_accept = !s.missed_overtime_accept;
-                    break;
                 case SettingKey.TextSize:
                     s.large_text = !s.large_text;
                     break;
@@ -50,7 +45,7 @@ namespace NthLife.Characters
             }
         }
 
-        /// <summary>그 항목이 켜져 있는지예요 (놓친 야근은 받기, 글자 크기는 크게).</summary>
+        /// <summary>그 항목이 켜져 있는지예요 (글자 크기는 크게).</summary>
         public static bool IsOn(SettingsData s, SettingKey key)
         {
             switch (key)
@@ -58,22 +53,9 @@ namespace NthLife.Characters
                 case SettingKey.Sound: return s.sound_on;
                 case SettingKey.Vibration: return s.vibration_on;
                 case SettingKey.Notification: return s.notification_on;
-                case SettingKey.MissedOvertime: return s.missed_overtime_accept;
                 case SettingKey.TextSize: return s.large_text;
                 default: throw new ArgumentOutOfRangeException(nameof(key));
             }
-        }
-
-        /// <summary>놓친 강제 야근에 쓸 대답이에요. 기본은 거절이에요 (결정 352).</summary>
-        public static OvertimeAnswer MissedOvertime(SettingsData s)
-        {
-            return s.missed_overtime_accept ? OvertimeAnswer.Accept : OvertimeAnswer.Decline;
-        }
-
-        /// <summary>놓친 강제 야근의 대답을 정해요.</summary>
-        public static void SetMissedOvertime(SettingsData s, OvertimeAnswer answer)
-        {
-            s.missed_overtime_accept = answer == OvertimeAnswer.Accept;
         }
     }
 }

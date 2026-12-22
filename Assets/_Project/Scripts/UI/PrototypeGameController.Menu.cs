@@ -188,11 +188,6 @@ namespace NthLife.UI
         private void OnSettingToggled(SettingKey key)
         {
             SettingsRules.Toggle(_saves.Data.account.settings, key);
-            if (key == SettingKey.MissedOvertime && _work != null)
-            {
-                _work.MissedOvertime = MissedOvertime;
-            }
-
             ApplyTextSize();
             SaveAccount();
             OpenSettings();

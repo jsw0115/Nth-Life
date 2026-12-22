@@ -129,7 +129,7 @@ namespace NthLife.UI.Tests
             var s = new SettingsData();
             WorkCardData card = MenuPresenter.Settings(s, key => { }, s_none, "1.2.3");
             Assert.That(card.Title, Is.EqualTo("설정"));
-            string[] expected = new[] { SettingKey.Sound, SettingKey.Vibration, SettingKey.MissedOvertime,
+            string[] expected = new[] { SettingKey.Sound, SettingKey.Vibration,
                 SettingKey.TextSize }.Select(k => UiText.SettingLabel(k, s)).Concat(new[] { "닫기" }).ToArray();
             Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(expected), "알림은 아직 숨겨요");
             Assert.That(card.Buttons.All(b => b.Enabled), Is.True);
@@ -162,7 +162,7 @@ namespace NthLife.UI.Tests
             }
 
             Assert.That(keys, Is.EqualTo(new[]
-                { SettingKey.Sound, SettingKey.Vibration, SettingKey.MissedOvertime, SettingKey.TextSize }));
+                { SettingKey.Sound, SettingKey.Vibration, SettingKey.TextSize }));
             Assert.That(closed, Is.EqualTo(1));
         }
 

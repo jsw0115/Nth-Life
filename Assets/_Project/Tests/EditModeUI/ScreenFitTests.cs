@@ -1732,7 +1732,7 @@ namespace NthLife.UI.Tests
             AssertCardFits(popup);
             popup.Bind(MenuPresenter.Shop(() => { }, () => { }));
             AssertCardFits(popup);
-            var settings = new SettingsData { missed_overtime_accept = true };
+            var settings = new SettingsData { large_text = true };
             popup.Bind(MenuPresenter.Settings(settings, key => { }, () => { }, "10.20.30"));
             AssertCardFits(popup);
         }

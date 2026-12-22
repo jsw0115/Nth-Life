@@ -17,7 +17,7 @@ namespace NthLife.UI
         private static readonly SettingKey[] s_settingKeys =
         {
             // 알림은 아직 보내지 않아서 버튼을 숨겨요 (임시. 값과 코드는 남겨요).
-            SettingKey.Sound, SettingKey.Vibration, SettingKey.MissedOvertime, SettingKey.TextSize,
+            SettingKey.Sound, SettingKey.Vibration, SettingKey.TextSize,
         };
 
         /// <summary>
