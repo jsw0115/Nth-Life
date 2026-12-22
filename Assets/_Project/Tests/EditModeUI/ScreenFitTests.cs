@@ -1504,8 +1504,10 @@ namespace NthLife.UI.Tests
         public void StoryAndFarewellCardsFit()
         {
             WorkCardPopup popup = Build<WorkCardPopup>();
-            var cards = OldAgeStoryTests.AllFacts().SelectMany(f => Enumerable.Range(5, 16).Select(
-                step => EndingPresenter.Story(OldAgeStories.Pick(step * 5, f), (type, gain) => { }))).ToList();
+            var wedding = new OldAgeFacts(Relation.Married, "가나다라마바사아", true, "", "가나다라마바사아");
+            var cards = OldAgeStoryTests.AllFacts().Append(wedding)
+                .SelectMany(f => Enumerable.Range(25, 76).Select(end => OldAgeStories.Pick(end, f)))
+                .Select(story => EndingPresenter.Story(story, (type, gain) => { })).ToList();
             string[] juniors = { "가나다라마바사아", "가나다라마바사아", "가나다라마바사아" };
             foreach (Career career in Enum.GetValues(typeof(Career)))
             {

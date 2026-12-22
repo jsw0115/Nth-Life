@@ -251,7 +251,7 @@ namespace NthLife.UI
         private void ShowStory(BundleReport report)
         {
             OldAgeStory story = report.SecondZero || report.DebtEnd ? null
-                : OldAgeStories.Pick(report.EndAge, new OldAgeFacts(_finance.Family, _rival.Name));
+                : OldAgeStories.Pick(report.EndAge, new OldAgeFacts(_finance.Family, _rival.Name, _session.SlotsDone));
             if (story == null)
             {
                 OnBundleClosed();

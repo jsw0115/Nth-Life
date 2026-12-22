@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
+using NthLife.DataModels;
 using NthLife.Gauges;
 using NthLife.Life;
 using NUnit.Framework;
@@ -44,6 +46,105 @@ namespace NthLife.UI.Tests
             }
 
             Assert.That(BundleEnds(60).Count(), Is.EqualTo(8));
+        }
+
+        // 나이를 말하는 카드는 그 나이에만 그렇게 불러요. 은퇴한 나이에 따라 묶음이 끝나는 나이가 달라요 (게시판 76).
+        [Test]
+        public void AgeNamingCardsMatchTheRealAge()
+        {
+            (string word, int age)[] named = { ("팔순", 80), ("환갑", 60), ("예순", 60), ("백 번째", 100) };
+            foreach (OldAgeFacts facts in AllFacts())
+            {
+                foreach (int end in Enumerable.Range(21, 79).SelectMany(BundleEnds).Where(end => end >= 25))
+                {
+                    OldAgeStory story = OldAgeStories.Pick(end, facts);
+                    string text = $"{story.Title} {story.Message}";
+                    foreach ((string word, int age) in named)
+                    {
+                        Assert.That(!text.Contains(word) || end == age, Is.True, $"{end}세: {text}");
+                    }
+
+                    foreach (Match match in Regex.Matches(text, @"(\d+)(?:세|번째 생일)"))
+                    {
+                        Assert.That(int.Parse(match.Groups[1].Value), Is.EqualTo(end), text);
+                    }
+                }
+            }
+        }
+
+        // 자녀 결혼 이야기는 처음 결혼한 자녀가 서른이 된 묶음에 한 번이에요. 묶음이 어느 칸에 끝나도 그래요 (게시판 76).
+        [Test]
+        public void WeddingHappensInExactlyOneBundle()
+        {
+            Child[] three =
+            {
+                new Child("하늘", Sex.Girl, 0, false, true), new Child("바다", Sex.Boy, 4, true, true),
+                new Child("구름", Sex.Girl, 8, true, true),
+            };
+            for (var offset = 0; offset < 20; offset++)
+            {
+                string[] weddings = Enumerable.Range(0, 16)
+                    .Select(i => OldAgeFacts.WeddingOf(three, offset + i * 20))
+                    .Where(name => name.Length > 0).ToArray();
+                Assert.That(weddings, Is.EqualTo(new[] { "바다" }));
+            }
+        }
+
+        // 서른이 되는 칸부터 다섯 해까지예요. 자녀가 없거나 결혼하지 않았으면 없어요.
+        [TestCase(true, 119, "")]
+        [TestCase(true, 120, "하늘")]
+        [TestCase(true, 139, "하늘")]
+        [TestCase(true, 140, "")]
+        [TestCase(false, 120, "")]
+        public void WeddingBoundaries(bool married, int slotsDone, string name)
+        {
+            Child[] one = { new Child("하늘", Sex.Girl, 0, married, true) };
+            Assert.That(OldAgeFacts.WeddingOf(one, slotsDone), Is.EqualTo(name));
+            Assert.That(OldAgeFacts.WeddingOf(new Child[0], slotsDone), Is.Empty);
+        }
+
+        [Test]
+        public void WeddingReplacesThatBundlesStory()
+        {
+            var facts = new OldAgeFacts(Relation.Married, "하늘", true, "", "하늘");
+            foreach (int end in new[] { 60, 65, 70 })
+            {
+                OldAgeStory story = OldAgeStories.Pick(end, facts);
+                Assert.That(story.Title, Is.EqualTo("자녀 결혼"));
+                Assert.That(story.Message, Does.Contain("하늘"));
+            }
+        }
+
+        // 게임에서도 결혼한 자녀가 서른이 된 묶음 뒤에 떠요. 다음 묶음에는 다시 안 떠요.
+        [Test]
+        public void WeddingCardInPlayOnce()
+        {
+            using (TownRig rig = Retired(out JobPlay jobs, out _))
+            {
+                jobs.School.AddMoney(3_000_000_000L);
+                while (jobs.School.SlotsDone < 100)
+                {
+                    jobs.School.PassRetiredSlot(); // 자녀 나이는 지난 칸으로 세요
+                }
+
+                var data = new FamilySaveData
+                {
+                    has_family = true, relation = (int)Relation.Married, spouse = (int)SpouseJob.Office,
+                };
+                data.children.Add(new ChildSaveData
+                {
+                    name = "하늘", born_slot = jobs.School.SlotsDone - 100, // 이 묶음에 서른
+                    married = true, marry_rolled = true,
+                });
+                rig.Get<FinanceSession>("_finance").RestoreFamily(data);
+                Click(rig, "5년 보내기");
+                Click(rig, "확인");
+                Assert.That(Title(rig), Is.EqualTo("자녀 결혼"));
+                Click(rig, Buttons(rig)[0]);
+                Click(rig, "5년 보내기");
+                Click(rig, "확인");
+                Assert.That(Title(rig), Is.Not.EqualTo("자녀 결혼").And.Not.EqualTo("노후"));
+            }
         }
 
         private static IEnumerable<int> BundleEnds(int retire)
