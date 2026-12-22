@@ -94,26 +94,33 @@ namespace NthLife.UI
         // late는 업무함에서 연 일이에요. 말풍선에서 바로 열었으면 null이에요.
         private void OpenWorkEvent(WorkEvent e, InboxItem late)
         {
-            switch (e.Kind)
+            Action<InboxItem> show = e.Kind switch
             {
-                case WorkEventKind.ForcedOvertime:
-                    ShowOvertimeCard(late);
-                    break;
-                case WorkEventKind.DeadlineOvertime:
-                    ShowCard(WorkEventPresenter.Deadline(() => Guarded(() => OnDeadlineStart(late)),
-                        () => Guarded(() => OnDeadlineSkipped(late)), LaterButton(late)));
-                    break;
-                case WorkEventKind.StockRumor:
-                    ShowRumorCard();
-                    break;
-                case WorkEventKind.TeamResignation:
-                    ShowResignationCard(late);
-                    break;
-                default:
-                    ShowCard(WorkEventPresenter.Outage(
-                        () => Guarded(() => OnOutageHandled(late)), LaterButton(late)));
-                    break;
-            }
+                WorkEventKind.ForcedOvertime => ShowOvertimeCard,
+                WorkEventKind.DeadlineOvertime => ShowDeadlineCard,
+                WorkEventKind.StockRumor => _ => ShowRumorCard(),
+                WorkEventKind.TeamResignation => ShowResignationCard,
+                WorkEventKind.ColleagueFavor => ShowFavorCard,
+                _ => ShowOutageCard,
+            };
+            show(late);
+        }
+
+        private void ShowFavorCard(InboxItem late)
+        {
+            ShowCard(WorkEventPresenter.Favor(() => Guarded(() => OnFavorHelped(late)), LaterButton(late)));
+        }
+
+        private void ShowDeadlineCard(InboxItem late)
+        {
+            ShowEventCard(WorkEventPresenter.Deadline(() => Guarded(() => OnDeadlineStart(late)),
+                () => Guarded(() => OnDeadlineSkipped(late)), LaterButton(late)), WorkEventKind.DeadlineOvertime, late);
+        }
+
+        private void ShowOutageCard(InboxItem late)
+        {
+            ShowEventCard(WorkEventPresenter.Outage(() => Guarded(() => OnOutageHandled(late, false)),
+                LaterButton(late), () => Guarded(() => OnOutageHandled(late, true))), WorkEventKind.ServerOutage, late);
         }
 
         private void ShowCard(WorkCardData data)
@@ -140,9 +147,9 @@ namespace NthLife.UI
 
         private void ShowOvertimeCard(InboxItem late)
         {
-            ShowCard(WorkEventPresenter.Overtime(
+            ShowEventCard(WorkEventPresenter.Overtime(
                 () => Guarded(() => ShowSnacks("야근해요", snack => OnOvertimeSnack(snack, late))),
-                () => Guarded(() => OnOvertimeDeclined(late)), LaterButton(late)));
+                () => Guarded(() => OnOvertimeDeclined(late)), LaterButton(late)), WorkEventKind.ForcedOvertime, late);
         }
 
         private void ShowSnacks(string title, Action<LateSnack> pick)
@@ -153,6 +160,7 @@ namespace NthLife.UI
         private void OnOvertimeSnack(LateSnack snack, InboxItem late)
         {
             _work.AcceptOvertime(snack, late);
+            Praise();
             FinishEventCard(late);
         }
 
@@ -188,12 +196,18 @@ namespace NthLife.UI
         private void OnDeadlineSnack(bool success, LateSnack snack, InboxItem late)
         {
             _work.FinishDeadline(success, snack, late);
+            if (success)
+            {
+                Praise();
+            }
+
             FinishEventCard(late);
         }
 
-        private void OnOutageHandled(InboxItem late)
+        private void OnOutageHandled(InboxItem late, bool rootCause)
         {
-            _work.HandleOutage(late);
+            _work.HandleOutage(late, rootCause);
+            Praise();
             FinishEventCard(late);
         }
 

@@ -23,6 +23,8 @@ namespace NthLife.Life
 
         /// <summary>팀원 사직서 (구현계획_팀부서장비 Task 7, 결정 565).</summary>
         TeamResignation,
+        /// <summary>동료의 부탁이에요. 업무함에만 있고 갚을 때까지 남아요 (게시판 74, E-04).</summary>
+        ColleagueFavor,
     }
 
     /// <summary>지금 말풍선으로 떠 있는 사건 하나예요.</summary>

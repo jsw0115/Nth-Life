@@ -72,6 +72,12 @@ namespace NthLife.Life
         public static int SalesBonus(int bonus, int salesCount) => (int)Math.Round(
             (long)bonus * (100 + SalesBonusPercent * salesCount) / 100.0, MidpointRounding.AwayFromZero);
 
+        /// <summary>맡긴 일과 부서의 짝이에요: 개발 = 서버 장애, 기획 = 마감, 영업 = 야근(거래처 일) (E-03).</summary>
+        public static bool Matches(Dept dept, WorkEventKind kind) =>
+            (dept == Dept.Dev && kind == WorkEventKind.ServerOutage)
+            || (dept == Dept.Planning && kind == WorkEventKind.DeadlineOvertime)
+            || (dept == Dept.Sales && kind == WorkEventKind.ForcedOvertime);
+
         /// <summary>고용 비용이에요. 월급(MonthlyPay)이 int라 long으로 계산해요 (결정 355).</summary>
         public static long HireCost(int monthlyPay) => (long)monthlyPay * HireMonths;
 

@@ -41,6 +41,9 @@ namespace NthLife.Life
 
         /// <summary>피로예요 (0~<c>TeamRules.FatigueMax</c>). 가득 차면 사직서를 내요.</summary>
         public int Fatigue { get; internal set; }
+
+        /// <summary>지금까지 맡긴 일의 수예요. 사직서 글이 달라져요 (게시판 74).</summary>
+        public int Delegated { get; internal set; }
     }
 
     /// <summary>일터 팀의 값 모델이에요: 팀원, 부서, 장비. WorkSession을 몰라요 (결정 561~564).</summary>
@@ -85,6 +88,18 @@ namespace NthLife.Life
 
             _members[index].Dept = dept;
         }
+
+        /// <summary>index번 팀원에게 일을 맡겨요: 피로 +1(가득 차면 그대로)이고 맡긴 수를 세요. 번호가 틀리면 예외예요.</summary>
+        public void Delegate(int index)
+        {
+            CheckIndex(index);
+            TeamMember member = _members[index];
+            member.Fatigue = Math.Min(TeamRules.FatigueMax, member.Fatigue + 1);
+            member.Delegated++;
+        }
+
+        /// <summary>그 이름 번호 팀원의 번호예요. 떠났으면 -1이에요.</summary>
+        public int IndexOf(int nameIndex) => _members.FindIndex(m => m.NameIndex == nameIndex);
 
         /// <summary>장비를 갖춰요. 이미 있으면 그대로예요.</summary>
         public void Buy(Equipment equipment)
@@ -160,6 +175,7 @@ namespace NthLife.Life
             members_dept = _members.ConvertAll(m => (int)m.Dept).ToArray(),
             members_fatigue = _members.ConvertAll(m => m.Fatigue).ToArray(),
             members_name_index = _members.ConvertAll(m => m.NameIndex).ToArray(),
+            members_delegated = _members.ConvertAll(m => m.Delegated).ToArray(),
         };
 
         /// <summary>
@@ -180,7 +196,8 @@ namespace NthLife.Life
                 && save.coffee_tick >= 0 && save.coffee_tick < TeamRules.CoffeeYears;
             return shaped && Array.TrueForAll(save.members_dept, dept => Enum.IsDefined(typeof(Dept), dept))
                 && Fits(save.members_fatigue, save.members_dept.Length, TeamRules.FatigueMax)
-                && Fits(save.members_name_index, save.members_dept.Length, TeamRules.s_names.Length - 1);
+                && Fits(save.members_name_index, save.members_dept.Length, TeamRules.s_names.Length - 1)
+                && Fits(save.members_delegated, save.members_dept.Length, int.MaxValue);
         }
 
         // 빈 배열(예전 세이브)이거나, 팀원 수와 같은 길이에 값이 0~max예요.
@@ -246,7 +263,9 @@ namespace NthLife.Life
         {
             int first = save.name_cursor - save.members_dept.Length;
             int name = At(save.members_name_index, k, WrapName(first + k));
-            return new TeamMember(name, (Dept)save.members_dept[k], At(save.members_fatigue, k, 0));
+            var member = new TeamMember(name, (Dept)save.members_dept[k], At(save.members_fatigue, k, 0));
+            member.Delegated = At(save.members_delegated, k, 0);
+            return member;
         }
 
         // 이름 번호가 음수여도 목록 안으로 돌려요.

@@ -126,9 +126,22 @@ namespace NthLife.UI
             _grade.SetStatus(string.Empty);
             RefreshTown();
             ShowOnly(_grade);
+            ShowYearNews(report);
+        }
+
+        // 결산 뒤 알림 카드예요: 누락이면 동기 단톡방, 승진이면 승진 알림, 은퇴면 송별회고 닫으면 다음으로 가요
+        // (설계 3-2-5, 게시판 76). 알릴 것이 없으면 바로 다음 칸이에요.
+        private void ShowYearNews(YearEndReport report)
+        {
             if (WorkFlow.OpensGroupChat(report))
             {
                 ShowGroupChat();
+                return;
+            }
+
+            if (report.Promotion == PromotionOutcome.Promoted && !report.Retired)
+            {
+                ShowCard(BossPresenter.Promoted(_work, () => Guarded(OnGroupChatClosed)));
                 return;
             }
 
@@ -234,7 +247,7 @@ namespace NthLife.UI
             ShowYearEnd();
         }
 
-        // 누락한 해의 동기 단톡방 카드 (결정 361). [확인]을 누르면 다음 칸이에요.
+        // 누락한 해의 동기 단톡방 카드 (결정 361). [확인]을 누르면 다음 칸이에요 (승진 알림도 같은 [확인]이에요).
         private void ShowGroupChat()
         {
             ShowCard(_workPresenter.GroupChat(() => Guarded(OnGroupChatClosed)));

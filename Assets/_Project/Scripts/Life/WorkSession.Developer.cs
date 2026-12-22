@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using NthLife.DataModels;
+using NthLife.Gauges;
 
 namespace NthLife.Life
 {
@@ -164,6 +165,15 @@ namespace NthLife.Life
             RefactoredThisYear = true;
             AddPerformance(WorkRules.DebtPenalty(TechDebt) - before + gain);
             _news = WorkNews.Refactored;
+        }
+
+        // [원인까지 찾기]: 멘탈을 쓰고 기술 부채를 줄여요. 깎기가 줄어든 만큼 올해 실적도 바로 고쳐요 (리팩토링과 같아요).
+        private void DigUpRootCause()
+        {
+            WorkRules.AddSurvival(_school, GaugeType.Mental, WorkRules.RootCauseMental);
+            int before = WorkRules.DebtPenalty(TechDebt);
+            TechDebt -= Math.Min(WorkRules.RootCauseDebt, TechDebt);
+            AddPerformance(WorkRules.DebtPenalty(TechDebt) - before);
         }
 
         // 개발자가 자기 공부 보기(StudyId) 한 칸을 마치면 칸 날수 비례 몫(한 해 4칸 1·0·1·1)만큼 카드를 받아요

@@ -342,7 +342,8 @@ namespace NthLife.UI
         private IEnumerable<string> CompanyLines()
         {
             yield return $"{_work.RankName} · 이 회사 {_work.CompanyYears}년 · 전체 {_work.TotalYears}년";
-            yield return $"실적 {_work.Performance} · 평판 {_work.Reputation} · 상사 호감 {_work.BossFavor}";
+            string favor = $"{BossPresenter.FavorName(_work)} {_work.BossFavor}";
+            yield return $"실적 {_work.Performance} · 평판 {_work.Reputation} · {favor}";
             yield return $"번아웃 {UiText.BurnoutName(_work.Burnout)} ({_work.BurnoutStreak}/{WorkRules.BurnoutSlots})";
         }
 

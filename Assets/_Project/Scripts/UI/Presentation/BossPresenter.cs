@@ -1,0 +1,256 @@
+using System;
+using System.Collections.Generic;
+using NthLife.Life;
+using UnityEngine;
+
+namespace NthLife.UI
+{
+    /// <summary>
+    /// 사건 카드에 사람과 이야기를 입혀요 (게시판 47·75, 설계 3-2-4): 시킨 사람, 무슨 일, 지금 호감, 직급에 맞는 고르기, 상사의
+    /// 한마디. 이름·얼굴은 회사+직급으로 늘 같고 무작위를 뽑지 않아요. 문구는 모두 초안이에요.
+    /// </summary>
+    public static class BossPresenter
+    {
+        private static readonly string[] s_surnames =
+            { "서", "강", "윤", "한", "오", "문", "배", "남", "임", "조" };
+        private static readonly string[] s_hairs =
+            { "hair_side", "hair_bob", "hair_long", "hair_senior", "hair_curly" };
+        private static readonly string[] s_hairColors = { "#2B1F1D", "#4A3028", "#6B5B52", "#9A9A9A" };
+        private static readonly string[] s_shirts = { "#4F6D9A", "#7A5C8E", "#3F7F6B", "#9A5B4F", "#565A66" };
+
+        // 직급 묶음(사원~과장, 부장~이사, 대표) × 일(야근, 마감, 장애) × 상황 5개.
+        private static readonly string[][][] s_situations =
+        {
+            new[]
+            {
+                new[]
+                {
+                    "거래처 자료를 내일까지 고쳐 달래요", "회의 자료를 처음부터 다시 만들래요", "갑자기 손님이 와서 저녁 자리에 남으래요",
+                    "어제 보고서의 숫자가 틀렸대요", "옆 팀 일이 밀려서 도와 달래요",
+                },
+                new[]
+                {
+                    "제안서 마감이 오늘 밤이에요", "출시 날짜가 하루 당겨졌어요", "감사 자료를 오늘 안에 내야 해요",
+                    "발표가 내일 아침인데 자료가 비었어요", "계약서 초안을 지금 달래요",
+                },
+                new[]
+                {
+                    "결제 화면이 안 열려요", "로그인이 자꾸 튕겨요", "밤사이 저장 공간이 가득 찼어요",
+                    "알림이 두 번씩 나가요", "앱이 켜지자마자 꺼져요",
+                },
+            },
+            new[]
+            {
+                new[]
+                {
+                    "팀원이 올린 결재가 밤까지 밀렸어요", "팀 안에서 일 나누기로 다툼이 났어요", "거래처가 책임자를 찾아요",
+                    "새로 온 팀원이 일을 못 끝냈대요", "윗선 보고가 내일로 당겨졌어요",
+                },
+                new[]
+                {
+                    "팀 예산안을 오늘 확정해야 해요", "팀 평가서 마감이 오늘이에요", "큰 프로젝트 검수가 오늘 끝나요",
+                    "팀원의 제안서를 지금 봐 줘야 해요", "분기 보고를 오늘 올려야 해요",
+                },
+                new[]
+                {
+                    "우리 팀 서비스가 멈췄어요", "배포한 뒤로 오류가 쏟아져요", "고객 정보 화면이 느려 터졌어요",
+                    "당직자가 혼자 못 고치겠대요", "옆 부서가 우리 서버를 탓해요",
+                },
+            },
+            new[]
+            {
+                new[]
+                {
+                    "투자사 대표가 저녁을 먹자고 해요", "이사회가 밤에 긴급 회의를 잡았어요", "큰 거래처 회장이 직접 오래요",
+                    "해외 지사와 새벽 회의가 있어요", "기자가 오늘 안에 답을 달래요",
+                },
+                new[]
+                {
+                    "큰 계약의 서명이 오늘까지예요", "투자 제안서를 오늘 보내야 해요", "이사회 안건을 지금 정해야 해요",
+                    "인수할 회사의 답이 오늘 마감이에요", "올해 사업 계획을 확정해야 해요",
+                },
+                new[]
+                {
+                    "회사 서비스 전체가 멈췄어요", "뉴스에 우리 장애가 나왔어요", "가장 큰 고객사가 접속을 못 해요",
+                    "결제가 모두 실패하고 있어요", "보안 경보가 울렸어요",
+                },
+            },
+        };
+
+        // 상사 호감이 높음·보통·낮음일 때의 한마디예요.
+        private static readonly string[][] s_remarks =
+        {
+            new[] { "이걸 벌써?", "역시 믿고 맡겨요", "덕분에 살았어요", "다음에도 부탁해요", "커피 한잔 살게요" },
+            new[] { "수고했어요", "잘 받았어요", "이 정도면 됐어요", "확인해 볼게요", "고생 많았어요" },
+            new[] { "이제야 끝났어요?", "다음엔 좀 빨리요", "음, 일단 받을게요", "두 번 말하게 하지 마요", "그래요, 가 봐요" },
+        };
+
+        /// <summary>상사 호감의 높음·낮음 기준이에요 (초안, 게시판 47).</summary>
+        private const int HighFavor = 70;
+        private const int LowFavor = 40;
+
+        private static readonly Dictionary<string, Texture2D> s_faces = new Dictionary<string, Texture2D>();
+
+        /// <summary>호감 값의 이름이에요. 대표는 "이사회 신뢰"이고 값은 같아요.</summary>
+        public static string FavorName(WorkSession work) => work.IsCeo ? "이사회 신뢰" : "상사 호감";
+
+        /// <summary>상사의 이름이에요 ("서 과장님"). 회사와 직급이 같으면 늘 같고, 대표에게는 "이사회"예요.</summary>
+        public static string Name(WorkSession work)
+        {
+            if (work.IsCeo)
+            {
+                return "이사회";
+            }
+
+            // 두 단계 위가 상사예요. 이미 맨 위 직급이면 상사는 대표예요.
+            int top = WorkRules.TopLevelOf(work.Career, work.Track);
+            string rank = work.Level >= top
+                ? "대표" : WorkRules.RankName(work.Career, work.Track, Math.Min(work.Level + 2, top));
+            string surname = s_surnames[(int)(Seed(work) % (uint)s_surnames.Length)];
+            return $"{surname} {rank}님";
+        }
+
+        /// <summary>상사의 얼굴(도트 그림)이에요. 대표는 얼굴이 없어요.</summary>
+        public static Texture2D Face(WorkSession work)
+        {
+            if (work.IsCeo)
+            {
+                return null;
+            }
+
+            uint seed = Seed(work);
+            string key = seed.ToString();
+            if (!s_faces.TryGetValue(key, out Texture2D face) || face == null)
+            {
+                face = PixelFigure.Draw(Look(seed), new PixelPose(
+                    new CharacterPose { Yaw = CharacterPose.StandYaw, Eyes = 1f })).ToTexture("상사 얼굴");
+                s_faces[key] = face;
+            }
+
+            return face;
+        }
+
+        /// <summary>그 일의 지금 상황 글이에요. 그 일을 한 번 끝낼 때마다 다음 글로 넘어가요.</summary>
+        public static string Situation(WorkSession work, WorkEventKind kind) =>
+            s_situations[Tier(work)][(int)kind][work.TurnsOf(kind) % 5];
+
+        /// <summary>일을 끝낸 뒤의 한마디예요 ("서 과장님: \"수고했어요\"").</summary>
+        public static string Remark(WorkSession work)
+        {
+            int band = work.BossFavor >= HighFavor ? 0 : work.BossFavor >= LowFavor ? 1 : 2;
+            return $"{Name(work)}: \"{s_remarks[band][work.TurnsTotal % 5]}\"";
+        }
+
+        /// <summary>승진한 날, 신입 때 듣던 말 한 줄이에요 (설계 3-2-5).</summary>
+        public static string OldWords(WorkSession work) => s_situations[0][0][work.TurnsTotal % 5];
+
+        /// <summary>
+        /// 승진한 날의 알림이에요 (설계 3-2-5): 새 자리, 맡길 수 있게 된 것, 신입 때 듣던 말을 이번에는 내가 해요.
+        /// </summary>
+        public static WorkCardData Promoted(WorkSession work, Action close)
+        {
+            string seat = work.IsCeo ? "대표실로" : work.Level >= 4 ? "팀장석으로" : "창가 자리로";
+            string unlock = work.Level == TeamRules.HireLevel ? "이제 팀원을 뽑고 일을 맡길 수 있어요\n" : string.Empty;
+            return new WorkCardData
+            {
+                Title = $"승진! {work.RankName}",
+                Message = $"{seat} 옮겼어요\n{unlock}후배에게 한마디: \"{OldWords(work)}\"",
+                Buttons = new List<CardButton> { WorkEventPresenter.Button("확인", close) },
+            };
+        }
+
+        /// <summary>
+        /// 사건 카드에 시킨 사람·상황·지금 호감과 직급에 맞는 고르기를 입혀요. 버튼의 순서와 하는 일은 그대로예요.
+        /// </summary>
+        public static void Dress(WorkCardData card, WorkSession work, WorkEventKind kind)
+        {
+            foreach ((string from, string to) in Labels(Tier(work)))
+            {
+                Rename(card, from, to);
+            }
+
+            if (work.IsCeo)
+            {
+                card.Message = card.Message.Replace("상사 호감", FavorName(work));
+            }
+
+            card.Message = $"{Asker(work, kind)}\n\"{Situation(work, kind)}\"\n"
+                + $"지금 {FavorName(work)} {work.BossFavor}\n{card.Message}";
+            card.Face = Face(work);
+        }
+
+        // 사원~과장 0, 부장~이사 1, 대표 2 (게시판 75의 표: 보상은 같고 글과 고르기만 달라요).
+        private static int Tier(WorkSession work) => work.IsCeo ? 2 : work.Level >= 4 ? 1 : 0;
+
+        private static string Asker(WorkSession work, WorkEventKind kind)
+        {
+            switch (Tier(work))
+            {
+                case 0: return $"{Name(work)}이 시켰어요";
+                case 1: return work.Team.Members.Count > 0
+                    ? $"팀원 {UiText.Subject(work.Team.Members[work.TurnsOf(kind) % work.Team.Members.Count].Name)} 올렸어요"
+                    : "팀에서 올라온 일이에요";
+                default: return "대표가 정할 일이에요";
+            }
+        }
+
+        private static IEnumerable<(string, string)> Labels(int tier)
+        {
+            if (tier == 1)
+            {
+                yield return ("받기", "직접 챙기기");
+                yield return ("거절", "돌려보내기");
+                yield return ("도전하기", "직접 검토하기");
+                yield return ("바로 고치기", "바로 수습하기");
+            }
+            else if (tier == 2)
+            {
+                yield return ("받기", "참석하기");
+                yield return ("거절", "미루기");
+                yield return ("도전하기", "계약 챙기기");
+                yield return ("바로 고치기", "비상 지휘하기");
+            }
+        }
+
+        // 버튼 글자와 안내 줄의 "이름:"을 함께 바꿔요.
+        private static void Rename(WorkCardData card, string from, string to)
+        {
+            CardButton button = card.Buttons.Find(b => b.Label == from);
+            if (button != null)
+            {
+                button.Label = to;
+                card.Message = card.Message.Replace(from + ":", to + ":");
+            }
+        }
+
+        // string.GetHashCode는 실행 환경마다 달라질 수 있어서 직접 섞어요 (FNV-1a).
+        private static uint Seed(WorkSession work)
+        {
+            uint hash = 2166136261;
+            foreach (char c in $"{work.CompanyName}:{work.Level}")
+            {
+                hash = unchecked((hash ^ c) * 16777619);
+            }
+
+            return hash;
+        }
+
+        private static PixelLook Look(uint seed)
+        {
+            string Pick(string[] list, int shift) => list[(int)((seed >> shift) % (uint)list.Length)];
+            var parts = new List<KeyValuePair<string, string>>
+            {
+                new KeyValuePair<string, string>("head", "#F1CBAF"),
+                new KeyValuePair<string, string>(Pick(s_hairs, 4), Pick(s_hairColors, 8)),
+                new KeyValuePair<string, string>("eyes", "#2B1F1D"),
+                new KeyValuePair<string, string>("top_shirt", Pick(s_shirts, 12)),
+            };
+            if (((seed >> 16) & 1) == 1)
+            {
+                parts.Add(new KeyValuePair<string, string>("glasses", "#3A3A44"));
+            }
+
+            return PixelLook.From(parts, Vector3.one);
+        }
+    }
+}

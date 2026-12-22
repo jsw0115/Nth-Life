@@ -247,6 +247,7 @@ namespace NthLife.Life
             {
                 if (IsRetired)
                 {
+                    Inbox.Clear();
                     Team.Clear(); // 정년퇴직하면 팀과 장비도 없어져요: 노후 쉬기에 의자 덤이 안 붙어요 (결정 571)
                 }
 

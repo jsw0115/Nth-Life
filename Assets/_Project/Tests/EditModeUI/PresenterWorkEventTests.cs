@@ -90,12 +90,95 @@ namespace NthLife.UI.Tests
         {
             bool handled = false;
             WorkCardData card = WorkEventPresenter.Outage(() => handled = true);
+            Assert.That(card.Buttons[0].Label, Is.EqualTo("바로 고치기"));
             Assert.That(card.Title, Is.EqualTo("서버 장애!"));
             Assert.That(card.Message, Does.Contain("실적 +3 · 평판 +2"));
             Assert.That(card.Message, Does.Not.Contain("놓치면"), "놓쳐도 벌점이 없어요 (결정 580)");
             Assert.That(card.Buttons.Count, Is.EqualTo(1));
             card.Buttons[0].Click();
             Assert.That(handled, Is.True);
+        }
+
+        // 게시판 47: 택시비는 받는 돈이고, 장애는 원인까지 찾을 수 있어요.
+        [Test]
+        public void TaxiFareReadsAsIncomeAndOutageCanDig()
+        {
+            Assert.That(WorkEventPresenter.Overtime(s_none, s_none).Message,
+                Does.Contain($"택시비 +{UiText.Money(WorkRules.TaxiFare)} 받음"));
+            string log = string.Empty;
+            WorkCardData card = WorkEventPresenter.Outage(() => log += "A", null, () => log += "D");
+            Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "바로 고치기", "원인까지 찾기" }));
+            Assert.That(card.Message, Does.Contain("원인까지 찾기: 같은 보상 · 멘탈 −3 · 기술 부채 −5"));
+            card.Buttons.ForEach(b => b.Click());
+            Assert.That(log, Is.EqualTo("AD"));
+        }
+
+        // 게시판 47·3-2-4: 상사는 회사+직급으로 늘 같고, 카드에 시킨 사람·상황·지금 호감이 붙어요.
+        [Test]
+        public void EventCardsTellWhoAskedWhat()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            string name = BossPresenter.Name(play.Work);
+            Assert.That(name, Is.EqualTo(BossPresenter.Name(WorkPlay.Begin().Work)).And.EndsWith("님"));
+            Assert.That(BossPresenter.Face(play.Work), Is.SameAs(BossPresenter.Face(play.Work)).And.Not.Null);
+            WorkCardData card = Dressed(play.Work, WorkEventKind.ForcedOvertime);
+            Assert.That(card.Message, Does.StartWith($"{name}이 시켰어요\n\""));
+            Assert.That(card.Message, Does.Contain($"지금 상사 호감 {play.Work.BossFavor}"));
+            Assert.That(card.Face, Is.Not.Null);
+            Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "받기", "거절" }));
+            var seen = new System.Collections.Generic.List<string>();
+            for (var i = 0; i < 5; i++)
+            {
+                seen.Add(BossPresenter.Situation(play.Work, WorkEventKind.ForcedOvertime));
+                play.Work.Turn(WorkEventKind.ForcedOvertime);
+            }
+
+            Assert.That(seen.Distinct().Count(), Is.EqualTo(5));
+            Assert.That(BossPresenter.Remark(play.Work), Does.StartWith(name + ": \""));
+        }
+
+        // 게시판 75: 직급마다 글과 고르기가 달라요. 보상 줄은 같아요.
+        [Test]
+        public void SeniorRanksGetOtherChoices()
+        {
+            WorkPlay manager = WorkPlay.AtLevel(4);
+            WorkCardData card = Dressed(manager.Work, WorkEventKind.ForcedOvertime);
+            Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "직접 챙기기", "돌려보내기" }));
+            Assert.That(card.Message, Does.Contain("직접 챙기기: 실적 +3").And.Contain("돌려보내기: 상사 호감"));
+            Assert.That(card.Message, Does.Contain("팀에서 올라온 일이에요"));
+            Assert.That(BossPresenter.Name(WorkPlay.AtLevel(5).Work), Does.EndWith(" 대표님"), "이사의 상사");
+            EndingFlowTests.Ceo(out WorkSession ceo);
+            card = Dressed(ceo, WorkEventKind.ForcedOvertime);
+            Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "참석하기", "미루기" }));
+            Assert.That(card.Message, Does.Contain($"지금 이사회 신뢰 {ceo.BossFavor}").And.Not.Contain("상사 호감"));
+            Assert.That(card.Face, Is.Null);
+            Assert.That(BossPresenter.Name(ceo), Is.EqualTo("이사회"));
+        }
+
+        // E-04: 동료에게 갚을 부탁은 이직하거나 정년퇴직하면 사라져요.
+        [Test]
+        public void TransferAndRetirementDropTheFavor()
+        {
+            WorkPlay moved = OwingFavor(WorkPlay.Tenured(3));
+            moved.MoveToBrightLabs();
+            Assert.That(moved.Work.Inbox.Count, Is.EqualTo(0));
+            WorkPlay retired = OwingFavor(WorkPlay.Retiring(3));
+            Assert.That(retired.Work.Settle().Retired, Is.True);
+            Assert.That(retired.Work.Inbox.Count, Is.EqualTo(0));
+        }
+
+        private static WorkPlay OwingFavor(WorkPlay play)
+        {
+            play.Work.Miss(new WorkEvent(WorkEventKind.ServerOutage, 5));
+            Assert.That(play.Work.AskColleague(play.Work.Inbox.Items.Last()), Is.True);
+            return play;
+        }
+
+        private static WorkCardData Dressed(WorkSession work, WorkEventKind kind)
+        {
+            WorkCardData card = WorkEventPresenter.Overtime(s_none, s_none);
+            BossPresenter.Dress(card, work, kind);
+            return card;
         }
 
         [Test]

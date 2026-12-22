@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Text.RegularExpressions;
 using NthLife.Characters;
 using NthLife.DataModels;
@@ -1622,6 +1623,122 @@ namespace NthLife.UI.Tests
             AssertCardFits(popup);
         }
 
+        // 게시판 74: 업무함의 가장 긴 야근 카드(맡기기·부탁 버튼), 후배 셋 고르기, 고용 확인, 까닭이 붙은 사직서, 동료의 부탁.
+        [Test]
+        public void DelegationCardsFit()
+        {
+            WorkPlay play = ThreeJuniors();
+            play.Work.AskColleague(Missed(play.Work, WorkEventKind.ServerOutage));
+            InboxItem item = Missed(play.Work, WorkEventKind.ForcedOvertime);
+            Action none = () => { };
+            WorkCardData late = WorkEventPresenter.Overtime(none, none, none);
+            TeamPresenter.AddHelpers(late, play.Work, item, none, none);
+            Assert.That(late.Buttons.Select(b => b.Label), Does.Contain("동료에게 부탁하기 · 갚기 전"));
+            Assert.That(late.Buttons.Last().Label, Is.EqualTo("나중에"));
+            AssertAllFit(late, TeamPresenter.PickJunior(play.Work, item, i => { }, none),
+                TeamPresenter.HireConfirm(play.Work, none, none), WorkEventPresenter.Favor(none, none),
+                WorkEventPresenter.Resignation("김하늘", true, 123_456_789L, none, none, none,
+                    UiText.ResignReason(new TeamMember(0, Dept.Planning))));
+        }
+
+        private static WorkPlay ThreeJuniors()
+        {
+            WorkPlay play = WorkPlay.AtLevel(3, basePay: 10_000_000);
+            play.School.AddMoney(1_000_000_000L);
+            Dept[] depts = { Dept.None, Dept.Planning, Dept.Sales };
+            for (var i = 0; i < depts.Length; i++)
+            {
+                play.Work.Team.Hire();
+                play.Work.Team.Assign(i, depts[i]);
+            }
+
+            return play;
+        }
+
+        private void AssertAllFit(params WorkCardData[] cards)
+        {
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            foreach (WorkCardData card in cards)
+            {
+                popup.Bind(card);
+                AssertCardFits(popup);
+                foreach (TMP_Text text in popup.GetComponentsInChildren<TMP_Text>())
+                {
+                    AssertGlyphs(text.font, text.text);
+                }
+            }
+        }
+
+        // 글자가 그려지는 폰트에 모두 있어요.
+        private static void AssertGlyphs(TMP_FontAsset font, string text) => Assert.That(
+            text.Where(c => c != '\n' && !font.HasCharacter(c, true, true)).Distinct(), Is.Empty, "폰트에 없는 글자");
+
+        // 카드에 다 나오지 않는 글(상사 성, 한마디, 상황)과, 머리 모양·안경마다의 얼굴 그림이에요 (게시판 47).
+        [Test]
+        public void BossTextsAreInTheFontAndEveryFaceDraws()
+        {
+            var assets = AssetDatabase.LoadAssetAtPath<UiAssets>("Assets/_Project/Art/UI/UiAssets.asset");
+            string all = string.Concat((string[])BossField("s_surnames"))
+                + string.Concat(((string[][])BossField("s_remarks")).SelectMany(line => line))
+                + string.Concat(((string[][][])BossField("s_situations")).SelectMany(t => t).SelectMany(line => line));
+            AssertGlyphs(assets.BodyFont, all);
+            MethodInfo look = typeof(BossPresenter).GetMethod("Look", BindingFlags.Static | BindingFlags.NonPublic);
+            for (uint i = 0; i < 10; i++)
+            {
+                uint seed = ((i % 5) << 4) | ((i / 5) << 16);
+                var drawn = (PixelLook)look.Invoke(null, new object[] { seed });
+                Assert.That(() => PixelFigure.Draw(drawn, new PixelPose(new CharacterPose { Eyes = 1f })),
+                    Throws.Nothing);
+            }
+        }
+
+        private static object BossField(string name) =>
+            typeof(BossPresenter).GetField(name, BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
+
+        // 게시판 47·75: 얼굴·시킨 사람·상황·호감이 붙은 가장 긴 카드들이에요 (상황 다섯 개를 모두 돌려요).
+        [Test]
+        public void DressedEventCardsFit()
+        {
+            WorkPlay junior = WorkPlay.AtLevel(3, basePay: 10_000_000);
+            WorkPlay manager = WorkPlay.AtLevel(4, basePay: 10_000_000);
+            EndingFlowTests.Ceo(out WorkSession ceo);
+            foreach (WorkSession work in new[] { junior.Work, manager.Work, ceo })
+            {
+                work.Team.Hire();
+                InboxItem item = Missed(work, WorkEventKind.ForcedOvertime);
+                for (var turn = 0; turn < 5; turn++)
+                {
+                    AssertDressedFit(work, item);
+                }
+            }
+
+            AssertAllFit(BossPresenter.Promoted(junior.Work, () => { }), BossPresenter.Promoted(ceo, () => { }));
+        }
+
+        private void AssertDressedFit(WorkSession work, InboxItem item)
+        {
+            Action none = () => { };
+            (WorkEventKind, WorkCardData)[] cards =
+            {
+                (WorkEventKind.ForcedOvertime, WorkEventPresenter.Overtime(none, none, none)),
+                (WorkEventKind.DeadlineOvertime, WorkEventPresenter.Deadline(none, none, none)),
+                (WorkEventKind.ServerOutage, WorkEventPresenter.Outage(none, none, none)),
+            };
+            foreach ((WorkEventKind kind, WorkCardData card) in cards)
+            {
+                BossPresenter.Dress(card, work, kind);
+                TeamPresenter.AddHelpers(card, work, item, none, none);
+                AssertAllFit(card);
+                work.Turn(kind);
+            }
+        }
+
+        private static InboxItem Missed(WorkSession work, WorkEventKind kind)
+        {
+            work.Miss(new WorkEvent(kind, 300));
+            return work.Inbox.Items.Last(i => i.Kind == kind);
+        }
+
         // 회사 카드는 줄이 셋이고 버튼이 여섯이에요. 번아웃 단계가 가장 긴 "지침" 쪽으로 가도 한 카드에 들어가요 (결정 412).
         [Test]
         public void CompanyCardFits()
@@ -1700,6 +1817,22 @@ namespace NthLife.UI.Tests
             Assert.That(card.Buttons.Count, Is.EqualTo(WorkCardData.MaxButtons));
             WorkCardPopup popup = Build<WorkCardPopup>();
             popup.Bind(card);
+            AssertCardFits(popup);
+        }
+
+        // 직급 이름이 더 긴 개발자(시니어부터)의 부서 전 팀원 버튼도 한 줄이에요 (게시판 74).
+        [Test]
+        public void TeamCardFitsForJuniorDeveloper()
+        {
+            WorkPlay play = WorkPlay.AtLevel(2, Career.Developer, basePay: 10_000_000);
+            play.School.AddMoney(1_000_000_000L);
+            for (var i = 0; i < TeamRules.MaxMembers; i++)
+            {
+                Assert.That(play.Work.Hire(), Is.True);
+            }
+
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            popup.Bind(TeamPresenter.Card(play.Work, () => { }, i => { }, e => { }, () => { }));
             AssertCardFits(popup);
         }
 

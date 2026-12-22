@@ -1558,7 +1558,7 @@ namespace NthLife.UI.Tests
         public static WorkPlay AtLevel(int level, Career career = Career.Office, int basePay = 2000000)
         {
             WorkPlay play = Begin(career, ability: 84, firstYears: 1, basePay: basePay);
-            for (var year = 0; year < 12 && play.Work.Level < level; year++)
+            for (var year = 0; year < 30 && play.Work.Level < level; year++)
             {
                 play.Year();
                 if (play.Work.ExamDue)

@@ -318,6 +318,19 @@ namespace NthLife.UI
             }
         }
 
+        /// <summary>사직서에 적힌 까닭이에요: 맡긴 일이 있었는지, 부서가 있었는지에 따라 세 가지예요 (게시판 74).</summary>
+        public static string ResignReason(TeamMember member)
+        {
+            if (member.Delegated > 0)
+            {
+                return $"\"맡기신 일 {member.Delegated}건까지 하다 지쳤어요\"";
+            }
+
+            return member.Dept == Dept.None
+                ? "\"부서도 없이 자리만 지키기 힘들어요\""
+                : $"\"{DeptName(member.Dept)} 일만 계속하려니 지쳤어요\"";
+        }
+
         /// <summary>팀원 부서 이름: 없음·기획·개발·영업 (구현계획_팀부서장비, 결정 563).</summary>
         public static string DeptName(Dept dept)
         {
@@ -737,6 +750,7 @@ namespace NthLife.UI
                 case WorkEventKind.DeadlineOvertime: return "마감 임박!";
                 case WorkEventKind.StockRumor: return "급등 소문!"; // 구현계획_돈메뉴 M10
                 case WorkEventKind.TeamResignation: return "사직서 도착!"; // 구현계획_팀부서장비 T7
+                case WorkEventKind.ColleagueFavor: return "동료의 부탁!"; // 게시판 74
                 default: return "서버 장애!";
             }
         }

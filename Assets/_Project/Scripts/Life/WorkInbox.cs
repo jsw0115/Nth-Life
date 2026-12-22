@@ -56,7 +56,13 @@ namespace NthLife.Life
         /// <summary>그 일을 꺼내고 true예요. 이미 꺼냈으면 false라 같은 일을 두 번 처리하지 못해요.</summary>
         public bool Remove(InboxItem item) => _items.Remove(item);
 
-        /// <summary>모두 비워요 (이직·사직·정년·결산).</summary>
+        /// <summary>동료에게 갚을 부탁이 있는지예요. 갚기 전에는 다시 부탁하지 못해요 (E-04).</summary>
+        public bool OwesFavor => _items.Exists(item => item.Kind == WorkEventKind.ColleagueFavor);
+
+        /// <summary>연말 정리·결산에서는 동료의 부탁만 남기고 비워요 (E-04).</summary>
+        public void ClearKeepingFavor() => _items.RemoveAll(item => item.Kind != WorkEventKind.ColleagueFavor);
+
+        /// <summary>모두 비워요 (이직·사직·정년).</summary>
         public void Clear() => _items.Clear();
     }
 }

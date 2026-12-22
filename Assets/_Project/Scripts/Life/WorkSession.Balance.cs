@@ -80,13 +80,18 @@ namespace NthLife.Life
                 return;
             }
 
-            bool half = late != null;
-            AddPerformance(WorkRules.Gain(WorkRules.ForcedAcceptPerformance, half));
+            OvertimeGains(late != null);
+            Turn(WorkEventKind.ForcedOvertime);
             WorkRules.ApplySnack(_school, snack, WorkRules.ForcedAcceptMental);
-            BossFavor = Clamp100(BossFavor + WorkRules.Gain(WorkRules.ForcedAcceptFavor, half));
-            _school.AddMoney(WorkRules.Gain(WorkRules.TaxiFare, half));
             OvertimeCount++;
             ForcedAccepted++;
+        }
+
+        private void OvertimeGains(bool half)
+        {
+            AddPerformance(WorkRules.Gain(WorkRules.ForcedAcceptPerformance, half));
+            BossFavor = Clamp100(BossFavor + WorkRules.Gain(WorkRules.ForcedAcceptFavor, half));
+            _school.AddMoney(WorkRules.Gain(WorkRules.TaxiFare, half));
         }
 
         /// <summary>강제 야근을 직접 거절해요. 상사 호감 -5, 워라밸 포인트 +2이고 늦게 거절해도 같아요 (E-05).</summary>
@@ -99,6 +104,7 @@ namespace NthLife.Life
 
             BossFavor = Clamp100(BossFavor + WorkRules.ForcedDeclineFavor);
             EarnLifePoints(WorkRules.DeclinedOvertimePoints);
+            Turn(WorkEventKind.ForcedOvertime);
         }
 
         // 워라밸 포인트를 벌어요. 칼퇴 문화가 열릴 수 있어요.
@@ -134,6 +140,7 @@ namespace NthLife.Life
             _school.AddMoney(WorkRules.Gain(WorkRules.TaxiFare, half));
             WorkRules.ApplySnack(_school, snack);
             OvertimeCount++;
+            Turn(WorkEventKind.DeadlineOvertime);
         }
 
         private void PassDeadline(bool half)
@@ -143,17 +150,30 @@ namespace NthLife.Life
             _school.AddMoney(WorkRules.Gain(WorkRules.DeadlineReward, half));
         }
 
-        /// <summary>서버 장애를 대응했어요. 실적 +3, 평판 +2이고 업무함에서 늦게 하면 절반이에요 (인생 초안 3-7, E-02).</summary>
-        public void HandleOutage(InboxItem late = null)
+        /// <summary>
+        /// 서버 장애를 대응했어요. 실적 +3, 평판 +2이고 업무함에서 늦게 하면 절반이에요 (인생 초안 3-7, E-02).
+        /// rootCause면 원인까지 찾아요 (게시판 47).
+        /// </summary>
+        public void HandleOutage(InboxItem late = null, bool rootCause = false)
         {
             if (!Take(late))
             {
                 return;
             }
 
-            AddPerformance(WorkRules.Gain(WorkRules.OutageFixPerformance, late != null));
-            Reputation = Clamp100(Reputation + WorkRules.Gain(WorkRules.OutageFixReputation, late != null));
+            OutageGains(late != null);
             OutagesHandled++;
+            Turn(WorkEventKind.ServerOutage);
+            if (rootCause)
+            {
+                DigUpRootCause();
+            }
+        }
+
+        private void OutageGains(bool half)
+        {
+            AddPerformance(WorkRules.Gain(WorkRules.OutageFixPerformance, half));
+            Reputation = Clamp100(Reputation + WorkRules.Gain(WorkRules.OutageFixReputation, half));
         }
 
         /// <summary>워라밸 포인트를 쓸 수 있는지: 1점 이상이고 멘탈이 아직 상한 아래예요 (포인트를 헛되이 쓰지 않게).</summary>
