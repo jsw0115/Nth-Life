@@ -201,6 +201,7 @@ namespace NthLife.UI.Tests
                 rig.Map.Teleport(Place.Work);
                 rig.Map.SetHint("다음은 회사 · 다시 누르면 취소", false);
                 rig.Call("NextSlot");
+                rig.Call("Update"); // 다음 프레임이 표시를 되돌리지 않는지도 봐요
                 Assert.That(Title(rig), Is.EqualTo("노후"));
                 Assert.That(rig.Map.Here, Is.EqualTo(Place.Home));
                 string[] shown = rig.Map.GetComponentsInChildren<TMP_Text>().Select(t => t.text).ToArray();

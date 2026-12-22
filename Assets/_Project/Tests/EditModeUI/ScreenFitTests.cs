@@ -1516,15 +1516,22 @@ namespace NthLife.UI.Tests
                 }
             }
 
-            var assets = AssetDatabase.LoadAssetAtPath<UiAssets>("Assets/_Project/Art/UI/UiAssets.asset");
             foreach (WorkCardData card in cards)
             {
                 popup.Bind(card);
                 AssertCardFits(popup);
-                string text = card.Title + card.Message + string.Concat(card.Buttons.Select(b => b.Label));
-                foreach (char c in text.Where(c => c != '\n'))
+                AssertGlyphs(popup);
+            }
+        }
+
+        // 보이는 글자가 그 글이 쓰는 폰트(제목과 본문이 달라요)에 다 있는지 봐요.
+        private static void AssertGlyphs(WorkCardPopup popup)
+        {
+            foreach (TMP_Text text in popup.GetComponentsInChildren<TMP_Text>())
+            {
+                foreach (char c in text.text.Where(c => c != '\n'))
                 {
-                    Assert.That(assets.BodyFont.HasCharacter(c, true, true), Is.True, $"폰트에 없는 글자 {c}");
+                    Assert.That(text.font.HasCharacter(c, true, true), Is.True, $"{text.font.name}에 없는 글자 {c}");
                 }
             }
         }
@@ -1558,8 +1565,10 @@ namespace NthLife.UI.Tests
             popup.Bind(spending);
             Assert.That(popup.GetComponentsInChildren<ClayButton>().Length, Is.EqualTo(4));
             AssertCardFits(popup);
+            AssertGlyphs(popup);
             popup.Bind(EndingPresenter.ChildHelp("가나다라마바사아", none));
             AssertCardFits(popup);
+            AssertGlyphs(popup);
         }
 
         // 가장 작은 화면(360×640)의 생활비 대출 카드예요: 큰 금액·월 납입과 합친 장부의 남은 달, 제목은 노후 것과 직장 월급날
