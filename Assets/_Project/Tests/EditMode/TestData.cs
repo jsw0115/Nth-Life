@@ -49,6 +49,13 @@ namespace NthLife.Tests
             return Parse<QuizBankData>(File.ReadAllText(path));
         }
 
+        /// <summary>수능 자료 한 묶음 (korean, math, english, inquiry).</summary>
+        public static SuneungBankData Suneung(string area)
+        {
+            string path = ProjectDataPath(Path.Combine("QuizBank", "v1"), "suneung_" + area + ".json");
+            return Parse<SuneungBankData>(File.ReadAllText(path));
+        }
+
         /// <summary>여섯 묶음을 모두 읽어 만든 문제 은행.</summary>
         public static QuizBank Bank()
         {
