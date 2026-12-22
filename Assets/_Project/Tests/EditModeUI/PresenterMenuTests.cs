@@ -144,10 +144,9 @@ namespace NthLife.UI.Tests
             WorkCardData card = MenuPresenter.Settings(s, key => { }, s_none);
             Assert.That(card.Buttons.Select(b => b.Kind), Is.EqualTo(new[]
             {
-                ButtonKind.Primary, ButtonKind.Secondary, ButtonKind.Secondary, ButtonKind.Primary,
-                ButtonKind.Primary,
+                ButtonKind.Primary, ButtonKind.Secondary, ButtonKind.Primary, ButtonKind.Primary,
             }));
-            Assert.That(card.Buttons[3].Label, Is.EqualTo("글자 크기: 크게"));
+            Assert.That(card.Buttons[2].Label, Is.EqualTo("글자 크기: 크게"));
         }
 
         [Test]
