@@ -171,6 +171,17 @@ namespace NthLife.UI.Tests
 
         private static FinanceSession Finance(TownRig rig) => rig.Get<FinanceSession>("_finance");
 
+        // 첫 칸에 태어나 이미 결혼한 자녀 "하늘" 하나를 가진 가족을 되살려요.
+        internal static void RestoreMarriedChild(TownRig rig)
+        {
+            var data = new FamilySaveData
+            {
+                has_family = true, relation = (int)Relation.Married, spouse = (int)SpouseJob.Office,
+            };
+            data.children.Add(new ChildSaveData { name = "하늘", born_slot = 0, married = true, marry_rolled = true });
+            Finance(rig).RestoreFamily(data);
+        }
+
         // 돈이 없고 어른 자녀(첫 칸에 태어난)가 있는 노후 판이에요.
         private static TownRig PoorWithChild(out JobPlay jobs)
         {
@@ -180,15 +191,7 @@ namespace NthLife.UI.Tests
                 jobs.School.PassRetiredSlot();
             }
 
-            var data = new FamilySaveData
-            {
-                has_family = true, relation = (int)Relation.Married, spouse = (int)SpouseJob.Office,
-            };
-            data.children.Add(new ChildSaveData
-            {
-                name = "하늘", born_slot = 0, married = true, marry_rolled = true,
-            });
-            Finance(rig).RestoreFamily(data);
+            RestoreMarriedChild(rig);
             jobs.School.AddMoney(-jobs.School.Money);
             rig.Call("NextSlot");
             return rig;

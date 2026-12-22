@@ -1504,10 +1504,7 @@ namespace NthLife.UI.Tests
         public void StoryAndFarewellCardsFit()
         {
             WorkCardPopup popup = Build<WorkCardPopup>();
-            var wedding = new OldAgeFacts(Relation.Married, "가나다라마바사아", true, "", "가나다라마바사아");
-            var cards = OldAgeStoryTests.AllFacts().Append(wedding)
-                .SelectMany(f => Enumerable.Range(25, 76).Select(end => OldAgeStories.Pick(end, f)))
-                .Select(story => EndingPresenter.Story(story, (type, gain) => { })).ToList();
+            List<WorkCardData> cards = EveryStoryCard();
             string[] juniors = { "가나다라마바사아", "가나다라마바사아", "가나다라마바사아" };
             foreach (Career career in Enum.GetValues(typeof(Career)))
             {
@@ -1524,6 +1521,14 @@ namespace NthLife.UI.Tests
                 AssertCardFits(popup);
                 AssertGlyphs(popup);
             }
+        }
+
+        private static List<WorkCardData> EveryStoryCard()
+        {
+            var wedding = new OldAgeFacts(Relation.Married, "가나다라마바사아", true, "", "가나다라마바사아");
+            return OldAgeStoryTests.AllFacts().Append(wedding)
+                .SelectMany(f => Enumerable.Range(25, 76).Select(end => OldAgeStories.Pick(end, f)))
+                .Select(story => EndingPresenter.Story(story, (type, gain) => { })).ToList();
         }
 
         // 보이는 글자가 그 글이 쓰는 폰트(제목과 본문이 달라요)에 다 있는지 봐요.
@@ -1564,10 +1569,15 @@ namespace NthLife.UI.Tests
             WorkCardPopup popup = Build<WorkCardPopup>();
             WorkCardData spending = EndingPresenter.Spending(session, picks, true, level => { }, none);
             Assert.That(spending.Message, Does.Contain("69,999,999원").And.Contain("행복한 노후"));
-            popup.Bind(spending);
+            WorkCardData student = EndingPresenter.Spending(session, picks, true, level => { }, none, true); // 학자금 안내
+            foreach (WorkCardData card in new[] { student, spending })
+            {
+                popup.Bind(card);
+                AssertCardFits(popup);
+                AssertGlyphs(popup);
+            }
+
             Assert.That(popup.GetComponentsInChildren<ClayButton>().Length, Is.EqualTo(4));
-            AssertCardFits(popup);
-            AssertGlyphs(popup);
             popup.Bind(EndingPresenter.ChildHelp("가나다라마바사아", none));
             AssertCardFits(popup);
             AssertGlyphs(popup);

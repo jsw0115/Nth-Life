@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
-using NthLife.DataModels;
 using NthLife.Gauges;
 using NthLife.Life;
 using NUnit.Framework;
@@ -127,16 +126,7 @@ namespace NthLife.UI.Tests
                     jobs.School.PassRetiredSlot(); // 자녀 나이는 지난 칸으로 세요
                 }
 
-                var data = new FamilySaveData
-                {
-                    has_family = true, relation = (int)Relation.Married, spouse = (int)SpouseJob.Office,
-                };
-                data.children.Add(new ChildSaveData
-                {
-                    name = "하늘", born_slot = jobs.School.SlotsDone - 100, // 이 묶음에 서른
-                    married = true, marry_rolled = true,
-                });
-                rig.Get<FinanceSession>("_finance").RestoreFamily(data);
+                OldAgeSpendingFlowTests.RestoreMarriedChild(rig); // 이 묶음이 끝나면 서른이에요
                 Click(rig, "5년 보내기");
                 Click(rig, "확인");
                 Assert.That(Title(rig), Is.EqualTo("자녀 결혼"));
