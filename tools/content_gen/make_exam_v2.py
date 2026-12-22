@@ -758,7 +758,7 @@ def good_items(rate, count):
 
 def monthly_goal(goal, done, months):
     v = (goal - done) // months
-    return number(f'올해 목표 {num(goal)}건 가운데 {num(done)}건을 했어요. 남은 {months}달 동안 달마다 몇 건씩 하면 돼요?', v, '건',
+    return number(f'올해 목표 {num(goal)}건 가운데 {num(done)}건을 했어요. 남은 {months}달에 똑같이 나누면 한 달에 몇 건이에요?', v, '건',
                   [goal - done, goal // 12, goal // months, v + 10, v - 10],
                   f'남은 건수를 달로 나눠서 ({num(goal)} - {num(done)}) ÷ {months} = {v}건이에요.')
 
