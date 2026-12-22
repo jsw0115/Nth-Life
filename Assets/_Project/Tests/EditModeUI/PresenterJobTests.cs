@@ -175,6 +175,7 @@ namespace NthLife.UI.Tests
             quiz.Answer(2);
             Assert.That(answers, Is.EqualTo(new[] { 2 }));
             app.CodingTest.Answer(0);
+            app.CodingTest.Next();
             Assert.That(presenter.Quiz(app.CodingTest, JobPresenter.CodingTitle, i => { }).Header,
                 Is.EqualTo("코딩 테스트 2/10"));
         }
@@ -195,6 +196,7 @@ namespace NthLife.UI.Tests
                 Assert.That(quiz.Options.Count, Is.EqualTo(HiringRules.OptionCount("S")));
                 AssertNoStyle(new List<string>(quiz.Options) { quiz.Header, quiz.Question, quiz.Code });
                 app.Interview.Answer(0);
+                app.Interview.Next();
             }
         }
 
@@ -222,13 +224,63 @@ namespace NthLife.UI.Tests
             ApplyResultScreenData data = play.Presenter().CodingResult(() => calls.Add("i"), () => calls.Add("o"));
             Assert.That(data.Headline, Is.EqualTo("다솜테크"));
             Assert.That(data.Title, Is.EqualTo($"코딩 테스트 {score}점"));
-            Assert.That(data.Lines, Is.EqualTo(new[] { $"합격률 {before}% → {app.ShownRate}%" }));
+            Assert.That(data.Lines, Is.EqualTo(new[]
+            {
+                "10문항 가운데 10문항을 맞혔어요", $"합격률 {before}% → {app.ShownRate}%", "축하해요! 합격률이 올랐어요",
+            }));
             Assert.That(app.ShownRate, Is.GreaterThan(before));
             Assert.That(data.PrimaryLabel, Is.EqualTo("면접 보기"));
             Assert.That(data.SecondaryLabel, Is.EqualTo("다른 회사 고르기"));
             data.Primary();
             data.Secondary();
             Assert.That(calls, Is.EqualTo(new[] { "i", "o" }));
+        }
+
+        [Test]
+        public void LowCodingScoreIsNotCongratulated()
+        {
+            JobPlay play = JobPlay.Graduated("female");
+            play.ReachSeason(Career.Developer);
+            play.AnswerAll(play.Job.Apply("C").CodingTest, false);
+            play.Job.FinishCodingTest();
+            List<string> lines = play.Presenter().CodingResult(() => { }, () => { }).Lines;
+            Assert.That(lines[0], Is.EqualTo("10문항 가운데 0문항을 맞혔어요"));
+            Assert.That(lines[2], Is.EqualTo("면접에서 더 올릴 수 있어요"));
+        }
+
+        // 백틱으로 감싼 부분만 코드 모양이고, 다른 태그는 계속 글자 그대로예요 (게시판 9).
+        [Test]
+        public void BackticksBecomeCodeAndTagsStayBlocked()
+        {
+            Assert.That(QuizView.Styled("`v`의 값은?"), Is.EqualTo(
+                "<color=#2F5D8A><mspace=0.6em><noparse>v</noparse></mspace></color><noparse>의 값은?</noparse>"));
+            Assert.That(QuizView.Styled("<b>굵게</b>"), Is.EqualTo("<noparse><b>굵게</b></noparse>"));
+            Assert.That(QuizView.Styled("`<b>`"), Does.Contain("<noparse><b></noparse>"));
+            Assert.That(QuizView.Styled("짝 없는 ` 기호"), Is.EqualTo("<noparse>짝 없는 ` 기호</noparse>"));
+            Assert.That(QuizView.Styled(string.Empty), Is.Empty);
+        }
+
+        [Test]
+        public void QuizShowsHelpThenReveal()
+        {
+            JobPlay play = JobPlay.Graduated("female");
+            play.School.Gauges.Set(GaugeType.Coding, 100);
+            play.ReachSeason(Career.Developer);
+            InterviewSession run = play.Job.Apply("C").CodingTest;
+            JobPresenter presenter = play.Presenter();
+            QuizScreenData Data() => presenter.Quiz(run, JobPresenter.CodingTitle, i => { });
+            Assert.That(Data().HelpLabel, Is.EqualTo($"보기 지우기 {run.HelpsLeft} · 코딩 실력"));
+            run.RemoveWrong(new SystemRandom(1));
+            Assert.That(Data().Removed, Is.EqualTo(run.Current.Removed));
+            Assert.That(Data().HelpLabel, Is.Empty, "보기가 2개만 남으면 버튼이 없어요");
+            QuizItem item = run.Current;
+            run.TryAnswer(item.AnswerIndex);
+            QuizScreenData shown = Data();
+            Assert.That(shown.Header, Is.EqualTo("코딩 테스트 1/10"), "정답을 보여 주는 동안은 같은 문항이에요");
+            Assert.That(shown.Options, Is.EqualTo(item.Options));
+            Assert.That((shown.Revealed, shown.Picked, shown.CorrectOption),
+                Is.EqualTo((true, item.AnswerIndex, item.AnswerIndex)));
+            Assert.That(shown.HelpLabel, Is.Empty);
         }
 
         [Test]
@@ -241,7 +293,7 @@ namespace NthLife.UI.Tests
             ApplyResultScreenData data = play.Presenter().InterviewResult(failed, () => next++);
             Assert.That(failed.Hired, Is.False);
             Assert.That(data.Title, Is.EqualTo("아쉽게 떨어졌어요"));
-            Assert.That(data.Lines, Is.EqualTo(new[] { $"최종 합격률 {failed.FinalRate}%" }));
+            Assert.That(data.Lines, Is.EqualTo(new[] { $"최종 합격률 {failed.ShownRate}% → {failed.FinalRate}%" }));
             Assert.That(data.PrimaryLabel, Is.EqualTo("다음"));
             Assert.That(data.SecondaryLabel, Is.Empty);
             data.Primary();

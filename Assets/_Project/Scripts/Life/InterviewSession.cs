@@ -78,6 +78,9 @@ namespace NthLife.Life
         /// <summary>바로 앞 문항의 정답을 보여 주는 중인지. 채점은 끝났고 Index도 이미 다음 문항이에요 (게시판 9).</summary>
         public bool Revealed => Picked != NotPicked;
 
+        /// <summary>화면에 보일 문항이 남았는지. 마지막 문항은 정답을 보고 [다음]을 눌러야 끝나요 (게시판 9).</summary>
+        public bool Showing => Revealed || !Done;
+
         /// <summary>화면에 보일 문항의 번호 (0부터). 정답을 보여 주는 중이면 방금 답한 문항이에요.</summary>
         public int ShownIndex => Revealed ? Index - 1 : Index;
 

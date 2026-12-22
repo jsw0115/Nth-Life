@@ -21,6 +21,7 @@ namespace NthLife.UI
         /// <summary>값을 보여 줘요. 보조 버튼 글자가 비면 보조 버튼을 감춰요.</summary>
         public void Bind(ApplyResultScreenData data)
         {
+            LockInput(); // 시험의 [다음]을 두 번 눌러도 결과를 지나치지 않게요 (게시판 9)
             _hud.Show(data.Hud);
             _headline.text = data.Headline;
             _title.text = data.Title;
@@ -31,10 +32,10 @@ namespace NthLife.UI
             }
 
             _primary.SetLabel(data.PrimaryLabel);
-            _primary.OnClick(() => data.Primary());
+            _primary.OnClick(Unlocked(data.Primary));
             _secondary.gameObject.SetActive(!string.IsNullOrEmpty(data.SecondaryLabel));
             _secondary.SetLabel(data.SecondaryLabel);
-            _secondary.OnClick(() => data.Secondary());
+            _secondary.OnClick(Unlocked(data.Secondary));
         }
 
         /// <inheritdoc />

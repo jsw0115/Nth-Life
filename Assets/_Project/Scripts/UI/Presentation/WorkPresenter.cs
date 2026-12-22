@@ -169,17 +169,16 @@ namespace NthLife.UI
         }
 
         /// <summary>승진 시험 문항 하나 (머리 글자 "승진 시험 2/10"). JobPresenter.Quiz와 같은 모양이에요.</summary>
-        public QuizScreenData ExamQuiz(InterviewSession run, Action<int> answer)
+        public QuizScreenData ExamQuiz(
+            InterviewSession run, Action<int> answer, Action help = null, Action next = null)
         {
             const string title = "승진 시험";
-            QuizItem item = run.Current;
-            JobPresenter.SplitCode(item.Text, out string question, out string code);
-            return new QuizScreenData
-            {
-                Hud = Hud(title),
-                Header = $"{title} {run.Index + 1}/{run.Items.Count}", Question = question, Code = code,
-                Options = new List<string>(item.Options), Notice = AdmissionPresenter.FairPlayNotice, Answer = answer,
-            };
+            QuizScreenData data = JobPresenter.QuizOf(run, title, _work.CareerAbility);
+            data.Hud = Hud(title);
+            data.Answer = answer;
+            data.Help = help;
+            data.Next = next;
+            return data;
         }
 
         /// <summary>시험을 마친 카드. 승진은 연말 결산에서 정해져요.</summary>

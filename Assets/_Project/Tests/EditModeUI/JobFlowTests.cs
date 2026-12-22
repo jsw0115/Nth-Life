@@ -1313,6 +1313,95 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 정답을 본 뒤 저장을 따로 부르지 않고 꺼도, 켜면 같은 정답 화면이고 답을 바꿀 수 없어요 (게시판 9).
+        [Test]
+        public void RevealedCodingAnswerStaysFinalAfterRestart()
+        {
+            JobPlay jobs = JobPlay.HighSchoolOnly("female");
+            jobs.ReachSeason(Career.Developer);
+            using (TownRig saved = TownRig.WithPlay(jobs))
+            {
+                saved.Call("ShowCompanyPick");
+                saved.Call("OnCompanyApply", "E");
+                AnswerQuiz(saved, 9);
+                InterviewSession run = saved.Get<InterviewSession>("_quizRun");
+                int wrong = 1 - run.Current.AnswerIndex; // E급은 보기가 2개예요
+                int score = run.Score;
+                saved.Call("OnQuizAnswered", JobPresenter.CodingTitle, wrong);
+                using (TownRig resumed = TownRig.Resumed(saved.Files))
+                {
+                    InterviewSession again = resumed.Get<InterviewSession>("_quizRun");
+                    Assert.That((again.Done, again.Revealed, again.Picked), Is.EqualTo((true, true, wrong)));
+                    Assert.That(QuizHeader(resumed), Is.EqualTo($"{JobPresenter.CodingTitle} 10/10"), "마지막 정답 화면");
+                    resumed.Call("OnQuizAnswered", JobPresenter.CodingTitle, 1 - wrong);
+                    Assert.That(again.Score, Is.EqualTo(score), "답을 못 바꿔요");
+                    JobApplication app = resumed.Get<JobSearchSession>("_job").Current;
+                    Assert.That(app.CodingScore.HasValue, Is.False, "[다음]을 눌러야 점수 화면이에요");
+                    resumed.Call("OnQuizNext", JobPresenter.CodingTitle);
+                    resumed.Call("OnQuizNext", JobPresenter.CodingTitle);
+                    Assert.That(app.CodingScore.HasValue, Is.True);
+                    Assert.That(resumed.Get<ApplyResultView>("_applyResult").gameObject.activeSelf, Is.True);
+                }
+            }
+        }
+
+        // 보기를 지우고 바로 꺼도 쓴 도움은 돌아오지 않고, 지운 보기도 그대로예요 (게시판 9).
+        [Test]
+        public void UsedHelpStaysUsedAfterRestart()
+        {
+            JobPlay jobs = JobPlay.Graduated("female");
+            jobs.School.Gauges.Set(JobPrepRules.CareerAbility(Career.Developer, Education.University), 100);
+            jobs.ReachSeason(Career.Developer);
+            using (TownRig saved = TownRig.WithPlay(jobs))
+            {
+                saved.Call("ShowCompanyPick");
+                saved.Call("OnCompanyApply", "C");
+                InterviewSession run = saved.Get<InterviewSession>("_quizRun");
+                int helps = run.HelpsLeft;
+                Assert.That(helps, Is.GreaterThan(0));
+                saved.Call("OnQuizHelp", JobPresenter.CodingTitle);
+                using (TownRig resumed = TownRig.Resumed(saved.Files))
+                {
+                    InterviewSession again = resumed.Get<InterviewSession>("_quizRun");
+                    Assert.That(again.HelpsLeft, Is.EqualTo(helps - 1));
+                    Assert.That(again.Current.Removed, Is.EqualTo(run.Current.Removed).And.Count.EqualTo(1));
+                    resumed.Call("OnQuizHelp", JobPresenter.CodingTitle);
+                    Assert.That(again.HelpsLeft, Is.EqualTo(helps - 1), "보기 3개짜리는 한 번만 지워요");
+                }
+            }
+        }
+
+        // 승진 시험의 도움과 정답 공개도 껐다 켜도 그대로예요 (게시판 9).
+        [Test]
+        public void ExamHelpAndRevealSurviveRestart()
+        {
+            JobPlay jobs = JobPlay.HighSchoolOnly("female");
+            WorkSession work = ExamYearWork(jobs);
+            jobs.School.Gauges.Set(work.CareerAbility, 100);
+            using (TownRig saved = TownRig.WithPlay(jobs, work))
+            {
+                saved.Call("NextSlot"); // 승진 시험 안내 카드
+                saved.Call("StartExam");
+                InterviewSession run = saved.Get<InterviewSession>("_examRun");
+                Assert.That(run.HelpsLeft, Is.EqualTo(3), "직장의 진로 능력치로 정해요");
+                bool removable = run.CanRemove;
+                saved.Call("OnExamHelp");
+                int pick = run.Current.AnswerIndex;
+                saved.Call("OnExamAnswered", pick);
+                saved.Call("OnExamAnswered", pick);
+                Assert.That((run.Index, run.CorrectCount), Is.EqualTo((1, 1)), "두 번 눌러도 한 번이에요");
+                using (TownRig resumed = TownRig.Resumed(saved.Files))
+                {
+                    InterviewSession again = resumed.Get<InterviewSession>("_examRun");
+                    Assert.That((again.Revealed, again.Picked, again.Index), Is.EqualTo((true, pick, 1)));
+                    Assert.That(again.HelpsLeft, Is.EqualTo(removable ? 2 : 3));
+                    resumed.Call("OnExamNext");
+                    resumed.Call("OnExamNext");
+                    Assert.That((again.Revealed, again.Index), Is.EqualTo((false, 1)));
+                }
+            }
+        }
+
         // 승진 시험도 같아요: 3문항까지 풀고 저장하면 켰을 때 4번째 문항, _examRun은 직장의 시험이고 끝나면 점수가 들어가요.
         [Test]
         public void ExamResumeRepointsRun()
@@ -1642,6 +1731,7 @@ namespace NthLife.UI.Tests
             for (var i = 0; i < count; i++)
             {
                 rig.Call("OnQuizAnswered", JobPresenter.CodingTitle, 0);
+                rig.Call("OnQuizNext", JobPresenter.CodingTitle);
             }
         }
 
@@ -1650,6 +1740,7 @@ namespace NthLife.UI.Tests
             for (var i = 0; i < count; i++)
             {
                 rig.Call("OnExamAnswered", 0);
+                rig.Call("OnExamNext");
             }
         }
 
@@ -2154,6 +2245,7 @@ namespace NthLife.UI.Tests
             while (!app.Interview.Done)
             {
                 rig.Call("OnQuizAnswered", title, RightPick(app.Interview.Current, app.Company.Style));
+                rig.Call("OnQuizNext", title);
             }
         }
 

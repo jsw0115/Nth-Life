@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Text;
 using TMPro;
 using UnityEngine;
@@ -7,12 +8,14 @@ namespace NthLife.UI
 {
     /// <summary>
     /// SCR-15 코딩 테스트와 SCR-14 면접이 함께 쓰는 문항 화면: 몇 번째 문항인지, 문항, 코드 블록, 보기, 정정당당 문구.
+    /// 답하면 정답과 해설을 보여 주고 [다음]을 기다려요 (게시판 9). [보기 지우기]·정답·[다음]은 보기 칸에 그때그때 만들어요.
     /// 시간 제한은 없어요 (구현 계획 질문 10). 코드 블록은 고정폭 간격(TMP mspace)으로 줄을 맞춰 보여 줘요.
     /// </summary>
     public sealed class QuizView : ScreenView
     {
         private const string CodeSpacing = "0.6em";
         private const string WideSpacing = "1.2em"; // 한글은 두 칸 폭이라 줄이 맞아요
+        private const string InlineCodeColor = "#2F5D8A"; // 문장 속 코드 글자색 (초안, 게시판 9)
 
         [SerializeField] private HudBar _hud;
         [SerializeField] private TextMeshProUGUI _header;
@@ -23,22 +26,25 @@ namespace NthLife.UI
         /// <summary>값을 보여 줘요. 보기를 누르면 데이터의 Answer가 그 번호로 불려요.</summary>
         public void Bind(QuizScreenData data)
         {
+            LockInput(); // 두 번 누른 손가락이 [다음]이나 다음 문항의 보기를 누르지 않게요 (게시판 9)
             _hud.Show(data.Hud);
             _header.text = data.Header;
             _notice.text = data.Notice;
             Clear(_body);
             _body.anchoredPosition = Vector2.zero; // 새 문항은 맨 위부터
-            Ui.Text(_body, Plain(data.Question), TextStyle.Heading(17));
+            Ui.Text(_body, Styled(data.Question), TextStyle.Heading(17));
             if (!string.IsNullOrEmpty(data.Code))
             {
                 CodeBlock(data.Code);
             }
 
             Clear(_options);
-            for (int i = 0; i < data.Options.Count; i++)
+            foreach (int i in Enumerable.Range(0, data.Options.Count).Except(data.Removed))
             {
-                Option(i, data.Options[i], data.Answer);
+                Option(i, data);
             }
+
+            UnderOptions(data);
         }
 
         /// <summary>
@@ -66,6 +72,21 @@ namespace NthLife.UI
         private static bool IsWide(char c) =>
             (c >= '\uAC00' && c <= '\uD7A3') || (c >= '\u1100' && c <= '\u11FF') || (c >= '\u3130' && c <= '\u318F');
 
+        /// <summary>
+        /// 백틱으로 감싼 부분만 코드 모양으로 바꾸고, 나머지는 서식 없이 보여 줘요 (게시판 9). 백틱이 짝이 안 맞으면 그대로 둬요.
+        /// </summary>
+        public static string Styled(string text)
+        {
+            string[] parts = text.Split('`');
+            if (parts.Length % 2 == 0)
+            {
+                return Plain(text);
+            }
+
+            return string.Concat(parts.Select((part, i) => part.Length == 0 ? string.Empty
+                : i % 2 == 0 ? Plain(part) : $"<color={InlineCodeColor}>{CodeText(part)}</color>"));
+        }
+
         /// <summary>글자를 서식 없이 그대로 보여 주게 감싸요.</summary>
         public static string Plain(string text) => "<noparse>" + text + "</noparse>";
 
@@ -92,13 +113,52 @@ namespace NthLife.UI
             Ui.Text(box.Rect, CodeText(code), TextStyle.Body(12, UiTheme.Ink));
         }
 
-        private void Option(int index, string text, Action<int> answer)
+        // 정답을 보여 줄 때는 색과 글자로 정답·내 답을 알려 주고, 누를 수 없어요.
+        private void Option(int index, QuizScreenData data)
         {
-            ClayBox card = Ui.Box(_options, "Option " + (index + 1), BoxStyle.Card(UiTheme.Surface));
+            bool right = data.Revealed && index == data.CorrectOption;
+            bool wrong = data.Revealed && index == data.Picked && !right;
+            Color fill = right ? UiTheme.GoodSoft : wrong ? UiTheme.DangerSoft : UiTheme.Surface;
+            ClayBox card = Ui.Box(_options, "Option " + (index + 1), BoxStyle.Card(fill));
             Ui.Row(card, 8, 9, 12);
-            TextMeshProUGUI label = Ui.Text(card.Rect, Plain(text), TextStyle.Strong(13, UiTheme.Ink));
+            string mark = right ? "정답 · " : wrong ? "내 답 · " : string.Empty;
+            Color ink = right ? UiTheme.Good : wrong ? UiTheme.DangerInk : UiTheme.Ink;
+            TextMeshProUGUI label =
+                Ui.Text(card.Rect, mark + Styled(data.Options[index]), TextStyle.Strong(13, ink));
             UiFactory.Flex(label, 1f, 0f);
-            Ui.Pressable(card).onClick.AddListener(() => answer(index));
+            if (!data.Revealed)
+            {
+                Action tap = Unlocked(() => data.Answer(index));
+                Ui.Pressable(card).onClick.AddListener(() => tap());
+            }
+        }
+
+        // 보기 아래: 정답을 보여 주는 중이면 결과와 [다음], 아니면 남은 도움이 있을 때 [보기 지우기]예요.
+        private void UnderOptions(QuizScreenData data)
+        {
+            if (data.Revealed)
+            {
+                Reveal(data);
+            }
+            else if (!string.IsNullOrEmpty(data.HelpLabel))
+            {
+                ClayButton help = Ui.ActionButton(_options, data.HelpLabel, ButtonKind.Secondary);
+                UiFactory.Size(help, -1f, 40f);
+                help.OnClick(Unlocked(data.Help));
+            }
+        }
+
+        private void Reveal(QuizScreenData data)
+        {
+            bool right = data.Picked == data.CorrectOption;
+            Ui.Text(_options, right ? "맞았어요!" : "틀렸어요",
+                TextStyle.Strong(15, right ? UiTheme.Good : UiTheme.DangerInk));
+            if (!string.IsNullOrEmpty(data.Explanation))
+            {
+                Ui.Text(_options, Styled(data.Explanation), TextStyle.Body(13, UiTheme.SubInk));
+            }
+
+            Ui.ActionButton(_options, "다음", ButtonKind.Primary).OnClick(Unlocked(data.Next));
         }
     }
 }
