@@ -2395,6 +2395,31 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 근무일 낮에 여행 칸을 이어 해도 여행지 그림이 회사 장면을 덮지 않아요 (게시판 3-2-1).
+        [Test]
+        public void ResumedOutingStaysAtTheOfficeByDay()
+        {
+            using (TownRig rig = HiredRig())
+            {
+                ClickCard(rig, "원룸 구하기");
+                rig.Session.AddMoney(10_000_000);
+                rig.Call("TapPlace", Place.Outing); // 진행 중인 칸이라 다음 칸 예약이에요
+                rig.PassDaysUntil(() => rig.Loop.Slot == null);
+                rig.WaitForNextSlot();
+                rig.StepMap();
+                Assert.That((rig.Loop.Place, rig.Loop.Arrived), Is.EqualTo((Place.Outing, true)));
+                Assert.That(rig.Loop.Pick, Is.Not.Null);
+                Assert.That(rig.Loop.ClockMinutes, Is.LessThan(18 * 60));
+                rig.Call("SaveLife");
+                using (TownRig resumed = TownRig.Resumed(rig.Files))
+                {
+                    resumed.Frame(0f);
+                    Assert.That(resumed.Get<bool>("_atOffice"), Is.True);
+                    Assert.That(resumed.Map.CurrentScene, Is.EqualTo("company"));
+                }
+            }
+        }
+
         // 이사한 인생 다음의 새 인생은 상자 없는 본가에서 시작해요 (게시판 56).
         [Test]
         public void NextLifeStartsAtTheParentsHome()

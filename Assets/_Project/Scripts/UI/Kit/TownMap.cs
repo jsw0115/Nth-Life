@@ -283,12 +283,12 @@ namespace NthLife.UI
 
         /// <summary>
         /// 놀러가기에서 지금 가는 곳(amusement, arcade, cinema, cafe). 이미 그곳 안이면 장면이 바뀌고,
-        /// 거리에서 걸어오는 중이면 도착할 때 그 장면이 열려요.
+        /// 거리에서 걸어오는 중이면 도착할 때 그 장면이 열려요. 대신 보여 주는 장면(SetAway)이 있으면 되돌릴 때 열려요.
         /// </summary>
         public void SetVenue(string venue)
         {
             _venue = venue;
-            if (_place == Place.Outing && CurrentScene != "street" && CurrentScene != venue)
+            if (_away == null && _place == Place.Outing && CurrentScene != "street" && CurrentScene != venue)
             {
                 Show(venue);
             }
