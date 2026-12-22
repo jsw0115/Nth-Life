@@ -1168,6 +1168,14 @@ namespace NthLife.UI.Tests
         }
 
         [Test]
+        public void ExamIntroFits()
+        {
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            popup.Bind(WorkPlay.AtLevelTwo().Presenter().ExamIntro(() => { }));
+            AssertCardFits(popup);
+        }
+
+        [Test]
         public void WorkCardPopupFitsWithSixButtons()
         {
             WorkPlay play = WorkPlay.Begin();

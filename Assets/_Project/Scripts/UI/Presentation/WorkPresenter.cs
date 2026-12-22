@@ -156,14 +156,17 @@ namespace NthLife.UI
             return place == Place.Academy && _work.Career == Career.Office ? "개발자만 할 수 있어요" : null;
         }
 
-        /// <summary>승진 시험 안내 카드 ("대리 → 과장 승진 시험이에요", 10문항 · 시간 제한 없음). 결정 263·344.</summary>
+        /// <summary>
+        /// 승진 시험 안내 카드 ("대리 → 과장 승진 시험이에요", 10문항 · 시간 제한 없음, 승진 점수 식). 결정 263·344, 게시판 51.
+        /// </summary>
         public WorkCardData ExamIntro(Action start)
         {
             return new WorkCardData
             {
                 Title = "승진 시험",
                 Message = $"{_work.RankName} → {NextRank()} 승진 시험이에요\n"
-                    + $"{WorkRules.ExamQuestions}문항 · 시간 제한 없음",
+                    + $"{WorkRules.ExamQuestions}문항 · 시간 제한 없음\n"
+                    + $"실적 40 + 평판 20 + 호감 20 + 시험 20, {WorkRules.PassScore}점이면 승진",
                 Buttons = new List<CardButton> { WorkEventPresenter.Button("시험 보기", start) },
             };
         }

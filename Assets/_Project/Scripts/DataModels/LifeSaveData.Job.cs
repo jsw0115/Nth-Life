@@ -44,6 +44,8 @@ namespace NthLife.DataModels
         public int certificate_carry;
         /// <summary>지원 시즌.</summary>
         public JobSeasonSaveData season = new JobSeasonSaveData();
+        /// <summary>최근에 낸 시험 문항 id들, 오래된 것부터. 옛 세이브는 빈 목록이에요 (게시판 51).</summary>
+        public List<string> recent_questions = new List<string>();
     }
 
     /// <summary>

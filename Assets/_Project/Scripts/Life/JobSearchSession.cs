@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using NthLife.Core;
 using NthLife.DataModels;
 using NthLife.Gauges;
@@ -321,6 +322,7 @@ namespace NthLife.Life
                 practice_carry = _practiceCarry,
                 certificate_carry = _certificateCarry,
                 season = SeasonToSave(),
+                recent_questions = new List<string>(_recentQuestions),
             };
         }
 
@@ -352,7 +354,8 @@ namespace NthLife.Life
         private bool IsFresh => Phase == JobPhase.NotStarted && !_attached && !HasCareer && !_servedHere
             && PrepYears == 0 && CertificateProgress == 0 && Certificates == 0 && PracticeLevel == 0
             && !InterviewStudyPending && !HasSuit && !InternDone && _practiceCarry == 0 && _certificateCarry == 0
-            && UniversityGrade == null && Education == Education.HighSchool && IsSeasonFresh;
+            && UniversityGrade == null && Education == Education.HighSchool
+            && _recentQuestions.Count == 0 && IsSeasonFresh;
 
         private static void CheckSave(JobSaveData data)
         {
@@ -408,6 +411,7 @@ namespace NthLife.Life
             _servedHere = data.served_here;
             _practiceCarry = data.practice_carry;
             _certificateCarry = data.certificate_carry;
+            Remember(data.recent_questions ?? new List<string>()); // 옛 세이브에는 없어요
             ApplySeason(season, data.season);
             RestoreHooks(data);
         }

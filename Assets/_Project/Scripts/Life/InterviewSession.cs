@@ -106,19 +106,13 @@ namespace NthLife.Life
 
         /// <summary>
         /// 회사 등급에 맞는 코딩 테스트 10문항을 만들어요 (난이도 R11, 보기 수 결정 263). ability는 보기 지우기 수를
-        /// 정하는 진로 능력치예요 (게시판 9, 승진 시험·면접도 같아요).
+        /// 정하는 진로 능력치예요 (게시판 9, 승진 시험·면접도 같아요). recent는 빼고 낼 최근 문항 id들(오래된 것부터)이에요.
         /// </summary>
-        public static InterviewSession CodingTest(QuizBank bank, string companyGrade, IRandom random, int ability = 0)
+        public static InterviewSession CodingTest(
+            QuizBank bank, string companyGrade, IRandom random, int ability = 0, IReadOnlyList<string> recent = null)
         {
             List<QuizQuestionData> pool = bank.Coding(HiringRules.CodingDifficulty(companyGrade));
-            int options = HiringRules.OptionCount(companyGrade);
-            var items = new List<QuizItem>();
-            for (int i = 0; i < HiringRules.CodingQuestions; i++)
-            {
-                items.Add(BuildKnowledge(Draw(pool, random), options, random));
-            }
-
-            return new InterviewSession(items, null, HiringRules.HelpCount(ability));
+            return Exam(pool, companyGrade, random, ability, recent);
         }
 
         /// <summary>
@@ -126,17 +120,47 @@ namespace NthLife.Life
         /// 회사 등급이 정해요 (결정 263). 코딩 테스트와 같은 뽑기·섞기를 써요.
         /// </summary>
         public static InterviewSession PromotionExam(
-            QuizBank bank, Career career, string companyGrade, int targetLevel, IRandom random, int ability = 0)
+            QuizBank bank, Career career, string companyGrade, int targetLevel, IRandom random, int ability = 0,
+            IReadOnlyList<string> recent = null)
         {
             List<QuizQuestionData> pool = bank.Exam(career, WorkRules.ExamDifficulty(targetLevel));
+            return Exam(pool, companyGrade, random, ability, recent);
+        }
+
+        private static InterviewSession Exam(
+            List<QuizQuestionData> pool, string companyGrade, IRandom random, int ability, IReadOnlyList<string> recent)
+        {
             int options = HiringRules.OptionCount(companyGrade);
+            List<string> old = recent?.ToList() ?? new List<string>();
+            var templates = new HashSet<string>();
             var items = new List<QuizItem>();
             for (int i = 0; i < HiringRules.CodingQuestions; i++)
             {
-                items.Add(BuildKnowledge(Draw(pool, random), options, random));
+                QuizQuestionData question = DrawFresh(pool, templates, old, random);
+                items.Add(BuildKnowledge(question, options, random));
             }
 
             return new InterviewSession(items, null, HiringRules.HelpCount(ability));
+        }
+
+        // 이 시험에 아직 안 나온 틀에서, 최근 문항을 빼고 뽑아요 (게시판 51). 최근 문항만 남았으면 가장 오래된 것, 틀이 모자라면
+        // 나온 틀도 써요. 틀이 비어 있으면 문항마다 다른 틀이에요.
+        private static QuizQuestionData DrawFresh(
+            List<QuizQuestionData> pool, HashSet<string> templates, List<string> old, IRandom random)
+        {
+            List<QuizQuestionData> fresh = pool.Where(q => !templates.Contains(q.template)).ToList();
+            fresh = fresh.Count > 0 ? fresh : pool;
+            List<QuizQuestionData> unseen = fresh.Where(q => !old.Contains(q.id)).ToList();
+            QuizQuestionData picked = unseen.Count > 0 || fresh.Count == 0
+                ? Draw(unseen, random)
+                : fresh.OrderBy(q => old.IndexOf(q.id)).First();
+            pool.Remove(picked);
+            if (!string.IsNullOrEmpty(picked.template))
+            {
+                templates.Add(picked.template);
+            }
+
+            return picked;
         }
 
         /// <summary>
