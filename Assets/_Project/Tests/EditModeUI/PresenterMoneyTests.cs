@@ -12,7 +12,7 @@ namespace NthLife.UI.Tests
     /// </summary>
     public sealed class PresenterMoneyTests
     {
-        private const string NoAdvice = "게임 속 투자는 실제 투자 조언이 아닙니다";
+        private const string NoAdvice = "게임 속 투자는 실제 투자 조언이 아니에요";
         private const string LottoNotice = "게임 속 복권은 실제 복권과 관계없어요. 1등 당첨 확률은 100만 분의 1이에요.";
 
         private SchoolLifeSession _school;
