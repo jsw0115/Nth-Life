@@ -19,9 +19,6 @@ namespace NthLife.UI
 
         /// <summary>이미 받았는지.</summary>
         public bool Done;
-
-        /// <summary>아직 켜지지 않은 업적인지 (켜 주는 작업 단위가 정해져 있어요).</summary>
-        public bool Locked;
     }
 
     /// <summary>가진 칭호 칩 하나예요 (결정 381). 누르면 달고, 단 칭호를 누르면 벗어요.</summary>
@@ -87,7 +84,10 @@ namespace NthLife.UI
 
             foreach (AchievementRow row in AchievementTable.All)
             {
-                data.Lines.Add(Line(row, book.Has(row.Id)));
+                if (row.TurnedOnBy == null || book.Has(row.Id)) // 아직 안 켜진 업적은 숨겨요 (게시판 33)
+                {
+                    data.Lines.Add(Line(row, book.Has(row.Id)));
+                }
             }
 
             return data;
@@ -107,7 +107,6 @@ namespace NthLife.UI
                 Condition = row.Condition,
                 Reward = reward,
                 Done = done,
-                Locked = row.TurnedOnBy != null,
             };
         }
     }

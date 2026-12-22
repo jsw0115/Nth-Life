@@ -71,6 +71,8 @@ namespace NthLife.UI.Tests
             Assert.That(UiText.DoingPhrase("강제 휴식", "rest"), Is.EqualTo("푹 쉬는 중"));
             Assert.That(UiText.DoingPhrase("문제집 풀기", "study"), Is.EqualTo("문제집 풀기 하는 중"));
             Assert.That(UiText.DoingPhrase("문제집 풀기", null), Is.EqualTo("문제집 풀기 하는 중"));
+            Assert.That(UiText.DoingPhrase("카페", null), Is.EqualTo("카페에서 노는 중"), "게시판 44");
+            Assert.That(UiText.DoingPhrase("놀이공원", null), Is.EqualTo("놀이공원에서 노는 중"));
             Assert.That(UiText.During("입원 중", 12), Is.EqualTo(StatusLineExpect.Of("입원 중", "12일 남음")));
             Assert.That(UiText.During("푹 쉬는 중", 3), Is.EqualTo(StatusLineExpect.Of("푹 쉬는 중", "3일 남음")));
         }

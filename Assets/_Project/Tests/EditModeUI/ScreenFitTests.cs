@@ -227,7 +227,7 @@ namespace NthLife.UI.Tests
             GradeScreenData data = WorkGrade();
             data.Hud.Money = money;
             data.Hud.Time = UiText.WorkTime(60, "테크리드", 2);
-            data.Hud.TierText = UiText.CommuteName(Commute.Subway);
+            data.Hud.TierText = UiText.CommuteChip(Commute.Subway);
             view.Bind(data);
             view.Hud.SetMoneyButton(true);
             AssertFits(view);
@@ -242,10 +242,10 @@ namespace NthLife.UI.Tests
             GradeScreenData data = WorkGrade();
             data.Hud.Money = 99_999_999_999L;
             data.Hud.Time = UiText.WorkTime(60, "테크리드", 2);
-            data.Hud.TierText = UiText.CommuteName(Commute.Subway);
+            data.Hud.TierText = UiText.CommuteChip(Commute.Subway);
             view.Bind(data);
             AssertFits(view);
-            Assert.That(Array.Exists(view.GetComponentsInChildren<TMP_Text>(), t => t.text == "지하철"), Is.True);
+            Assert.That(Array.Exists(view.GetComponentsInChildren<TMP_Text>(), t => t.text == "지하철 출근"), Is.True);
             string tierName = UiText.Tier(data.Hud.Tier);
             Assert.That(Array.Exists(view.GetComponentsInChildren<TMP_Text>(), t => t.text == tierName),
                 Is.False, "형편 이름 대신 이동 수단이에요");
@@ -301,9 +301,10 @@ namespace NthLife.UI.Tests
 
         // 취업 준비 해의 가장 긴 시간 글자와 8자리 돈에서, 시간 글자가 줄어 칩 안에 들어가고 형편 칩에 안 닿아요 (결정 527·576).
         // oldScene이면 이 변경 전에 저장된 씬처럼 칩 상태를 지우고 실행 때처럼 Wire만 불러요 (Build는 다시 안 돌아요).
-        [TestCase(false)]
-        [TestCase(true)]
-        public void LongJobPrepTimeShrinksInsideItsChip(bool oldScene)
+        [TestCase(false, "26세 · 취업 준비 1년차 · 겨울방학", "")]
+        [TestCase(true, "26세 · 취업 준비 1년차 · 겨울방학", "")]
+        [TestCase(true, "60세 · 재취업 준비 10년차 · 겨울방학", "원룸 월세")]
+        public void LongJobPrepTimeShrinksInsideItsChip(bool oldScene, string when, string home)
         {
             GradeView view = Build<GradeView>();
             if (oldScene)
@@ -313,12 +314,13 @@ namespace NthLife.UI.Tests
             }
 
             GradeScreenData data = _presenter.Grade(false);
-            data.Hud.Time = "26세 · 취업 준비 1년차 · 겨울방학";
+            data.Hud.Time = when;
+            data.Hud.TierText = home;
             data.Hud.Money = 14_588_219L;
             view.Bind(data);
             LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)view.transform.Find("Content"));
             TMP_Text time = HudText(view, data.Hud.Time);
-            var tierChip = (RectTransform)HudText(view, UiText.Tier(data.Hud.Tier)).transform.parent;
+            var tierChip = (RectTransform)HudText(view, home.Length > 0 ? home : UiText.Tier(data.Hud.Tier)).transform.parent;
             Assert.That(TextWidth(time), Is.LessThanOrEqualTo(time.rectTransform.rect.width + 1f), "시간 글자가 칸보다 넓어요");
             Assert.That(Right((RectTransform)time.transform.parent), Is.LessThan(Left(tierChip)), "시간 칩이 형편 칩에 닿아요");
             AssertMoneyMargin(HudText(view, UiText.Money(data.Hud.Money)));
@@ -662,7 +664,9 @@ namespace NthLife.UI.Tests
             var assets = AssetDatabase.LoadAssetAtPath<UiAssets>("Assets/_Project/Art/UI/UiAssets.asset");
             const string texts = "특급승진은 놓쳤어요 정규 심사는 내년 확률 1년 해 보니 별거 없더라 너도 올해는 될 줄 알았는데 이번엔 후배가 "
                 + "됐대 힘내, 오늘 밥은 내가 살게 합격률 %p 45세까지 폭락장이에요 가진 주식은 없어요 작년에 2년 전에 점으로 대학에 "
-                + "갔어요 출석 도장 휴직 이 판에 쓴 환생석은 돌아오지 않아요";
+                + "갔어요 출석 도장 휴직 이 판에 쓴 환생석은 돌아오지 않아요 재취업 준비 더 일하기 워라밸 야근을 거절하면 1점 출근은 매일 자동이에요 "
+                + "세까지 갚아요 은퇴 뒤에도 매달 나가요 에서 노는 중 별마루대학교 가온누리 새봄 늘해랑 해솔 달빛 다온전문대학 "
+                + "결정돼요 적용되지 않아요 조언이 아니에요 가산 전 벌이 모범생 자유로운 영혼 쪽 한가운데 이번 학기 방학 용돈 만원 ~";
             Assert.That(texts.Where(c => !assets.BodyFont.HasCharacter(c, true, true)), Is.Empty);
             Assert.That(assets.TitleFont.HasCharacter('휴', true, true), Is.True, "계열 그림 자리 글자");
         }
@@ -1109,7 +1113,7 @@ namespace NthLife.UI.Tests
             view.Bind(presenter.Menu(MoneyTab.House, new MoneyActions()));
             AssertFits(view);
             WorkCardPopup popup = Build<WorkCardPopup>();
-            popup.Bind(WorkEventPresenter.BuyCard(purchase, 5, () => { }, () => { }));
+            popup.Bind(WorkEventPresenter.BuyCard(purchase, 5, 55, () => { }, () => { }));
             AssertCardFits(popup);
             var sale = new HouseSale(999_999_999_999L, 999_999_999_999L, 99_999_999_999L, -99_999_999_999L, false);
             popup.Bind(WorkEventPresenter.SellCard(sale, () => { }, () => { }));

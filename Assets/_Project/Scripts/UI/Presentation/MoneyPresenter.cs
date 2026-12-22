@@ -119,7 +119,7 @@ namespace NthLife.UI
         /// <summary>줄마다 버튼 칸 수.</summary>
         public const int MaxRowButtons = 5;
 
-        private const string StockNotice = "게임 속 투자는 실제 투자 조언이 아닙니다";
+        private const string StockNotice = "게임 속 투자는 실제 투자 조언이 아니에요";
 
         private readonly SchoolLifeSession _school;
         private readonly FinanceSession _finance;

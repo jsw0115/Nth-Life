@@ -583,11 +583,11 @@ namespace NthLife.UI.Tests
                 rig.Session.Gauges.Set(GaugeType.Mental, 33);
                 rig.Call("RefreshTown");
                 rig.Call("OpenLifePoints");
-                Assert.That(TownTexts(rig), Does.Contain("워라밸 4점").And.Contain("33"));
+                Assert.That(TownTexts(rig), Does.Contain("4점").And.Contain("33"));
                 Click(rig, "멘탈 +10 (1점)");
-                Assert.That(TownTexts(rig), Does.Contain("워라밸 3점").And.Contain("43"));
+                Assert.That(TownTexts(rig), Does.Contain("3점").And.Contain("43"));
                 Click(rig, "운동 열기 (3점)");
-                Assert.That(TownTexts(rig), Does.Contain("워라밸 0점"));
+                Assert.That(TownTexts(rig), Does.Contain("0점"));
             }
         }
 

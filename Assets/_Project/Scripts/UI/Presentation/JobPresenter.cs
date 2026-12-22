@@ -141,6 +141,7 @@ namespace NthLife.UI
             data.Lines.Add($"월급 {UiText.Number(hire.MonthlyPay)}원");
             data.Lines.Add($"입사 나이 {hire.AgeAtHire}세");
             data.Lines.Add($"학자금 대출 잔액 {UiText.Number(hire.LoanBalance)}원");
+            data.Lines.Add("출근은 매일 자동이에요"); // 게시판 49
             return data;
         }
 

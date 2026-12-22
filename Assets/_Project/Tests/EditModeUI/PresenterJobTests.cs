@@ -325,7 +325,7 @@ namespace NthLife.UI.Tests
             Assert.That(data.Lines, Is.EqualTo(new[]
             {
                 hire.CompanyName, "직급 사원", $"월급 {UiText.Number(hire.MonthlyPay)}원", $"입사 나이 {hire.AgeAtHire}세",
-                $"학자금 대출 잔액 {UiText.Number(hire.LoanBalance)}원",
+                $"학자금 대출 잔액 {UiText.Number(hire.LoanBalance)}원", "출근은 매일 자동이에요",
             }));
             Assert.That(hire.LoanBalance, Is.GreaterThan(0));
             Assert.That(data.StartLabel, Is.EqualTo("첫 출근하기"));
@@ -427,7 +427,6 @@ namespace NthLife.UI.Tests
             Assert.That(UiText.TownName(Place.School, "university"), Is.EqualTo("대학"));
             Assert.That(UiText.TownName(Place.School, "high"), Is.EqualTo("학교"));
             Assert.That(UiText.TownName(Place.Academy, "high"), Is.EqualTo("학원"));
-            Assert.That(UiText.PlaceName(Place.Work), Is.EqualTo("회사에서 일하기"));
             Assert.That(UiText.CareerName(Career.Developer), Is.EqualTo("개발자"));
             Assert.That(UiText.CareerName(Career.Office), Is.EqualTo("회사원"));
         }

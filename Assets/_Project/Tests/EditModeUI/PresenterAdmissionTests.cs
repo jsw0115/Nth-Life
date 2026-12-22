@@ -54,7 +54,7 @@ namespace NthLife.UI.Tests
             Setup(TestData.GeneralHigh);
             _admission.ChooseTrack("science");
             ExamResultScreenData data = _presenter.ExamResult();
-            Assert.That(data.Notice, Is.EqualTo("이 시험은 실력으로만 결정됩니다. 유료 아이템과 광고 보상은 적용되지 않습니다."));
+            Assert.That(data.Notice, Is.EqualTo("이 시험은 실력으로만 결정돼요. 유료 아이템과 광고 보상은 적용되지 않아요."));
             Assert.That(data.Areas.Select(a => a.Name), Is.EqualTo(new[] { "국어", "수학", "영어", "탐구" }));
             Assert.That(data.Grade, Is.EqualTo(_admission.Exam.Grade));
         }
@@ -95,7 +95,7 @@ namespace NthLife.UI.Tests
             ApplyResult result = _admission.Apply("univ_b", "major_engineering");
             EnrollResultScreenData admitted = _presenter.EnrollResult();
             Assert.That(admitted.Headline, Is.EqualTo("합격!"));
-            Assert.That(admitted.Title, Does.Contain("B급 대학(가칭)").And.Contain("공대"));
+            Assert.That(admitted.Title, Does.Contain("새봄대학교").And.Contain("공대"));
             Assert.That(result.Admitted, Is.True);
         }
 
@@ -106,7 +106,7 @@ namespace NthLife.UI.Tests
             _admission.ChooseTrack("science");
             _admission.ContinueToPath();
             ApplyResult rejected = _admission.Apply("univ_b", "major_engineering");
-            Assert.That(_presenter.RejectedNotice(rejected), Does.Contain("불합격").And.Contain("B급 대학(가칭)"));
+            Assert.That(_presenter.RejectedNotice(rejected), Does.Contain("불합격").And.Contain("새봄대학교"));
             _admission.SkipCollege();
             EnrollResultScreenData skipped = _presenter.EnrollResult();
             Assert.That(skipped.Headline, Is.EqualTo("진학 안 함"));
@@ -131,7 +131,7 @@ namespace NthLife.UI.Tests
             _admission.ChooseTrack("science");
             _admission.ContinueToPath();
             _admission.Apply("univ_b", "major_engineering");
-            Assert.That(_presenter.EnrollSummary(), Is.EqualTo("입학: B급 대학(가칭) 공대"));
+            Assert.That(_presenter.EnrollSummary(), Is.EqualTo("입학: 새봄대학교 공대"));
             Setup(TestData.GeneralHigh);
             _admission.ChooseTrack("science");
             _admission.ContinueToPath();

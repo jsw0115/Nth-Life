@@ -85,7 +85,7 @@ namespace NthLife.Characters
         /// <summary>이직 성공: 처음 이직.</summary>
         public const string FirstTransfer = "ACH-13";
 
-        /// <summary>엔딩 수집가: MVP 엔딩 7개를 모두 봄.</summary>
+        /// <summary>엔딩 수집가: 엔딩 7개를 모두 봄.</summary>
         public const string EndingCollector = "ACH-14";
 
         /// <summary>첫 배포: 개발자로 입사한 첫해를 마침.</summary>
@@ -115,7 +115,7 @@ namespace NthLife.Characters
             Row(PerfectAttendance, "개근상", "출석 30일 연속", 3, false, null),
             Row(WorkLifeBalance, "워라밸", "워라밸 포인트를 지금까지 10 모음", 2, false, null),
             Row(FirstTransfer, "이직 성공", "처음 이직", 2, false, null),
-            Row(EndingCollector, "엔딩 수집가", "MVP 엔딩 7개를 모두 봄", 5, true, null),
+            Row(EndingCollector, "엔딩 수집가", "엔딩 7개를 모두 봄", 5, true, null),
             Row(FirstDeploy, "첫 배포", "개발자로 입사한 첫해를 마침", 1, false, null),
             Row(FirstOutage, "첫 장애", "서버 장애에 처음으로 바로 대응함", 2, false, null),
             Row(Centenarian, "백세 인생", "100세 정산까지 삶", 5, true, null),

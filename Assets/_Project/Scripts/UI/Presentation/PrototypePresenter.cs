@@ -350,13 +350,30 @@ namespace NthLife.UI
             int study = slotIndex - _session.WorkSlots;
             int leaveYears = study >= _session.HighSchoolSlots ? _session.LeaveYears : 0;
             int workYears = _session.WorkSlots / _rules.slots_per_year;
-            return new HudData
+            var hud = new HudData
             {
                 Time = UiText.SlotTime(ClampSlot(study), _rules, _session.RetakeYears, leaveYears + workYears,
                     _session.UniversityYears),
                 Tier = _session.WealthTier,
                 Money = _session.Money,
             };
+            MarkRejoinPrep(hud, study);
+            return hud;
+        }
+
+        // 사직 뒤 취준은 신입과 다르게 적고, 지금 사는 집을 보여 줘요 (게시판 83-5).
+        private void MarkRejoinPrep(HudData hud, int study)
+        {
+            int before = _session.PrepYearsAtResign;
+            int prep = study / _rules.slots_per_year
+                - (_rules.years + _session.RetakeYears + _session.UniversityYears) + 1;
+            if (before == 0 || prep <= before)
+            {
+                return;
+            }
+
+            hud.Time = hud.Time.Replace($"취업 준비 {prep}년차", $"재취업 준비 {prep - before}년차");
+            hud.TierText = _finance == null ? string.Empty : UiText.HomeStageName(_finance.Housing.Stage);
         }
 
         // 은퇴한 판은 칸이 없어요: 지금 나이와 사는 곳만 보여요 (결정 522). 돈 세션이 없는 예전 세이브는 형편 그대로예요.
@@ -388,7 +405,7 @@ namespace NthLife.UI
             {
                 Time = UiText.WorkTime(age, _work.RankName, slotIndex % perYear),
                 Tier = _session.WealthTier,
-                TierText = UiText.CommuteName(_work.Commute),
+                TierText = UiText.CommuteChip(_work.Commute),
                 Money = _session.Money,
             };
         }

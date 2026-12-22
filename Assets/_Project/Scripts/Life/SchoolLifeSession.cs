@@ -38,6 +38,7 @@ namespace NthLife.Life
         private int _universityYears;
         private int _leaveYears;
         private int _jobPrepYears;
+        private int _prepYearsAtResign; // 마지막 사직 때까지의 취준 해 (0 = 사직한 적 없음)
         private bool _working;
         private int _workStartSlot = -1;
         private int _workSlots;
@@ -128,6 +129,9 @@ namespace NthLife.Life
 
         /// <summary>더한 취준 해의 수. 상한은 없어요 (취업 설계 4-1).</summary>
         public int JobPrepYears => _jobPrepYears;
+
+        /// <summary>마지막 사직 때까지 더한 취준 해. 0이면 사직한 적이 없거나 옛 저장이에요 (게시판 83-5).</summary>
+        public int PrepYearsAtResign => _prepYearsAtResign;
 
         /// <summary>대학을 시작했는지.</summary>
         public bool IsUniversityPhase => _universityYears > 0;
@@ -259,6 +263,7 @@ namespace NthLife.Life
             _universityYears = 0;
             _leaveYears = 0;
             _jobPrepYears = 0;
+            _prepYearsAtResign = 0;
             _working = false;
             SetRecoveryBonus(null, 0); // 집 쉬기 덤은 한 인생의 것: 새 인생은 본가(0%)에서 시작해요 (결정 456)
             _workStartSlot = -1;
@@ -384,6 +389,7 @@ namespace NthLife.Life
             }
 
             _workSlots += SlotsDone - _workStartSlot;
+            _prepYearsAtResign = _jobPrepYears;
             _working = false;
         }
 
@@ -967,6 +973,7 @@ namespace NthLife.Life
             data.working = _working;
             data.work_start_slot = _workStartSlot;
             data.work_slots = _workSlots;
+            data.prep_years_at_resign = _prepYearsAtResign;
             data.technical_at_graduation = _technicalAtGraduation;
             data.hospital_pending = _hospitalPending;
             data.parenting_pending = _parentingPending;
@@ -1080,6 +1087,7 @@ namespace NthLife.Life
             _working = data.working;
             _workStartSlot = data.work_start_slot;
             _workSlots = data.work_slots;
+            _prepYearsAtResign = data.prep_years_at_resign;
             _technicalAtGraduation = data.technical_at_graduation;
             _hospitalPending = data.hospital_pending;
             _parentingPending = data.parenting_pending;

@@ -14,7 +14,7 @@ namespace NthLife.UI
     public sealed class AdmissionPresenter
     {
         /// <summary>정정당당 문구 (설계 4-2, 결정 247).</summary>
-        public const string FairPlayNotice = "이 시험은 실력으로만 결정됩니다. 유료 아이템과 광고 보상은 적용되지 않습니다.";
+        public const string FairPlayNotice = "이 시험은 실력으로만 결정돼요. 유료 아이템과 광고 보상은 적용되지 않아요.";
 
         private static readonly string[] s_trackKeys = { SuneungRules.Science, SuneungRules.Humanities, SuneungRules.Arts };
         private static readonly string[] s_areaNames = { "국어", "수학", "영어", "탐구" };

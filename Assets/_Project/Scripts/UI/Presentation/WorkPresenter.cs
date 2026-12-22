@@ -395,7 +395,7 @@ namespace NthLife.UI
         {
             return new HudData
             {
-                Time = time, Tier = _session.WealthTier, TierText = UiText.CommuteName(_work.Commute),
+                Time = time, Tier = _session.WealthTier, TierText = UiText.CommuteChip(_work.Commute),
                 Money = _session.Money,
             };
         }

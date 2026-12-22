@@ -80,6 +80,8 @@ namespace NthLife.DataModels
         public int work_start_slot = -1;
         /// <summary>일한 칸 수 (결정 416).</summary>
         public int work_slots;
+        /// <summary>마지막 사직 때까지의 취준 해 (게시판 83-5). 없으면 0.</summary>
+        public int prep_years_at_resign;
         /// <summary>졸업 때의 기술 능력치 (없으면 -1).</summary>
         public int technical_at_graduation = -1;
         /// <summary>입원이 예약됐는지.</summary>

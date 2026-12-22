@@ -45,21 +45,6 @@ namespace NthLife.UI
 
         private static string OnOff(bool on) => on ? "켜짐" : "꺼짐";
 
-        /// <summary>하려는 일의 이름 (마을 아래 버튼 6개와 같아요, 결정 310).</summary>
-        public static string PlaceName(Place place)
-        {
-            switch (place)
-            {
-                case Place.Home: return "집에서 쉬기";
-                case Place.HomeStudy: return "집에서 공부하기";
-                case Place.School: return "학교에서 공부하기";
-                case Place.Academy: return "학원에서 공부하기";
-                case Place.Playground: return "밖에서 놀기";
-                case Place.Work: return "회사에서 일하기";
-                default: return "놀러가기";
-            }
-        }
-
         /// <summary>
         /// 마을 아래 버튼에 적는 짧은 이름. 대학 단계에서는 학교가 "대학", 학원이 "도서관"이에요 (결정 325).
         /// </summary>
@@ -95,10 +80,10 @@ namespace NthLife.UI
             {
                 case Place.Home: return "집 쉬기";
                 case Place.HomeStudy: return "공부";
-                case Place.School: return "회사";
-                case Place.Work: return "회사";
+                case Place.School: return "더 일하기"; // 출근은 자동이라 이 버튼은 야근이에요 (게시판 49)
+                case Place.Work: return "더 일하기";
                 case Place.Academy: return "부업";
-                case Place.Playground: return "취미";
+                case Place.Playground: return "워라밸";
                 default: return "여행";
             }
         }
@@ -113,7 +98,7 @@ namespace NthLife.UI
         public static string ClosedRole(bool vacation) => vacation ? "방학" : "쉬어요";
 
         /// <summary>직장 [취미] 버튼의 설명 ("워라밸 3점"). 제안 (구현계획_직장말풍선 최종 리뷰).</summary>
-        public static string LifePointsNote(int points) => $"워라밸 {points}점";
+        public static string LifePointsNote(int points) => $"{points}점";
 
         /// <summary>쉬는 장소를 눌렀을 때 말풍선 글자.</summary>
         public static string ClosedTap(bool vacation) =>
@@ -265,6 +250,9 @@ namespace NthLife.UI
 
         /// <summary>이동 수단 이름: "도보", "버스", "지하철", "자차" (결정 230). 직장 단계 형편 칩에 보여요.</summary>
         public static string CommuteName(Commute commute) => s_commutes[(int)commute];
+
+        /// <summary>직장 단계 형편 칩: "도보 출근" (게시판 60).</summary>
+        public static string CommuteChip(Commute commute) => CommuteName(commute) + " 출근";
 
         private static readonly string[] s_burnouts = { "정상", "피곤", "지침", "번아웃" };
 
@@ -670,7 +658,7 @@ namespace NthLife.UI
 
         /// <summary>
         /// 지금 하는 일 문구. 입원은 "입원 중", 번아웃 휴직은 "휴직 중", 강제 휴식(rest)은 "푹 쉬는 중",
-        /// 육아 칸은 "육아 중", 계절학기는 "계절학기 듣는 중", 그 밖에는 "{title} 하는 중".
+        /// 놀러가는 곳은 "{title}에서 노는 중", 육아 칸은 "육아 중", 계절학기는 "계절학기 듣는 중", 그 밖에는 "{title} 하는 중".
         /// </summary>
         public static string DoingPhrase(string title, string categoryKey)
         {
@@ -680,8 +668,18 @@ namespace NthLife.UI
                 case LeaveKey: return "휴직 중";
                 case "rest": return "푹 쉬는 중";
                 case ParentingKey: return "육아 중";
-                default: return title == UniversityRules.SeasonalTitle ? $"{title} 듣는 중" : $"{title} 하는 중";
+                default: return TitlePhrase(title);
             }
+        }
+
+        private static string TitlePhrase(string title)
+        {
+            if (Outings.IsVenueTitle(title))
+            {
+                return $"{title}에서 노는 중";
+            }
+
+            return title == UniversityRules.SeasonalTitle ? $"{title} 듣는 중" : $"{title} 하는 중";
         }
 
         /// <summary>

@@ -277,7 +277,7 @@ namespace NthLife.UI
             }
             else if (_loop.Queued.HasValue)
             {
-                string next = UiText.PlaceName(_loop.Queued.Value);
+                string next = UiText.TownName(_loop.Queued.Value, _session.Stage); // 버튼과 같은 이름 (게시판 62)
                 _grade.Map.SetHint($"다음은 {next} · 다시 누르면 취소", false);
             }
             else
