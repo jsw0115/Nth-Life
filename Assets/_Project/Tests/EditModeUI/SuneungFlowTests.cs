@@ -7,6 +7,7 @@ using NUnit.Framework;
 using TMPro;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace NthLife.UI.Tests
@@ -77,6 +78,26 @@ namespace NthLife.UI.Tests
                 Assert.That(Button(rig, "다음 영역으로").interactable, Is.False, "급한 손이 채점을 넘기지 않아요");
                 View(rig).Step(SuneungPlayView.OutcomeWait);
                 Assert.That(Button(rig, "다음 영역으로").interactable, Is.True);
+            }
+        }
+
+        // [다음 영역으로]와 [맡기기]는 같은 맨 아래 자리라, 두 번 누르면 다음 영역을 맡겨 버릴 수 있어요.
+        [Test]
+        public void SecondTapAfterNextDoesNotDelegate()
+        {
+            using (TownRig rig = AtExam())
+            {
+                Click(rig, Delegate);
+                View(rig).Step(SuneungPlayView.OutcomeWait);
+                Tap(rig, "다음 영역으로");
+                Tap(rig, Delegate);
+                Tap(rig, Begin);
+                Tap(rig, Free);
+                Assert.That(Admission(rig).ExamScores.Count, Is.EqualTo(1));
+                Assert.That(Button(rig, Delegate).interactable, Is.False);
+                View(rig).Step(SuneungPlayView.OutcomeWait);
+                Tap(rig, Delegate);
+                Assert.That(Admission(rig).ExamScores.Count, Is.EqualTo(2));
             }
         }
 
@@ -162,6 +183,14 @@ namespace NthLife.UI.Tests
         {
             rig.Set("_locked", false); // 다음 프레임이에요
             Press(Button(rig, label));
+        }
+
+        // 손가락으로 누른 것과 같아요. 눌리지 않는 버튼은 아무 일도 안 해요 (onClick.Invoke는 그냥 눌러져요).
+        private static void Tap(TownRig rig, string label)
+        {
+            rig.Set("_locked", false);
+            ExecuteEvents.Execute(Button(rig, label).gameObject, new PointerEventData(null),
+                ExecuteEvents.pointerClickHandler);
         }
 
         private static void Next(TownRig rig, bool last)

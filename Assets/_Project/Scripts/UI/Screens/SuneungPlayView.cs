@@ -13,7 +13,7 @@ namespace NthLife.UI
     /// </summary>
     public sealed partial class SuneungPlayView : ScreenView
     {
-        /// <summary>채점 카드의 버튼이 눌리기까지의 시간(초). 급하게 누르던 손이 바로 넘기지 않게 해요 (초안).</summary>
+        /// <summary>채점·규칙 카드의 버튼이 눌리기까지의 시간(초). 급하게 누르던 손이 바로 넘기지 않게 해요 (초안).</summary>
         public const float OutcomeWait = 0.8f;
 
         private const float SceneHeight = 90f;
@@ -28,7 +28,7 @@ namespace NthLife.UI
         private SuneungGame _game;
         private int _board; // 지금 그려 둔 판
         private Action _refresh; // 판은 그대로일 때 바뀐 모양만 고쳐요
-        private ClayButton _next;
+        private ClayButton[] _held = new ClayButton[0]; // 잠깐 눌리지 않는 버튼
         private float _wait;
 
         /// <summary>영역의 규칙 카드를 보여 줘요. 하던 놀이는 버려요.</summary>
@@ -36,7 +36,6 @@ namespace NthLife.UI
         {
             _data = data;
             _game = null;
-            _next = null;
             _hud.Show(data.Hud);
             _title.text = data.Title;
             _notice.text = data.Notice;
@@ -50,14 +49,35 @@ namespace NthLife.UI
                 Ui.Text(card.Rect, data.DoneText, TextStyle.Body(12, UiTheme.SubInk));
             }
 
-            Ui.ActionButton(_body, "시작하기", ButtonKind.Primary).OnClick(() => Begin(false));
-            Ui.ActionButton(_body, "시간 제한 없이 풀기", ButtonKind.Secondary).OnClick(() => Begin(true));
-            Ui.ActionButton(_body, "맡기기", ButtonKind.Secondary).OnClick(() => _data.Delegate());
+            RuleButtons();
+        }
+
+        private void RuleButtons()
+        {
+            ClayButton start = Ui.ActionButton(_body, "시작하기", ButtonKind.Primary);
+            start.OnClick(() => Begin(false));
+            ClayButton free = Ui.ActionButton(_body, "시간 제한 없이 풀기", ButtonKind.Secondary);
+            free.OnClick(() => Begin(true));
+            ClayButton hand = Ui.ActionButton(_body, "맡기기", ButtonKind.Secondary);
+            hand.OnClick(() => _data.Delegate());
+            Hold(start, free, hand);
+        }
+
+        // [다음 영역으로]와 [맡기기]는 같은 자리라, 카드가 바뀐 직후의 누르기는 받지 않아요.
+        private void Hold(params ClayButton[] buttons)
+        {
+            _held = buttons;
+            _wait = OutcomeWait;
+            foreach (ClayButton button in buttons)
+            {
+                button.SetInteractable(false);
+            }
         }
 
         /// <summary>놀이를 시작해요. free는 시간 제한 없는 방식이에요.</summary>
         public void Begin(bool free)
         {
+            _wait = 0f; // 기다리던 버튼은 곧 지워져요
             _game = _data.NewGame(free);
             Draw();
         }
@@ -72,10 +92,9 @@ namespace NthLife.UI
             ClayBox card = Ui.Card(_body, "채점", 6);
             Ui.Text(card.Rect, data.Headline, TextStyle.Heading(24).Aligned(TextAlignmentOptions.Center));
             Ui.Text(card.Rect, data.Detail, TextStyle.Body(13, UiTheme.SubInk).Aligned(TextAlignmentOptions.Center));
-            _next = Ui.ActionButton(_body, data.ButtonLabel, ButtonKind.Primary);
-            _next.OnClick(() => data.Next());
-            _next.SetInteractable(false);
-            _wait = OutcomeWait;
+            ClayButton next = Ui.ActionButton(_body, data.ButtonLabel, ButtonKind.Primary);
+            next.OnClick(() => data.Next());
+            Hold(next);
         }
 
         /// <summary>시간을 흘려요 (Update가 불러요).</summary>
@@ -86,10 +105,13 @@ namespace NthLife.UI
                 _game.Tick(seconds);
                 AfterChange();
             }
-            else if (_next != null && _wait > 0f)
+            else if (_wait > 0f)
             {
                 _wait -= seconds;
-                _next.SetInteractable(_wait <= 0f);
+                foreach (ClayButton button in _held)
+                {
+                    button.SetInteractable(_wait <= 0f);
+                }
             }
         }
 
