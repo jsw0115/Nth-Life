@@ -879,8 +879,10 @@ namespace NthLife.UI
         {
             bool ended = Enum.TryParse(entry.ending, out EndingKind kind);
             string rank = string.IsNullOrEmpty(entry.rank) ? "직급 없음" : entry.rank;
-            return $"{entry.name} · {entry.age}세 · {(ended ? EndingName(kind) : "평범한 삶")}\n"
-                + $"{rank} · {Money(entry.net_worth)} · {entry.family} · {PlayTime(entry.play_seconds)}";
+            string ending = ended ? EndingName(kind) : "평범한 삶";
+            string rankPart = rank == ending ? string.Empty : rank + " · "; // "대표" 엔딩은 직급과 같은 말이에요 (게시판 83-8)
+            return $"{entry.name} · {entry.age}세 · {ending}\n"
+                + $"{rankPart}{Money(entry.net_worth)} · {entry.family} · {PlayTime(entry.play_seconds)}";
         }
 
         /// <summary>노후 카드의 일 이름 (결정 440).</summary>

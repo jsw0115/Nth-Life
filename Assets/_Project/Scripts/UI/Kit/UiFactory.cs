@@ -119,6 +119,21 @@ namespace NthLife.UI
         }
 
         /// <summary>
+        /// 칸이 좁으면 글자를 minDesign(시안 단위)까지 줄여 한 줄에 넣어요 (결정 576). 이미 켜져 있으면 그대로예요.
+        /// </summary>
+        public static TextMeshProUGUI ShrinkToFit(TextMeshProUGUI text, float minDesign)
+        {
+            if (!text.enableAutoSizing)
+            {
+                text.fontSizeMax = text.fontSize;
+                text.enableAutoSizing = true;
+            }
+
+            text.fontSizeMin = Px(minDesign);
+            return text;
+        }
+
+        /// <summary>
         /// 남는 폭을 다른 칸과 똑같이 나눠 가져요 (원하는 폭 0 + 늘어남 1).
         /// </summary>
         public static void EqualWidth(Component target)

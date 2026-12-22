@@ -18,7 +18,7 @@ namespace NthLife.UI
         private const float FloatStartBelow = 4f; // 칩 아래 끝에서 글자 위쪽까지 처음 간격 (시안 단위)
         private const float FloatRise = 14f; // 떠오르는 높이 (시안 단위)
         private const int FloatSortingOrder = 1; // 뒤에 오는 상태 카드보다 위에 그려요
-        private const float TimeMinFontSize = 10f; // 시간 칩 글자가 줄어드는 가장 작은 크기 (시안 단위)
+        private const float TimeMinFontSize = 8f; // 시간 칩 글자가 줄어드는 가장 작은 크기 (시안 단위, 초안, 게시판 25)
         private const string MoneyMark = " ›"; // 돈 칩이 눌리는 칩일 때 글자 끝에 붙어요 (결정 370, 결정 422: U+203A, 폰트에 있어요)
 
         [SerializeField] private TextMeshProUGUI _time;
@@ -67,7 +67,6 @@ namespace NthLife.UI
             HudBar hud = stack.gameObject.AddComponent<HudBar>();
             RectTransform row = ui.RowNode(stack, "HUD", 6);
             hud._time = ui.Chip(row, string.Empty, UiTheme.Surface);
-            ShrinkToFit(hud._time);
             hud._timeButton = ui.Pressable(hud._time.transform.parent.GetComponent<ClayBox>());
             hud._timeButton.onClick.AddListener(hud.OnTimeTapped);
             hud._tier = ui.Chip(row, string.Empty, UiTheme.Wealth);
@@ -90,7 +89,6 @@ namespace NthLife.UI
             _timeButton.onClick.AddListener(OnTimeTapped);
             _moneyButton.onClick.RemoveAllListeners();
             _moneyButton.onClick.AddListener(OnMoneyTapped);
-            ShrinkToFit(_time); // 이 변경 전에 저장된 씬도 자동 크기가 켜져요 (결정 576)
         }
 
         /// <summary>
@@ -118,6 +116,8 @@ namespace NthLife.UI
         /// </summary>
         public void Show(HudData data)
         {
+            // 저장된 씬의 칩은 자동 크기가 꺼져 있어서 보여 줄 때마다 켜요. 이미 켜졌으면 그대로예요 (결정 576, 게시판 25).
+            UiFactory.ShrinkToFit(_time, TimeMinFontSize);
             _time.text = data.Time;
             _timeTappable = data.TimeTappable;
             _timeButton.interactable = data.TimeTappable; // 눌러도 소용없는 화면에서는 눌림 색도 안 나요
@@ -195,20 +195,6 @@ namespace NthLife.UI
             {
                 Step(Mathf.Min(Time.unscaledDeltaTime, TownLoop.MaxStep));
             }
-        }
-
-        // 시간 글자가 칩 폭보다 길면(취업 준비 해 "26세 · 취업 준비 1년차 · 겨울방학") 글자를 줄여 한 줄에 넣어요 (결정 527·576).
-        // shortcut: 가장 긴 글자도 약 10.2(시안)까지 줄어 최소 10에 거의 닿아요. 더 긴 시간 글자가 생기면 최소 크기를 낮추거나 문구를 줄여요.
-        private static void ShrinkToFit(TextMeshProUGUI text)
-        {
-            if (text.enableAutoSizing)
-            {
-                return;
-            }
-
-            text.fontSizeMax = text.fontSize;
-            text.fontSizeMin = UiFactory.Px(TimeMinFontSize);
-            text.enableAutoSizing = true;
         }
 
         // 칭호 줄은 칩 줄 아래에 따로 한 줄이에요. 칭호가 없으면 꺼 둬서 칩 줄 아래 자리를 안 차지해요.

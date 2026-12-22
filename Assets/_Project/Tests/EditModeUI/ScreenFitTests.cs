@@ -9,7 +9,9 @@ using NthLife.Tests;
 using NUnit.Framework;
 using TMPro;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace NthLife.UI.Tests
@@ -261,6 +263,45 @@ namespace NthLife.UI.Tests
             Assert.That(TextWidth(time), Is.LessThanOrEqualTo(time.rectTransform.rect.width + 1f), "시간 글자가 칸보다 넓어요");
             Assert.That(Right((RectTransform)time.transform.parent), Is.LessThan(Left(tierChip)), "시간 칩이 형편 칩에 닿아요");
             AssertMoneyMargin(HudText(view, UiText.Money(data.Hud.Money)));
+        }
+
+        // 저장된 Main.unity의 위쪽 줄은 모두 자동 크기가 꺼진 채예요. 어느 화면이든 Show만 부르면 긴 글자가 칩 안에 들어요
+        // (게시판 25). 씬은 미리 보기로 열고 화면을 복사해 재서 저장하지 않아요.
+        [Test]
+        public void SavedSceneHudKeepsLongTimeInsideItsChip()
+        {
+            Scene scene = EditorSceneManager.OpenPreviewScene("Assets/_Project/Scenes/Main.unity");
+            try
+            {
+                HudBar[] huds = scene.GetRootGameObjects()
+                    .SelectMany(root => root.GetComponentsInChildren<HudBar>(true)).ToArray();
+                Assert.That(huds.Length, Is.GreaterThan(10));
+                string[] over = huds.SelectMany(hud => SavedHudOverflow(hud.GetComponentInParent<ScreenView>(true)))
+                    .ToArray();
+                Assert.That(over, Is.Empty, "칩보다 넓은 글자");
+            }
+            finally
+            {
+                EditorSceneManager.ClosePreviewScene(scene);
+            }
+        }
+
+        private string[] SavedHudOverflow(ScreenView saved)
+        {
+            ScreenView view = UnityEngine.Object.Instantiate(saved, _root.transform);
+            view.gameObject.SetActive(true);
+            var rect = (RectTransform)view.transform;
+            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = new Vector2(Width, Height);
+            HudBar hud = view.GetComponentInChildren<HudBar>();
+            hud.Show(new HudData { Time = "28세 · 재취업 준비 2년차 · 여름방학", Tier = 3, Money = 14_588_219L });
+            LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)view.transform.Find("Content"));
+            TMP_Text time = hud.GetComponentsInChildren<TMP_Text>().First(text => text.text == hud.TimeText);
+            float width = time.rectTransform.rect.width;
+            string[] over = TextWidth(time) > width + 1f ? new[] { $"{saved.name}: {TextWidth(time):0}/{width:0}" }
+                : new string[0];
+            UnityEngine.Object.DestroyImmediate(view.gameObject);
+            return over;
         }
 
         private static void AssertMoneyMargin(TMP_Text money)
@@ -555,6 +596,27 @@ namespace NthLife.UI.Tests
             AssertFits(view);
         }
 
+        // 1억이 넘는 금액도 마지막 숫자가 다음 줄로 떨어지지 않아요 (게시판 24).
+        [TestCase(13_406_790L, 1_002_740L)]
+        [TestCase(123_456_789L, -150_410L)]
+        [TestCase(99_999_999_999L, -12_345_678_901L)]
+        public void ResultMoneyStaysOnOneLine(long before, long delta)
+        {
+            _session.BeginSlot();
+            _session.AddMoney(before - _session.Money);
+            _presenter.Snapshot();
+            _session.AddMoney(delta);
+            ResultView view = Build<ResultView>();
+            view.Bind(_presenter.Result("미술 도구로 그리기", "arts"));
+            AssertFits(view);
+            Transform changes = view.GetComponentsInChildren<ClayBox>().First(box => box.name == "바뀐 값").transform;
+            foreach (TMP_Text text in changes.GetComponentsInChildren<TMP_Text>())
+            {
+                text.ForceMeshUpdate();
+                Assert.That(text.textInfo.lineCount, Is.EqualTo(1), text.text);
+            }
+        }
+
         [Test]
         public void SchoolPickAndFinalFit()
         {
@@ -634,11 +696,35 @@ namespace NthLife.UI.Tests
             var result = new SettlementResult(EndingKind.InvestGod, badges.ToList(), 120, true);
             data.Record = UiText.SettlementLines(result) + "\n" // 소식 업적이 세 줄이면 8px 넘쳐요
                 + News(AchievementTable.EndingCollector, AchievementTable.Centenarian);
+            data.History = Enumerable.Range(0, 188)
+                .Select(i => new KeyValuePair<string, string>($"{i}칸", "공부")).ToList();
             FinalView final = Build<FinalView>();
             final.Bind(data);
             final.ShowCoins("엔딩 코인 +50 · 모은 코인 999999");
             AssertFitsAfterShrink(final, data.Enrollment);
             AssertFitsAfterShrink(final, data.Record);
+            AssertNothingSquashed(final);
+        }
+
+        // 제목·한 줄·게이지 이름과 숫자·선택 기록이 모두 제 높이라 서로 겹치지 않아요 (게시판 67).
+        private static void AssertNothingSquashed(ScreenView view)
+        {
+            IEnumerable<string> squashed = view.GetComponentsInChildren<TMP_Text>()
+                .Where(text => text.rectTransform.rect.height < text.preferredHeight - 1f).Select(text => text.text);
+            Assert.That(squashed, Is.Empty, "눌린 글자");
+        }
+
+        // 엔딩 이름과 직급이 같으면 한 번만 적어요 (게시판 83-8).
+        [TestCase(nameof(EndingKind.Ceo), "하늘 · 100세 · 대표\n₩ 5억 · 미혼 · 60분 0초")]
+        [TestCase(nameof(EndingKind.HappyOld), "하늘 · 100세 · 행복한 노후\n대표 · ₩ 5억 · 미혼 · 60분 0초")]
+        public void AlbumNamesTheSameRankOnce(string ending, string expected)
+        {
+            string text = UiText.AlbumText(new AlbumEntry
+            {
+                ending = ending, name = "하늘", age = 100, rank = "대표", net_worth = 500_000_000L, family = "미혼",
+                play_seconds = 3600,
+            });
+            Assert.That(text, Is.EqualTo(expected));
         }
 
         // 가장 긴 줄로 가득 찬 앨범 한 쪽이 카드에 들어가요.
@@ -656,8 +742,8 @@ namespace NthLife.UI.Tests
             AssertCardFits(popup);
         }
 
-        // 이 화면은 선택 기록·게이지 칸이 줄어들며 맞춰요. 그래서 "가장 작은 크기"만 보고(최소 높이), 줄어든 뒤에도
-        // 칸이 화면 안에 있고 입학 줄 글자가 눌리지 않는지 봐요.
+        // 이 화면은 카드가 밀어 보는 칸 안에 있어요 (게시판 67). 그래서 "가장 작은 크기"만 보고(최소 높이), 밀어 보는 칸과
+        // 버튼이 화면 안에 있고 입학 줄 글자가 눌리지 않는지 봐요.
         private static void AssertFitsAfterShrink(ScreenView view, string enrollment)
         {
             var content = (RectTransform)view.transform.Find("Content");
