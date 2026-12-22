@@ -81,6 +81,37 @@ namespace NthLife.Tests
             _admission.ContinueToPath();
         }
 
+        // 정장은 취업 준비 보기에서 빠지고 회사 고르기에서 바로 사요 (게시판 11). 옛 세이브의 정장 칸은 id로 되살아나요.
+        [Test]
+        public void SuitIsNeverOfferedAsAChoice()
+        {
+            HighSchoolOnly(TestData.GeneralHigh);
+            _job.Begin();
+            _job.ChooseCareer(Career.Developer);
+            _school.BeginSlot();
+            Assert.That(IdsAt(Place.Outing), Does.Not.Contain(JobPrepRules.SuitId));
+            Assert.That(_school.FindChoice(JobPrepRules.SuitId).id, Is.EqualTo(JobPrepRules.SuitId));
+        }
+
+        [Test]
+        public void SuitIsBoughtOnceWithMoney()
+        {
+            HighSchoolOnly(TestData.GeneralHigh);
+            _job.Begin();
+            _job.ChooseCareer(Career.Developer);
+            _school.AddMoney(199999 - _school.Money);
+            Assert.That(_job.BuySuit(), Is.False, "돈이 모자라요");
+            Assert.That(_job.HasSuit, Is.False);
+            _school.AddMoney(1);
+            int before = HiringRules.ShownRate(_job.Profile(), "C", null);
+            Assert.That(_job.BuySuit(), Is.True);
+            Assert.That(_school.Money, Is.Zero);
+            Assert.That(HiringRules.ShownRate(_job.Profile(), "C", null), Is.EqualTo(before + HiringRules.SuitBonus));
+            _school.AddMoney(500000);
+            Assert.That(_job.BuySuit(), Is.False, "한 번만 사요");
+            Assert.That(_school.Money, Is.EqualTo(500000));
+        }
+
         private JobSearchSession NewJob()
         {
             return new JobSearchSession(_school, _admission, _univ, TestData.Bank(), new FakeRandom());
@@ -550,7 +581,7 @@ namespace NthLife.Tests
             _job.ChooseCareer(Career.Office);
             _school.BeginSlot();
             Assert.That(_school.HasAnyAt(Place.Work, "jobprep"), Is.True);
-            Assert.That(IdsAt(Place.Outing), Does.Contain(JobPrepRules.SuitId));
+            Assert.That(IdsAt(Place.Outing), Does.Not.Contain(JobPrepRules.SuitId)); // 회사 고르기에서 사요 (게시판 11)
             Complete(JobPrepRules.InterviewStudyId);
             Assert.That(_job.InterviewStudyPending, Is.True);
             _school.BeginSlot();

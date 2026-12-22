@@ -20,7 +20,8 @@ namespace NthLife.UI
         {
             "street", "street_work", "home", "home_oneroom", "home_rental", "home_owned", "home_boxes",
             "home_oneroom_boxes", "home_rental_boxes", "home_owned_boxes", "school", "playground", "academy", "company",
-            "amusement", "arcade", "cinema", "cafe",
+            "amusement", "arcade", "cinema", "cafe", "academy_class", "library", "cafe_abroad",
+            "dorm", "barracks", "drill", "company_ceo",
         };
 
         private const string BoxesSuffix = "_boxes";
@@ -42,6 +43,15 @@ namespace NthLife.UI
             public string who;
             public Vector2 spot;
             public float speed;
+            public string name; // 얼굴을 정하는 이름 (없으면 장면과 자리 번호)
+            public string action; // 서 있지 않고 하는 동작 (앉은 학생의 "write"), 없으면 idle
+        }
+
+        /// <summary>앉는 책상 앞면 한 벌이에요. seat에 앉은 사람 위에 덮어요 (게시판 3).</summary>
+        public sealed class Desk
+        {
+            public Vector2 seat;
+            public Sprite front;
         }
 
         /// <summary>한 장면의 그림과 서는 자리.</summary>
@@ -51,6 +61,8 @@ namespace NthLife.UI
             public Sprite back;
             public Vector2 spot;
             public Person[] people;
+            public Vector2? seat; // 내가 앉는 자리
+            public Desk[] desks;
         }
 
         /// <summary>
@@ -135,12 +147,27 @@ namespace NthLife.UI
                 case "school": return School();
                 case "playground": return Playground();
                 case "academy": return Academy();
+                case "academy_class": return AcademyClass();
+                case "library": return Library();
+                case "cafe_abroad": return CafeAbroad();
+                case "dorm": return Dorm();
+                case "barracks": return Barracks();
+                case "drill": return Drill();
                 case "company": return Company();
+                case "company_ceo": return CompanyCeo();
+                default: return IsHome(name) ? HomeRoom(name) : Outing(name);
+            }
+        }
+
+        private static Scene Outing(string name)
+        {
+            switch (name)
+            {
                 case "amusement": return Amusement();
                 case "arcade": return Arcade();
                 case "cinema": return Cinema();
                 case "cafe": return Cafe();
-                default: return IsHome(name) ? HomeRoom(name) : null;
+                default: return null;
             }
         }
 
@@ -197,11 +224,54 @@ namespace NthLife.UI
 
         private static Scene Finish(string name, PixelCanvas canvas, Vector2 spot, params Person[] people)
         {
+            return new Scene { name = name, back = Picture(canvas, name), spot = spot, people = people };
+        }
+
+        private static Sprite Picture(PixelCanvas canvas, string name)
+        {
             Texture2D texture = canvas.ToTexture(name);
             var sprite = Sprite.Create(texture, new Rect(0f, 0f, Size, Size), new Vector2(0.5f, 0.5f), 100f);
             sprite.name = name;
             sprite.hideFlags = HideFlags.HideAndDontSave;
-            return new Scene { name = name, back = sprite, spot = spot, people = people };
+            return sprite;
+        }
+
+        // 내가 앉는 책상이 있는 장면: (gx, gy)는 앉았을 때의 발끝 칸이에요. 책상 앞면(desks)은 사람 위에 덮어요 (게시판 3).
+        private static Scene Seated(Scene scene, List<Desk> desks, float gx, float gy)
+        {
+            scene.seat = Cell(gx, gy);
+            scene.desks = desks.ToArray();
+            return scene;
+        }
+
+        private static Person Pupil(string who, float gx, float gy) =>
+            new Person { who = who, spot = Cell(gx, gy), action = "write" };
+
+        // 책상과 의자 한 벌. 사람은 (gx, gy)에 앉고 책상은 그 앞, 의자는 뒤예요. desks가 있으면 책상 앞면을 따로 만들어요.
+        private static void SeatDesk(PixelCanvas c, List<Desk> desks, float gx, float gy, bool laptop = false)
+        {
+            Box(c, gx - 0.4f, gy - 0.75f, 0.8f, 0.2f, 14f, Rgb(0x7A5A40));
+            Box(c, gx - 0.4f, gy - 0.55f, 0.8f, 0.6f, 5f, Rgb(0x8C6A4A));
+            DeskTop(c, gx, gy, laptop);
+            if (desks != null)
+            {
+                var front = new PixelCanvas(Size, Size);
+                DeskTop(front, gx, gy, laptop);
+                desks.Add(new Desk { seat = Cell(gx, gy), front = Picture(front, "desk") });
+            }
+        }
+
+        private static void DeskTop(PixelCanvas c, float gx, float gy, bool laptop)
+        {
+            Box(c, gx - 0.65f, gy + 0.35f, 1.3f, 0.8f, 9f, Rgb(0xD7B07E));
+            if (!laptop)
+            {
+                Atop(c, 9f, new Rect(gx - 0.2f, gy + 0.55f, 0.5f, 0.4f), 1f, Rgb(0xF4F5F7));
+                return;
+            }
+
+            Atop(c, 9f, new Rect(gx - 0.3f, gy + 0.5f, 0.6f, 0.4f), 1f, Rgb(0xAEB5BD));
+            Atop(c, 10f, new Rect(gx - 0.3f, gy + 0.86f, 0.6f, 0.08f), 3f, Rgb(0x59636B));
         }
 
         private static void Box(PixelCanvas c, float gx, float gy, float w, float d, float h, Color32 top)

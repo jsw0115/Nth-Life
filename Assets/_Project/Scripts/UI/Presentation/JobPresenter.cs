@@ -77,13 +77,16 @@ namespace NthLife.UI
         /// SCR-36 회사 고르기. 카드마다 이름·종류, 힌트, 표시 합격률, 못 고르는 이유예요. 재직 중 이직 시즌이면 제목이
         /// "어느 회사로 옮길까요?", 아래 버튼이 "그만 알아보기"이고 지금 다니는 회사 카드에 안내가 붙어요 (결정 93).
         /// </summary>
-        public CompanyPickScreenData CompanyPick(Action<string> apply, Action nextYear, WorkSession work = null)
+        public CompanyPickScreenData CompanyPick(
+            Action<string> apply, Action nextYear, WorkSession work = null, Action buySuit = null)
         {
             bool transfer = _job.IsTransfer;
             var data = new CompanyPickScreenData
             {
                 Hud = Hud("지원 시즌"), Title = transfer ? "어느 회사로 옮길까요?" : "어느 회사에 지원할까요?",
                 NextLabel = transfer ? "그만 알아보기" : "다음 해로", NextYear = nextYear,
+                SuitLabel = SuitLine(), CanBuySuit = !_job.HasSuit && _session.Money >= _job.SuitPrice,
+                BuySuit = buySuit ?? (() => { }),
             };
             foreach (CompanyOffer offer in _job.Offers())
             {
@@ -91,6 +94,19 @@ namespace NthLife.UI
             }
 
             return data;
+        }
+
+        // "정장 사기 · 20만 원 · 합격률 +1%p" (게시판 11).
+        private string SuitLine()
+        {
+            string gain = $"합격률 +{HiringRules.SuitBonus}%p";
+            if (_job.HasSuit)
+            {
+                return "정장 있음 · " + gain;
+            }
+
+            string price = $"정장 사기 · {UiText.Number(_job.SuitPrice / 10000)}만 원";
+            return $"{price} · {(_session.Money >= _job.SuitPrice ? gain : "돈이 모자라요")}";
         }
 
         /// <summary>지금 문항이나 정답을 보여 주는 문항 (머리 글자 "{title} 2/10"). 끝난 문항 묶음이면 예외예요.</summary>
@@ -162,6 +178,11 @@ namespace NthLife.UI
                 Title = result.Hired ? "합격했어요!" : "아쉽게 떨어졌어요", PrimaryLabel = "다음", Primary = next,
             };
             data.Lines.Add($"최종 합격률 {result.FinalRate}%");
+            if (_job.HasSuit)
+            {
+                data.Lines.Add($"정장 · 합격률 +{HiringRules.SuitBonus}%p");
+            }
+
             return data;
         }
 

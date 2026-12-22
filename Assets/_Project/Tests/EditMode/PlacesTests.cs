@@ -104,7 +104,19 @@ namespace NthLife.Tests
         {
             ChoiceData side = System.Array.Find(TestData.Choices().choices, c => c.id == id);
             Assert.That(Places.Of(side), Is.EqualTo(Place.Academy));
-            Assert.That(Places.ActionFor(Place.Academy, side), Is.EqualTo("study"));
+            Assert.That(Places.ActionFor(Place.Academy, side), Is.EqualTo("type")); // 앉아서 타자 (게시판 3)
+        }
+
+        // 앉아서 쓰고, 코딩·부업은 타자를 쳐요 (게시판 3).
+        [TestCase(Place.School, "choice_high_any", "write")]
+        [TestCase(Place.HomeStudy, "choice_high_workbook", "write")]
+        [TestCase(Place.HomeStudy, "choice_job_practice_coding", "type")]
+        [TestCase(Place.Academy, "choice_high_cram_school", "write")]
+        [TestCase(Place.Academy, "choice_high_coding_class", "type")]
+        public void DeskWorkHasItsOwnAction(Place place, string id, string action)
+        {
+            var pick = new ChoiceData { id = id, category = "study" };
+            Assert.That(Places.ActionFor(place, pick), Is.EqualTo(action));
         }
 
         [Test]
@@ -112,7 +124,7 @@ namespace NthLife.Tests
         {
             Assert.That(Places.StopOf(Place.Work), Is.EqualTo(Places.StopOf(Place.School)));
             Assert.That(Places.SceneOf(Place.Work, null), Is.EqualTo("company"), "회사와 인턴은 사무실이에요 (게시판 8)");
-            Assert.That(Places.ActionFor(Place.Work, null), Is.EqualTo("study"));
+            Assert.That(Places.ActionFor(Place.Work, null), Is.EqualTo("type"));
             Assert.That(Places.Paid(Place.Work), Is.False);
             Assert.That(Places.ButtonCount, Is.EqualTo(6));
             Assert.That((int)Place.Work, Is.EqualTo(Places.ButtonCount));

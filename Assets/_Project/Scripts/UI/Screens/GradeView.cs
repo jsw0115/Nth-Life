@@ -173,7 +173,8 @@ namespace NthLife.UI
             for (int i = 0; i < bars.Length && i < lines.Count; i++)
             {
                 GaugeLine line = lines[i];
-                bars[i].Show(line.Name, line.Value, line.Color, line.Warning);
+                string name = line.Max > 0 ? $"{line.Name} 최대 {line.Max}" : line.Name;
+                bars[i].Show(name, line.Value, line.Color, line.Warning);
             }
         }
 

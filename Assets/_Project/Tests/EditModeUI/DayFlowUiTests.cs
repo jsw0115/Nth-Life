@@ -401,6 +401,48 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 병역 한 해에는 집이 아니라 훈련장에서 군복을 입고, 장소는 못 누르고, 어디로 가는지 카드가 알려요 (게시판 71).
+        [Test]
+        public void MilitaryYearIsSpentInTheArmy()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                rig.PassDaysUntil(() => rig.Loop.Slot == null);
+                var span = new SpanLoop(rig.Session, EffectPlan.Of(0));
+                rig.Call("StartSpan", span, LeaveKind.Military, null);
+                CharacterRig me = rig.Map.GetComponentsInChildren<CharacterRig>(true)
+                    .First(r => r.GetComponentsInParent<RectTransform>(true).Any(p => p.name == "캐릭터"));
+                Assert.That(rig.Map.CurrentScene, Is.EqualTo("drill"));
+                Assert.That(me.OutfitId, Is.EqualTo("military_uniform"));
+                Assert.That(rig.Map.GetComponentsInChildren<Button>(true).Count(b => b.interactable),
+                    Is.LessThan(Places.ButtonCount));
+                Assert.That(rig.Map.GetComponentsInChildren<TMP_Text>(true).Count(t => t.text == "복무 중"),
+                    Is.EqualTo(Places.ButtonCount));
+                Assert.That(rig.Get<FamilyEventPopup>("_familyEvent").gameObject.activeSelf, Is.True, "입대 카드");
+                rig.Call("OnPopupConfirmed");
+                rig.Call("ClearSpan");
+                Assert.That(rig.Map.CurrentScene, Is.Not.EqualTo("drill"));
+                Assert.That(me.OutfitId, Is.Not.EqualTo("military_uniform"), "옷장 옷으로 돌아와요");
+            }
+        }
+
+        // 직장의 낮에는 고른 장소와 상관없이 회사에서 일하고, 18시부터는 고른 곳이에요 (E-01).
+        [Test]
+        public void WorkDaytimeIsSpentAtTheOffice()
+        {
+            using (TownRig rig = TownRig.AtWork(WorkPlay.Begin(Career.Office)))
+            {
+                rig.Frame(0f);
+                Assert.That(rig.Loop.ClockMinutes, Is.LessThan(18 * 60));
+                Assert.That(rig.Map.CurrentScene, Is.EqualTo("company"));
+                Assert.That(rig.Map.ShownAction, Is.EqualTo("type"));
+                rig.GoOffWork();
+                Assert.That(rig.Loop.ClockMinutes, Is.GreaterThanOrEqualTo(18 * 60));
+                Assert.That(rig.Get<bool>("_atOffice"), Is.False);
+                Assert.That(rig.Map.CurrentScene, Is.Not.EqualTo("company"), "퇴근하면 고른 장소예요");
+            }
+        }
+
         // TownRig가 반사로 쓰는 멤버는 한 표에 있고, 없으면 이름을 대요 (리뷰 Minor 1).
         [Test]
         public void RigNamesMissingMembers()

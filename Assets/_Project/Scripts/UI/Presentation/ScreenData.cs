@@ -16,6 +16,8 @@ namespace NthLife.UI
         public Color Color { get; set; }
         /// <summary>경고인지.</summary>
         public bool Warning { get; set; }
+        /// <summary>상한이 늘었으면 그 값 (병역 뒤 110, 게시판 71). 아니면 0.</summary>
+        public int Max { get; set; }
     }
 
     /// <summary>위쪽 칩 줄 (나이·형편·돈).</summary>

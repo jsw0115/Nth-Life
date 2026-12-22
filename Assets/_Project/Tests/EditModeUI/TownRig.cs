@@ -70,7 +70,7 @@ namespace NthLife.UI.Tests
             ("_hospital", false), ("_delay", false), ("_resultCategory", false), ("OnLeaveDeclined", true),
             ("OnTermSettled", true), ("OnMovePicked", true), ("OnHospitalConfirmed", true), ("Update", true),
             ("OnHouseBuy", true), ("OnHouseSell", true), ("OnHouseBought", true), ("AddHousingLines", true),
-            ("_offlineRepaid", false),
+            ("ClearSpan", true), ("_atOffice", false), ("_offlineRepaid", false),
             ("_offlineSubsidy", false), ("_familyRandom", false), ("_loveNote", false), ("RollFamilyAtSlotEnd", true),
             ("_endings", false), ("_earlyEnd", false), ("NewRetirement", true),
             ("_final", false), ("CloseWorkCard", true),
@@ -344,6 +344,15 @@ namespace NthLife.UI.Tests
             Call("Advance", seconds);
             Call("ShowDay");
             Call("ShowHint");
+        }
+
+        /// <summary>직장의 낮(회사 장면)이 끝나는 18시까지 시간을 보내요 (E-01).</summary>
+        public void GoOffWork()
+        {
+            for (int i = 0; i < 2000 && Loop.ClockMinutes < 18 * 60; i++)
+            {
+                Frame(TownLoop.MaxStep / 10f);
+            }
         }
 
         /// <summary>칸 안에서 꼭 하루를 지나요 (DayClock과 같은 방법). 지도는 걷지 않아요.</summary>

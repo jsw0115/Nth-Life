@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using NthLife.Characters;
 using NthLife.Core;
 using NthLife.DataModels;
@@ -91,6 +92,13 @@ namespace NthLife.UI
         private int _targetSlot = -1; // 버튼을 누르면 적용되는 칸의 한 해 안 번호 (SetTargetSlot). 모르면 -1
         private string _track;
         private string _action = "idle";
+        private bool _studyRoom; // 학원 자리에서 마지막으로 한 것이 책상 공부인지
+        private string _away; // 지금 장소 대신 보여 주는 장면
+        private string _uniform; // 그동안 입는 옷 id (병역 군복). 있으면 장소를 누를 수 없어요.
+        private IReadOnlyList<PixelScenes.Person> _companions;
+        private Vector2? _mySeat;
+        // 앉는 책상 앞면들. 저장된 씬에도 생기게 처음 필요할 때 만들어요.
+        private readonly List<Image> _desks = new List<Image>();
         private float _time;
         private float _floatLeft;
         private float _fadeLeft;
@@ -185,7 +193,8 @@ namespace NthLife.UI
 
         // 거리에서 걸을 때는 길을 따라 가는 쪽(오른쪽 아래 45° 또는 왼쪽 위 −135°), 서 있을 때는 보는 사람 쪽이에요.
         private float YawTarget =>
-            Shown != "walk" ? CharacterPose.StandYaw : _target.x < _position.x ? WalkUpYaw : WalkDownYaw;
+            Shown != "walk" ? (CharacterPose.Sitting(Shown) ? -CharacterPose.StandYaw : CharacterPose.StandYaw)
+                : _target.x < _position.x ? WalkUpYaw : WalkDownYaw;
 
         /// <summary>지금 캐릭터가 보는 방향(도). 0은 보는 사람 쪽, 45는 앞오른쪽, −135는 뒤왼쪽이에요.</summary>
         public float Yaw => _yaw;
@@ -217,7 +226,17 @@ namespace NthLife.UI
         // 그 장소에 들어가면 보이는 장면. 놀러가기는 뽑힌 곳(놀이공원·오락실·영화관·카페)이에요.
         private string SceneFor(Place place)
         {
+            if (_away != null)
+            {
+                return _away;
+            }
+
             string scene = place == Place.Outing ? _venue : Places.SceneOf(place, null);
+            if (scene == "academy" && _studyRoom) // 앉아서 하는 공부는 체육관이 아니라 교실·도서관이에요 (게시판 3)
+            {
+                return _townStage == "university" ? "library" : "academy_class";
+            }
+
             return scene == "home" ? PixelScenes.HomeName(_home, _boxes) : scene;
         }
 
@@ -404,7 +423,16 @@ namespace NthLife.UI
         /// <summary>옷장에서 옷을 바꾼 뒤 다시 입혀요.</summary>
         public void Dress()
         {
-            _rig.DressFor(_look, _gender, _stage, _track, _closet, Weather);
+            OutfitData uniform = Uniform;
+            if (uniform != null)
+            {
+                _rig.Dress(_look, uniform, _gender, _stage);
+            }
+            else
+            {
+                _rig.DressFor(_look, _gender, _stage, _track, _closet, Weather);
+            }
+
             Apply();
         }
 
@@ -423,6 +451,8 @@ namespace NthLife.UI
         }
 
         // 옷이 따르는 계절이에요. 겨울 외투는 바깥에서만 입고 실내에서는 봄·가을 옷이에요.
+        private OutfitData Uniform => _uniform == null ? null : _parts?.Wardrobe?.Find(_uniform);
+
         private Season Weather
         {
             get
@@ -517,8 +547,63 @@ namespace NthLife.UI
         public void SetAction(string action)
         {
             _action = action;
+            FollowStudyRoom();
             Apply();
         }
+
+        // 학원 자리에서는 하는 일에 따라 체육관과 교실(대학은 도서관)을 바꿔요. 쉬거나 지치면 있던 방에 있어요.
+        private void FollowStudyRoom()
+        {
+            if (_action != "write" && _action != "type" && _action != "sports" && _action != "draw")
+            {
+                return;
+            }
+
+            _studyRoom = CharacterPose.Sitting(_action);
+            bool academy = CurrentScene == "academy" || CurrentScene == "academy_class" || CurrentScene == "library";
+            if (academy && SceneFor(Place.Academy) != CurrentScene)
+            {
+                Show(SceneFor(Place.Academy));
+            }
+        }
+
+        // 지금 장소 대신 그 장면을 보여 주고(휴학·병역 한 해), uniform이 있으면 그 옷을 입혀요 (게시판 4·71). 옷장에서 입은 옷은
+        // 그대로라 null로 되돌리면 다시 입어요. 걷고 있으면 도착할 때 바뀌어요.
+        public void SetAway(string scene, string uniform = null)
+        {
+            if (scene == _away && uniform == _uniform)
+            {
+                return;
+            }
+
+            _away = scene;
+            _uniform = uniform;
+            if (CurrentScene != null && CurrentScene != "street")
+            {
+                Show(SceneFor(_place));
+                return;
+            }
+
+            Dress();
+            PaintPlates();
+        }
+
+        // 대신 보여 주는 장면(SetAway)에서 붙박이 대신 세울 사람들과 내 자리예요 (게시판 3-2-1). null이면 붙박이예요.
+        public void SetCompanions(IReadOnlyList<PixelScenes.Person> people, Vector2? seat = null)
+        {
+            _companions = people;
+            _mySeat = seat;
+            if (CurrentScene != null && CurrentScene == _away)
+            {
+                DressPeople(CurrentScene);
+                Apply();
+            }
+        }
+
+        private IReadOnlyList<PixelScenes.Person> Crowd =>
+            _companions != null && CurrentScene == _away ? _companions : _scene?.people;
+
+        private Vector2? Seat => _mySeat.HasValue && CurrentScene == _away ? _mySeat : _scene?.seat;
 
         /// <summary>머리 위 말풍선. 빈 글자면 감춰요.</summary>
         public void Bubble(string text)
@@ -595,7 +680,8 @@ namespace NthLife.UI
 
         private void Show(string scene)
         {
-            _boxes &= PixelScenes.IsHome(scene) || !PixelScenes.IsHome(CurrentScene);
+            // 휴학·근무로 대신 보여 주는 장면에 다녀와도 이삿짐은 남아요.
+            _boxes &= scene == _away || PixelScenes.IsHome(scene) || !PixelScenes.IsHome(CurrentScene);
             CurrentScene = scene;
             ShowPicture(Picture(scene));
             DressPeople(scene);
@@ -605,10 +691,11 @@ namespace NthLife.UI
 
         private void DressPeople(string scene)
         {
+            IReadOnlyList<PixelScenes.Person> crowd = Crowd;
             for (int i = 0; i < _people.Length; i++)
             {
-                PixelScenes.Person person = _scene != null && i < _scene.people.Length ? _scene.people[i] : null;
-                DressPasserby(i, person != null ? Resolve(person.who) : null, scene);
+                PixelScenes.Person person = crowd != null && i < crowd.Count ? crowd[i] : null;
+                DressPasserby(i, person != null ? Resolve(person.who) : null, scene, person?.name);
             }
         }
 
@@ -674,7 +761,9 @@ namespace NthLife.UI
             {
                 bool here = i == ButtonOf(_here);
                 bool next = i == _next;
-                bool blocked = !_tour && !_can[i];
+                bool serving = _uniform != null; // 복무 중에는 누를 수 없어요 (게시판 71)
+                bool blocked = !_tour && (serving || !_can[i]);
+                _places[i].interactable = !serving;
                 Color fill = blocked ? UiTheme.Disabled : here ? UiTheme.Wealth : next ? UiTheme.Money : UiTheme.Surface;
                 Color line = blocked ? UiTheme.DisabledLine : here ? UiTheme.Primary : next ? UiTheme.Ink : UiTheme.Line;
                 _plates[i].SetColors(fill, line);
@@ -703,7 +792,8 @@ namespace NthLife.UI
             return range.HasValue ? UiText.PriceRange(range.Value.Min, range.Value.Max) : "유료";
         }
 
-        private string Blocked(int i) => _closed[i] ? UiText.ClosedRole(_vacation[i]) : "돈 부족";
+        private string Blocked(int i) =>
+            _uniform != null ? "복무 중" : _closed[i] ? UiText.ClosedRole(_vacation[i]) : "돈 부족";
 
         // 일하는 곳(Place.Work)은 버튼이 없고 학교 버튼 자리에 있어요 (취업 구현 계획 R5).
         private static int ButtonOf(Place place) => place == Place.Work ? (int)Place.School : (int)place;
@@ -772,7 +862,7 @@ namespace NthLife.UI
         public string TapBubbleLabel => _tap.Label;
 
         // 지나가는 사람은 장면과 자리마다 정해진 생김새라 장면을 다시 열어도 같은 사람이에요.
-        private void DressPasserby(int index, string key, string scene)
+        private void DressPasserby(int index, string key, string scene, string name)
         {
             int cut = key != null ? key.IndexOf('_') : -1;
             Wardrobe wardrobe = _parts != null ? _parts.Wardrobe : null;
@@ -780,24 +870,25 @@ namespace NthLife.UI
             _people[index].gameObject.SetActive(shown);
             if (shown)
             {
-                DressPasserby(index, key.Substring(0, cut), key.Substring(cut + 1), scene);
+                DressPasserby(index, key.Substring(0, cut), key.Substring(cut + 1), scene, name);
                 return;
             }
 
             _crowd[index].Dress(null, null, null, null);
         }
 
-        private void DressPasserby(int index, string gender, string stage, string scene)
+        private void DressPasserby(int index, string gender, string stage, string scene, string name)
         {
             Wardrobe wardrobe = _parts.Wardrobe;
             bool home = PixelScenes.IsHome(scene);
             // 집 사람은 이삿짐이 있는 그림에서도 같은 가족이에요 (게시판 56).
-            var random = new SystemRandom(Seed(home ? "home" : scene, index));
+            // 이름이 있는 사람(팀원)은 자리가 바뀌어도 같은 얼굴이에요.
+            var random = new SystemRandom(name != null ? Seed(name, 0) : Seed(home ? "home" : scene, index));
             Appearance look = Appearance.Roll(wardrobe.Table, gender, random);
             look.Skin = home ? _look.Skin : look.Skin;
             string[] tracks = stage == "worker" ? s_workTracks : stage == "university" ? s_campusTracks : null;
             string track = tracks != null ? tracks[random.Next(tracks.Length)] : null;
-            OutfitData outfit = Wardrobe.InSeason(wardrobe.DefaultFor(gender, stage, track), Weather);
+            OutfitData outfit = Uniform ?? Wardrobe.InSeason(wardrobe.DefaultFor(gender, stage, track), Weather);
             _crowd[index].Dress(look, outfit, gender, stage);
         }
 
@@ -871,7 +962,8 @@ namespace NthLife.UI
         {
             _placeholder.SetActive(!_rig.Dressed);
             bool street = CurrentScene == "street";
-            Vector2 spot = street || _scene == null ? _position : _scene.spot;
+            bool seated = CharacterPose.Sitting(Shown) && Seat != null;
+            Vector2 spot = street || _scene == null ? _position : seated ? Seat.Value : _scene.spot;
             PutFeet(_walker, spot);
             UpdatePose();
             // 표시는 머리(머리카락) 바로 위예요. 단계마다 머리 높이가 달라요.
@@ -891,13 +983,53 @@ namespace NthLife.UI
         // 화면에서 더 아래(가까운) 사람이 앞에 보이게 겹치는 순서를 정해요. 배경 그림은 늘 맨 뒤예요.
         private void SortDepth()
         {
-            var order = new System.Collections.Generic.List<RectTransform>(_people);
-            order.Add(_walker);
-            order.Sort((a, b) => b.anchorMin.y.CompareTo(a.anchorMin.y));
+            var order = new List<(float y, RectTransform rect)>();
+            foreach (RectTransform person in _people)
+            {
+                order.Add((person.anchorMin.y, person));
+            }
+
+            order.Add((_walker.anchorMin.y, _walker));
+            AddDesks(order);
+            order.Sort((a, b) => b.y.CompareTo(a.y));
             for (int i = 0; i < order.Count; i++)
             {
-                order[i].SetSiblingIndex(1 + i);
+                order[i].rect.SetSiblingIndex(1 + i);
             }
+        }
+
+        // 책상 앞면은 앉은 사람 바로 앞, 더 가까운 사람 뒤예요 (게시판 3).
+        private void AddDesks(List<(float y, RectTransform rect)> order)
+        {
+            int count = _scene?.desks?.Length ?? 0;
+            while (_desks.Count < count)
+            {
+                _desks.Add(NewDesk());
+            }
+
+            for (int i = 0; i < _desks.Count; i++)
+            {
+                _desks[i].gameObject.SetActive(i < count);
+                if (i < count)
+                {
+                    PixelScenes.Desk desk = _scene.desks[i];
+                    SetPicture(_desks[i], desk.front);
+                    order.Add((desk.seat.y - 0.5f / PixelScenes.Size, _desks[i].rectTransform));
+                }
+            }
+        }
+
+        private Image NewDesk()
+        {
+            var node = new GameObject("책상", typeof(RectTransform), typeof(Image));
+            var rect = (RectTransform)node.transform;
+            rect.SetParent(_walker.parent, false);
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+            var image = node.GetComponent<Image>();
+            image.raycastTarget = false;
+            return image;
         }
 
         private void FadeOldScene()
@@ -910,31 +1042,38 @@ namespace NthLife.UI
 
         private void MovePeople()
         {
-            for (int i = 0; _scene != null && i < _scene.people.Length && i < _people.Length; i++)
+            IReadOnlyList<PixelScenes.Person> crowd = Crowd;
+            for (int i = 0; crowd != null && i < crowd.Count && i < _people.Length; i++)
             {
-                PixelScenes.Person person = _scene.people[i];
-                bool walks = person.speed != 0f;
-                Vector2 spot = person.spot;
-                if (walks)
-                {
-                    spot.x = Mathf.Repeat(spot.x + person.speed * _time + 0.15f, 1.3f) - 0.15f;
-                    spot.y = PixelScenes.RoadY(spot.x) + person.spot.y;
-                }
-
-                _people[i].gameObject.SetActive(_crowd[i].Dressed && !Sleeping); // 자는 동안 손님은 없어요 (게시판 28)
-                PutFeet(_people[i], spot);
-                float walked = Mathf.Abs(person.speed) * _time / Stride / CharacterPose.WalkCycles;
-                CharacterPose pose = CharacterPose.For(walks ? "walk" : "idle", (walks ? walked : _time) + i * 0.7f);
-                pose.Yaw = walks ? (person.speed < 0f ? WalkUpYaw : WalkDownYaw) : (i % 2 == 0 ? 18f : -18f);
-                _crowd[i].Pose(pose);
+                MovePerson(i, crowd[i]);
             }
+        }
+
+        private void MovePerson(int i, PixelScenes.Person person)
+        {
+            bool walks = person.speed != 0f;
+            Vector2 spot = person.spot;
+            if (walks)
+            {
+                spot.x = Mathf.Repeat(spot.x + person.speed * _time + 0.15f, 1.3f) - 0.15f;
+                spot.y = PixelScenes.RoadY(spot.x) + person.spot.y;
+            }
+
+            _people[i].gameObject.SetActive(_crowd[i].Dressed && !Sleeping); // 자는 동안 손님은 없어요 (게시판 28)
+            PutFeet(_people[i], spot);
+            float walked = Mathf.Abs(person.speed) * _time / Stride / CharacterPose.WalkCycles;
+            string action = walks ? "walk" : person.action ?? "idle";
+            CharacterPose pose = CharacterPose.For(action, (walks ? walked : _time) + i * 0.7f);
+            float turned = CharacterPose.Sitting(action) || i % 2 != 0 ? -18f : 18f;
+            pose.Yaw = walks ? (person.speed < 0f ? WalkUpYaw : WalkDownYaw) : turned;
+            _crowd[i].Pose(pose);
         }
 
         // 자세를 정해요. 동작이 바뀌면 그때 자세에서 새 자세로 BlendSeconds 동안 부드럽게
         // 넘어가고(중간에 또 바뀌어도 튀지 않음), 보는 방향은 따로 천천히 돌아요. 도트 그림은 이 자세에서 칸을 골라요.
         private void UpdatePose()
         {
-            string key = Shown;
+            string key = Variant(Shown);
             if (key != _motionKey)
             {
                 _fromLimbs = _limbs;
@@ -946,6 +1085,23 @@ namespace NthLife.UI
             _limbs = CharacterPose.Lerp(_fromLimbs, CharacterPose.For(key, PoseTime(key)), eased);
             _limbs.Yaw = _yaw;
             _rig.Pose(_limbs);
+        }
+
+        // 필기하는 틈틈이 학교에서는 손을 들고, 어디서든 가끔 졸아요 (게시판 3). 보이는 자세만 바뀌어요.
+        private string Variant(string shown)
+        {
+            if (shown != "write")
+            {
+                return shown;
+            }
+
+            float at = _time % 16f;
+            if (at >= 13f)
+            {
+                return "doze";
+            }
+
+            return CurrentScene == "school" && at >= 9f && at < 11f ? "raise" : shown;
         }
 
         // 걸을 때는 간 거리만큼 발이 바뀌어서 발이 미끄러지지 않고, 멈추면 걸음도 멈춰요.

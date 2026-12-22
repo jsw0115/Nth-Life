@@ -102,6 +102,22 @@ namespace NthLife.UI.Tests
                 Is.EqualTo(("지금 단계에서는 못 입어요", false)));
         }
 
+        // 지금 단계에서 못 입는 옷은 팔지 않고 언제부터 입는지 알려요 (게시판 65).
+        [Test]
+        public void ClothesForALaterStageAreNotSold()
+        {
+            _closet.Earn(1000);
+            OutfitData researcher = Find("shop_researcher");
+            Assert.That(ClosetView.ActionFor(researcher, _closet, "female", "high"),
+                Is.EqualTo(("대학부터 입어요", false)));
+            Assert.That(ClosetView.ActionFor(researcher, _closet, "female", "university"),
+                Is.EqualTo(("250코인으로 사기", true)));
+            OutfitData premium = Find("premium_campus");
+            Assert.That(ClosetView.ActionFor(premium, _closet, "female", "elementary").enabled, Is.False);
+            Assert.That(ClosetView.ActionFor(Find("shop_suit"), _closet, "female", "elementary"),
+                Is.EqualTo(("중학교부터 입어요", false)));
+        }
+
         // 회사원 판에서 옷장을 열면 기본 착장이 회사원 정장이에요 (게시판 65).
         [Test]
         public void OfficeWorkerOpensTheClosetInASuit()

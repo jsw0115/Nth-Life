@@ -1391,6 +1391,40 @@ namespace NthLife.UI.Tests
             }
         }
 
+        private static Button SuitButton(TownRig rig)
+        {
+            CompanyPickView pick = rig.Get<CompanyPickView>("_companyPick");
+            Button buy = System.Array.Find(pick.GetComponentsInChildren<Button>(true),
+                button => button.transform.parent.name == "정장" || button.name == "정장");
+            Assert.That(buy, Is.Not.Null, "[정장 사기] 버튼");
+            return buy;
+        }
+
+        // 회사 고르기에서 정장을 사면 저장되고, 면접 때 그 정장을 입어요 (게시판 11).
+        [Test]
+        public void SuitBoughtAtCompanyPickIsWornToTheInterview()
+        {
+            JobPlay jobs = JobPlay.HighSchoolOnly("female");
+            jobs.ReachSeason(Career.Office);
+            jobs.School.AddMoney(1_000_000);
+            using (TownRig rig = TownRig.WithPlay(jobs))
+            {
+                rig.Call("ShowCompanyPick");
+                Button buy = SuitButton(rig);
+                long money = jobs.School.Money;
+                buy.onClick.Invoke();
+                Assert.That(jobs.Job.HasSuit, Is.True);
+                Assert.That(jobs.School.Money, Is.EqualTo(money - 200_000));
+                rig.Call("OnCompanyApply", "E");
+                CharacterRig worn = rig.Get<QuizView>("_quiz").GetComponentInChildren<CharacterRig>(true);
+                Assert.That(worn?.OutfitId, Is.EqualTo("shop_suit"));
+                using (TownRig resumed = TownRig.Resumed(rig.Files))
+                {
+                    Assert.That(resumed.Get<JobSearchSession>("_job").HasSuit, Is.True);
+                }
+            }
+        }
+
         // 코딩 테스트 4번 문항까지 풀고 저장하면, 켰을 때 5번째 문항이고 마지막 답 뒤 코딩 점수가 매겨져요 (결정 386).
         [Test]
         public void QuizResumeRepointsRun()
@@ -1889,6 +1923,7 @@ namespace NthLife.UI.Tests
                     int leaves = resumed.Get<UniversitySession>("_university").LeaveCount;
                     SpanDays(resumed, SpanLoop.DaysInSpan);
                     Assert.That(resumed.Get<SpanLoop>("_span"), Is.Null, "기간이 끝났어요");
+                    ConfirmDischarge(resumed, end);
                     Assert.That(EndScreen(resumed, end).gameObject.activeSelf, Is.True, "끝 동작의 화면");
                     int added = end == SpanEnd.LeavePopup ? 1 : 0;
                     Assert.That(resumed.Get<UniversitySession>("_university").LeaveCount, Is.EqualTo(leaves + added));
@@ -2179,6 +2214,15 @@ namespace NthLife.UI.Tests
         {
             var popup = rig.Get<WorkCardPopup>("_workCard");
             return popup.gameObject.activeSelf ? popup.GetComponentsInChildren<TMP_Text>()[0].text : null;
+        }
+
+        // 병역의 끝은 전역 카드를 먼저 확인해요 (게시판 71). 휴학 병역은 휴학 안내가 곧 전역 카드라 건너뛰어요.
+        private static void ConfirmDischarge(TownRig rig, SpanEnd end)
+        {
+            if (end != SpanEnd.LeavePopup)
+            {
+                rig.Call("OnPopupConfirmed");
+            }
         }
 
         // 기간의 날을 한 프레임에 그만큼 지나요 (배속을 잠깐 올림). 끝까지 가면 끝 동작까지 불려요.
@@ -2620,6 +2664,7 @@ namespace NthLife.UI.Tests
         {
             using (TownRig rig = HiredRig())
             {
+                rig.GoOffWork(); // 직장의 낮에는 회사 장면이에요 (E-01)
                 rig.Map.JumpHome();
                 Assert.That(rig.Map.CurrentScene, Is.EqualTo("home"));
                 ClickCard(rig, "원룸 구하기");
@@ -2628,6 +2673,7 @@ namespace NthLife.UI.Tests
                 rig.Call("SaveLife");
                 using (TownRig resumed = TownRig.Resumed(rig.Files))
                 {
+                    resumed.GoOffWork();
                     resumed.Map.JumpHome();
                     Assert.That(resumed.Map.CurrentScene, Is.EqualTo("home_oneroom"));
                 }

@@ -10,6 +10,7 @@ namespace NthLife.UI
     {
         private const int IconWidth = 30;
         private const int IconHeight = 48;
+        private const int TowerIconHeight = 62; // 회사 건물은 높아서 지붕까지 담아요 (게시판 8)
         private static readonly Dictionary<string, Sprite> s_icons = new Dictionary<string, Sprite>();
 
         /// <summary>
@@ -29,14 +30,23 @@ namespace NthLife.UI
                 return null;
             }
 
-            float x = s_stops[stop] - IconWidth / 2f;
-            float top = Mathf.Clamp(Lane(s_stops[stop]) - 45f - IconHeight / 2f, 0f, Size - IconHeight);
-            var rect = new Rect(Mathf.Clamp(x, 0f, Size - IconWidth), Size - top - IconHeight, IconWidth, IconHeight);
+            Rect rect = IconRect(stop, name);
             Sprite icon = Sprite.Create(street.back.texture, rect, new Vector2(0.5f, 0.5f), 100f);
             icon.name = "거리 건물 " + stop;
             icon.hideFlags = HideFlags.HideAndDontSave;
             s_icons[key] = icon;
             return icon;
+        }
+
+        // 버튼 그림으로 자를 자리예요. 탑은 높아서 지붕까지 담아요.
+        private static Rect IconRect(int stop, string name)
+        {
+            float x = s_stops[stop] - IconWidth / 2f;
+            bool tower = name == "street_work" && stop == 1;
+            int height = tower ? TowerIconHeight : IconHeight;
+            float top = Mathf.Clamp(Lane(s_stops[stop]) - 45f - IconHeight / 2f, 0f, Size - height);
+            top = tower ? 2f : top;
+            return new Rect(Mathf.Clamp(x, 0f, Size - IconWidth), Size - top - height, IconWidth, height);
         }
 
         // ---- 거리의 놀이동산 입구 ------------------------------------------------------------

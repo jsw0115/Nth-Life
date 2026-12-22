@@ -128,8 +128,18 @@ namespace NthLife.UI
         private void ShowCompanyPick()
         {
             _companyPick.Bind(_jobPresenter.CompanyPick(
-                grade => Guarded(() => OnCompanyApply(grade)), () => Guarded(OnNextYear), _work));
+                grade => Guarded(() => OnCompanyApply(grade)), () => Guarded(OnNextYear), _work,
+                () => Guarded(OnBuySuit)));
             ShowOnly(_companyPick);
+        }
+
+        private void OnBuySuit()
+        {
+            if (_job.BuySuit())
+            {
+                SaveLifeIfAllowed();
+                ShowCompanyPick();
+            }
         }
 
         // [다음 해로]: 시즌을 끝내고 다음 해의 진로 고르기로 가요. 이직 시즌의 [그만 알아보기]는 마을로 돌아가요.
@@ -160,8 +170,15 @@ namespace NthLife.UI
         private void ShowQuiz(InterviewSession run, string title)
         {
             _quizRun = run;
-            _quiz.Bind(_jobPresenter.Quiz(run, title, index => Guarded(() => OnQuizAnswered(title, index)),
-                () => Guarded(() => OnQuizHelp(title)), () => Guarded(() => OnQuizNext(title))));
+            QuizScreenData quiz = _jobPresenter.Quiz(run, title, index => Guarded(() => OnQuizAnswered(title, index)),
+                () => Guarded(() => OnQuizHelp(title)), () => Guarded(() => OnQuizNext(title)));
+            if (_job.HasSuit && run == _job.Current?.Interview)
+            {
+                quiz.SuitLook = _look;
+                quiz.SuitGender = _session.Gender;
+            }
+
+            _quiz.Bind(quiz);
             ShowOnly(_quiz);
         }
 

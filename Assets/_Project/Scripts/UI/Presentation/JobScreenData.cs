@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using NthLife.Characters;
 using NthLife.Life;
 
 namespace NthLife.UI
@@ -62,6 +63,12 @@ namespace NthLife.UI
         public string Title { get; set; } = string.Empty;
         /// <summary>회사 6곳 (S~E).</summary>
         public List<CompanyCardData> Cards { get; set; } = new List<CompanyCardData>();
+        /// <summary>"정장 사기 · 20만 원 · 합격률 +1%p" (게시판 11).</summary>
+        public string SuitLabel { get; set; } = string.Empty;
+        /// <summary>지금 살 수 있는지 (아직 없고 돈이 돼요).</summary>
+        public bool CanBuySuit { get; set; }
+        /// <summary>정장을 살 때.</summary>
+        public Action BuySuit { get; set; } = () => { };
         /// <summary>[다음 해로] 글자.</summary>
         public string NextLabel { get; set; } = string.Empty;
         /// <summary>이번 시즌을 끝낼 때.</summary>
@@ -103,6 +110,10 @@ namespace NthLife.UI
         public Action Next { get; set; }
         /// <summary>면접관. 면접이 아니면(코딩 테스트, 승진 시험) null이에요 (게시판 10).</summary>
         public InterviewerData Interviewer { get; set; }
+        /// <summary>정장을 입고 보는 면접이면 그 사람의 생김새, 아니면 null (게시판 11).</summary>
+        public Appearance SuitLook { get; set; }
+        /// <summary>정장을 입는 사람의 성별.</summary>
+        public string SuitGender { get; set; }
     }
 
     /// <summary>면접관 한 사람이에요 (게시판 10).</summary>

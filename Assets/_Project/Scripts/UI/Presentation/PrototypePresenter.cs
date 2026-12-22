@@ -484,6 +484,7 @@ namespace NthLife.UI
                 {
                     Name = UiText.GaugeName(type),
                     Value = value,
+                    Max = max > _rules.gauge_max ? max : 0,
                     Color = UiTheme.GaugeColor(type),
                     Warning = warn && value < _rules.warning_threshold,
                 });

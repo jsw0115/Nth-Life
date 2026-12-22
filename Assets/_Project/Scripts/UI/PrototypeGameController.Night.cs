@@ -42,7 +42,7 @@ namespace NthLife.UI
             _nightWalk = true;
             _grade.Map.SetTapBubble(null);
             _grade.Map.Bubble(string.Empty);
-            _grade.Map.SetAction("idle");
+            SettleForNight();
             if (FastNight)
             {
                 _grade.Map.JumpHome();
@@ -63,6 +63,18 @@ namespace NthLife.UI
             }
         }
 
+        // 밤에는 회사에서 나오고, 한 해 기간에는 그 밤의 장소(병역은 생활관)를 보여 줘요.
+        private void SettleForNight()
+        {
+            if (_atOffice)
+            {
+                LeaveOffice();
+            }
+
+            _grade.Map.SetAction("idle");
+            ShowSpanSceneIfAny();
+        }
+
         // 일어나서 칸의 장소로 가요. 한 해 기간에는 갈 장소가 없어 집에 있어요. 입원 칸은 입원 안내 뒤에서 앞 칸의
         // 장소로 나가지 않게 그대로 둬요 (입원은 집에서 지내요).
         private void WakeUp()
@@ -71,6 +83,7 @@ namespace NthLife.UI
             _grade.Map.SetSleeping(false);
             if (_span != null || _loop == null || _loop.Kind == SlotKind.Hospital)
             {
+                ShowSpanSceneIfAny();
                 return;
             }
 
@@ -82,6 +95,14 @@ namespace NthLife.UI
 
             _grade.Map.SetAction("idle");
             _grade.Map.WalkTo(_loop.Place);
+        }
+
+        private void ShowSpanSceneIfAny()
+        {
+            if (_span != null)
+            {
+                ShowSpanScene();
+            }
         }
 
         // 빠른 배속의 아침: 칸의 장소에 바로 있어요. 이미 도착한 칸이면 하던 일을 그대로 보여요. 장소가 막 바뀐 새 칸은

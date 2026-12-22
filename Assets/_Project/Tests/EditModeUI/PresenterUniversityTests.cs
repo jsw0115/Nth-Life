@@ -166,6 +166,47 @@ namespace NthLife.UI.Tests
             Assert.That(data.Message, Is.EqualTo("어학연수 · 언어 +30 · −1,000만 원"));
         }
 
+        // 워킹홀리데이는 번 돈과 배운 언어로 정리해요 (게시판 4). 병역의 끝은 전역 카드예요 (게시판 71).
+        [Test]
+        public void LeaveEndTellsWhatTheYearWas()
+        {
+            Enroll("male");
+            FamilyPopupData working = _presenter.LeavePopup(LeaveKind.WorkingHoliday);
+            Assert.That(working.Title, Is.EqualTo("워킹홀리데이를 다녀왔어요"));
+            Assert.That(working.Message, Does.Contain("일하며 번 돈 +")
+                .And.Contain($"배운 언어 +{UniversityRules.WorkingHolidayGain}"));
+            FamilyPopupData military = _presenter.LeavePopup(LeaveKind.Military);
+            Assert.That(military.Title, Is.EqualTo("전역했어요"));
+            Assert.That(military.Message, Does.Contain($"최대 {_school.MaxOf(GaugeType.Stamina)}"));
+        }
+
+        [TestCase(LeaveKind.Military, false, "drill", "sports")]
+        [TestCase(LeaveKind.Military, true, "barracks", "sports")] // 자면 지도가 rest로 보여요
+        [TestCase(LeaveKind.LanguageStudy, false, "academy_class", "write")]
+        [TestCase(LeaveKind.WorkingHoliday, false, "cafe_abroad", "idle")]
+        [TestCase(LeaveKind.StudyAbroad, true, "dorm", "write")]
+        [TestCase(LeaveKind.PartTimeYear, false, null, "idle")]
+        public void EveryLeaveHasItsPlace(LeaveKind kind, bool asleep, string scene, string action)
+        {
+            Assert.That(UniversityPresenter.SpanScene(kind, asleep), Is.EqualTo(scene));
+            Assert.That(UniversityPresenter.SpanAction(kind), Is.EqualTo(action));
+        }
+
+        // 엽서는 두 번, 첫 휴가는 한 번이에요. 여러 날을 건너뛰면 마지막 것만 보여요 (E-08).
+        [Test]
+        public void SpanCardsComeOnTheirDays()
+        {
+            Assert.That(UniversityPresenter.SpanCard(LeaveKind.Military, 99, 100).Title, Is.EqualTo("첫 휴가"));
+            Assert.That(UniversityPresenter.SpanCard(LeaveKind.Military, 100, 364), Is.Null);
+            Assert.That(UniversityPresenter.SpanCard(LeaveKind.PartTimeYear, 0, 364), Is.Null);
+            FamilyPopupData first = UniversityPresenter.SpanCard(LeaveKind.StudyAbroad, 119, 120);
+            FamilyPopupData last = UniversityPresenter.SpanCard(LeaveKind.StudyAbroad, 0, 364);
+            Assert.That(first.Title, Is.EqualTo("엽서"));
+            Assert.That(last.Message, Is.Not.EqualTo(first.Message));
+            FamilyPopupData second = UniversityPresenter.SpanCard(LeaveKind.StudyAbroad, 239, 240);
+            Assert.That(last.Message, Is.EqualTo(second.Message));
+        }
+
         [Test]
         public void TheClockAgesOneYearPerLeave()
         {

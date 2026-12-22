@@ -78,6 +78,13 @@ namespace NthLife.UI.Tests
         [TestCase("school")]
         [TestCase("playground")]
         [TestCase("academy")]
+        [TestCase("academy_class")]
+        [TestCase("library")]
+        [TestCase("company_ceo")]
+        [TestCase("drill")]
+        [TestCase("barracks")]
+        [TestCase("dorm")]
+        [TestCase("cafe_abroad")]
         [TestCase("company")]
         [TestCase("amusement")]
         [TestCase("arcade")]
@@ -90,8 +97,71 @@ namespace NthLife.UI.Tests
             Assert.That(scene.back.texture.filterMode, Is.EqualTo(FilterMode.Point));
         }
 
+        // 책상에서 하는 일은 자리에 앉아서 하고, 책상 앞면이 사람 위에 덮여요 (게시판 3).
+        [TestCase("write")]
+        [TestCase("type")]
+        public void DeskWorkIsDoneAtTheSeat(string action)
+        {
+            _map.Teleport(Place.School);
+            _map.SetAction(action);
+            RectTransform walker = Child("캐릭터");
+            RectTransform[] desks = System.Array.FindAll(
+                _root.GetComponentsInChildren<RectTransform>(), rect => rect.name == "책상");
+            Assert.That(walker.anchorMin.y, Is.EqualTo(PixelScenes.Find("school").seat.Value.y).Within(0.01f));
+            Assert.That(System.Array.Exists(desks, desk => desk.GetSiblingIndex() > walker.GetSiblingIndex()), Is.True);
+        }
+
+        [Test]
+        public void AcademyRoomFollowsWhatIsDone()
+        {
+            _map.Teleport(Place.Academy);
+            _map.SetAction("write");
+            Assert.That(_map.CurrentScene, Is.EqualTo("academy_class"));
+            _map.SetAction("sports");
+            Assert.That(_map.CurrentScene, Is.EqualTo("academy"), "운동은 체육관이에요");
+            _map.SetStage("university");
+            _map.SetAction("write");
+            Assert.That(_map.CurrentScene, Is.EqualTo("library"));
+        }
+
+        // 다른 장면을 대신 보여 주는 동안에도 도착은 그대로이고, 되돌리면 그 장소예요 (게시판 4).
+        [Test]
+        public void AwayReplacesThePlaceUntilCleared()
+        {
+            _map.SetAway("cafe_abroad");
+            Assert.That(_map.CurrentScene, Is.EqualTo("cafe_abroad"));
+            _map.Teleport(Place.Home);
+            Assert.That(_map.CurrentScene, Is.EqualTo("cafe_abroad"));
+            _map.SetAway(null);
+            Assert.That(_map.CurrentScene, Is.EqualTo("home"));
+        }
+
+        // 대신 보여 주는 장면에서는 붙박이 대신 정한 사람들이 있고, 나는 정한 자리에 앉아요 (게시판 3-2-1).
+        [Test]
+        public void CompanionsReplaceTheSceneFolkWhileAway()
+        {
+            var junior = new PixelScenes.Person
+            {
+                who = "male_worker", name = "민지", spot = PixelScenes.JuniorSeats(1)[0], action = "type",
+            };
+            _map.SetAway("company");
+            _map.SetCompanions(new[] { junior }, PixelScenes.RankSeat(2));
+            _map.SetAction("type");
+            Assert.That(Child("캐릭터").anchorMin.y, Is.EqualTo(PixelScenes.RankSeat(2).y).Within(0.01f));
+            Assert.That(_root.GetComponentsInChildren<CharacterRig>().Length, Is.EqualTo(2));
+            _map.SetCompanions(null);
+            _map.SetAway(null);
+            Assert.That(_map.CurrentScene, Is.EqualTo("home"));
+        }
+
+        private RectTransform Child(string name) => System.Array.Find(
+            _root.GetComponentsInChildren<RectTransform>(true), rect => rect.name == name);
+
         [TestCase("walk")]
-        [TestCase("study")]
+        [TestCase("write")]
+        [TestCase("type")]
+        [TestCase("raise")]
+        [TestCase("doze")]
         [TestCase("play")]
         [TestCase("sports")]
         [TestCase("draw")]

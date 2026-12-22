@@ -103,7 +103,7 @@ namespace NthLife.UI.Tests
         public void ActionAndBlinkChangeThePoseKeySoThePictureIsRedrawn()
         {
             string idle = new PixelPose(CharacterPose.For("idle", 1f)).Key;
-            Assert.That(new PixelPose(CharacterPose.For("study", 1f)).Key, Is.Not.EqualTo(idle));
+            Assert.That(new PixelPose(CharacterPose.For("write", 1f)).Key, Is.Not.EqualTo(idle));
             Assert.That(new PixelPose(CharacterPose.For("idle", 0.07f)).Key, Is.Not.EqualTo(idle));
             Assert.That(new PixelPose(CharacterPose.For("idle", 1f)).Key, Is.EqualTo(idle));
         }
@@ -172,6 +172,19 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // [회사] 버튼 그림에서 높은 건물의 지붕이 잘리지 않아요 (게시판 8).
+        [Test]
+        public void OfficeIconShowsTheWholeRoof()
+        {
+            Sprite icon = PixelScenes.StopIcon(1, "street_work");
+            Rect r = icon.rect;
+            Color32 roof = PixelCanvas.Rgb(0x8EA0BC);
+            Color[] top = icon.texture.GetPixels((int)r.x, (int)r.yMax - 1, (int)r.width, 1);
+            Color[] all = icon.texture.GetPixels((int)r.x, (int)r.y, (int)r.width, (int)r.height);
+            Assert.That(System.Array.Exists(all, p => ((Color32)p).Equals(roof)), Is.True, "지붕이 보여요");
+            Assert.That(System.Array.Exists(top, p => ((Color32)p).Equals(roof)), Is.False, "지붕이 윗변에 닿지 않아요");
+        }
+
         [Test]
         public void EveryRoomHasASpotInsideAndPeopleOnTheFloor()
         {
@@ -201,6 +214,55 @@ namespace NthLife.UI.Tests
                     for (int j = 0; j < i; j++)
                     {
                         Assert.That(Gap(x, scene.people[j].spot.x), Is.GreaterThanOrEqualTo(18f), $"{name}: {j}와 {i}");
+                    }
+                }
+            }
+        }
+
+        // 책상이 있는 방은 책상 뒤에 앉는 자리가 있고 책상 앞면이 다리를 덮어요 (게시판 3).
+        [Test]
+        public void DeskRoomsHaveASeatBehindTheDesk()
+        {
+            foreach (string name in PixelScenes.Names)
+            {
+                bool desk = PixelScenes.IsHome(name)
+                    || name is "school" or "company" or "company_ceo" or "academy_class" or "library" or "dorm";
+                PixelScenes.Scene scene = PixelScenes.Find(name);
+                Assert.That(scene.seat.HasValue, Is.EqualTo(desk), name);
+                if (!desk)
+                {
+                    continue;
+                }
+
+                Vector2 legs = scene.seat.Value * PixelScenes.Size;
+                PixelScenes.Desk mine = System.Array.Find(scene.desks, at => at.seat == scene.seat.Value);
+                Color covered = mine.front.texture.GetPixel((int)legs.x, (int)legs.y + 3);
+                Assert.That(covered.a, Is.GreaterThan(0f), name + " 다리를 덮어요");
+                foreach (PixelScenes.Person person in scene.people)
+                {
+                    Assert.That(Gap(person.spot.x, scene.seat.Value.x), Is.GreaterThanOrEqualTo(18f), name);
+                }
+            }
+        }
+
+        // 사무실의 직급별 자리와 후배 자리마다 책상이 있고, 함께 앉는 사람끼리 겹치지 않아요 (게시판 3-2-1).
+        [Test]
+        public void OfficeSeatsHaveDesksAndStandApart()
+        {
+            PixelScenes.Desk[] desks = PixelScenes.Find("company").desks;
+            for (int level = 1; level <= 5; level++)
+            {
+                bool top = level == 5;
+                var seats = new System.Collections.Generic.List<Vector2> { TeamPresenter.OfficeSeat(level, 5) };
+                var team = new[] { new TeamMember(0), new TeamMember(1), new TeamMember(2) };
+                seats.AddRange(System.Array.ConvertAll(TeamPresenter.Office(level, 5, team), p => p.spot));
+                for (int i = 0; i < seats.Count; i++)
+                {
+                    bool atDesk = System.Array.Exists(desks, desk => desk.seat == seats[i]);
+                    Assert.That(top || atDesk, Is.True, $"직급 {level}: {i}번 자리에 책상");
+                    for (int j = 0; j < i; j++)
+                    {
+                        Assert.That(Gap(seats[i].x, seats[j].x), Is.GreaterThanOrEqualTo(18f), $"직급 {level}: {j}와 {i}");
                     }
                 }
             }

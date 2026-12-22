@@ -17,6 +17,8 @@ namespace NthLife.UI
         private SpanEnd _spanEnd; // 기간이 끝나면 할 일 (함수 대신 열거라 저장돼요, 구현계획_저장 S6)
         private int _speed = 1;
         private bool _dayPassed;
+        private const int OfficeCloseMinutes = 18 * 60; // 퇴근 시각 (E-01)
+        private bool _atOffice; // 지금 회사 장면을 보여 주는지
         private bool _daySaveDue; // 이번 프레임에 날이 지나서 판을 저장할 차례예요 (S3 ①, Tick이 끝난 뒤 저장)
         private string _runningTitle; // 선택·입원 칸의 이름 (장소 칸은 null)
         private string _resultCategory; // 선택·입원 칸이 끝나면 띄울 결과 화면의 계열 (장소 칸은 null)
@@ -154,15 +156,24 @@ namespace NthLife.UI
             return loop;
         }
 
+        // 하루가 지났으면 게이지·돈을 새로 보여 주고 true예요.
+        private bool ShowNewDay()
+        {
+            if (!_dayPassed)
+            {
+                return false;
+            }
+
+            _dayPassed = false;
+            _grade.Bind(_presenter.Grade(false));
+            _grade.Map.SetAffordable(_loop, Employed);
+            return true;
+        }
+
         // 날짜 줄·시간대 빛깔·말풍선을 매 프레임, 게이지·돈은 하루가 지났을 때만 새로 보여 줘요.
         private void ShowDay()
         {
-            if (_dayPassed)
-            {
-                _dayPassed = false;
-                _grade.Bind(_presenter.Grade(false));
-                _grade.Map.SetAffordable(_loop, Employed);
-            }
+            ShowOffice(ShowNewDay());
 
             int clock = ClockNow;
             _grade.Map.SetClock(clock);
@@ -277,10 +288,33 @@ namespace NthLife.UI
             RefreshTown();
             ShowOnly(_grade);
             _grade.Map.SetNext(null);
-            _grade.Map.SetAction("idle");
             _grade.Map.Bubble(string.Empty);
             _grade.Map.SetTapBubble(null);
+            _grade.Map.JumpHome();
+            ShowSpanScene();
             SaveLifeIfAllowed();
+            ShowSpanCard(kind == LeaveKind.Military ? UniversityPresenter.Enlisted() : null);
+        }
+
+        // 휴학·병역 한 해에는 그 기간의 장소를 보여 주고 병역은 군복을 입어요 (게시판 4·71). 알바 1년은 집 그대로예요.
+        private void ShowSpanScene()
+        {
+            string uniform = _spanKind == LeaveKind.Military ? "military_uniform" : null;
+            _grade.Map.SetAway(UniversityPresenter.SpanScene(_spanKind, _span.Asleep), uniform);
+            _grade.Map.SetAction(UniversityPresenter.SpanAction(_spanKind));
+        }
+
+        // 기간 중 카드(입대·첫 휴가·엽서)는 시간을 멈추고 [확인]으로 닫아요. null이면 아무것도 안 해요.
+        private void ShowSpanCard(FamilyPopupData card)
+        {
+            if (card == null)
+            {
+                return;
+            }
+
+            _afterPopup = null;
+            _familyEvent.Bind(card);
+            _familyEvent.Show();
         }
 
         private void HookSpan(SpanLoop span, LeaveKind kind, SpanEnd after)
@@ -305,6 +339,21 @@ namespace NthLife.UI
 
         // 기간이 끝난 뒤 할 동작이에요 (S6). 휴학 안내는 끝난 기간의 종류를 지금 읽어 둬요(기간을 비운 뒤 불러요).
         private Action AfterSpanOf(SpanEnd end)
+        {
+            Action next = EndOf(end);
+            if (_spanKind != LeaveKind.Military || end == SpanEnd.LeavePopup || next == null)
+            {
+                return next; // 휴학 병역은 휴학 안내가 곧 전역 카드예요
+            }
+
+            return () =>
+            {
+                ShowSpanCard(_universityPresenter.Discharged());
+                _afterPopup = next;
+            };
+        }
+
+        private Action EndOf(SpanEnd end)
         {
             LeaveKind kind = _spanKind;
             switch (end)
@@ -335,6 +384,7 @@ namespace NthLife.UI
             {
                 _grade.Map.Teleport(Place.Home);
                 _grade.Map.SetNext(null);
+                ShowSpanScene();
             }
             else
             {
@@ -365,6 +415,7 @@ namespace NthLife.UI
 
         private void TickSpan(float seconds)
         {
+            int from = _span.DayIndex;
             if (_span.Tick(seconds))
             {
                 FinishSpan();
@@ -373,6 +424,7 @@ namespace NthLife.UI
 
             int left = SpanLoop.DaysInSpan - _span.DayIndex;
             _grade.SetStatus(UiText.NoBreak($"{UiText.SpanName(_spanKind)} · {left}일 남음"));
+            ShowSpanCard(UniversityPresenter.SpanCard(_spanKind, from, _span.DayIndex));
         }
 
         private void FinishSpan() => EndSpan()?.Invoke();
@@ -390,6 +442,7 @@ namespace NthLife.UI
         {
             _span = null;
             _spanEnd = SpanEnd.None;
+            LeaveOffice(); // 기간 장면·회사 장면을 거둬요
         }
 
         private void OnChoicePicked(ChoiceData choice)
@@ -462,10 +515,65 @@ namespace NthLife.UI
                 _grade.Map.SetVenue(Places.VenueOf(_loop.Pick));
             }
 
-            string action = _loop.Paused ? "tired" : Places.ActionFor(_loop.Place, _loop.Pick);
+            string work = _atOffice ? "type" : Places.ActionFor(_loop.Place, _loop.Pick);
+            string action = _loop.Paused ? "tired" : work;
             _grade.Map.SetAction(action);
             _grade.Map.Bubble(_loop.Paused ? "너무 힘들어..." : string.Empty);
             ShowStatus();
+        }
+
+        // 근무일 낮(18시 전)에는 고른 장소와 상관없이 회사 장면이에요 (E-01). 게임 달력에는 요일이 없어 깨어 있는 낮은 모두
+        // 근무일이에요. 보이는 것만 바뀌고 장소·도착·수치는 그대로예요. 육아·입원·강제 휴식 칸은 집에 있어요.
+        private bool AtOffice =>
+            _loop != null && _span == null && !_touring && Employed != null && !Retired && !_work.OnParentalLeave
+            && !_loop.Asleep && _loop.ClockMinutes < OfficeCloseMinutes && !AtHomeForRest;
+
+        private bool AtHomeForRest =>
+            _loop.Slot != null && (_loop.Kind == SlotKind.Hospital || _loop.Kind == SlotKind.Parenting
+                || (_loop.Place == Place.Home && _loop.Slot.ForcedRestAvailable));
+
+        // refresh면 회사에 있는 동안 직급·팀을 다시 읽어요 (날이 바뀔 때).
+        private void ShowOffice(bool refresh)
+        {
+            bool office = AtOffice;
+            if (office == _atOffice && !(office && refresh))
+            {
+                return;
+            }
+
+            if (!office)
+            {
+                LeaveOffice();
+                ShowPlaceAgain();
+                return;
+            }
+
+            _atOffice = true;
+            int level = _work.Level;
+            int top = _work.TopLevel;
+            PixelScenes.Person[] people = TeamPresenter.Office(level, top, _work.Team.Members);
+            _grade.Map.SetCompanions(people, TeamPresenter.OfficeSeat(level, top));
+            _grade.Map.SetAway(TeamPresenter.OfficeScene(level, top));
+            _grade.Map.SetAction(_loop.Paused ? "tired" : "type");
+        }
+
+        private void LeaveOffice()
+        {
+            _atOffice = false;
+            _grade.Map.SetCompanions(null);
+            _grade.Map.SetAway(null);
+        }
+
+        // 퇴근하면 지금 장소에서 하던 일로 돌아가요. 걷는 중이면 도착할 때 정해요.
+        private void ShowPlaceAgain()
+        {
+            if (_loop != null && _loop.Slot != null && _loop.Arrived && !_loop.Asleep)
+            {
+                ShowActivity();
+                return;
+            }
+
+            _grade.Map.SetAction("idle");
         }
 
         private void ShowStatus()

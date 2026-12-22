@@ -16,6 +16,11 @@ namespace NthLife.UI
         private const string DefaultId = "";
         private const int Columns = 4;
 
+        // 옷 단계를 나이 순서로 (outfits.json의 stages)
+        private static readonly string[] s_stages =
+            { "elementary", "middle", "high", "university", "worker", "senior" };
+        private static readonly string[] s_stageNames = { "초등학교", "중학교", "고등학교", "대학", "직장", "노년" };
+
         [SerializeField] private TextMeshProUGUI _coins;
         [SerializeField] private CharacterRig _preview;
         [SerializeField] private TextMeshProUGUI _picked;
@@ -83,9 +88,34 @@ namespace NthLife.UI
                     : closet.Equipped == outfit.id ? ("입는 중", false) : ("입기", true);
             }
 
+            return BuyAction(outfit, closet, gender, stage);
+        }
+
+        private static (string label, bool enabled) BuyAction(
+            OutfitData outfit, Closet closet, string gender, string stage)
+        {
+            if (!Wardrobe.Fits(outfit, gender, stage)) // 지금 못 입는 옷은 팔지 않아요 (게시판 65)
+            {
+                return (FromWhen(outfit, gender, stage), false);
+            }
+
             return closet.Coins >= outfit.price
                 ? ($"{outfit.price}코인으로 사기", true)
                 : ($"코인이 모자라요 ({closet.Coins}/{outfit.price})", false);
+        }
+
+        // 나중에 입게 되는 옷은 "대학부터 입어요", 지나간 옷은 "지금 단계에서는 못 입어요"예요.
+        private static string FromWhen(OutfitData outfit, string gender, string stage)
+        {
+            for (int i = System.Array.IndexOf(s_stages, stage) + 1; i < s_stages.Length; i++)
+            {
+                if (Wardrobe.Fits(outfit, gender, s_stages[i]))
+                {
+                    return s_stageNames[i] + "부터 입어요";
+                }
+            }
+
+            return "지금 단계에서는 못 입어요";
         }
 
         /// <inheritdoc />

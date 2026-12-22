@@ -17,6 +17,7 @@ namespace NthLife.UI
         private const string CodeSpacing = "0.6em";
         private const string WideSpacing = "1.2em"; // 한글은 두 칸 폭이라 줄이 맞아요
         private const string InlineCodeColor = "#2F5D8A"; // 문장 속 코드 글자색 (초안, 게시판 9)
+        private const string SuitOutfit = "shop_suit"; // 면접 때 입는 정장 (게시판 11). 옷장에 생기는 것은 아니에요.
 
         [SerializeField] private HudBar _hud;
         [SerializeField] private TextMeshProUGUI _header;
@@ -33,6 +34,7 @@ namespace NthLife.UI
             _notice.text = data.Notice;
             Clear(_body);
             _body.anchoredPosition = Vector2.zero; // 새 문항은 맨 위부터
+            ShowSuit(data);
             Question(data);
             if (!string.IsNullOrEmpty(data.Code))
             {
@@ -46,6 +48,16 @@ namespace NthLife.UI
             }
 
             UnderOptions(data);
+        }
+
+        // 면접에는 산 정장을 입은 모습이 문제 위에 있어요 (게시판 11).
+        private void ShowSuit(QuizScreenData data)
+        {
+            if (data.SuitLook != null)
+            {
+                SceneArt.Figure(Ui, _body, 64f).Dress(data.SuitLook, Ui.Parts?.Wardrobe?.Find(SuitOutfit),
+                    data.SuitGender, "university");
+            }
         }
 
         /// <summary>

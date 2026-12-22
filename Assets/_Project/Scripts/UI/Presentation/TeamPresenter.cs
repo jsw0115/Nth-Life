@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using NthLife.Life;
+using UnityEngine;
 
 namespace NthLife.UI
 {
@@ -13,6 +14,47 @@ namespace NthLife.UI
     public static class TeamPresenter
     {
         private const string Dot = " · ";
+
+        // 팀원 이름 목록(TeamRules.s_names) 차례의 그림 성별이에요.
+        private static readonly string[] s_faces =
+        {
+            "female_worker", "male_worker", "female_worker", "male_worker", "male_worker", "female_worker",
+        };
+
+        /// <summary>가장 높은 직급은 대표실, 그 밖은 사무실이에요 (게시판 3-2-1).</summary>
+        public static string OfficeScene(int level, int top) => level >= top ? "company_ceo" : "company";
+
+        /// <summary>직급에 따른 내 자리.</summary>
+        public static Vector2 OfficeSeat(int level, int top) =>
+            level >= top ? PixelScenes.CeoSeat : PixelScenes.RankSeat(level);
+
+        private static PixelScenes.Person Boss() => new PixelScenes.Person
+        {
+            who = "female_worker", name = "상사", spot = PixelScenes.BossSeat, action = "type",
+        };
+
+        /// <summary>사무실 사람: 상사(대표실에는 없음)와 팀원(최대 셋). 얼굴은 이름으로 정해서 저장하지 않아요.</summary>
+        public static PixelScenes.Person[] Office(int level, int top, IReadOnlyList<TeamMember> team)
+        {
+            bool boss = level < top;
+            Vector2[] spots = boss ? PixelScenes.JuniorSeats(level) : PixelScenes.CeoSpots;
+            var people = new List<PixelScenes.Person>();
+            if (boss)
+            {
+                people.Add(Boss());
+            }
+
+            for (int i = 0; i < team.Count && i < spots.Length; i++)
+            {
+                people.Add(new PixelScenes.Person
+                {
+                    who = s_faces[team[i].NameIndex % s_faces.Length], name = team[i].Name, spot = spots[i],
+                    action = boss ? "type" : "idle",
+                });
+            }
+
+            return people.ToArray();
+        }
 
         /// <summary>
         /// 팀 카드예요. 안내 줄은 팀원 수·해 시작 실적 보너스, 장비(산 것은 ✓)예요. 고용이 막히면 까닭을 [고용 불가 · …] 버튼 글자에 적어요.
