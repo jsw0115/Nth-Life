@@ -11,91 +11,167 @@ using NthLife.Life;
 namespace NthLife.Tests
 {
     /// <summary>
-    /// 고1 시작 기준 수능 등급 분포를 로그로 찍는 보고용 테스트예요. 통과·실패를 가르지 않고, 오너가 등급 컷을
-    /// 다시 정할 때 읽어요 (설계 7장 #1). 시드가 고정이라 결과가 매번 같아요.
+    /// 고1 시작 기준 수능 등급 분포예요 (설계 7장 #1, 게시판 14). 직접 푼 학생은 놀이 점수가 40~90점에 고르게 있다고 보고(D-11,
+    /// 한 학생의 네 영역은 같은 실력), 맡긴 학생은 [맡기기] 점수를 써요. 말풍선과 행사를 모두 놓친 학생이에요. 분포와 컷 제안은
+    /// 로그로 찍고, 지금 컷이 결정 87·108의 목표에 맞는지는 테스트로 지켜요. 시드가 고정이라 결과가 매번 같아요.
     /// </summary>
     public sealed class SuneungDistributionReport
     {
         private const int Runs = 200;
-        private static readonly List<double> s_general = new List<double>();
-        private static readonly List<double> s_arts = new List<double>();
+        private const int MinSkill = 40;
+        private const int MaxSkill = 90;
 
-        [Test]
-        public void ReportGradeDistribution()
+        private static readonly string[] s_schools =
         {
-            s_general.Clear();
-            s_arts.Clear();
-            var text = new StringBuilder("[수능 등급 분포] 형편 5단계(영재고 입학금 때문에), 9칸, 200판, 미니게임 임시 값 포함\n");
-            foreach (string school in new[] { "school_general_high", "school_science_high", "school_gifted_high" })
-            {
-                text.AppendLine(Line(school, "수리·과학 집중", GaugeType.MathScience, SuneungRules.Science));
-                text.AppendLine(Line(school, "언어 집중", GaugeType.Language, SuneungRules.Humanities));
-                text.AppendLine(Line(school, "미술 집중 (예체능 점수)", GaugeType.Art, SuneungRules.Arts));
-                text.AppendLine(Line(school, "아무거나", null, null));
-            }
+            "school_general_high", "school_science_high", "school_gifted_high",
+        };
 
-            text.AppendLine(Cuts("일반 컷 제안 (한 분야 집중, S 상위 5%, B 상위 70%)", s_general));
-            text.AppendLine(Cuts("예체능 컷 제안 (미술 집중)", s_arts));
-            Log(text.ToString());
-            Assert.Pass();
+        private static readonly (string Name, GaugeType? Focus, string Track)[] s_strategies =
+        {
+            ("수리·과학 집중", GaugeType.MathScience, SuneungRules.Science),
+            ("언어 집중", GaugeType.Language, SuneungRules.Humanities),
+            ("미술 집중 (예체능 점수)", GaugeType.Art, SuneungRules.Arts),
+            ("아무거나", null, null),
+        };
+
+        private List<Student> _students;
+
+        // 고교를 마친 학생 한 명: 직접 푼 점수와 맡긴 점수 (예체능은 수능과 실기를 섞은 점수).
+        private sealed class Student
+        {
+            public string School;
+            public string Strategy;
+            public bool Focused;
+            public bool Arts;
+            public double Played;
+            public double Delegated;
+
+            public double Score(bool played) => played ? Played : Delegated;
         }
 
-        private static string Line(string school, string strategy, GaugeType? focus, string track)
+        [OneTimeSetUp]
+        public void PlayAll()
         {
-            var counts = SuneungRules.Grades.ToDictionary(g => g, g => 0);
-            var scores = new List<double>();
-            int early = 0;
-            for (int seed = 0; seed < Runs; seed++)
+            _students = new List<Student>();
+            foreach (string school in s_schools)
             {
-                var random = new SystemRandom(seed);
-                SchoolLifeSession session = Play(school, focus, random);
-                if (session.IsEarlyEnded)
+                foreach ((string name, GaugeType? focus, string track) in s_strategies)
                 {
-                    early++;
-                    continue;
+                    var skills = new SystemRandom(9); // 고교 3년의 무작위와 섞이지 않게 따로 써요
+                    for (int seed = 0; seed < Runs; seed++)
+                    {
+                        Add(school, name, focus, track, seed, MinSkill + skills.Next(MaxSkill - MinSkill + 1));
+                    }
                 }
-
-                string pick = track ?? BestTrack(session.Gauges);
-                SuneungResult result = SuneungSystem.Take(session.Gauges, pick, random);
-                bool arts = pick == SuneungRules.Arts;
-                string grade = arts ? SuneungSystem.GradeOf(SuneungSystem.ArtsScore(result.Score, session.Gauges), true) : result.Grade;
-                counts[grade]++;
-                scores.Add(result.Score);
-                Collect(focus, track, result, session.Gauges);
             }
-
-            string grades = string.Join(" ", SuneungRules.Grades.Select(g => $"{g}:{counts[g]}"));
-            double mean = scores.Count == 0 ? 0 : scores.Average();
-            return $"{school} / {strategy}: {grades} (조기종료 {early}, 평균 {mean:F1})";
         }
 
-        private static void Collect(GaugeType? focus, string track, SuneungResult result, GaugeSet gauges)
+        private void Add(string school, string name, GaugeType? focus, string track, int seed, int skill)
         {
-            if (focus == null)
+            var random = new SystemRandom(seed);
+            SchoolLifeSession session = Play(school, focus, random);
+            if (session.IsEarlyEnded)
             {
                 return;
             }
 
-            if (track == SuneungRules.Arts)
+            string pick = track ?? BestTrack(session.Gauges);
+            int[] areas = Enumerable.Range(0, SuneungRules.Areas)
+                .Select(area => SuneungSystem.AreaScore(session.Gauges, pick, area, skill, random)).ToArray();
+            _students.Add(new Student
             {
-                s_arts.Add(SuneungSystem.ArtsScore(result.Score, gauges));
-            }
-            else
+                School = school, Strategy = name, Focused = focus != null, Arts = pick == SuneungRules.Arts,
+                Played = Final(SuneungSystem.Grade(pick, areas), session.Gauges),
+                Delegated = Final(SuneungSystem.Take(session.Gauges, pick, random), session.Gauges),
+            });
+        }
+
+        private static double Final(SuneungResult result, GaugeSet gauges) =>
+            result.Track == SuneungRules.Arts ? SuneungSystem.ArtsScore(result.Score, gauges) : result.Score;
+
+        [Test]
+        public void ReportGradeDistribution()
+        {
+            var text = new StringBuilder("[수능 등급 분포] 형편 5단계(영재고 입학금 때문에), 9칸, 200판, 놀이 실력 40~90\n");
+            foreach (bool played in new[] { true, false })
             {
-                s_general.Add(result.Score);
+                foreach (var group in _students.GroupBy(s => (s.School, s.Strategy)))
+                {
+                    string name = $"{Mode(played)} / {group.Key.School} / {group.Key.Strategy}";
+                    text.AppendLine($"{name}: {Counts(group, played)}");
+                }
             }
+
+            foreach (bool arts in new[] { false, true })
+            {
+                List<Student> focused = Focused(arts);
+                text.AppendLine(Shares(focused, arts, true) + " | " + Shares(focused, arts, false));
+                text.AppendLine(Cuts(focused, true) + " | " + Cuts(focused, false));
+            }
+
+            Log(text.ToString());
+            Assert.Pass();
+        }
+
+        /// <summary>결정 87·108의 목표: 한 분야에 집중한 학생의 약 70%가 B 이상, S는 5% 안팎이에요.</summary>
+        [TestCase(false)]
+        [TestCase(true)]
+        public void FocusedPlayersMeetTheTarget(bool arts)
+        {
+            Assert.That(Share(Focused(arts), true, "B"), Is.InRange(0.67, 0.73), "B 이상");
+            Assert.That(Share(Focused(arts), true, "S"), Is.InRange(0.03, 0.07), "S");
+        }
+
+        /// <summary>맡겨도, 직접 풀어도 기대 등급이 크게 다르지 않아요 (게시판 14). 등급 하나가 1이에요.</summary>
+        [TestCase("수리·과학 집중")]
+        [TestCase("언어 집중")]
+        [TestCase("미술 집중 (예체능 점수)")]
+        [TestCase("아무거나")]
+        public void DelegatingIsNotPunished(string strategy)
+        {
+            List<Student> group = _students.Where(s => s.Strategy == strategy).ToList();
+            double played = group.Average(s => Rank(s, true));
+            double delegated = group.Average(s => Rank(s, false));
+            Assert.That(delegated, Is.EqualTo(played).Within(0.35), "평균 등급 차이");
+        }
+
+        private List<Student> Focused(bool arts) => _students.Where(s => s.Focused && s.Arts == arts).ToList();
+
+        private static string Mode(bool played) => played ? "직접" : "맡김";
+
+        private static int Rank(Student s, bool played) =>
+            Array.IndexOf(SuneungRules.Grades, SuneungSystem.GradeOf(s.Score(played), s.Arts));
+
+        private static double Share(List<Student> students, bool played, string atLeast)
+        {
+            int worst = Array.IndexOf(SuneungRules.Grades, atLeast);
+            return students.Count(s => Rank(s, played) <= worst) / (double)students.Count;
+        }
+
+        private static string Counts(IEnumerable<Student> students, bool played)
+        {
+            List<Student> all = students.ToList();
+            string grades = string.Join(" ", SuneungRules.Grades.Select(
+                (g, i) => $"{g}:{all.Count(s => Rank(s, played) == i)}"));
+            return $"{grades} (평균 점수 {all.Average(s => s.Score(played)):F1})";
+        }
+
+        private static string Shares(List<Student> focused, bool arts, bool played)
+        {
+            string name = (arts ? "예체능" : "일반") + " 집중 " + Mode(played);
+            return $"{name}: S {Share(focused, played, "S"):P1}, B 이상 {Share(focused, played, "B"):P1}";
         }
 
         // 결정 87·MVP 수치 초안 3장 방법: S는 상위 5%, B는 상위 70%, A는 가운데, C·D는 같은 간격.
-        private static string Cuts(string label, List<double> scores)
+        private static string Cuts(List<Student> focused, bool played)
         {
-            List<double> sorted = scores.OrderBy(v => v).ToList();
+            List<double> sorted = focused.Select(v => v.Score(played)).OrderBy(v => v).ToList();
             double s = sorted[(int)(sorted.Count * 0.95)];
             double b = sorted[(int)(sorted.Count * 0.30)];
             double a = (s + b) / 2;
             double gap = a - b;
-            return $"{label}: n={sorted.Count} S {s:F1} A {a:F1} B {b:F1} C {b - gap:F1} D {b - gap * 2:F1} "
-                + $"(최소 {sorted.First():F1}, 최대 {sorted.Last():F1})";
+            return $"컷 제안({Mode(played)}): n={sorted.Count} S {s:F1} A {a:F1} B {b:F1} C {b - gap:F1} "
+                + $"D {b - gap * 2:F1} (최소 {sorted.First():F1}, 최대 {sorted.Last():F1})";
         }
 
         private static SchoolLifeSession Play(string school, GaugeType? focus, IRandom random)

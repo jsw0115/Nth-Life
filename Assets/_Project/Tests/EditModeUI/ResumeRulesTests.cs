@@ -49,6 +49,7 @@ namespace NthLife.UI.Tests
             Assert.That(Screen(AdmissionPhase.Result, false, true), Is.EqualTo(AdmissionScreen.None));
             Assert.That(Screen(AdmissionPhase.PickTrack, false, false),
                 Is.EqualTo(AdmissionScreen.None));
+            Assert.That(Screen(AdmissionPhase.Exam, false, false), Is.EqualTo(AdmissionScreen.ExamArea));
             Assert.That(Screen(AdmissionPhase.Retake, false, false), Is.EqualTo(AdmissionScreen.None));
         }
     }

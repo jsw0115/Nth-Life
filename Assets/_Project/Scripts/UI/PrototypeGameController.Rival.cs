@@ -21,8 +21,8 @@ namespace NthLife.UI
             && (_rival.Seen == 0 || (_rival.Seen == 1 && _session.SlotsDone >= RivalRules.MockSlots));
 
         // 고3 모의고사의 내 점수예요. 진로 성향을 고르기 전이라 언어와 수리·과학의 평균(반올림)이에요.
-        private int RivalMyScore =>
-            (_session.Gauges.Get(GaugeType.Language) + _session.Gauges.Get(GaugeType.MathScience) + 1) / 2;
+        private int RivalMyScore => SuneungSystem.Estimate(
+            (_session.Gauges.Get(GaugeType.Language) + _session.Gauges.Get(GaugeType.MathScience) + 1) / 2);
 
         private bool ShowRivalStep()
         {

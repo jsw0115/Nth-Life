@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using NthLife.Core;
 using NthLife.DataModels;
 using NthLife.Gauges;
@@ -24,6 +25,7 @@ namespace NthLife.Life
         private readonly List<SlotRecord> _history = new List<SlotRecord>();
         private readonly int[] _carry = new int[EffectPlan.CarrySize];
         private readonly int[] _slotDecay = new int[EffectPlan.CarrySize - 1];
+        private readonly List<GaugeType> _talents = new List<GaugeType>(); // 재능 카드로 올려 시작한 능력치
         private GaugeSystem _gaugeSystem;
         private SlotStart _current;
         private EffectPlan _plan;
@@ -241,10 +243,16 @@ namespace NthLife.Life
             }
         }
 
+        /// <summary>고1에 시작할 때의 능력치예요 (재능 카드 포함). 재능을 저장하지 않던 옛 세이브는 카드 없이 세요.</summary>
+        public int StartAbility(GaugeType type) =>
+            _rules.start_ability + (_talents.Contains(type) ? LegacyRules.TalentBonus : 0);
+
         private void AddTalentBonus(IReadOnlyList<GaugeType> talents)
         {
+            _talents.Clear();
             foreach (GaugeType type in talents ?? Array.Empty<GaugeType>())
             {
+                _talents.Add(type);
                 AddGauge(type, LegacyRules.TalentBonus);
             }
         }
@@ -931,6 +939,7 @@ namespace NthLife.Life
                 carry = (int[])_carry.Clone(),
                 slot_decay = (int[])_slotDecay.Clone(),
             };
+            data.talents.AddRange(_talents.Select(type => (int)type));
             CaptureHistory(data);
             CaptureProgress(data);
             CaptureGauges(data);
@@ -1011,7 +1020,8 @@ namespace NthLife.Life
                 && data.slot_decay != null && data.slot_decay.Length == LifeSaveSizes.Gauges
                 && data.gauges != null && data.gauges.Length == LifeSaveSizes.Gauges
                 && data.caps != null && data.caps.Length == LifeSaveSizes.Gauges
-                && data.history != null && data.slots_done >= 0;
+                && data.history != null && data.slots_done >= 0
+                && data.talents != null && data.talents.All(type => GaugeTypes.IsAbility((GaugeType)type));
             if (!sized)
             {
                 throw new ArgumentException("학교 세이브의 배열 길이나 칸 수가 맞지 않아요.", nameof(data));
@@ -1049,6 +1059,8 @@ namespace NthLife.Life
             IsEarlyEnded = data.early_ended;
             Array.Copy(data.carry, _carry, _carry.Length);
             Array.Copy(data.slot_decay, _slotDecay, _slotDecay.Length);
+            _talents.Clear();
+            _talents.AddRange(data.talents.Select(type => (GaugeType)type));
             _history.Clear();
             foreach (SlotRecordSaveData record in data.history)
             {
