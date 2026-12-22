@@ -172,6 +172,19 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // [회사] 버튼 그림에서 높은 건물의 지붕이 잘리지 않아요 (게시판 8).
+        [Test]
+        public void OfficeIconShowsTheWholeRoof()
+        {
+            Sprite icon = PixelScenes.StopIcon(1, "street_work");
+            Rect r = icon.rect;
+            Color32 roof = PixelCanvas.Rgb(0x8EA0BC);
+            Color[] top = icon.texture.GetPixels((int)r.x, (int)r.yMax - 1, (int)r.width, 1);
+            Color[] all = icon.texture.GetPixels((int)r.x, (int)r.y, (int)r.width, (int)r.height);
+            Assert.That(System.Array.Exists(all, p => ((Color32)p).Equals(roof)), Is.True, "지붕이 보여요");
+            Assert.That(System.Array.Exists(top, p => ((Color32)p).Equals(roof)), Is.False, "지붕이 윗변에 닿지 않아요");
+        }
+
         [Test]
         public void EveryRoomHasASpotInsideAndPeopleOnTheFloor()
         {
