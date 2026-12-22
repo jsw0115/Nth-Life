@@ -470,7 +470,7 @@ namespace NthLife.UI
 
             if (NightInSlot)
             {
-                return UiText.During(UiText.SleepingPhrase, _loop.DaysInSlot - _loop.DayIndex, null); // 결정 403
+                return UiText.During(UiText.SleepingPhrase, _loop.DaysInSlot - _loop.DayIndex); // 결정 403
             }
 
             if (!_loop.Arrived)
@@ -478,8 +478,7 @@ namespace NthLife.UI
                 return "걸어가는 중";
             }
 
-            string next = _loop.Queued.HasValue ? UiText.PlaceName(_loop.Queued.Value) : null;
-            return UiText.During(DoingNow(), _loop.DaysInSlot - _loop.DayIndex, next);
+            return UiText.During(DoingNow(), _loop.DaysInSlot - _loop.DayIndex);
         }
 
         // 지금 하는 일. 장소 칸이 방학이면 "방학 · 집에서 쉬는 중"처럼 방학임을 알려요 (결정 312). 육아 칸은 "육아 중"이에요.

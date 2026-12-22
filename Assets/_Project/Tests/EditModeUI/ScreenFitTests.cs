@@ -79,6 +79,65 @@ namespace NthLife.UI.Tests
             }
 
             Assert.That(cut, Is.Empty, "가로로 잘린 글자");
+            AssertWordsWhole(view);
+        }
+
+        // 줄은 띄어쓰기에서만 바꾸고(결정 587), 가운뎃점은 줄 끝에 혼자 남지 않아요 (게시판 41·83-11).
+        private static void AssertWordsWhole(ScreenView view)
+        {
+            var broken = new List<string>();
+            foreach (TMP_Text text in view.GetComponentsInChildren<TMP_Text>())
+            {
+                text.ForceMeshUpdate();
+                TMP_TextInfo info = text.textInfo;
+                for (int i = 1; i < info.lineCount; i++)
+                {
+                    int first = info.lineInfo[i].firstCharacterIndex;
+                    string before = string.Concat(info.characterInfo.Take(first).Select(c => c.character));
+                    if (!char.IsWhiteSpace(before[before.Length - 1]) || before.TrimEnd().EndsWith("·"))
+                    {
+                        broken.Add($"{before} / {info.characterInfo[first].character}…");
+                    }
+                }
+            }
+
+            Assert.That(broken, Is.Empty, "낱말 가운데나 가운뎃점 뒤에서 줄이 바뀌었어요");
+        }
+
+        [Test]
+        public void HangulBreaksOnlyAtSpaces() =>
+            Assert.That(TMP_Settings.useModernHangulLineBreakingRules, Is.True);
+
+        // "하는 중 ·"처럼 점만 남지 않고 점이 다음 마디와 함께 넘어가요 (게시판 41). 폭은 점까지만 들어가게 좁혀요.
+        [Test]
+        public void MiddleDotMovesToTheNextLineWithItsSegment()
+        {
+            TextMeshProUGUI text = _ui.Text(_root.transform, "카페에서 ·", TextStyle.Body(14, Color.black));
+            float width = text.preferredWidth + 2f;
+            text.rectTransform.sizeDelta = new Vector2(width, 200f);
+            text.text = "카페에서 · 노는 중";
+            text.ForceMeshUpdate();
+            TMP_LineInfo second = text.textInfo.lineInfo[1];
+            Assert.That(text.textInfo.characterInfo[second.firstCharacterIndex].character, Is.EqualTo('·'));
+        }
+
+        // 저장된 화면의 글자도 다시 만들지 않고 같은 규칙을 따라요 (게시판 41).
+        [Test]
+        public void SavedSceneTextsKeepTheMiddleDotWithTheNextWord()
+        {
+            Scene scene = EditorSceneManager.OpenPreviewScene("Assets/_Project/Scenes/Main.unity");
+            try
+            {
+                GradeView saved = scene.GetRootGameObjects()
+                    .SelectMany(root => root.GetComponentsInChildren<GradeView>(true)).First();
+                GradeView view = UnityEngine.Object.Instantiate(saved, _root.transform);
+                view.EnsureBuilt(_ui);
+                Assert.That(view.GetComponentsInChildren<TMP_Text>(true).All(t => t.textPreprocessor != null));
+            }
+            finally
+            {
+                EditorSceneManager.ClosePreviewScene(scene);
+            }
         }
 
         // 자동 크기 글자는 선호 폭이 가장 큰 크기 기준이라, 줄어든 뒤 그려진 폭으로 재요 (결정 576).
@@ -381,7 +440,7 @@ namespace NthLife.UI.Tests
         {
             GradeView view = Build<GradeView>();
             view.Bind(_presenter.Grade(false));
-            const string longest = "방학 · 집에서 쉬는 중 · 61일 남음 · 다음: 학원에서 공부하기";
+            const string longest = "방학 · 집에서 쉬는 중 · 61일 남음";
             view.SetStatus(longest);
             AssertFits(view);
             TMP_Text status = Array.Find(view.GetComponentsInChildren<TMP_Text>(), t => t.text == longest);
@@ -390,21 +449,21 @@ namespace NthLife.UI.Tests
             Assert.That(status.isTextOverflowing, Is.False, "글자를 줄여 칸 안에 들어가요");
         }
 
-        // 상태 줄은 마디("N일 남음", "자는 중", "다음: …") 한가운데서 줄이 갈라지지 않아요 (결정 526·574).
-        [TestCase("자는 중", 93, null, 1, 0)]
-        [TestCase("자는 중", 117, null, 1, 0)]
-        [TestCase("자는 중", 117, null, 4, 99_999_999)]
-        [TestCase("문제집 풀기 하는 중", 117, null, 1, 0)]
-        [TestCase("푹 쉬는 중", 117, null, 1, 99_999_999)]
-        [TestCase("방학 · 집에서 쉬는 중", 93, null, 4, 0)]
-        [TestCase("문제집 풀기 하는 중", 9, "밖에서 놀기", 4, 9999)]
-        public void StatusSegmentsStayOnOneLine(string doing, int daysLeft, string next, int speed, int coins)
+        // 상태 줄은 마디("N일 남음", "자는 중") 한가운데서 줄이 갈라지지 않아요 (결정 526·574).
+        [TestCase("자는 중", 93, 1, 0)]
+        [TestCase("자는 중", 117, 1, 0)]
+        [TestCase("자는 중", 117, 4, 99_999_999)]
+        [TestCase("문제집 풀기 하는 중", 117, 1, 0)]
+        [TestCase("푹 쉬는 중", 117, 1, 99_999_999)]
+        [TestCase("방학 · 집에서 쉬는 중", 93, 4, 0)]
+        [TestCase("문제집 풀기 하는 중", 9, 4, 9999)]
+        public void StatusSegmentsStayOnOneLine(string doing, int daysLeft, int speed, int coins)
         {
             GradeView view = Build<GradeView>();
             view.Bind(_presenter.Grade(false));
             view.SetSpeed(speed);
             view.SetCoins(coins);
-            string text = UiText.During(doing, daysLeft, next);
+            string text = UiText.During(doing, daysLeft);
             view.SetStatus(text);
             AssertFits(view);
             TMP_Text status = Array.Find(view.GetComponentsInChildren<TMP_Text>(), t => t.text == text);
@@ -433,7 +492,7 @@ namespace NthLife.UI.Tests
         {
             GradeView view = Build<GradeView>();
             view.Bind(_presenter.Grade(false));
-            view.SetStatus("방학 · 집에서 쉬는 중 · 61일 남음 · 다음: 학원에서 공부하기");
+            view.SetStatus("방학 · 집에서 쉬는 중 · 61일 남음");
             view.SetCoins(999);
             AssertFits(view);
             Assert.That(view.CoinsText, Is.EqualTo("메뉴 · 999코인"));
@@ -454,7 +513,7 @@ namespace NthLife.UI.Tests
         {
             GradeView view = Build<GradeView>();
             view.Bind(_presenter.Grade(false));
-            view.SetStatus("방학 · 집에서 쉬는 중 · 61일 남음 · 다음: 학원에서 공부하기");
+            view.SetStatus("방학 · 집에서 쉬는 중 · 61일 남음");
             view.SetCoins(99999);
             AssertFits(view);
             Assert.That(view.CoinsText, Is.EqualTo("메뉴 · 99999코인"));
@@ -1539,6 +1598,7 @@ namespace NthLife.UI.Tests
                 .Where(t => t.GetPreferredValues(t.text).x > ((RectTransform)t.transform.parent).rect.width + 1f)
                 .Select(t => t.text).ToList();
             Assert.That(wide, Is.Empty, "버튼 한 줄을 넘는 글자");
+            AssertWordsWhole(popup);
         }
 
         [Test]

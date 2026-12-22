@@ -657,9 +657,8 @@ namespace NthLife.UI
             }
         }
 
-        /// <summary>아래 한 줄 안내 "문제집 풀기 하는 중 · 37일 남음 · 다음: 학원에서 공부하기".</summary>
-        public static string Doing(string title, int daysLeft, string next) =>
-            During(DoingPhrase(title, null), daysLeft, next);
+        /// <summary>아래 한 줄 안내 "문제집 풀기 하는 중 · 37일 남음". 예약한 다음 일은 초록 띠가 알려 줘요 (게시판 63).</summary>
+        public static string Doing(string title, int daysLeft) => During(DoingPhrase(title, null), daysLeft);
 
         /// <summary>
         /// 지금 하는 일 문구. 입원은 "입원 중", 번아웃 휴직은 "휴직 중", 강제 휴식(rest)은 "푹 쉬는 중",
@@ -694,17 +693,13 @@ namespace NthLife.UI
             vacation && !working ? VacationPhrase(doing, place) : doing;
 
         /// <summary>
-        /// "입원 중 · 12일 남음 · 다음: 밖에서 놀기" 모양. 마디(" · "로 나뉜 덩어리)는 줄바꿈 금지(TMP nobr)라
+        /// "입원 중 · 12일 남음" 모양. 마디(" · "로 나뉜 덩어리)는 줄바꿈 금지(TMP nobr)라
         /// "남음"처럼 낱말 한가운데서 줄이 갈라지지 않아요 (결정 526·574). 아래 안내 줄 말고는 쓰지 않아요.
         /// </summary>
-        public static string During(string doing, int daysLeft, string next)
-        {
-            string queued = string.IsNullOrEmpty(next) ? string.Empty : $" · 다음: {next}";
-            return NoBreak($"{doing} · {daysLeft}일 남음{queued}");
-        }
+        public static string During(string doing, int daysLeft) => NoBreak($"{doing} · {daysLeft}일 남음");
 
         /// <summary>" · "로 나뉜 마디마다 줄바꿈 금지(TMP nobr)를 씌워요. 마디 사이 " · "에서는 줄이 바뀔 수 있어요.</summary>
-        public static string NoBreak(string text) => "<nobr>" + text.Replace(" · ", "</nobr> · <nobr>") + "</nobr>";
+        public static string NoBreak(string text) => "<nobr>" + text.Replace(" · ", "</nobr> <nobr>· ") + "</nobr>";
 
         /// <summary>수업 중 말풍선 버튼 글자 "언어!" (하루 흐름 ★3).</summary>
         public static string BubbleLabel(GaugeType type) => GaugeName(type) + "!";
