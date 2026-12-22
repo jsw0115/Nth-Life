@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using NthLife.Characters;
 using NthLife.Core;
 using NthLife.DataModels;
@@ -92,7 +93,10 @@ namespace NthLife.UI
         private bool _studyRoom; // 학원 자리에서 마지막으로 한 것이 책상 공부인지
         private string _away; // 지금 장소 대신 보여 주는 장면
         private string _uniform; // 그동안 입는 옷 id (병역 군복). 있으면 장소를 누를 수 없어요.
-        private Image _front; // 앉는 책상 앞면. 저장된 씬에도 생기게 처음 필요할 때 만들어요.
+        private IReadOnlyList<PixelScenes.Person> _companions;
+        private Vector2? _mySeat;
+        // 앉는 책상 앞면들. 저장된 씬에도 생기게 처음 필요할 때 만들어요.
+        private readonly List<Image> _desks = new List<Image>();
         private float _time;
         private float _floatLeft;
         private float _fadeLeft;
@@ -578,6 +582,23 @@ namespace NthLife.UI
             PaintPlates();
         }
 
+        // 대신 보여 주는 장면(SetAway)에서 붙박이 대신 세울 사람들과 내 자리예요 (게시판 3-2-1). null이면 붙박이예요.
+        public void SetCompanions(IReadOnlyList<PixelScenes.Person> people, Vector2? seat = null)
+        {
+            _companions = people;
+            _mySeat = seat;
+            if (CurrentScene != null && CurrentScene == _away)
+            {
+                DressPeople(CurrentScene);
+                Apply();
+            }
+        }
+
+        private IReadOnlyList<PixelScenes.Person> Crowd =>
+            _companions != null && CurrentScene == _away ? _companions : _scene?.people;
+
+        private Vector2? Seat => _mySeat.HasValue && CurrentScene == _away ? _mySeat : _scene?.seat;
+
         /// <summary>머리 위 말풍선. 빈 글자면 감춰요.</summary>
         public void Bubble(string text)
         {
@@ -653,7 +674,8 @@ namespace NthLife.UI
 
         private void Show(string scene)
         {
-            _boxes &= PixelScenes.IsHome(scene) || !PixelScenes.IsHome(CurrentScene);
+            // 휴학·근무로 대신 보여 주는 장면에 다녀와도 이삿짐은 남아요.
+            _boxes &= scene == _away || PixelScenes.IsHome(scene) || !PixelScenes.IsHome(CurrentScene);
             CurrentScene = scene;
             ShowPicture(Picture(scene));
             DressPeople(scene);
@@ -663,10 +685,11 @@ namespace NthLife.UI
 
         private void DressPeople(string scene)
         {
+            IReadOnlyList<PixelScenes.Person> crowd = Crowd;
             for (int i = 0; i < _people.Length; i++)
             {
-                PixelScenes.Person person = _scene != null && i < _scene.people.Length ? _scene.people[i] : null;
-                DressPasserby(i, person != null ? Resolve(person.who) : null, scene);
+                PixelScenes.Person person = crowd != null && i < crowd.Count ? crowd[i] : null;
+                DressPasserby(i, person != null ? Resolve(person.who) : null, scene, person?.name);
             }
         }
 
@@ -825,7 +848,7 @@ namespace NthLife.UI
         public string TapBubbleLabel => _tap.Label;
 
         // 지나가는 사람은 장면과 자리마다 정해진 생김새라 장면을 다시 열어도 같은 사람이에요.
-        private void DressPasserby(int index, string key, string scene)
+        private void DressPasserby(int index, string key, string scene, string name)
         {
             int cut = key != null ? key.IndexOf('_') : -1;
             Wardrobe wardrobe = _parts != null ? _parts.Wardrobe : null;
@@ -833,19 +856,20 @@ namespace NthLife.UI
             _people[index].gameObject.SetActive(shown);
             if (shown)
             {
-                DressPasserby(index, key.Substring(0, cut), key.Substring(cut + 1), scene);
+                DressPasserby(index, key.Substring(0, cut), key.Substring(cut + 1), scene, name);
                 return;
             }
 
             _crowd[index].Dress(null, null, null, null);
         }
 
-        private void DressPasserby(int index, string gender, string stage, string scene)
+        private void DressPasserby(int index, string gender, string stage, string scene, string name)
         {
             Wardrobe wardrobe = _parts.Wardrobe;
             bool home = PixelScenes.IsHome(scene);
             // 집 사람은 이삿짐이 있는 그림에서도 같은 가족이에요 (게시판 56).
-            var random = new SystemRandom(Seed(home ? "home" : scene, index));
+            // 이름이 있는 사람(팀원)은 자리가 바뀌어도 같은 얼굴이에요.
+            var random = new SystemRandom(name != null ? Seed(name, 0) : Seed(home ? "home" : scene, index));
             Appearance look = Appearance.Roll(wardrobe.Table, gender, random);
             look.Skin = home ? _look.Skin : look.Skin;
             string[] tracks = stage == "worker" ? s_workTracks : stage == "university" ? s_campusTracks : null;
@@ -924,8 +948,8 @@ namespace NthLife.UI
         {
             _placeholder.SetActive(!_rig.Dressed);
             bool street = CurrentScene == "street";
-            bool seated = CharacterPose.Sitting(Shown) && _scene?.seat != null;
-            Vector2 spot = street || _scene == null ? _position : seated ? _scene.seat.Value : _scene.spot;
+            bool seated = CharacterPose.Sitting(Shown) && Seat != null;
+            Vector2 spot = street || _scene == null ? _position : seated ? Seat.Value : _scene.spot;
             PutFeet(_walker, spot);
             UpdatePose();
             // 표시는 머리(머리카락) 바로 위예요. 단계마다 머리 높이가 달라요.
@@ -945,45 +969,53 @@ namespace NthLife.UI
         // 화면에서 더 아래(가까운) 사람이 앞에 보이게 겹치는 순서를 정해요. 배경 그림은 늘 맨 뒤예요.
         private void SortDepth()
         {
-            var order = new System.Collections.Generic.List<RectTransform>(_people);
-            order.Add(_walker);
-            order.Sort((a, b) => b.anchorMin.y.CompareTo(a.anchorMin.y));
-            RectTransform desk = Desk();
-            if (desk != null) // 앉은 자리보다 가까운 사람만 책상 앞에 보여요
+            var order = new List<(float y, RectTransform rect)>();
+            foreach (RectTransform person in _people)
             {
-                float seat = _scene.seat.Value.y - 0.5f / PixelScenes.Size;
-                order.Insert(order.FindLastIndex(rect => rect.anchorMin.y >= seat) + 1, desk);
+                order.Add((person.anchorMin.y, person));
             }
 
+            order.Add((_walker.anchorMin.y, _walker));
+            AddDesks(order);
+            order.Sort((a, b) => b.y.CompareTo(a.y));
             for (int i = 0; i < order.Count; i++)
             {
-                order[i].SetSiblingIndex(1 + i);
+                order[i].rect.SetSiblingIndex(1 + i);
             }
         }
 
-        private RectTransform Desk()
+        // 책상 앞면은 앉은 사람 바로 앞, 더 가까운 사람 뒤예요 (게시판 3).
+        private void AddDesks(List<(float y, RectTransform rect)> order)
         {
-            Sprite sprite = _scene?.front;
-            if (_front == null && sprite != null)
+            int count = _scene?.desks?.Length ?? 0;
+            while (_desks.Count < count)
             {
-                var node = new GameObject("책상", typeof(RectTransform), typeof(Image));
-                var rect = (RectTransform)node.transform;
-                rect.SetParent(_walker.parent, false);
-                rect.anchorMin = Vector2.zero;
-                rect.anchorMax = Vector2.one;
-                rect.offsetMin = rect.offsetMax = Vector2.zero;
-                _front = node.GetComponent<Image>();
-                _front.raycastTarget = false;
+                _desks.Add(NewDesk());
             }
 
-            if (_front == null)
+            for (int i = 0; i < _desks.Count; i++)
             {
-                return null;
+                _desks[i].gameObject.SetActive(i < count);
+                if (i < count)
+                {
+                    PixelScenes.Desk desk = _scene.desks[i];
+                    SetPicture(_desks[i], desk.front);
+                    order.Add((desk.seat.y - 0.5f / PixelScenes.Size, _desks[i].rectTransform));
+                }
             }
+        }
 
-            SetPicture(_front, sprite);
-            _front.gameObject.SetActive(sprite != null);
-            return sprite != null ? _front.rectTransform : null;
+        private Image NewDesk()
+        {
+            var node = new GameObject("책상", typeof(RectTransform), typeof(Image));
+            var rect = (RectTransform)node.transform;
+            rect.SetParent(_walker.parent, false);
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+            var image = node.GetComponent<Image>();
+            image.raycastTarget = false;
+            return image;
         }
 
         private void FadeOldScene()
@@ -996,9 +1028,10 @@ namespace NthLife.UI
 
         private void MovePeople()
         {
-            for (int i = 0; _scene != null && i < _scene.people.Length && i < _people.Length; i++)
+            IReadOnlyList<PixelScenes.Person> crowd = Crowd;
+            for (int i = 0; crowd != null && i < crowd.Count && i < _people.Length; i++)
             {
-                PixelScenes.Person person = _scene.people[i];
+                PixelScenes.Person person = crowd[i];
                 bool walks = person.speed != 0f;
                 Vector2 spot = person.spot;
                 if (walks)

@@ -21,7 +21,7 @@ namespace NthLife.UI
             "street", "street_work", "home", "home_oneroom", "home_rental", "home_owned", "home_boxes",
             "home_oneroom_boxes", "home_rental_boxes", "home_owned_boxes", "school", "playground", "academy", "company",
             "amusement", "arcade", "cinema", "cafe", "academy_class", "library", "cafe_abroad",
-            "dorm", "barracks", "drill",
+            "dorm", "barracks", "drill", "company_ceo",
         };
 
         private const string BoxesSuffix = "_boxes";
@@ -43,7 +43,15 @@ namespace NthLife.UI
             public string who;
             public Vector2 spot;
             public float speed;
+            public string name; // 얼굴을 정하는 이름 (없으면 장면과 자리 번호)
             public string action; // 서 있지 않고 하는 동작 (앉은 학생의 "write"), 없으면 idle
+        }
+
+        /// <summary>앉는 책상 앞면 한 벌이에요. seat에 앉은 사람 위에 덮어요 (게시판 3).</summary>
+        public sealed class Desk
+        {
+            public Vector2 seat;
+            public Sprite front;
         }
 
         /// <summary>한 장면의 그림과 서는 자리.</summary>
@@ -53,8 +61,8 @@ namespace NthLife.UI
             public Sprite back;
             public Vector2 spot;
             public Person[] people;
-            public Vector2? seat;
-            public Sprite front;
+            public Vector2? seat; // 내가 앉는 자리
+            public Desk[] desks;
         }
 
         /// <summary>
@@ -146,6 +154,7 @@ namespace NthLife.UI
                 case "barracks": return Barracks();
                 case "drill": return Drill();
                 case "company": return Company();
+                case "company_ceo": return CompanyCeo();
                 case "amusement": return Amusement();
                 case "arcade": return Arcade();
                 case "cinema": return Cinema();
@@ -219,26 +228,28 @@ namespace NthLife.UI
             return sprite;
         }
 
-        // 내가 앉는 책상이 있는 장면: (gx, gy)는 앉았을 때의 발끝 칸이에요. 책상 앞면(front)은 사람 위에 덮어요 (게시판 3).
-        private static Scene Seated(Scene scene, PixelCanvas front, float gx, float gy)
+        // 내가 앉는 책상이 있는 장면: (gx, gy)는 앉았을 때의 발끝 칸이에요. 책상 앞면(desks)은 사람 위에 덮어요 (게시판 3).
+        private static Scene Seated(Scene scene, List<Desk> desks, float gx, float gy)
         {
             scene.seat = Cell(gx, gy);
-            scene.front = Picture(front, scene.name + "_desk");
+            scene.desks = desks.ToArray();
             return scene;
         }
 
         private static Person Pupil(string who, float gx, float gy) =>
             new Person { who = who, spot = Cell(gx, gy), action = "write" };
 
-        // 책상과 의자 한 벌. 사람은 (gx, gy)에 앉고 책상은 그 앞, 의자는 뒤예요. front가 있으면 책상 앞면을 거기에도 그려요.
-        private static void SeatDesk(PixelCanvas c, PixelCanvas front, float gx, float gy, bool laptop = false)
+        // 책상과 의자 한 벌. 사람은 (gx, gy)에 앉고 책상은 그 앞, 의자는 뒤예요. desks가 있으면 책상 앞면을 따로 만들어요.
+        private static void SeatDesk(PixelCanvas c, List<Desk> desks, float gx, float gy, bool laptop = false)
         {
             Box(c, gx - 0.4f, gy - 0.75f, 0.8f, 0.2f, 14f, Rgb(0x7A5A40));
             Box(c, gx - 0.4f, gy - 0.55f, 0.8f, 0.6f, 5f, Rgb(0x8C6A4A));
             DeskTop(c, gx, gy, laptop);
-            if (front != null)
+            if (desks != null)
             {
+                var front = new PixelCanvas(Size, Size);
                 DeskTop(front, gx, gy, laptop);
+                desks.Add(new Desk { seat = Cell(gx, gy), front = Picture(front, "desk") });
             }
         }
 

@@ -40,6 +40,11 @@ namespace NthLife.UI
         private void GoToBed()
         {
             _nightWalk = true;
+            if (_atOffice)
+            {
+                LeaveOffice(); // 밤에는 집으로 가요
+            }
+
             _grade.Map.SetTapBubble(null);
             _grade.Map.Bubble(string.Empty);
             _grade.Map.SetAction("idle");

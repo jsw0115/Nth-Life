@@ -423,6 +423,26 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 직장의 낮에는 고른 장소와 상관없이 회사에서 일하고, 18시부터는 고른 곳이에요 (E-01).
+        [Test]
+        public void WorkDaytimeIsSpentAtTheOffice()
+        {
+            using (TownRig rig = TownRig.AtWork(WorkPlay.Begin(Career.Office)))
+            {
+                rig.Frame(0f);
+                Assert.That(rig.Loop.ClockMinutes, Is.LessThan(18 * 60));
+                Assert.That(rig.Map.CurrentScene, Is.EqualTo("company"));
+                Assert.That(rig.Map.ShownAction, Is.EqualTo("type"));
+                for (int i = 0; i < 2000 && rig.Loop.ClockMinutes < 18 * 60; i++)
+                {
+                    rig.Frame(TownLoop.MaxStep / 10f);
+                }
+
+                Assert.That(rig.Loop.ClockMinutes, Is.GreaterThanOrEqualTo(18 * 60));
+                Assert.That(rig.Get<bool>("_atOffice"), Is.False);
+            }
+        }
+
         // TownRig가 반사로 쓰는 멤버는 한 표에 있고, 없으면 이름을 대요 (리뷰 Minor 1).
         [Test]
         public void RigNamesMissingMembers()

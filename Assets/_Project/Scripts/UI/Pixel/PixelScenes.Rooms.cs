@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace NthLife.UI
@@ -21,14 +22,14 @@ namespace NthLife.UI
         // 교실 자리: 선생님은 칠판 앞에 서고, 나와 다른 학생은 책상 뒤에 앉아요 (게시판 3).
         private static Scene Classroom(string name, PixelCanvas c, string teacher)
         {
-            var front = new PixelCanvas(Size, Size);
+            var desks = new List<Desk>();
             SeatDesk(c, null, 3.4f, 1.2f);
-            SeatDesk(c, front, 5.6f, 3f);
+            SeatDesk(c, desks, 5.6f, 3f);
             SeatDesk(c, null, 6.8f, 1.2f);
-            SeatDesk(c, front, 4.2f, 5f);
+            SeatDesk(c, desks, 4.2f, 5f);
             Plant(c, 7f, 6.9f);
             Scene room = Finish(name, c, Cell(4.4f, 4.4f), Pupil("peer", 5.6f, 3f), Folk(teacher, 1.2f, 4.6f));
-            return Seated(room, front, 4.2f, 5f);
+            return Seated(room, desks, 4.2f, 5f);
         }
 
         // ---- 학원 교실·도서관 ----------------------------------------------------------------
@@ -49,17 +50,17 @@ namespace NthLife.UI
         private static Scene Library()
         {
             var c = new PixelCanvas(Size, Size);
-            var front = new PixelCanvas(Size, Size);
+            var desks = new List<Desk>();
             Shell(c, Rgb(0xEFE6D8), Rgb(0xE6DAC6), Rgb(0xD6C7AE), Rgb(0xA97B55), Rgb(0x9F724D));
             Window(c, true, new Vector2(3f, 5f), new Vector2(18f, 34f), WindowSky());
             Shelf(c, new Rect(0.2f, 0.4f, 0.8f, 2.2f));
             Shelf(c, new Rect(1.4f, 0.2f, 2.2f, 0.8f));
             Shelf(c, new Rect(4f, 0.2f, 2.2f, 0.8f));
             Shelf(c, new Rect(0.2f, 5.4f, 0.8f, 2.2f));
-            SeatDesk(c, front, 5.6f, 3f);
-            SeatDesk(c, front, 4.2f, 5f, true);
+            SeatDesk(c, desks, 5.6f, 3f);
+            SeatDesk(c, desks, 4.2f, 5f, true);
             Scene room = Finish("library", c, Cell(2.4f, 6.4f), Pupil("peer2", 5.6f, 3f));
-            return Seated(room, front, 4.2f, 5f);
+            return Seated(room, desks, 4.2f, 5f);
         }
 
         private static void Shelf(PixelCanvas c, Rect at)
@@ -181,22 +182,70 @@ namespace NthLife.UI
 
         // ---- 회사 ----------------------------------------------------------------------------
 
+        // 사무실 자리(칸 좌표). 뒤·앞 줄을 번갈아 놓아서 다 앉아도 겹치지 않아요 (게시판 3-2-1).
+        private static readonly Vector2 s_window = new Vector2(0.75f, 6.25f); // 창가 자리
+        private static readonly Vector2 s_front = new Vector2(4.1f, 6.9f); // 앞줄 자리
+        private static readonly Vector2 s_lead = new Vector2(2.25f, 2.25f); // 팀장석
+        private static readonly Vector2 s_rookie = new Vector2(7.1f, 4.4f); // 신입석
+        private static readonly Vector2 s_boss = new Vector2(6.25f, 0.75f); // 상사 자리
+        private static readonly Vector2 s_ceo = new Vector2(3f, 3f);
+
+        /// <summary>직급(1~)에 따른 사무실 내 자리: 신입석 → 창가 자리 → 팀장석.</summary>
+        public static Vector2 RankSeat(int level) => Cell(level >= 3 ? s_lead : level == 2 ? s_window : s_rookie);
+
+        /// <summary>상사 자리.</summary>
+        public static Vector2 BossSeat => Cell(s_boss);
+
+        /// <summary>후배 자리 셋. 내 자리가 아닌 자리를 써요.</summary>
+        public static Vector2[] JuniorSeats(int level) =>
+            level >= 3 ? new[] { Cell(s_front), Cell(s_rookie), Cell(s_window) }
+            : new[] { Cell(s_front), Cell(level == 2 ? s_rookie : s_window), Cell(s_lead) };
+
+        /// <summary>대표실의 내 자리.</summary>
+        public static Vector2 CeoSeat => Cell(s_ceo);
+
+        /// <summary>대표실에 서 있는 팀원 자리 셋.</summary>
+        public static Vector2[] CeoSpots => new[] { Cell(1.4f, 6.4f), Cell(4.2f, 6.6f), Cell(6.6f, 3.8f) };
+
+        private static Vector2 Cell(Vector2 at) => Cell(at.x, at.y);
+
         private static Scene Company()
         {
             var c = new PixelCanvas(Size, Size);
+            var desks = new List<Desk>();
             Shell(c, Rgb(0xE4EAF2), Rgb(0xDCE4EE), Rgb(0xC9D5E5), Rgb(0xB8C4D8), Rgb(0xAEBBD0));
             Skyline(c);
             Picture(c, false, new Vector2(1.5f, 3.5f), new Vector2(18f, 32f), Rgb(0x6C7A93), Rgb(0xF2F4F8));
-            Workstation(c, 3.2f, 1f);
-            Workstation(c, 5.6f, 1f);
-            Workstation(c, 3.2f, 3.3f);
-            Box(c, 0.3f, 4.2f, 0.7f, 0.7f, 18f, Rgb(0x6FB7D8));
-            Plant(c, 0.5f, 6.8f);
-            var front = new PixelCanvas(Size, Size);
-            SeatDesk(c, front, 5.6f, 4.8f, true);
-            Person boss = Folk("female_worker", 3.8f, 5.4f);
-            Scene office = Finish("company", c, Cell(5.6f, 4.8f), boss, Folk("male_worker", 7.2f, 3.6f));
-            return Seated(office, front, 5.6f, 4.8f);
+            Box(c, 0.3f, 3.2f, 0.7f, 0.7f, 18f, Rgb(0x6FB7D8));
+            Plant(c, 7.1f, 0.2f);
+            foreach (Vector2 at in new[] { s_lead, s_boss, s_window, s_front, s_rookie }) // 먼 것부터
+            {
+                SeatDesk(c, desks, at.x, at.y, true);
+            }
+
+            Person boss = Typing("female_worker", s_boss);
+            Scene office = Finish("company", c, Cell(5.75f, 5.75f), boss, Typing("male_worker", s_front));
+            return Seated(office, desks, s_rookie.x, s_rookie.y);
+        }
+
+        private static Person Typing(string who, Vector2 at) =>
+            new Person { who = who, spot = Cell(at), action = "type" };
+
+        // ---- 대표실 --------------------------------------------------------------------------
+
+        private static Scene CompanyCeo()
+        {
+            var c = new PixelCanvas(Size, Size);
+            var desks = new List<Desk>();
+            Shell(c, Rgb(0xECE4D8), Rgb(0xD9CBB6), Rgb(0xCBBBA3), Rgb(0x7A5A44), Rgb(0x72533F));
+            Skyline(c);
+            Shelf(c, new Rect(4.6f, 0.2f, 2.2f, 0.8f));
+            Rug(c, new Rect(2.4f, 2.6f, 4f, 3.6f), Rgb(0x8E3B46), Rgb(0xB0606A));
+            SeatDesk(c, desks, s_ceo.x, s_ceo.y, true);
+            Sofa(c, new Rect(0.3f, 3.4f, 1.2f, 2.4f), Rgb(0x4A5568));
+            Plant(c, 7.1f, 1.4f);
+            Scene room = Finish("company_ceo", c, Cell(4.6f, 4.6f), Folk("female_worker", 6.2f, 3.6f));
+            return Seated(room, desks, s_ceo.x, s_ceo.y);
         }
 
         private static void Skyline(PixelCanvas c)
@@ -207,15 +256,6 @@ namespace NthLife.UI
             OnWall(c, true, new Vector2(2.8f, 4.2f), new Vector2(12f, 29f), Rgb(0x6C8DB5));
             OnWall(c, true, new Vector2(4.6f, 6f), new Vector2(12f, 21f), Rgb(0x7FA3C8));
             OnWall(c, true, new Vector2(5.6f, 6.4f), new Vector2(26f, 30f), Rgb(0xFFE08A));
-        }
-
-        // 책상 + 모니터 + 의자.
-        private static void Workstation(PixelCanvas c, float gx, float gy)
-        {
-            Box(c, gx, gy, 2f, 1.1f, 8f, Rgb(0xF2F2F2));
-            Atop(c, 8f, new Rect(gx + 0.7f, gy + 0.3f, 0.7f, 0.15f), 8f, Rgb(0x343A44));
-            Atop(c, 8f, new Rect(gx + 0.75f, gy + 0.46f, 0.6f, 0.04f), 6f, Rgb(0x9FD3F2));
-            Box(c, gx + 0.6f, gy + 1.4f, 0.9f, 0.9f, 5f, Rgb(0x4A5568));
         }
     }
 }

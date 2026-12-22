@@ -77,6 +77,7 @@ namespace NthLife.UI.Tests
         [TestCase("academy")]
         [TestCase("academy_class")]
         [TestCase("library")]
+        [TestCase("company_ceo")]
         [TestCase("drill")]
         [TestCase("barracks")]
         [TestCase("dorm")]
@@ -101,10 +102,10 @@ namespace NthLife.UI.Tests
             _map.Teleport(Place.School);
             _map.SetAction(action);
             RectTransform walker = Child("캐릭터");
-            RectTransform desk = Child("책상");
+            RectTransform[] desks = System.Array.FindAll(
+                _root.GetComponentsInChildren<RectTransform>(), rect => rect.name == "책상");
             Assert.That(walker.anchorMin.y, Is.EqualTo(PixelScenes.Find("school").seat.Value.y).Within(0.01f));
-            Assert.That(desk.gameObject.activeSelf, Is.True);
-            Assert.That(desk.GetSiblingIndex(), Is.GreaterThan(walker.GetSiblingIndex()));
+            Assert.That(System.Array.Exists(desks, desk => desk.GetSiblingIndex() > walker.GetSiblingIndex()), Is.True);
         }
 
         [Test]
@@ -128,6 +129,24 @@ namespace NthLife.UI.Tests
             Assert.That(_map.CurrentScene, Is.EqualTo("cafe_abroad"));
             _map.Teleport(Place.Home);
             Assert.That(_map.CurrentScene, Is.EqualTo("cafe_abroad"));
+            _map.SetAway(null);
+            Assert.That(_map.CurrentScene, Is.EqualTo("home"));
+        }
+
+        // 대신 보여 주는 장면에서는 붙박이 대신 정한 사람들이 있고, 나는 정한 자리에 앉아요 (게시판 3-2-1).
+        [Test]
+        public void CompanionsReplaceTheSceneFolkWhileAway()
+        {
+            var junior = new PixelScenes.Person
+            {
+                who = "male_worker", name = "민지", spot = PixelScenes.JuniorSeats(1)[0], action = "type",
+            };
+            _map.SetAway("company");
+            _map.SetCompanions(new[] { junior }, PixelScenes.RankSeat(2));
+            _map.SetAction("type");
+            Assert.That(Child("캐릭터").anchorMin.y, Is.EqualTo(PixelScenes.RankSeat(2).y).Within(0.01f));
+            Assert.That(_root.GetComponentsInChildren<CharacterRig>().Length, Is.EqualTo(2));
+            _map.SetCompanions(null);
             _map.SetAway(null);
             Assert.That(_map.CurrentScene, Is.EqualTo("home"));
         }

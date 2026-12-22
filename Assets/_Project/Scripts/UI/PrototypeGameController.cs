@@ -544,6 +544,7 @@ namespace NthLife.UI
             town.Hud = _presenter.Grade(false).Hud;
             _grade.Bind(town);
             _grade.Map.SetAffordable(_loop, Employed); // 직장의 [취미]는 닫혀 보이지 않아요 (구현계획_직장말풍선 E4)
+            ShowOffice(true);
         }
 
         // 직장의 [취미] 버튼은 워라밸 카드를 열어요 (구현계획_직장말풍선 E4). 그 밖에는 그 장소로 가요.
@@ -657,6 +658,7 @@ namespace NthLife.UI
         {
             _touring = true;
             ClearNight();
+            LeaveOffice();
             _grade.Bind(_presenter.Tour());
             _grade.SetStatus("장소를 눌러 고교 생활을 구경해요");
             _grade.Map.SetDate(null);
@@ -680,7 +682,7 @@ namespace NthLife.UI
             RefreshTown();
             _grade.SetStatus(string.Empty);
             ShowOnly(_grade);
-            _grade.Map.SetAction("idle");
+            _grade.Map.SetAction(_atOffice ? "type" : "idle");
             _delay = RestSeconds;
             SaveLifeIfAllowed(); // 칸 쉬는 시간 시작 (S3 ③)
             ShowFamilyEvent(family);

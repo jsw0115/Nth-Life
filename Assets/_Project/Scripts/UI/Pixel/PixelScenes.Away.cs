@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace NthLife.UI
@@ -35,17 +36,17 @@ namespace NthLife.UI
         private static Scene Dorm()
         {
             var c = new PixelCanvas(Size, Size);
-            var front = new PixelCanvas(Size, Size);
+            var desks = new List<Desk>();
             Shell(c, Rgb(0xE8E4F0), Rgb(0xDCD6EA), Rgb(0xCBC4DD), Rgb(0xC9A57A), Rgb(0xBE9A70));
             Window(c, true, new Vector2(3f, 5.4f), new Vector2(16f, 33f), WindowSky());
             WorldMap(c, 4.6f);
             Bed(c);
             Box(c, 6.6f, 3.2f, 0.9f, 0.7f, 8f, Rgb(0x5B8DB8));
             Box(c, 6.7f, 4.2f, 0.8f, 0.6f, 6f, Rgb(0xE07A5F));
-            SeatDesk(c, front, 4.2f, 2.4f, true);
+            SeatDesk(c, desks, 4.2f, 2.4f, true);
             Plant(c, 0.5f, 6.8f);
             Scene room = Finish("dorm", c, Cell(3.6f, 5.4f), Folk("peer2", 6.8f, 1.6f));
-            return Seated(room, front, 4.2f, 2.4f);
+            return Seated(room, desks, 4.2f, 2.4f);
         }
 
         // ---- 생활관 --------------------------------------------------------------------------

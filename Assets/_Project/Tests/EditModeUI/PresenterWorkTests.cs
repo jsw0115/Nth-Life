@@ -22,6 +22,21 @@ namespace NthLife.UI.Tests
         private static readonly DateTime s_sat = new DateTime(2026, 12, 12);
         private static readonly DateTime s_mon = new DateTime(2026, 12, 14);
 
+        // 사무실에는 상사와 팀원이 있고, 가장 높은 직급은 상사 없이 대표실이에요 (게시판 3-2-1).
+        [Test]
+        public void OfficeHasTheBossAndTheTeam()
+        {
+            var team = new[] { new TeamMember(0), new TeamMember(1) };
+            PixelScenes.Person[] people = TeamPresenter.Office(1, 5, team);
+            Assert.That(people.Length, Is.EqualTo(3));
+            Assert.That(people[0].who, Is.EqualTo("female_worker"), "상사");
+            Assert.That(people[1].name, Is.EqualTo("민지"));
+            Assert.That(people[2].who, Is.EqualTo("male_worker"));
+            Assert.That(TeamPresenter.Office(5, 5, new TeamMember[0]), Is.Empty);
+            Assert.That(TeamPresenter.OfficeScene(5, 5), Is.EqualTo("company_ceo"));
+            Assert.That(TeamPresenter.OfficeScene(3, 5), Is.EqualTo("company"));
+        }
+
         [Test]
         public void HireButtonSaysFirstCommute()
         {

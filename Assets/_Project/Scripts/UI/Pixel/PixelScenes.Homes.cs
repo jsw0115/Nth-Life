@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using NthLife.Life;
 using UnityEngine;
 
@@ -48,13 +49,13 @@ namespace NthLife.UI
             Box(c, 6.3f, 0.2f, 1.5f, 0.8f, 32f, Rgb(0xB77746));
             Books(c, new Rect(6.3f, 0.2f, 1.5f, 0.8f), 22f, 1);
             Books(c, new Rect(6.3f, 0.2f, 1.5f, 0.8f), 12f, 3);
-            var front = new PixelCanvas(Size, Size);
-            SeatDesk(c, front, 3.6f, 1.2f, true);
+            var desks = new List<Desk>();
+            SeatDesk(c, desks, 3.6f, 1.2f, true);
             Plant(c, 0.5f, 6.8f);
             Cartons(c, boxes, new Vector3(6.7f, 5.4f), new Vector3(5.3f, 6.7f), new Vector3(6.6f, 6.7f));
             Person mother = Folk("female_parent", 7.6f, 1.8f);
             Scene room = Finish(name, c, Cell(4.6f, 5f), mother, Folk("male_parent", 2.6f, 6.4f));
-            return Seated(room, front, 3.6f, 1.2f);
+            return Seated(room, desks, 3.6f, 1.2f);
         }
 
         // 오른쪽 벽에 건 가족사진: 액자 안에 머리와 옷이 보이는 두 사람.
@@ -105,10 +106,10 @@ namespace NthLife.UI
             Box(c, 2.6f, 0.2f, 0.9f, 0.9f, 24f, Rgb(0xDDE3E6));
             Kitchenette(c);
             Mattress(c);
-            var front = new PixelCanvas(Size, Size);
-            SeatDesk(c, front, 4.9f, 2.6f, true);
+            var desks = new List<Desk>();
+            SeatDesk(c, desks, 4.9f, 2.6f, true);
             Cartons(c, boxes, new Vector3(2.4f, 4.7f), new Vector3(2.4f, 4.7f, 9f), new Vector3(4.7f, 4.7f));
-            return Seated(Finish(name, c, Cell(3.6f, 3.6f)), front, 4.9f, 2.6f);
+            return Seated(Finish(name, c, Cell(3.6f, 3.6f)), desks, 4.9f, 2.6f);
         }
 
         // 봉에 건 옷: 왼쪽 벽 안쪽.
@@ -156,11 +157,11 @@ namespace NthLife.UI
             Sofa(c, new Rect(0.3f, 2.4f, 1.4f, 3.6f), Rgb(0x7D8896));
             Box(c, 0.55f, 0.55f, 0.2f, 0.2f, 26f, Rgb(0x343A44));
             Atop(c, 26f, new Rect(0.2f, 0.2f, 0.9f, 0.9f), 6f, Rgb(0xFFE7A8));
-            var front = new PixelCanvas(Size, Size);
-            SeatDesk(c, front, 6.6f, 4.5f, true);
+            var desks = new List<Desk>();
+            SeatDesk(c, desks, 6.6f, 4.5f, true);
             Plant(c, 0.5f, 6.8f);
             Cartons(c, boxes, new Vector3(3.4f, 6.7f), new Vector3(3.4f, 6.7f, 9f), new Vector3(5.2f, 6.7f));
-            return Seated(Finish(name, c, Cell(4f, 4.2f)), front, 6.6f, 4.5f);
+            return Seated(Finish(name, c, Cell(4f, 4.2f)), desks, 6.6f, 4.5f);
         }
 
         // 왼쪽 벽에 등을 댄 소파.
@@ -187,12 +188,12 @@ namespace NthLife.UI
             Table(c);
             Box(c, 5f, 5.4f, 2.7f, 1.1f, 7f, Rgb(0x5F9EA0));
             Box(c, 5f, 6.5f, 2.7f, 0.5f, 13f, Rgb(0x4F8C8E));
-            var front = new PixelCanvas(Size, Size);
-            SeatDesk(c, front, 6.2f, 2.2f, true);
+            var desks = new List<Desk>();
+            SeatDesk(c, desks, 6.2f, 2.2f, true);
             Plant(c, 7.4f, 1.3f);
             Plant(c, 0.4f, 7.1f);
             Cartons(c, boxes, new Vector3(2.7f, 6.7f), new Vector3(2.7f, 6.7f, 9f), new Vector3(3.9f, 6.7f));
-            return Seated(Finish(name, c, Cell(3.8f, 3.6f)), front, 6.2f, 2.2f);
+            return Seated(Finish(name, c, Cell(3.8f, 3.6f)), desks, 6.2f, 2.2f);
         }
 
         // 나무와 난간이 보이는 큰 창.
