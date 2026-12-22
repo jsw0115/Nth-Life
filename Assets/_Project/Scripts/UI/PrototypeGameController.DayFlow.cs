@@ -156,18 +156,24 @@ namespace NthLife.UI
             return loop;
         }
 
+        // 하루가 지났으면 게이지·돈을 새로 보여 주고 true예요.
+        private bool ShowNewDay()
+        {
+            if (!_dayPassed)
+            {
+                return false;
+            }
+
+            _dayPassed = false;
+            _grade.Bind(_presenter.Grade(false));
+            _grade.Map.SetAffordable(_loop, Employed);
+            return true;
+        }
+
         // 날짜 줄·시간대 빛깔·말풍선을 매 프레임, 게이지·돈은 하루가 지났을 때만 새로 보여 줘요.
         private void ShowDay()
         {
-            bool newDay = _dayPassed;
-            if (newDay)
-            {
-                _dayPassed = false;
-                _grade.Bind(_presenter.Grade(false));
-                _grade.Map.SetAffordable(_loop, Employed);
-            }
-
-            ShowOffice(newDay);
+            ShowOffice(ShowNewDay());
 
             int clock = ClockNow;
             _grade.Map.SetClock(clock);

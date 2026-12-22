@@ -1031,24 +1031,28 @@ namespace NthLife.UI
             IReadOnlyList<PixelScenes.Person> crowd = Crowd;
             for (int i = 0; crowd != null && i < crowd.Count && i < _people.Length; i++)
             {
-                PixelScenes.Person person = crowd[i];
-                bool walks = person.speed != 0f;
-                Vector2 spot = person.spot;
-                if (walks)
-                {
-                    spot.x = Mathf.Repeat(spot.x + person.speed * _time + 0.15f, 1.3f) - 0.15f;
-                    spot.y = PixelScenes.RoadY(spot.x) + person.spot.y;
-                }
-
-                _people[i].gameObject.SetActive(_crowd[i].Dressed && !Sleeping); // 자는 동안 손님은 없어요 (게시판 28)
-                PutFeet(_people[i], spot);
-                float walked = Mathf.Abs(person.speed) * _time / Stride / CharacterPose.WalkCycles;
-                string action = walks ? "walk" : person.action ?? "idle";
-                CharacterPose pose = CharacterPose.For(action, (walks ? walked : _time) + i * 0.7f);
-                float turned = CharacterPose.Sitting(action) || i % 2 != 0 ? -18f : 18f;
-                pose.Yaw = walks ? (person.speed < 0f ? WalkUpYaw : WalkDownYaw) : turned;
-                _crowd[i].Pose(pose);
+                MovePerson(i, crowd[i]);
             }
+        }
+
+        private void MovePerson(int i, PixelScenes.Person person)
+        {
+            bool walks = person.speed != 0f;
+            Vector2 spot = person.spot;
+            if (walks)
+            {
+                spot.x = Mathf.Repeat(spot.x + person.speed * _time + 0.15f, 1.3f) - 0.15f;
+                spot.y = PixelScenes.RoadY(spot.x) + person.spot.y;
+            }
+
+            _people[i].gameObject.SetActive(_crowd[i].Dressed && !Sleeping); // 자는 동안 손님은 없어요 (게시판 28)
+            PutFeet(_people[i], spot);
+            float walked = Mathf.Abs(person.speed) * _time / Stride / CharacterPose.WalkCycles;
+            string action = walks ? "walk" : person.action ?? "idle";
+            CharacterPose pose = CharacterPose.For(action, (walks ? walked : _time) + i * 0.7f);
+            float turned = CharacterPose.Sitting(action) || i % 2 != 0 ? -18f : 18f;
+            pose.Yaw = walks ? (person.speed < 0f ? WalkUpYaw : WalkDownYaw) : turned;
+            _crowd[i].Pose(pose);
         }
 
         // 자세를 정해요. 동작이 바뀌면 그때 자세에서 새 자세로 BlendSeconds 동안 부드럽게

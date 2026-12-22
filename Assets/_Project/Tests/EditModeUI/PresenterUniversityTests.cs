@@ -203,7 +203,8 @@ namespace NthLife.UI.Tests
             FamilyPopupData last = UniversityPresenter.SpanCard(LeaveKind.StudyAbroad, 0, 364);
             Assert.That(first.Title, Is.EqualTo("엽서"));
             Assert.That(last.Message, Is.Not.EqualTo(first.Message));
-            Assert.That(last.Message, Is.EqualTo(UniversityPresenter.SpanCard(LeaveKind.StudyAbroad, 239, 240).Message));
+            FamilyPopupData second = UniversityPresenter.SpanCard(LeaveKind.StudyAbroad, 239, 240);
+            Assert.That(last.Message, Is.EqualTo(second.Message));
         }
 
         [Test]

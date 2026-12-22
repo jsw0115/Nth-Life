@@ -155,11 +155,19 @@ namespace NthLife.UI
                 case "drill": return Drill();
                 case "company": return Company();
                 case "company_ceo": return CompanyCeo();
+                default: return IsHome(name) ? HomeRoom(name) : Outing(name);
+            }
+        }
+
+        private static Scene Outing(string name)
+        {
+            switch (name)
+            {
                 case "amusement": return Amusement();
                 case "arcade": return Arcade();
                 case "cinema": return Cinema();
                 case "cafe": return Cafe();
-                default: return IsHome(name) ? HomeRoom(name) : null;
+                default: return null;
             }
         }
 

@@ -320,8 +320,7 @@ namespace NthLife.UI
                 case 2:
                     RaisedArm(x, y, side, len);
                     break;
-                case 3:
-                    break;
+                case 3: break; // 든 손은 머리 뒤에 RaisedHand가 그려요
                 default:
                     for (int r = 0; r < len; r++)
                     {

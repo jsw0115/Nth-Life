@@ -85,7 +85,8 @@ namespace NthLife.UI.Tests
                 Is.EqualTo(("대학부터 입어요", false)));
             Assert.That(ClosetView.ActionFor(researcher, _closet, "female", "university"),
                 Is.EqualTo(("250코인으로 사기", true)));
-            Assert.That(ClosetView.ActionFor(Find("premium_campus"), _closet, "female", "elementary").enabled, Is.False);
+            OutfitData premium = Find("premium_campus");
+            Assert.That(ClosetView.ActionFor(premium, _closet, "female", "elementary").enabled, Is.False);
             Assert.That(ClosetView.ActionFor(Find("shop_suit"), _closet, "female", "elementary"),
                 Is.EqualTo(("중학교부터 입어요", false)));
         }

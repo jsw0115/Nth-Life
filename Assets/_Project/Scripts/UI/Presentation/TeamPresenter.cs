@@ -28,6 +28,11 @@ namespace NthLife.UI
         public static Vector2 OfficeSeat(int level, int top) =>
             level >= top ? PixelScenes.CeoSeat : PixelScenes.RankSeat(level);
 
+        private static PixelScenes.Person Boss() => new PixelScenes.Person
+        {
+            who = "female_worker", name = "상사", spot = PixelScenes.BossSeat, action = "type",
+        };
+
         /// <summary>사무실 사람: 상사(대표실에는 없음)와 팀원(최대 셋). 얼굴은 이름으로 정해서 저장하지 않아요.</summary>
         public static PixelScenes.Person[] Office(int level, int top, IReadOnlyList<TeamMember> team)
         {
@@ -36,10 +41,7 @@ namespace NthLife.UI
             var people = new List<PixelScenes.Person>();
             if (boss)
             {
-                people.Add(new PixelScenes.Person
-                {
-                    who = "female_worker", name = "상사", spot = PixelScenes.BossSeat, action = "type",
-                });
+                people.Add(Boss());
             }
 
             for (int i = 0; i < team.Count && i < spots.Length; i++)

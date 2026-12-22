@@ -160,6 +160,26 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 휴학·병역 카드와 새 안내 글자가 모두 폰트에 있어요 (게시판 4, 71, 65).
+        [Test]
+        public void LeaveCardTextIsInTheFont()
+        {
+            var assets = AssetDatabase.LoadAssetAtPath<UiAssets>("Assets/_Project/Art/UI/UiAssets.asset");
+            string text = UniversityPresenter.Enlisted().Message + "전역했어요 병역을 마쳤어요 복무 중 군복 부터 입어요 상사 책상"
+                + UniversityPresenter.SpanCard(LeaveKind.Military, 99, 100).Message;
+            var abroad = new[] { LeaveKind.LanguageStudy, LeaveKind.WorkingHoliday, LeaveKind.StudyAbroad };
+            foreach (LeaveKind kind in abroad)
+            {
+                text += UniversityPresenter.SpanCard(kind, 0, 120).Message
+                    + UniversityPresenter.SpanCard(kind, 0, 240).Message;
+            }
+
+            foreach (char c in text)
+            {
+                Assert.That(assets.BodyFont.HasCharacter(c, true, true), Is.True, $"폰트에 없는 글자 U+{(int)c:X4}");
+            }
+        }
+
         private void AssertWorkHudFitsWithMark(long money, string expected)
         {
             GradeView view = Build<GradeView>();

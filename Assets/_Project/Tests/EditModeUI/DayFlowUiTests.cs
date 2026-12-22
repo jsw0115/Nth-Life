@@ -440,6 +440,7 @@ namespace NthLife.UI.Tests
 
                 Assert.That(rig.Loop.ClockMinutes, Is.GreaterThanOrEqualTo(18 * 60));
                 Assert.That(rig.Get<bool>("_atOffice"), Is.False);
+                Assert.That(rig.Map.CurrentScene, Is.Not.EqualTo("company"), "퇴근하면 고른 장소예요");
             }
         }
 

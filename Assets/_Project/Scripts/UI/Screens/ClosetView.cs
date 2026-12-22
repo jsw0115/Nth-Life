@@ -17,7 +17,8 @@ namespace NthLife.UI
         private const int Columns = 4;
 
         // 옷 단계를 나이 순서로 (outfits.json의 stages)
-        private static readonly string[] s_stages = { "elementary", "middle", "high", "university", "worker", "senior" };
+        private static readonly string[] s_stages =
+            { "elementary", "middle", "high", "university", "worker", "senior" };
         private static readonly string[] s_stageNames = { "초등학교", "중학교", "고등학교", "대학", "직장", "노년" };
 
         [SerializeField] private TextMeshProUGUI _coins;
@@ -87,6 +88,12 @@ namespace NthLife.UI
                     : closet.Equipped == outfit.id ? ("입는 중", false) : ("입기", true);
             }
 
+            return BuyAction(outfit, closet, gender, stage);
+        }
+
+        private static (string label, bool enabled) BuyAction(
+            OutfitData outfit, Closet closet, string gender, string stage)
+        {
             if (!Wardrobe.Fits(outfit, gender, stage)) // 지금 못 입는 옷은 팔지 않아요 (게시판 65)
             {
                 return (FromWhen(outfit, gender, stage), false);

@@ -1287,6 +1287,15 @@ namespace NthLife.UI.Tests
             }
         }
 
+        private static Button SuitButton(TownRig rig)
+        {
+            CompanyPickView pick = rig.Get<CompanyPickView>("_companyPick");
+            Button buy = System.Array.Find(pick.GetComponentsInChildren<Button>(true),
+                button => button.transform.parent.name == "정장" || button.name == "정장");
+            Assert.That(buy, Is.Not.Null, "[정장 사기] 버튼");
+            return buy;
+        }
+
         // 회사 고르기에서 정장을 사면 저장되고, 면접 때 그 정장을 입어요 (게시판 11).
         [Test]
         public void SuitBoughtAtCompanyPickIsWornToTheInterview()
@@ -1297,10 +1306,7 @@ namespace NthLife.UI.Tests
             using (TownRig rig = TownRig.WithPlay(jobs))
             {
                 rig.Call("ShowCompanyPick");
-                CompanyPickView pick = rig.Get<CompanyPickView>("_companyPick");
-                Button buy = System.Array.Find(pick.GetComponentsInChildren<Button>(true),
-                    button => button.transform.parent.name == "정장" || button.name == "정장");
-                Assert.That(buy, Is.Not.Null, "[정장 사기] 버튼");
+                Button buy = SuitButton(rig);
                 long money = jobs.School.Money;
                 buy.onClick.Invoke();
                 Assert.That(jobs.Job.HasSuit, Is.True);
@@ -1716,11 +1722,7 @@ namespace NthLife.UI.Tests
                     int leaves = resumed.Get<UniversitySession>("_university").LeaveCount;
                     SpanDays(resumed, SpanLoop.DaysInSpan);
                     Assert.That(resumed.Get<SpanLoop>("_span"), Is.Null, "기간이 끝났어요");
-                    if (end != SpanEnd.LeavePopup)
-                    {
-                        resumed.Call("OnPopupConfirmed"); // 병역의 끝은 전역 카드를 먼저 확인해요 (게시판 71)
-                    }
-
+                    ConfirmDischarge(resumed, end);
                     Assert.That(EndScreen(resumed, end).gameObject.activeSelf, Is.True, "끝 동작의 화면");
                     int added = end == SpanEnd.LeavePopup ? 1 : 0;
                     Assert.That(resumed.Get<UniversitySession>("_university").LeaveCount, Is.EqualTo(leaves + added));
@@ -2011,6 +2013,15 @@ namespace NthLife.UI.Tests
         {
             var popup = rig.Get<WorkCardPopup>("_workCard");
             return popup.gameObject.activeSelf ? popup.GetComponentsInChildren<TMP_Text>()[0].text : null;
+        }
+
+        // 병역의 끝은 전역 카드를 먼저 확인해요 (게시판 71). 휴학 병역은 휴학 안내가 곧 전역 카드라 건너뛰어요.
+        private static void ConfirmDischarge(TownRig rig, SpanEnd end)
+        {
+            if (end != SpanEnd.LeavePopup)
+            {
+                rig.Call("OnPopupConfirmed");
+            }
         }
 
         // 기간의 날을 한 프레임에 그만큼 지나요 (배속을 잠깐 올림). 끝까지 가면 끝 동작까지 불려요.
