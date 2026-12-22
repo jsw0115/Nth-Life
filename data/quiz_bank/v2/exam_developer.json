@@ -535,7 +535,7 @@
    "id": "eq_d_e34",
    "career": "developer",
    "difficulty": "easy",
-   "text": "`x = 5`일 때 참(`True`)인 식은?",
+   "text": "다음 파이썬 코드를 실행한 뒤 참(`True`)인 식은?\n```\nx = 5\n```",
    "options": [
     "x + 3 == 8",
     "x * 2 < 10",
@@ -551,7 +551,7 @@
    "id": "eq_d_e35",
    "career": "developer",
    "difficulty": "easy",
-   "text": "`x = 8`일 때 참(`True`)인 식은?",
+   "text": "다음 파이썬 코드를 실행한 뒤 참(`True`)인 식은?\n```\nx = 8\n```",
    "options": [
     "x - 1 != 7",
     "x * 2 > 15",
@@ -567,7 +567,7 @@
    "id": "eq_d_e36",
    "career": "developer",
    "difficulty": "easy",
-   "text": "`x = 12`일 때 참(`True`)인 식은?",
+   "text": "다음 파이썬 코드를 실행한 뒤 참(`True`)인 식은?\n```\nx = 12\n```",
    "options": [
     "x <= 12",
     "x + 6 == 17",
@@ -1591,7 +1591,7 @@
    "id": "eq_d_n40",
    "career": "developer",
    "difficulty": "normal",
-   "text": "이진수 1011을 십진수로 바꾸면?",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은? (`int(글자, 2)`는 이진수로 읽어요)\n```\nv = int(\"1011\", 2)\n```",
    "options": [
     "3",
     "13",
@@ -1607,7 +1607,7 @@
    "id": "eq_d_n41",
    "career": "developer",
    "difficulty": "normal",
-   "text": "이진수 1101을 십진수로 바꾸면?",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은? (`int(글자, 2)`는 이진수로 읽어요)\n```\nv = int(\"1101\", 2)\n```",
    "options": [
     "27",
     "14",
@@ -1623,7 +1623,7 @@
    "id": "eq_d_n42",
    "career": "developer",
    "difficulty": "normal",
-   "text": "이진수 10110을 십진수로 바꾸면?",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은? (`int(글자, 2)`는 이진수로 읽어요)\n```\nv = int(\"10110\", 2)\n```",
    "options": [
     "3",
     "13",
@@ -1735,7 +1735,7 @@
    "id": "eq_d_n49",
    "career": "developer",
    "difficulty": "normal",
-   "text": "`x = 7`일 때 거짓(`False`)인 식은?",
+   "text": "다음 파이썬 코드를 실행한 뒤 거짓(`False`)인 식은?\n```\nx = 7\n```",
    "options": [
     "x > 3 and x < 7",
     "not x == 8",
@@ -1751,7 +1751,7 @@
    "id": "eq_d_n50",
    "career": "developer",
    "difficulty": "normal",
-   "text": "`x = 10`일 때 거짓(`False`)인 식은?",
+   "text": "다음 파이썬 코드를 실행한 뒤 거짓(`False`)인 식은?\n```\nx = 10\n```",
    "options": [
     "x > 8 or x == 1",
     "x % 4 == 2",
@@ -1767,7 +1767,7 @@
    "id": "eq_d_n51",
    "career": "developer",
    "difficulty": "normal",
-   "text": "`x = 4`일 때 거짓(`False`)인 식은?",
+   "text": "다음 파이썬 코드를 실행한 뒤 거짓(`False`)인 식은?\n```\nx = 4\n```",
    "options": [
     "x % 2 == 0 or x > 9",
     "x * x == 16",
@@ -2455,49 +2455,49 @@
    "id": "eq_d_h34",
    "career": "developer",
    "difficulty": "hard",
-   "text": "1부터 15까지의 수 하나를, 가운데 수와 견주며 절반씩 좁혀 찾아요. 많아야 몇 번 견줘요? (마지막에 맞히는 것도 세요)",
+   "text": "다음 파이썬 코드를 실행한 뒤 `c`의 값은?\n```\nlo, hi, c = 1, 15, 0\nwhile lo <= hi:\n    mid = (lo + hi) // 2\n    lo = mid + 1\n    c = c + 1\n```",
    "options": [
-    "5번",
-    "4번",
-    "8번",
-    "7번",
-    "6번"
+    "5",
+    "4",
+    "6",
+    "7",
+    "15"
    ],
    "answer_index": 1,
-   "explanation": "2를 4번 곱하면 16으로 15보다 커서 4번이면 돼요.",
-   "template": "d_h_guess_count"
+   "explanation": "남은 수가 15, 7, 3, 1로 줄어서 4번 되풀이해요.",
+   "template": "d_h_halving_range"
   },
   {
    "id": "eq_d_h35",
    "career": "developer",
    "difficulty": "hard",
-   "text": "1부터 31까지의 수 하나를, 가운데 수와 견주며 절반씩 좁혀 찾아요. 많아야 몇 번 견줘요? (마지막에 맞히는 것도 세요)",
+   "text": "다음 파이썬 코드를 실행한 뒤 `c`의 값은?\n```\nlo, hi, c = 1, 31, 0\nwhile lo <= hi:\n    mid = (lo + hi) // 2\n    lo = mid + 1\n    c = c + 1\n```",
    "options": [
-    "3번",
-    "6번",
-    "2번",
-    "5번",
-    "4번"
+    "3",
+    "6",
+    "2",
+    "5",
+    "4"
    ],
    "answer_index": 3,
-   "explanation": "2를 5번 곱하면 32로 31보다 커서 5번이면 돼요.",
-   "template": "d_h_guess_count"
+   "explanation": "남은 수가 31, 15, 7, 3, 1로 줄어서 5번 되풀이해요.",
+   "template": "d_h_halving_range"
   },
   {
    "id": "eq_d_h36",
    "career": "developer",
    "difficulty": "hard",
-   "text": "1부터 100까지의 수 하나를, 가운데 수와 견주며 절반씩 좁혀 찾아요. 많아야 몇 번 견줘요? (마지막에 맞히는 것도 세요)",
+   "text": "다음 파이썬 코드를 실행한 뒤 `c`의 값은?\n```\nlo, hi, c = 1, 100, 0\nwhile lo <= hi:\n    mid = (lo + hi) // 2\n    lo = mid + 1\n    c = c + 1\n```",
    "options": [
-    "6번",
-    "8번",
-    "7번",
-    "5번",
-    "50번"
+    "6",
+    "8",
+    "7",
+    "5",
+    "50"
    ],
    "answer_index": 2,
-   "explanation": "2를 7번 곱하면 128로 100보다 커서 7번이면 돼요.",
-   "template": "d_h_guess_count"
+   "explanation": "남은 수가 100, 50, 25, 12, 6, 3, 1로 줄어서 7번 되풀이해요.",
+   "template": "d_h_halving_range"
   },
   {
    "id": "eq_d_h37",

@@ -85,17 +85,6 @@ def group_query(ask, code):
     return len(query({'member': (['팀'], [[t] for t in teams])}, code))
 
 
-def worst_guesses(top):
-    def tries(secret):
-        lo, hi, count = 1, top, 0
-        while True:
-            count, mid = count + 1, (lo + hi) // 2
-            if mid == secret:
-                return count
-            lo, hi = (mid + 1, hi) if mid < secret else (lo, mid - 1)
-    return max(tries(s) for s in range(1, top + 1))
-
-
 def solve_python(q):
     # 문제의 묻는 말을 보고 푸는 방법을 골라요. 풀 수 없으면 None
     (ask, code), options = split_code(q['text']), q['options']
@@ -117,22 +106,16 @@ def solve_python(q):
 
 
 def solve_expression(ask, code, options):
-    given = re.match(r'`(x = \d+)`일 때 (참|거짓)', ask)
-    if given:
-        env = execute(given[1])[0]
-        return only(o for o in options if eval(o, env) is (given[2] == '참'))
+    truth = re.search(r'실행한 뒤 (참|거짓)\(', ask)
+    if truth:
+        env = execute(code)[0]
+        return only(o for o in options if eval(o, env) is (truth[1] == '참'))
     blank = re.match(r'결과 `(\w)`가 (\d+)[이가] 되려면 빈칸', ask)
     if blank:
         return only(o for o in options if works(code.replace('___', o), blank[1], blank[2]))
     if 'SQL로 고르면' in ask:
         return table_query(code)
-    if 'SQL의 결과는 몇 줄' in ask:
-        return group_query(ask, code)
-    binary = re.match(r'이진수 ([01]+)을 십진수로', ask)
-    if binary:
-        return sum(2 ** i for i, bit in enumerate(reversed(binary[1])) if bit == '1')
-    guess = re.match(r'1부터 (\d+)까지의 수 하나를', ask)
-    return worst_guesses(int(guess[1])) if guess else None
+    return group_query(ask, code) if 'SQL의 결과는 몇 줄' in ask else None
 
 
 # ---- 회사원 시험: 틀마다 문제에 나온 수로 다시 계산해요 ----
@@ -515,6 +498,8 @@ def main():
                 errors += template_errors(f'{name} {level}', questions)
                 print(f'{name} {level}: {len(questions)}문항, 틀 {len({q["template"] for q in questions})}개')
             errors += [f'{q["id"]}: 정답을 계산하지 못함' for q in bank['questions'] if q['id'] not in solved]
+            errors += [f'{q["id"]}: 개발자 시험인데 코드 블록이 없음 (PresenterJobTests)' for q in bank['questions']
+                       if bank['field'] == 'developer' and not split_code(q['text'])[1]]
         print(f'{name}: {len(bank["questions"])}문항, 정답 계산 {len(solved)}개, 정답이 가장 긴 문항 {longest}개')
     print(*errors, sep='\n', end='\n' if errors else '')
     print(f'문항 {sum(ids.values())}개, 오류 {len(errors)}개')

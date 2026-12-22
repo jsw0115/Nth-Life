@@ -337,11 +337,11 @@ def repeat_text(word, k, tail):
 
 
 def true_expr(x, good, bad, why):
-    return choice(f'`x = {x}`일 때 참(`True`)인 식은?', good, bad, why)
+    return choice(fence('다음 파이썬 코드를 실행한 뒤 참(`True`)인 식은?', f'x = {x}'), good, bad, why)
 
 
 def false_expr(x, good, bad, why):
-    return choice(f'`x = {x}`일 때 거짓(`False`)인 식은?', good, bad, why)
+    return choice(fence('다음 파이썬 코드를 실행한 뒤 거짓(`False`)인 식은?', f'x = {x}'), good, bad, why)
 
 
 def blank_operator(a, sign, b, shown, name):
@@ -423,7 +423,8 @@ def sql_pick(table, columns, rows, where, answer, why):
 def binary(bits):
     v = int(bits, 2)
     parts = [str(2 ** i) for i, b in enumerate(reversed(bits)) if b == '1'][::-1]
-    return number(f'이진수 {bits}을 십진수로 바꾸면?', v, '', [int(bits[::-1], 2), v + 2, v - 2, v * 2 + 1, bits.count('1')],
+    text = fence(RESULT.format('v') + ' (`int(글자, 2)`는 이진수로 읽어요)', f'v = int("{bits}", 2)')
+    return number(text, v, '', [int(bits[::-1], 2), v + 2, v - 2, v * 2 + 1, bits.count('1')],
                   f'1이 있는 자리의 값을 더해서 {" + ".join(parts)} = {yo(v)}', 0, plain)
 
 
@@ -467,11 +468,12 @@ def scale(code, answer, why):
     return choice(fence(text, code), f'{answer}배', [f'{k}배' for k in (1, 2, 4, 8, 16) if k != answer], why)
 
 
-def guess_count(top):
-    v = top.bit_length()
-    return number(f'1부터 {top}까지의 수 하나를, 가운데 수와 견주며 절반씩 좁혀 찾아요. '
-                  '많아야 몇 번 견줘요? (마지막에 맞히는 것도 세요)', v, '번',
-                  [v + 1, v - 1, top // 2, v + 3], f'2를 {v}번 곱하면 {j(2 ** v, "으로/로")} {top}보다 커서 {v}번이면 돼요.')
+def halving_range(top):
+    left = [top >> i for i in range(top.bit_length())]
+    code = (f'lo, hi, c = 1, {top}, 0\nwhile lo <= hi:\n    mid = (lo + hi) // 2\n'
+            '    lo = mid + 1\n    c = c + 1')
+    return code_number(code, 'c', [len(left) + 1, len(left) - 1, top // 2, top],
+                       f'남은 수가 {j(", ".join(map(str, left)), "으로/로")} 줄어서 {len(left)}번 되풀이해요.')
 
 
 def alias_copy(values, new):
@@ -598,7 +600,7 @@ NEW_DEV = {
              '반복이 겹치지 않고 나란히 있어서 n처럼 2배만 늘어요.'),
             ('n = 10\nc = 0\n' + LOOP.format('i') + '    ' + LOOP.format('j') + '        ' + LOOP.format('k')
              + '            c = c + 1', 8, '세 겹 반복이라 n이 두 배면 2 × 2 × 2 = 8배로 늘어요.')]),
-        ('d_h_guess_count', guess_count, [(15,), (31,), (100,)]),
+        ('d_h_halving_range', halving_range, [(15,), (31,), (100,)]),
         ('d_h_alias_copy', alias_copy, [([1, 2], 3), ([4, 5, 6], 7), ([9], 8)]),
         ('d_h_sql_group', sql_group, [(('가', '가', '나', '나', '나', '다'),), (('가', '나', '나', '다', '다', '라', '라'),),
                                       (('가', '나', '다', '다', '다', '라'),)]),
