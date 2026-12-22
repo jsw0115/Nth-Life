@@ -358,6 +358,7 @@ namespace NthLife.Life
             _school.SlotCompleted -= OnSlotCompleted;
             _school.SetChoiceFilter(null);
             Events.Clear();
+            Inbox.Clear();
             _attached = false;
         }
 
@@ -425,7 +426,8 @@ namespace NthLife.Life
         }
 
         /// <summary>
-        /// 연말 결산을 해요 (성과급 → 승진 → 직장 학습 → 학자금 → 정년·사직 순서, 사직 결산은 승진 없음). 새 직급 월급은
+        /// 연말 결산을 해요. 업무함은 화면이 앞에서 정리하고(<see cref="InboxReviewDue"/>), 남은 것이 있어도 새 해로 넘기지
+        /// 않아요 (성과급 → 승진 → 직장 학습 → 학자금 → 정년·사직 순서, 사직 결산은 승진 없음). 새 직급 월급은
         /// 다음 해 첫 월급부터이고, 한 해 합계와 실적은 새로 시작해요. 사직 결산이면 퇴직금을 더한 뒤 세션에서 떼고 취준 단계로 돌아가요 (C10).
         /// 결산할 때가 아니거나, 시험 해인데 시험을 안 봤거나, 트랙이나 서버 증설을 골라야 하면 예외예요.
         /// </summary>
@@ -441,6 +443,7 @@ namespace NthLife.Life
             _school.AddMoney(report.Severance);
             IsRetired = report.Retired;
             TotalYears++;
+            Inbox.Clear();
             EndCareerYear(report);
             EndDeveloperYear();
             EndTeamYear();
@@ -506,6 +509,7 @@ namespace NthLife.Life
         // 멘탈이 30 미만이면 +1, 4칸이면 번아웃 휴직 → 아니면 0 (결정 7·238·346·472).
         private void OnSlotCompleted(ChoiceData choice)
         {
+            SweepEventsAtYearEnd();
             bool parenting = PassParentingSlot();
             if (_school.HospitalPending)
             {

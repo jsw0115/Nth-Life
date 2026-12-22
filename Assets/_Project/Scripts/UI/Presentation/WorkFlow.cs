@@ -12,6 +12,8 @@ namespace NthLife.UI
         Ending,
         /// <summary>은퇴한 판의 노후 카드예요 (결정 440).</summary>
         OldAge,
+        /// <summary>해가 끝나 업무함에 남은 일을 정리해요. 시험·결산보다 먼저예요 (게시판 48·72, 결정 580).</summary>
+        Inbox,
         /// <summary>심사 해가 끝나 결산 앞에 승진 시험을 봐요 (구현계획_승진시험 P2, 결정 344).</summary>
         Exam,
         /// <summary>개발자가 시니어가 되어 트랙(기술·관리)을 골라요 (구현계획_승진시험 P6).</summary>
@@ -32,8 +34,8 @@ namespace NthLife.UI
     {
         /// <summary>
         /// 직장 세션(없으면 null)으로 다음 화면을 정해요. 새로 채운 엔딩(endingDue, 취준 해에도)이 맨 앞이지만, 승진 시험이나
-        /// 결산을 기다리는 중(YearEndPending)이면 결산 바로 뒤로 미뤄요 (결정 506). 그다음은 노후 → 트랙 → 서버 증설 → 이직 제안 → 시험 → 결산 순서예요
-        /// (구현계획_승진시험 Task 5, 구현계획_개발자특화 Task 6, 구현계획_이직휴직 Task 6).
+        /// 결산을 기다리는 중(YearEndPending)이면 결산 바로 뒤로 미뤄요 (결정 506). 그다음은 노후 → 트랙 → 서버 증설 → 이직 제안 → 업무함
+        /// 정리 → 시험 → 결산 순서예요 (구현계획_승진시험 Task 5, 구현계획_개발자특화 Task 6, 구현계획_이직휴직 Task 6, 결정 580).
         /// 시험을 본 뒤에는 곧바로 결산이라 그사이 칸이 시작되지 않아요.
         /// </summary>
         public static WorkStep BeforeSlot(WorkSession work, bool endingDue = false)
@@ -49,6 +51,7 @@ namespace NthLife.UI
                 : work.TrackPending ? WorkStep.Track
                 : work.ServerOfferPending ? WorkStep.Servers
                 : work.TransferOfferPending ? WorkStep.TransferOffer
+                : work.InboxReviewDue ? WorkStep.Inbox
                 : work.ExamDue ? WorkStep.Exam
                 : work.YearEndPending ? WorkStep.YearEnd : WorkStep.None;
         }

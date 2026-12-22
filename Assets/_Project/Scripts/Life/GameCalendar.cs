@@ -208,9 +208,12 @@ namespace NthLife.Life
         }
 
         /// <summary>"3월 1일" 모양.</summary>
-        public static string Text(int slotInYear, int dayInSlot)
+        public static string Text(int slotInYear, int dayInSlot) => Text(DayOfYear(slotInYear, dayInSlot));
+
+        /// <summary>한 해 안의 dayOfYear번째 날(0~364)의 "3월 1일" 모양.</summary>
+        public static string Text(int dayOfYear)
         {
-            (int month, int day) = Date(slotInYear, dayInSlot);
+            (int month, int day) = DateOfYear(dayOfYear);
             return $"{month}월 {day}일";
         }
 

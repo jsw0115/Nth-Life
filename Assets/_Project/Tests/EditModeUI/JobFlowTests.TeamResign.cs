@@ -8,7 +8,7 @@ namespace NthLife.UI.Tests
 {
     /// <summary>
     /// 팀원 사직서 말풍선을 컨트롤러에 이어요 (구현계획_팀부서장비 Task 7, 결정 565·572): 말풍선을 누르면 사직서 카드가 뜨고,
-    /// [면담]·[송별회]가 일하고, 놓치면 조용히 떠나고, 꺼도 같은 카드예요. 이직·재입사는 의자 쉬기 덤을 비워요 (Task 5 남은 시험).
+    /// [면담]·[송별회]가 일하고, 놓치면 업무함에 쌓이고, 꺼도 같은 카드예요. 이직·재입사는 의자 쉬기 덤을 비워요 (Task 5 남은 시험).
     /// </summary>
     public sealed partial class JobFlowTests
     {
@@ -100,19 +100,19 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 놓친 사직서는 업무함에 쌓이고 팀원은 그대로예요. 연말까지 답이 없으면 떠나요 (D-05, 결정 572를 580이 바꿨어요).
         [Test]
-        public void MissedResignationBubbleMakesTheMemberLeaveAndFloats()
+        public void MissedResignationWaitsInTheInbox()
         {
             using (TownRig rig = ResigningRig(2))
             {
                 WorkSession work = WorkOf(rig);
-                string name = work.Team.Members[0].Name;
                 long money = rig.Session.Money;
                 rig.Call("TickWorkEvents", WorkEvents.LifeSeconds);
-                Assert.That(work.Team.Members.Select(m => m.Name), Does.Not.Contain(name));
-                Assert.That(work.Team.Members.Count, Is.EqualTo(1));
-                Assert.That(rig.Map.FloatText, Is.EqualTo(UiText.TeamQuietLeave(name)));
-                Assert.That(rig.Session.Money, Is.EqualTo(money), "송별회비는 안 나가요");
+                Assert.That(work.Team.Members.Count, Is.EqualTo(2));
+                Assert.That(work.Inbox.Items.Single().Kind, Is.EqualTo(WorkEventKind.TeamResignation));
+                Assert.That(rig.Map.FloatText, Is.EqualTo(UiText.WorkEventMissed(WorkEventKind.TeamResignation)));
+                Assert.That(rig.Session.Money, Is.EqualTo(money));
             }
         }
 
@@ -129,7 +129,8 @@ namespace NthLife.UI.Tests
                 ShowEventBubble(rig, WorkEventKind.TeamResignation);
                 rig.Call("TickWorkEvents", WorkEvents.LifeSeconds);
                 Assert.That(WorkOf(rig).Events.Active, Is.Null, "사건이 실제로 놓쳐졌어요");
-                Assert.That(rig.Map.FloatText, Does.Not.Contain("떠났어요"));
+                Assert.That(WorkOf(rig).Inbox.Count, Is.EqualTo(0));
+                Assert.That(rig.Map.FloatText ?? string.Empty, Does.Not.Contain("업무함"));
             }
         }
 

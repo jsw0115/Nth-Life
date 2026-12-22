@@ -319,6 +319,7 @@ namespace NthLife.UI.Tests
             using (TownRig rig = Rig(jobs, work))
             {
                 JobFlowTests.PrepSlots(jobs);
+                work.ClearInbox(); // 업무함 정리가 결산보다 먼저예요 (결정 580)
                 rig.Call("NextSlot");
                 Assert.That(Title(rig), Is.Null, "결산이 먼저예요");
                 Assert.That(rig.Get<YearEndView>("_yearEnd").gameObject.activeSelf, Is.True);

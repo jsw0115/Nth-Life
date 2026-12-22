@@ -8,7 +8,7 @@ namespace NthLife.UI
     /// <summary>
     /// 어른 마을 메뉴·상점·설정 카드에 보여 줄 값을 만들어요 (구현계획_어른메뉴 Task 3).
     /// 메뉴는 옷장·상점·업적·설정을 한 카드에서 고르고 (결정 377), 상점은 안내 카드 하나예요 (결정 378).
-    /// 코인과 옷은 결정 299, 놓친 강제 야근의 기본 대답은 결정 352예요. 값은 읽기만 해요.
+    /// 코인과 옷은 결정 299예요. 값은 읽기만 해요.
     /// </summary>
     public static class MenuPresenter
     {
@@ -16,7 +16,7 @@ namespace NthLife.UI
 
         private static readonly SettingKey[] s_settingKeys =
         {
-            SettingKey.Sound, SettingKey.Vibration, SettingKey.Notification, SettingKey.MissedOvertime,
+            SettingKey.Sound, SettingKey.Vibration, SettingKey.Notification,
         };
 
         /// <summary>

@@ -31,7 +31,7 @@ namespace NthLife.UI
         public string Message { get; set; } = string.Empty;
         /// <summary>버튼들 (최대 8개: 메뉴에 [가족]·[은퇴하기]가 다 있으면 여덟이에요).</summary>
         public List<CardButton> Buttons { get; set; } = new List<CardButton>();
-        /// <summary>맨 아래 작은 줄 ("놓쳤을 때: 거절"). 없으면 빈 글자예요.</summary>
+        /// <summary>맨 아래 작은 줄. 없으면 빈 글자예요 (지금 쓰는 카드는 없어요).</summary>
         public string Footer { get; set; } = string.Empty;
         /// <summary>맨 아래 줄을 눌렀을 때.</summary>
         public Action FooterTap { get; set; } = () => { };
@@ -44,22 +44,23 @@ namespace NthLife.UI
     public static class WorkEventPresenter
     {
         private const string Dot = " · ";
+        private const string LateLine = "\n늦어서 보상은 절반이에요";
 
-        /// <summary>강제 야근 카드: [받기][거절]과 맨 아래 "놓쳤을 때" 토글.</summary>
-        public static WorkCardData Overtime(OvertimeAnswer missed, Action accept, Action decline, Action toggle)
+        /// <summary>
+        /// 강제 야근 카드: [받기][거절]. later가 있으면 업무함에서 늦게 연 카드라 이로운 값이 절반이고 [나중에]가 있어요
+        /// (E-02). 아래 마감·장애·사직서 카드도 같아요.
+        /// </summary>
+        public static WorkCardData Overtime(Action accept, Action decline, Action later = null)
         {
-            string take = $"받기: 실적 {UiText.Signed(WorkRules.ForcedAcceptPerformance)}{Dot}"
+            bool late = later != null;
+            string take = $"받기: 실적 {Gain(WorkRules.ForcedAcceptPerformance, late)}{Dot}"
                 + $"멘탈 {UiText.Signed(WorkRules.ForcedAcceptMental)}{Dot}"
-                + $"상사 호감 {UiText.Signed(WorkRules.ForcedAcceptFavor)}{Dot}택시비 {UiText.Money(WorkRules.TaxiFare)}";
-            string refuse = $"거절: 상사 호감 {UiText.Signed(WorkRules.ForcedDeclineFavor)}{Dot}워라밸 {UiText.Signed(1)}";
-            return new WorkCardData
-            {
-                Title = UiText.WorkEventLabel(WorkEventKind.ForcedOvertime),
-                Message = take + "\n" + refuse,
-                Buttons = new List<CardButton> { Button("받기", accept), Button("거절", decline) },
-                Footer = "놓쳤을 때: " + (missed == OvertimeAnswer.Accept ? "받기" : "거절"),
-                FooterTap = toggle,
-            };
+                + $"상사 호감 {Gain(WorkRules.ForcedAcceptFavor, late)}{Dot}"
+                + $"택시비 {UiText.Money(WorkRules.Gain(WorkRules.TaxiFare, late))}";
+            string refuse = $"거절: 상사 호감 {UiText.Signed(WorkRules.ForcedDeclineFavor)}{Dot}"
+                + $"워라밸 {UiText.Signed(WorkRules.DeclinedOvertimePoints)}";
+            return EventCard(WorkEventKind.ForcedOvertime, take + "\n" + refuse, later,
+                Button("받기", accept), Button("거절", decline));
         }
 
         /// <summary>야식 카드: 치킨·피자·컵라면 (인생 초안 3-4).</summary>
@@ -80,33 +81,44 @@ namespace NthLife.UI
         }
 
         /// <summary>마감 야근 카드: [도전하기][넘기기].</summary>
-        public static WorkCardData Deadline(Action start, Action skip)
+        public static WorkCardData Deadline(Action start, Action skip, Action later = null)
         {
-            string win = $"성공: 실적 {UiText.Signed(WorkRules.DeadlinePassPerformance)}{Dot}"
-                + $"{UiText.Money(WorkRules.DeadlineReward)}{Dot}상사 호감 {UiText.Signed(WorkRules.DeadlinePassFavor)}";
+            bool late = later != null;
+            string win = $"성공: 실적 {Gain(WorkRules.DeadlinePassPerformance, late)}{Dot}"
+                + $"{UiText.Money(WorkRules.Gain(WorkRules.DeadlineReward, late))}{Dot}"
+                + $"상사 호감 {Gain(WorkRules.DeadlinePassFavor, late)}";
             string lose = $"실패: 실적 {UiText.Signed(WorkRules.DeadlineFailPerformance)}{Dot}"
                 + $"평판 {UiText.Signed(WorkRules.DeadlineFailReputation)}";
-            return new WorkCardData
-            {
-                Title = UiText.WorkEventLabel(WorkEventKind.DeadlineOvertime),
-                Message = $"{(int)WorkRules.RushSeconds}초 안에 {WorkRules.RushGoal}번 눌러요\n{win}\n{lose}",
-                Buttons = new List<CardButton> { Button("도전하기", start), Button("넘기기", skip) },
-            };
+            return EventCard(WorkEventKind.DeadlineOvertime,
+                $"{(int)WorkRules.RushSeconds}초 안에 {WorkRules.RushGoal}번 눌러요\n{win}\n{lose}", later,
+                Button("도전하기", start), Button("넘기기", skip));
         }
 
         /// <summary>서버 장애 카드: [대응하기].</summary>
-        public static WorkCardData Outage(Action handle)
+        public static WorkCardData Outage(Action handle, Action later = null)
         {
-            string fix = $"대응: 실적 {UiText.Signed(WorkRules.OutageFixPerformance)}{Dot}"
-                + $"평판 {UiText.Signed(WorkRules.OutageFixReputation)}";
-            string miss = $"놓치면: 실적 {UiText.Signed(WorkRules.OutageMissPerformance)}{Dot}"
-                + $"멘탈 {UiText.Signed(WorkRules.OutageMissMental)}";
-            return new WorkCardData
+            string fix = $"대응: 실적 {Gain(WorkRules.OutageFixPerformance, later != null)}{Dot}"
+                + $"평판 {Gain(WorkRules.OutageFixReputation, later != null)}";
+            return EventCard(WorkEventKind.ServerOutage, fix, later, Button("대응하기", handle));
+        }
+
+        private static string Gain(int value, bool late) => UiText.Signed(WorkRules.Gain(value, late));
+
+        // 사건 카드의 틀이에요. 업무함에서 연 카드(later)면 늦었다는 줄과 [나중에]를 붙여요.
+        private static WorkCardData EventCard(
+            WorkEventKind kind, string message, Action later, params CardButton[] buttons)
+        {
+            var card = new WorkCardData
             {
-                Title = UiText.WorkEventLabel(WorkEventKind.ServerOutage),
-                Message = fix + "\n" + miss,
-                Buttons = new List<CardButton> { Button("대응하기", handle) },
+                Title = UiText.WorkEventLabel(kind), Message = message, Buttons = new List<CardButton>(buttons),
             };
+            if (later != null)
+            {
+                card.Message += LateLine;
+                card.Buttons.Add(Button("나중에", later));
+            }
+
+            return card;
         }
 
         /// <summary>
@@ -114,22 +126,17 @@ namespace NthLife.UI
         /// [송별회]는 닫히고 까닭이 버튼 글자에 있어요. 문구는 초안이에요.
         /// </summary>
         public static WorkCardData Resignation(
-            string name, bool canFarewell, long farewellCost, Action interview, Action farewell)
+            string name, bool canFarewell, long farewellCost, Action interview, Action farewell, Action later = null)
         {
             string talk = $"면담: 내 멘탈 {UiText.Signed(TeamRules.InterviewMental)}{Dot}"
                 + $"피로 {UiText.Signed(TeamRules.InterviewFatigue)}, 팀에 남아요";
-            string party = $"송별회: {UiText.Money(farewellCost)}{Dot}평판 {UiText.Signed(TeamRules.FarewellReputation)}";
-            return new WorkCardData
-            {
-                Title = UiText.WorkEventLabel(WorkEventKind.TeamResignation),
-                Message = $"팀원 {name}, 지쳐서 사직서를 냈어요\n{talk}\n{party}",
-                Buttons = new List<CardButton>
-                {
-                    Button($"면담{Dot}멘탈 {UiText.Signed(TeamRules.InterviewMental)}", interview),
-                    Button(canFarewell ? $"송별회{Dot}{UiText.Money(farewellCost)}" : $"송별회 불가{Dot}돈 부족",
-                        farewell, canFarewell),
-                },
-            };
+            string party = $"송별회: {UiText.Money(farewellCost)}{Dot}"
+                + $"평판 {Gain(TeamRules.FarewellReputation, later != null)}";
+            return EventCard(WorkEventKind.TeamResignation,
+                $"팀원 {name}, 지쳐서 사직서를 냈어요\n{talk}\n{party}", later,
+                Button($"면담{Dot}멘탈 {UiText.Signed(TeamRules.InterviewMental)}", interview),
+                Button(canFarewell ? $"송별회{Dot}{UiText.Money(farewellCost)}" : $"송별회 불가{Dot}돈 부족",
+                    farewell, canFarewell));
         }
 
         /// <summary>

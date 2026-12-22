@@ -76,11 +76,8 @@ namespace NthLife.Life
         /// <summary>월급을 받은 횟수.</summary>
         public int Pays { get; set; }
 
-        /// <summary>놓친 사건 줄 (날짜 순서).</summary>
+        /// <summary>업무함에 넣은 일과 소식 줄.</summary>
         public List<string> Lines { get; } = new List<string>();
-
-        /// <summary>놓친 서버 장애의 장애 리포트 줄 (O6).</summary>
-        public List<string> OutageReports { get; } = new List<string>();
 
         /// <summary>멈춘 까닭.</summary>
         public OfflineStop Stop { get; set; }

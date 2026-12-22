@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using NthLife.DataModels;
 using NthLife.Life;
 
@@ -12,6 +13,9 @@ namespace NthLife.UI
     /// </summary>
     public sealed class WorkPresenter
     {
+        // 업무함 카드에 한 번에 보이는 일의 수예요. 버튼 여덟 개에 안내 네 줄이면 화면을 넘어서 하나 줄였어요 (InboxCardFits).
+        private const int MaxInboxButtons = 6;
+
         private readonly SchoolLifeSession _session;
         private readonly WorkSession _work;
         private FinanceSession _finance;
@@ -243,10 +247,11 @@ namespace NthLife.UI
         /// 회사 카드 (HUD 시간 칩을 누르면 열려요, 결정 412). 제목은 "다솜테크 C급", 줄은 직급·근속, 실적·평판·상사 호감,
         /// 번아웃이에요. [이직 알아보기]는 이직을 알아볼 수 없으면 꺼지고, 사직서를 냈으면 [사직서]가 [사직 취소]예요.
         /// [주말 출근]은 늘 켜져 있고, 토·일이면 "주말 출근!"이에요 (평일에 눌러도 주말 카드가 이유를 보여줘요, 결정 419).
-        /// [팀]은 팀 카드를 열어요 (결정 566, 구현계획_팀부서장비 T8). 문구는 모두 제안이에요.
+        /// [팀]은 팀 카드를 열어요 (결정 566, 구현계획_팀부서장비 T8). [업무함 N]은 놓친 일이 없으면 꺼져요 (결정 580).
+        /// 문구는 모두 제안이에요.
         /// </summary>
         public WorkCardData Company(
-            Action seek, Action resign, DateTime today, Action weekend, Action team, Action close)
+            Action seek, Action resign, DateTime today, Action weekend, Action team, Action inbox, Action close)
         {
             return new WorkCardData
             {
@@ -258,9 +263,48 @@ namespace NthLife.UI
                     WorkEventPresenter.Button(_work.ResignPending ? "사직 취소" : "사직서", resign),
                     WorkEventPresenter.Button(WorkRules.IsWeekend(today) ? "주말 출근!" : "주말 출근", weekend),
                     WorkEventPresenter.Button("팀", team),
+                    WorkEventPresenter.Button($"업무함 {_work.Inbox.Count}", inbox, _work.Inbox.Count > 0),
                     WorkEventPresenter.Button("닫기", close),
                 },
             };
+        }
+
+        /// <summary>
+        /// 업무함 카드 (게시판 48·72, 결정 580): 놓친 일을 날짜 순서로 보여 주고, 누르면 그 일의 카드가 열려요. 해가 끝났으면 "올해
+        /// 남은 일"이고 맨 아래가 [모두 정리], 해 중간이면 [닫기]예요. 자리가 모자라면 나머지는 "그 밖에 N건"이에요. 문구는 제안이에요.
+        /// </summary>
+        public WorkCardData InboxCard(Action<InboxItem> open, Action clear, Action close)
+        {
+            bool yearEnd = _work.YearEndPending;
+            List<CardButton> buttons = _work.Inbox.Items.Take(MaxInboxButtons)
+                .Select(item => WorkEventPresenter.Button(UiText.InboxItemLabel(item), () => open(item))).ToList();
+            buttons.Add(yearEnd
+                ? WorkEventPresenter.Button("모두 정리", clear) : WorkEventPresenter.Button("닫기", close));
+            return new WorkCardData
+            {
+                Title = yearEnd ? "올해 남은 일" : "업무함",
+                Message = string.Join("\n", InboxLines(yearEnd, _work.Inbox.Count - (buttons.Count - 1))),
+                Buttons = buttons,
+            };
+        }
+
+        private IEnumerable<string> InboxLines(bool yearEnd, int hidden)
+        {
+            yield return "늦게 해도 돼요. 보상만 절반이고 벌점은 없어요";
+            if (yearEnd && _work.Inbox.Items.Any(item => item.Kind == WorkEventKind.ForcedOvertime))
+            {
+                yield return $"정리하면 야근마다 워라밸 {UiText.Signed(WorkRules.ClearedOvertimePoints)}";
+            }
+
+            if (_work.Inbox.Items.Any(item => item.Kind == WorkEventKind.TeamResignation))
+            {
+                yield return yearEnd ? "정리하면 사직서를 낸 팀원이 떠나요" : "사직서는 연말까지 답이 없으면 그 팀원이 떠나요";
+            }
+
+            if (hidden > 0)
+            {
+                yield return $"그 밖에 {hidden}건 더 있어요";
+            }
         }
 
         /// <summary>

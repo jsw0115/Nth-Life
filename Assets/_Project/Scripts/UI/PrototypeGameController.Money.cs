@@ -100,16 +100,11 @@ namespace NthLife.UI
         }
 
         // 올해 시장 계획의 소문 날에 소문 사건을 잡아요. 폭락 해는 날이 -1이라 잡히지 않아요 (M10, 결정 143).
-        // WorkEvents.PlanYear가 날이 안 된 사건을 새 해 첫 날로 옮기므로, 해마다 PlanYear 뒤에 불러요.
+        // WorkEvents.PlanYear가 앞 해 사건을 비우므로, 해마다 PlanYear 뒤에 불러요.
         private void ScheduleRumor() => _work.Events.Schedule(WorkEventKind.StockRumor, _finance.Market.RumorDay);
 
-        // 연말 결산 확인 앞: 이번 해 실적·회사를 읽어 두고 못 뜬 소문을 버려요. 소문은 그 해 시장 계획에 딸려 있어서 다음 해로
-        // 가면 안 돼요. Settle은 실적을 새 해로 바꾸고 날이 안 된 사건을 새 해 첫 날로 옮겨요.
-        private (string company, int performance) BeforeWorkSettle()
-        {
-            _work.Events.Cancel(WorkEventKind.StockRumor);
-            return (_work.CompanyName, _work.Performance);
-        }
+        // 연말 결산 확인 앞: 이번 해 실적·회사를 읽어 둬요 (Settle이 실적을 새 해로 바꿔요). 못 뜬 소문은 해가 끝날 때 버려졌어요.
+        private (string company, int performance) BeforeWorkSettle() => (_work.CompanyName, _work.Performance);
 
         // 연말 결산 확인 뒤: 올해 투자·예금을 확정하고 다음 해 소문을 잡아요.
         // 사직이면 생활비 대출이 없을 때 돈 칩을 꺼요 (결정 549).

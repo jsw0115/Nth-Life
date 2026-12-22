@@ -20,9 +20,6 @@ namespace NthLife.UI
         private string _saveNotice = string.Empty;
         private GameSaveStore _saves;
 
-        // 놓친 강제 야근의 기본 대답이에요. 값은 설정 한 곳에만 있고 설정 카드·야근 카드가 같이 봐요 (결정 352).
-        private OvertimeAnswer MissedOvertime => SettingsRules.MissedOvertime(_saves.Data.account.settings);
-
         // 세이브를 불러와 옷장과 코인 알약을 채워요. 테스트는 _saves에 메모리 저장소를 미리 넣어 둬요 (결정 299).
         // 저장소를 열거나 읽다 어떤 예외가 나도 앱이 멈추지 않게, 쓰지 않는 창구로 바꿔 시작해요 (결정 425).
         private void OpenSaves()
@@ -168,15 +165,10 @@ namespace NthLife.UI
                 key => Guarded(() => OnSettingToggled(key)), () => Guarded(CloseWorkCard)));
         }
 
-        // 설정을 뒤집고 저장한 뒤 카드를 다시 그려요. 놓친 강제 야근은 직장 세션에도 바로 알려요 (결정 352).
+        // 설정을 뒤집고 저장한 뒤 카드를 다시 그려요.
         private void OnSettingToggled(SettingKey key)
         {
             SettingsRules.Toggle(_saves.Data.account.settings, key);
-            if (key == SettingKey.MissedOvertime && _work != null)
-            {
-                _work.MissedOvertime = MissedOvertime;
-            }
-
             SaveAccount();
             OpenSettings();
         }

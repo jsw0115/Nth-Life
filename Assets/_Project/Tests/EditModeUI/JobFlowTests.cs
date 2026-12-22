@@ -97,11 +97,14 @@ namespace NthLife.UI.Tests
             for (var year = 0; year < 2; year++)
             {
                 play.Year();
+                play.Work.ClearInbox(); // 업무함 정리가 먼저예요 (결정 580)
                 Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.YearEnd), "해 " + year);
                 play.Work.Settle();
             }
 
             play.Year();
+            Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.Inbox), "시험보다 업무함이 먼저");
+            play.Work.ClearInbox();
             Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.Exam), "3년째 끝");
             play.Work.RecordExam(50, new FakeRandom(0.99));
             Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.YearEnd), "시험 뒤에는 결산");
@@ -175,6 +178,7 @@ namespace NthLife.UI.Tests
             WorkPlay play = WorkPlay.Begin(firstYears: 1);
             play.Work.RequestResign();
             play.Year();
+            play.Work.ClearInbox();
             Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.YearEnd));
             play.Work.CancelResign();
             Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.Exam));
@@ -383,6 +387,8 @@ namespace NthLife.UI.Tests
                 play.Slot(Place.Home);
             }
 
+            Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.Inbox), "업무함 먼저, 해 " + year);
+            play.Work.ClearInbox();
             if (play.Work.ExamDue)
             {
                 Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.Exam), "시험 해 " + year);
@@ -705,7 +711,7 @@ namespace NthLife.UI.Tests
             using (TownRig rig = AtWorkWith(play, finance))
             {
                 Assert.That(finance.Market.RumorStock, Is.EqualTo(3));
-                rig.Call("OpenWorkEvent", new WorkEvent(WorkEventKind.StockRumor));
+                rig.Call("OpenWorkEvent", new WorkEvent(WorkEventKind.StockRumor), null);
                 Assert.That(CardTitle(rig), Is.EqualTo("급등 소문!"));
                 Click(rig, "사러 가기");
                 Assert.That(CardTitle(rig), Is.Null);
@@ -722,7 +728,7 @@ namespace NthLife.UI.Tests
             FinanceSession finance = Finance(play, Draws(0.5, 0.35, 0.5));
             using (TownRig rig = AtWorkWith(play, finance))
             {
-                rig.Call("OpenWorkEvent", new WorkEvent(WorkEventKind.StockRumor));
+                rig.Call("OpenWorkEvent", new WorkEvent(WorkEventKind.StockRumor), null);
                 Click(rig, "넘기기");
                 Assert.That(CardTitle(rig), Is.Null);
                 Assert.That(rig.Get<MoneyMenuView>("_moneyMenu").gameObject.activeSelf, Is.False);
@@ -1888,7 +1894,7 @@ namespace NthLife.UI.Tests
                 ShowEventBubble(saved, WorkEventKind.DeadlineOvertime);
                 saved.Call("ClaimWorkEvent");
                 string title = CardTitle(saved);
-                saved.Call("OnDeadlineStart");
+                saved.Call("OnDeadlineStart", (InboxItem)null);
                 Assert.That(CanSave(saved), Is.False, "탭 연타 중");
                 saved.Call("OnApplicationPause", true);
                 using (TownRig resumed = TownRig.Resumed(saved.Files))
@@ -1908,7 +1914,7 @@ namespace NthLife.UI.Tests
                 ShowEventBubble(rig, WorkEventKind.ForcedOvertime);
                 rig.Call("ClaimWorkEvent");
                 Assert.That(SavedLife(rig).pending_events.claimed_kind, Is.EqualTo((int)WorkEventKind.ForcedOvertime));
-                rig.Call("OnOvertimeDeclined");
+                rig.Call("OnOvertimeDeclined", (InboxItem)null);
                 Assert.That(CardTitle(rig), Is.Null, "카드를 닫았어요");
                 Assert.That(SavedLife(rig).pending_events.claimed_kind, Is.EqualTo(-1), "처리한 뒤 비워 저장해요");
                 Assert.That(rig.Get<int>("_claimedEvent"), Is.EqualTo(-1));

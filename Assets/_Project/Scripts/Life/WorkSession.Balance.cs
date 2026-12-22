@@ -30,19 +30,19 @@ namespace NthLife.Life
         /// <summary>취미 보기 id 3개 (운동, 악기, 독서). 고칠 수 없는 목록이에요.</summary>
         public static IReadOnlyList<string> HobbyIds => s_hobbyView;
 
-        /// <summary>쓸 수 있는 워라밸 포인트. 강제 야근을 거절하면 1점씩 쌓여요.</summary>
+        /// <summary>쓸 수 있는 워라밸 포인트. 강제 야근을 거절하면 2점, 연말에 정리하면 1점씩 쌓여요 (E-05).</summary>
         public int LifePoints { get; private set; }
 
         /// <summary>지금까지 쌓은 워라밸 포인트 합계. 쓴 점수도 셈해요. 칼퇴 문화 조건이에요.</summary>
         public int LifePointsEarned { get; private set; }
 
-        /// <summary>야근을 한 횟수예요. 받은 강제 야근(놓쳐서 받은 것 포함)과 마감 야근을 세고 거절은 안 세요 (업적 회사의 등불, 결정 32).</summary>
+        /// <summary>야근을 한 횟수예요. 받은 강제 야근과 마감 야근을 세고(늦게 한 것 포함) 거절은 안 세요 (업적 회사의 등불, 결정 32).</summary>
         public int OvertimeCount { get; private set; }
 
-        /// <summary>강제 야근을 받은 횟수예요. 놓쳐서 받은 것도 세요 (업적 칼퇴의 신, 결정 32).</summary>
+        /// <summary>강제 야근을 받은 횟수예요. 늦게 받은 것도 세요 (업적 칼퇴의 신, 결정 32).</summary>
         public int ForcedAccepted { get; private set; }
 
-        /// <summary>서버 장애에 바로 대응한 횟수예요. 놓친 장애는 안 세요 (업적 첫 장애, 결정 32).</summary>
+        /// <summary>서버 장애에 대응한 횟수예요. 업무함에서 늦게 한 것도 세요 (업적 첫 장애, 결정 32).</summary>
         public int OutagesHandled { get; private set; }
 
         /// <summary>칼퇴 문화가 열렸는지.</summary>
@@ -69,75 +69,91 @@ namespace NthLife.Life
         /// <summary>취미를 열 때 드는 점수예요 (비혼이면 1 깎여요).</summary>
         public int HobbyUnlockCost => WorkRules.HobbyCost - _hobbyCostCut;
 
-        /// <summary>강제 야근 말풍선을 놓쳤을 때의 대답이에요. 처음은 거절이에요 (구현계획_직장말풍선 E3).</summary>
-        public OvertimeAnswer MissedOvertime { get; set; } = OvertimeAnswer.Decline;
-
         /// <summary>
         /// 강제 야근을 받아요. 실적 +3, 멘탈 -8과 야식(게이지마다 합쳐 한 번에), 상사 호감 +2, 택시비를 받아요 (인생 초안 3-4).
+        /// late는 업무함에서 늦게 하는 일이에요: 실적·호감·돈이 절반이고 비용은 그대로예요 (E-02).
         /// </summary>
-        public void AcceptOvertime(LateSnack snack)
+        public void AcceptOvertime(LateSnack snack, InboxItem late = null)
         {
-            AddPerformance(WorkRules.ForcedAcceptPerformance);
+            if (!Take(late))
+            {
+                return;
+            }
+
+            bool half = late != null;
+            AddPerformance(WorkRules.Gain(WorkRules.ForcedAcceptPerformance, half));
             WorkRules.ApplySnack(_school, snack, WorkRules.ForcedAcceptMental);
-            BossFavor = Clamp100(BossFavor + WorkRules.ForcedAcceptFavor);
-            _school.AddMoney(WorkRules.TaxiFare);
+            BossFavor = Clamp100(BossFavor + WorkRules.Gain(WorkRules.ForcedAcceptFavor, half));
+            _school.AddMoney(WorkRules.Gain(WorkRules.TaxiFare, half));
             OvertimeCount++;
             ForcedAccepted++;
         }
 
-        /// <summary>강제 야근을 거절해요. 상사 호감 -5, 워라밸 포인트 +1이고, 칼퇴 문화가 열릴 수 있어요.</summary>
-        public void DeclineOvertime()
+        /// <summary>강제 야근을 직접 거절해요. 상사 호감 -5, 워라밸 포인트 +2이고 늦게 거절해도 같아요 (E-05).</summary>
+        public void DeclineOvertime(InboxItem late = null)
         {
-            BossFavor = Clamp100(BossFavor + WorkRules.ForcedDeclineFavor);
-            LifePoints++;
-            LifePointsEarned++;
-            CheckKaltoe();
-        }
-
-        /// <summary>놓친 강제 야근을 <see cref="MissedOvertime"/> 대답대로 처리해요. 받기여도 야식은 없어요 (E8).</summary>
-        public void MissOvertime()
-        {
-            if (MissedOvertime == OvertimeAnswer.Accept)
+            if (!Take(late))
             {
-                AcceptOvertime(LateSnack.None);
                 return;
             }
 
-            DeclineOvertime();
+            BossFavor = Clamp100(BossFavor + WorkRules.ForcedDeclineFavor);
+            EarnLifePoints(WorkRules.DeclinedOvertimePoints);
         }
 
-        /// <summary>마감 야근이 끝났어요. 성공 실적 +8·500000원·호감 +3, 실패 실적 -5·평판 -3. 택시비와 야식은 늘 받아요.</summary>
-        public void FinishDeadline(bool success, LateSnack snack)
+        // 워라밸 포인트를 벌어요. 칼퇴 문화가 열릴 수 있어요.
+        private void EarnLifePoints(int points)
         {
-            AddPerformance(success ? WorkRules.DeadlinePassPerformance : WorkRules.DeadlineFailPerformance);
+            LifePoints += points;
+            LifePointsEarned += points;
+            CheckKaltoe();
+        }
+
+        /// <summary>
+        /// 마감 야근이 끝났어요. 성공 실적 +8·500000원·호감 +3, 실패 실적 -5·평판 -3. 택시비와 야식은 늘 받아요. 업무함에서 늦게 하면
+        /// 실적·호감·돈의 이로운 값만 절반이고 실패 벌점은 그대로예요 (E-02).
+        /// </summary>
+        public void FinishDeadline(bool success, LateSnack snack, InboxItem late = null)
+        {
+            if (!Take(late))
+            {
+                return;
+            }
+
+            bool half = late != null;
             if (success)
             {
-                BossFavor = Clamp100(BossFavor + WorkRules.DeadlinePassFavor);
-                _school.AddMoney(WorkRules.DeadlineReward);
+                PassDeadline(half);
             }
             else
             {
+                AddPerformance(WorkRules.DeadlineFailPerformance);
                 Reputation = Clamp100(Reputation + WorkRules.DeadlineFailReputation);
             }
 
-            _school.AddMoney(WorkRules.TaxiFare);
+            _school.AddMoney(WorkRules.Gain(WorkRules.TaxiFare, half));
             WorkRules.ApplySnack(_school, snack);
             OvertimeCount++;
         }
 
-        /// <summary>서버 장애를 대응했어요. 실적 +3, 평판 +2 (인생 초안 3-7).</summary>
-        public void HandleOutage()
+        private void PassDeadline(bool half)
         {
-            AddPerformance(WorkRules.OutageFixPerformance);
-            Reputation = Clamp100(Reputation + WorkRules.OutageFixReputation);
-            OutagesHandled++;
+            AddPerformance(WorkRules.Gain(WorkRules.DeadlinePassPerformance, half));
+            BossFavor = Clamp100(BossFavor + WorkRules.Gain(WorkRules.DeadlinePassFavor, half));
+            _school.AddMoney(WorkRules.Gain(WorkRules.DeadlineReward, half));
         }
 
-        /// <summary>서버 장애를 놓쳤어요. 실적 -5, 멘탈 -5 (인생 초안 3-7).</summary>
-        public void MissOutage()
+        /// <summary>서버 장애를 대응했어요. 실적 +3, 평판 +2이고 업무함에서 늦게 하면 절반이에요 (인생 초안 3-7, E-02).</summary>
+        public void HandleOutage(InboxItem late = null)
         {
-            AddPerformance(WorkRules.OutageMissPerformance);
-            WorkRules.AddSurvival(_school, GaugeType.Mental, WorkRules.OutageMissMental);
+            if (!Take(late))
+            {
+                return;
+            }
+
+            AddPerformance(WorkRules.Gain(WorkRules.OutageFixPerformance, late != null));
+            Reputation = Clamp100(Reputation + WorkRules.Gain(WorkRules.OutageFixReputation, late != null));
+            OutagesHandled++;
         }
 
         /// <summary>워라밸 포인트를 쓸 수 있는지: 1점 이상이고 멘탈이 아직 상한 아래예요 (포인트를 헛되이 쓰지 않게).</summary>

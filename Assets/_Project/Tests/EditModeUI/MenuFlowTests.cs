@@ -114,35 +114,16 @@ namespace NthLife.UI.Tests
         }
 
         [Test]
-        public void SettingsToggleChangesTheOvertimeCardFooterAndCommits()
+        public void SettingsToggleRedrawsTheCardAndCommits()
         {
             using (TownRig rig = TownRig.AtWork(WorkPlay.Begin(), new MemorySaveStore()))
             {
-                rig.Call("OpenWorkEvent", new WorkEvent(WorkEventKind.ForcedOvertime));
-                Assert.That(Texts(rig), Does.Contain("놓쳤을 때: 거절"));
                 rig.Call("OpenMenu");
                 Click(rig, "설정");
-                Click(rig, "놓친 강제 야근: 거절");
+                Click(rig, "소리: 켜짐");
                 Assert.That(CardTitle(rig), Is.EqualTo("설정"), "토글 뒤 카드를 다시 그려요");
-                Assert.That(Texts(rig), Does.Contain("놓친 강제 야근: 받기"));
-                Assert.That(rig.Get<WorkSession>("_work").MissedOvertime, Is.EqualTo(OvertimeAnswer.Accept));
-                Assert.That(rig.Reload().Data.account.settings.missed_overtime_accept, Is.True, "껐다 켜도 남아요");
-                Click(rig, "닫기");
-                rig.Call("OpenWorkEvent", new WorkEvent(WorkEventKind.ForcedOvertime));
-                Assert.That(Texts(rig), Does.Contain("놓쳤을 때: 받기"), "설정 값 하나가 두 곳에 보여요");
-            }
-        }
-
-        [Test]
-        public void OvertimeCardFooterToggleSavesTheSameSetting()
-        {
-            using (TownRig rig = TownRig.AtWork(WorkPlay.Begin(), new MemorySaveStore()))
-            {
-                rig.Call("OpenWorkEvent", new WorkEvent(WorkEventKind.ForcedOvertime));
-                rig.Call("OnMissedToggled");
-                Assert.That(Texts(rig), Does.Contain("놓쳤을 때: 받기"));
-                Assert.That(rig.Saves.Data.account.settings.missed_overtime_accept, Is.True);
-                Assert.That(rig.Reload().Data.account.settings.missed_overtime_accept, Is.True);
+                Assert.That(Texts(rig), Does.Contain("소리: 꺼짐"));
+                Assert.That(rig.Reload().Data.account.settings.sound_on, Is.False, "껐다 켜도 남아요");
             }
         }
 
@@ -169,15 +150,13 @@ namespace NthLife.UI.Tests
             var files = new MemorySaveStore();
             GameSaveStore first = TownRig.NewSaves(files, true);
             first.Data.account.closet.coins = 450;
-            first.Data.account.settings.missed_overtime_accept = true;
+            first.Data.account.settings.sound_on = false;
             Assert.That(first.Commit(), Is.True);
             using (TownRig rig = TownRig.Build(files))
             {
                 Assert.That(rig.Get<Closet>("_closet").Coins, Is.EqualTo(450));
                 Assert.That(rig.Grade.CoinsText, Is.EqualTo("메뉴 · 450코인"));
-                Assert.That(rig.Saves.Data.account.settings.missed_overtime_accept, Is.True, "설정도 불러와요");
-                Assert.That(SettingsRules.MissedOvertime(rig.Saves.Data.account.settings),
-                    Is.EqualTo(OvertimeAnswer.Accept));
+                Assert.That(rig.Saves.Data.account.settings.sound_on, Is.False, "설정도 불러와요");
             }
         }
 

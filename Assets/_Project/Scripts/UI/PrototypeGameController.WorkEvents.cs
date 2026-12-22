@@ -1,5 +1,4 @@
 using System;
-using NthLife.Characters;
 using NthLife.Life;
 
 namespace NthLife.UI
@@ -14,6 +13,9 @@ namespace NthLife.UI
         // 말풍선에서 꺼내 카드로 띄운 사건 종류(WorkEventKind)예요. 없으면 -1. 카드를 끝내면(CloseWorkCard) 비워요. 판 세이브의
         // pending_events.claimed_kind에 담아 켤 때 같은 카드를 다시 띄워요 (구현계획_저장 S13, 결정 429).
         private int _claimedEvent = -1;
+
+        // 탭 연타가 끝나면 마칠 업무함의 일이에요. 말풍선에서 바로 한 마감이면 null이에요.
+        private InboxItem _rushItem;
 
         private void SubscribeWork()
         {
@@ -47,39 +49,17 @@ namespace NthLife.UI
             WorkEvent missed = _work.Events.Tick(seconds);
             if (missed != null)
             {
-                OnWorkEventMissed(missed.Kind);
+                OnWorkEventMissed(missed);
             }
         }
 
-        // 놓친 사건: 강제 야근은 놓쳤을 때의 대답대로, 서버 장애는 벌점, 마감 야근은 아무 일도 없어요 (E3·E8).
-        // 사직서는 그 팀원이 조용히 떠나요 (결정 572). 이미 떠났거나 팀이 비었으면 글자도 없어요.
-        private void OnWorkEventMissed(WorkEventKind kind)
+        // 놓친 사건은 벌점 없이 업무함에 쌓여요 (결정 580). 소문은 흘려듣고, 떠날 팀원이 없는 사직서는 글자도 없어요.
+        private void OnWorkEventMissed(WorkEvent missed)
         {
-            if (kind == WorkEventKind.ForcedOvertime)
+            if (_work.Miss(missed) || missed.Kind == WorkEventKind.StockRumor)
             {
-                _work.MissOvertime();
+                _grade.Map.Float(UiText.WorkEventMissed(missed.Kind));
             }
-            else if (kind == WorkEventKind.ServerOutage)
-            {
-                _work.MissOutage();
-            }
-
-            string text = kind == WorkEventKind.TeamResignation
-                ? MissResignationText() : UiText.WorkEventMissed(kind, _work.MissedOvertime);
-            if (text != null)
-            {
-                _grade.Map.Float(text);
-            }
-
-            _dayPassed = true;
-            CheckWorkAchievements();
-            ShowKaltoeIfPending();
-        }
-
-        private string MissResignationText()
-        {
-            string name = _work.MissResignation();
-            return name == null ? null : UiText.TeamQuietLeave(name);
         }
 
         // 사건 말풍선이 떠 있으면 그것을 보여 주고 true예요. 그동안 능력치 말풍선은 보이지 않아요 (E7).
@@ -105,30 +85,33 @@ namespace NthLife.UI
 
             WorkEvent claimed = _work.Events.Claim();
             _grade.Map.SetTapBubble(null);
-            OpenWorkEvent(claimed);
+            OpenWorkEvent(claimed, null);
             _claimedEvent = _workCard.gameObject.activeSelf ? (int)claimed.Kind : -1; // 폭락 해 소문은 카드가 없어요
             SaveLifeIfAllowed();
             return true;
         }
 
-        private void OpenWorkEvent(WorkEvent e)
+        // late는 업무함에서 연 일이에요. 말풍선에서 바로 열었으면 null이에요.
+        private void OpenWorkEvent(WorkEvent e, InboxItem late)
         {
             switch (e.Kind)
             {
                 case WorkEventKind.ForcedOvertime:
-                    ShowOvertimeCard();
+                    ShowOvertimeCard(late);
                     break;
                 case WorkEventKind.DeadlineOvertime:
-                    ShowCard(WorkEventPresenter.Deadline(() => Guarded(OnDeadlineStart), () => Guarded(CloseWorkCard)));
+                    ShowCard(WorkEventPresenter.Deadline(() => Guarded(() => OnDeadlineStart(late)),
+                        () => Guarded(() => OnDeadlineSkipped(late)), LaterButton(late)));
                     break;
                 case WorkEventKind.StockRumor:
                     ShowRumorCard();
                     break;
                 case WorkEventKind.TeamResignation:
-                    ShowResignationCard();
+                    ShowResignationCard(late);
                     break;
                 default:
-                    ShowCard(WorkEventPresenter.Outage(() => Guarded(OnOutageHandled)));
+                    ShowCard(WorkEventPresenter.Outage(
+                        () => Guarded(() => OnOutageHandled(late)), LaterButton(late)));
                     break;
             }
         }
@@ -155,11 +138,11 @@ namespace NthLife.UI
             SaveLifeIfAllowed();
         }
 
-        private void ShowOvertimeCard()
+        private void ShowOvertimeCard(InboxItem late)
         {
-            ShowCard(WorkEventPresenter.Overtime(MissedOvertime,
-                () => Guarded(() => ShowSnacks("야근해요", OnOvertimeSnack)),
-                () => Guarded(OnOvertimeDeclined), () => Guarded(OnMissedToggled)));
+            ShowCard(WorkEventPresenter.Overtime(
+                () => Guarded(() => ShowSnacks("야근해요", snack => OnOvertimeSnack(snack, late))),
+                () => Guarded(() => OnOvertimeDeclined(late)), LaterButton(late)));
         }
 
         private void ShowSnacks(string title, Action<LateSnack> pick)
@@ -167,32 +150,24 @@ namespace NthLife.UI
             ShowCard(WorkEventPresenter.Snacks(title, snack => Guarded(() => pick(snack))));
         }
 
-        private void OnOvertimeSnack(LateSnack snack)
+        private void OnOvertimeSnack(LateSnack snack, InboxItem late)
         {
-            _work.AcceptOvertime(snack);
-            CloseWorkCard();
+            _work.AcceptOvertime(snack, late);
+            FinishEventCard(late);
         }
 
-        private void OnOvertimeDeclined()
+        private void OnOvertimeDeclined(InboxItem late)
         {
-            _work.DeclineOvertime();
-            CloseWorkCard();
+            _work.DeclineOvertime(late);
+            FinishEventCard(late);
             ShowKaltoeIfPending();
-        }
-
-        // 카드 아래 "놓쳤을 때" 토글: 거절 ↔ 받기 (E3). 설정 카드와 같은 값 하나를 바꾸고 저장해요 (결정 352).
-        private void OnMissedToggled()
-        {
-            SettingsRules.Toggle(_saves.Data.account.settings, SettingKey.MissedOvertime);
-            _work.MissedOvertime = MissedOvertime;
-            SaveAccount();
-            ShowOvertimeCard();
         }
 
         // [도전하기]: 카드를 닫고 탭 연타를 시작해요. 끝나면 OnRushFinished가 와요. 연타 중에는 저장하지 않고 꺼낸 사건도
         // 그대로라, 그 사이 꺼지면 켤 때 마감 카드부터 다시예요 (S4·S13).
-        private void OnDeadlineStart()
+        private void OnDeadlineStart(InboxItem late)
         {
+            _rushItem = late;
             _workCard.Hide();
             _tapRush.Begin();
         }
@@ -206,19 +181,20 @@ namespace NthLife.UI
                 return;
             }
 
-            ShowSnacks(success ? "마감 성공!" : "마감 실패…", snack => OnDeadlineSnack(success, snack));
+            InboxItem late = _rushItem;
+            ShowSnacks(success ? "마감 성공!" : "마감 실패…", snack => OnDeadlineSnack(success, snack, late));
         }
 
-        private void OnDeadlineSnack(bool success, LateSnack snack)
+        private void OnDeadlineSnack(bool success, LateSnack snack, InboxItem late)
         {
-            _work.FinishDeadline(success, snack);
-            CloseWorkCard();
+            _work.FinishDeadline(success, snack, late);
+            FinishEventCard(late);
         }
 
-        private void OnOutageHandled()
+        private void OnOutageHandled(InboxItem late)
         {
-            _work.HandleOutage();
-            CloseWorkCard();
+            _work.HandleOutage(late);
+            FinishEventCard(late);
         }
 
         // [취미] 버튼: 워라밸 포인트로 멘탈을 올리거나 취미를 열어요 (E4).

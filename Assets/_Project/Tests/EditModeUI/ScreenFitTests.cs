@@ -1451,7 +1451,7 @@ namespace NthLife.UI.Tests
             play.Work.UnlockHobby(WorkSession.HobbyExerciseId);
             WorkCardPopup popup = Build<WorkCardPopup>();
             WorkCardData card = WorkEventPresenter.LifePoints(play.Work, () => { }, id => { }, () => { }, () => { });
-            card.Footer = "놓쳤을 때: 거절";
+            card.Footer = "맨 아래 줄";
             popup.Bind(card);
             var modal = (RectTransform)popup.transform.Find("Modal");
             LayoutRebuilder.ForceRebuildLayoutImmediate(modal);
@@ -1478,7 +1478,45 @@ namespace NthLife.UI.Tests
             AssertCardFits(popup);
         }
 
-        // 회사 카드는 줄이 셋이고 버튼이 다섯이에요. 번아웃 단계가 가장 긴 "지침" 쪽으로 가도 한 카드에 들어가요 (결정 412).
+        // 업무함이 가장 긴 모습이에요: 안내 네 줄과 버튼 일곱 (결정 580).
+        [Test]
+        public void InboxCardFits()
+        {
+            WorkPlay play = WorkPlay.AtLevel(3);
+            play.Work.Events.Clear();
+            play.Work.Team.Hire();
+            for (var i = 0; i < TeamRules.FatigueMax; i++)
+            {
+                play.Work.Team.EndYear();
+            }
+
+            play.Year();
+            for (var i = 0; i < WorkCardData.MaxButtons + 1; i++)
+            {
+                play.Work.Miss(new WorkEvent(
+                    i % 2 == 0 ? WorkEventKind.ForcedOvertime : WorkEventKind.TeamResignation, 300 + i));
+            }
+
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            popup.Bind(play.Presenter().InboxCard(item => { }, () => { }, () => { }));
+            AssertCardFits(popup);
+        }
+
+        // 업무함에서 연 카드는 늦었다는 줄과 [나중에]가 더 있어요.
+        [Test]
+        public void LateEventCardsFit()
+        {
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            Action none = () => { };
+            popup.Bind(WorkEventPresenter.Overtime(none, none, none));
+            AssertCardFits(popup);
+            popup.Bind(WorkEventPresenter.Deadline(none, none, none));
+            AssertCardFits(popup);
+            popup.Bind(WorkEventPresenter.Resignation("김하늘", true, 12345678L, none, none, none));
+            AssertCardFits(popup);
+        }
+
+        // 회사 카드는 줄이 셋이고 버튼이 여섯이에요. 번아웃 단계가 가장 긴 "지침" 쪽으로 가도 한 카드에 들어가요 (결정 412).
         [Test]
         public void CompanyCardFits()
         {
@@ -1487,7 +1525,8 @@ namespace NthLife.UI.Tests
             play.Work.RequestResign();
             WorkCardPopup popup = Build<WorkCardPopup>();
             var saturday = new DateTime(2026, 12, 12);
-            popup.Bind(play.Presenter().Company(() => { }, () => { }, saturday, () => { }, () => { }, () => { }));
+            popup.Bind(play.Presenter().Company(
+                () => { }, () => { }, saturday, () => { }, () => { }, () => { }, () => { }));
             AssertCardFits(popup);
             var texts = popup.GetComponentsInChildren<TMP_Text>().Select(t => t.text).ToList();
             Assert.That(texts, Does.Contain("사직 취소"));
@@ -1595,7 +1634,7 @@ namespace NthLife.UI.Tests
                 Does.Contain($"{play.Work.Team.Members[0].Name} · 기획 › 피로 {TeamRules.FatigueMax}"));
         }
 
-        // 어른 메뉴 카드 (결정 377·378·433): 판 포기까지 버튼 여섯, 설정 버튼 다섯, 상점 안내, 판 포기 확인이 한 카드에
+        // 어른 메뉴 카드 (결정 377·378·433): 판 포기까지 버튼 여섯, 설정 버튼 넷, 상점 안내, 판 포기 확인이 한 카드에
         // 들어가요.
         [Test]
         public void MenuShopAndSettingsCardsFit()
@@ -1607,8 +1646,7 @@ namespace NthLife.UI.Tests
             AssertCardFits(popup);
             popup.Bind(MenuPresenter.Shop(() => { }, () => { }));
             AssertCardFits(popup);
-            var settings = new SettingsData { missed_overtime_accept = true };
-            popup.Bind(MenuPresenter.Settings(settings, key => { }, () => { }));
+            popup.Bind(MenuPresenter.Settings(new SettingsData(), key => { }, () => { }));
             AssertCardFits(popup);
         }
 

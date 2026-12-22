@@ -203,8 +203,7 @@ namespace NthLife.Tests
         public void HobbyCheaperWhenUnmarried()
         {
             var finance = Begin(0, out _, out var work);
-            work.DeclineOvertime();
-            work.DeclineOvertime();
+            work.DeclineOvertime(); // 한 번에 2점
             Assert.AreEqual(2, work.LifePoints);
             Assert.IsFalse(work.CanUnlockHobby(WorkSession.HobbyReadingId));
 
