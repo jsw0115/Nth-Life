@@ -17,6 +17,7 @@ from contextlib import redirect_stdout
 from fractions import Fraction as F
 
 MAX_SHARE = 0.4        # 정답이 가장 긴 보기이거나 같은 순위의 수인 문항의 최대 비율
+MAX_BLIND = 0.1        # 문제를 안 읽고 고르는 방법이 찍기(0.2)와 벌어져도 되는 폭. 너무 낮아도 그쪽을 피해 고르면 돼요
 MIN_RANKED = 20        # 수를 고르는 문항이 이보다 적은 묶음은 순위가 우연히 몰릴 수 있어 안 봐요
 MAX_TEXT = 251         # 지금 화면에 맞는 가장 긴 문제 글자 수 (JI-DEV-H-09, ScreenFitTests)
 MAX_LINES = 14
@@ -457,6 +458,66 @@ def share_errors(name, questions):
     return errors, longest
 
 
+def amount(option):
+    # 보기의 크기예요. 시각과 시간은 분으로 바꾸고, 수가 하나가 아니면 None
+    clock = re.fullmatch(r'(\d+)시(?:간)?(?: (\d+)분)?', option)
+    if clock:
+        return F(int(clock[1]) * 60 + int(clock[2] or 0))
+    return lead(option) if re.fullmatch(r'-?[\d,.]+\D*', option) else None
+
+
+def even_run(values):
+    # 간격이 같은 수가 가장 길게 이어진 묶음이에요 (길이가 같으면 간격이 좁은 쪽). 셋이 안 되면 전부
+    runs = []
+    for a, b in itertools.combinations(sorted(values), 2):
+        run = [a]
+        while run[-1] + b - a in values:
+            run.append(run[-1] + b - a)
+        runs.append((-len(run), b - a, run))
+    longest = min(runs)
+    return longest[2] if longest[0] <= -3 else values
+
+
+def roundness(value):
+    digits = str(abs(int(value)))
+    return len(digits) - len(digits.rstrip('0')) if value == int(value) and value else -1
+
+
+def blind_picks(values, options):
+    # 보기만 보고 고르는 방법마다, 고를 만한 보기의 자리(0부터)를 돌려줘요
+    order, run = sorted(values), even_run(values)
+    gap = min(b - a for a, b in zip(order, order[1:]))
+    centers = [sum(2 * v - w in values for w in values if w != v) for v in values]
+    sizes, tens = [len(o) for o in options], [roundness(v) for v in values]
+    wanted = {
+        '같은 간격 묶음': run,
+        '같은 간격 묶음의 가운데': [run[len(run) // 2]] if len(run) == 3 else run[1:-1] if run != values else run,
+        '가장 가까운 두 수': [v for v in values if v - gap in values or v + gap in values],
+        '양쪽 간격이 같은 수': [v for v, c in zip(values, centers) if c == max(centers)],
+        '0으로 끝나는 수': [v for v, t in zip(values, tens) if t == max(tens)],
+        '가장 긴 보기': [v for v, s in zip(values, sizes) if s == max(sizes)],
+        '가장 짧은 보기': [v for v, s in zip(values, sizes) if s == min(sizes)],
+        **{f'{i}번째로 작은 수': [v] for i, v in enumerate(order, 1)},
+    }
+    return {name: [values.index(v) for v in picked] for name, picked in wanted.items()}
+
+
+def blind_errors(name, questions):
+    # 방법마다, 다섯 보기를 가려낼 수 있는 문항만 세요. 고를 보기가 여럿이면 그 가운데 하나를 찍는다고 봐요
+    hits, used = Counter(), Counter()
+    for q in questions:
+        values = [amount(o) for o in q['options']]
+        if None in values or len(set(values)) != 5:
+            continue
+        for way, picked in blind_picks(values, q['options']).items():
+            if len(picked) < 5:
+                used[way] += 1
+                hits[way] += 1 / len(picked) if q['answer_index'] in picked else 0
+    shares = {way: hits[way] / used[way] for way in used if used[way] >= MIN_RANKED}
+    print(f'{name}: 안 읽고 고르기 (찍으면 20%) ' + ', '.join(f'{w} {s:.0%}({used[w]})' for w, s in shares.items()))
+    return [f'{name}: "{w}"만 고르면 {s:.0%}를 맞힘' for w, s in shares.items() if abs(s - 0.2) > MAX_BLIND]
+
+
 def template_errors(name, questions):
     # 최근 두 시험의 문제를 빼도, 틀이 겹치지 않게 10문항을 뽑을 수 있어야 해요
     counts = Counter(q['template'] for q in questions)
@@ -499,6 +560,7 @@ def main():
             found, longest = share_errors(name, bank['questions'])
             errors += found
         if bank['bank'] == 'exam':
+            errors += blind_errors(name, bank['questions'])
             levels = defaultdict(list)
             for q in bank['questions']:
                 levels[q['difficulty']].append(q)
