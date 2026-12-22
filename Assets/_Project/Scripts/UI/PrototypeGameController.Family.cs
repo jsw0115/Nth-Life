@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using NthLife.Characters;
 using NthLife.Core;
 using NthLife.Life;
 
@@ -145,6 +146,7 @@ namespace NthLife.UI
         private void OnMarry()
         {
             _finance.Marry(_work, _familyRandom);
+            PayCoins(_coins.ForMoment(CoinMoment.Married), "결혼");
             SaveLifeIfAllowed();
             ShowCard(WeddingCard());
         }

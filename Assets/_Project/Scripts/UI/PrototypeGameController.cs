@@ -152,7 +152,7 @@ namespace NthLife.UI
 
         private void Subscribe()
         {
-            _start.GenderChosen += gender => Guarded(() => StartLife(gender));
+            _start.GenderChosen += gender => Guarded(() => OnGenderChosen(gender));
             _grade.ActionPressed += () => Guarded(ShowOnlyStart);
             _result.Confirmed += () => Guarded(OnResultConfirmed);
             _hospital.Confirmed += () => Guarded(OnHospitalConfirmed);
@@ -206,7 +206,7 @@ namespace NthLife.UI
         private void StartLife(string gender)
         {
             _next = null;
-            ShowSchoolPick(_random.Next(_rules.allowance_per_slot.Length), gender);
+            ShowSchoolPick(RolledTier(), gender, () => Guarded(() => BackToName(gender)));
         }
 
         private void ShowSchoolPick(int tier, string gender, Action back = null)
@@ -215,6 +215,12 @@ namespace NthLife.UI
             _pendingGender = gender;
             AdmissionScreenData data = _presenter.SchoolPick(tier, OnSchoolPicked);
             data.Back = back;
+            foreach (SchoolCardData school in data.Schools)
+            {
+                Action pick = school.Pick;
+                school.Pick = () => Guarded(() => ConfirmSchool(school, pick));
+            }
+
             _admission.Bind(data);
             ShowOnly(_admission);
         }
@@ -230,6 +236,7 @@ namespace NthLife.UI
             BuildSessions();
             _session.Start(tier, gender, schoolId, _next?.Talents);
             TakeNextLife();
+            TakePickedName();
             _rival = Rival.Roll(_rivalRandom, _rivalNames, _name); // 이름이 정해진 뒤. 늘 덮어써 앞 인생 것이 안 남아요
             _lifeActive = true;
             _startedAt = Time.realtimeSinceStartup;
@@ -446,8 +453,15 @@ namespace NthLife.UI
         private void ShowTermBill()
         {
             _termBill.Bind(_universityPresenter.TermBill(
-                (tuition, living) => Guarded(() => OnTermSettled(tuition, living))));
+                (tuition, living) => Guarded(() => OnTermSettled(tuition, living)),
+                living => Guarded(() => OnTermMixed(living))));
             ShowOnly(_termBill);
+        }
+
+        private void OnTermMixed(bool borrowLiving)
+        {
+            _university.SettleTermMixed(borrowLiving);
+            ResumeCampus();
         }
 
         private void OnTermSettled(bool borrowTuition, bool borrowLiving)
@@ -461,6 +475,12 @@ namespace NthLife.UI
             _graduation.Bind(_universityPresenter.Graduation(
                 () => Guarded(OnServeMilitary), () => Guarded(StartJobSearch)));
             ShowOnly(_graduation);
+            int coins = _coins.ForMoment(CoinMoment.Graduation);
+            PayCoins(coins, "졸업");
+            if (coins > 0)
+            {
+                SaveLifeOrAccount();
+            }
         }
 
         private void OnServeMilitary()

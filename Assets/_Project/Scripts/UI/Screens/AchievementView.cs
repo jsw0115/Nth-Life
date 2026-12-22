@@ -122,7 +122,8 @@ namespace NthLife.UI
             UiFactory.Flex(Ui.Text(top, line.Name, TextStyle.Heading(15)), 1f, 0f);
             Ui.Tag(top, line.Reward, UiTheme.Money, UiTheme.Ink);
             RectTransform bottom = Ui.RowNode(card.Rect, "조건", 6);
-            TextMeshProUGUI condition = Ui.Text(bottom, line.Condition, TextStyle.Body(11, UiTheme.SubInk));
+            string goal = line.Progress.Length > 0 ? $"{line.Condition} · {line.Progress}" : line.Condition;
+            TextMeshProUGUI condition = Ui.Text(bottom, goal, TextStyle.Body(11, UiTheme.SubInk));
             UiFactory.Flex(condition, 1f, 0f);
             if (line.Done)
             {

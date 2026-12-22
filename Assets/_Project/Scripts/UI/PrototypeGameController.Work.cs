@@ -1,3 +1,4 @@
+using NthLife.Characters;
 using NthLife.Life;
 using UnityEngine;
 
@@ -52,6 +53,12 @@ namespace NthLife.UI
             ShowOnly(_grade);
             NextSlot();
             ShowMoveCardIfDue(); // 첫 입사에만 "독립할까요?" (구현계획_주거 H7)
+            int coins = _coins.ForMoment(CoinMoment.Hired);
+            PayCoins(coins, "취업");
+            if (coins > 0)
+            {
+                SaveLifeOrAccount();
+            }
         }
 
         // 입사 값과 학자금 장부로 직장 세션·발표자를 만들어 붙여요. 새 직장(StartWork)과 이어 하기(직장 섹션)가 같이 써요.
@@ -115,6 +122,11 @@ namespace NthLife.UI
             (string company, int performance) = BeforeWorkSettle();
             YearEndReport report = _work.Settle();
             AfterWorkSettle(company, performance, report);
+            if (report.Promotion == PromotionOutcome.Promoted)
+            {
+                PayCoins(_coins.ForPromotion(_work.Level), "승진"); // 아래 SaveLifeIfAllowed가 함께 써요
+            }
+
             SyncTeamRest(); // 사직·정년퇴직 결산이면 팀이 비어서 의자 덤도 0이에요
             CheckWorkAchievements(); // 승진·첫 배포·완납은 결산에서 정해져요
             RejoinJobSearchIfResigned(report);

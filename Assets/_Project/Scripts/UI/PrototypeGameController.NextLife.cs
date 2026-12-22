@@ -139,9 +139,11 @@ namespace NthLife.UI
         {
             if (_next.Heir == null)
             {
-                ShowNextSchoolPick();
+                PickName(ShowNextSchoolPick, ReturnToNextLifeCard); // 자녀가 아니면 이름을 골라요 (게시판 18)
                 return;
             }
+
+            _pendingName = string.Empty;
 
             ShowCard(EndingPresenter.Born(_next.Heir.name, () => Guarded(ShowNextSchoolPick)));
         }

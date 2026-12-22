@@ -60,6 +60,12 @@ namespace NthLife.UI
         public string CashLabel { get; set; } = string.Empty;
         /// <summary>생활비 대출 토글 글자.</summary>
         public string LivingLabel { get; set; } = string.Empty;
+        /// <summary>[섞어 내기] 글자. 비면 섞어 낼 일이 없어요 (게시판 21).</summary>
+        public string MixLabel { get; set; } = string.Empty;
+        /// <summary>대출 이자와 갚는 때 (게시판 21).</summary>
+        public string LoanNote { get; set; } = string.Empty;
+        /// <summary>섞어 낼 때 (생활비 대출을 받는지).</summary>
+        public Action<bool> Mix { get; set; } = living => { };
         /// <summary>낼 때 (등록금을 대출로 내는지, 생활비 대출을 받는지).</summary>
         public Action<bool, bool> Settle { get; set; } = (tuition, living) => { };
     }

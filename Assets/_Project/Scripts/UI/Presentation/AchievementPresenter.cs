@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using NthLife.Characters;
 using NthLife.DataModels;
+using NthLife.Life;
+using System.Linq;
 
 namespace NthLife.UI
 {
@@ -17,6 +19,8 @@ namespace NthLife.UI
         /// <summary>받는 보상 ("환생석 5 · 칭호").</summary>
         public string Reward;
 
+        /// <summary>진행 값 ("12/50"). 셀 수 없는 업적과 받은 업적은 비어요 (게시판 34).</summary>
+        public string Progress = string.Empty;
         /// <summary>이미 받았는지.</summary>
         public bool Done;
 
@@ -70,7 +74,8 @@ namespace NthLife.UI
         /// <summary>
         /// 계정의 출석·환생석·칭호·업적 18줄이에요. 칭호 칩을 누르면 tapTitle(칭호 이름)을 불러요 (결정 381).
         /// </summary>
-        public static AchievementScreenData Screen(AccountData account, Action<string> tapTitle)
+        public static AchievementScreenData Screen(
+            AccountData account, Action<string> tapTitle, WorkSession work = null)
         {
             var attendance = new Attendance(account);
             var book = new AchievementBook(account);
@@ -87,11 +92,34 @@ namespace NthLife.UI
 
             foreach (AchievementRow row in AchievementTable.All)
             {
-                data.Lines.Add(Line(row, book.Has(row.Id)));
+                AchievementLine line = Line(row, book.Has(row.Id));
+                line.Progress = line.Done ? string.Empty : Progress(row.Id, account, work);
+                data.Lines.Add(line);
             }
 
             return data;
         }
+
+        // 셀 수 있는 업적의 지금 값과 목표예요. 직장 값은 지금 판의 것이에요 (게시판 34).
+        private static string Progress(string id, AccountData account, WorkSession work)
+        {
+            switch (id)
+            {
+                case AchievementTable.CompanyLamp: return Of(work?.OvertimeCount ?? 0, AchievementJudge.OvertimeGoal);
+                case AchievementTable.WeekendStreak:
+                    return Of(work?.WeekendWeekStreak ?? 0, AchievementJudge.WeekendWeekGoal);
+                case AchievementTable.WorkLifeBalance:
+                    return Of(work?.LifePointsEarned ?? 0, AchievementJudge.LifePointsGoal);
+                case AchievementTable.PerfectAttendance:
+                    return Of(new Attendance(account).Streak, AchievementJudge.AttendanceGoal);
+                case AchievementTable.EndingCollector:
+                    string[] endings = Enum.GetNames(typeof(EndingKind));
+                    return Of(endings.Count(account.badges.Contains), endings.Length);
+                default: return string.Empty;
+            }
+        }
+
+        private static string Of(int now, int goal) => $"{Math.Min(now, goal)}/{goal}";
 
         private static TitleChip Chip(string name, bool worn, Action<string> tapTitle)
         {

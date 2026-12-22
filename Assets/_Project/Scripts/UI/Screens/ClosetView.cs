@@ -157,7 +157,24 @@ namespace NthLife.UI
             (string label, bool enabled) = ActionFor(picked, _closet, _gender, _stage);
             _action.SetLabel(label);
             _action.SetInteractable(enabled);
+            ShowCheck(enabled);
+            if (picked != null && !_closet.Owns(picked.id) && !Wardrobe.IsPaid(picked))
+            {
+                _picked.text += "\n" + UiText.CoinWays; // 코인 버는 법 (게시판 30)
+            }
             BuildTiles(_wardrobe.DefaultFor(_gender, _stage, _track)); // 고른 옷을 미리 봐도 첫 칸은 기본 착장이에요
+        }
+
+        // 누를 수 없을 때는 체크 표시를 감춰요 (게시판 30).
+        private void ShowCheck(bool shown)
+        {
+            foreach (Image image in _action.GetComponentsInChildren<Image>(true))
+            {
+                if (image.name == "아이콘")
+                {
+                    image.gameObject.SetActive(shown);
+                }
+            }
         }
 
         private void BuildTiles(OutfitData basic)

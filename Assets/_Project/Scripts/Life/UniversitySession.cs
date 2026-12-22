@@ -198,12 +198,7 @@ namespace NthLife.Life
         /// </summary>
         public void SettleTerm(bool borrowTuition, bool borrowLiving)
         {
-            if (NextStep() != CampusStep.TermBill)
-            {
-                throw new InvalidOperationException("지금은 등록금을 낼 때가 아니에요.");
-            }
-
-            TermBill bill = CurrentBill();
+            TermBill bill = DueBill();
             if (borrowTuition || bill.MustBorrowTuition)
             {
                 Loan.Borrow(bill.NetTuition);
@@ -213,6 +208,21 @@ namespace NthLife.Life
                 _school.AddMoney(-bill.NetTuition);
             }
 
+            FinishTerm(bill, borrowLiving);
+        }
+
+        private TermBill DueBill()
+        {
+            if (NextStep() != CampusStep.TermBill)
+            {
+                throw new InvalidOperationException("지금은 등록금을 낼 때가 아니에요.");
+            }
+
+            return CurrentBill();
+        }
+
+        private void FinishTerm(TermBill bill, bool borrowLiving)
+        {
             if (borrowLiving)
             {
                 Loan.Borrow(bill.MaxLivingLoan);
@@ -220,6 +230,22 @@ namespace NthLife.Life
             }
 
             _billSlot = _school.SlotsDone;
+        }
+
+        /// <summary>
+        /// 섞어 내기: 가진 돈을 먼저 내고 모자란 만큼만 대출로 내요 (게시판 21). 낼 돈보다 적게 가졌을 때의 선택이에요.
+        /// </summary>
+        public void SettleTermMixed(bool borrowLiving)
+        {
+            TermBill bill = DueBill();
+            int cash = (int)Math.Max(0L, Math.Min(_school.Money, bill.NetTuition));
+            _school.AddMoney(-cash);
+            if (bill.NetTuition > cash)
+            {
+                Loan.Borrow(bill.NetTuition - cash);
+            }
+
+            FinishTerm(bill, borrowLiving);
         }
 
         /// <summary>

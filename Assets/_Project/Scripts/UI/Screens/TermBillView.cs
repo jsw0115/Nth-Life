@@ -1,3 +1,4 @@
+using System;
 using TMPro;
 using UnityEngine;
 
@@ -18,6 +19,7 @@ namespace NthLife.UI
         [SerializeField] private ClayButton _loan;
         [SerializeField] private ClayButton _cash;
         private bool _takeLiving;
+        private string _loanNote = string.Empty;
 
         /// <summary>
         /// 값을 보여 줘요. 생활비 대출 토글은 꺼진 채로 시작해요.
@@ -35,6 +37,7 @@ namespace NthLife.UI
             _notice.text = data.CashNotice;
             _notice.gameObject.SetActive(!string.IsNullOrEmpty(data.CashNotice));
             _takeLiving = false;
+            _loanNote = data.LoanNote;
             ShowLiving();
             _living.SetLabel(data.LivingLabel);
             _living.OnClick(() =>
@@ -42,11 +45,30 @@ namespace NthLife.UI
                 _takeLiving = !_takeLiving;
                 ShowLiving();
             });
-            _loan.SetLabel(data.LoanLabel);
-            _loan.OnClick(() => data.Settle(true, _takeLiving));
-            _cash.SetLabel(data.CashLabel);
-            _cash.SetInteractable(data.CashOk);
-            _cash.OnClick(() => data.Settle(false, _takeLiving));
+            BindPayment(data);
+        }
+
+        // 현금이 넉넉하면 현금이 주요(위) 버튼이에요. 모자라면 대출이 주요이고, 가진 돈이 있으면 섞어 낼 수 있어요 (게시판 21).
+        private void BindPayment(TermBillScreenData data)
+        {
+            bool cashFirst = data.CashOk;
+            Payment(_loan, cashFirst ? data.CashLabel : data.LoanLabel, () => data.Settle(!cashFirst, _takeLiving));
+            if (cashFirst)
+            {
+                Payment(_cash, data.LoanLabel, () => data.Settle(true, _takeLiving));
+                return;
+            }
+
+            bool mix = !string.IsNullOrEmpty(data.MixLabel);
+            Payment(_cash, mix ? data.MixLabel : data.CashLabel, () => data.Mix(_takeLiving));
+            _cash.SetInteractable(mix);
+        }
+
+        private static void Payment(ClayButton button, string label, Action pay)
+        {
+            button.SetLabel(label);
+            button.SetInteractable(true);
+            button.OnClick(pay);
         }
 
         /// <inheritdoc />
@@ -73,7 +95,8 @@ namespace NthLife.UI
 
         private void ShowLiving()
         {
-            _livingState.text = _takeLiving ? "지금: 생활비 대출을 받아요" : "지금: 생활비 대출을 받지 않아요";
+            string living = _takeLiving ? "지금: 생활비 대출을 받아요" : "지금: 생활비 대출을 받지 않아요";
+            _livingState.text = _loanNote.Length > 0 ? $"{living}\n{_loanNote}" : living;
         }
 
         private void Row(BillLine line)

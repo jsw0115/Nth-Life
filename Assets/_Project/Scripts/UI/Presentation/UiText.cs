@@ -34,6 +34,18 @@ namespace NthLife.UI
         public static string LowGaugeHint(GaugeType type, int stopBelow) =>
             $"{GaugeName(type)}이 낮아요 · {stopBelow} 아래면 시간이 멈춰요";
 
+        /// <summary>이름 고르기 카드 제목 (게시판 18).</summary>
+        public const string NameCardTitle = "이름을 골라 주세요";
+
+        /// <summary>처음 나오는 말을 그때 한 번 풀어 주는 말풍선이에요 (게시판 18, 문구는 제안).</summary>
+        public const string ChoiceWord = "올해 선택은 해마다 한 번 직접 골라요";
+        public const string TendencyWord = "성향은 고른 것을 따라 기울어요";
+        public const string CoinWord = "코인은 옷장에서 옷을 살 때 써요";
+        public const string StoneWord = "환생석은 다음 인생을 고를 때 써요";
+
+        /// <summary>옷장에 적는 코인 버는 법 (게시판 30).</summary>
+        public const string CoinWays = "코인은 해마다, 졸업·취업·승진·결혼 때 받아요";
+
         /// <summary>진행 중인 칸에서는 장소 버튼이 다음 칸 얘기예요 (게시판 19).</summary>
         public static string NextSlotHint(string term) => $"다음: {term}에 갈 곳을 골라 주세요";
 

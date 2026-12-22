@@ -512,7 +512,7 @@ namespace NthLife.Save
         public void Restore(LifeData life)
         {
             LifeCoinsSaveData data = life.life_coins;
-            _apply(new LifeCoins(data.paid_years, data.ending_paid));
+            _apply(new LifeCoins(data.paid_years, data.ending_paid, data.moments, data.paid_level));
         }
     }
 

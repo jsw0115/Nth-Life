@@ -189,6 +189,7 @@ namespace NthLife.UI
             ShowPaydayLoanCard(); // 멈춘 월급날의 대출 카드가 돈 소식보다 먼저예요 (결정 536)
             ShowFinanceNews();
             ShowAchievementNews(); // 출석 도장·새 업적 글자도 마을이 보일 때 한 번 띄워요
+            ExplainNewWord();
         }
 
         // 직장 사건 말풍선이 떠 있으면 그것을, 아니면 능력치 말풍선을 보여 줘요 (구현계획_직장말풍선 E7).
