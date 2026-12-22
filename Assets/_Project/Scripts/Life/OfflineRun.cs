@@ -247,7 +247,7 @@ namespace NthLife.Life
         }
 
         // 컨트롤러의 OnWorkDay와 같은 규칙이에요: 월급날 순수입, 사건 날짜 넘기기(여행·입원·밤에는 기다려요, O11).
-        // 뜬 사건은 바로 놓친 것으로 쳐요 (O6).
+        // 뜬 사건은 바로 놓친 것으로 쳐서 업무함에 넣어요 (O6, 결정 580).
         private void WorkDay(int dayInSlot)
         {
             int slotInYear = _school.SlotsDone % GameCalendar.SlotsPerYear;
@@ -262,44 +262,30 @@ namespace NthLife.Life
             WorkEvent shown;
             while (open && (shown = _work.Events.Claim()) != null)
             {
-                Miss(shown.Kind, GameCalendar.Text(slotInYear, dayInSlot));
+                Miss(shown);
             }
         }
 
-        // 화면 글자(UiText.Signed)와 같은 부호예요: 빼기는 "−"(U+2212)예요. UiText는 UI 쪽이라 여기 따로 둬요.
-        private static string Signed(int value) => value > 0 ? "+" + value : value < 0 ? "−" + (-value) : "0";
+        // 놓친 일은 화면과 같은 규칙으로 업무함에 넣고 원래 날짜로 적어요 (게시판 72). 줄이 넘치면 요약이 "그 밖에 N건"으로 줄여요.
+        private void Miss(WorkEvent missed)
+        {
+            if (_work.Miss(missed))
+            {
+                string date = missed.Day == WorkEvents.UnknownDay ? string.Empty : GameCalendar.Text(missed.Day) + " ";
+                _report.Lines.Add($"{date}{MissedName(missed.Kind)} · 업무함에 넣었어요");
+            }
+        }
 
-        private void Miss(WorkEventKind kind, string date)
+        // 요약 줄에 쓰는 이름이에요. UiText는 UI 쪽이라 여기 따로 둬요.
+        private static string MissedName(WorkEventKind kind)
         {
             switch (kind)
             {
-                case WorkEventKind.ForcedOvertime:
-                    _work.MissOvertime();
-                    _report.Lines.Add(_work.MissedOvertime == OvertimeAnswer.Accept
-                        ? $"{date} 강제 야근을 받았어요 (실적 +{WorkRules.ForcedAcceptPerformance})"
-                        : $"{date} 강제 야근을 거절했어요 (워라밸 +1)");
-                    break;
-                case WorkEventKind.DeadlineOvertime:
-                    _report.Lines.Add($"{date} 마감 야근을 놓쳤어요");
-                    break;
-                case WorkEventKind.ServerOutage:
-                    _work.MissOutage();
-                    _report.OutageReports.Add($"{date} 서버 장애를 놓쳤어요 (실적 {Signed(WorkRules.OutageMissPerformance)}, "
-                        + $"멘탈 {Signed(WorkRules.OutageMissMental)})");
-                    break;
-                case WorkEventKind.TeamResignation:
-                    MissResignationLine(date);
-                    break;
-            }
-        }
-
-        // 사직서를 놓치면 사직서를 낸 팀원이 조용히 떠나요. 이미 없으면 줄도 없어요 (결정 572).
-        private void MissResignationLine(string date)
-        {
-            string left = _work.MissResignation();
-            if (left != null)
-            {
-                _report.Lines.Add($"{date} 팀원 {left}, 사직서를 내고 조용히 떠났어요");
+                case WorkEventKind.ForcedOvertime: return "강제 야근";
+                case WorkEventKind.DeadlineOvertime: return "마감 야근";
+                case WorkEventKind.ServerOutage: return "서버 장애";
+                case WorkEventKind.TeamResignation: return "사직서";
+                default: throw new ArgumentOutOfRangeException(nameof(kind), kind, "업무함에 없는 종류예요.");
             }
         }
     }

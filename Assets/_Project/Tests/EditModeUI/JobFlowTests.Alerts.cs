@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using NthLife.Gauges;
 using NthLife.Life;
 using NthLife.Tests;
@@ -55,24 +56,22 @@ namespace NthLife.UI.Tests
             }
         }
 
-        // 떠 있던 직장 말풍선은 칸이 끝나 연말 결산 카드가 뜨는 동안 남은 시간이 멈췄다가, 다음 칸 아침에 이어서 줄어요
-        // (결정 349). 겨울 칸의 마지막 밤 며칠 앞에 사건 하나를 둬서 밤 → 칸 끝 → 결산 카드로 이어 가요.
+        // 떠 있던 직장 말풍선은 해가 끝나면 원래 날짜로 업무함에 들어가고, 정리하면 다음 해로 넘어가지 않아요 (게시판 72, 결정
+        // 349를 580이 바꿨어요). 겨울 칸의 마지막 밤 며칠 앞에 사건 하나를 둬요.
         [Test]
-        public void BubbleFrozenThroughYearEnd()
+        public void BubbleGoesToTheInboxAtYearEnd()
         {
             WorkPlay play = WinterPlay();
-            PlanOneEvent(play, LastNightDay() - 2);
+            int day = LastNightDay() - 2;
+            PlanOneEvent(play, day);
             using (TownRig rig = TownRig.AtWork(play))
             {
-                WorkEvents events = play.Work.Events;
-                rig.PassDaysUntil(() => events.Active != null);
-                rig.PassDaysUntil(() => rig.Loop.Asleep);
-                float left = events.Active.Remaining;
-                Assert.That(left, Is.LessThan(WorkEvents.LifeSeconds), "밤 전에 조금 줄었어요");
+                WorkSession work = play.Work;
+                rig.PassDaysUntil(() => work.Events.Active != null);
                 rig.PassDaysUntil(() => rig.Loop.Slot == null);
-                FramesUntil(rig, () => YearEndShown(rig));
-                AssertRemaining(rig, events, left);
-                AssertBubbleResumes(rig, events, left);
+                Assert.That(work.Events.Active, Is.Null);
+                Assert.That(work.Inbox.Items.Select(i => (i.Kind, i.Day)),
+                    Is.EqualTo(new[] { (WorkEventKind.ForcedOvertime, day) }));
             }
         }
 
@@ -140,31 +139,6 @@ namespace NthLife.UI.Tests
             Assert.That(done(), Is.True, "프레임을 돌리면 조건이 돼요");
         }
 
-        // 결산 카드가 떠 있으면 프레임을 여러 번 돌려도 말풍선의 남은 시간이 그대로예요.
-        private static void AssertRemaining(TownRig rig, WorkEvents events, float left)
-        {
-            Assert.That(events.Active.Remaining, Is.EqualTo(left), "결산 카드가 뜨는 동안 안 줄어요");
-            for (var i = 0; i < 10; i++)
-            {
-                rig.Frame(TownLoop.MaxStep);
-            }
-
-            Assert.That(YearEndShown(rig), Is.True);
-            Assert.That(events.Active.Remaining, Is.EqualTo(left), "카드가 떠 있는 동안 계속 같아요");
-        }
-
-        // 결산을 확인하고 새 칸 아침이 되면 같은 사건이 남아 있고 다시 줄어요.
-        private static void AssertBubbleResumes(TownRig rig, WorkEvents events, float left)
-        {
-            WorkEventKind kind = events.Active.Kind;
-            rig.Call("OnYearEndConfirmed");
-            rig.StepMap();
-            Assert.That(events.Active, Is.Not.Null);
-            Assert.That(events.Active.Kind, Is.EqualTo(kind), "다음 해에도 이어져요");
-            rig.Frame(TownLoop.MaxStep);
-            Assert.That(events.Active.Remaining, Is.LessThan(left), "다음 칸 아침에 이어서 줄어요");
-        }
-
         // 위험 기준보다 이만큼 낮게 맞춰요 (기준 값은 데이터에서 읽어요).
         private const int DangerBelow = 10;
 
@@ -195,12 +169,9 @@ namespace NthLife.UI.Tests
             Assert.That(rig.Map.TapBubbleShown, Is.False, "멈춘 동안 말풍선이 감춰져요");
             Assert.That(events.Active, Is.Not.Null, "놓치지 않아요");
             Assert.That(events.Active.Remaining, Is.EqualTo(left), "남은 시간이 그대로예요");
-            Assert.That(rig.Map.FloatText, Is.Not.EqualTo(MissedText(OvertimeAnswer.Decline)), "놓친 글자가 안 떠요");
-            Assert.That(rig.Map.FloatText, Is.Not.EqualTo(MissedText(OvertimeAnswer.Accept)), "놓친 글자가 안 떠요");
+            Assert.That(rig.Map.FloatText,
+                Is.Not.EqualTo(UiText.WorkEventMissed(WorkEventKind.ForcedOvertime)), "놓친 글자가 안 떠요");
         }
-
-        private static string MissedText(OvertimeAnswer answer) =>
-            UiText.WorkEventMissed(WorkEventKind.ForcedOvertime, answer);
 
         // 풀린 마을: 같은 사건의 말풍선이 보이고 남은 시간이 다시 줄어요.
         private static void AssertBubbleShownAndCounting(TownRig rig, WorkEvents events)

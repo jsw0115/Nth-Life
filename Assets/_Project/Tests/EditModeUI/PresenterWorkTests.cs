@@ -652,12 +652,12 @@ namespace NthLife.UI.Tests
                 view.Map.SetAffordable(loop, play.Work);
                 TMP_Text[] texts = view.Map.GetComponentsInChildren<TMP_Text>();
                 Assert.That(texts.Select(t => t.text), Does.Not.Contain("쉬어요"));
-                TMP_Text note = texts.Single(t => t.text == "워라밸 1점");
+                TMP_Text note = texts.Single(t => t.text == "워라밸 2점");
                 Assert.That(note.color, Is.Not.EqualTo(UiTheme.DangerInk), "닫힌 빨간 글자가 아니에요");
                 view.Map.SetAffordable(loop, null);
                 texts = view.Map.GetComponentsInChildren<TMP_Text>();
                 Assert.That(texts.Select(t => t.text), Does.Contain("쉬어요"), "직장이 아니면 원래대로");
-                Assert.That(texts.Select(t => t.text), Does.Not.Contain("워라밸 1점"));
+                Assert.That(texts.Select(t => t.text), Does.Not.Contain("워라밸 2점"));
             }
             finally
             {

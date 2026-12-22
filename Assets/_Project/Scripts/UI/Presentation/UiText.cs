@@ -28,8 +28,7 @@ namespace NthLife.UI
         public const string SleepHint = "잘 시간이에요 · 다음 칸 예약은 돼요";
 
         /// <summary>
-        /// 설정 카드 버튼 글자 ("소리: 켜짐", "놓친 강제 야근: 거절"). 놓친 강제 야근은 값이 거절이면 "거절",
-        /// 받기이면 "받기"예요 (결정 352, 구현계획_어른메뉴 Task 3).
+        /// 설정 카드 버튼 글자 ("소리: 켜짐", 구현계획_어른메뉴 Task 3).
         /// </summary>
         public static string SettingLabel(SettingKey key, SettingsData s)
         {
@@ -38,7 +37,6 @@ namespace NthLife.UI
                 case SettingKey.Sound: return "소리: " + OnOff(s.sound_on);
                 case SettingKey.Vibration: return "진동: " + OnOff(s.vibration_on);
                 case SettingKey.Notification: return "알림: " + OnOff(s.notification_on);
-                case SettingKey.MissedOvertime: return "놓친 강제 야근: " + (s.missed_overtime_accept ? "받기" : "거절");
                 default: throw new ArgumentOutOfRangeException(nameof(key));
             }
         }
@@ -322,9 +320,6 @@ namespace NthLife.UI
                 default: return "없음";
             }
         }
-
-        /// <summary>사직서를 놓쳐 팀원이 조용히 떠났을 때 글자예요 (결정 572). 이름 뒤 조사는 피했어요 (받침에 따라 달라서요).</summary>
-        public static string TeamQuietLeave(string name) => $"팀원 {name}, 조용히 떠났어요";
 
         /// <summary>팀 장비 이름 (결정 564). 버튼에는 이 이름을, 안내 줄에는 줄여 쓴 "의자"(brief)를 써요.</summary>
         public static string EquipmentName(Equipment equipment, bool brief = false)
@@ -714,26 +709,14 @@ namespace NthLife.UI
             }
         }
 
+        /// <summary>업무함에서 쓰는 일 이름이에요 ("야근 요청").</summary>
+        public static string WorkEventName(WorkEventKind kind) => WorkEventLabel(kind).TrimEnd('!');
+
         /// <summary>
-        /// 사건을 놓쳤을 때 떠오르는 글자. 강제 야근은 놓쳤을 때의 대답대로예요 (E3·E8). 사직서는 팀원 이름이 있어야 해서
-        /// <see cref="TeamQuietLeave"/>를 써요.
+        /// 사건을 놓쳤을 때 떠오르는 글자 ("업무함 +1 · 야근 요청", 결정 580). 소문은 업무함에 넣지 않아요 (M10). 문구는 제안이에요.
         /// </summary>
-        public static string WorkEventMissed(WorkEventKind kind, OvertimeAnswer missed)
-        {
-            switch (kind)
-            {
-                case WorkEventKind.ForcedOvertime:
-                    return missed == OvertimeAnswer.Accept
-                        ? $"야근 받기 · 실적 {Signed(WorkRules.ForcedAcceptPerformance)}"
-                        : $"야근 거절 · 워라밸 {Signed(1)}";
-                case WorkEventKind.DeadlineOvertime:
-                    return "마감 놓침";
-                case WorkEventKind.StockRumor:
-                    return "소문은 흘려들었어요"; // 놓쳐도 아무 일 없어요 (M10)
-                default:
-                    return $"장애 놓침 · 실적 {Signed(WorkRules.OutageMissPerformance)}";
-            }
-        }
+        public static string WorkEventMissed(WorkEventKind kind) =>
+            kind == WorkEventKind.StockRumor ? "소문은 흘려들었어요" : "업무함 +1 · " + WorkEventName(kind);
 
         /// <summary>사는 곳 이름 (구현계획_주거 H1·H10, 글자는 제안).</summary>
         public static string HomeStageName(HomeStage stage)

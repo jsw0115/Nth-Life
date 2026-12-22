@@ -1,0 +1,307 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+using NUnit.Framework;
+using NthLife.Core;
+using NthLife.DataModels;
+using NthLife.Gauges;
+using NthLife.Life;
+using UnityEngine;
+
+namespace NthLife.Tests
+{
+    /// <summary>
+    /// 업무함 규칙이에요 (구현설계_고객게시판 3-2-2·48·72, 결정 580): 놓치면 벌점 없이 쌓이고, 늦게 하면 이로운 값만 절반이고,
+    /// 한 번만 처리되고, 해가 끝나면 다음 해로 넘어가지 않아요. 저장은 칸이 없던 예전 세이브도 되살아나야 해요.
+    /// </summary>
+    public sealed class WorkInboxTests
+    {
+        private SchoolLifeSession _school;
+        private WorkSession _work;
+
+        [SetUp]
+        public void SetUp()
+        {
+            (_school, _work) = WorkSessionTests.BeginWork(TestData.Rules(), 40, WorkSessionTests.Start(firstYears: 1));
+            _work.Events.Clear();
+        }
+
+        /// <summary>그 종류의 일을 놓쳐 업무함에 넣고 그 일을 돌려줘요. 다른 시험도 써요.</summary>
+        internal static InboxItem Missed(WorkSession work, WorkEventKind kind, int day = 10)
+        {
+            Assert.That(work.Miss(new WorkEvent(kind, day)), Is.True);
+            return work.Inbox.Items.Last(item => item.Kind == kind);
+        }
+
+        private (int performance, int favor, int reputation, int points, long money, int mental) Ledger() =>
+            (_work.Performance, _work.BossFavor, _work.Reputation, _work.LifePoints, _school.Money,
+                _school.Gauges.Get(GaugeType.Mental));
+
+        private void TiredMembers(int count)
+        {
+            for (var i = 0; i < count; i++)
+            {
+                _work.Team.Hire();
+            }
+
+            for (var year = 0; year < TeamRules.FatigueMax; year++)
+            {
+                _work.Team.EndYear();
+            }
+        }
+
+        [Test]
+        public void MissingCostsNothing()
+        {
+            TiredMembers(1);
+            var before = Ledger();
+            Missed(_work, WorkEventKind.ServerOutage, 200);
+            Missed(_work, WorkEventKind.ForcedOvertime, 3);
+            Missed(_work, WorkEventKind.DeadlineOvertime, 90);
+            Missed(_work, WorkEventKind.TeamResignation, 90);
+            Assert.That(Ledger(), Is.EqualTo(before));
+            Assert.That(_work.Team.Members.Count, Is.EqualTo(1));
+            Assert.That(_work.Inbox.Items.Select(i => i.Day), Is.EqualTo(new[] { 3, 90, 90, 200 }), "날짜 순서예요");
+            Assert.That(_work.Inbox.Items.Select(i => i.Assignee), Has.All.EqualTo(InboxItem.Nobody));
+        }
+
+        [Test]
+        public void RumorAndEmptyResignationStayOut()
+        {
+            Assert.That(_work.Miss(new WorkEvent(WorkEventKind.StockRumor, 5)), Is.False);
+            Assert.That(_work.Miss(new WorkEvent(WorkEventKind.TeamResignation, 5)), Is.False, "떠날 팀원이 없어요");
+            Assert.That(_work.Inbox.Count, Is.EqualTo(0));
+        }
+
+        // 실적 3 → 1, 호감 2 → 1, 택시비 절반이고 멘탈 −8은 그대로예요 (E-02).
+        [Test]
+        public void LateOvertimeHalvesOnlyTheGains()
+        {
+            InboxItem item = Missed(_work, WorkEventKind.ForcedOvertime);
+            var before = Ledger();
+            _work.AcceptOvertime(LateSnack.None, item);
+            Assert.That(_work.Performance - before.performance, Is.EqualTo(WorkRules.ForcedAcceptPerformance / 2));
+            Assert.That(_work.BossFavor - before.favor, Is.EqualTo(WorkRules.ForcedAcceptFavor / 2));
+            Assert.That(_school.Money - before.money, Is.EqualTo(WorkRules.TaxiFare / 2));
+            Assert.That(_school.Gauges.Get(GaugeType.Mental) - before.mental, Is.EqualTo(WorkRules.ForcedAcceptMental));
+            Assert.That(_work.Inbox.Count, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void LateDeadlineHalvesTheRewardButNotThePenalty()
+        {
+            var before = Ledger();
+            _work.FinishDeadline(true, LateSnack.None, Missed(_work, WorkEventKind.DeadlineOvertime));
+            Assert.That(_work.Performance - before.performance, Is.EqualTo(WorkRules.DeadlinePassPerformance / 2));
+            Assert.That(_school.Money - before.money,
+                Is.EqualTo(WorkRules.DeadlineReward / 2 + WorkRules.TaxiFare / 2));
+
+            before = Ledger();
+            _work.FinishDeadline(false, LateSnack.None, Missed(_work, WorkEventKind.DeadlineOvertime));
+            Assert.That(_work.Performance - before.performance, Is.EqualTo(WorkRules.DeadlineFailPerformance));
+            Assert.That(_work.Reputation - before.reputation, Is.EqualTo(WorkRules.DeadlineFailReputation));
+        }
+
+        [Test]
+        public void LateOutageHalves()
+        {
+            var before = Ledger();
+            _work.HandleOutage(Missed(_work, WorkEventKind.ServerOutage));
+            Assert.That(_work.Performance - before.performance, Is.EqualTo(WorkRules.OutageFixPerformance / 2));
+            Assert.That(_work.Reputation - before.reputation, Is.EqualTo(WorkRules.OutageFixReputation / 2));
+        }
+
+        [Test]
+        public void LateFarewellHalvesReputationOnly()
+        {
+            TiredMembers(1);
+            _school.AddMoney(100000000);
+            var before = Ledger();
+            long cost = _work.FarewellCost;
+            Assert.That(_work.Farewell(Missed(_work, WorkEventKind.TeamResignation)), Is.True);
+            Assert.That(_work.Reputation - before.reputation, Is.EqualTo(TeamRules.FarewellReputation / 2));
+            Assert.That(before.money - _school.Money, Is.EqualTo(cost));
+        }
+
+        // 끝낸 일을 또 끝내도 아무것도 바뀌지 않아요 (두 번 눌러도 한 번만 받아요).
+        [Test]
+        public void AFinishedItemNeverPaysTwice()
+        {
+            TiredMembers(1);
+            _school.AddMoney(100000000);
+            InboxItem overtime = Missed(_work, WorkEventKind.ForcedOvertime);
+            InboxItem deadline = Missed(_work, WorkEventKind.DeadlineOvertime);
+            InboxItem outage = Missed(_work, WorkEventKind.ServerOutage);
+            _work.AcceptOvertime(LateSnack.None, overtime);
+            _work.FinishDeadline(true, LateSnack.None, deadline);
+            _work.HandleOutage(outage);
+            var before = Ledger();
+            _work.AcceptOvertime(LateSnack.Chicken, overtime);
+            _work.DeclineOvertime(overtime);
+            _work.FinishDeadline(false, LateSnack.None, deadline);
+            _work.HandleOutage(outage);
+            Assert.That(_work.Interview(new InboxItem(WorkEventKind.TeamResignation, 1)), Is.False);
+            Assert.That(Ledger(), Is.EqualTo(before));
+        }
+
+        // [모두 정리]: 야근마다 워라밸 +1, 호감 그대로. 사직서는 답이 없었으니 팀원이 떠나요 (E-05, D-05).
+        [Test]
+        public void ClearingCostsNothing()
+        {
+            TiredMembers(2);
+            Missed(_work, WorkEventKind.ForcedOvertime);
+            Missed(_work, WorkEventKind.ForcedOvertime);
+            Missed(_work, WorkEventKind.DeadlineOvertime);
+            Missed(_work, WorkEventKind.ServerOutage);
+            Missed(_work, WorkEventKind.TeamResignation);
+            var before = Ledger();
+            _work.ClearInbox();
+            before.points += 2 * WorkRules.ClearedOvertimePoints;
+            Assert.That(Ledger(), Is.EqualTo(before));
+            Assert.That(_work.Team.Members.Count, Is.EqualTo(1));
+            Assert.That(_work.Inbox.Count, Is.EqualTo(0));
+        }
+
+        // 해의 마지막 칸이 끝나면 떠 있거나 줄 서거나 날이 안 된 일이 원래 날짜로 들어오고, 새 해는 빈 채로 시작해요 (게시판 72).
+        [Test]
+        public void YearEndSweepsLeftoversWithTheirDays()
+        {
+            for (var slot = 0; slot < GameCalendar.SlotsPerYear - 1; slot++)
+            {
+                WorkSessionTests.Slot(_school, Place.Work);
+            }
+
+            _work.Events.Schedule(WorkEventKind.ForcedOvertime, 5);
+            _work.Events.Schedule(WorkEventKind.ServerOutage, 6);
+            _work.Events.Schedule(WorkEventKind.StockRumor, 7);
+            _work.Events.Schedule(WorkEventKind.DeadlineOvertime, 360);
+            _work.Events.PassDay(10, true);
+            Assert.That(_work.InboxReviewDue, Is.False);
+            WorkSessionTests.Slot(_school, Place.Work);
+
+            Assert.That(_work.Inbox.Items.Select(i => (i.Kind, i.Day)), Is.EqualTo(new[]
+            {
+                (WorkEventKind.ForcedOvertime, 5), (WorkEventKind.ServerOutage, 6),
+                (WorkEventKind.DeadlineOvertime, 360),
+            }));
+            Assert.That(_work.Events.Active, Is.Null);
+            Assert.That(_work.Events.Waiting, Is.EqualTo(0));
+            Assert.That(_work.InboxReviewDue, Is.True);
+            _work.ClearInbox();
+            Assert.That(_work.InboxReviewDue, Is.False);
+            WorkSessionTests.SettleWithExam(_work);
+            Assert.That(_work.Inbox.Count, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void LeavingTheCompanyEmptiesTheInbox()
+        {
+            for (var year = 0; year < WorkRules.TransferMinYears; year++)
+            {
+                WorkSessionTests.Year(_school, Place.Work);
+                WorkSessionTests.SettleWithExam(_work);
+            }
+
+            Missed(_work, WorkEventKind.ForcedOvertime);
+            _work.BeginTransfer();
+            _work.ChangeCompany(WorkSessionTests.Start(Career.Office, 4, "A"));
+            Assert.That(_work.Inbox.Count, Is.EqualTo(0), "이직");
+
+            Missed(_work, WorkEventKind.ForcedOvertime);
+            _work.RequestResign();
+            WorkSessionTests.Year(_school, Place.Work);
+            WorkSessionTests.SettleWithExam(_work);
+            Assert.That(_work.Resigned, Is.True);
+            Assert.That(_work.Inbox.Count, Is.EqualTo(0), "사직 (정년도 같은 결산이에요)");
+        }
+
+        // ---- 저장 ----
+
+        private static T Json<T>(T data, params string[] without)
+        {
+            string json = JsonUtility.ToJson(data);
+            foreach (string key in without)
+            {
+                string left = Regex.Replace(json, $",?\"{key}\":(\\[[^\\]]*\\]|-?[0-9.]+)", string.Empty);
+                Assert.That(left, Is.Not.EqualTo(json), key + " 칸을 뺐어요");
+                json = left;
+            }
+
+            return JsonUtility.FromJson<T>(json);
+        }
+
+        private WorkSession Revive(params string[] without) => Revive(life => { }, without);
+
+        private WorkSession Revive(Action<WorkLifeSaveData> change, params string[] without)
+        {
+            var career = new CareerData();
+            var life = new WorkLifeSaveData();
+            var dev = new DevSaveData();
+            _work.ToSave(career, life, dev);
+            life = Json(life, without);
+            change(life);
+            var school = new SchoolLifeSession(
+                TestData.Choices(), TestData.Schools(), TestData.Rules(), new FakeRandom());
+            school.Restore(_school.ToSave());
+            school.RestoreSlot(_school.ToSlotSave());
+            var work = new WorkSession(school, WorkStart.From(_work.StartToSave()), new LoanLedger());
+            work.Restore(career, life, dev);
+            return work;
+        }
+
+        [Test]
+        public void InboxRoundTrips()
+        {
+            Missed(_work, WorkEventKind.ServerOutage, 200);
+            Missed(_work, WorkEventKind.ForcedOvertime, 3);
+            Missed(_work, WorkEventKind.DeadlineOvertime, WorkEvents.UnknownDay);
+            Assert.That(Revive().Inbox.Items.Select(i => (i.Kind, i.Day, i.Assignee)),
+                Is.EqualTo(_work.Inbox.Items.Select(i => (i.Kind, i.Day, i.Assignee))));
+        }
+
+        // 업무함 칸이 없던 세이브는 빈 업무함으로 되살아나요 (되살리기가 실패하면 인생을 통째로 잃어요).
+        [Test]
+        public void OldSaveWithoutInboxRestoresEmpty()
+        {
+            Missed(_work, WorkEventKind.ForcedOvertime);
+            WorkSession old = Revive("inbox_kinds", "inbox_days", "inbox_assignees");
+            Assert.That(old.Inbox.Count, Is.EqualTo(0));
+            Assert.That(old.Performance, Is.EqualTo(_work.Performance));
+        }
+
+        [Test]
+        public void BadInboxIsReported()
+        {
+            Missed(_work, WorkEventKind.ForcedOvertime);
+            foreach (Action<WorkLifeSaveData> spoil in new Action<WorkLifeSaveData>[]
+            {
+                l => l.inbox_kinds[0] = 99, l => l.inbox_days[0] = 365, l => l.inbox_days.Add(1),
+                l => l.inbox_assignees[0] = -2, l => l.inbox_assignees.Clear(),
+            })
+            {
+                Assert.Throws<ArgumentException>(() => Revive(spoil));
+            }
+        }
+
+        // 줄 선 사건과 떠 있는 사건의 날이 없던 세이브도 되살아나고, 날은 모르는 날이에요.
+        [Test]
+        public void OldEventsWithoutDaysRestore()
+        {
+            _work.Events.Schedule(WorkEventKind.ForcedOvertime, 3);
+            _work.Events.Schedule(WorkEventKind.ServerOutage, 4);
+            _work.Events.PassDay(10, true);
+            WorkEventsSaveData saved = _work.Events.ToSave();
+            var kept = new WorkEvents();
+            kept.Restore(Json(saved));
+            Assert.That(kept.TakeAll().ConvertAll(e => e.Day), Is.EqualTo(new[] { 3, 4 }));
+
+            var old = new WorkEvents();
+            old.Restore(Json(saved, "queue_days", "active_day"));
+            List<WorkEvent> left = old.TakeAll();
+            Assert.That(left.ConvertAll(e => e.Kind), Is.EqualTo(new[]
+                { WorkEventKind.ForcedOvertime, WorkEventKind.ServerOutage }));
+            Assert.That(left.ConvertAll(e => e.Day), Has.All.EqualTo(WorkEvents.UnknownDay));
+        }
+    }
+}

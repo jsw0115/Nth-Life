@@ -1,5 +1,4 @@
 using System;
-using NthLife.Characters;
 using NthLife.Life;
 
 namespace NthLife.UI
@@ -47,39 +46,17 @@ namespace NthLife.UI
             WorkEvent missed = _work.Events.Tick(seconds);
             if (missed != null)
             {
-                OnWorkEventMissed(missed.Kind);
+                OnWorkEventMissed(missed);
             }
         }
 
-        // 놓친 사건: 강제 야근은 놓쳤을 때의 대답대로, 서버 장애는 벌점, 마감 야근은 아무 일도 없어요 (E3·E8).
-        // 사직서는 그 팀원이 조용히 떠나요 (결정 572). 이미 떠났거나 팀이 비었으면 글자도 없어요.
-        private void OnWorkEventMissed(WorkEventKind kind)
+        // 놓친 사건은 벌점 없이 업무함에 쌓여요 (결정 580). 소문은 흘려듣고, 떠날 팀원이 없는 사직서는 글자도 없어요.
+        private void OnWorkEventMissed(WorkEvent missed)
         {
-            if (kind == WorkEventKind.ForcedOvertime)
+            if (_work.Miss(missed) || missed.Kind == WorkEventKind.StockRumor)
             {
-                _work.MissOvertime();
+                _grade.Map.Float(UiText.WorkEventMissed(missed.Kind));
             }
-            else if (kind == WorkEventKind.ServerOutage)
-            {
-                _work.MissOutage();
-            }
-
-            string text = kind == WorkEventKind.TeamResignation
-                ? MissResignationText() : UiText.WorkEventMissed(kind, _work.MissedOvertime);
-            if (text != null)
-            {
-                _grade.Map.Float(text);
-            }
-
-            _dayPassed = true;
-            CheckWorkAchievements();
-            ShowKaltoeIfPending();
-        }
-
-        private string MissResignationText()
-        {
-            string name = _work.MissResignation();
-            return name == null ? null : UiText.TeamQuietLeave(name);
         }
 
         // 사건 말풍선이 떠 있으면 그것을 보여 주고 true예요. 그동안 능력치 말풍선은 보이지 않아요 (E7).
@@ -152,9 +129,8 @@ namespace NthLife.UI
 
         private void ShowOvertimeCard()
         {
-            ShowCard(WorkEventPresenter.Overtime(MissedOvertime,
-                () => Guarded(() => ShowSnacks("야근해요", OnOvertimeSnack)),
-                () => Guarded(OnOvertimeDeclined), () => Guarded(OnMissedToggled)));
+            ShowCard(WorkEventPresenter.Overtime(
+                () => Guarded(() => ShowSnacks("야근해요", OnOvertimeSnack)), () => Guarded(OnOvertimeDeclined)));
         }
 
         private void ShowSnacks(string title, Action<LateSnack> pick)
@@ -173,15 +149,6 @@ namespace NthLife.UI
             _work.DeclineOvertime();
             CloseWorkCard();
             ShowKaltoeIfPending();
-        }
-
-        // 카드 아래 "놓쳤을 때" 토글: 거절 ↔ 받기 (E3). 설정 카드와 같은 값 하나를 바꾸고 저장해요 (결정 352).
-        private void OnMissedToggled()
-        {
-            SettingsRules.Toggle(_saves.Data.account.settings, SettingKey.MissedOvertime);
-            _work.MissedOvertime = MissedOvertime;
-            SaveAccount();
-            ShowOvertimeCard();
         }
 
         // [도전하기]: 카드를 닫고 탭 연타를 시작해요. 끝나면 OnRushFinished가 와요. 연타 중에는 저장하지 않고 꺼낸 사건도

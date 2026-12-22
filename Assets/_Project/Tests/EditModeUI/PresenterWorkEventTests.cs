@@ -16,30 +16,19 @@ namespace NthLife.UI.Tests
         [Test]
         public void OvertimeCardHasAcceptAndDecline()
         {
-            WorkCardData card = WorkEventPresenter.Overtime(OvertimeAnswer.Decline, s_none, s_none, s_none);
+            WorkCardData card = WorkEventPresenter.Overtime(s_none, s_none);
             Assert.That(card.Title, Is.EqualTo("야근 요청!"));
             Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "받기", "거절" }));
             Assert.That(card.Message, Does.Contain("실적 +3 · 멘탈 −8"));
-            Assert.That(card.Message, Does.Contain("상사 호감 −5 · 워라밸 +1"));
-            Assert.That(card.Footer, Is.EqualTo("놓쳤을 때: 거절"));
-        }
-
-        [Test]
-        public void OvertimeFooterFollowsMissedAnswerAndToggles()
-        {
-            int toggled = 0;
-            WorkCardData card = WorkEventPresenter.Overtime(OvertimeAnswer.Accept, s_none, s_none, () => toggled++);
-            Assert.That(card.Footer, Is.EqualTo("놓쳤을 때: 받기"));
-            card.FooterTap();
-            Assert.That(toggled, Is.EqualTo(1));
+            Assert.That(card.Message, Does.Contain("상사 호감 −5 · 워라밸 +2"));
+            Assert.That(card.Footer, Is.Empty, "놓쳤을 때의 대답은 없앴어요 (D-06)");
         }
 
         [Test]
         public void OvertimeButtonsCallBack()
         {
             string log = string.Empty;
-            WorkCardData card = WorkEventPresenter.Overtime(
-                OvertimeAnswer.Decline, () => log += "A", () => log += "D", s_none);
+            WorkCardData card = WorkEventPresenter.Overtime(() => log += "A", () => log += "D");
             card.Buttons[0].Click();
             card.Buttons[1].Click();
             Assert.That(log, Is.EqualTo("AD"));
@@ -87,7 +76,7 @@ namespace NthLife.UI.Tests
             WorkCardData card = WorkEventPresenter.Outage(() => handled = true);
             Assert.That(card.Title, Is.EqualTo("서버 장애!"));
             Assert.That(card.Message, Does.Contain("실적 +3 · 평판 +2"));
-            Assert.That(card.Message, Does.Contain("실적 −5 · 멘탈 −5"));
+            Assert.That(card.Message, Does.Not.Contain("놓치면"), "놓쳐도 벌점이 없어요 (결정 580)");
             Assert.That(card.Buttons.Count, Is.EqualTo(1));
             card.Buttons[0].Click();
             Assert.That(handled, Is.True);
@@ -191,24 +180,19 @@ namespace NthLife.UI.Tests
             Assert.That(UiText.WorkEventLabel(WorkEventKind.ServerOutage), Is.EqualTo("서버 장애!"));
         }
 
-        [Test]
-        public void MissedTexts()
-        {
-            Assert.That(UiText.WorkEventMissed(WorkEventKind.ForcedOvertime, OvertimeAnswer.Decline),
-                Is.EqualTo("야근 거절 · 워라밸 +1"));
-            Assert.That(UiText.WorkEventMissed(WorkEventKind.ForcedOvertime, OvertimeAnswer.Accept),
-                Is.EqualTo("야근 받기 · 실적 +3"));
-            Assert.That(UiText.WorkEventMissed(WorkEventKind.DeadlineOvertime, OvertimeAnswer.Decline),
-                Is.EqualTo("마감 놓침"));
-            Assert.That(UiText.WorkEventMissed(WorkEventKind.ServerOutage, OvertimeAnswer.Decline),
-                Is.EqualTo("장애 놓침 · 실적 −5"));
-        }
+        // 놓치면 벌점 없이 업무함으로 가요. 종류마다 이름이 달라야 해요 (빠진 종류는 서버 장애로 보여요).
+        [TestCase(WorkEventKind.ForcedOvertime, "업무함 +1 · 야근 요청")]
+        [TestCase(WorkEventKind.DeadlineOvertime, "업무함 +1 · 마감 임박")]
+        [TestCase(WorkEventKind.ServerOutage, "업무함 +1 · 서버 장애")]
+        [TestCase(WorkEventKind.TeamResignation, "업무함 +1 · 사직서 도착")]
+        public void MissedTexts(WorkEventKind kind, string expected) =>
+            Assert.That(UiText.WorkEventMissed(kind), Is.EqualTo(expected));
 
         [Test]
         public void RumorLabelAndMissedText()
         {
             Assert.That(UiText.WorkEventLabel(WorkEventKind.StockRumor), Is.EqualTo("급등 소문!"));
-            Assert.That(UiText.WorkEventMissed(WorkEventKind.StockRumor, OvertimeAnswer.Accept),
+            Assert.That(UiText.WorkEventMissed(WorkEventKind.StockRumor),
                 Is.EqualTo("소문은 흘려들었어요"));
         }
 
@@ -365,8 +349,10 @@ namespace NthLife.UI.Tests
         {
             for (int i = 0; i < points; i++)
             {
-                play.Work.DeclineOvertime();
+                play.Work.Miss(new WorkEvent(WorkEventKind.ForcedOvertime));
             }
+
+            play.Work.ClearInbox(); // 정리한 야근마다 1점이에요 (E-05)
         }
     }
 }

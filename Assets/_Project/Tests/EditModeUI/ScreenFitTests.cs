@@ -1171,7 +1171,7 @@ namespace NthLife.UI.Tests
             play.Work.UnlockHobby(WorkSession.HobbyExerciseId);
             WorkCardPopup popup = Build<WorkCardPopup>();
             WorkCardData card = WorkEventPresenter.LifePoints(play.Work, () => { }, id => { }, () => { }, () => { });
-            card.Footer = "놓쳤을 때: 거절";
+            card.Footer = "맨 아래 줄";
             popup.Bind(card);
             var modal = (RectTransform)popup.transform.Find("Modal");
             LayoutRebuilder.ForceRebuildLayoutImmediate(modal);
@@ -1315,7 +1315,7 @@ namespace NthLife.UI.Tests
                 Does.Contain($"{play.Work.Team.Members[0].Name} · 기획 › 피로 {TeamRules.FatigueMax}"));
         }
 
-        // 어른 메뉴 카드 (결정 377·378·433): 판 포기까지 버튼 여섯, 설정 버튼 다섯, 상점 안내, 판 포기 확인이 한 카드에
+        // 어른 메뉴 카드 (결정 377·378·433): 판 포기까지 버튼 여섯, 설정 버튼 넷, 상점 안내, 판 포기 확인이 한 카드에
         // 들어가요.
         [Test]
         public void MenuShopAndSettingsCardsFit()
@@ -1327,8 +1327,7 @@ namespace NthLife.UI.Tests
             AssertCardFits(popup);
             popup.Bind(MenuPresenter.Shop(() => { }, () => { }));
             AssertCardFits(popup);
-            var settings = new SettingsData { missed_overtime_accept = true };
-            popup.Bind(MenuPresenter.Settings(settings, key => { }, () => { }));
+            popup.Bind(MenuPresenter.Settings(new SettingsData(), key => { }, () => { }));
             AssertCardFits(popup);
         }
 

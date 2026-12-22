@@ -84,14 +84,13 @@ namespace NthLife.Tests
             var (_, work) = Begun();
             work.AcceptOvertime(LateSnack.None);
             Assert.That(work.OvertimeCount, Is.EqualTo(1));
-            work.MissedOvertime = OvertimeAnswer.Accept;
-            work.MissOvertime();
-            Assert.That(work.OvertimeCount, Is.EqualTo(2));
+            work.AcceptOvertime(LateSnack.None, WorkInboxTests.Missed(work, WorkEventKind.ForcedOvertime));
+            Assert.That(work.OvertimeCount, Is.EqualTo(2), "업무함에서 늦게 해도 세요");
             work.FinishDeadline(false, LateSnack.None);
             Assert.That(work.OvertimeCount, Is.EqualTo(3));
             work.DeclineOvertime();
-            work.MissedOvertime = OvertimeAnswer.Decline;
-            work.MissOvertime();
+            WorkInboxTests.Missed(work, WorkEventKind.ForcedOvertime);
+            work.ClearInbox();
             Assert.That(work.OvertimeCount, Is.EqualTo(3), "거절은 세지 않아요");
             Assert.That(work.ForcedAccepted, Is.EqualTo(2), "마감 야근은 강제 야근이 아니에요");
         }
@@ -118,13 +117,10 @@ namespace NthLife.Tests
         }
 
         [Test]
-        public void KaltoeGodBrokenByMissedAccept()
+        public void KaltoeGodBrokenByLateAccept()
         {
             var (_, work) = AtLevel3(w =>
-            {
-                w.MissedOvertime = OvertimeAnswer.Accept;
-                w.MissOvertime();
-            });
+                w.AcceptOvertime(LateSnack.None, WorkInboxTests.Missed(w, WorkEventKind.ForcedOvertime)));
             Assert.That(work.ForcedAccepted, Is.EqualTo(1));
             Assert.That(AchievementJudge.Work(work), Does.Contain(AchievementTable.FirstPromotion));
             Assert.That(AchievementJudge.Work(work), Does.Not.Contain(AchievementTable.KaltoeGod));
@@ -166,9 +162,9 @@ namespace NthLife.Tests
         public void WorkLifeTen()
         {
             var (_, work) = Begun();
-            for (var i = 0; i < 9; i++)
+            for (var i = 0; i < 4; i++)
             {
-                work.DeclineOvertime();
+                work.DeclineOvertime(); // 직접 거절은 2점씩이에요
             }
 
             Assert.That(AchievementJudge.Work(work), Does.Not.Contain(AchievementTable.WorkLifeBalance));
@@ -207,7 +203,8 @@ namespace NthLife.Tests
         public void FirstOutage()
         {
             var (_, work) = Begun(50, 4, Career.Developer);
-            work.MissOutage();
+            WorkInboxTests.Missed(work, WorkEventKind.ServerOutage);
+            work.ClearInbox();
             Assert.That(work.OutagesHandled, Is.EqualTo(0));
             Assert.That(AchievementJudge.Work(work), Does.Not.Contain(AchievementTable.FirstOutage));
             work.HandleOutage();

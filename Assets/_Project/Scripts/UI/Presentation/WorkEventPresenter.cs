@@ -31,7 +31,7 @@ namespace NthLife.UI
         public string Message { get; set; } = string.Empty;
         /// <summary>버튼들 (최대 8개: 메뉴에 [가족]·[은퇴하기]가 다 있으면 여덟이에요).</summary>
         public List<CardButton> Buttons { get; set; } = new List<CardButton>();
-        /// <summary>맨 아래 작은 줄 ("놓쳤을 때: 거절"). 없으면 빈 글자예요.</summary>
+        /// <summary>맨 아래 작은 줄. 없으면 빈 글자예요 (지금 쓰는 카드는 없어요).</summary>
         public string Footer { get; set; } = string.Empty;
         /// <summary>맨 아래 줄을 눌렀을 때.</summary>
         public Action FooterTap { get; set; } = () => { };
@@ -45,20 +45,19 @@ namespace NthLife.UI
     {
         private const string Dot = " · ";
 
-        /// <summary>강제 야근 카드: [받기][거절]과 맨 아래 "놓쳤을 때" 토글.</summary>
-        public static WorkCardData Overtime(OvertimeAnswer missed, Action accept, Action decline, Action toggle)
+        /// <summary>강제 야근 카드: [받기][거절].</summary>
+        public static WorkCardData Overtime(Action accept, Action decline)
         {
             string take = $"받기: 실적 {UiText.Signed(WorkRules.ForcedAcceptPerformance)}{Dot}"
                 + $"멘탈 {UiText.Signed(WorkRules.ForcedAcceptMental)}{Dot}"
                 + $"상사 호감 {UiText.Signed(WorkRules.ForcedAcceptFavor)}{Dot}택시비 {UiText.Money(WorkRules.TaxiFare)}";
-            string refuse = $"거절: 상사 호감 {UiText.Signed(WorkRules.ForcedDeclineFavor)}{Dot}워라밸 {UiText.Signed(1)}";
+            string refuse = $"거절: 상사 호감 {UiText.Signed(WorkRules.ForcedDeclineFavor)}{Dot}"
+                + $"워라밸 {UiText.Signed(WorkRules.DeclinedOvertimePoints)}";
             return new WorkCardData
             {
                 Title = UiText.WorkEventLabel(WorkEventKind.ForcedOvertime),
                 Message = take + "\n" + refuse,
                 Buttons = new List<CardButton> { Button("받기", accept), Button("거절", decline) },
-                Footer = "놓쳤을 때: " + (missed == OvertimeAnswer.Accept ? "받기" : "거절"),
-                FooterTap = toggle,
             };
         }
 
@@ -99,12 +98,10 @@ namespace NthLife.UI
         {
             string fix = $"대응: 실적 {UiText.Signed(WorkRules.OutageFixPerformance)}{Dot}"
                 + $"평판 {UiText.Signed(WorkRules.OutageFixReputation)}";
-            string miss = $"놓치면: 실적 {UiText.Signed(WorkRules.OutageMissPerformance)}{Dot}"
-                + $"멘탈 {UiText.Signed(WorkRules.OutageMissMental)}";
             return new WorkCardData
             {
                 Title = UiText.WorkEventLabel(WorkEventKind.ServerOutage),
-                Message = fix + "\n" + miss,
+                Message = fix,
                 Buttons = new List<CardButton> { Button("대응하기", handle) },
             };
         }

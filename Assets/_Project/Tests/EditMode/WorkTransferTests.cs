@@ -346,17 +346,6 @@ namespace NthLife.Tests
             }
         }
 
-        // 사건 말풍선 하나를 띄워요.
-        private static void ShowEvent(WorkSession work)
-        {
-            for (var day = 0; day < WorkEvents.DaysPerYear && work.Events.Active == null; day++)
-            {
-                work.Events.PassDay(day, true);
-            }
-
-            Assert.That(work.Events.Active, Is.Not.Null, "말풍선이 떠 있어요");
-        }
-
         private static void AssertResignPreview(WorkSession work)
         {
             YearEndReport preview = work.Preview();
@@ -387,11 +376,12 @@ namespace NthLife.Tests
             var (school, work) = Begun(50, Start());
             SettleYear(school, work);
             ResignMidYear(school, work);
-            ShowEvent(work);
+            Assert.That(work.Inbox.Count, Is.GreaterThan(0), "못 한 일은 업무함에 있어요 (결정 580)");
             AssertResignPreview(work);
             long money = school.Money;
             YearEndReport report = work.Settle();
             Assert.That(school.Money - money, Is.EqualTo(report.Bonus + report.Severance));
+            Assert.That(work.Inbox.Count, Is.EqualTo(0));
             AssertResigned(school, work);
         }
 

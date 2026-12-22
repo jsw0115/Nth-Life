@@ -77,6 +77,15 @@ namespace NthLife.DataModels
         /// 일터 팀 (<c>WorkSession.Team</c>, 구현계획_팀부서장비 Task 4). 예전 세이브에는 칸이 없어서 처음 값(팀 없음)으로 열려요.
         /// </summary>
         public TeamSaveData team = new TeamSaveData();
+        /// <summary>
+        /// 업무함에 쌓인 일의 종류 (<c>WorkEventKind</c>, <c>WorkSession.Inbox</c>, 결정 580). 아래 두 칸과 나란해요. 예전 세이브에는
+        /// 칸이 없어서 빈 업무함이에요.
+        /// </summary>
+        public List<int> inbox_kinds = new List<int>();
+        /// <summary>업무함 일의 원래 날 (0~364, 모르면 -1).</summary>
+        public List<int> inbox_days = new List<int>();
+        /// <summary>업무함 일을 맡은 팀원의 이름 번호 (없으면 -1).</summary>
+        public List<int> inbox_assignees = new List<int>();
     }
 
     /// <summary>
@@ -144,10 +153,14 @@ namespace NthLife.DataModels
         public List<int> pending_kinds = new List<int>();
         /// <summary>줄 선 사건 종류 (<c>_queue</c>, 앞에서부터).</summary>
         public List<int> queue = new List<int>();
+        /// <summary>줄 선 사건의 원래 날 (<c>queue</c>와 나란함, 모르면 -1). 예전 세이브에는 없어서 비어 있어요.</summary>
+        public List<int> queue_days = new List<int>();
         /// <summary>떠 있는 사건이 있는지 (<c>Active</c>).</summary>
         public bool has_active;
         /// <summary>떠 있는 사건의 종류 (<c>WorkEventKind</c>).</summary>
         public int active_kind;
+        /// <summary>떠 있는 사건의 원래 날 (예전 세이브는 모름, -1).</summary>
+        public int active_day = -1;
         /// <summary>떠 있는 사건의 남은 시간 (초).</summary>
         public float active_remaining;
         /// <summary>꺼낸 사건 종류 (<c>Claim()</c>으로 꺼낸 카드, 없으면 -1, S13·결정 429).</summary>

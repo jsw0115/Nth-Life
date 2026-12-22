@@ -119,14 +119,13 @@ namespace NthLife.UI.Tests
         }
 
         [Test]
-        public void SettingsCardShowsFourSettingsAndClose()
+        public void SettingsCardShowsThreeSettingsAndClose()
         {
             var s = new SettingsData();
             WorkCardData card = MenuPresenter.Settings(s, key => { }, s_none);
             Assert.That(card.Title, Is.EqualTo("설정"));
-            Assert.That(card.Buttons.Count, Is.EqualTo(5));
-            string[] expected = new[] { SettingKey.Sound, SettingKey.Vibration, SettingKey.Notification,
-                SettingKey.MissedOvertime }.Select(k => UiText.SettingLabel(k, s)).Concat(new[] { "닫기" }).ToArray();
+            string[] expected = new[] { SettingKey.Sound, SettingKey.Vibration, SettingKey.Notification }
+                .Select(k => UiText.SettingLabel(k, s)).Concat(new[] { "닫기" }).ToArray();
             Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(expected));
             Assert.That(card.Buttons.All(b => b.Enabled), Is.True);
         }
@@ -142,8 +141,7 @@ namespace NthLife.UI.Tests
                 button.Click();
             }
 
-            Assert.That(keys, Is.EqualTo(new[]
-                { SettingKey.Sound, SettingKey.Vibration, SettingKey.Notification, SettingKey.MissedOvertime }));
+            Assert.That(keys, Is.EqualTo(new[] { SettingKey.Sound, SettingKey.Vibration, SettingKey.Notification }));
             Assert.That(closed, Is.EqualTo(1));
         }
 
@@ -161,15 +159,12 @@ namespace NthLife.UI.Tests
             Assert.That(UiText.SettingLabel(SettingKey.Sound, s), Is.EqualTo("소리: 켜짐"));
             Assert.That(UiText.SettingLabel(SettingKey.Vibration, s), Is.EqualTo("진동: 켜짐"));
             Assert.That(UiText.SettingLabel(SettingKey.Notification, s), Is.EqualTo("알림: 켜짐"));
-            Assert.That(UiText.SettingLabel(SettingKey.MissedOvertime, s), Is.EqualTo("놓친 강제 야근: 거절"));
             SettingsRules.Toggle(s, SettingKey.Sound);
             SettingsRules.Toggle(s, SettingKey.Vibration);
             SettingsRules.Toggle(s, SettingKey.Notification);
-            SettingsRules.Toggle(s, SettingKey.MissedOvertime);
             Assert.That(UiText.SettingLabel(SettingKey.Sound, s), Is.EqualTo("소리: 꺼짐"));
             Assert.That(UiText.SettingLabel(SettingKey.Vibration, s), Is.EqualTo("진동: 꺼짐"));
             Assert.That(UiText.SettingLabel(SettingKey.Notification, s), Is.EqualTo("알림: 꺼짐"));
-            Assert.That(UiText.SettingLabel(SettingKey.MissedOvertime, s), Is.EqualTo("놓친 강제 야근: 받기"));
         }
     }
 }

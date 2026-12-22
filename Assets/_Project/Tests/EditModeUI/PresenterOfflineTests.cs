@@ -36,16 +36,16 @@ namespace NthLife.UI.Tests
         public void SummaryLines()
         {
             OfflineReport r = Report();
-            r.Lines.Add("3월 2일 강제 야근을 놓쳤어요");
-            r.OutageReports.Add("3월 5일 서버 장애를 놓쳤어요");
+            r.Lines.Add("3월 2일 강제 야근 · 업무함에 넣었어요");
+            r.Lines.Add("3월 5일 서버 장애 · 업무함에 넣었어요");
             FamilyPopupData popup = OfflinePresenter.Summary(r);
             Assert.That(popup.Title, Is.EqualTo("꺼 둔 동안"));
             string[] lines = popup.Message.Split('\n');
             Assert.That(lines[0], Is.EqualTo("꺼 둔 시간 2시간 5분 · 12일 지났어요"));
             Assert.That(lines[1], Is.EqualTo("번 돈 +₩ 52,000"));
             Assert.That(lines[2], Is.EqualTo("월급 1번"));
-            Assert.That(lines[3], Is.EqualTo("3월 2일 강제 야근을 놓쳤어요"));
-            Assert.That(lines[4], Is.EqualTo("장애 리포트 · 3월 5일 서버 장애를 놓쳤어요"));
+            Assert.That(lines[3], Is.EqualTo("3월 2일 강제 야근 · 업무함에 넣었어요"));
+            Assert.That(lines[4], Is.EqualTo("3월 5일 서버 장애 · 업무함에 넣었어요"));
             Assert.That(lines, Has.Length.EqualTo(5));
         }
 
@@ -93,17 +93,16 @@ namespace NthLife.UI.Tests
             Assert.That(lines[lines.Length - 1], Is.EqualTo("입원했어요"));
         }
 
-        // 팝업에 스크롤이 없어서 사건·장애 리포트 줄은 MaxEventLines줄까지만 보여 주고 나머지는 한 줄로 세요 (제안 문구).
+        // 팝업에 스크롤이 없어서 사건 줄은 MaxEventLines줄까지만 보여 주고 나머지는 한 줄로 세요 (제안 문구).
         [Test]
         public void EventLinesCapped()
         {
             OfflineReport r = Report();
-            for (var i = 0; i < OfflinePresenter.MaxEventLines + 1; i++)
+            for (var i = 0; i < OfflinePresenter.MaxEventLines + 2; i++)
             {
                 r.Lines.Add("사건 " + i);
             }
 
-            r.OutageReports.Add("장애");
             string[] lines = OfflinePresenter.Summary(r).Message.Split('\n');
             Assert.That(lines[3], Is.EqualTo("사건 0"), "앞 세 줄은 시간·번 돈·월급");
             const int max = OfflinePresenter.MaxEventLines;

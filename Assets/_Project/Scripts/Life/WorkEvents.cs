@@ -29,14 +29,18 @@ namespace NthLife.Life
     public sealed class WorkEvent
     {
         /// <summary>만들어요. 남은 시간은 <see cref="WorkEvents.LifeSeconds"/>로 시작해요.</summary>
-        public WorkEvent(WorkEventKind kind)
+        public WorkEvent(WorkEventKind kind, int day = WorkEvents.UnknownDay)
         {
             Kind = kind;
+            Day = day;
             Remaining = WorkEvents.LifeSeconds;
         }
 
         /// <summary>사건의 종류.</summary>
         public WorkEventKind Kind { get; }
+
+        /// <summary>원래 잡힌 날 (한 해 안 0~364). 모르면 <see cref="WorkEvents.UnknownDay"/>예요.</summary>
+        public int Day { get; }
 
         /// <summary>말풍선이 사라질 때까지 남은 시간(초, 실제 시간).</summary>
         public float Remaining { get; internal set; }
@@ -55,11 +59,14 @@ namespace NthLife.Life
         /// <summary>한 해의 날수예요.</summary>
         public const int DaysPerYear = GameCalendar.DaysInYear;
 
+        /// <summary>날짜를 모르는 사건의 날이에요 (줄 선 사건의 날을 저장하지 않던 예전 세이브).</summary>
+        public const int UnknownDay = -1;
+
         // 아직 날짜가 안 된 사건 (날, 종류).
         private readonly List<(int day, WorkEventKind kind)> _pending = new List<(int day, WorkEventKind kind)>();
 
-        // 날짜는 됐지만 앞 사건이 떠 있거나 뜰 수 없는 칸이라 줄 선 사건.
-        private readonly Queue<WorkEventKind> _queue = new Queue<WorkEventKind>();
+        // 날짜는 됐지만 앞 사건이 떠 있거나 뜰 수 없는 칸이라 줄 선 사건 (원래 날, 종류).
+        private readonly Queue<(int day, WorkEventKind kind)> _queue = new Queue<(int day, WorkEventKind kind)>();
 
         /// <summary>지금 떠 있는 사건이에요. 없으면 null.</summary>
         public WorkEvent Active { get; private set; }
@@ -76,7 +83,8 @@ namespace NthLife.Life
             kind != SlotKind.Hospital && kind != SlotKind.Parenting && place != Place.Outing;
 
         /// <summary>
-        /// 새 해의 사건 날짜를 정해요. 아직 안 뜬 사건은 새 해 첫 날로 옮기고(E6), 떠 있는 사건과 줄은 그대로예요.
+        /// 새 해의 사건 날짜를 정해요. 앞 해의 사건은 남기지 않아요: 해가 끝날 때 <see cref="TakeAll"/>로 업무함에 옮겨 둬요
+        /// (게시판 72, 결정 580).
         /// 날은 <see cref="IRandom.NextDouble"/>로 뽑아요: 날 = (int)(r × 365), 이미 잡힌 날이면 다음 빈 날 (E13).
         /// 뽑는 차례는 강제 야근, 마감 야근, 서버 장애예요.
         /// </summary>
@@ -87,11 +95,7 @@ namespace NthLife.Life
                 throw new ArgumentOutOfRangeException(nameof(forced), "사건 횟수는 0 이상이어야 해요");
             }
 
-            for (int i = 0; i < _pending.Count; i++)
-            {
-                _pending[i] = (0, _pending[i].kind);
-            }
-
+            Clear();
             var taken = new HashSet<int>();
             Plan(WorkEventKind.ForcedOvertime, forced, random, taken);
             Plan(WorkEventKind.DeadlineOvertime, deadline, random, taken);
@@ -134,7 +138,7 @@ namespace NthLife.Life
             due.Sort((a, b) => a.kind != b.kind ? a.kind.CompareTo(b.kind) : a.day.CompareTo(b.day));
             foreach (var entry in due)
             {
-                _queue.Enqueue(entry.kind);
+                _queue.Enqueue(entry);
             }
 
             ActivateNext();
@@ -186,13 +190,12 @@ namespace NthLife.Life
 
         /// <summary>
         /// 그 종류의 사건을 모두 빼요: 날이 안 된 것, 줄 선 것, 떠 있는 것이에요. 다른 종류는 그대로고, 떠 있던 것이 빠지면
-        /// 줄 선 다음 사건이 떠요. 해가 바뀔 때 못 뜬 주식 소문을 버려요 (그 해 시장 계획에 딸린 사건이라서요,
-        /// 구현계획_돈메뉴 Task 6).
+        /// 줄 선 다음 사건이 떠요. 재입사할 때 옛 주식 소문을 버려요 (구현계획_돈메뉴 Task 6).
         /// </summary>
         public void Cancel(WorkEventKind kind)
         {
             _pending.RemoveAll(e => e.kind == kind);
-            var keep = _queue.Where(k => k != kind).ToList();
+            var keep = _queue.Where(e => e.kind != kind).ToList();
             _queue.Clear();
             keep.ForEach(_queue.Enqueue);
             if (Active != null && Active.Kind == kind)
@@ -203,7 +206,22 @@ namespace NthLife.Life
             ActivateNext();
         }
 
-        /// <summary>떠 있는 사건, 줄, 앞으로 올 사건을 모두 비워요 (새 판·사직).</summary>
+        /// <summary>
+        /// 떠 있는 사건, 줄, 날이 안 된 사건을 원래 날짜 그대로 모두 꺼내고 비워요. 해가 끝날 때 업무함으로 옮겨요 (게시판 72).
+        /// </summary>
+        public List<WorkEvent> TakeAll()
+        {
+            var left = _queue.Concat(_pending).Select(e => new WorkEvent(e.kind, e.day)).ToList();
+            if (Active != null)
+            {
+                left.Insert(0, Active);
+            }
+
+            Clear();
+            return left;
+        }
+
+        /// <summary>떠 있는 사건, 줄, 앞으로 올 사건을 모두 비워요 (새 해·새 판·사직).</summary>
         public void Clear()
         {
             Active = null;
@@ -224,11 +242,13 @@ namespace NthLife.Life
                 data.pending_kinds.Add((int)kind);
             }
 
-            data.queue.AddRange(_queue.Select(kind => (int)kind));
+            data.queue.AddRange(_queue.Select(e => (int)e.kind));
+            data.queue_days.AddRange(_queue.Select(e => e.day));
             if (Active != null)
             {
                 data.has_active = true;
                 data.active_kind = (int)Active.Kind;
+                data.active_day = Active.Day;
                 data.active_remaining = Active.Remaining;
             }
 
@@ -258,9 +278,15 @@ namespace NthLife.Life
                 _pending.Add((data.pending_days[i], (WorkEventKind)data.pending_kinds[i]));
             }
 
-            data.queue.ForEach(kind => _queue.Enqueue((WorkEventKind)kind));
+            bool dated = data.queue_days.Count > 0; // 예전 세이브는 줄 선 사건의 날이 없어요
+            for (int i = 0; i < data.queue.Count; i++)
+            {
+                _queue.Enqueue((dated ? data.queue_days[i] : UnknownDay, (WorkEventKind)data.queue[i]));
+            }
+
             Active = data.has_active
-                ? new WorkEvent((WorkEventKind)data.active_kind) { Remaining = data.active_remaining } : null;
+                ? new WorkEvent((WorkEventKind)data.active_kind, data.active_day) { Remaining = data.active_remaining }
+                : null;
         }
 
         // 일정은 한 해 안의 날이고, 줄에 사건이 있으면 떠 있는 사건도 있어요 (줄은 늘 떠 있는 사건 뒤에 서요).
@@ -270,17 +296,26 @@ namespace NthLife.Life
                 && data.pending_days.Count == data.pending_kinds.Count
                 && data.pending_days.TrueForAll(day => day >= 0 && day < DaysPerYear)
                 && data.pending_kinds.TrueForAll(IsKind) && data.queue.TrueForAll(IsKind);
-            if (!shaped || !IsActiveValid(data))
+            if (!shaped || !IsActiveValid(data) || !AreQueueDaysValid(data))
             {
                 throw new ArgumentException("직장 사건 세이브의 값이 맞지 않아요.", nameof(data));
             }
         }
 
+        /// <summary>한 해 안의 날(0~364)이거나 <see cref="UnknownDay"/>인지예요.</summary>
+        public static bool IsDayOrUnknown(int day) => day >= UnknownDay && day < DaysPerYear;
+
+        // 줄 선 사건의 날은 예전 세이브에 없어서 비어 있어도 돼요.
+        private static bool AreQueueDaysValid(WorkEventsSaveData data) =>
+            data.queue_days != null && (data.queue_days.Count == 0 || data.queue_days.Count == data.queue.Count)
+            && data.queue_days.TrueForAll(IsDayOrUnknown);
+
         private static bool IsActiveValid(WorkEventsSaveData data)
         {
             return !data.has_active
                 ? data.queue.Count == 0
-                : IsKind(data.active_kind) && data.active_remaining > 0f && data.active_remaining <= LifeSeconds;
+                : IsKind(data.active_kind) && IsDayOrUnknown(data.active_day)
+                    && data.active_remaining > 0f && data.active_remaining <= LifeSeconds;
         }
 
         private static bool IsKind(int kind) => Enum.IsDefined(typeof(WorkEventKind), kind);
@@ -289,7 +324,8 @@ namespace NthLife.Life
         {
             if (Active == null && _queue.Count > 0)
             {
-                Active = new WorkEvent(_queue.Dequeue());
+                (int day, WorkEventKind kind) = _queue.Dequeue();
+                Active = new WorkEvent(kind, day);
             }
         }
 

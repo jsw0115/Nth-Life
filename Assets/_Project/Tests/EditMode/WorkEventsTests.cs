@@ -276,33 +276,36 @@ namespace NthLife.Tests
             Assert.That(events.Active.Remaining, Is.EqualTo(6f).Within(0.001f));
         }
 
+        // 해가 끝나면 떠 있거나 줄 서거나 날이 안 된 사건을 원래 날짜로 모두 꺼내요 (게시판 72).
         [Test]
-        public void PendingCarriesToNextYear()
+        public void TakeAllKeepsOriginalDays()
         {
-            WorkEvents events = One(WorkEventKind.ForcedOvertime, 364);
+            var events = new WorkEvents();
+            events.PlanYear(1, 1, 1, new FakeRandom(At(5), At(6), At(300)));
+            events.PassDay(6, true);
 
-            events.PassDay(364, false);
+            List<WorkEvent> left = events.TakeAll();
+
+            Assert.That(left.ConvertAll(e => (e.Kind, e.Day)), Is.EqualTo(new[]
+            {
+                (WorkEventKind.ForcedOvertime, 5), (WorkEventKind.DeadlineOvertime, 6),
+                (WorkEventKind.ServerOutage, 300),
+            }));
             Assert.That(events.Active, Is.Null);
-            events.PlanYear(0, 0, 0, new FakeRandom());
-
-            Assert.That(events.Waiting, Is.EqualTo(1));
-            events.PassDay(0, true);
-            Assert.That(events.Active.Kind, Is.EqualTo(WorkEventKind.ForcedOvertime));
+            Assert.That(events.Waiting, Is.EqualTo(0));
         }
 
         [Test]
-        public void PlanYearKeepsActiveAndQueue()
+        public void PlanYearKeepsNothingFromLastYear()
         {
             var events = new WorkEvents();
-            events.PlanYear(1, 1, 0, new FakeRandom(At(5), At(5)));
+            events.PlanYear(2, 1, 0, new FakeRandom(At(5), At(300), At(5)));
             events.PassDay(6, true);
-            events.Tick(3f);
 
             events.PlanYear(0, 0, 1, new FakeRandom(At(100)));
 
-            Assert.That(events.Active.Kind, Is.EqualTo(WorkEventKind.ForcedOvertime));
-            Assert.That(events.Active.Remaining, Is.EqualTo(5f).Within(0.001f));
-            Assert.That(events.Waiting, Is.EqualTo(2));
+            Assert.That(events.Active, Is.Null);
+            Assert.That(events.Waiting, Is.EqualTo(1), "새 해의 장애 하나만이에요");
         }
 
         // 서버 증설은 아직 날이 안 된 장애만 빼요. 떠 있거나 줄 선 장애는 그대로예요 (구현계획_개발자특화 D8).

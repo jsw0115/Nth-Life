@@ -46,7 +46,7 @@ namespace NthLife.UI.Tests
             ("TickWorkEvents", true), ("OnTransferHired", true),
             ("BeforeWorkSettle", true), ("AfterWorkSettle", true), ("RejoinJobSearchIfResigned", true),
             ("_saves", false), ("_closet", false), ("OpenMenu", true), ("OpenShop", true), ("OpenSettings", true),
-            ("OnSettingToggled", true), ("OnMissedToggled", true), ("OnOutfitChanged", true),
+            ("OnSettingToggled", true), ("OnOutfitChanged", true),
             ("OnApplicationPause", true), ("_closetView", false), ("_start", false), ("ShowFinal", true),
             ("_clock", false), ("_achievements", false), ("_attendanceNews", false), ("_achievementNews", false),
             ("OpenAchievements", true), ("OnTitleTapped", true), ("CheckWorkAchievements", true),

@@ -58,7 +58,7 @@ namespace NthLife.UI
         // 이어 하기는 일을 시작하지(Begin) 않고 직장 섹션이 값을 되살려요 (S14).
         private WorkSession NewWork(WorkStart start, LoanLedger loan)
         {
-            _work = new WorkSession(_session, start, loan) { MissedOvertime = MissedOvertime };
+            _work = new WorkSession(_session, start, loan);
             _workPresenter = new WorkPresenter(_session, _work, _rules);
             _presenter.SetWork(_work);
             return _work;
@@ -404,7 +404,7 @@ namespace NthLife.UI
         }
 
         // 새 칸 아침(BeginSlotAtDawn): 앞 칸 마지막 밤까지 날짜가 된 사건을 줄에 세워요. 밤에는 기다렸으니 깬 지금 떠요
-        // (리뷰 Minor 4). 해의 첫 칸은 전날이 없어요(안 뜬 사건은 연말 결산이 새 해 첫 날로 옮겨 둬요).
+        // (리뷰 Minor 4). 해의 첫 칸은 전날이 없어요(안 뜬 사건은 해가 끝날 때 업무함으로 가요).
         private void PassWorkEventsAtDawn()
         {
             int yesterday = GameCalendar.DayOfYear(_session.SlotsDone % _rules.slots_per_year, 0) - 1;

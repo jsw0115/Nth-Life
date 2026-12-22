@@ -212,6 +212,7 @@ namespace NthLife.Life
             MissStreak = 0;
             _transferOffer = false;
             Team.Clear(); // 새 회사에는 팀과 장비를 못 가져가요 (T9, 결정 567)
+            Inbox.Clear(); // 옛 회사의 일도 두고 가요
             ResetCompanyDeveloper();
         }
 
