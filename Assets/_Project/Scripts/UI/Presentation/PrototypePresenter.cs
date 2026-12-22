@@ -213,7 +213,7 @@ namespace NthLife.UI
             }
         }
 
-        // 제목은 단계에, 부제는 카드 수에 맞춰요 (게시판 43). 학교의 계열 보기 셋이면 기본 글자 그대로예요.
+        // 제목은 단계에, 부제는 보이는 카드 수에 맞춰요 (게시판 43). 학교의 계열 보기 셋뿐이면 기본 글자 그대로예요.
         private void NameChoice(ChoiceScreenData data, int options)
         {
             bool jobPrep = _session.Stage == "jobprep";
@@ -222,7 +222,7 @@ namespace NthLife.UI
                 data.Title = "취업 준비, 이번엔 뭘 할까?";
             }
 
-            if (jobPrep || options != 3)
+            if (jobPrep || options != 3 || data.Cards.Count != 3)
             {
                 data.Subtitle = PickOne(data.Cards.Count);
             }
