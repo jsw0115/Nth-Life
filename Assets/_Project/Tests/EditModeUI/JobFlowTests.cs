@@ -1376,7 +1376,7 @@ namespace NthLife.UI.Tests
         public void ExamHelpAndRevealSurviveRestart()
         {
             JobPlay jobs = JobPlay.HighSchoolOnly("female");
-            WorkSession work = ExamYearWork(jobs);
+            WorkSession work = ExamYearWork(jobs, "C"); // 보기 3개라 하나 지울 수 있어요
             jobs.School.Gauges.Set(work.CareerAbility, 100);
             using (TownRig saved = TownRig.WithPlay(jobs, work))
             {
@@ -1384,8 +1384,14 @@ namespace NthLife.UI.Tests
                 saved.Call("StartExam");
                 InterviewSession run = saved.Get<InterviewSession>("_examRun");
                 Assert.That(run.HelpsLeft, Is.EqualTo(3), "직장의 진로 능력치로 정해요");
-                bool removable = run.CanRemove;
+                Assert.That(run.CanRemove, Is.True);
                 saved.Call("OnExamHelp");
+                using (TownRig helped = TownRig.Resumed(saved.Files))
+                {
+                    InterviewSession kept = helped.Get<InterviewSession>("_examRun");
+                    Assert.That((kept.HelpsLeft, kept.Current.Removed.Count), Is.EqualTo((2, 1)), "쓴 도움을 바로 저장해요");
+                }
+
                 int pick = run.Current.AnswerIndex;
                 saved.Call("OnExamAnswered", pick);
                 saved.Call("OnExamAnswered", pick);
@@ -1394,7 +1400,7 @@ namespace NthLife.UI.Tests
                 {
                     InterviewSession again = resumed.Get<InterviewSession>("_examRun");
                     Assert.That((again.Revealed, again.Picked, again.Index), Is.EqualTo((true, pick, 1)));
-                    Assert.That(again.HelpsLeft, Is.EqualTo(removable ? 2 : 3));
+                    Assert.That(again.HelpsLeft, Is.EqualTo(2));
                     resumed.Call("OnExamNext");
                     resumed.Call("OnExamNext");
                     Assert.That((again.Revealed, again.Index), Is.EqualTo((false, 1)));
@@ -1697,10 +1703,10 @@ namespace NthLife.UI.Tests
         }
 
         // 첫 승진 한 해짜리 회사에 들어가 한 해를 마쳐 승진 시험을 기다리는 직장이에요.
-        private static WorkSession ExamYearWork(JobPlay jobs)
+        private static WorkSession ExamYearWork(JobPlay jobs, string grade = "E")
         {
             jobs.ReachSeason(Career.Office);
-            Assert.That(jobs.ApplyAndDecide("E", true).Hired, Is.True);
+            Assert.That(jobs.ApplyAndDecide(grade, true).Hired, Is.True);
             WorkStart start = WorkStart.From(jobs.Job.ConfirmHire());
             start.FirstPromotionYears = 1;
             var work = new WorkSession(jobs.School, start, new LoanLedger());

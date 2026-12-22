@@ -293,7 +293,9 @@ namespace NthLife.UI.Tests
             ApplyResultScreenData data = play.Presenter().InterviewResult(failed, () => next++);
             Assert.That(failed.Hired, Is.False);
             Assert.That(data.Title, Is.EqualTo("아쉽게 떨어졌어요"));
-            Assert.That(data.Lines, Is.EqualTo(new[] { $"최종 합격률 {failed.ShownRate}% → {failed.FinalRate}%" }));
+            Assert.That(failed.ShownRate, Is.Not.EqualTo(failed.FinalRate));
+            Assert.That(data.Lines, Is.EqualTo(new[] { $"최종 합격률 {failed.FinalRate}%" }),
+                "오른 폭을 보여 주면 성향 문항이 맞았는지 계산할 수 있어요 (결정 134)");
             Assert.That(data.PrimaryLabel, Is.EqualTo("다음"));
             Assert.That(data.SecondaryLabel, Is.Empty);
             data.Primary();

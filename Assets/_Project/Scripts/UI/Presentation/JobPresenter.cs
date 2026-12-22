@@ -124,7 +124,10 @@ namespace NthLife.UI
             return data;
         }
 
-        /// <summary>면접 결과: 합격 여부와 면접 전후의 합격률만 보여 줘요 (맞힌 수는 성향 문항이 섞여 보여 주지 않아요).</summary>
+        /// <summary>
+        /// 면접 결과: 합격 여부와 최종 합격률만 보여 줘요. 면접에는 늘 성향 문항이 있어서, 맞힌 수나 오른 폭을 보여 주면 성향이
+        /// 맞았는지 계산할 수 있어요 (결정 134).
+        /// </summary>
         public ApplyResultScreenData InterviewResult(HireResult result, Action next)
         {
             var data = new ApplyResultScreenData
@@ -132,7 +135,7 @@ namespace NthLife.UI
                 Hud = Hud("결과"), Headline = Companies.Of(result.CompanyGrade).Name,
                 Title = result.Hired ? "합격했어요!" : "아쉽게 떨어졌어요", PrimaryLabel = "다음", Primary = next,
             };
-            data.Lines.Add($"최종 합격률 {result.ShownRate}% → {result.FinalRate}%");
+            data.Lines.Add($"최종 합격률 {result.FinalRate}%");
             return data;
         }
 
