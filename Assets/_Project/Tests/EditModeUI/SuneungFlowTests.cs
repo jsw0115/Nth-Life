@@ -113,18 +113,25 @@ namespace NthLife.UI.Tests
             }
         }
 
-        // 문항의 모든 글자(□ × ÷ √ ² 등)가 폰트에 있어요.
+        // 문항의 모든 글자(□ × ÷ √ ² 등)가 폰트에 있어요. 문제와 찾을 것은 제목 글꼴, 보기는 본문 글꼴이에요.
         [Test]
         public void EveryQuestionCharacterIsInTheFont()
         {
             var assets = AssetDatabase.LoadAssetAtPath<UiAssets>("Assets/_Project/Art/UI/UiAssets.asset");
-            string all = string.Concat(new[] { "korean", "math", "english", "inquiry" }.Select(
-                f => string.Concat(TestData.Suneung(f).questions
-                    .SelectMany(q => q.options.Append(q.text).Append(q.word).Append(q.target)))));
-            foreach (char c in all.Distinct().Where(c => c != '\n'))
-            {
-                Assert.That(assets.BodyFont.HasCharacter(c, true, true), Is.True, $"본문 폰트 U+{(int)c:X4} {c}");
-            }
+            List<SuneungQuestionData> all = new[] { "korean", "math", "english", "inquiry" }
+                .SelectMany(f => TestData.Suneung(f).questions).ToList();
+            TMP_FontAsset title = assets.TitleFont;
+            Assert.That(title.fallbackFontAssetTable, Has.Member(assets.BodyFont), "제목 글꼴에 없는 × ÷ □ √ ²를 그려요");
+            AssertInFonts(all.Select(q => q.text + q.target).Append("찾을 것: "), title, assets.BodyFont);
+            AssertInFonts(all.SelectMany(q => q.options.Append(q.word)), assets.BodyFont);
+        }
+
+        // 대체 글꼴 찾기(searchFallbacks)는 TMP 기본 글꼴까지 건드려서, 볼 글꼴을 직접 줘요.
+        private static void AssertInFonts(IEnumerable<string> texts, params TMP_FontAsset[] fonts)
+        {
+            string missing = string.Concat(string.Concat(texts).Distinct()
+                .Where(c => c != '\n' && !fonts.Any(font => font.HasCharacter(c, false, true))));
+            Assert.That(missing, Is.Empty, fonts[0].name + "에 없는 글자");
         }
 
         private static TownRig AtExam()

@@ -25,8 +25,11 @@ namespace NthLife.Life
         public const float FallSeconds = 6f;
         /// <summary>시간 제한 없이 풀 때의 문항 수.</summary>
         public const int FreeQuestions = 10;
-        /// <summary>시간 제한 없이 풀 때의 최고 점수예요. 급하게 푸는 방식보다 유리하지 않게 해요 (놀이 실력 40~90의 위 끝).</summary>
-        public const int FreeMaxScore = 90;
+        /// <summary>
+        /// 시간 제한 없이 풀 때의 최고 점수예요. 천천히 풀면 거의 다 맞아서, 시간 안에 푸는 학생의 평균(40~90의 가운데 65)보다
+        /// 조금 높게 둬요. 그래야 세 가지 방식의 기대 등급이 비슷해요 (SuneungDistributionReport).
+        /// </summary>
+        public const int FreeMaxScore = 70;
         /// <summary>영어 한 판의 짝 수.</summary>
         public const int Pairs = 4;
         /// <summary>탐구 한 판의 칸 수.</summary>
@@ -103,7 +106,7 @@ namespace NthLife.Life
 
     /// <summary>
     /// 보기 넷 가운데 고르는 놀이예요: 수학 빠른 계산, 국어 떨어지는 낱말(falls), 모든 영역의 시간 제한 없는 방식(free).
-    /// 시간 제한이 없으면 10문항을 다 풀 때 끝나고, 틀려도 깎지 않는 대신 최고 90점이에요.
+    /// 시간 제한이 없으면 10문항을 다 풀 때 끝나고, 틀려도 깎지 않는 대신 최고 70점이에요.
     /// </summary>
     public sealed class SuneungQuizGame : SuneungGame
     {

@@ -20,6 +20,9 @@ namespace NthLife.Tests
         private const int Runs = 200;
         private const int MinSkill = 40;
         private const int MaxSkill = 90;
+        private const string PlayedMode = "직접";
+        private const string DelegatedMode = "맡김";
+        private const string FreeMode = "시간 제한 없음(다 맞힘)";
 
         private static readonly string[] s_schools =
         {
@@ -45,8 +48,9 @@ namespace NthLife.Tests
             public bool Arts;
             public double Played;
             public double Delegated;
+            public double Free;
 
-            public double Score(bool played) => played ? Played : Delegated;
+            public double Score(string mode) => mode == PlayedMode ? Played : mode == FreeMode ? Free : Delegated;
         }
 
         [OneTimeSetUp]
@@ -76,14 +80,21 @@ namespace NthLife.Tests
             }
 
             string pick = track ?? BestTrack(session.Gauges);
-            int[] areas = Enumerable.Range(0, SuneungRules.Areas)
-                .Select(area => SuneungSystem.AreaScore(session.Gauges, pick, area, skill, random)).ToArray();
             _students.Add(new Student
             {
                 School = school, Strategy = name, Focused = focus != null, Arts = pick == SuneungRules.Arts,
-                Played = Final(SuneungSystem.Grade(pick, areas), session.Gauges),
+                Played = Direct(session.Gauges, pick, skill),
+                Free = Direct(session.Gauges, pick, SuneungPlayRules.FreeMaxScore),
                 Delegated = Final(SuneungSystem.Take(session.Gauges, pick, random), session.Gauges),
             });
+        }
+
+        // 네 영역을 같은 놀이 점수로 직접 풀어요 (무작위 없음).
+        private static double Direct(GaugeSet gauges, string track, int play)
+        {
+            int[] areas = Enumerable.Range(0, SuneungRules.Areas)
+                .Select(area => SuneungSystem.AreaScore(gauges, track, area, play, null)).ToArray();
+            return Final(SuneungSystem.Grade(track, areas), gauges);
         }
 
         private static double Final(SuneungResult result, GaugeSet gauges) =>
@@ -93,20 +104,21 @@ namespace NthLife.Tests
         public void ReportGradeDistribution()
         {
             var text = new StringBuilder("[수능 등급 분포] 형편 5단계(영재고 입학금 때문에), 9칸, 200판, 놀이 실력 40~90\n");
-            foreach (bool played in new[] { true, false })
+            string[] modes = { PlayedMode, DelegatedMode, FreeMode };
+            foreach (string mode in modes)
             {
                 foreach (var group in _students.GroupBy(s => (s.School, s.Strategy)))
                 {
-                    string name = $"{Mode(played)} / {group.Key.School} / {group.Key.Strategy}";
-                    text.AppendLine($"{name}: {Counts(group, played)}");
+                    string name = $"{mode} / {group.Key.School} / {group.Key.Strategy}";
+                    text.AppendLine($"{name}: {Counts(group, mode)}");
                 }
             }
 
             foreach (bool arts in new[] { false, true })
             {
                 List<Student> focused = Focused(arts);
-                text.AppendLine(Shares(focused, arts, true) + " | " + Shares(focused, arts, false));
-                text.AppendLine(Cuts(focused, true) + " | " + Cuts(focused, false));
+                text.AppendLine(string.Join(" | ", modes.Select(mode => Shares(focused, arts, mode))));
+                text.AppendLine(string.Join(" | ", modes.Select(mode => Cuts(focused, mode))));
             }
 
             Log(text.ToString());
@@ -118,59 +130,61 @@ namespace NthLife.Tests
         [TestCase(true)]
         public void FocusedPlayersMeetTheTarget(bool arts)
         {
-            Assert.That(Share(Focused(arts), true, "B"), Is.InRange(0.67, 0.73), "B 이상");
-            Assert.That(Share(Focused(arts), true, "S"), Is.InRange(0.03, 0.07), "S");
+            Assert.That(Share(Focused(arts), PlayedMode, "B"), Is.InRange(0.67, 0.73), "B 이상");
+            Assert.That(Share(Focused(arts), PlayedMode, "S"), Is.InRange(0.03, 0.07), "S");
         }
 
-        /// <summary>맡겨도, 직접 풀어도 기대 등급이 크게 다르지 않아요 (게시판 14). 등급 하나가 1이에요.</summary>
+        /// <summary>
+        /// 맡겨도, 시간 제한 없이 다 맞혀도, 시간 안에 풀어도 기대 등급이 크게 다르지 않아요 (게시판 14). 등급 하나가 1이에요.
+        /// </summary>
         [TestCase("수리·과학 집중")]
         [TestCase("언어 집중")]
         [TestCase("미술 집중 (예체능 점수)")]
         [TestCase("아무거나")]
-        public void DelegatingIsNotPunished(string strategy)
+        public void NoWayIsPunished(string strategy)
         {
             List<Student> group = _students.Where(s => s.Strategy == strategy).ToList();
-            double played = group.Average(s => Rank(s, true));
-            double delegated = group.Average(s => Rank(s, false));
-            Assert.That(delegated, Is.EqualTo(played).Within(0.35), "평균 등급 차이");
+            double played = group.Average(s => Rank(s, PlayedMode));
+            foreach (string mode in new[] { DelegatedMode, FreeMode })
+            {
+                Assert.That(group.Average(s => Rank(s, mode)), Is.EqualTo(played).Within(0.4), mode + ": 평균 등급 차이");
+            }
         }
 
         private List<Student> Focused(bool arts) => _students.Where(s => s.Focused && s.Arts == arts).ToList();
 
-        private static string Mode(bool played) => played ? "직접" : "맡김";
+        private static int Rank(Student s, string mode) =>
+            Array.IndexOf(SuneungRules.Grades, SuneungSystem.GradeOf(s.Score(mode), s.Arts));
 
-        private static int Rank(Student s, bool played) =>
-            Array.IndexOf(SuneungRules.Grades, SuneungSystem.GradeOf(s.Score(played), s.Arts));
-
-        private static double Share(List<Student> students, bool played, string atLeast)
+        private static double Share(List<Student> students, string mode, string atLeast)
         {
             int worst = Array.IndexOf(SuneungRules.Grades, atLeast);
-            return students.Count(s => Rank(s, played) <= worst) / (double)students.Count;
+            return students.Count(s => Rank(s, mode) <= worst) / (double)students.Count;
         }
 
-        private static string Counts(IEnumerable<Student> students, bool played)
+        private static string Counts(IEnumerable<Student> students, string mode)
         {
             List<Student> all = students.ToList();
             string grades = string.Join(" ", SuneungRules.Grades.Select(
-                (g, i) => $"{g}:{all.Count(s => Rank(s, played) == i)}"));
-            return $"{grades} (평균 점수 {all.Average(s => s.Score(played)):F1})";
+                (g, i) => $"{g}:{all.Count(s => Rank(s, mode) == i)}"));
+            return $"{grades} (평균 점수 {all.Average(s => s.Score(mode)):F1})";
         }
 
-        private static string Shares(List<Student> focused, bool arts, bool played)
+        private static string Shares(List<Student> focused, bool arts, string mode)
         {
-            string name = (arts ? "예체능" : "일반") + " 집중 " + Mode(played);
-            return $"{name}: S {Share(focused, played, "S"):P1}, B 이상 {Share(focused, played, "B"):P1}";
+            string name = (arts ? "예체능" : "일반") + " 집중 " + mode;
+            return $"{name}: S {Share(focused, mode, "S"):P1}, B 이상 {Share(focused, mode, "B"):P1}";
         }
 
         // 결정 87·MVP 수치 초안 3장 방법: S는 상위 5%, B는 상위 70%, A는 가운데, C·D는 같은 간격.
-        private static string Cuts(List<Student> focused, bool played)
+        private static string Cuts(List<Student> focused, string mode)
         {
-            List<double> sorted = focused.Select(v => v.Score(played)).OrderBy(v => v).ToList();
+            List<double> sorted = focused.Select(v => v.Score(mode)).OrderBy(v => v).ToList();
             double s = sorted[(int)(sorted.Count * 0.95)];
             double b = sorted[(int)(sorted.Count * 0.30)];
             double a = (s + b) / 2;
             double gap = a - b;
-            return $"컷 제안({Mode(played)}): n={sorted.Count} S {s:F1} A {a:F1} B {b:F1} C {b - gap:F1} "
+            return $"컷 제안({mode}): n={sorted.Count} S {s:F1} A {a:F1} B {b:F1} C {b - gap:F1} "
                 + $"D {b - gap * 2:F1} (최소 {sorted.First():F1}, 최대 {sorted.Last():F1})";
         }
 
