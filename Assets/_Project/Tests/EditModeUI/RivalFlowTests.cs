@@ -56,7 +56,8 @@ namespace NthLife.UI.Tests
 
                 rig.Get<AdmissionSession>("_admissionSession").ChooseTrack(SuneungRules.Science);
                 rig.Call("ShowExamResult");
-                Assert.That(ExamTexts(rig), Has.Member($"소꿉친구 바다 · {when} 40.0점으로 대학에 갔어요"));
+                // 실력 40을 놀이 수능 점수로 바꾸면 55점이에요 (게시판 14).
+                Assert.That(ExamTexts(rig), Has.Member($"소꿉친구 바다 · {when} 55.0점으로 대학에 갔어요"));
             }
         }
 

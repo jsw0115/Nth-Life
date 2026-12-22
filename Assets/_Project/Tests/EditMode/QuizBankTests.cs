@@ -124,7 +124,14 @@ namespace NthLife.Tests
             foreach (string name in s_files)
             {
                 byte[] copy = File.ReadAllBytes(AssetPath(root, name));
-                Assert.That(copy, Is.EqualTo(File.ReadAllBytes(Path.Combine(source, name + ".json"))), name);
+                // 수능 놀이 문제는 v2에 없어서 v1이 원본이에요 (게시판 14).
+                string file = Path.Combine(source, name + ".json");
+                if (!File.Exists(file))
+                {
+                    file = Path.Combine(root, "data", "quiz_bank", "v1", name + ".json");
+                }
+
+                Assert.That(copy, Is.EqualTo(File.ReadAllBytes(file)), name);
             }
         }
 
