@@ -167,6 +167,30 @@ namespace NthLife.Tests
         [Test]
         public void YearEndSweepsLeftoversWithTheirDays()
         {
+            EndYearWithLeftovers();
+            Assert.That(_work.Inbox.Items.Select(i => (i.Kind, i.Day)), Is.EqualTo(new[]
+            {
+                (WorkEventKind.ForcedOvertime, 5), (WorkEventKind.ServerOutage, 6),
+                (WorkEventKind.DeadlineOvertime, 360),
+            }));
+            Assert.That(_work.Events.Active, Is.Null);
+            Assert.That(_work.Events.Waiting, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void ReviewIsDueOnlyWhileLeftoversWaitAtYearEnd()
+        {
+            EndYearWithLeftovers();
+            Assert.That(_work.InboxReviewDue, Is.True);
+            _work.ClearInbox();
+            Assert.That(_work.InboxReviewDue, Is.False);
+            WorkSessionTests.SettleWithExam(_work);
+            Assert.That(_work.Inbox.Count, Is.EqualTo(0));
+        }
+
+        // 떠 있는 야근, 줄 선 장애·소문, 날이 안 된 마감을 남기고 한 해를 끝내요.
+        private void EndYearWithLeftovers()
+        {
             for (var slot = 0; slot < GameCalendar.SlotsPerYear - 1; slot++)
             {
                 WorkSessionTests.Slot(_school, Place.Work);
@@ -179,19 +203,6 @@ namespace NthLife.Tests
             _work.Events.PassDay(10, true);
             Assert.That(_work.InboxReviewDue, Is.False);
             WorkSessionTests.Slot(_school, Place.Work);
-
-            Assert.That(_work.Inbox.Items.Select(i => (i.Kind, i.Day)), Is.EqualTo(new[]
-            {
-                (WorkEventKind.ForcedOvertime, 5), (WorkEventKind.ServerOutage, 6),
-                (WorkEventKind.DeadlineOvertime, 360),
-            }));
-            Assert.That(_work.Events.Active, Is.Null);
-            Assert.That(_work.Events.Waiting, Is.EqualTo(0));
-            Assert.That(_work.InboxReviewDue, Is.True);
-            _work.ClearInbox();
-            Assert.That(_work.InboxReviewDue, Is.False);
-            WorkSessionTests.SettleWithExam(_work);
-            Assert.That(_work.Inbox.Count, Is.EqualTo(0));
         }
 
         [Test]

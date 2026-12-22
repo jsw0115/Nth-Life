@@ -123,9 +123,7 @@ namespace NthLife.Life
             bool half = late != null;
             if (success)
             {
-                AddPerformance(WorkRules.Gain(WorkRules.DeadlinePassPerformance, half));
-                BossFavor = Clamp100(BossFavor + WorkRules.Gain(WorkRules.DeadlinePassFavor, half));
-                _school.AddMoney(WorkRules.Gain(WorkRules.DeadlineReward, half));
+                PassDeadline(half);
             }
             else
             {
@@ -136,6 +134,13 @@ namespace NthLife.Life
             _school.AddMoney(WorkRules.Gain(WorkRules.TaxiFare, half));
             WorkRules.ApplySnack(_school, snack);
             OvertimeCount++;
+        }
+
+        private void PassDeadline(bool half)
+        {
+            AddPerformance(WorkRules.Gain(WorkRules.DeadlinePassPerformance, half));
+            BossFavor = Clamp100(BossFavor + WorkRules.Gain(WorkRules.DeadlinePassFavor, half));
+            _school.AddMoney(WorkRules.Gain(WorkRules.DeadlineReward, half));
         }
 
         /// <summary>서버 장애를 대응했어요. 실적 +3, 평판 +2이고 업무함에서 늦게 하면 절반이에요 (인생 초안 3-7, E-02).</summary>

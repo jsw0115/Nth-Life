@@ -892,14 +892,21 @@ namespace NthLife.UI.Tests
             Assert.That(card.Buttons[1].Enabled, Is.True);
         }
 
-        // 업무함 (게시판 48·72, 결정 580): 해 중간에는 [닫기], 해가 끝났으면 [모두 정리]이고 시험보다 먼저예요.
-        [Test]
-        public void InboxCardListsMissedWorkByDay()
+        // 마감(6월 9일)과 야근(3월 4일)을 놓친 판이에요.
+        private static WorkPlay TwoMissed()
         {
             WorkPlay play = WorkPlay.Begin(firstYears: 1);
             play.Work.Events.Clear();
             play.Work.Miss(new WorkEvent(WorkEventKind.DeadlineOvertime, 100));
             play.Work.Miss(new WorkEvent(WorkEventKind.ForcedOvertime, 3));
+            return play;
+        }
+
+        // 업무함 (게시판 48·72, 결정 580): 회사 카드에 수가 보이고, 해 중간에는 날짜 순서 목록과 [닫기]예요.
+        [Test]
+        public void InboxCardListsMissedWorkByDay()
+        {
+            WorkPlay play = TwoMissed();
             WorkCardData company = play.Presenter().Company(
                 () => { }, () => { }, s_mon, () => { }, () => { }, () => { }, () => { });
             Assert.That(company.Buttons[4].Label, Is.EqualTo("업무함 2"));
@@ -912,7 +919,13 @@ namespace NthLife.UI.Tests
                 Is.EqualTo(new[] { "3월 4일 · 야근 요청", "6월 9일 · 마감 임박", "닫기" }));
             mid.Buttons[0].Click();
             Assert.That(opened, Is.SameAs(play.Work.Inbox.Items[0]));
+        }
 
+        // 해가 끝났으면 [모두 정리]이고 시험보다 먼저예요.
+        [Test]
+        public void YearEndInboxCardClearsBeforeTheExam()
+        {
+            WorkPlay play = TwoMissed();
             play.Year();
             WorkCardData end = play.Presenter().InboxCard(item => { }, () => { }, () => { });
             Assert.That(end.Title, Is.EqualTo("올해 남은 일"));

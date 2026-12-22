@@ -1198,9 +1198,9 @@ namespace NthLife.UI.Tests
             AssertCardFits(popup);
         }
 
-        // 업무함이 가장 긴 모습: 안내 네 줄과 버튼 일곱, 업무함에서 연 카드는 늦었다는 줄과 [나중에]가 더 있어요 (결정 580).
+        // 업무함이 가장 긴 모습이에요: 안내 네 줄과 버튼 일곱 (결정 580).
         [Test]
-        public void InboxCardsFit()
+        public void InboxCardFits()
         {
             WorkPlay play = WorkPlay.AtLevel(3);
             play.Work.Events.Clear();
@@ -1220,6 +1220,13 @@ namespace NthLife.UI.Tests
             WorkCardPopup popup = Build<WorkCardPopup>();
             popup.Bind(play.Presenter().InboxCard(item => { }, () => { }, () => { }));
             AssertCardFits(popup);
+        }
+
+        // 업무함에서 연 카드는 늦었다는 줄과 [나중에]가 더 있어요.
+        [Test]
+        public void LateEventCardsFit()
+        {
+            WorkCardPopup popup = Build<WorkCardPopup>();
             Action none = () => { };
             popup.Bind(WorkEventPresenter.Overtime(none, none, none));
             AssertCardFits(popup);

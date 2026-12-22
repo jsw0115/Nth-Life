@@ -13,7 +13,7 @@ namespace NthLife.UI
     /// </summary>
     public sealed class WorkPresenter
     {
-        // 업무함 카드에 한 번에 보이는 일의 수예요. 버튼 여덟 개에 안내 네 줄이면 화면을 넘어서 하나 줄였어요 (InboxCardsFit).
+        // 업무함 카드에 한 번에 보이는 일의 수예요. 버튼 여덟 개에 안내 네 줄이면 화면을 넘어서 하나 줄였어요 (InboxCardFits).
         private const int MaxInboxButtons = 6;
 
         private readonly SchoolLifeSession _session;

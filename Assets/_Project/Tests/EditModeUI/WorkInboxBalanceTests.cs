@@ -55,11 +55,7 @@ namespace NthLife.UI.Tests
             var result = new Result();
             for (var year = 1; year <= Years; year++)
             {
-                if (habit == Habit.Now)
-                {
-                    HandleAllNow(work);
-                }
-
+                HandleNow(work, habit);
                 play.Year();
                 ReviewInbox(work, habit);
                 result.Performance.Add(work.Performance);
@@ -69,14 +65,22 @@ namespace NthLife.UI.Tests
                 }
             }
 
-            TestContext.WriteLine($"{career} {ability} {habit}: 승진 {string.Join("·", result.Promoted)} | 실적 "
-                + $"{string.Join(" ", result.Performance)} | 호감 {work.BossFavor} 평판 {work.Reputation} "
-                + $"워라밸 {work.LifePointsEarned}");
+            Print($"{career} {ability} {habit}", result, work);
             return result;
         }
 
-        private static void HandleAllNow(WorkSession work)
+        private static void Print(string name, Result result, WorkSession work) =>
+            TestContext.WriteLine($"{name}: 승진 {string.Join("·", result.Promoted)} | 실적 "
+                + $"{string.Join(" ", result.Performance)} | 호감 {work.BossFavor} 평판 {work.Reputation} "
+                + $"워라밸 {work.LifePointsEarned}");
+
+        private static void HandleNow(WorkSession work, Habit habit)
         {
+            if (habit != Habit.Now)
+            {
+                return;
+            }
+
             work.Events.PassDay(GameCalendar.DaysInYear - 1, true);
             for (WorkEvent e = work.Events.Claim(); e != null; e = work.Events.Claim())
             {

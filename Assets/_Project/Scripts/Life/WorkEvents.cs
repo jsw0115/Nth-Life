@@ -273,6 +273,14 @@ namespace NthLife.Life
             }
 
             CheckSave(data);
+            RestoreWaiting(data);
+            Active = data.has_active
+                ? new WorkEvent((WorkEventKind)data.active_kind, data.active_day) { Remaining = data.active_remaining }
+                : null;
+        }
+
+        private void RestoreWaiting(WorkEventsSaveData data)
+        {
             for (int i = 0; i < data.pending_days.Count; i++)
             {
                 _pending.Add((data.pending_days[i], (WorkEventKind)data.pending_kinds[i]));
@@ -283,10 +291,6 @@ namespace NthLife.Life
             {
                 _queue.Enqueue((dated ? data.queue_days[i] : UnknownDay, (WorkEventKind)data.queue[i]));
             }
-
-            Active = data.has_active
-                ? new WorkEvent((WorkEventKind)data.active_kind, data.active_day) { Remaining = data.active_remaining }
-                : null;
         }
 
         // 일정은 한 해 안의 날이고, 줄에 사건이 있으면 떠 있는 사건도 있어요 (줄은 늘 떠 있는 사건 뒤에 서요).
