@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using NthLife.Characters;
 using NthLife.Core;
 using NthLife.DataModels;
 using NthLife.Life;
@@ -87,7 +88,9 @@ namespace NthLife.UI
         {
             AccountData account = _saves?.Data?.account;
             TownMap map = _grade.Map;
-            bool quiet = _grade.gameObject.activeSelf && !PopupOpen() && !map.Sleeping && map.BubbleText.Length == 0;
+            bool settled = _loop.Slot != null && _loop.Arrived; // 걷는 중에 띄우면 도착할 때 지워져요
+            bool quiet = settled && _grade.gameObject.activeSelf && !PopupOpen() && !map.Sleeping
+                && map.BubbleText.Length == 0;
             if (account == null || !quiet)
             {
                 return;
@@ -110,8 +113,19 @@ namespace NthLife.UI
         {
             (_session.SlotsDone > 0, UiText.ChoiceWord), (_session.Tendency.Score != 0, UiText.TendencyWord),
             (_closet.Coins > 0, UiText.CoinWord), (account.rebirth_stones > 0, UiText.StoneWord),
-            (_work != null && _work.Paid, UiText.MoneyEntryWord),
+            (_work != null && _work.PayCount >= 1, UiText.MoneyEntryWord),
         };
+
+        // 판에 한 번인 때의 코인을 주고, 받았으면 저장해요.
+        private void PayMoment(CoinMoment moment, string why)
+        {
+            int coins = _coins.ForMoment(moment);
+            PayCoins(coins, why);
+            if (coins > 0)
+            {
+                SaveLifeOrAccount();
+            }
+        }
 
         // 졸업·취업·승진·결혼 코인이에요 (게시판 30). 받은 기록은 판에, 코인은 계정에 남아서 부르는 쪽이 함께 저장해요.
         private void PayCoins(int coins, string why)

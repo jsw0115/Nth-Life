@@ -156,19 +156,6 @@ namespace NthLife.UI.Tests
         }
 
         [Test]
-        public void FirstSalaryCountsAsPaidFromThenOn()
-        {
-            WorkPlay play = WorkPlay.Begin();
-            Assert.That(play.Work.Paid, Is.False);
-            for (int day = 0; day < GameCalendar.DaysIn(0); day++)
-            {
-                play.Work.PassDay(0, day);
-            }
-
-            Assert.That(play.Work.Paid, Is.True);
-        }
-
-        [Test]
         public void ClosetAsksOnceMoreAndCheersAfterBuying()
         {
             using (TownRig rig = TownRig.AtAcademy())
@@ -203,6 +190,41 @@ namespace NthLife.UI.Tests
                 rig.Call("OnGradeAction");
                 Assert.That(rig.Get<FinalView>("_final").gameObject.activeSelf, Is.True);
                 Assert.That(worn.GetValue(rig.Map), Is.Not.Null);
+            }
+        }
+
+        // 지금 단계에 안 보이는 옷을 샀을 때는 "잘 어울려요"라고 하지 않아요 (게시판 66).
+        [Test]
+        public void BoughtOutfitThatDoesNotFitIsNotWorn()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                var view = rig.Get<ClosetView>("_closetView");
+                var closet = new Closet(new ClosetData { coins = 1000 });
+                view.Open(closet, new Appearance(), "male", "elementary", null);
+                view.Select("shop_doctor");
+                Tap(view);
+                Tap(view);
+                Assert.That(closet.Owns("shop_doctor"), Is.True);
+                Assert.That(Texts(view), Does.Not.Contain(UiText.ClosetCheer));
+            }
+        }
+
+        // 졸업·취업 코인은 받은 기록이 판과 함께 저장돼서, 껐다 켜도 또 받지 않아요 (게시판 30).
+        [TestCase(CoinMoment.Graduation)]
+        [TestCase(CoinMoment.Hired)]
+        public void MomentCoinsAreSavedWithTheLife(CoinMoment moment)
+        {
+            JobPlay jobs = JobPlay.Graduated("female");
+            jobs.ReachSeason(Career.Office);
+            Assert.That(jobs.ApplyAndDecide("E", true).Hired, Is.True);
+            using (TownRig rig = TownRig.WithPlay(jobs))
+            {
+                rig.Call("ShowJoin");
+                rig.Call(moment == CoinMoment.Hired ? "StartWork" : "ShowGraduation");
+                var saved = rig.Reload().Data;
+                Assert.That(saved.account.closet.coins, Is.GreaterThanOrEqualTo(LifeCoins.MomentBonus));
+                Assert.That(saved.life.life_coins.moments & (int)moment, Is.Not.Zero);
             }
         }
 
@@ -242,7 +264,10 @@ namespace NthLife.UI.Tests
         {
             var assets = UnityEditor.AssetDatabase.LoadAssetAtPath<UiAssets>("Assets/_Project/Art/UI/UiAssets.asset");
             string texts = UiText.MoneyEntryWord + UiText.ClosetCheer + "자세히 간단히 다음 그래프는 다음 달부터 나와요 다달이 넣을까요? 가입하기 돌아가기"
-                + "코인으로 살까요? 새 옷이에요! 잘 어울려요 마무리로 번 돈 넘으면 받아요 리팩토링 한 칸이면 −30";
+                + "코인으로 살까요? 새 옷이에요! 잘 어울려요 마무리로 번 돈 넘으면 받아요 리팩토링 한 칸이면 −30"
+                + "섞어 내기 · 나머지만 대출 해마다 연봉에서 갚아요 이번 인생에서 불릴 이름이에요 다달이 원씩 넣을까요 "
+                + "개발자로 첫 마감이나 앱 출시를 해냄 선택 결과 엔딩 노후 계획 승진 시험 트랙 선택 서버 증설 이직 제안 "
+                + "연말 결산 진로 고르기 회사 지원 입사 등록금 휴학 정하기에서 멈췄어요 체력 건강 멘탈 +−0123456789";
             Assert.That(texts.Where(c => !assets.BodyFont.HasCharacter(c, true, true)), Is.Empty);
         }
     }

@@ -226,30 +226,29 @@ namespace NthLife.UI
             _action.SetLabel($"{picked.price}코인으로 살까요?");
         }
 
+        // 가진 옷은 갈아입고, 새 옷은 사요(사면 바로 입어요). 새로 산 옷이 지금 모습에 보이면 true예요.
+        private bool Wear(OutfitData picked)
+        {
+            if (picked == null || _closet.Owns(picked.id))
+            {
+                _closet.Equip(picked?.id);
+                return false;
+            }
+
+            return _closet.Buy(picked) == BuyResult.Bought && Wardrobe.Fits(picked, _gender, _stage);
+        }
+
         private void Act()
         {
             OutfitData picked = _wardrobe.Find(_selected);
-            bool cheer = false;
-            if (picked == null)
-            {
-                _closet.Equip(null);
-            }
-            else if (_closet.Owns(picked.id))
-            {
-                _closet.Equip(picked.id);
-            }
-            else if (_asking != picked.id)
+            if (picked != null && !_closet.Owns(picked.id) && _asking != picked.id)
             {
                 Ask(picked);
                 return;
             }
-            else if (_closet.Buy(picked) == BuyResult.Bought)
-            {
-                _closet.Equip(picked.id);
-                cheer = true;
-            }
 
-            _asking = null;
+            bool cheer = Wear(picked);
+            _asking = null; // 산 뒤나 갈아입은 뒤에는 다시 물어요
             Changed?.Invoke();
             Refresh();
             if (cheer)

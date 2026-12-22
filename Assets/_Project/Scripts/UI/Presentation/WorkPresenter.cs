@@ -44,7 +44,7 @@ namespace NthLife.UI
             {
                 Hud = Hud("연말 결산"),
                 Title = $"{_session.Age}세 결산", RepayPercent = _work.RepayPercent, ShowRepay = hasLoan,
-                PickRepay = pickRepay, Confirm = confirm,
+                PickRepay = pickRepay, Confirm = confirm, Highlights = Highlights(report), Note = Note(report),
             };
             data.Lines.Add(BonusLine(report));
             data.Lines.AddRange(PromotionLines(report));
@@ -59,8 +59,6 @@ namespace NthLife.UI
             data.Lines.Add(MoneyLine(report));
             AddHouseLine(data.Lines);
             AddHobbyLine(data.Lines);
-            data.Highlights = Highlights(report);
-            data.Note = Note(report);
             return data;
         }
 

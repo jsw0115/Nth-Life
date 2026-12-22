@@ -303,8 +303,7 @@ namespace NthLife.UI
             }
             else if (_loop.Queued.HasValue)
             {
-                string next = UiText.PlaceName(_loop.Queued.Value);
-                _grade.Map.SetHint($"다음은 {next} · 다시 누르면 취소", false);
+                _grade.Map.SetHint($"다음은 {UiText.PlaceName(_loop.Queued.Value)} · 다시 누르면 취소", false);
             }
             else
             {
@@ -491,12 +490,7 @@ namespace NthLife.UI
             graduation.Dress = _grade.Map.DressLikeMe;
             _graduation.Bind(graduation);
             ShowOnly(_graduation);
-            int coins = _coins.ForMoment(CoinMoment.Graduation);
-            PayCoins(coins, "졸업");
-            if (coins > 0)
-            {
-                SaveLifeOrAccount();
-            }
+            PayMoment(CoinMoment.Graduation, "졸업");
         }
 
         private void OnServeMilitary()
@@ -854,7 +848,7 @@ namespace NthLife.UI
         private void ShowEnrollResult()
         {
             EnrollResultScreenData enrolled = _admissionPresenter.EnrollResult();
-            enrolled.Dress = _grade.Map.DressLikeMe;
+            enrolled.Dress = _admissionSession.SkippedCollege ? null : (Action<CharacterRig>)_grade.Map.DressLikeMe;
             _enrollResult.Bind(enrolled);
             ShowOnly(_enrollResult);
         }

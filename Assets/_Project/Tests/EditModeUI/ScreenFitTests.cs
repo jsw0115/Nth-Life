@@ -836,7 +836,9 @@ namespace NthLife.UI.Tests
             AssertFits(path);
             _admission.SkipCollege();
             EnrollResultView result = Build<EnrollResultView>();
-            result.Bind(presenter.EnrollResult());
+            EnrollResultScreenData enrolled = presenter.EnrollResult();
+            enrolled.Dress = figure => { }; // 캐릭터와 꽃가루 자리까지 재요 (게시판 16)
+            result.Bind(enrolled);
             AssertFits(result);
         }
 
@@ -875,7 +877,10 @@ namespace NthLife.UI.Tests
             LayoutRebuilder.ForceRebuildLayoutImmediate(modal);
             Assert.That(LayoutUtility.GetPreferredHeight(modal), Is.LessThanOrEqualTo(Height), "팝업 세로 넘침");
             GraduationView graduation = Build<GraduationView>();
-            graduation.Bind(presenter.Graduation(() => { }, () => { }));
+            GraduationScreenData graduated = presenter.Graduation(() => { }, () => { });
+            graduated.Dress = figure => { };
+            graduated.NeedsMilitary = true; // 병역 줄과 버튼 둘이 있는 가장 높은 경우예요
+            graduation.Bind(graduated);
             AssertFits(graduation);
         }
 
@@ -908,7 +913,9 @@ namespace NthLife.UI.Tests
             play.Job.StartMilitary().RunToEnd();
             play.Job.ConfirmHire();
             HireView hire = Build<HireView>();
-            hire.Bind(presenter.Hire(() => { }));
+            HireScreenData hired = presenter.Hire(() => { });
+            hired.Dress = figure => { };
+            hire.Bind(hired);
             AssertFits(hire);
         }
 

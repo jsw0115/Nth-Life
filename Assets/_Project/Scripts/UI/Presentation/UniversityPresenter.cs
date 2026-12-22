@@ -56,7 +56,7 @@ namespace NthLife.UI
                 LoanLabel = "등록금 대출로 내기", CashLabel = "현금으로 내기",
                 LivingLabel = $"생활비 대출 {ManWon(bill.MaxLivingLoan)} 받기", Settle = settle,
                 MixLabel = bill.MustBorrowTuition && _session.Money > 0 ? "섞어 내기 · 나머지만 대출" : string.Empty,
-                LoanNote = $"대출은 연 {UniversityRules.LoanRate * 100:0.0}% 이자 · 취업한 뒤 월급에서 갚아요",
+                LoanNote = $"대출은 연 {UniversityRules.LoanRate * 100:0.0}% 이자 · 취업한 뒤 해마다 연봉에서 갚아요",
                 Mix = mix ?? (living => { }),
             };
             data.Lines.Add(Line("등록금", bill.Tuition));

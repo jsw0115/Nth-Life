@@ -41,14 +41,19 @@ namespace NthLife.UI
 
             if (data.Highlights.Count > 0)
             {
-                ClayButton more = Ui.ActionButton(_lines, brief ? "자세히" : "간단히", ButtonKind.Secondary);
-                UiFactory.Size(more, -1f, 40f);
-                more.OnClick(() =>
-                {
-                    _open = !_open;
-                    ShowLines(data);
-                });
+                AddMoreButton(data, brief ? "자세히" : "간단히");
             }
+        }
+
+        private void AddMoreButton(YearEndScreenData data, string label)
+        {
+            ClayButton more = Ui.ActionButton(_lines, label, ButtonKind.Secondary);
+            UiFactory.Size(more, -1f, 40f);
+            more.OnClick(() =>
+            {
+                _open = !_open;
+                ShowLines(data);
+            });
         }
 
         /// <summary>값을 보여 줘요. 버튼 동작은 데이터 안의 Action이에요.</summary>

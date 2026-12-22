@@ -51,18 +51,18 @@ namespace NthLife.UI
             _grade.SetStatus(string.Empty);
             RefreshTown();
             ShowOnly(_grade);
-            if (_session.Gauges.LowestSurvival() >= _rules.warning_threshold)
-            {
-                _loop.Tap(Place.Work); // 첫 칸은 회사("더 일하기")예요. 지쳤으면 집에 둬요 (게시판 55)
-            }
-
+            GoToWorkFirst();
             NextSlot();
             ShowMoveCardIfDue(); // 첫 입사에만 "독립할까요?" (구현계획_주거 H7)
-            int coins = _coins.ForMoment(CoinMoment.Hired);
-            PayCoins(coins, "취업");
-            if (coins > 0)
+            PayMoment(CoinMoment.Hired, "취업");
+        }
+
+        // 첫 칸은 회사("더 일하기")예요. 지쳤으면 시간이 멈추지 않게 있던 곳에 둬요 (게시판 55).
+        private void GoToWorkFirst()
+        {
+            if (_session.Gauges.LowestSurvival() >= _rules.warning_threshold)
             {
-                SaveLifeOrAccount();
+                _loop.Tap(Place.Work);
             }
         }
 
@@ -127,11 +127,7 @@ namespace NthLife.UI
             (string company, int performance) = BeforeWorkSettle();
             YearEndReport report = _work.Settle();
             AfterWorkSettle(company, performance, report);
-            if (report.Promotion == PromotionOutcome.Promoted)
-            {
-                PayCoins(_coins.ForPromotion(_work.Level), "승진"); // 아래 SaveLifeIfAllowed가 함께 써요
-            }
-
+            PayPromotion(report);
             SyncTeamRest(); // 사직·정년퇴직 결산이면 팀이 비어서 의자 덤도 0이에요
             CheckWorkAchievements(); // 승진·첫 배포·완납은 결산에서 정해져요
             RejoinJobSearchIfResigned(report);
@@ -148,6 +144,15 @@ namespace NthLife.UI
             }
 
             NextAfterYearEnd();
+        }
+
+        // 승진 코인이에요. 결산을 확인한 저장이 함께 써요 (게시판 30).
+        private void PayPromotion(YearEndReport report)
+        {
+            if (report.Promotion == PromotionOutcome.Promoted)
+            {
+                PayCoins(_coins.ForPromotion(_work.Level), "승진");
+            }
         }
 
         // 다음 칸으로 가요. 은퇴면 노후, 트랙·서버 증설을 골라야 하면 그 카드가 떠요(ShowWorkStep). 카드가 떠 있으면

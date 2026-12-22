@@ -226,8 +226,6 @@ namespace NthLife.Life
         private int _startSlot;
         private int _yearPay;
 
-        /// <summary>월급을 한 번이라도 받았는지 (게시판 57).</summary>
-        public bool Paid => _yearPay > 0 || TotalYears > 0;
         private int _yearLiving;
         private int _performanceCarry;
         private bool _officeBreakup;
