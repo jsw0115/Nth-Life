@@ -25,7 +25,8 @@ namespace NthLife.UI
             UiFactory.Size(room, Width, Height);
             room.Fill.gameObject.AddComponent<Mask>().showMaskGraphic = true;
             Transform inside = room.Fill.transform;
-            Place(ui.Box(inside, "창문", new BoxStyle(UiTheme.Hex(0xBFE3F0), UiTheme.Ink, 4, 1.5f, 0)).Rect, 22f, 62f, 28f, 24f);
+            ClayBox window = ui.Box(inside, "창문", new BoxStyle(UiTheme.Hex(0xBFE3F0), UiTheme.Ink, 4, 1.5f, 0));
+            Place(window.Rect, 22f, 62f, 28f, 24f);
             RectTransform cell = ui.Node(inside, "면접관");
             Place(cell, 0f, 8f, Height * 2f / 3f, Height - 12f);
             Dress(CharacterRig.Create(ui.Parts, cell), ui.Parts, company);
