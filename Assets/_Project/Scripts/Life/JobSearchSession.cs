@@ -301,30 +301,27 @@ namespace NthLife.Life
         /// 취업 준비 상태와 지원 시즌을 저장 칸에 담아요 (구현계획_저장 Task 3b, 결정 382·386). 회사 표는 데이터에서 다시
         /// 읽고, 보기 거르기·칸 알림은 <c>attached</c>만 담아 되살릴 때 다시 붙여요 (S14).
         /// </summary>
-        public JobSaveData ToSave()
+        public JobSaveData ToSave() => new JobSaveData
         {
-            return new JobSaveData
-            {
-                phase = (int)Phase,
-                has_career = HasCareer,
-                career = (int)Career,
-                education = (int)Education,
-                university_grade = UniversityGrade ?? string.Empty,
-                prep_years = PrepYears,
-                certificate_progress = CertificateProgress,
-                certificates = Certificates,
-                practice_level = PracticeLevel,
-                interview_study_pending = InterviewStudyPending,
-                has_suit = HasSuit,
-                intern_done = InternDone,
-                served_here = _servedHere,
-                attached = _attached,
-                practice_carry = _practiceCarry,
-                certificate_carry = _certificateCarry,
-                season = SeasonToSave(),
-                recent_questions = new List<string>(_recentQuestions),
-            };
-        }
+            phase = (int)Phase,
+            has_career = HasCareer,
+            career = (int)Career,
+            education = (int)Education,
+            university_grade = UniversityGrade ?? string.Empty,
+            prep_years = PrepYears,
+            certificate_progress = CertificateProgress,
+            certificates = Certificates,
+            practice_level = PracticeLevel,
+            interview_study_pending = InterviewStudyPending,
+            has_suit = HasSuit,
+            intern_done = InternDone,
+            served_here = _servedHere,
+            attached = _attached,
+            practice_carry = _practiceCarry,
+            certificate_carry = _certificateCarry,
+            season = SeasonToSave(),
+            recent_questions = new List<string>(_recentQuestions),
+        };
 
         /// <summary>
         /// 저장한 취업 준비 상태로 되살려요 (S14). 막 만든 세션에만, 학교·입시·대학이 되살아난 뒤 학교 칸 중간보다 앞에

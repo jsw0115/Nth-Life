@@ -1173,7 +1173,7 @@ namespace NthLife.UI.Tests
             };
         }
 
-        // 면접관과 말풍선까지 스크롤 없이 한눈에 보여요 (게시판 10). 보기가 5개인 S급이 가장 빠듯해요.
+        // 면접관과 말풍선까지 스크롤 없이 한눈에 보여요 (게시판 10). [보기 지우기]나 정답·해설이 있을 때도 같아요.
         [TestCase("S")]
         [TestCase("A")]
         [TestCase("B")]
@@ -1185,14 +1185,26 @@ namespace NthLife.UI.Tests
             QuizView quiz = Build<QuizView>();
             while (!app.Interview.Done)
             {
-                quiz.Bind(play.Presenter().Quiz(app.Interview, JobPresenter.InterviewTitle(app.Company), i => { }));
-                AssertFits(quiz);
-                var scroll = quiz.GetComponentInChildren<ScrollRect>();
-                Assert.That(scroll.content.rect.height, Is.LessThanOrEqualTo(scroll.viewport.rect.height),
-                    app.Interview.Current.Text);
+                QuizScreenData data = play.Presenter().Quiz(
+                    app.Interview, JobPresenter.InterviewTitle(app.Company), i => { });
+                AssertNoScroll(quiz, data);
+                data.HelpLabel = "보기 지우기 3 · 말하기 실력";
+                AssertNoScroll(quiz, data);
+                data.Revealed = true;
+                data.Explanation = "받는 사람이 바로 움직일 수 있게 할 일과 기한을 먼저 적고, 까닭은 그 뒤에 짧게 붙여요.";
+                AssertNoScroll(quiz, data);
                 app.Interview.Answer(0);
                 app.Interview.Next();
             }
+        }
+
+        private static void AssertNoScroll(QuizView quiz, QuizScreenData data)
+        {
+            quiz.Bind(data);
+            AssertFits(quiz);
+            var scroll = quiz.GetComponentInChildren<ScrollRect>();
+            Assert.That(scroll.content.rect.height, Is.LessThanOrEqualTo(scroll.viewport.rect.height),
+                $"{data.Question} / {data.HelpLabel} / {data.Revealed}");
         }
 
         [Test]

@@ -47,6 +47,7 @@ namespace NthLife.Life
         {
             var questions = new List<QuizQuestionData>();
             AddSchool(questions, record);
+            AddActivity(questions, record);
             AddWork(questions, record);
             return questions.Count > 0 ? questions[random.Next(questions.Count)] : Memory();
         }
@@ -66,7 +67,10 @@ namespace NthLife.Life
                     "처음 하는 일에 먼저 부딪혀 보는 용기", "낯선 사람들과 어울려 지내는 법",
                     "혼자서도 하루 계획을 지키는 습관", "늦잠을 오래 자는 요령", "딱히 떠오르는 것이 없다"));
             }
+        }
 
+        private static void AddActivity(List<QuizQuestionData> questions, LifeRecord record)
+        {
             if (record.Activity != null)
             {
                 questions.Add(Question("record_activity",

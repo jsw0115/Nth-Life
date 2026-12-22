@@ -188,9 +188,7 @@ namespace NthLife.Life
             var app = new JobApplication { Company = company, ShownRate = shown };
             if (Career == Career.Developer)
             {
-                app.CodingTest = InterviewSession.CodingTest(
-                    _bank, grade, _random, Profile().Ability, _recentQuestions);
-                RememberQuestions(app.CodingTest);
+                app.CodingTest = NewCodingTest(grade);
             }
             else
             {

@@ -18,6 +18,14 @@ namespace NthLife.Life
         /// <summary>방금 만든 시험의 문항을 기억해요. 저장하기 전에 불러요.</summary>
         public void RememberQuestions(InterviewSession run) => Remember(run.Items.Select(item => item.QuestionId));
 
+        private InterviewSession NewCodingTest(string grade)
+        {
+            InterviewSession test = InterviewSession.CodingTest(
+                _bank, grade, _random, Profile().Ability, _recentQuestions);
+            RememberQuestions(test);
+            return test;
+        }
+
         // 다시 낸 문항은 맨 뒤로 옮겨요. 없어도 되는 값이라 세이브의 이상한 id는 예외 없이 버려요 (판을 잃지 않게, S9).
         private void Remember(IEnumerable<string> ids)
         {
