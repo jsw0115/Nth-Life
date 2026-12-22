@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using NthLife.DataModels;
+using NthLife.Gauges;
 
 namespace NthLife.Life
 {
@@ -13,8 +14,9 @@ namespace NthLife.Life
         /// <summary>놓친 일이 쌓인 업무함이에요.</summary>
         public WorkInbox Inbox { get; } = new WorkInbox();
 
-        /// <summary>한 해가 끝나 결산 앞에 업무함을 정리할 차례인지예요. 비어 있으면 false예요.</summary>
-        public bool InboxReviewDue => YearEndPending && Inbox.Count > 0;
+        /// <summary>한 해가 끝나 결산 앞에 업무함을 정리할 차례인지예요. 비었거나 동료의 부탁만 있으면 false예요.</summary>
+        public bool InboxReviewDue =>
+            YearEndPending && Inbox.Items.Any(item => item.Kind != WorkEventKind.ColleagueFavor);
 
         /// <summary>
         /// 놓친 일을 벌점 없이 업무함에 넣고 true예요. 화면(8초)과 꺼 둔 진행, 해가 끝날 때가 모두 이 메서드를 써요. 소문은 그해
@@ -50,7 +52,77 @@ namespace NthLife.Life
                 }
             }
 
-            Inbox.Clear();
+            Inbox.ClearKeepingFavor();
+        }
+
+        /// <summary>맡기거나 부탁할 수 있는 일이에요. 사직서와 동료의 부탁은 내가 해요 (게시판 74).</summary>
+        public static bool CanHandOver(WorkEventKind kind) => kind == WorkEventKind.ForcedOvertime
+            || kind == WorkEventKind.DeadlineOvertime || kind == WorkEventKind.ServerOutage;
+
+        /// <summary>
+        /// 업무함의 일을 후배(이름 번호)에게 맡겨요. 비용 대신 그 후배 피로가 +1이고 보상은 절반, 부서가 맞으면 전액이에요
+        /// (설계 3-2-3, E-02·E-03). 떠났거나 피로가 가득 찬 후배면 false예요. 내가 한 일이 아니라 야근·장애 횟수는 안 세요.
+        /// </summary>
+        public bool Delegate(InboxItem late, int nameIndex)
+        {
+            int index = Team.IndexOf(nameIndex);
+            if (!IsEmployed || index < 0 || Team.Members[index].Fatigue >= TeamRules.FatigueMax
+                || late == null || !CanHandOver(late.Kind) || !Inbox.Remove(late))
+            {
+                return false;
+            }
+
+            bool half = !TeamRules.Matches(Team.Members[index].Dept, late.Kind);
+            Team.Delegate(index);
+            PayHandedOver(late.Kind, half);
+            return true;
+        }
+
+        /// <summary>그 일을 동료에게 부탁할 수 있는지예요. 갚을 부탁이 있으면 안 돼요 (E-04).</summary>
+        public bool CanAskColleague(InboxItem late) =>
+            IsEmployed && late != null && CanHandOver(late.Kind) && !Inbox.OwesFavor;
+
+        /// <summary>동료에게 부탁해요. 절반을 받고 "동료의 부탁" 한 건이 업무함에 들어와요. 막히면 false예요.</summary>
+        public bool AskColleague(InboxItem late)
+        {
+            if (!CanAskColleague(late) || !Inbox.Remove(late))
+            {
+                return false;
+            }
+
+            PayHandedOver(late.Kind, true);
+            Inbox.Add(new InboxItem(WorkEventKind.ColleagueFavor, late.Day));
+            return true;
+        }
+
+        /// <summary>동료의 부탁을 갚아요. 보상 없이 멘탈만 들어요 (E-04). 업무함에 없으면 false예요.</summary>
+        public bool RepayFavor(InboxItem late)
+        {
+            if (late?.Kind != WorkEventKind.ColleagueFavor || !Inbox.Remove(late))
+            {
+                return false;
+            }
+
+            WorkRules.AddSurvival(_school, GaugeType.Mental, WorkRules.FavorMental);
+            return true;
+        }
+
+        // 남이 대신 한 일의 이로운 값이에요. 야식·멘탈 같은 비용은 없어요.
+        private void PayHandedOver(WorkEventKind kind, bool half)
+        {
+            if (kind == WorkEventKind.ForcedOvertime)
+            {
+                OvertimeGains(half);
+            }
+            else if (kind == WorkEventKind.DeadlineOvertime)
+            {
+                PassDeadline(half);
+                _school.AddMoney(WorkRules.Gain(WorkRules.TaxiFare, half));
+            }
+            else
+            {
+                OutageGains(half);
+            }
         }
 
         // 해의 마지막 칸이 끝났어요: 떠 있거나 줄 서거나 날이 안 된 일을 원래 날짜로 업무함에 옮겨요 (게시판 72).

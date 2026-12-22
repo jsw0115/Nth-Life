@@ -443,7 +443,7 @@ namespace NthLife.Life
             _school.AddMoney(report.Severance);
             IsRetired = report.Retired;
             TotalYears++;
-            Inbox.Clear();
+            Inbox.ClearKeepingFavor();
             EndCareerYear(report);
             EndDeveloperYear();
             EndTeamYear();

@@ -105,6 +105,8 @@ namespace NthLife.DataModels
         public int[] members_fatigue = new int[0];
         /// <summary>팀원마다 이름 번호 (<c>TeamMember.NameIndex</c>). 칸이 없거나 비면 이름 번호에서 순서로 다시 만들어요.</summary>
         public int[] members_name_index = new int[0];
+        /// <summary>팀원에게 맡긴 일의 수예요 (게시판 74). 예전 세이브에는 없어서 0이에요.</summary>
+        public int[] members_delegated;
         /// <summary>커피머신 해 카운트 (<c>WorkTeam.CoffeeTick</c>).</summary>
         public int coffee_tick;
     }

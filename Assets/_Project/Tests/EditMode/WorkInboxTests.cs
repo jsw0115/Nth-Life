@@ -163,6 +163,139 @@ namespace NthLife.Tests
             Assert.That(_work.Inbox.Count, Is.EqualTo(0));
         }
 
+        // ---- 처리 방법 (게시판 74, 설계 3-2-3, E-02~E-04) ----
+
+        private TeamMember Junior(Dept dept = Dept.None)
+        {
+            TeamMember member = _work.Team.Hire();
+            _work.Team.Assign(_work.Team.Members.Count - 1, dept);
+            return member;
+        }
+
+        [Test]
+        public void DelegatingPaysHalfAndTiresTheJuniorInsteadOfMe()
+        {
+            TeamMember junior = Junior(Dept.Dev);
+            InboxItem item = Missed(_work, WorkEventKind.ForcedOvertime);
+            var before = Ledger();
+            Assert.That(_work.Delegate(item, junior.NameIndex), Is.True);
+            Assert.That(_work.Performance - before.performance, Is.EqualTo(WorkRules.ForcedAcceptPerformance / 2));
+            Assert.That(_work.BossFavor - before.favor, Is.EqualTo(WorkRules.ForcedAcceptFavor / 2));
+            Assert.That(_school.Money - before.money, Is.EqualTo(WorkRules.TaxiFare / 2));
+            Assert.That(_school.Gauges.Get(GaugeType.Mental), Is.EqualTo(before.mental), "비용은 후배 피로예요");
+            Assert.That((junior.Fatigue, junior.Delegated), Is.EqualTo((1, 1)));
+            Assert.That(_work.OvertimeCount, Is.EqualTo(0), "내가 한 야근이 아니에요");
+            Assert.That(_work.Inbox.Count, Is.EqualTo(0));
+            Assert.That(_work.Delegate(item, junior.NameIndex), Is.False, "두 번 맡기지 못해요");
+        }
+
+        // E-03: 개발 = 서버 장애, 기획 = 마감, 영업 = 야근. 부서가 맞으면 늦었어도 전액이에요.
+        [TestCase(Dept.Dev, WorkEventKind.ServerOutage)]
+        [TestCase(Dept.Planning, WorkEventKind.DeadlineOvertime)]
+        [TestCase(Dept.Sales, WorkEventKind.ForcedOvertime)]
+        public void MatchingDeptPaysInFull(Dept dept, WorkEventKind kind)
+        {
+            TeamMember junior = Junior(dept);
+            var before = Ledger();
+            Assert.That(_work.Delegate(Missed(_work, kind), junior.NameIndex), Is.True);
+            int full = kind == WorkEventKind.ServerOutage ? WorkRules.OutageFixPerformance
+                : kind == WorkEventKind.DeadlineOvertime
+                    ? WorkRules.DeadlinePassPerformance : WorkRules.ForcedAcceptPerformance;
+            Assert.That(_work.Performance - before.performance, Is.EqualTo(full));
+        }
+
+        [Test]
+        public void TiredOrGoneJuniorsCannotTakeWork()
+        {
+            TiredMembers(1);
+            InboxItem item = Missed(_work, WorkEventKind.ServerOutage);
+            var before = Ledger();
+            Assert.That(_work.Delegate(item, _work.Team.Members[0].NameIndex), Is.False, "피로 4");
+            Assert.That(_work.Delegate(item, 5), Is.False, "없는 팀원");
+            Assert.That(Ledger(), Is.EqualTo(before));
+            Assert.That(_work.Inbox.Count, Is.EqualTo(1));
+        }
+
+        // 맡기다 피로가 4가 되면 지금 있는 사직서 규칙이 이어져요.
+        [Test]
+        public void DelegatingToFourLeadsToAResignation()
+        {
+            TeamMember junior = Junior();
+            for (var i = 0; i < TeamRules.FatigueMax; i++)
+            {
+                Assert.That(_work.Delegate(Missed(_work, WorkEventKind.ServerOutage, i), junior.NameIndex), Is.True);
+            }
+
+            Assert.That(_work.ResigningIndex, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void ResignationAndFavorCannotBeHandedOver()
+        {
+            TiredMembers(1);
+            TeamMember junior = Junior();
+            InboxItem resignation = Missed(_work, WorkEventKind.TeamResignation);
+            Assert.That(_work.Delegate(resignation, junior.NameIndex), Is.False);
+            Assert.That(_work.AskColleague(resignation), Is.False);
+        }
+
+        // E-04: 동료에게 부탁하면 절반을 받고 "동료의 부탁"이 들어와요. 갚기 전에는 다시 부탁하지 못해요.
+        [Test]
+        public void AskingAColleagueOwesAFavorUntilRepaid()
+        {
+            var before = Ledger();
+            Assert.That(_work.AskColleague(Missed(_work, WorkEventKind.ServerOutage)), Is.True);
+            Assert.That(_work.Performance - before.performance, Is.EqualTo(WorkRules.OutageFixPerformance / 2));
+            InboxItem favor = _work.Inbox.Items.Single();
+            Assert.That(favor.Kind, Is.EqualTo(WorkEventKind.ColleagueFavor));
+            Assert.That(_work.AskColleague(Missed(_work, WorkEventKind.ForcedOvertime)), Is.False);
+
+            before = Ledger();
+            Assert.That(_work.RepayFavor(favor), Is.True);
+            before.mental += WorkRules.FavorMental;
+            Assert.That(Ledger(), Is.EqualTo(before), "보상이 없어요");
+            Assert.That(_work.RepayFavor(favor), Is.False);
+            Assert.That(_work.CanAskColleague(_work.Inbox.Items.Single()), Is.True);
+        }
+
+        // E-04: 연말 정리와 결산에도 빚은 남고, 그것만으로는 "올해 남은 일"이 뜨지 않아요.
+        [Test]
+        public void TheFavorSurvivesClearingAndSettlement()
+        {
+            Assert.That(_work.AskColleague(Missed(_work, WorkEventKind.ServerOutage)), Is.True);
+            EndYearWithLeftovers();
+            _work.ClearInbox();
+            Assert.That(_work.Inbox.Items.Select(i => i.Kind), Is.EqualTo(new[] { WorkEventKind.ColleagueFavor }));
+            Assert.That(_work.InboxReviewDue, Is.False);
+            WorkSessionTests.SettleWithExam(_work);
+            Assert.That(_work.Inbox.Items.Select(i => i.Kind), Is.EqualTo(new[] { WorkEventKind.ColleagueFavor }));
+        }
+
+        [Test]
+        public void LeavingTheCompanyDropsTheFavor()
+        {
+            Assert.That(_work.AskColleague(Missed(_work, WorkEventKind.ServerOutage)), Is.True);
+            _work.RequestResign();
+            EndYearWithLeftovers();
+            _work.ClearInbox();
+            WorkSessionTests.SettleWithExam(_work);
+            Assert.That(_work.Inbox.Count, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void DelegatedCountRoundTripsAndOldSavesStartAtZero()
+        {
+            TeamMember junior = Junior();
+            _work.Delegate(Missed(_work, WorkEventKind.ServerOutage), junior.NameIndex);
+            var team = new WorkTeam();
+            TeamSaveData save = _work.Team.ToSave();
+            team.Restore(save);
+            Assert.That(team.Members[0].Delegated, Is.EqualTo(1));
+            save.members_delegated = null;
+            team.Restore(save);
+            Assert.That(team.Members[0].Delegated, Is.EqualTo(0));
+        }
+
         // 해의 마지막 칸이 끝나면 떠 있거나 줄 서거나 날이 안 된 일이 원래 날짜로 들어오고, 새 해는 빈 채로 시작해요 (게시판 72).
         [Test]
         public void YearEndSweepsLeftoversWithTheirDays()

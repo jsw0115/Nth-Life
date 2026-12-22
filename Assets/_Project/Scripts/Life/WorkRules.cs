@@ -247,6 +247,9 @@ namespace NthLife.Life
         /// <summary>연말에 정리한 강제 야근 하나의 워라밸 포인트예요. 초안 (게시판 48, E-05).</summary>
         public const int ClearedOvertimePoints = 1;
 
+        /// <summary>동료의 부탁을 갚을 때 드는 멘탈이에요 (초안, 게시판 74).</summary>
+        public const int FavorMental = -5;
+
         /// <summary>
         /// 사건을 마치고 얻는 이로운 값이에요. 업무함에서 늦게 하면 절반이고 소수는 버려요. 초안 (게시판 48, D-04·E-02).
         /// </summary>
