@@ -64,7 +64,7 @@ namespace NthLife.UI
             return _work;
         }
 
-        // 칸을 시작하기 전에 직장 쪽 화면(트랙, 서버 증설, 승진 시험, 연말 결산)이 있으면 띄우고 true예요.
+        // 칸을 시작하기 전에 직장 쪽 화면(트랙, 서버 증설, 업무함 정리, 승진 시험, 연말 결산)이 있으면 띄우고 true예요.
         private bool ShowWorkStep()
         {
             WorkStep step = WorkFlow.BeforeSlot(_work);
@@ -84,6 +84,7 @@ namespace NthLife.UI
                 WorkStep.Track => ShowTrackChoice,
                 WorkStep.Servers => ShowServerOffer,
                 WorkStep.TransferOffer => ShowTransferOffer,
+                WorkStep.Inbox => ShowInbox,
                 WorkStep.Exam => ShowExamIntro,
                 WorkStep.YearEnd => ShowYearEnd,
                 WorkStep.Ending => ShowEnding,

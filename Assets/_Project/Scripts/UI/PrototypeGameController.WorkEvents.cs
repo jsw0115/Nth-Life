@@ -14,6 +14,9 @@ namespace NthLife.UI
         // pending_events.claimed_kind에 담아 켤 때 같은 카드를 다시 띄워요 (구현계획_저장 S13, 결정 429).
         private int _claimedEvent = -1;
 
+        // 탭 연타가 끝나면 마칠 업무함의 일이에요. 말풍선에서 바로 한 마감이면 null이에요.
+        private InboxItem _rushItem;
+
         private void SubscribeWork()
         {
             _tapRush.Finished += OnRushFinished; // 버튼이 아니라 한 번만 오는 알림이라 Guarded로 막지 않아요
@@ -82,30 +85,33 @@ namespace NthLife.UI
 
             WorkEvent claimed = _work.Events.Claim();
             _grade.Map.SetTapBubble(null);
-            OpenWorkEvent(claimed);
+            OpenWorkEvent(claimed, null);
             _claimedEvent = _workCard.gameObject.activeSelf ? (int)claimed.Kind : -1; // 폭락 해 소문은 카드가 없어요
             SaveLifeIfAllowed();
             return true;
         }
 
-        private void OpenWorkEvent(WorkEvent e)
+        // late는 업무함에서 연 일이에요. 말풍선에서 바로 열었으면 null이에요.
+        private void OpenWorkEvent(WorkEvent e, InboxItem late)
         {
             switch (e.Kind)
             {
                 case WorkEventKind.ForcedOvertime:
-                    ShowOvertimeCard();
+                    ShowOvertimeCard(late);
                     break;
                 case WorkEventKind.DeadlineOvertime:
-                    ShowCard(WorkEventPresenter.Deadline(() => Guarded(OnDeadlineStart), () => Guarded(CloseWorkCard)));
+                    ShowCard(WorkEventPresenter.Deadline(() => Guarded(() => OnDeadlineStart(late)),
+                        () => Guarded(() => OnDeadlineSkipped(late)), LaterButton(late)));
                     break;
                 case WorkEventKind.StockRumor:
                     ShowRumorCard();
                     break;
                 case WorkEventKind.TeamResignation:
-                    ShowResignationCard();
+                    ShowResignationCard(late);
                     break;
                 default:
-                    ShowCard(WorkEventPresenter.Outage(() => Guarded(OnOutageHandled)));
+                    ShowCard(WorkEventPresenter.Outage(
+                        () => Guarded(() => OnOutageHandled(late)), LaterButton(late)));
                     break;
             }
         }
@@ -127,10 +133,11 @@ namespace NthLife.UI
             SaveLifeIfAllowed();
         }
 
-        private void ShowOvertimeCard()
+        private void ShowOvertimeCard(InboxItem late)
         {
             ShowCard(WorkEventPresenter.Overtime(
-                () => Guarded(() => ShowSnacks("야근해요", OnOvertimeSnack)), () => Guarded(OnOvertimeDeclined)));
+                () => Guarded(() => ShowSnacks("야근해요", snack => OnOvertimeSnack(snack, late))),
+                () => Guarded(() => OnOvertimeDeclined(late)), LaterButton(late)));
         }
 
         private void ShowSnacks(string title, Action<LateSnack> pick)
@@ -138,23 +145,24 @@ namespace NthLife.UI
             ShowCard(WorkEventPresenter.Snacks(title, snack => Guarded(() => pick(snack))));
         }
 
-        private void OnOvertimeSnack(LateSnack snack)
+        private void OnOvertimeSnack(LateSnack snack, InboxItem late)
         {
-            _work.AcceptOvertime(snack);
-            CloseWorkCard();
+            _work.AcceptOvertime(snack, late);
+            FinishEventCard(late);
         }
 
-        private void OnOvertimeDeclined()
+        private void OnOvertimeDeclined(InboxItem late)
         {
-            _work.DeclineOvertime();
-            CloseWorkCard();
+            _work.DeclineOvertime(late);
+            FinishEventCard(late);
             ShowKaltoeIfPending();
         }
 
         // [도전하기]: 카드를 닫고 탭 연타를 시작해요. 끝나면 OnRushFinished가 와요. 연타 중에는 저장하지 않고 꺼낸 사건도
         // 그대로라, 그 사이 꺼지면 켤 때 마감 카드부터 다시예요 (S4·S13).
-        private void OnDeadlineStart()
+        private void OnDeadlineStart(InboxItem late)
         {
+            _rushItem = late;
             _workCard.Hide();
             _tapRush.Begin();
         }
@@ -168,19 +176,20 @@ namespace NthLife.UI
                 return;
             }
 
-            ShowSnacks(success ? "마감 성공!" : "마감 실패…", snack => OnDeadlineSnack(success, snack));
+            InboxItem late = _rushItem;
+            ShowSnacks(success ? "마감 성공!" : "마감 실패…", snack => OnDeadlineSnack(success, snack, late));
         }
 
-        private void OnDeadlineSnack(bool success, LateSnack snack)
+        private void OnDeadlineSnack(bool success, LateSnack snack, InboxItem late)
         {
-            _work.FinishDeadline(success, snack);
-            CloseWorkCard();
+            _work.FinishDeadline(success, snack, late);
+            FinishEventCard(late);
         }
 
-        private void OnOutageHandled()
+        private void OnOutageHandled(InboxItem late)
         {
-            _work.HandleOutage();
-            CloseWorkCard();
+            _work.HandleOutage(late);
+            FinishEventCard(late);
         }
 
         // [취미] 버튼: 워라밸 포인트로 멘탈을 올리거나 취미를 열어요 (E4).

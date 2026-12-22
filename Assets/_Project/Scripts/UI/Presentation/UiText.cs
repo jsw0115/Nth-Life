@@ -712,6 +712,10 @@ namespace NthLife.UI
         /// <summary>업무함에서 쓰는 일 이름이에요 ("야근 요청").</summary>
         public static string WorkEventName(WorkEventKind kind) => WorkEventLabel(kind).TrimEnd('!');
 
+        /// <summary>업무함 버튼 글자 ("3월 4일 · 야근 요청"). 날짜를 모르는 예전 세이브의 일은 이름만이에요.</summary>
+        public static string InboxItemLabel(InboxItem item) => item.Day == WorkEvents.UnknownDay
+            ? WorkEventName(item.Kind) : $"{GameCalendar.Text(item.Day)} · {WorkEventName(item.Kind)}";
+
         /// <summary>
         /// 사건을 놓쳤을 때 떠오르는 글자 ("업무함 +1 · 야근 요청", 결정 580). 소문은 업무함에 넣지 않아요 (M10). 문구는 제안이에요.
         /// </summary>

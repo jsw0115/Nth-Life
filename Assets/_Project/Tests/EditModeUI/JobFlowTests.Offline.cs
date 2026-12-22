@@ -26,6 +26,7 @@ namespace NthLife.UI.Tests
         {
             using (TownRig rig = WorkingRig())
             {
+                rig.Get<WorkSession>("_work").Events.Clear(); // 업무함이 비어야 바로 결산이에요 (결정 580)
                 BackgroundFor(rig, 10 * Minute);
                 Assert.That(FamilyTitle(rig), Is.EqualTo(OfflinePresenter.Title), "요약 팝업");
                 Assert.That(WorkFlow.BeforeSlot(rig.Get<WorkSession>("_work")), Is.EqualTo(WorkStep.YearEnd));

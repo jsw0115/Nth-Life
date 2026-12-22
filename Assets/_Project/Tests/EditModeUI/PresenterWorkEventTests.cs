@@ -24,6 +24,22 @@ namespace NthLife.UI.Tests
             Assert.That(card.Footer, Is.Empty, "놓쳤을 때의 대답은 없앴어요 (D-06)");
         }
 
+        // 업무함에서 늦게 연 카드: 이로운 값만 절반이고 [나중에]가 있어요 (E-02).
+        [Test]
+        public void LateCardsShowHalvedGains()
+        {
+            WorkCardData overtime = WorkEventPresenter.Overtime(s_none, s_none, s_none);
+            Assert.That(overtime.Message, Does.Contain("실적 +1 · 멘탈 −8 · 상사 호감 +1"));
+            Assert.That(overtime.Message, Does.Contain("늦어서 보상은 절반이에요"));
+            Assert.That(overtime.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "받기", "거절", "나중에" }));
+            WorkCardData deadline = WorkEventPresenter.Deadline(s_none, s_none, s_none);
+            Assert.That(deadline.Message, Does.Contain("성공: 실적 +4"));
+            Assert.That(deadline.Message, Does.Contain("실패: 실적 −5 · 평판 −3"), "실패 벌점은 그대로예요");
+            Assert.That(WorkEventPresenter.Outage(s_none, s_none).Message, Does.Contain("실적 +1 · 평판 +1"));
+            Assert.That(WorkEventPresenter.Resignation("김하늘", true, 1000, s_none, s_none, s_none).Message,
+                Does.Contain("평판 +1"));
+        }
+
         [Test]
         public void OvertimeButtonsCallBack()
         {

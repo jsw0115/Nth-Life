@@ -298,7 +298,7 @@ namespace NthLife.UI
         // 꺼낸 사건 카드를 마을 위에 다시 띄워요 (S5 ②, 결정 429). 사건은 이미 꺼내서 다시 말풍선으로 뜨지 않아요.
         private void ShowClaimedCard()
         {
-            OpenWorkEvent(new WorkEvent((WorkEventKind)_claimedEvent));
+            OpenWorkEvent(new WorkEvent((WorkEventKind)_claimedEvent), null);
             if (!_workCard.gameObject.activeSelf)
             {
                 _claimedEvent = -1; // 띄울 카드가 없어요 (폭락 해의 소문처럼)
