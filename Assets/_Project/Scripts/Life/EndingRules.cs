@@ -91,7 +91,7 @@ namespace NthLife.Life
             return met;
         }
 
-        /// <summary>100세 정산 때 행복한 노후인지예요 (결정 147·159). 갚을 수 있는 빚이 남으면 아니에요 (게시판 77).</summary>
+        /// <summary>100세 정산 때 행복한 노후인지예요 (결정 147·159). 빚이 남으면 아니에요 (게시판 77).</summary>
         public static bool IsHappyOld(int age, int health, int mental, bool inDebt)
         {
             return !inDebt && age >= HappyAge && health >= HappyMin && mental >= HappyMin;

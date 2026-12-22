@@ -78,13 +78,14 @@ namespace NthLife.UI
         /// 생활비 고르기 카드예요: 단계마다 월 생활비와 멘탈, 버튼에는 그렇게 살 때 돈이 떨어지는 나이예요 (게시판 77).
         /// </summary>
         public static WorkCardData Spending(RetirementSession session, RetireActivity[] picks, bool inDebt,
-            Action<int> choose, Action back)
+            Action<int> choose, Action back, bool studentLoan = false)
         {
             List<int> levels = Enumerable.Range(0, s_spending.Length).ToList();
             List<string> lines = levels.Select(level => SpendingLine(session, level)).ToList();
             if (inDebt)
             {
-                lines.Add("100세까지 대출을 다 갚아야 행복한 노후예요");
+                // 은퇴 뒤에는 학자금을 갚을 길이 없어요.
+                lines.Add(studentLoan ? "학자금이 남아 있어 행복한 노후는 못 받아요" : "100세까지 대출을 다 갚아야 행복한 노후예요");
             }
 
             List<CardButton> buttons = levels.Select(level => Button(

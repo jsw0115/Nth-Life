@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using NthLife.DataModels;
 using NthLife.Gauges;
@@ -123,6 +124,32 @@ namespace NthLife.UI.Tests
                 Assert.That(jobs.School.Age, Is.EqualTo(100));
                 Assert.That(Ledger(rig).Filled.Contains(EndingKind.HappyOld), Is.EqualTo(payOff));
                 Assert.That(FinalTexts(rig), payOff ? Does.Contain("행복한 노후") : Does.Not.Contain("행복한 노후"));
+            }
+        }
+
+        // 학자금이 남아도 행복한 노후가 아니에요. 마무리 화면과 정산이 같아요 (게시판 77).
+        [TestCase(0)]
+        [TestCase(10_000_000)]
+        public void StudentLoanLeftAtHundredIsNotHappyOld(int loan)
+        {
+            using (TownRig rig = Retired(out JobPlay jobs, out WorkSession work))
+            {
+                MakeHealthy99(jobs.School);
+                if (loan > 0)
+                {
+                    work.Loan.Borrow(loan);
+                }
+
+                rig.Call("NextSlot");
+                Click(rig, SpendingButton(rig));
+                Assert.That(Message(rig).Contains("학자금"), Is.EqualTo(loan > 0));
+                Click(rig, "돌아가기");
+                Click(rig, "1년 보내기");
+                CloseResult(rig);
+                Assert.That(Ledger(rig).Filled.Contains(EndingKind.HappyOld), Is.EqualTo(loan == 0));
+                Assert.That(FinalTexts(rig), loan == 0 ? Does.Contain("행복한 노후") : Does.Not.Contain("행복한 노후"));
+                List<string> badges = TownRig.NewSaves(rig.Files, true).Data.account.badges;
+                Assert.That(badges.Contains(nameof(EndingKind.HappyOld)), Is.EqualTo(loan == 0));
             }
         }
 

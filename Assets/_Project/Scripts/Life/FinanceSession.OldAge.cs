@@ -11,7 +11,7 @@ namespace NthLife.Life
         /// <summary>자녀가 이미 한 번 도와줬는지예요.</summary>
         public bool ChildHelped { get; private set; }
 
-        /// <summary>생활비 대출이나 주택·전세 대출이 남았는지예요. 학자금은 은퇴 뒤에 갚을 길이 없어서 빼요 (게시판 77).</summary>
+        /// <summary>생활비 대출이나 주택·전세 대출이 남았는지예요. 학자금은 이 세션 밖이라 컨트롤러가 더해요 (게시판 77).</summary>
         public bool HasDebt => LivingLoan.IsOpen || Housing.LoanBalance > 0;
 
         /// <summary>생활비 단계를 골라요. 표에 없는 단계면 ArgumentOutOfRangeException이에요.</summary>

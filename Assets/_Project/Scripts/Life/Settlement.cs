@@ -21,7 +21,7 @@ namespace NthLife.Life
         /// <summary>생존 게이지가 두 번째로 0이 됐는지예요. 행복한 노후를 못 받고 환생석 두 배도 없어요 (결정 158·238·551).</summary>
         public bool SecondZero { get; set; }
 
-        /// <summary>갚을 수 있는 빚(생활비 대출, 주택·전세 대출)이 남았는지예요. 남았으면 행복한 노후를 못 받아요 (게시판 77).</summary>
+        /// <summary>빚(학자금, 생활비 대출, 주택·전세 대출)이 남았는지예요. 남았으면 행복한 노후를 못 받아요 (게시판 77).</summary>
         public bool InDebt { get; set; }
 
         public bool Retired { get; set; }

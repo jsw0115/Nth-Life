@@ -148,8 +148,8 @@ namespace NthLife.UI
         }
 
         // 생활비 단계를 골라요. 고르면 바로 저장하고 노후 카드로 돌아가요 (게시판 77).
-        private void ShowSpending() => ShowCard(EndingPresenter.Spending(NewRetirement(), _picks, _finance.HasDebt,
-            level => Guarded(() => OnSpendingChosen(level)), () => Guarded(ShowOldAge)));
+        private void ShowSpending() => ShowCard(EndingPresenter.Spending(NewRetirement(), _picks, InDebt,
+            level => Guarded(() => OnSpendingChosen(level)), () => Guarded(ShowOldAge), StudentLoan > 0));
 
         private void OnSpendingChosen(int level)
         {
@@ -352,7 +352,7 @@ namespace NthLife.UI
             _endings.Record(_endings.NewlyMet(Facts()));
             GaugeSet gauges = _session.Gauges;
             if (!_session.ZeroLimitReached && EndingRules.IsHappyOld(
-                _session.Age, gauges.Get(GaugeType.Health), gauges.Get(GaugeType.Mental), _finance.HasDebt))
+                _session.Age, gauges.Get(GaugeType.Health), gauges.Get(GaugeType.Mental), InDebt))
             {
                 _endings.Record(new[] { EndingKind.HappyOld });
             }
