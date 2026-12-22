@@ -3,11 +3,12 @@ using System.Linq;
 using System.Text;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace NthLife.UI
 {
     /// <summary>
-    /// SCR-15 코딩 테스트와 SCR-14 면접이 함께 쓰는 문항 화면: 몇 번째 문항인지, 문항, 코드 블록, 보기, 정정당당 문구.
+    /// SCR-15 코딩 테스트와 SCR-14 면접이 함께 쓰는 문항 화면: 몇 번째 문항인지, 면접관(면접만), 문항, 코드 블록, 보기, 정정당당 문구.
     /// 답하면 정답과 해설을 보여 주고 [다음]을 기다려요 (게시판 9). [보기 지우기]·정답·[다음]은 보기 칸에 그때그때 만들어요.
     /// 시간 제한은 없어요 (구현 계획 질문 10). 코드 블록은 고정폭 간격(TMP mspace)으로 줄을 맞춰 보여 줘요.
     /// </summary>
@@ -32,7 +33,7 @@ namespace NthLife.UI
             _notice.text = data.Notice;
             Clear(_body);
             _body.anchoredPosition = Vector2.zero; // 새 문항은 맨 위부터
-            Ui.Text(_body, Styled(data.Question), TextStyle.Heading(17));
+            Question(data);
             if (!string.IsNullOrEmpty(data.Code))
             {
                 CodeBlock(data.Code);
@@ -104,6 +105,37 @@ namespace NthLife.UI
         /// <inheritdoc />
         protected override void Wire()
         {
+        }
+
+        // 면접이면 면접실의 면접관이 말풍선으로 묻고, 아니면 질문만 보여 줘요 (게시판 10).
+        private void Question(QuizScreenData data)
+        {
+            InterviewerData interviewer = data.Interviewer;
+            Transform parent = _body;
+            if (interviewer != null)
+            {
+                RectTransform row = Ui.RowNode(_body, "면접", 8);
+                InterviewRoom.Build(Ui, row, interviewer.Company);
+                ClayBox bubble = Ui.Box(row, "말풍선", BoxStyle.Card(UiTheme.Surface));
+                Ui.Column(bubble, 4, 9, 10);
+                UiFactory.EqualWidth(bubble); // 면접실을 뺀 나머지 폭
+                Tail(bubble);
+                Ui.Text(bubble.Rect, interviewer.Line, TextStyle.Body(12, UiTheme.SubInk));
+                parent = bubble.Rect;
+            }
+
+            Ui.Text(parent, Styled(data.Question), TextStyle.Heading(interviewer == null ? 17 : 15));
+        }
+
+        // 말풍선 왼쪽 가운데에서 면접관을 가리키는 꼬리예요. 배치에서 빠져서 말풍선 크기를 바꾸지 않아요.
+        private void Tail(ClayBox bubble)
+        {
+            RectTransform tail = Ui.Box(bubble.Rect, "꼬리", BoxStyle.Flat(UiTheme.Outline, 0)).Rect;
+            tail.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            tail.anchorMin = tail.anchorMax = new Vector2(0f, 0.5f);
+            tail.sizeDelta = Vector2.one * UiFactory.Px(9f);
+            tail.localRotation = Quaternion.Euler(0f, 0f, 45f);
+            tail.SetAsFirstSibling(); // 말풍선 바탕 뒤라 바깥쪽 반만 보여요
         }
 
         private void CodeBlock(string code)

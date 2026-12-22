@@ -76,6 +76,7 @@ namespace NthLife.Life
         private readonly FamilyEventDirector _family;
         private int _offerSlot = -1;
         private int _billSlot = -1;
+        private readonly List<LeaveKind> _leaveKinds = new List<LeaveKind>();
 
         /// <summary>
         /// 고교 세션, 입학 상태, 대학 데이터, 무작위 수를 받아 만들어요. 무작위 수는 가족 이벤트가 써요 (Task 6).
@@ -105,6 +106,19 @@ namespace NthLife.Life
 
         /// <summary>휴학한 횟수 (병역 뒤 졸업 병역은 세지 않아요).</summary>
         public int LeaveCount { get; private set; }
+
+        /// <summary>
+        /// 병역을 뺀 마지막 휴학의 이름. 없으면 null이에요. 종류를 모르는 옛 세이브의 휴학은 "휴학"이에요 (게시판 10).
+        /// </summary>
+        public string LastLeaveName
+        {
+            get
+            {
+                List<LeaveKind> own = _leaveKinds.Where(kind => kind != LeaveKind.Military).ToList();
+                return own.Count > 0 ? UniversityRules.LeaveName(own[own.Count - 1])
+                    : LeaveCount > _leaveKinds.Count ? "휴학" : null;
+            }
+        }
 
         /// <summary>병역을 마쳤는지.</summary>
         public bool MilitaryServed { get; private set; }
@@ -332,6 +346,7 @@ namespace NthLife.Life
                 university_id = University?.id ?? string.Empty,
                 major_id = Major?.id ?? string.Empty,
                 leave_count = LeaveCount,
+                leave_kinds = _leaveKinds.ConvertAll(kind => (int)kind),
                 military_served = MilitaryServed,
                 offer_slot = _offerSlot,
                 bill_slot = _billSlot,
@@ -359,6 +374,9 @@ namespace NthLife.Life
             ApplyCampus();
             Started = true;
             LeaveCount = data.leave_count;
+            // 면접 질문에만 쓰는 값이라 이상한 값은 예외 없이 버려요 (판을 잃지 않게, S9). 옛 세이브에는 없어요.
+            _leaveKinds.AddRange((data.leave_kinds ?? new List<int>())
+                .Where(kind => Enum.IsDefined(typeof(LeaveKind), kind)).Select(kind => (LeaveKind)kind));
             MilitaryServed = data.military_served;
             _offerSlot = data.offer_slot;
             _billSlot = data.bill_slot;
@@ -494,6 +512,7 @@ namespace NthLife.Life
             if (countsAsLeave)
             {
                 LeaveCount++;
+                _leaveKinds.Add(kind);
             }
         }
 

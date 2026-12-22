@@ -99,6 +99,17 @@ namespace NthLife.UI
         public string Explanation { get; set; } = string.Empty;
         /// <summary>[다음]을 누를 때.</summary>
         public Action Next { get; set; }
+        /// <summary>면접관. 면접이 아니면(코딩 테스트, 승진 시험) null이에요 (게시판 10).</summary>
+        public InterviewerData Interviewer { get; set; }
+    }
+
+    /// <summary>면접관 한 사람이에요 (게시판 10).</summary>
+    public sealed class InterviewerData
+    {
+        /// <summary>회사 이름. 얼굴을 정하는 씨앗이라 같은 회사는 늘 같은 사람이에요.</summary>
+        public string Company { get; set; } = string.Empty;
+        /// <summary>질문 앞에 하는 말. 회사 분위기에 따라 말투가 달라요.</summary>
+        public string Line { get; set; } = string.Empty;
     }
 
     /// <summary>코딩 테스트 결과·면접 결과.</summary>

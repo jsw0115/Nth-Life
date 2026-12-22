@@ -439,7 +439,7 @@ namespace NthLife.Tests
             Assert.That(style.IsStyle && style.AnswerIndex == -1 && style.Styles.Count == style.Options.Count, Is.True);
             AnswerQuiz(app.Interview, app.Company.Style, -1, true);
             AnswerQuiz(revived, app.Company.Style, -1, true);
-            Assert.That(revived.Tally.StyleMatch, Is.EqualTo(1), "회사 성향을 그대로 기억해요");
+            Assert.That(revived.Tally.StyleMatch, Is.EqualTo(2), "회사 성향을 그대로 기억해요");
             AssertSameQuiz(app.Interview, revived);
         }
 

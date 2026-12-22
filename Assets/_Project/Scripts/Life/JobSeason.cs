@@ -194,7 +194,7 @@ namespace NthLife.Life
             }
             else
             {
-                app.Interview = InterviewSession.Interview(_bank, Career, company, _random, Profile().Ability);
+                app.Interview = NewInterview(company);
             }
 
             Current = app;
@@ -238,8 +238,7 @@ namespace NthLife.Life
                 throw new InvalidOperationException("지금은 면접을 시작할 수 없어요.");
             }
 
-            Current.Interview = InterviewSession.Interview(
-                _bank, Career, Current.Company, _random, Profile().Ability);
+            Current.Interview = NewInterview(Current.Company);
         }
 
         /// <summary>

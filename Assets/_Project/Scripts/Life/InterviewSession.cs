@@ -165,9 +165,11 @@ namespace NthLife.Life
 
         /// <summary>
         /// 회사 면접을 만들어요. 지식 문항 가운데 1문항은 회사 특화, 나머지는 직무이고 성향 문항 1개가 마지막에 와요.
+        /// first가 있으면 맨 앞에 내요 (내 기록에서 뽑은 질문, 게시판 10).
         /// </summary>
         public static InterviewSession Interview(
-            QuizBank bank, Career career, Company company, IRandom random, int ability = 0)
+            QuizBank bank, Career career, Company company, IRandom random, int ability = 0,
+            QuizItem first = null)
         {
             string grade = company.Grade;
             IReadOnlyList<string> difficulties = HiringRules.KnowledgeDifficulties(grade);
@@ -175,7 +177,7 @@ namespace NthLife.Life
             List<QuizQuestionData> companyPool = bank.CompanySpecific(grade);
             var jobPools = new Dictionary<string, List<QuizQuestionData>>();
             int options = HiringRules.OptionCount(grade);
-            var items = new List<QuizItem>();
+            List<QuizItem> items = first == null ? new List<QuizItem>() : new List<QuizItem> { first };
             for (int i = 0; i < difficulties.Count; i++)
             {
                 List<QuizQuestionData> pool =
@@ -423,7 +425,8 @@ namespace NthLife.Life
             return new QuizItem(q.id, q.text, options, options.IndexOf(answer), null, q.explanation);
         }
 
-        private static QuizItem BuildStyle(QuizQuestionData q, string companyStyle, int optionCount, IRandom random)
+        internal static QuizItem BuildStyle(
+            QuizQuestionData q, string companyStyle, int optionCount, IRandom random)
         {
             List<StyleAnswerData> others = q.answers.ToList();
             StyleAnswerData match = others.FirstOrDefault(a => a.style == companyStyle);

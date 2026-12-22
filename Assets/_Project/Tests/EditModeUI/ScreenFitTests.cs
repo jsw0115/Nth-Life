@@ -778,6 +778,12 @@ namespace NthLife.UI.Tests
                 + "그래서 `mid` 값은 처음에 4이고, 다음에는 1이에요.";
             quiz.Bind(longest);
             AssertFits(quiz);
+            longest.Interviewer = new InterviewerData { Company = "꿈틀소프트", Line = "마지막 질문이에요. 천천히 답해 주세요." };
+            quiz.Bind(longest);
+            AssertFits(quiz);
+            longest.Revealed = false;
+            quiz.Bind(longest);
+            AssertFits(quiz);
             JobApplication app = play.Job.Apply("C");
             play.AnswerAll(app.CodingTest, true);
             play.Job.FinishCodingTest();
@@ -1165,6 +1171,28 @@ namespace NthLife.UI.Tests
                 Options = new List<string> { option, option, option, option, option },
                 Notice = AdmissionPresenter.FairPlayNotice,
             };
+        }
+
+        // 면접관과 말풍선까지 스크롤 없이 한눈에 보여요 (게시판 10). 보기가 5개인 S급이 가장 빠듯해요.
+        [TestCase("S")]
+        [TestCase("A")]
+        [TestCase("B")]
+        public void InterviewQuestionShowsWithoutScrolling(string grade)
+        {
+            JobPlay play = JobPlay.Graduated("female");
+            play.ReachSeason(Career.Office);
+            JobApplication app = play.Job.Apply(grade);
+            QuizView quiz = Build<QuizView>();
+            while (!app.Interview.Done)
+            {
+                quiz.Bind(play.Presenter().Quiz(app.Interview, JobPresenter.InterviewTitle(app.Company), i => { }));
+                AssertFits(quiz);
+                var scroll = quiz.GetComponentInChildren<ScrollRect>();
+                Assert.That(scroll.content.rect.height, Is.LessThanOrEqualTo(scroll.viewport.rect.height),
+                    app.Interview.Current.Text);
+                app.Interview.Answer(0);
+                app.Interview.Next();
+            }
         }
 
         [Test]

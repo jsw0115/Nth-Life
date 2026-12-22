@@ -21,6 +21,16 @@ namespace NthLife.UI
         private const string AppliedNotice = "다음 해에 다시 지원할 수 있어요";
         private const string CurrentNotice = "지금 다니는 회사예요";
 
+        // 면접관이 질문 앞에 하는 말: 첫 질문, 중간, 마지막 질문 (초안, 게시판 10).
+        private static readonly Dictionary<string, string[]> s_interviewerLines = new Dictionary<string, string[]>
+        {
+            ["cooperation"] = new[] { "와 줘서 고마워요. 우리 편하게 이야기해요.", "이 이야기도 같이 해 볼까요?",
+                "마지막으로 하나만 더 들려줘요." },
+            ["challenge"] = new[] { "반가워요! 바로 시작할게요!", "다음 질문, 바로 갈게요!", "마지막이에요! 마음껏 말해 봐요!" },
+            ["stability"] = new[] { "어서 오세요. 차례대로 여쭤볼게요.", "다음 질문을 드릴게요.",
+                "마지막 질문이에요. 천천히 답해 주세요." },
+        };
+
         private readonly SchoolLifeSession _session;
         private readonly JobSearchSession _job;
 
@@ -87,7 +97,18 @@ namespace NthLife.UI
             data.Answer = answer;
             data.Help = help;
             data.Next = next;
+            JobApplication app = _job.Current;
+            data.Interviewer = app != null && run == app.Interview ? InterviewerOf(app.Company, run) : null;
             return data;
+        }
+
+        // 회사 성향마다 말투가 달라요 (게시판 10). 성향 이름은 말에 넣지 않아요 (결정 134).
+        private static InterviewerData InterviewerOf(Company company, InterviewSession run)
+        {
+            string[] lines = s_interviewerLines[company.Style];
+            int last = run.Items.Count - 1;
+            int part = run.ShownIndex == 0 ? 0 : run.ShownIndex == last ? 2 : 1;
+            return new InterviewerData { Company = company.Name, Line = lines[part] };
         }
 
         /// <summary>
