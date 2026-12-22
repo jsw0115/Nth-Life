@@ -171,7 +171,11 @@ namespace NthLife.UI
         /// </summary>
         public ChoiceScreenData Choice(SlotStart slot, Action<ChoiceData> pick, Action rest)
         {
-            var data = new ChoiceScreenData { Hud = Hud(_session.SlotsDone), Survival = Lines(s_survival, true) };
+            var data = new ChoiceScreenData
+            {
+                Hud = Hud(_session.SlotsDone), Survival = Lines(s_survival, true),
+                Footnote = DecayNote(), // 위 게이지와 결과에 이미 들어간 감소예요 (게시판 20)
+            };
             foreach (ChoiceData option in slot.Options)
             {
                 data.Cards.Add(Card(option, slot.Affordable.Contains(option), pick));
@@ -438,7 +442,15 @@ namespace NthLife.UI
                 return $"성향: 모범생 ({score})";
             }
 
-            return _session.Tendency.IsFree(threshold) ? $"성향: 자유로운 영혼 ({score})" : $"성향 점수 {score}";
+            if (_session.Tendency.IsFree(threshold))
+            {
+                return $"성향: 자유로운 영혼 ({score})";
+            }
+
+            // 문턱 아래는 손잡이가 가는 쪽을 말로 적어요 (게시판 20).
+            int points = _session.Tendency.Score;
+            string side = points > 0 ? "모범생" : "자유로운 영혼";
+            return points == 0 ? "성향: 한가운데" : $"성향: {side} 쪽 {Math.Abs(points)}";
         }
 
         private ChoiceCardData Card(ChoiceData choice, bool enabled, Action<ChoiceData> pick)
@@ -447,7 +459,7 @@ namespace NthLife.UI
             {
                 Title = choice.title,
                 CategoryKey = choice.category,
-                Cost = UiText.Won(SlotWeight.Preview(choice.cost.money, _session.SlotInYear)),
+                Cost = UiText.Won(SlotWeight.PreviewMoney(choice.cost.money, _session.SlotInYear)),
                 Effect = CardEffect(choice),
                 Enabled = enabled,
                 Pick = () => pick(choice),
@@ -457,14 +469,18 @@ namespace NthLife.UI
         // 취업 합격률의 경력 연수예요 (전체 근속, 첫 취업은 0).
         private int CareerYears => _work?.TotalYears ?? 0;
 
-        // 게이지 효과 뒤에 합격률 효과를 붙여요. 게이지가 안 바뀌는 보기는 합격률만 적어요 (게시판 73).
+        // 게이지 효과 뒤에 합격률 효과(게시판 73)와 버는 돈(게시판 20)을 붙여요. 게이지가 안 바뀌면 그것만 적어요.
         private string CardEffect(ChoiceData choice)
         {
             string effect = EffectText(choice.effects, _session.SlotInYear);
             int chance = HiringRules.ChoiceBonus(choice.id, CareerYears);
-            string rate = $"{HireRate} {UiText.PercentPoint(chance)}";
-            return chance == 0 ? effect : effect == NoChange ? rate : $"{effect} · {rate}";
+            effect = With(effect, chance == 0 ? null : $"{HireRate} {UiText.PercentPoint(chance)}");
+            int earn = SlotWeight.PreviewMoney(choice.earn_money, _session.SlotInYear);
+            return With(effect, earn == 0 ? null : $"벌이 +{UiText.Number(earn)}원");
         }
+
+        private static string With(string effect, string extra) =>
+            extra == null ? effect : effect == NoChange ? extra : $"{effect} · {extra}";
 
         // 막 끝난 취준 칸이 합격률을 올렸으면 그 줄을 더해요. 이어 한 판에서도 맞도록 선택 기록의 이름으로 찾아요 (게시판 73).
         private void AddHireRate(List<ChangeLine> list)
@@ -527,14 +543,38 @@ namespace NthLife.UI
             return sign + UiText.Number(Math.Abs(value));
         }
 
-        // 이번 칸에 실제로 받은 용돈과 줄어든 값이에요 (칸 날수 비례, 결정 390).
+        // 막 끝난 칸에 받은 용돈과 줄어든 값이에요 (칸 날수 비례, 결정 390). 0은 빼고, 직장인에게는 용돈이 없어요 (게시판 38).
         private string Footnote()
         {
-            int stamina = _session.SlotDecay(GaugeType.Stamina);
-            int mental = _session.SlotDecay(GaugeType.Mental);
-            int health = _session.SlotDecay(GaugeType.Health);
-            return $"이번 칸 용돈 +{UiText.Number(_session.SlotAllowance)}원\n자연 감소 "
-                + $"체력 −{stamina} · 멘탈 −{mental} · 건강 −{health}";
+            var lines = new List<string>();
+            if (_session.GetsAllowance && _session.SlotAllowance > 0)
+            {
+                string term = _session.IsVacation(Math.Max(0, _session.SlotsDone - 1)) ? "방학" : "이번 학기";
+                lines.Add($"{term} 용돈 +{UiText.Number(_session.SlotAllowance)}원");
+            }
+
+            string decay = DecayNote();
+            if (decay.Length > 0)
+            {
+                lines.Add(decay);
+            }
+
+            return string.Join("\n", lines);
+        }
+
+        private string DecayNote()
+        {
+            var parts = new List<string>();
+            foreach (GaugeType type in new[] { GaugeType.Stamina, GaugeType.Mental, GaugeType.Health })
+            {
+                int decay = _session.SlotDecay(type);
+                if (decay > 0)
+                {
+                    parts.Add($"{UiText.GaugeName(type)} −{decay}");
+                }
+            }
+
+            return parts.Count == 0 ? string.Empty : "자연 감소 " + string.Join(" · ", parts);
         }
 
         private string Notice()

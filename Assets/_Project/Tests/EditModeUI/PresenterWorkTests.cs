@@ -178,6 +178,17 @@ namespace NthLife.UI.Tests
             Assert.That(card, rate != null ? Does.Contain(rate) : Does.Not.Contain("합격률"));
         }
 
+        // 직장인에게는 용돈 줄이 없어요 (게시판 38).
+        [Test]
+        public void WorkerFootnoteHasNoAllowanceLine()
+        {
+            WorkPlay play = WorkPlay.Tenured(1);
+            PrototypePresenter town = Town(play);
+            town.Snapshot();
+            play.Slot(Place.Home);
+            Assert.That(town.Result("집에서 쉬기", "rest").Footnote, Does.Not.Contain("용돈"));
+        }
+
         // 한 해 다니고 다음 해에 사직서를 내 결산까지 마친 판이에요 (직장 8칸).
         private static WorkPlay Resigned()
         {

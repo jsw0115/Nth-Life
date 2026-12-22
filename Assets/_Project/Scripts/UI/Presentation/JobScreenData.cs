@@ -43,6 +43,8 @@ namespace NthLife.UI
         public string Hint { get; set; } = string.Empty;
         /// <summary>"합격률 37%".</summary>
         public string RateText { get; set; } = string.Empty;
+        public string PayText { get; set; } = string.Empty;
+        public string RateDetail { get; set; } = string.Empty;
         /// <summary>지원할 수 있는지.</summary>
         public bool Open { get; set; }
         /// <summary>못 고르는 이유 (잠김, 이번 시즌 지원함). 고를 수 있으면 빈 글자.</summary>

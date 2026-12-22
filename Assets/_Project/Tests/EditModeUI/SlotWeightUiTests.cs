@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using NUnit.Framework;
 using NthLife.DataModels;
@@ -37,12 +38,62 @@ namespace NthLife.UI.Tests
             SlotStart first = session.BeginSlot();
             ChoiceCardData spring = ArtsCard(presenter, first);
             Assert.That(spring.Effect, Does.Contain("+10").And.Contain("−4"));
-            Assert.That(spring.Cost, Is.EqualTo(UiText.Won(SlotWeight.Preview(Cost, 0))));
+            Assert.That(spring.Cost, Is.EqualTo(UiText.Won(SlotWeight.PreviewMoney(Cost, 0))));
             session.Choose(first.Affordable.Find(choice => choice.category == "arts"));
 
             ChoiceCardData summer = ArtsCard(presenter, session.BeginSlot());
             Assert.That(summer.Effect, Does.Contain("+5").And.Contain("−2"), "여름 칸(62일)은 반쯤이에요");
-            Assert.That(summer.Cost, Is.EqualTo(UiText.Won(SlotWeight.Preview(Cost, 1))));
+            Assert.That(summer.Cost, Is.EqualTo(UiText.Won(SlotWeight.PreviewMoney(Cost, 1))));
+        }
+
+        // 버는 돈이 있는 보기는 카드에 적어요 (게시판 20).
+        [Test]
+        public void ChoiceCardShowsEarnedMoney()
+        {
+            ChoiceTable table = TestTables.Uniform(0, new GaugeValues { stamina = -5 });
+            Array.ForEach(table.choices, choice => choice.earn_money = 1000000);
+            var session = new SchoolLifeSession(table, TestData.Schools(), TestData.Rules(), new FakeRandom());
+            session.Start(2, "male", TestData.GeneralHigh);
+            var presenter = new PrototypePresenter(session, TestData.Rules(), TestData.Schools());
+            string effect = ArtsCard(presenter, session.BeginSlot()).Effect;
+            Assert.That(effect, Does.EndWith($" · 벌이 +{UiText.Number(SlotWeight.PreviewMoney(1000000, 0))}원"));
+        }
+
+        // 0은 빼고, 용돈은 학기·방학 이름으로 적어요 (게시판 38). 선택 화면에는 이미 반영한 자연 감소를 적어요 (게시판 20).
+        [Test]
+        public void FootnoteNamesTheTermAndSkipsZero()
+        {
+            PrototypeRulesData rules = TestData.Rules();
+            rules.decay_per_slot.stamina = 0;
+            var session = new SchoolLifeSession(TestTables.Uniform(0, new GaugeValues()), TestData.Schools(), rules,
+                new FakeRandom());
+            session.Start(2, "male", TestData.GeneralHigh);
+            var presenter = new PrototypePresenter(session, rules, TestData.Schools());
+            string spring = PlayOne(session, presenter, out string note);
+            Assert.That(note, Does.StartWith("자연 감소 멘탈 −").And.Not.Contain("체력"));
+            Assert.That(spring, Does.StartWith("이번 학기 용돈 +").And.Not.Contain("체력"));
+            Assert.That(PlayOne(session, presenter, out _), Does.StartWith("방학 용돈 +"));
+        }
+
+        private static string PlayOne(SchoolLifeSession session, PrototypePresenter presenter, out string choiceNote)
+        {
+            SlotStart slot = session.BeginSlot();
+            choiceNote = presenter.Choice(slot, pick => { }, () => { }).Footnote;
+            presenter.Snapshot();
+            session.Choose(slot.Affordable[0]);
+            return presenter.Result("a", "arts").Footnote;
+        }
+
+        // "+1"인데 손잡이가 왼쪽이라 헷갈려서 어느 쪽인지 말로 적어요 (게시판 20).
+        [TestCase(1, "성향: 모범생 쪽 1")]
+        [TestCase(-2, "성향: 자유로운 영혼 쪽 2")]
+        [TestCase(0, "성향: 한가운데")]
+        public void TendencyLabelSaysWhichSide(int score, string label)
+        {
+            SchoolLifeSession session = NewSession();
+            session.Tendency.Restore(score, 0);
+            var presenter = new PrototypePresenter(session, TestData.Rules(), TestData.Schools());
+            Assert.That(presenter.Grade(false).TendencyLabel, Is.EqualTo(label));
         }
 
         [Test]

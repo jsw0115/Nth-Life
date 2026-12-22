@@ -424,7 +424,7 @@ namespace NthLife.Life
         {
             EnsurePlayable();
             int allowance = GetsAllowance ? _rules.allowance_per_slot[WealthTier] : 0;
-            SlotAllowance = SlotWeight.Apply(allowance, SlotInYear, ref _carry[_carry.Length - 1]);
+            SlotAllowance = SlotWeight.ApplyMoney(allowance, SlotInYear, ref _carry[_carry.Length - 1]);
             Money += SlotAllowance;
             Array.Clear(_slotDecay, 0, _slotDecay.Length);
             foreach (GaugeType type in GaugeTypes.Survival)
@@ -656,6 +656,19 @@ namespace NthLife.Life
         public bool CanDoAt(Place place, int slotIndex)
         {
             return _choiceSystem.CanDoAt(place, Stage, Money, slotIndex % _rules.slots_per_year);
+        }
+
+        /// <summary>
+        /// 그 장소에서 slotIndex번째 칸에 드는 비용의 범위(원)예요 (게시판 20). 돈이 드는 보기가 없으면 null이에요.
+        /// </summary>
+        public (int Min, int Max)? PriceAt(Place place, int slotIndex)
+        {
+            int inYear = slotIndex % _rules.slots_per_year;
+            var prices = _choiceSystem.At(place, Stage, inYear)
+                .ConvertAll(choice => SlotWeight.PreviewMoney(choice.cost.money, inYear));
+            prices.RemoveAll(price => price <= 0);
+            prices.Sort();
+            return prices.Count == 0 ? ((int, int)?)null : (prices[0], prices[prices.Count - 1]);
         }
 
         /// <summary>

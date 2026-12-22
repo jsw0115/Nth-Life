@@ -1,3 +1,6 @@
+using NthLife.Tests;
+using NthLife.DataModels;
+using System.Linq;
 using System.Reflection;
 using NthLife.Life;
 using NUnit.Framework;
@@ -288,6 +291,28 @@ namespace NthLife.UI.Tests
             _map.SetStage("high");
             Assert.That(_map.PlateRole(Place.School), Is.EqualTo("무료"), "고교 학교는 그대로");
         }
+
+        // "유료"만으로는 얼마인지 몰라서, 갈 수 있는 곳의 값 범위를 적어요 (게시판 20).
+        [Test]
+        public void PaidPlateShowsThePriceRange()
+        {
+            PrototypeRulesData rules = TestData.Rules();
+            var session = new SchoolLifeSession(TestData.Choices(), TestData.Schools(), rules, new FakeRandom());
+            session.Start(4, "female", TestData.GeneralHigh);
+            _map.SetStage("high");
+            _map.SetAffordable(new TownLoop(session, rules), null);
+            int[] prices = TestData.Choices().choices
+                .Where(c => c.stage == "high" && Places.Of(c) == Place.Academy && c.cost.money > 0)
+                .Select(c => SlotWeight.PreviewMoney(c.cost.money, session.SlotInYear)).ToArray();
+            Assert.That(_map.PlateRole(Place.Academy), Is.EqualTo(UiText.PriceRange(prices.Min(), prices.Max())));
+            Assert.That(_map.PlateRole(Place.School), Is.EqualTo("무료"));
+        }
+
+        [TestCase(30100, 150500, "3만~15.1만원")]
+        [TestCase(50100, 50100, "5만원")]
+        [TestCase(5000, 20000, "5,000~2만원")]
+        public void PriceRangeIsShort(int min, int max, string text) =>
+            Assert.That(UiText.PriceRange(min, max), Is.EqualTo(text));
 
         // 덮개가 없는 옛 씬이어도 시계를 넘길 때 예외가 나지 않아요.
         [Test]

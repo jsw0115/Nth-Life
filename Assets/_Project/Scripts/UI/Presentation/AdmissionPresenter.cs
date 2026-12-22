@@ -153,9 +153,11 @@ namespace NthLife.UI
                 string universityId = university.id;
                 string majorId = option.Major.id;
                 int odds = UniversitySystem.Odds(option.Grade, university, option.Bonus, 0);
+                int plain = UniversitySystem.Odds(option.Grade, university, 0, 0); // 가산 없는 원래 확률 (게시판 20)
+                string before = plain == odds ? string.Empty : $" (가산 전 {plain}%)";
                 card.Universities.Add(new UniversityRowData
                 {
-                    Name = university.name, GradeText = $"{university.grade}급", OddsText = $"합격률 {odds}%",
+                    Name = university.name, GradeText = $"{university.grade}급", OddsText = $"합격률 {odds}%{before}",
                     Pick = () => apply(universityId, majorId),
                 });
             }

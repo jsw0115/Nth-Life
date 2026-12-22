@@ -138,6 +138,41 @@ namespace NthLife.UI.Tests
             AssertNoStyle(AllText(data));
         }
 
+        // 회사를 고를 때 월급과 합격률이 그 숫자인 까닭이 보여요 (게시판 12).
+        [Test]
+        public void CompanyCardsShowPayAndRateBreakdown()
+        {
+            JobPlay play = JobPlay.Graduated("female");
+            play.ReachSeason(Career.Developer);
+            CompanyCardData card = play.Presenter().CompanyPick(g => { }, () => { }).Cards[0];
+            HireProfile me = play.Job.Profile();
+            int pay = HiringRules.StartingPay("S", me.Education, me.UniversityGrade);
+            Assert.That(card.PayText, Is.EqualTo($"월급 {UiText.Number(pay)}원"));
+            Assert.That(card.RateDetail, Does.StartWith($"기본 {HiringRules.BaseRate("S")}%"));
+            Assert.That(card.RateDetail, Does.Not.Contain("+0").And.Not.Contain("−0"));
+        }
+
+        // 이직 카드의 "옮긴 뒤 월급"은 실제로 옮겼을 때의 월급과 같아요 (게시판 83-6).
+        [Test]
+        public void TransferCardPayMatchesThePayAfterMoving()
+        {
+            JobPlay play = JobPlay.HighSchoolOnly("female");
+            WorkSession work = JobFlowTests.HiredWork(play);
+            JobFlowTests.PrepSlots(play);
+            work.Settle();
+            int before = work.MonthlyPay;
+            work.BeginTransfer();
+            play.Job.OpenTransfer(work.TotalYears, work.CompanyGrade);
+            CompanyPickScreenData data = play.Presenter().CompanyPick(g => { }, () => { }, work);
+            string shown = data.Cards.Single(card => card.Grade == "D").PayText;
+            string current = data.Cards.Single(card => card.Grade == "E").PayText;
+            Assert.That(current, Is.EqualTo($"지금 월급 {UiText.Number(before)}원"));
+            Assert.That(play.ApplyAndDecide("D", true).Hired, Is.True);
+            play.Job.ConfirmHire();
+            work.ChangeCompany(WorkStart.From(play.Job.Hire));
+            Assert.That(shown, Is.EqualTo($"월급 {UiText.Number(before)}원 → {UiText.Number(work.MonthlyPay)}원"));
+        }
+
         [Test]
         public void HighSchoolLocksAndAppliedCardsSayWhy()
         {

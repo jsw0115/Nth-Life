@@ -573,6 +573,14 @@ namespace NthLife.UI
 
         private static readonly string[] s_homes = { "알뜰한 집", "소박한 집", "포근한 집", "여유로운 집", "넉넉한 집" };
 
+        /// <summary>장소 값 범위 "3만~15만원" (게시판 20). 1만 원 아래는 원 단위 그대로예요.</summary>
+        public static string PriceRange(int min, int max) =>
+            min == max ? Short(min) + "원" : $"{Short(min)}~{Short(max)}원";
+
+        private static string Short(int value) => value < 10000
+            ? Number(value) : (value / 10000.0).ToString("0.#", CultureInfo.InvariantCulture) + "만";
+
+
         /// <summary>"포근한 집" (형편 0~4의 이름, 결정 331). 번호는 화면에 보이지 않아요.</summary>
         public static string Tier(int tier) => s_homes[tier];
 

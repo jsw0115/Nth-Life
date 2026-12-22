@@ -42,6 +42,11 @@ namespace NthLife.UI
         public bool MilitaryBeforeHire =>
             _job.Phase == JobPhase.Hired && _job.NeedsMilitary && !_session.IsSpanRunning;
 
+        private static readonly string[] s_rateNames =
+        {
+            "대학", "취업학교", "능력", "경력", "자격증", "코딩", "전공", "스터디", "정장", "연습",
+        };
+
         /// <summary>면접 문항 머리 글자 ("큰별그룹 면접").</summary>
         public static string InterviewTitle(Company company) => company.Name + " 면접";
 
@@ -62,7 +67,7 @@ namespace NthLife.UI
         /// SCR-36 회사 고르기. 카드마다 이름·종류, 힌트, 표시 합격률, 못 고르는 이유예요. 재직 중 이직 시즌이면 제목이
         /// "어느 회사로 옮길까요?", 아래 버튼이 "그만 알아보기"이고 지금 다니는 회사 카드에 안내가 붙어요 (결정 93).
         /// </summary>
-        public CompanyPickScreenData CompanyPick(Action<string> apply, Action nextYear)
+        public CompanyPickScreenData CompanyPick(Action<string> apply, Action nextYear, WorkSession work = null)
         {
             bool transfer = _job.IsTransfer;
             var data = new CompanyPickScreenData
@@ -72,7 +77,7 @@ namespace NthLife.UI
             };
             foreach (CompanyOffer offer in _job.Offers())
             {
-                data.Cards.Add(CompanyCard(offer, apply));
+                data.Cards.Add(CompanyCard(offer, apply, work));
             }
 
             return data;
@@ -186,7 +191,7 @@ namespace NthLife.UI
             };
         }
 
-        private static CompanyCardData CompanyCard(CompanyOffer offer, Action<string> apply)
+        private CompanyCardData CompanyCard(CompanyOffer offer, Action<string> apply, WorkSession work)
         {
             Company company = offer.Company;
             string grade = company.Grade;
@@ -194,8 +199,40 @@ namespace NthLife.UI
             {
                 Grade = grade, Line = $"{company.Name} · {company.Kind}", Hint = company.Hint,
                 RateText = $"합격률 {offer.ShownRate}%", Open = offer.State == OfferState.Open,
+                PayText = PayLine(offer, work), RateDetail = RateDetail(grade),
                 Notice = NoticeOf(offer.State), Apply = () => apply(grade),
             };
+        }
+
+        // 월급 줄이에요. work(직장 세션)가 있으면 이직·재입사라 협상과 직급을 넣은 값이에요 (게시판 12·83-6).
+        private string PayLine(CompanyOffer offer, WorkSession work)
+        {
+            if (work != null && offer.State == OfferState.CurrentCompany)
+            {
+                return $"지금 월급 {UiText.Number(work.MonthlyPay)}원";
+            }
+
+            string grade = offer.Company.Grade;
+            int starting = HiringRules.StartingPay(grade, _job.Education, _job.UniversityGrade);
+            string pay = $"{UiText.Number(work?.PayAt(starting) ?? starting)}원";
+            bool moving = work != null && _job.IsTransfer;
+            return moving ? $"월급 {UiText.Number(work.MonthlyPay)}원 → {pay}" : $"월급 {pay}";
+        }
+
+        // 합격률이 그 숫자인 까닭: "기본 30% · 대학 +5 · 능력 +2". 0인 항목은 빼요. 이름 순서는 RateParts와 같아요.
+        private string RateDetail(string grade)
+        {
+            int[] parts = HiringRules.RateParts(_job.Profile(), grade, null);
+            var texts = new List<string> { $"기본 {parts[0]}%" };
+            for (var i = 1; i < parts.Length; i++)
+            {
+                if (parts[i] != 0)
+                {
+                    texts.Add($"{s_rateNames[i - 1]} {UiText.Signed(parts[i])}");
+                }
+            }
+
+            return string.Join(" · ", texts);
         }
 
         private static string NoticeOf(OfferState state)

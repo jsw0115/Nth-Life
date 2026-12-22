@@ -27,6 +27,11 @@ namespace NthLife.UI
             {
                 ScreenParts.ChoiceCard(Ui, _cards, card);
             }
+
+            if (data.Footnote.Length > 0)
+            {
+                Ui.Text(_cards, data.Footnote, TextStyle.Body(11, UiTheme.Muted).Aligned(TextAlignmentOptions.Center));
+            }
         }
 
         /// <inheritdoc />

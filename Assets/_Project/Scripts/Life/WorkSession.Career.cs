@@ -100,6 +100,13 @@ namespace NthLife.Life
         /// <summary>지금 그만두면 받을 퇴직금(원). 지금 월급 × 그 회사 근속이에요 (인생 초안 3-3).</summary>
         public int SeveranceNow => WorkRules.Severance(MonthlyPay, CompanyYears);
 
+        /// <summary>
+        /// 신입 월급이 startingPay인 회사로 옮기거나 다시 들어가면 받을 월급이에요. JoinCompany 뒤의 MonthlyPay와 같은
+        /// 셈이에요 (게시판 83-6).
+        /// </summary>
+        public int PayAt(int startingPay) =>
+            WorkRules.MonthlyPay(WorkRules.Negotiated(startingPay), _start.Career, Track, Level);
+
         /// <summary>이직에 성공한 횟수예요. ChangeCompany마다 1씩 늘고 판 안에서 이어져요 (업적 이직 성공, 결정 32).</summary>
         public int CompanyChanges { get; private set; }
 

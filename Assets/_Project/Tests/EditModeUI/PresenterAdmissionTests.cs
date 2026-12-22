@@ -70,6 +70,8 @@ namespace NthLife.UI.Tests
             MajorCardData engineering = data.Majors[0];
             Assert.That(engineering.BonusText, Does.Contain("가산 +3%p"));
             Assert.That(data.Majors[2].BonusText, Is.Empty);
+            Assert.That(engineering.Universities[0].OddsText, Does.Match(@"^합격률 \d+% \(가산 전 \d+%\)$"), "게시판 20");
+            Assert.That(data.Majors[2].Universities[0].OddsText, Does.Match(@"^합격률 \d+%$"));
             Assert.That(engineering.Universities.Count, Is.GreaterThan(0));
             Assert.That(engineering.Universities.All(u => u.OddsText.StartsWith("합격률 ")), Is.True);
         }

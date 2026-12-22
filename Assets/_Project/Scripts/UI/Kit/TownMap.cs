@@ -81,6 +81,7 @@ namespace NthLife.UI
         private string _gender;
         private string _stage;
         private string _townStage; // 버튼 이름·"유료" 표시의 단계 (SetStage). _stage는 모습의 단계예요.
+        private Func<Place, (int Min, int Max)?> _price; // 유료 버튼에 적을 값 범위 (게시판 20)
         private int _targetSlot = -1; // 버튼을 누르면 적용되는 칸의 한 해 안 번호 (SetTargetSlot). 모르면 -1
         private string _track;
         private string _action = "idle";
@@ -270,6 +271,7 @@ namespace NthLife.UI
         public void SetAffordable(TownLoop loop, WorkSession work)
         {
             SetTargetSlot(loop.TargetSlotInYear); // "유료"·"무료"를 누르면 적용되는 칸 기준으로 (결정 405)
+            _price = loop.PriceAt;
             if (work == null)
             {
                 _hobbyNote = null;
@@ -603,7 +605,14 @@ namespace NthLife.UI
                 return _hobbyNote;
             }
 
-            return paid ? "유료" : "무료";
+            return paid ? Price(i) : "무료";
+        }
+
+        // 값 범위를 알면 적어요. 둘러보기나 판정 없이 칠한 버튼은 "유료"예요 (게시판 20).
+        private string Price(int i)
+        {
+            (int Min, int Max)? range = _tour ? null : _price?.Invoke((Place)i);
+            return range.HasValue ? UiText.PriceRange(range.Value.Min, range.Value.Max) : "유료";
         }
 
         private string Blocked(int i) => _closed[i] ? UiText.ClosedRole(_vacation[i]) : "돈 부족";

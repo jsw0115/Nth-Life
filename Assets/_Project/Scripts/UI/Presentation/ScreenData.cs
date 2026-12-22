@@ -112,6 +112,7 @@ namespace NthLife.UI
         public List<GaugeLine> Survival { get; set; } = new List<GaugeLine>();
         /// <summary>카드.</summary>
         public List<ChoiceCardData> Cards { get; set; } = new List<ChoiceCardData>();
+        public string Footnote { get; set; } = string.Empty;
     }
 
     /// <summary>SCR-04의 바뀐 값 한 줄.</summary>

@@ -417,7 +417,8 @@ namespace NthLife.Tests
         }
 
         private static int WinterShare(int value) =>
-            (int)((long)value * SlotWeight.Numerator(GameCalendar.WinterSlot) / SlotWeight.Denominator);
+            (int)((long)value * SlotWeight.Numerator(GameCalendar.WinterSlot) / SlotWeight.Denominator
+                / SlotWeight.MoneyUnit) * SlotWeight.MoneyUnit;
 
         // 대학 한 해의 칸 하나를 지나요. 겨울은 계절학기(seasonal)나 집을 골라요. 그 밖의 칸은 첫 보기예요.
         private int PlayUniversitySlots(int count, bool seasonal)
@@ -566,7 +567,7 @@ namespace NthLife.Tests
             Assert.That(_school.CanDoAt(Place.School, winter), Is.False, "계절학기는 돈이 모자라요");
             Assert.That(_school.CanDoAt(Place.Home, winter), Is.True);
             Assert.That(_school.CanDoAt(Place.Playground, winter), Is.True);
-            SetMoney(SlotWeight.Ceiling(UniversityRules.SeasonalCost, GameCalendar.WinterSlot));
+            SetMoney(SlotWeight.CeilingMoney(UniversityRules.SeasonalCost, GameCalendar.WinterSlot));
             Assert.That(_school.CanDoAt(Place.School, winter), Is.True);
         }
 
@@ -583,8 +584,8 @@ namespace NthLife.Tests
             ChoiceData pick = _school.PickForPlace(Place.School);
             Assert.That(pick.id, Is.EqualTo(UniversityRules.SeasonalTermId));
             _school.ChooseAtPlace(Place.School, pick);
-            Assert.That(_school.Money, Is.EqualTo(5000000 - 848630), "1750000 × 177 ÷ 365의 몫 (이월 0에서 시작)");
-            Assert.That(WinterShare(UniversityRules.SeasonalCost), Is.EqualTo(848630));
+            Assert.That(_school.Money, Is.EqualTo(5000000 - 848600), "1750000 × 177 ÷ 365의 몫 (100원 단위, 이월 0에서 시작)");
+            Assert.That(WinterShare(UniversityRules.SeasonalCost), Is.EqualTo(848600));
         }
 
         [Test]
