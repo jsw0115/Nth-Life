@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using NUnit.Framework;
 using NthLife.Life;
@@ -111,13 +112,17 @@ namespace NthLife.Tests
             Assert.That(events.Active, Is.Null);
         }
 
+        // 종류는 정수로 저장해서 앞의 값은 그대로이고 새 종류는 맨 뒤예요 (게시판 74: 동료의 부탁).
         [Test]
-        public void ResignationIsTheLastKindAfterRumor()
+        public void NewKindsAreOnlyAppended()
         {
             var kinds = (WorkEventKind[])Enum.GetValues(typeof(WorkEventKind));
-            Assert.That(kinds[kinds.Length - 1], Is.EqualTo(WorkEventKind.TeamResignation));
-            Assert.That(kinds[kinds.Length - 2], Is.EqualTo(WorkEventKind.StockRumor));
-            Assert.That(kinds.Length, Is.EqualTo(5));
+            Assert.That(kinds, Is.EqualTo(new[]
+            {
+                WorkEventKind.ForcedOvertime, WorkEventKind.DeadlineOvertime, WorkEventKind.ServerOutage,
+                WorkEventKind.StockRumor, WorkEventKind.TeamResignation, WorkEventKind.ColleagueFavor,
+            }));
+            Assert.That(kinds.Select(kind => (int)kind), Is.EqualTo(new[] { 0, 1, 2, 3, 4, 5 }));
         }
 
         [Test]
