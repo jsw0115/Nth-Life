@@ -82,6 +82,12 @@ namespace NthLife.UI
                 data.TitleChips.Add(Chip(title, title == book.WornTitle, tapTitle));
             }
 
+            AddLines(data, book);
+            return data;
+        }
+
+        private static void AddLines(AchievementScreenData data, AchievementBook book)
+        {
             foreach (AchievementRow row in AchievementTable.All)
             {
                 if (row.TurnedOnBy == null || book.Has(row.Id)) // 아직 안 켜진 업적은 숨겨요 (게시판 33)
@@ -89,8 +95,6 @@ namespace NthLife.UI
                     data.Lines.Add(Line(row, book.Has(row.Id)));
                 }
             }
-
-            return data;
         }
 
         private static TitleChip Chip(string name, bool worn, Action<string> tapTitle)

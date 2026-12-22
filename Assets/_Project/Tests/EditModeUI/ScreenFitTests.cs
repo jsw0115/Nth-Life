@@ -322,7 +322,8 @@ namespace NthLife.UI.Tests
             view.Bind(data);
             LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)view.transform.Find("Content"));
             TMP_Text time = HudText(view, data.Hud.Time);
-            var tierChip = (RectTransform)HudText(view, home.Length > 0 ? home : UiText.Tier(data.Hud.Tier)).transform.parent;
+            string tier = home.Length > 0 ? home : UiText.Tier(data.Hud.Tier);
+            var tierChip = (RectTransform)HudText(view, tier).transform.parent;
             Assert.That(TextWidth(time), Is.LessThanOrEqualTo(time.rectTransform.rect.width + 1f), "시간 글자가 칸보다 넓어요");
             Assert.That(Right((RectTransform)time.transform.parent), Is.LessThan(Left(tierChip)), "시간 칩이 형편 칩에 닿아요");
             AssertMoneyMargin(HudText(view, UiText.Money(data.Hud.Money)));
@@ -659,7 +660,25 @@ namespace NthLife.UI.Tests
             AssertFits(view);
         }
 
-        // 게시판 50·52·73·78·80·83에서 더한 글자가 모두 폰트에 있어요.
+        // 바뀐 버튼 이름("더 일하기"·"워라밸"·"재수 학원")과 값 범위가 마을 버튼에 들어가요 (게시판 20·49·58·83-2).
+        [TestCase("work")]
+        [TestCase("retake")]
+        [TestCase("high")]
+        public void TownButtonTextsFit(string stage)
+        {
+            GradeView view = Build<GradeView>();
+            GradeScreenData data = stage == "work" ? WorkGrade() : _presenter.Grade(false);
+            data.TownStage = stage;
+            view.Bind(data);
+            if (stage != "work")
+            {
+                view.Map.SetAffordable(new TownLoop(_session, TestData.Rules()), null);
+            }
+
+            AssertFits(view);
+        }
+
+        // 게시판에서 더한 글자가 모두 폰트에 있어요.
         [Test]
         public void BoardTextsAreInTheFont()
         {
@@ -668,7 +687,9 @@ namespace NthLife.UI.Tests
                 + "됐대 힘내, 오늘 밥은 내가 살게 합격률 %p 45세까지 폭락장이에요 가진 주식은 없어요 작년에 2년 전에 점으로 대학에 "
                 + "갔어요 출석 도장 휴직 이 판에 쓴 환생석은 돌아오지 않아요 재취업 준비 더 일하기 워라밸 야근을 거절하면 1점 출근은 매일 자동이에요 "
                 + "세까지 갚아요 은퇴 뒤에도 매달 나가요 에서 노는 중 별마루대학교 가온누리 새봄 늘해랑 해솔 달빛 다온전문대학 "
-                + "결정돼요 적용되지 않아요 조언이 아니에요 가산 전 벌이 모범생 자유로운 영혼 쪽 한가운데 이번 학기 방학 용돈 만원 ~";
+                + "결정돼요 적용되지 않아요 조언이 아니에요 가산 전 벌이 모범생 자유로운 영혼 쪽 한가운데 이번 학기 방학 용돈 만원 ~"
+                + "고3 겨울 수능을 준비해요 재수 1년 끝! 학원 어느 쪽으로 취업 둘 셋 넷 다섯 중 하나를 골라요 글자 크기 크게 보통 버전 "
+                + "답하지 않고 넘어가면 이 대답이에요 고등학교를 졸업했어요 여행 중 지하철 출근";
             Assert.That(texts.Where(c => !assets.BodyFont.HasCharacter(c, true, true)), Is.Empty);
             Assert.That(assets.TitleFont.HasCharacter('휴', true, true), Is.True, "계열 그림 자리 글자");
         }

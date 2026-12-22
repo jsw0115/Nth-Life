@@ -59,6 +59,11 @@ namespace NthLife.UI.Tests
             Assert.That(_school.TownStage, Is.EqualTo("retake"));
             Assert.That(UiText.TownName(Place.School, _school.TownStage), Is.EqualTo("재수 학원"));
             Assert.That(UiText.TownName(Place.Academy, _school.TownStage), Is.EqualTo("학원"));
+            foreach (Place place in new[] { Place.School, Place.Academy, Place.Outing })
+            {
+                Assert.That(Places.Paid(place, "retake", GameCalendar.WinterSlot),
+                    Is.EqualTo(Places.Paid(place, "high", GameCalendar.WinterSlot)));
+            }
         }
 
         [Test]

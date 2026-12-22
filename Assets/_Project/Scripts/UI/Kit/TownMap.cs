@@ -15,6 +15,7 @@ namespace NthLife.UI
     /// </summary>
     public sealed class TownMap : MonoBehaviour
     {
+        private const float RoleMinFontSize = 6f; // 버튼의 "유료"·값 범위 글자가 줄어드는 가장 작은 크기 (초안)
         private const float WalkSpeed = 0.3f; // 장면 비율/초 (점으로 48점쯤)
         private const float Stride = 20f / PixelScenes.Size; // 걸음 한 바퀴(두 걸음)에 나아가는 거리 (장면 비율)
         // 화면에 꼭 보여 줄 가운데 부분(점). 방·거리가 모두 이 안에 들어와서, 나머지 하늘은 잘려도 돼요.
@@ -592,6 +593,7 @@ namespace NthLife.UI
                 Color line = blocked ? UiTheme.DisabledLine : here ? UiTheme.Primary : next ? UiTheme.Ink : UiTheme.Line;
                 _plates[i].SetColors(fill, line);
                 bool paid = Places.Paid((Place)i, _townStage, _targetSlot);
+                UiFactory.ShrinkToFit(_roles[i], RoleMinFontSize); // 값 범위가 길면 줄여요 (게시판 20)
                 _roles[i].text = blocked ? Blocked(i) : Role(i, paid);
                 _roles[i].color = blocked ? UiTheme.DangerInk : paid ? UiTheme.Primary : UiTheme.Good;
             }

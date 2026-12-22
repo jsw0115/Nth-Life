@@ -308,7 +308,7 @@ namespace NthLife.UI.Tests
             Assert.That(_map.PlateRole(Place.School), Is.EqualTo("무료"));
         }
 
-        [TestCase(30100, 150500, "3만~15.1만원")]
+        [TestCase(30100, 150500, "3~15.1만원")]
         [TestCase(50100, 50100, "5만원")]
         [TestCase(5000, 20000, "5,000~2만원")]
         public void PriceRangeIsShort(int min, int max, string text) =>

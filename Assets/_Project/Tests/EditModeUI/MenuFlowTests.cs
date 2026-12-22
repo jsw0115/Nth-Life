@@ -127,7 +127,8 @@ namespace NthLife.UI.Tests
             using (TownRig rig = TownRig.AtAcademy())
             {
                 var closet = rig.Get<ClosetView>("_closetView");
-                typeof(ClosetView).GetMethod("Wire", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(closet, null);
+                typeof(ClosetView).GetMethod("Wire", BindingFlags.Instance | BindingFlags.NonPublic)
+                    .Invoke(closet, null);
                 rig.Call("OpenMenu");
                 Click(rig, "옷장");
                 rig.Set("_locked", false);

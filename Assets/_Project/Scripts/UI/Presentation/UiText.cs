@@ -136,6 +136,9 @@ namespace NthLife.UI
         /// <summary>번아웃 휴직 칸의 계열이에요 (게시판 83-1). 판 저장에 이 글자가 남으니 바꾸지 않아요.</summary>
         public const string LeaveKey = "leave";
 
+        /// <summary>직장에서 놀러가는 칸의 갈래예요. 버튼·예약처럼 "여행"이라고 해요 (게시판 62).</summary>
+        public const string TripKey = "trip";
+
         /// <summary>계열 이름. rest는 강제 휴식, hospital은 입원, leave는 번아웃 휴직이에요.</summary>
         public static string Category(string key)
         {
@@ -575,7 +578,11 @@ namespace NthLife.UI
 
         /// <summary>장소 값 범위 "3만~15만원" (게시판 20). 1만 원 아래는 원 단위 그대로예요.</summary>
         public static string PriceRange(int min, int max) =>
-            min == max ? Short(min) + "원" : $"{Short(min)}~{Short(max)}원";
+            min == max ? Short(min) + "원" : $"{Low(min, max)}~{Short(max)}원";
+
+        // 둘 다 만 단위면 앞의 "만"은 한 번만 써서 좁은 버튼에 들어가게 해요: "3~15.1만원".
+        private static string Low(int min, int max) =>
+            min >= 10000 && max >= 10000 ? Short(min).TrimEnd('만') : Short(min);
 
         private static string Short(int value) => value < 10000
             ? Number(value) : (value / 10000.0).ToString("0.#", CultureInfo.InvariantCulture) + "만";
@@ -680,6 +687,7 @@ namespace NthLife.UI
                 case LeaveKey: return "휴직 중";
                 case "rest": return "푹 쉬는 중";
                 case ParentingKey: return "육아 중";
+                case TripKey: return $"{title} 여행 중";
                 default: return TitlePhrase(title);
             }
         }

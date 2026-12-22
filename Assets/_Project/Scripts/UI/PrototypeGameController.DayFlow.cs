@@ -487,7 +487,8 @@ namespace NthLife.UI
             string title = _runningTitle ?? _loop.Pick?.title;
             string category = _resultCategory
                 ?? (_loop.Resting ? "rest" : _loop.Kind == SlotKind.Parenting ? UiText.ParentingKey : null);
-            string doing = UiText.DoingPhrase(title, category);
+            bool trip = _session.IsWorkPhase && Outings.IsVenueTitle(title);
+            string doing = UiText.DoingPhrase(title, category ?? (trip ? UiText.TripKey : null));
             bool vacation = category == null && _session.IsVacation(_session.SlotsDone);
             return UiText.SlotPhrase(doing, _loop.Place, vacation, _session.IsWorkPhase);
         }

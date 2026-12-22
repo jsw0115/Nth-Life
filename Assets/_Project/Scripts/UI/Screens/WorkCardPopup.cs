@@ -80,14 +80,8 @@ namespace NthLife.UI
         // 위험한 버튼은 위 버튼과 떨어뜨려요 (게시판 35). 첫 칸이면 틈이 필요 없어요.
         private void PlaceGap(WorkCardData data)
         {
-            int at = 1;
-            while (at < _buttons.Length && at < data.Buttons.Count && data.Buttons[at].Kind != ButtonKind.Danger)
-            {
-                at++;
-            }
-
-            bool needed = at < _buttons.Length && at < data.Buttons.Count;
-            if (needed && _gap == null)
+            int at = DangerIndex(data);
+            if (at > 0 && _gap == null)
             {
                 _gap = Ui.Node(_buttons[0].transform.parent, "틈");
                 UiFactory.Size(_gap, -1f, GapHeight);
@@ -98,12 +92,26 @@ namespace NthLife.UI
                 return;
             }
 
-            _gap.gameObject.SetActive(needed);
-            if (needed)
+            _gap.gameObject.SetActive(at > 0);
+            if (at > 0)
             {
                 _gap.SetAsLastSibling(); // 앞에 있던 틈이 번호를 밀지 않게
                 _gap.SetSiblingIndex(_buttons[at].transform.GetSiblingIndex());
             }
+        }
+
+        // 첫 칸이 아닌 위험 버튼의 번호예요. 없으면 -1이에요.
+        private int DangerIndex(WorkCardData data)
+        {
+            for (int i = 1; i < _buttons.Length && i < data.Buttons.Count; i++)
+            {
+                if (data.Buttons[i].Kind == ButtonKind.Danger)
+                {
+                    return i;
+                }
+            }
+
+            return -1;
         }
 
         // 보일 때(Show)도 다시 잠가요.

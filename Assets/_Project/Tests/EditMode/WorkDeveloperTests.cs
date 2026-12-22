@@ -387,7 +387,8 @@ namespace NthLife.Tests
             long money = school.Money;
             Do(school, WorkSession.BlogId);
             Assert.That(work.Reputation, Is.EqualTo(52));
-            Assert.That(school.Money - money, Is.EqualTo(SlotWeight.PreviewMoney(earn, 0)).Within(100), "돈은 earn에서만 와요");
+            Assert.That(school.Money - money, Is.EqualTo(SlotWeight.PreviewMoney(earn, 0)).Within(100),
+                "돈은 earn에서만 와요");
             Assert.That(work.TakeNews(), Is.EqualTo(WorkNews.Blog));
 
             DoMany(school, work, WorkSession.BlogId, 24);

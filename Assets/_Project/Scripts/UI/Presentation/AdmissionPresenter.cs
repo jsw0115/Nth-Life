@@ -51,14 +51,7 @@ namespace NthLife.UI
         {
             string recommended = _admission.DefaultTrack();
             var data = new TrackPickScreenData { Hud = Hud("고3 겨울") };
-            int retakes = _session.RetakeYears;
-            if (retakes > 0) // 재수 뒤 수능은 졸업 뒤예요 (게시판 83-2)
-            {
-                data.Hud = Hud($"재수 {retakes}년 끝");
-                data.Title = $"재수 {retakes}년 끝!";
-                data.Subtitle = "수능 전에 어느 쪽으로 준비할지 골라요";
-            }
-
+            MarkRetake(data);
             foreach (string key in s_trackKeys)
             {
                 string captured = key;
@@ -70,6 +63,20 @@ namespace NthLife.UI
             }
 
             return data;
+        }
+
+        // 재수 뒤 수능은 졸업 뒤예요 (게시판 83-2).
+        private void MarkRetake(TrackPickScreenData data)
+        {
+            int retakes = _session.RetakeYears;
+            if (retakes <= 0)
+            {
+                return;
+            }
+
+            data.Hud = Hud($"재수 {retakes}년 끝");
+            data.Title = $"재수 {retakes}년 끝!";
+            data.Subtitle = "수능 전에 어느 쪽으로 준비할지 골라요";
         }
 
         /// <summary>수능 결과. 영역 4개와 점수, 등급이에요.</summary>
@@ -128,6 +135,12 @@ namespace NthLife.UI
                 return data;
             }
 
+            ApplyAdmitted(data);
+            return data;
+        }
+
+        private void ApplyAdmitted(EnrollResultScreenData data)
+        {
             UniversityData university = _table.universities.First(u => u.id == _admission.EnrolledUniversityId);
             MajorData major = _table.majors.FirstOrDefault(m => m.id == _admission.EnrolledMajorId);
             data.Headline = "합격!";
@@ -137,8 +150,6 @@ namespace NthLife.UI
             {
                 data.Lines.Add($"재수 {_admission.RetakeCount}번 끝에 들어갔어요");
             }
-
-            return data;
         }
 
         /// <summary>최종 요약에 넣을 한 줄 ("입학: B급 대학(가칭) 공대", "진학 안 함").</summary>

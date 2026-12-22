@@ -176,7 +176,13 @@ namespace NthLife.UI
                 Hud = Hud(_session.SlotsDone), Survival = Lines(s_survival, true),
                 Footnote = DecayNote(), // 위 게이지와 결과에 이미 들어간 감소예요 (게시판 20)
             };
+            AddCards(data, slot, pick, rest);
             NameChoice(data, slot.Options.Count);
+            return data;
+        }
+
+        private void AddCards(ChoiceScreenData data, SlotStart slot, Action<ChoiceData> pick, Action rest)
+        {
             foreach (ChoiceData option in slot.Options)
             {
                 data.Cards.Add(Card(option, slot.Affordable.Contains(option), pick));
@@ -191,21 +197,32 @@ namespace NthLife.UI
             {
                 data.Cards.Add(RestCard(rest));
             }
-
-            return data;
         }
 
-        // 제목은 단계에, 부제는 카드 수에 맞춰요 (게시판 43). 셋이면 기본 글자 그대로예요.
+        // 제목은 단계에, 부제는 카드 수에 맞춰요 (게시판 43). 학교의 계열 보기 셋이면 기본 글자 그대로예요.
         private void NameChoice(ChoiceScreenData data, int options)
         {
-            if (_session.Stage == "jobprep")
+            bool jobPrep = _session.Stage == "jobprep";
+            if (jobPrep)
             {
                 data.Title = "취업 준비, 이번엔 뭘 할까?";
             }
 
-            if (options != 3)
+            if (jobPrep || options != 3)
             {
-                data.Subtitle = options == 2 ? "둘 중 하나를 골라요" : "하나를 골라요";
+                data.Subtitle = PickOne(data.Cards.Count);
+            }
+        }
+
+        private static string PickOne(int count)
+        {
+            switch (count)
+            {
+                case 2: return "둘 중 하나를 골라요";
+                case 3: return "셋 중 하나를 골라요";
+                case 4: return "넷 중 하나를 골라요";
+                case 5: return "다섯 중 하나를 골라요";
+                default: return "하나를 골라요";
             }
         }
 
@@ -635,8 +652,7 @@ namespace NthLife.UI
         private void ApplySchool(FinalScreenData data)
         {
             SchoolData school = Array.Find(_schools.schools, item => item.id == _session.EnrolledSchoolId);
-            int retakes = _session.RetakeYears;
-            data.Headline = retakes > 0 ? $"재수 {retakes}년 끝!" : "고교 졸업!";
+            data.Headline = "고교 졸업!";
             data.Title = school != null ? $"{school.name} 졸업" : "졸업";
             data.Bonus = school?.bonus_text ?? string.Empty;
             data.Preferred = school != null ? Preferred(school) : string.Empty;
