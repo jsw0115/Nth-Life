@@ -163,6 +163,21 @@ namespace NthLife.UI.Tests
             Assert.That(town.Grade(false).Hud.Time, Is.EqualTo($"{play.School.Age}세 · 취업 준비 2년차 · 여름방학"));
         }
 
+        // 경력 5년이면 경력 보정이 이미 상한이라 인턴은 합격률을 올리지 않아요. 안 오르는 값은 적지 않아요 (게시판 73).
+        [TestCase(3, "합격률 +2%p")]
+        [TestCase(4, null)]
+        public void InternCardShowsOnlyTheRealHireRateGain(int years, string rate)
+        {
+            WorkPlay play = WorkPlay.Tenured(years);
+            play.Work.RequestResign();
+            play.Year();
+            play.Work.Settle();
+            ChoiceData intern = play.School.FindChoice(JobPrepRules.InternId);
+            var slot = new SlotStart { Options = { intern }, Affordable = { intern } };
+            string card = Town(play).Choice(slot, picked => { }, () => { }).Cards[0].Effect;
+            Assert.That(card, rate != null ? Does.Contain(rate) : Does.Not.Contain("합격률"));
+        }
+
         // 한 해 다니고 다음 해에 사직서를 내 결산까지 마친 판이에요 (직장 8칸).
         private static WorkPlay Resigned()
         {

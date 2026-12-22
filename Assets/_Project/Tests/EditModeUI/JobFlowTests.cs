@@ -528,8 +528,43 @@ namespace NthLife.UI.Tests
                 Assert.That(finance.BuyTicket(), Is.True);
                 rig.Call("ShowLotteryResult", finance.PassDay(Slot, MonthEnd, false));
                 rig.Call("ShowFinanceNews");
-                Assert.That(rig.Map.FloatText, Does.Contain("폭락장"));
                 Assert.That(CardTitle(rig), Is.EqualTo("복권 1등 당첨!"));
+            }
+        }
+
+        // 주식 없는 폭락 한 줄은 돈 칩 글자라, 같은 순간의 업적·출석 글자(머리 위)가 덮지 않아요 (게시판 80).
+        [Test]
+        public void CrashLineSurvivesAchievementNews()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            FinanceSession finance = Finance(play, Draws(0.1, 0.0, 0.5));
+            using (TownRig rig = AtWorkWith(play, finance))
+            {
+                finance.PassDay(Slot, MonthEnd, false);
+                rig.Grade.Hud.ClearFloat();
+                rig.Call("ShowFinanceNews");
+                rig.Get<List<string>>("_achievementNews").Add("새 업적");
+                rig.Call("ShowAchievementNews");
+                Assert.That(rig.Grade.Hud.MoneyFloatText, Does.Contain("폭락장"));
+                Assert.That(rig.Map.FloatText, Does.Contain("새 업적"));
+            }
+        }
+
+        // 돈 칩에 다른 글자(월급 등)가 떠 있으면 기다렸다가 뒤에 떠요. 둘 다 버리지 않아요 (게시판 80).
+        [Test]
+        public void CrashLineWaitsForTheMoneyChip()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            FinanceSession finance = Finance(play, Draws(0.1, 0.0, 0.5));
+            using (TownRig rig = AtWorkWith(play, finance))
+            {
+                finance.PassDay(Slot, MonthEnd, false);
+                rig.Grade.Hud.FloatMoney("월급");
+                rig.Call("ShowFinanceNews");
+                Assert.That(rig.Grade.Hud.MoneyFloatText, Is.EqualTo("월급"));
+                rig.Grade.Hud.ClearFloat();
+                rig.Call("ShowFamilyFloats");
+                Assert.That(rig.Grade.Hud.MoneyFloatText, Does.Contain("폭락장"));
             }
         }
 

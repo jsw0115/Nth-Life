@@ -454,11 +454,14 @@ namespace NthLife.UI
             };
         }
 
+        // 취업 합격률의 경력 연수예요 (전체 근속, 첫 취업은 0).
+        private int CareerYears => _work?.TotalYears ?? 0;
+
         // 게이지 효과 뒤에 합격률 효과를 붙여요. 게이지가 안 바뀌는 보기는 합격률만 적어요 (게시판 73).
         private string CardEffect(ChoiceData choice)
         {
             string effect = EffectText(choice.effects, _session.SlotInYear);
-            int chance = HiringRules.ChoiceBonus(choice.id);
+            int chance = HiringRules.ChoiceBonus(choice.id, CareerYears);
             string rate = $"{HireRate} {UiText.PercentPoint(chance)}";
             return chance == 0 ? effect : effect == NoChange ? rate : $"{effect} · {rate}";
         }
@@ -473,7 +476,7 @@ namespace NthLife.UI
 
             string last = _session.History[_session.History.Count - 1].Label;
             string id = Array.Find(s_hireChoices, choice => _session.FindChoice(choice).title == last);
-            int chance = HiringRules.ChoiceBonus(id);
+            int chance = HiringRules.ChoiceBonus(id, CareerYears);
             if (chance > 0)
             {
                 list.Add(new ChangeLine { Name = HireRate, Delta = chance, DeltaText = UiText.PercentPoint(chance) });
