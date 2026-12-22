@@ -61,12 +61,12 @@ namespace NthLife.UI
             OpenWeekendCard();
         }
 
-        // 수당 교환: 체력·멘탈·번아웃이 바뀌니 게이지를 새로 보여 줘요.
+        // 수당 교환: 체력·멘탈·번아웃이 바뀌니 카드 뒤 마을의 게이지도 바로 맞춰요 (게시판 59).
         private void OnExchange(WeekendItem item)
         {
             if (_work.Exchange(item))
             {
-                _dayPassed = true;
+                RefreshHud();
             }
 
             OpenWeekendCard();

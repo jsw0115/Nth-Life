@@ -227,7 +227,8 @@ namespace NthLife.UI.Tests
             string summary = _presenter.GraduationSummary();
             Assert.That(summary, Does.Contain("휴학 1번"));
             Assert.That(summary, Does.Contain("학자금 대출 " + UiText.Number(_univ.Loan.Borrowed) + "원"));
-            Assert.That(_presenter.Graduation(() => { }, () => { }).Lines, Does.Contain("휴학 1번"));
+            Assert.That(summary, Does.Not.Contain("솔로"), "연애 상태는 지금 가족 줄이 알려요 (게시판 68)");
+            Assert.That(_presenter.Graduation(() => { }, () => { }).Lines, Does.Contain("휴학 1번").And.Contain("솔로"));
         }
 
         [Test]

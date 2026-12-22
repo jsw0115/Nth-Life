@@ -95,18 +95,24 @@ namespace NthLife.UI
                 MilitaryText = "입사 전에 병역을 다녀와야 해요", ServeLabel = "병역 가기", FinishLabel = "졸업하기",
                 CanFinish = true, Serve = serve, Finish = finish,
             };
-            data.Lines.Add($"대학 {_campus.University.name}");
-            data.Lines.Add($"전공 {_campus.Major.name}");
-            data.Lines.Add($"휴학 {_campus.LeaveCount}번");
-            data.Lines.Add($"학자금 대출 {UiText.Number(_campus.Loan.Borrowed)}원");
+            data.Lines.AddRange(StudyLines());
             data.Lines.Add(_campus.Dating ? "연애 중" : "솔로");
             return data;
         }
 
-        /// <summary>최종 요약에 넣을 한 줄 ("대학 … · 전공 … · 휴학 1번 · 학자금 대출 …원 · 솔로").</summary>
+        /// <summary>최종 요약에 넣을 한 줄 ("대학 … · 전공 … · 휴학 1번 · 학자금 대출 …원"). 연애는 가족 줄이 알려요 (게시판 68).</summary>
         public string GraduationSummary()
         {
-            return string.Join(" · ", Graduation(() => { }, () => { }).Lines);
+            return string.Join(" · ", StudyLines());
+        }
+
+        private string[] StudyLines()
+        {
+            return new[]
+            {
+                $"대학 {_campus.University.name}", $"전공 {_campus.Major.name}", $"휴학 {_campus.LeaveCount}번",
+                $"학자금 대출 {UiText.Number(_campus.Loan.Borrowed)}원",
+            };
         }
 
         private static string LeaveLabel(LeaveKind kind)

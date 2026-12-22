@@ -838,7 +838,8 @@ namespace NthLife.UI
             ShowOnly(_final);
         }
 
-        // 입학 줄 아래에 대학을 끝까지 다닌 판만 졸업 요약을 이어 붙여요. 조기 종료한 판에는 붙이지 않아요.
+        // 입학 줄 아래에 대학을 끝까지 다닌 판만 졸업 요약을 이어 붙이고, 끝에 지금 가족을 적어요 (게시판 68).
+        // 조기 종료한 판에는 붙이지 않아요.
         private string EnrollmentLine()
         {
             if (_session.IsEarlyEnded)
@@ -847,7 +848,8 @@ namespace NthLife.UI
             }
 
             string line = _admissionPresenter.EnrollSummary();
-            return _university.IsGraduated ? line + "\n" + _universityPresenter.GraduationSummary() : line;
+            string study = _university.IsGraduated ? "\n" + _universityPresenter.GraduationSummary() : string.Empty;
+            return $"{line}{study}\n{FamilyText()}";
         }
 
         private void ShowOnly(ScreenView target)

@@ -226,12 +226,14 @@ namespace NthLife.UI
         private void OnSpendPoint()
         {
             _work.SpendPoint();
+            RefreshHud(); // 카드 뒤 마을의 점수와 게이지도 바로 맞춰요 (게시판 59)
             OpenLifePoints();
         }
 
         private void OnUnlockHobby(string hobbyId)
         {
             _work.UnlockHobby(hobbyId);
+            RefreshHud();
             OpenLifePoints();
         }
 
