@@ -1,6 +1,7 @@
 using System;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace NthLife.UI
 {
@@ -21,6 +22,7 @@ namespace NthLife.UI
 
         [SerializeField] private TextMeshProUGUI _title;
         [SerializeField] private TextMeshProUGUI _message;
+        [SerializeField] private RawImage _face;
         [SerializeField] private ClayButton[] _buttons;
         [SerializeField] private ClayButton _footer;
 
@@ -40,6 +42,7 @@ namespace NthLife.UI
             _boundAt = Clock();
             _title.text = data.Title;
             _message.text = data.Message;
+            BindFace(data.Face);
             for (int i = 0; i < _buttons.Length; i++)
             {
                 BindButton(_buttons[i], i < data.Buttons.Count ? data.Buttons[i] : null);
@@ -56,6 +59,7 @@ namespace NthLife.UI
         {
             RectTransform modal = ModalColumn(ui);
             _title = ui.Text(modal, string.Empty, TextStyle.Heading(26).Aligned(s_center));
+            _face = BuildFace(ui, modal);
             _message = ui.Text(modal, string.Empty, TextStyle.Body(14, UiTheme.SubInk).Aligned(s_center));
             _buttons = new ClayButton[WorkCardData.MaxButtons];
             for (int i = 0; i < _buttons.Length; i++)
@@ -66,6 +70,31 @@ namespace NthLife.UI
 
             _footer = ui.ActionButton(modal, string.Empty, ButtonKind.Secondary);
             UiFactory.Size(_footer, -1f, 40f);
+        }
+
+        // 그림의 위쪽(머리와 어깨)만 잘라 보여요.
+        private static RawImage BuildFace(UiFactory ui, Transform modal)
+        {
+            RectTransform frame = ui.Node(modal, "Face");
+            UiFactory.Size(frame, -1f, 52f);
+            RectTransform picture = ui.Node(frame, "Picture");
+            picture.sizeDelta = new Vector2(UiFactory.Px(64f), UiFactory.Px(52f));
+            var image = picture.gameObject.AddComponent<RawImage>();
+            image.uvRect = new Rect(0f, 0.36f, 1f, 0.59f);
+            image.raycastTarget = false;
+            return image;
+        }
+
+        // shortcut: 이 변경 전에 저장된 씬에는 얼굴 칸이 없어요. 씬을 다시 만들면 보여요.
+        private void BindFace(Texture2D face)
+        {
+            if (_face == null)
+            {
+                return;
+            }
+
+            _face.texture = face;
+            _face.transform.parent.gameObject.SetActive(face != null);
         }
 
         /// <inheritdoc />

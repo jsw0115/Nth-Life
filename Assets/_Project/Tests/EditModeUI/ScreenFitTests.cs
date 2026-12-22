@@ -1240,6 +1240,22 @@ namespace NthLife.UI.Tests
         [Test]
         public void DelegationCardsFit()
         {
+            WorkPlay play = ThreeJuniors();
+            play.Work.AskColleague(Missed(play.Work, WorkEventKind.ServerOutage));
+            InboxItem item = Missed(play.Work, WorkEventKind.ForcedOvertime);
+            Action none = () => { };
+            WorkCardData late = WorkEventPresenter.Overtime(none, none, none);
+            TeamPresenter.AddHelpers(late, play.Work, item, none, none);
+            Assert.That(late.Buttons.Select(b => b.Label), Does.Contain("동료에게 부탁하기 · 갚기 전"));
+            Assert.That(late.Buttons.Last().Label, Is.EqualTo("나중에"));
+            AssertAllFit(late, TeamPresenter.PickJunior(play.Work, item, i => { }, none),
+                TeamPresenter.HireConfirm(play.Work, none, none), WorkEventPresenter.Favor(none, none),
+                WorkEventPresenter.Resignation("김하늘", true, 123_456_789L, none, none, none,
+                    UiText.ResignReason(new TeamMember(0, Dept.Planning))));
+        }
+
+        private static WorkPlay ThreeJuniors()
+        {
             WorkPlay play = WorkPlay.AtLevel(3, basePay: 10_000_000);
             play.School.AddMoney(1_000_000_000L);
             Dept[] depts = { Dept.None, Dept.Planning, Dept.Sales };
@@ -1249,25 +1265,55 @@ namespace NthLife.UI.Tests
                 play.Work.Team.Assign(i, depts[i]);
             }
 
-            play.Work.AskColleague(Missed(play.Work, WorkEventKind.ServerOutage));
-            InboxItem item = Missed(play.Work, WorkEventKind.ForcedOvertime);
-            Action none = () => { };
+            return play;
+        }
+
+        private void AssertAllFit(params WorkCardData[] cards)
+        {
             WorkCardPopup popup = Build<WorkCardPopup>();
-            WorkCardData late = WorkEventPresenter.Overtime(none, none, none);
-            TeamPresenter.AddHelpers(late, play.Work, item, none, none);
-            Assert.That(late.Buttons.Select(b => b.Label), Does.Contain("동료에게 부탁하기 · 갚기 전"));
-            Assert.That(late.Buttons.Last().Label, Is.EqualTo("나중에"));
-            popup.Bind(late);
-            AssertCardFits(popup);
-            popup.Bind(TeamPresenter.PickJunior(play.Work, item, i => { }, none));
-            AssertCardFits(popup);
-            popup.Bind(TeamPresenter.HireConfirm(play.Work, none, none));
-            AssertCardFits(popup);
-            popup.Bind(WorkEventPresenter.Resignation(
-                "김하늘", true, 123_456_789L, none, none, none, UiText.ResignReason(new TeamMember(0, Dept.Planning))));
-            AssertCardFits(popup);
-            popup.Bind(WorkEventPresenter.Favor(none, none));
-            AssertCardFits(popup);
+            foreach (WorkCardData card in cards)
+            {
+                popup.Bind(card);
+                AssertCardFits(popup);
+            }
+        }
+
+        // 게시판 47·75: 얼굴·시킨 사람·상황·호감이 붙은 가장 긴 카드들이에요 (상황 다섯 개를 모두 돌려요).
+        [Test]
+        public void DressedEventCardsFit()
+        {
+            WorkPlay junior = WorkPlay.AtLevel(3, basePay: 10_000_000);
+            WorkPlay manager = WorkPlay.AtLevel(4, basePay: 10_000_000);
+            EndingFlowTests.Ceo(out WorkSession ceo);
+            foreach (WorkSession work in new[] { junior.Work, manager.Work, ceo })
+            {
+                work.Team.Hire();
+                InboxItem item = Missed(work, WorkEventKind.ForcedOvertime);
+                for (var turn = 0; turn < 5; turn++)
+                {
+                    AssertDressedFit(work, item);
+                }
+            }
+
+            AssertAllFit(BossPresenter.Promoted(junior.Work, () => { }), BossPresenter.Promoted(ceo, () => { }));
+        }
+
+        private void AssertDressedFit(WorkSession work, InboxItem item)
+        {
+            Action none = () => { };
+            (WorkEventKind, WorkCardData)[] cards =
+            {
+                (WorkEventKind.ForcedOvertime, WorkEventPresenter.Overtime(none, none, none)),
+                (WorkEventKind.DeadlineOvertime, WorkEventPresenter.Deadline(none, none, none)),
+                (WorkEventKind.ServerOutage, WorkEventPresenter.Outage(none, none, none)),
+            };
+            foreach ((WorkEventKind kind, WorkCardData card) in cards)
+            {
+                BossPresenter.Dress(card, work, kind);
+                TeamPresenter.AddHelpers(card, work, item, none, none);
+                AssertAllFit(card);
+                work.Turn(kind);
+            }
         }
 
         private static InboxItem Missed(WorkSession work, WorkEventKind kind)

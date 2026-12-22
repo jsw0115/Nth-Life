@@ -317,11 +317,7 @@ namespace NthLife.UI.Tests
                 rig.Call("OpenCompanyCard");
                 EndingFlowTests.Click(rig, "팀");
                 EndingFlowTests.Click(rig, "고용 · " + UiText.Money(work.HireCost));
-                Assert.That(EndingFlowTests.Title(rig), Is.EqualTo("팀원을 뽑을까요?"));
-                Assert.That(EndingFlowTests.Message(rig),
-                    Is.EqualTo($"월급 {TeamRules.HireMonths}달치 {UiText.Money(work.HireCost)}이 들어요"));
-                EndingFlowTests.Click(rig, "그만두기");
-                Assert.That((work.Team.Members.Count, jobs.School.Money), Is.EqualTo((0, money)));
+                AskThenCancel(rig, jobs, work);
                 EndingFlowTests.Click(rig, "고용 · " + UiText.Money(work.HireCost));
                 EndingFlowTests.Click(rig, "뽑기");
 
@@ -333,6 +329,18 @@ namespace NthLife.UI.Tests
                 Assert.That(work.Team.Members[0].Dept, Is.EqualTo(Dept.Planning));
                 Assert.That(EndingFlowTests.Buttons(rig), Does.Contain($"{name} · 기획 › 피로 0"), "카드를 다시 그려요");
             }
+        }
+
+        // 게시판 74: [고용]은 먼저 돈이 얼마 드는지 묻고, [그만두기]면 아무것도 안 바뀌어요.
+        private static void AskThenCancel(TownRig rig, JobPlay jobs, WorkSession work)
+        {
+            long money = jobs.School.Money;
+            Assert.That(EndingFlowTests.Title(rig), Is.EqualTo("팀원을 뽑을까요?"));
+            Assert.That(EndingFlowTests.Message(rig),
+                Is.EqualTo($"월급 {TeamRules.HireMonths}달치 {UiText.Money(work.HireCost)}이 들어요"));
+            EndingFlowTests.Click(rig, "그만두기");
+            Assert.That(work.Team.Members.Count, Is.EqualTo(0));
+            Assert.That(jobs.School.Money, Is.EqualTo(money));
         }
 
         [Test]

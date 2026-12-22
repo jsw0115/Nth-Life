@@ -218,7 +218,7 @@ namespace NthLife.UI.Tests
                 Assert.That(InboxWork(resumed).Inbox.Count, Is.EqualTo(1));
                 resumed.Call("ShowInbox");
                 ClickCard(resumed, "3월 6일 · 서버 장애");
-                ClickCard(resumed, "대응하기");
+                ClickCard(resumed, "바로 고치기");
                 Assert.That(CardTitle(resumed), Is.Null, "남은 일이 없으면 마을이에요");
             }
         }
@@ -289,6 +289,45 @@ namespace NthLife.UI.Tests
                 }
             }
         }
+
+        // 게시판 3-2-4·3-2-5: 일을 끝내면 업무함 위에 한마디가 붙고, 승진한 날에는 알림을 본 뒤에 다음 칸이에요.
+        [Test]
+        public void FinishedWorkGetsARemarkAndPromotionIsAnnounced()
+        {
+            using (TownRig rig = YearEndRig(WorkEventKind.ForcedOvertime, WorkEventKind.ForcedOvertime))
+            {
+                WorkSession work = InboxWork(rig);
+                ClickCard(rig, "3월 4일 · 야근 요청");
+                Assert.That(CardMessage(rig), Does.Contain("시켰어요"));
+                ClickCard(rig, "받기");
+                ClickCard(rig, CardButtons(rig)[0]);
+                Assert.That(CardMessage(rig), Does.StartWith(BossPresenter.Name(work) + ": \""));
+            }
+        }
+
+        [Test]
+        public void PromotionDayIsAnnouncedBeforeTheNextSlot()
+        {
+            WorkPlay play = WorkPlay.Begin(ability: 84, firstYears: 1);
+            play.Year();
+            play.Work.RecordExam(100, new ConstantRandom(0.99));
+            using (TownRig rig = TownRig.AtYearEnd(play, null))
+            {
+                rig.Call("OnYearEndConfirmed");
+                Assert.That(play.Work.Level, Is.EqualTo(2));
+                Assert.That(CardTitle(rig), Is.EqualTo($"승진! {play.Work.RankName}"));
+                Assert.That(CardMessage(rig), Does.Contain("창가 자리").And.Contain("이제 팀원을 뽑고")
+                    .And.Contain("후배에게 한마디"));
+                Assert.That(rig.Loop.Slot, Is.Null, "알림을 닫아야 다음 칸이에요");
+                PressMenuPill(rig);
+                Assert.That(CardTitle(rig), Is.EqualTo($"승진! {play.Work.RankName}"), "[메뉴]가 덮지 않아요");
+                ClickCard(rig, "확인");
+                Assert.That(rig.Loop.Slot, Is.Not.Null);
+            }
+        }
+
+        private static string CardMessage(TownRig rig) =>
+            rig.Get<WorkCardPopup>("_workCard").GetComponentsInChildren<TMPro.TMP_Text>()[1].text;
 
         // 꺼 둔 진행은 연말 업무함 앞에서 멈추고, 요약을 닫으면 그 카드예요.
         [Test]
