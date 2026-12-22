@@ -1,0 +1,457 @@
+{
+ "bank": "major_interview",
+ "field": "arts",
+ "version": 2,
+ "questions": [
+  {
+   "id": "IU-ART-E-01",
+   "difficulty": "easy",
+   "text": "빛의 3원색으로 알맞은 것은?",
+   "options": [
+    "빨강·초록·파랑",
+    "빨강·노랑·파랑",
+    "청록·자홍·노랑",
+    "빨강·초록·노랑",
+    "검정·하양·회색"
+   ],
+   "answer_index": 0,
+   "explanation": "화면은 빨강·초록·파랑 빛을 섞어서 여러 색을 만들어요.",
+   "template": "iu_art_e_01"
+  },
+  {
+   "id": "IU-ART-E-02",
+   "difficulty": "easy",
+   "text": "색의 3속성 가운데 색의 밝고 어두운 정도를 뜻하는 것은?",
+   "options": [
+    "명도",
+    "채도",
+    "색상",
+    "질감",
+    "보색"
+   ],
+   "answer_index": 0,
+   "explanation": "명도는 색이 얼마나 밝고 어두운지를 나타내요.",
+   "template": "iu_art_e_02"
+  },
+  {
+   "id": "IU-ART-E-03",
+   "difficulty": "easy",
+   "text": "음악에서 '점점 세게'를 뜻하는 말은?",
+   "options": [
+    "크레셴도",
+    "데크레셴도",
+    "스타카토",
+    "레가토",
+    "리타르단도"
+   ],
+   "answer_index": 0,
+   "explanation": "크레셴도는 소리를 점점 세게 하라는 말이에요.",
+   "template": "iu_art_e_03"
+  },
+  {
+   "id": "IU-ART-E-04",
+   "difficulty": "easy",
+   "text": "4분음표를 1박으로 할 때, 2분음표는 몇 박일까요?",
+   "options": [
+    "2박",
+    "반 박",
+    "1박",
+    "3박",
+    "4박"
+   ],
+   "answer_index": 0,
+   "explanation": "2분음표는 4분음표 두 개 길이라서 2박이에요.",
+   "template": "iu_art_e_04"
+  },
+  {
+   "id": "IU-ART-E-05",
+   "difficulty": "easy",
+   "text": "오래달리기로 주로 기를 수 있는 체력 요소는?",
+   "options": [
+    "심폐 지구력",
+    "순발력",
+    "유연성",
+    "평형성",
+    "민첩성"
+   ],
+   "answer_index": 0,
+   "explanation": "오래달리기는 심장과 폐가 오래 버티는 심폐 지구력을 길러요.",
+   "template": "iu_art_e_05"
+  },
+  {
+   "id": "IU-ART-E-06",
+   "difficulty": "easy",
+   "text": "심장이 1분 동안 뛰는 횟수를 무엇이라고 할까요?",
+   "options": [
+    "심박수",
+    "폐활량",
+    "혈압",
+    "맥압",
+    "호흡수"
+   ],
+   "answer_index": 0,
+   "explanation": "심박수는 심장이 1분 동안 뛰는 횟수예요.",
+   "template": "iu_art_e_06"
+  },
+  {
+   "id": "IU-ART-E-07",
+   "difficulty": "easy",
+   "text": "연극에서 배우가 상대 없이 혼자 하는 말은?",
+   "options": [
+    "독백",
+    "대화",
+    "지문",
+    "해설",
+    "합창"
+   ],
+   "answer_index": 0,
+   "explanation": "독백은 무대에서 상대 없이 혼자 하는 말이에요.",
+   "template": "iu_art_e_07"
+  },
+  {
+   "id": "IU-ART-E-08",
+   "difficulty": "easy",
+   "text": "회사나 단체를 나타내려고 만든 상징적인 그림이나 글자는?",
+   "options": [
+    "로고",
+    "스케치",
+    "포스터",
+    "스토리보드",
+    "콘티"
+   ],
+   "answer_index": 0,
+   "explanation": "로고는 회사나 단체를 한눈에 알리는 상징이에요.",
+   "template": "iu_art_e_08"
+  },
+  {
+   "id": "IU-ART-E-09",
+   "difficulty": "easy",
+   "text": "종이나 천 조각 등을 오려 붙여 작품을 만드는 기법은?",
+   "options": [
+    "콜라주",
+    "프로타주",
+    "데칼코마니",
+    "마블링",
+    "판화"
+   ],
+   "answer_index": 0,
+   "explanation": "콜라주는 풀로 붙인다는 뜻으로, 조각을 오려 붙이는 기법이에요.",
+   "template": "iu_art_e_09"
+  },
+  {
+   "id": "IU-ART-E-10",
+   "difficulty": "easy",
+   "text": "춤의 동작과 흐름을 짜는 일을 무엇이라고 할까요?",
+   "options": [
+    "안무",
+    "분장",
+    "편곡",
+    "각색",
+    "조명"
+   ],
+   "answer_index": 0,
+   "explanation": "안무는 춤의 동작과 흐름을 짜는 일이에요.",
+   "template": "iu_art_e_10"
+  },
+  {
+   "id": "IU-ART-N-01",
+   "difficulty": "normal",
+   "text": "색상환에서 마주 보는 두 색을 나란히 놓으면 어떻게 보일까요?",
+   "options": [
+    "서로 더 선명해 보여요",
+    "둘 다 탁해 보여요",
+    "경계 없이 한 색으로 보여요",
+    "둘 다 차갑게 보여요",
+    "둘 다 무채색으로 보여요"
+   ],
+   "answer_index": 0,
+   "explanation": "보색을 나란히 놓으면 서로를 더 선명하게 보이게 해요.",
+   "template": "iu_art_n_01"
+  },
+  {
+   "id": "IU-ART-N-02",
+   "difficulty": "normal",
+   "text": "색료의 3원색인 청록·자홍·노랑을 모두 섞으면 이론상 어떤 색일까요?",
+   "options": [
+    "검정",
+    "하양",
+    "빨강",
+    "초록",
+    "파랑"
+   ],
+   "answer_index": 0,
+   "explanation": "색료는 섞을수록 빛을 더 많이 흡수해서 이론상 검정이 돼요.",
+   "template": "iu_art_n_02"
+  },
+  {
+   "id": "IU-ART-N-03",
+   "difficulty": "normal",
+   "text": "선 원근법에서 깊이 방향의 평행선들이 멀리서 모이는 점은?",
+   "options": [
+    "소실점",
+    "시점",
+    "접점",
+    "꼭짓점",
+    "무게중심"
+   ],
+   "answer_index": 0,
+   "explanation": "평행선들이 멀리서 한 점으로 모여 사라지는 곳이 소실점이에요.",
+   "template": "iu_art_n_03"
+  },
+  {
+   "id": "IU-ART-N-04",
+   "difficulty": "normal",
+   "text": "계이름 '도'에서 바로 위의 '솔'까지의 음정은?",
+   "options": [
+    "완전 5도",
+    "완전 4도",
+    "장3도",
+    "장6도",
+    "완전 8도"
+   ],
+   "answer_index": 0,
+   "explanation": "도, 레, 미, 파, 솔로 다섯 음이고 반음 7개라 완전 5도예요.",
+   "template": "iu_art_n_04"
+  },
+  {
+   "id": "IU-ART-N-05",
+   "difficulty": "normal",
+   "text": "4분의 3박자 한 마디를 8분음표로만 채우면 몇 개가 필요할까요?",
+   "options": [
+    "6개",
+    "3개",
+    "4개",
+    "8개",
+    "12개"
+   ],
+   "answer_index": 0,
+   "explanation": "한 박에 8분음표가 2개라서 3 × 2 = 6개예요.",
+   "template": "iu_art_n_05"
+  },
+  {
+   "id": "IU-ART-N-06",
+   "difficulty": "normal",
+   "text": "근육을 뼈에 이어 주는 조직은?",
+   "options": [
+    "힘줄",
+    "인대",
+    "연골",
+    "신경",
+    "혈관"
+   ],
+   "answer_index": 0,
+   "explanation": "힘줄은 근육과 뼈를, 인대는 뼈와 뼈를 이어 줘요.",
+   "template": "iu_art_n_06"
+  },
+  {
+   "id": "IU-ART-N-07",
+   "difficulty": "normal",
+   "text": "팔꿈치를 굽혀 아령을 들어 올릴 때 주로 수축하는 근육은?",
+   "options": [
+    "위팔두갈래근",
+    "위팔세갈래근",
+    "넙다리네갈래근",
+    "장딴지근",
+    "큰볼기근"
+   ],
+   "answer_index": 0,
+   "explanation": "위팔두갈래근이 줄어들면서 팔꿈치가 굽혀져요.",
+   "template": "iu_art_n_07"
+  },
+  {
+   "id": "IU-ART-N-08",
+   "difficulty": "normal",
+   "text": "화면을 가로·세로로 3등분한 선의 교차점에 주요 대상을 두는 구도는?",
+   "options": [
+    "3분할 구도",
+    "대칭 구도",
+    "원형 구도",
+    "수평 구도",
+    "방사형 구도"
+   ],
+   "answer_index": 0,
+   "explanation": "화면을 셋으로 나눈 선이 만나는 곳에 두는 것이 3분할 구도예요.",
+   "template": "iu_art_n_08"
+  },
+  {
+   "id": "IU-ART-N-09",
+   "difficulty": "normal",
+   "text": "글자 편집에서 글줄과 글줄 사이의 간격을 뜻하는 말은?",
+   "options": [
+    "행간",
+    "자간",
+    "장평",
+    "여백",
+    "들여쓰기"
+   ],
+   "answer_index": 0,
+   "explanation": "행간은 글줄 사이, 자간은 글자 사이의 간격이에요.",
+   "template": "iu_art_n_09"
+  },
+  {
+   "id": "IU-ART-N-10",
+   "difficulty": "normal",
+   "text": "관객은 듣지만 무대 위 다른 인물은 못 듣는 것으로 약속한 대사는?",
+   "options": [
+    "방백",
+    "독백",
+    "대화",
+    "지문",
+    "내레이션"
+   ],
+   "answer_index": 0,
+   "explanation": "방백은 관객에게만 들리는 것으로 약속한 대사예요.",
+   "template": "iu_art_n_10"
+  },
+  {
+   "id": "IU-ART-H-01",
+   "difficulty": "hard",
+   "text": "조표에 올림표(♯)가 2개인 장조의 나란한조는?",
+   "options": [
+    "나단조",
+    "라단조",
+    "마단조",
+    "가단조",
+    "올림바단조"
+   ],
+   "answer_index": 0,
+   "explanation": "올림표 2개는 라장조이고, 단3도 아래인 나단조가 나란한조예요.",
+   "template": "iu_art_h_01"
+  },
+  {
+   "id": "IU-ART-H-02",
+   "difficulty": "hard",
+   "text": "다장조의 딸림7화음을 이루는 음은?",
+   "options": [
+    "솔·시·레·파",
+    "솔·시·레·파♯",
+    "파·라·도·미",
+    "도·미·솔·시",
+    "시·레·파·라"
+   ],
+   "answer_index": 0,
+   "explanation": "5번째 음인 솔 위에 3도씩 쌓으면 솔·시·레·파가 돼요.",
+   "template": "iu_art_h_02"
+  },
+  {
+   "id": "IU-ART-H-03",
+   "difficulty": "hard",
+   "text": "장3도 음정을 자리바꿈(전위)하면 어떤 음정이 될까요?",
+   "options": [
+    "단6도",
+    "장6도",
+    "단3도",
+    "완전 5도",
+    "증5도"
+   ],
+   "answer_index": 0,
+   "explanation": "자리바꿈한 두 음정은 더해서 9이고 장은 단이 되어 단6도예요.",
+   "template": "iu_art_h_03"
+  },
+  {
+   "id": "IU-ART-H-04",
+   "difficulty": "hard",
+   "text": "최대 심박수 190회, 안정 시 70회예요. 여유 심박수의 60%로 운동할 때 목표 심박수는?",
+   "options": [
+    "142회",
+    "72회",
+    "114회",
+    "120회",
+    "184회"
+   ],
+   "answer_index": 0,
+   "explanation": "여유 심박수의 60%에 안정 시 심박수를 더해 (190 - 70) × 0.6 + 70 = 142회예요.",
+   "template": "iu_art_h_04"
+  },
+  {
+   "id": "IU-ART-H-05",
+   "difficulty": "hard",
+   "text": "손에 든 아령을 팔꿈치를 굽혀 올릴 때, 아래팔은 어떤 지레일까요?",
+   "options": [
+    "힘점이 가운데인 지레",
+    "받침점이 가운데인 지레",
+    "작용점이 가운데인 지레",
+    "힘점과 받침점이 겹친 지레",
+    "힘점과 작용점이 겹친 지레"
+   ],
+   "answer_index": 0,
+   "explanation": "받침점은 팔꿈치, 작용점은 아령 쥔 손, 힘점은 그 사이에 있어요.",
+   "template": "iu_art_h_05"
+  },
+  {
+   "id": "IU-ART-H-06",
+   "difficulty": "hard",
+   "text": "전력 질주를 시작한 처음 몇 초 동안 ATP를 주로 다시 만들어 주는 과정은?",
+   "options": [
+    "크레아틴 인산 분해",
+    "포도당의 유산소 분해",
+    "지방의 산화",
+    "단백질의 분해",
+    "간의 젖산 재합성"
+   ],
+   "answer_index": 0,
+   "explanation": "짧고 센 운동에서는 크레아틴 인산이 가장 빨리 ATP를 만들어요.",
+   "template": "iu_art_h_06"
+  },
+  {
+   "id": "IU-ART-H-07",
+   "difficulty": "hard",
+   "text": "빨간 도형을 한참 바라본 뒤 흰 벽을 보면 주로 어떤 색 잔상이 보일까요?",
+   "options": [
+    "청록색",
+    "빨간색",
+    "노란색",
+    "보라색",
+    "주황색"
+   ],
+   "answer_index": 0,
+   "explanation": "빨강에 지친 눈에는 그 보색인 청록색이 떠 보여요.",
+   "template": "iu_art_h_07"
+  },
+  {
+   "id": "IU-ART-H-08",
+   "difficulty": "hard",
+   "text": "흰빛이 이상적인 자홍색 필터와 노란색 필터를 차례로 지나면 어떤 빛이 남을까요?",
+   "options": [
+    "빨강",
+    "초록",
+    "파랑",
+    "하양",
+    "빛이 남지 않아요"
+   ],
+   "answer_index": 0,
+   "explanation": "자홍은 초록을, 노랑은 파랑을 막아서 빨강만 남아요.",
+   "template": "iu_art_h_08"
+  },
+  {
+   "id": "IU-ART-H-09",
+   "difficulty": "hard",
+   "text": "가로 1200, 세로 900픽셀인 사진을 300ppi로 인쇄하면 크기는?",
+   "options": [
+    "4×3인치",
+    "3×2인치",
+    "6×4.5인치",
+    "12×9인치",
+    "36×27인치"
+   ],
+   "answer_index": 0,
+   "explanation": "1200 ÷ 300 = 4이고 900 ÷ 300 = 3이라서 4×3인치예요.",
+   "template": "iu_art_h_09"
+  },
+  {
+   "id": "IU-ART-H-10",
+   "difficulty": "hard",
+   "text": "관객은 아는 사실을 극 중 인물은 몰라서 긴장이 생기는 기법은?",
+   "options": [
+    "극적 아이러니",
+    "카타르시스",
+    "소외 효과",
+    "데우스 엑스 마키나",
+    "플래시백"
+   ],
+   "answer_index": 0,
+   "explanation": "관객만 알고 인물은 모르는 데서 긴장이 생기면 극적 아이러니예요.",
+   "template": "iu_art_h_10"
+  }
+ ]
+}
