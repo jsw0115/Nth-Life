@@ -310,7 +310,8 @@ namespace NthLife.UI.Tests
         private static void AssertMock(TownRig rig, Rival rival)
         {
             var gauges = rig.Session.Gauges;
-            int mine = (gauges.Get(GaugeType.Language) + gauges.Get(GaugeType.MathScience) + 1) / 2;
+            int mine = SuneungSystem.Estimate( // 내 점수도 수능과 같은 자예요 (게시판 14)
+                (gauges.Get(GaugeType.Language) + gauges.Get(GaugeType.MathScience) + 1) / 2);
             string first = $"나 {mine}점 · {SuneungSystem.GradeOf(mine, false)}등급\n";
             string second = $"{rival.Name} {rival.MockScore}점 · {SuneungSystem.GradeOf(rival.MockScore, false)}등급\n";
             Assert.That(Title(rig), Is.EqualTo(MockTitle));
