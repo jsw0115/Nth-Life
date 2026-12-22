@@ -37,6 +37,40 @@ namespace NthLife.Life
         private int PensionAt(int age) =>
             age < RetirementRules.PensionAge ? 0 : (int)((long)_lastPay * RetirementRules.PensionPercent / 100);
 
+        // 월급날 한 번의 연금 − 생활비예요. 실제 차감(PayPensionAndLiving)과 어림이 모두 이 식을 써요 (게시판 77).
+        private long NetAt(int age, int level) => PensionAt(age) - LivingAt(level);
+
+        /// <summary>돈이 모자랄 때 도와줄 어른 자녀예요. 없거나 이미 한 번 도와줬으면 null이에요 (게시판 77).</summary>
+        public Child Helper => _finance.ChildHelped ? null
+            : _finance.Family.Children.FirstOrDefault(c => c.AgeAt(_school.SlotsDone) >= RetirementRules.HelperAge);
+
+        /// <summary>지금 단계로 살 때 돈이 떨어지는 나이예요.</summary>
+        public int? RunOutAge(IReadOnlyList<RetireActivity> picks) => RunOutAge(picks, SpendingLevel);
+
+        /// <summary>
+        /// 그 단계로 살며 해마다 picks를 할 때 돈이 처음 모자라는(대출 카드가 뜨는) 나이예요. 100세까지 안 떨어지면 null이에요.
+        /// 칸 앞 어림과 같은 지갑으로 세고 아무것도 바꾸지 않아요. 예금·주식은 현금이 아니라서 안 세요 (게시판 77).
+        /// </summary>
+        public int? RunOutAge(IReadOnlyList<RetireActivity> picks, int level)
+        {
+            var purse = new Purse(_finance, Borrowed(0), _school.Money);
+            int year = _school.Age;
+            foreach (var (_, age) in Paydays())
+            {
+                for (; year < age; year++)
+                {
+                    purse.PayYear(picks);
+                }
+
+                if (purse.Payday(NetAt(age, level)) < 0)
+                {
+                    return age;
+                }
+            }
+
+            return null;
+        }
+
         // 이 칸 월급날에 돈이 0 아래로 내려가면 대출을 내놓아요. 금액은 앞으로 60번 월급날의 (생활비 − 연금) 합에서 가진 돈을
         // 뺀 값(L7)과 이 칸의 부족분 중 큰 값에서 시작해요(Cover): 기존 대출 납입이나 주택 상환 때문에만 모자라도 카드가 떠요
         // (결정 535·547). 마감 달 월급날이 이 칸에 끼면 카드가 없고 아무것도 바꾸지 않아요: 빌려도 그 돈이 마감에 같이 갚혀
@@ -56,7 +90,7 @@ namespace NthLife.Life
                 return null;
             }
 
-            long gap = Paydays().Take(LivingLoan.Months).Sum(p => Living - PensionAt(p.age));
+            long gap = Paydays().Take(LivingLoan.Months).Sum(p => -NetAt(p.age, SpendingLevel));
             return Cover(Math.Max(gap - _school.Money, -low));
         }
 
@@ -98,39 +132,63 @@ namespace NthLife.Life
         // 이 칸의 월급날마다 그날 나이예요.
         private IEnumerable<int> SlotPaydays() => Paydays().TakeWhile(p => p.thisSlot).Select(p => p.age);
 
-        // 이 칸 월급날마다 게임 차례(연금 − 생활비 → 주택·전세 상환 → 생활비 대출 납입)로 쌓아 가장 낮았던 돈이에요 (C2).
-        // 상환·납입은 모자라도 낸 것으로 쳐서 모자람이 0 아래로 보여요. 그 뒤 적금(만기 전)·신문은 낼 수 있을 때만 빼서 다음
-        // 월급날의 여유만 줄이고, 못 낸 신문은 그 뒤로 꺼져요 (PaySaving·PayNewspaper). ledger는 내는 대로 바뀌어요. 마감 달은
-        // 이 칸에 없어서(Offer의 조기 반환) 마감 달의 차례(결정 545)는 흉내 내지 않아요.
+        // 이 칸 월급날마다 지갑을 흘려서 가장 낮았던 돈이에요 (C2). ledger는 내는 대로 바뀌어요. 마감 달은 이 칸에
+        // 없어서(Offer의 조기 반환) 마감 달의 차례(결정 545)는 흉내 내지 않아요.
         private long SlotLow(LivingLoan ledger, long money)
         {
-            HomeLoan home = CopyHomeLoan();
-            YouthSaving saving = _finance.Saving;
-            int savingLeft = saving.Joined ? FinanceRules.SavingMonths - saving.MonthsPaid : 0;
-            bool paper = _finance.Newspaper;
-            long low = money;
-            foreach (int age in SlotPaydays())
+            var purse = new Purse(_finance, ledger, money);
+            return SlotPaydays().Aggregate(
+                money, (low, age) => Math.Min(low, purse.Payday(NetAt(age, SpendingLevel))));
+        }
+
+        // 복사 장부로 월급날을 흘려 보는 지갑이에요. 상환·납입은 모자라도 낸 것으로 쳐서 모자람이 0 아래로 보여요. 적금(만기
+        // 전)·신문은 낼 수 있을 때만 빼서 다음 월급날의 여유만 줄이고, 못 낸 신문은 그 뒤로 꺼져요 (PaySaving·PayNewspaper).
+        private sealed class Purse
+        {
+            private readonly HomeLoan _home;
+            private readonly LivingLoan _ledger;
+            private readonly int _saving;
+            private int _savingLeft;
+            private bool _paper;
+            private long _money;
+
+            public Purse(FinanceSession finance, LivingLoan ledger, long money)
             {
-                money += PensionAt(age) - Living - Repay(home) - Repay(ledger);
-                low = Math.Min(low, money);
-                bool save = savingLeft > 0 && money >= saving.Monthly;
-                money -= save ? saving.Monthly : 0;
-                savingLeft -= save ? 1 : 0;
-                paper &= money >= FinanceRules.NewspaperFee;
-                money -= paper ? FinanceRules.NewspaperFee : 0;
+                _home = CopyHomeLoan(finance.Housing.Loan);
+                _ledger = ledger;
+                _saving = finance.Saving.Monthly;
+                _savingLeft = finance.Saving.Joined ? FinanceRules.SavingMonths - finance.Saving.MonthsPaid : 0;
+                _paper = finance.Newspaper;
+                _money = money;
             }
 
-            return low;
+            // 월급날 한 번: 연금 − 생활비 → 주택·전세 상환 → 생활비 대출 납입 → 적금 → 신문. 납입까지 마친 돈을 돌려줘요.
+            public long Payday(long net)
+            {
+                _money += net - Repay(_home) - Repay(_ledger);
+                long left = _money;
+                bool save = _savingLeft > 0 && _money >= _saving;
+                _money -= save ? _saving : 0;
+                _savingLeft -= save ? 1 : 0;
+                _paper &= _money >= FinanceRules.NewspaperFee;
+                _money -= _paper ? FinanceRules.NewspaperFee : 0;
+                return left;
+            }
+
+            // 해 끝: 고른 일 가운데 낼 수 있는 것만 내요 (Buy와 같아요).
+            public void PayYear(IEnumerable<RetireActivity> picks)
+            {
+                foreach (int cost in picks.Select(CostOf))
+                {
+                    _money -= _money >= cost ? cost : 0;
+                }
+            }
         }
 
         // 주택·전세 대출 장부를 복사해요. 없으면 null이에요.
-        private HomeLoan CopyHomeLoan()
-        {
-            HomeLoan loan = _finance.Housing.Loan;
-            return loan == null
-                ? null
-                : HomeLoan.Restore(loan.Balance, loan.Rate, loan.MonthsLeft, loan.Monthly, loan.InterestOnly);
-        }
+        private static HomeLoan CopyHomeLoan(HomeLoan loan) => loan == null
+            ? null
+            : HomeLoan.Restore(loan.Balance, loan.Rate, loan.MonthsLeft, loan.Monthly, loan.InterestOnly);
 
         // 이번 달 낼 돈을 내요(복사 장부라 돈은 보지 않아요). 낸 돈을 돌려줘요.
         private static long Repay(HomeLoan loan)

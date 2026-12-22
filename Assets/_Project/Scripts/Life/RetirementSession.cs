@@ -88,8 +88,15 @@ namespace NthLife.Life
         /// <summary>지금 받는 월 연금(원). 65세 전에는 0이에요.</summary>
         public int Pension => PensionAt(_school.Age);
 
-        /// <summary>월 생활비(원): 은퇴 직전 월급의 70%예요 (결정 529). 연금과 달리 65세 전에도 나가요.</summary>
-        public long Living => (long)_lastPay * RetirementRules.LivingPercent / 100;
+        /// <summary>지금 고른 생활비 단계예요 (게시판 77).</summary>
+        public int SpendingLevel => _finance.SpendingLevel;
+
+        /// <summary>지금 단계의 월 생활비(원)예요. 연금과 달리 65세 전에도 나가요.</summary>
+        public long Living => LivingAt(SpendingLevel);
+
+        /// <summary>그 단계의 월 생활비(원): 은퇴 직전 월급의 70%(결정 529)에 단계의 비율을 곱해요 (게시판 77).</summary>
+        public long LivingAt(int level) =>
+            (long)_lastPay * RetirementRules.LivingPercent / 100 * RetirementRules.SpendingPercents[level] / 100;
 
         /// <summary>100세가 됐거나 두 번째 0이거나 빚으로 끝났어요. 학교 세션의 저장 값만 봐서 다시 켜도 같아요.</summary>
         public bool Over => _school.Age >= RetirementRules.EndAge || _school.ZeroLimitReached || _school.IsEarlyEnded;
@@ -215,6 +222,7 @@ namespace NthLife.Life
         {
             SettleMoney();
             _school.Gauges.Add(GaugeType.Health, -RetirementRules.HealthDecay(age));
+            _school.Gauges.Add(GaugeType.Mental, -RetirementRules.SpendingMental[SpendingLevel]);
             foreach (RetireActivity pick in picks)
             {
                 Do(pick);
@@ -239,12 +247,11 @@ namespace NthLife.Life
             }
         }
 
-        // 연금을 넣은 바로 뒤에 생활비를 빼요. 모자라면 일단 마이너스예요: 칸 앞 어림이 낙관이었던 때고, 다음 칸 앞에서
+        // 연금을 넣고 생활비를 빼요 (칸 앞 어림과 같은 NetAt이에요). 모자라면 일단 마이너스예요: 칸 앞 어림이 낙관이었던 때고, 다음 칸 앞에서
         // 다시 봐요 (L5·L10).
         private void PayPensionAndLiving()
         {
-            _school.AddMoney(Pension);
-            _school.AddMoney(-Living);
+            _school.AddMoney(NetAt(_school.Age, SpendingLevel));
             _pensionPaid += Pension;
             _livingPaid += Living;
         }
@@ -267,10 +274,10 @@ namespace NthLife.Life
             switch (pick)
             {
                 case RetireActivity.HealthCare:
-                    Buy(RetirementRules.CareCost, GaugeType.Health, RetirementRules.CareHealth);
+                    Buy(CostOf(pick), GaugeType.Health, RetirementRules.CareHealth);
                     break;
                 case RetireActivity.Grandchild:
-                    Buy(RetirementRules.GrandchildCost, GaugeType.Mental, RetirementRules.GrandchildMental);
+                    Buy(CostOf(pick), GaugeType.Mental, RetirementRules.GrandchildMental);
                     break;
                 case RetireActivity.Hobby:
                     _school.Gauges.Add(GaugeType.Mental, RetirementRules.HobbyMental);
@@ -280,6 +287,10 @@ namespace NthLife.Life
                     break;
             }
         }
+
+        // 그 일에 해마다 드는 돈(원)이에요.
+        private static int CostOf(RetireActivity pick) => pick == RetireActivity.HealthCare ? RetirementRules.CareCost
+            : pick == RetireActivity.Grandchild ? RetirementRules.GrandchildCost : 0;
 
         // 돈이 모자라면 그해 그 칸은 없어요 (G7).
         private void Buy(int cost, GaugeType type, int gain)
