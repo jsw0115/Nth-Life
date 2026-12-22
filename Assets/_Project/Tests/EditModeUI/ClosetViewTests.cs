@@ -1,5 +1,7 @@
 using NthLife.Characters;
 using NthLife.DataModels;
+using NthLife.Life;
+using NthLife.Tests;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -59,6 +61,30 @@ namespace NthLife.UI.Tests
             (string label, bool enabled) kid = ClosetView.ActionFor(Find("shop_doctor"), _closet, "male", "elementary");
             Assert.That(kid.enabled, Is.False);
             Assert.That(ClosetView.ActionFor(Find("shop_doctor"), _closet, "male", "worker"), Is.EqualTo(("입기", true)));
+        }
+
+        // 다른 옷을 미리 봐도 목록 첫 칸은 늘 기본 착장 그림이에요 (게시판 26).
+        [Test]
+        public void FirstTileKeepsTheDefaultOutfitWhilePreviewing()
+        {
+            var assets = AssetDatabase.LoadAssetAtPath<UiAssets>("Assets/_Project/Art/UI/UiAssets.asset");
+            var root = new GameObject("root", typeof(RectTransform), typeof(Canvas));
+            try
+            {
+                ClosetView view = new GameObject("옷장", typeof(RectTransform)).AddComponent<ClosetView>();
+                view.transform.SetParent(root.transform, false);
+                view.EnsureBuilt(new UiFactory(assets));
+                string track = Places.TrackOf(TestData.GeneralHigh);
+                view.Open(_closet, new Appearance(), "female", "high", track);
+                view.Select("shop_mint_hoodie");
+                CharacterRig[] figures = view.GetComponentsInChildren<CharacterRig>(); // 미리 보기, 첫 칸, ...
+                Assert.That(figures[0].OutfitId, Is.EqualTo("shop_mint_hoodie"));
+                Assert.That(figures[1].OutfitId, Is.EqualTo(_wardrobe.DefaultFor("female", "high", track).id));
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
         }
 
         [Test]
