@@ -2,6 +2,15 @@ using System;
 
 namespace NthLife.Life
 {
+    /// <summary>계절이에요. 잔디 색과 기본 옷이 바뀌어요 (게시판 31).</summary>
+    public enum Season
+    {
+        Spring,
+        Summer,
+        Autumn,
+        Winter,
+    }
+
     /// <summary>
     /// 마을에 보여 주는 달력이에요. 한 해는 3월 1일부터 다음 해 2월 28일까지 365일이고, 칸 4개가 하루씩 차례로
     /// 지나가요: 1학기(3/1~6/30) 122일, 여름방학(7/1~8/31) 62일, 2학기(9/1~12/31) 122일, 겨울방학(1/1~2/28) 59일.
@@ -65,6 +74,9 @@ namespace NthLife.Life
 
             return DateOfYear(SlotStart[slotInYear] + dayInSlot);
         }
+
+        /// <summary>그 달(1~12)의 계절. 3~5월 봄, 6~8월 여름, 9~11월 가을, 12~2월 겨울이에요 (게시판 31).</summary>
+        public static Season SeasonOf(int month) => (Season)((month + 9) % 12 / 3);
 
         /// <summary>한 해 안의 dayOfYear번째 날(0~364)의 달과 일.</summary>
         public static (int month, int day) DateOfYear(int dayOfYear)

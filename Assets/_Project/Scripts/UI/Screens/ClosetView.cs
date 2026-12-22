@@ -79,8 +79,8 @@ namespace NthLife.UI
 
             if (closet.Owns(outfit.id))
             {
-                return closet.Equipped == outfit.id ? ("입는 중", false)
-                    : Wardrobe.Fits(outfit, gender, stage) ? ("입기", true) : ("지금 단계에서는 못 입어요", false);
+                return !Wardrobe.Fits(outfit, gender, stage) ? ("지금 단계에서는 못 입어요", false)
+                    : closet.Equipped == outfit.id ? ("입는 중", false) : ("입기", true);
             }
 
             return closet.Coins >= outfit.price
@@ -172,7 +172,7 @@ namespace NthLife.UI
 
         private string Note(OutfitData outfit)
         {
-            if (_closet.Equipped == outfit.id)
+            if (_closet.Equipped == outfit.id && Wardrobe.Fits(outfit, _gender, _stage))
             {
                 return "입는 중";
             }

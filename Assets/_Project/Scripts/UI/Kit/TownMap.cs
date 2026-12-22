@@ -70,6 +70,7 @@ namespace NthLife.UI
         [SerializeField] private TapBubble _tap;
 
         private PixelScenes.Scene _scene;
+        private Season _season = Season.Spring;
         private SkyPhase _phase = SkyPhase.Day; // 지금 시각의 시간대. 창밖 하늘 그림을 고르는 데 써요
         private Color _frameColor = Color.clear; // 그림 밖 빈자리의 덮기 전 색 (그림 바탕색)
         private Image _frameImage; // 그림 밖 빈자리를 칠하는 틀 바탕 (프레임마다 칠해서 한 번만 찾아요)
@@ -352,8 +353,32 @@ namespace NthLife.UI
         /// <summary>옷장에서 옷을 바꾼 뒤 다시 입혀요.</summary>
         public void Dress()
         {
-            _rig.DressFor(_look, _gender, _stage, _track, _closet);
+            _rig.DressFor(_look, _gender, _stage, _track, _closet, Weather);
             Apply();
+        }
+
+        /// <summary>계절을 바꿔요. 바깥 잔디 색과 사람들의 기본 옷이 바뀌어요 (게시판 31).</summary>
+        public void SetSeason(Season season)
+        {
+            if (season == _season)
+            {
+                return;
+            }
+
+            _season = season;
+            ShowSky();
+            DressPeople(CurrentScene);
+            Dress();
+        }
+
+        // 옷이 따르는 계절이에요. 겨울 외투는 바깥에서만 입고 실내에서는 봄·가을 옷이에요.
+        private Season Weather
+        {
+            get
+            {
+                bool outdoor = CurrentScene == "street" || CurrentScene == "playground" || CurrentScene == "amusement";
+                return _season == Season.Winter && !outdoor ? Season.Autumn : _season;
+            }
         }
 
         /// <summary>새 인생을 시작할 때 그 장소 안에 세워요.</summary>
@@ -518,16 +543,19 @@ namespace NthLife.UI
         private void Show(string scene)
         {
             CurrentScene = scene;
-            ShowPicture(PixelScenes.Find(scene, _phase));
+            ShowPicture(PixelScenes.Find(scene, _phase, _season));
+            DressPeople(scene);
+            PaintPlates();
+            Dress();
+        }
+
+        private void DressPeople(string scene)
+        {
             for (int i = 0; i < _people.Length; i++)
             {
                 PixelScenes.Person person = _scene != null && i < _scene.people.Length ? _scene.people[i] : null;
                 DressPasserby(i, person != null ? Resolve(person.who) : null, scene);
             }
-
-            PaintPlates();
-            _rig.DressFor(_look, _gender, _stage, _track, _closet);
-            Apply();
         }
 
         // 장면 그림을 바꿔요. 앞 장면을 위에 그대로 두고 서서히 지워서 새 장면이 비쳐 나오게 해요 (뚝 바뀌지 않게).
@@ -575,7 +603,7 @@ namespace NthLife.UI
         // 캐릭터가 깜빡여서, 페이드 없이 그림만 바꿔요(덮개 색이 부드럽게 이어 줌). 창밖 하늘이 없는 장면은 그대로예요.
         private void ShowSky()
         {
-            PixelScenes.Scene next = PixelScenes.Find(CurrentScene, _phase);
+            PixelScenes.Scene next = PixelScenes.Find(CurrentScene, _phase, _season);
             if (next != null)
             {
                 _scene = next;
@@ -699,7 +727,7 @@ namespace NthLife.UI
             Appearance look = Appearance.Roll(wardrobe.Table, gender, random);
             string[] tracks = stage == "worker" ? s_workTracks : stage == "university" ? s_campusTracks : null;
             string track = tracks != null ? tracks[random.Next(tracks.Length)] : null;
-            OutfitData outfit = wardrobe.DefaultFor(gender, stage, track);
+            OutfitData outfit = Wardrobe.InSeason(wardrobe.DefaultFor(gender, stage, track), Weather);
             _crowd[index].Dress(look, outfit, gender, stage);
         }
 

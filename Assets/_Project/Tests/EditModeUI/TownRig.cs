@@ -47,7 +47,8 @@ namespace NthLife.UI.Tests
             ("BeforeWorkSettle", true), ("AfterWorkSettle", true), ("RejoinJobSearchIfResigned", true),
             ("_saves", false), ("_closet", false), ("OpenMenu", true), ("OpenShop", true), ("OpenSettings", true),
             ("OnSettingToggled", true), ("OnMissedToggled", true), ("OnOutfitChanged", true),
-            ("OnApplicationPause", true), ("_closetView", false), ("_start", false), ("ShowFinal", true),
+            ("OnApplicationPause", true), ("OpenCloset", true),
+            ("_closetView", false), ("_start", false), ("ShowFinal", true),
             ("_clock", false), ("_achievements", false), ("_attendanceNews", false), ("_achievementNews", false),
             ("OpenAchievements", true), ("OnTitleTapped", true), ("CheckWorkAchievements", true),
             ("TryResumeLife", true), ("SaveLife", true), ("LifeSectionsFor", true), ("BuildSessions", true),
@@ -209,6 +210,7 @@ namespace NthLife.UI.Tests
             rig.Set("_admissionPresenter", new AdmissionPresenter(
                 jobs.School, jobs.Admission, jobs.Rules, TestData.Schools(), TestData.Universities()));
             rig.Set("_university", jobs.Univ);
+            rig.Get<PrototypePresenter>("_presenter").SetUniversity(jobs.Univ);
             rig.Set("_universityPresenter", new UniversityPresenter(jobs.School, jobs.Univ, jobs.Rules));
             rig.Set("_job", jobs.Job);
             rig.Set("_jobPresenter", new JobPresenter(jobs.School, jobs.Job, jobs.Rules));

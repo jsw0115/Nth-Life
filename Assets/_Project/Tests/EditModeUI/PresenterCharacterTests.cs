@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using NthLife.Characters;
 using NthLife.DataModels;
 using NthLife.Life;
 using NthLife.Tests;
@@ -50,7 +51,7 @@ namespace NthLife.UI.Tests
         }
 
         [Test]
-        public void CharacterStaysHighSchoolAndFollowsTheSchoolTrack()
+        public void CharacterFollowsTheSchoolTrackUntilGraduation()
         {
             _session.Start(2, "female", "school_science_high");
             PlaySlots(_rules.years * _rules.slots_per_year);
@@ -58,6 +59,9 @@ namespace NthLife.UI.Tests
             GradeScreenData grade = _presenter.Grade(true);
             Assert.That(grade.CharacterKey, Is.EqualTo("female_high"));
             Assert.That(grade.Track, Is.EqualTo("science"));
+            GradeScreenData after = _presenter.Grade(false);
+            Assert.That(after.Stage, Is.EqualTo("university"), "졸업한 뒤에는 교복을 벗어요 (게시판 31)");
+            Assert.That(after.Track, Is.EqualTo(LookStage.Casual));
         }
 
         [Test]

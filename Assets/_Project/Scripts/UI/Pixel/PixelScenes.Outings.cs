@@ -107,8 +107,8 @@ namespace NthLife.UI
             c.Rect(0, 0, Size, Size, Rgb(0xC4E9F6));
             Clouds(c);
             Wheel(c, new Vector2(80f, 34f), 24f, Rgb(0xF2C14E));
-            PixelIso.Checker(c, s_room, Cells, Cells, Rgb(0x9ED985), Rgb(0x92CF7B));
-            Slab(c, Rgb(0x9ED985));
+            PixelIso.Checker(c, s_room, Cells, Cells, Lawn(), LawnDark());
+            Slab(c, Lawn());
             Fence(c);
             Rug(c, new Rect(2.4f, 2.6f, 3f, 3f), Rgb(0xE6CC85), Rgb(0xF3E2AC));
             Box(c, 0.8f, 6f, 1.6f, 1.1f, 16f, Rgb(0xF6F0D8));

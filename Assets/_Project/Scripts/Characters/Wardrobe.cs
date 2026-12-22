@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using NthLife.DataModels;
+using NthLife.Life;
 
 namespace NthLife.Characters
 {
@@ -9,6 +10,8 @@ namespace NthLife.Characters
     /// </summary>
     public sealed class Wardrobe
     {
+        private const string WinterCoat = "#8A6B4F"; // 겉옷이 없는 기본 착장의 겨울 외투 색 (초안, 게시판 31)
+
         /// <summary>outfits.json을 받아 만들어요.</summary>
         public Wardrobe(OutfitTable table)
         {
@@ -58,11 +61,61 @@ namespace NthLife.Characters
             return exact ?? FindDefault(gender, stage, stage);
         }
 
-        /// <summary>입은 옷이 가진 옷이고 지금 맞으면 그 옷, 아니면 기본 착장이에요.</summary>
-        public OutfitData Wear(string gender, string stage, string track, Closet closet)
+        /// <summary>입은 옷이 가진 옷이고 지금 맞으면 그 옷, 아니면 그 계절의 기본 착장이에요.</summary>
+        public OutfitData Wear(
+            string gender, string stage, string track, Closet closet, Season season = Season.Spring)
         {
             OutfitData chosen = closet != null && closet.Owns(closet.Equipped) ? Find(closet.Equipped) : null;
-            return chosen != null && Fits(chosen, gender, stage) ? chosen : DefaultFor(gender, stage, track);
+            return chosen != null && Fits(chosen, gender, stage) ? chosen
+                : InSeason(DefaultFor(gender, stage, track), season);
+        }
+
+        /// <summary>
+        /// 기본 착장을 그 계절에 맞게 바꾼 옷이에요 (게시판 31). 여름에는 겉옷을 벗고 반소매, 겨울에는 외투예요. 앞치마와 가운은 일할 때
+        /// 입는 옷이라 그대로 입어요. 이름(id)은 같고 봄·가을은 원래 옷이에요. 착장이 null이면 null이에요.
+        /// </summary>
+        public static OutfitData InSeason(OutfitData outfit, Season season)
+        {
+            bool workwear = outfit?.outer == "apron" || outfit?.outer == "coat";
+            if (outfit == null || workwear || season == Season.Spring || season == Season.Autumn)
+            {
+                return outfit;
+            }
+
+            return season == Season.Summer ? Summer(outfit) : Winter(outfit);
+        }
+
+        private static OutfitData Summer(OutfitData outfit)
+        {
+            OutfitData light = Copy(outfit);
+            light.outer = string.Empty;
+            light.top = outfit.top == "shirt" ? "shirt" : "tee";
+            light.short_sleeves = true;
+            return light;
+        }
+
+        private static OutfitData Winter(OutfitData outfit)
+        {
+            OutfitData warm = Copy(outfit);
+            warm.outer = "coat";
+            warm.colors.outer = string.IsNullOrEmpty(outfit.colors.outer) ? WinterCoat : outfit.colors.outer;
+            warm.bottom = outfit.bottom == "shorts" ? "pants" : outfit.bottom;
+            return warm;
+        }
+
+        private static OutfitData Copy(OutfitData o)
+        {
+            OutfitColors c = o.colors;
+            return new OutfitData
+            {
+                id = o.id, name = o.name, top = o.top, bottom = o.bottom, shoes = o.shoes, accent = o.accent,
+                held = o.held, props = o.props, top_choices = o.top_choices, stages = o.stages, genders = o.genders,
+                defaults = o.defaults, price = o.price, product = o.product,
+                colors = new OutfitColors
+                {
+                    top = c.top, outer = c.outer, bottom = c.bottom, shoes = c.shoes, accent = c.accent,
+                },
+            };
         }
 
         private OutfitData FindDefault(string gender, string stage, string key)

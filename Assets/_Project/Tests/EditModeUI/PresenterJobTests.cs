@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using NthLife.Characters;
 using NthLife.Core;
 using NthLife.DataModels;
 using NthLife.Gauges;
@@ -323,7 +324,8 @@ namespace NthLife.UI.Tests
             play.Job.ChooseCareer(Career.Office);
             GradeScreenData grade = town.Grade(false);
             Assert.That(grade.Hud.Time, Is.EqualTo("20세 · 취업 준비 1년차 · 1학기"));
-            Assert.That(grade.CharacterKey, Is.EqualTo("female_high"), "취준 모습 그림이 없어 고교 모습을 써요");
+            Assert.That(grade.CharacterKey, Is.EqualTo("female_university"));
+            Assert.That(grade.Track, Is.EqualTo(LookStage.Casual), "취업 준비 때는 사복이에요 (게시판 31)");
             Assert.That(grade.TownStage, Is.EqualTo("jobprep"));
             play.Do(JobPrepRules.RestId);
             Assert.That(town.Grade(false).Hud.Time, Is.EqualTo("20세 · 취업 준비 1년차 · 여름방학"));
@@ -346,7 +348,7 @@ namespace NthLife.UI.Tests
             play.Job.StartMilitary().RunToEnd();
             play.Job.ChooseCareer(Career.Office);
             Assert.That(town.Grade(false).Hud.Time, Is.EqualTo("21세 · 취업 준비 1년차 · 1학기"));
-            Assert.That(town.Grade(false).CharacterKey, Is.EqualTo("male_high"));
+            Assert.That(town.Grade(false).CharacterKey, Is.EqualTo("male_university"));
         }
 
         [Test]

@@ -121,6 +121,19 @@ namespace NthLife.UI.Tests
             Assert.That(town.Grade(false).Hud.Time, Is.EqualTo($"{play.School.Age}세 · 사원 · 하반기"));
         }
 
+        // 회사원은 정장, 개발자는 후드예요 (게시판 65). 정년 뒤에는 세션이 직장 단계여도 어르신 옷이에요 (게시판 31).
+        [Test]
+        public void WorkersAndRetireesLookTheirPart()
+        {
+            GradeScreenData office = Town(WorkPlay.Begin(Career.Office)).Grade(false);
+            Assert.That((office.Stage, office.Track), Is.EqualTo(("worker", "office")));
+            GradeScreenData developer = Town(WorkPlay.Begin(Career.Developer)).Grade(false);
+            Assert.That((developer.Stage, developer.Track), Is.EqualTo(("worker", "developer")));
+            WorkPlay play = WorkPlay.Retiring(10);
+            play.Work.Settle();
+            Assert.That(Town(play).Grade(false).Stage, Is.EqualTo("senior"));
+        }
+
         // 결정 522: 정년 결산으로 은퇴하면 시간 칩은 지금 나이와 "은퇴", 둘째 칩은 사는 곳이고 시간 칩은 안 눌려요.
         [Test]
         public void RetiredHudShowsAgeAndHome()

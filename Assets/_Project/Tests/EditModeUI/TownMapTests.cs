@@ -262,6 +262,23 @@ namespace NthLife.UI.Tests
             Assert.That(fill.color.b, Is.EqualTo(expected.b).Within(0.004f));
         }
 
+        // 계절마다 잔디 색이 다르고, 겨울 외투는 바깥에서만 입어요 (게시판 31).
+        [Test]
+        public void SeasonChangesTheGrassAndTheCoatIsOnlyWornOutside()
+        {
+            string indoor = _map.Look.Key;
+            _map.SetSeason(Season.Winter);
+            Assert.That(_map.Look.Key, Is.EqualTo(indoor));
+            _map.WalkTo(Place.Outing);
+            Assert.That(_map.Look.Outer, Is.EqualTo("outer_coat"));
+            Color snow = Named<Image>("뒤").sprite.texture.GetPixel(1, PixelScenes.Size - 2);
+            _map.SetSeason(Season.Spring);
+            Assert.That(_map.Look.Outer, Is.Null);
+            Assert.That(Named<Image>("뒤").sprite.texture.GetPixel(1, PixelScenes.Size - 2), Is.Not.EqualTo(snow));
+            Assert.That(PixelScenes.Find("cafe", SkyPhase.Day, Season.Winter).back,
+                Is.SameAs(PixelScenes.Find("cafe").back), "잔디가 없는 방은 한 장이에요");
+        }
+
         // 자는 동안에는 손님이 없고, 깨면 다시 있어요 (게시판 28).
         [Test]
         public void GuestsAreGoneWhileSleeping()

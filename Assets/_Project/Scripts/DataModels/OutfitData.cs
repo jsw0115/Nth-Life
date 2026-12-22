@@ -51,6 +51,8 @@ namespace NthLife.DataModels
         public string name;
         /// <summary>윗옷 (tee, hoodie, shirt, knit).</summary>
         public string top;
+        /// <summary>긴소매 윗옷을 반소매로 입는지 (여름 셔츠, 게시판 31).</summary>
+        public bool short_sleeves;
         /// <summary>겉옷 (vest, blazer, coat, cardigan, apron). 없으면 빈 글자예요.</summary>
         public string outer;
         /// <summary>아래옷 (pants, jeans, shorts, skirt).</summary>

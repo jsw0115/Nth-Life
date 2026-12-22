@@ -55,7 +55,7 @@ namespace NthLife.UI
 
         private static void Ground(PixelCanvas c)
         {
-            c.Rect(0, 0, Size, Size, Rgb(0xBFE3A4));
+            c.Rect(0, 0, Size, Size, Seasonal(0xBFE3A4, 0x9AD37F, 0xE3CF93, 0xF1F6F8));
             Tufts(c);
             Band(c, -19f, -2f, Rgb(0xEADFC8));
             Band(c, -2f, -1f, Rgb(0xCDBE9F));
@@ -85,6 +85,7 @@ namespace NthLife.UI
         // 잔디의 짙은 풀 무늬 (같은 모양이 늘 나오게 정해진 수열로 흩뿌려요).
         private static void Tufts(PixelCanvas c)
         {
+            Color32 tuft = Seasonal(0xA8D68B, 0x82C168, 0xCDB473, 0xDAE5EB);
             uint seed = 12345u;
             for (int i = 0; i < 90; i++)
             {
@@ -92,8 +93,8 @@ namespace NthLife.UI
                 int x = (int)((seed >> 8) % Size);
                 seed = seed * 1664525u + 1013904223u;
                 int y = (int)((seed >> 8) % Size);
-                c.Rect(x, y, 2, 1, Rgb(0xA8D68B));
-                c.Set(x, y - 1, Rgb(0xA8D68B));
+                c.Rect(x, y, 2, 1, tuft);
+                c.Set(x, y - 1, tuft);
             }
         }
 
@@ -136,7 +137,7 @@ namespace NthLife.UI
         private static void Park(PixelCanvas c, int place)
         {
             Vector2 o = Origin(place, 2f);
-            PixelIso.Floor(c, o, new Rect(-0.2f, -0.2f, 2.4f, 2.4f), Rgb(0x8CCB72));
+            PixelIso.Floor(c, o, new Rect(-0.2f, -0.2f, 2.4f, 2.4f), Seasonal(0x8CCB72, 0x6FB95A, 0xCDB169, 0xE1EAF0));
             PixelIso.Floor(c, o, new Rect(0.2f, 0.9f, 1.2f, 1f), Rgb(0xF0DFA6));
             PixelIso.Box(c, o, new Rect(0.2f, 0.1f, 0.5f, 0.5f), 18f, Rgb(0xE4572E));
             var ramp = new[]
@@ -183,9 +184,9 @@ namespace NthLife.UI
         private static void TreeAt(PixelCanvas c, float x, float y)
         {
             c.Rect(Mathf.RoundToInt(x) - 1, Mathf.RoundToInt(y) - 8, 3, 8, Rgb(0x8A5A3B));
-            c.Ellipse(x, y - 15f, 9f, 8f, Rgb(0x4F9E44));
-            c.Ellipse(x - 2f, y - 17f, 6f, 5f, Rgb(0x66B856));
-            c.Ellipse(x + 4f, y - 12f, 4f, 3.5f, Rgb(0x3F8338));
+            c.Ellipse(x, y - 15f, 9f, 8f, Leaf());
+            c.Ellipse(x - 2f, y - 17f, 6f, 5f, LeafLight());
+            c.Ellipse(x + 4f, y - 12f, 4f, 3.5f, LeafDark());
         }
     }
 }

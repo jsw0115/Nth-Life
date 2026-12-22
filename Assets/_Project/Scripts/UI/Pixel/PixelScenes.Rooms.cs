@@ -82,8 +82,8 @@ namespace NthLife.UI
             var c = new PixelCanvas(Size, Size);
             c.Rect(0, 0, Size, Size, Rgb(0xC4E9F6));
             Clouds(c);
-            PixelIso.Checker(c, s_room, Cells, Cells, Rgb(0x9ED985), Rgb(0x92CF7B));
-            Slab(c, Rgb(0x9ED985));
+            PixelIso.Checker(c, s_room, Cells, Cells, Lawn(), LawnDark());
+            Slab(c, Lawn());
             Fence(c);
             Rug(c, new Rect(4.4f, 4.4f, 3.2f, 3.2f), Rgb(0xE6CC85), Rgb(0xF3E2AC));
             Slide(c);
@@ -129,9 +129,9 @@ namespace NthLife.UI
         {
             Box(c, gx + 0.1f, gy + 0.1f, 0.4f, 0.4f, 18f, Rgb(0x8A5A3B));
             Vector2 p = PixelIso.P(s_room, gx + 0.3f, gy + 0.3f, 30f);
-            c.Ellipse(p.x, p.y, 15f, 13f, Rgb(0x4F9E44));
-            c.Ellipse(p.x - 3f, p.y - 3f, 10f, 8f, Rgb(0x66B856));
-            c.Ellipse(p.x + 7f, p.y + 4f, 6f, 5f, Rgb(0x3F8338));
+            c.Ellipse(p.x, p.y, 15f, 13f, Leaf());
+            c.Ellipse(p.x - 3f, p.y - 3f, 10f, 8f, LeafLight());
+            c.Ellipse(p.x + 7f, p.y + 4f, 6f, 5f, LeafDark());
         }
 
         private static void Ball(PixelCanvas c, float gx, float gy)

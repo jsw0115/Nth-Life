@@ -249,6 +249,7 @@ namespace NthLife.UI
             _admissionPresenter = new AdmissionPresenter(_session, _admissionSession, _rules, _schools, _universities);
             _university = new UniversitySession(_session, _admissionSession, _universities, _random);
             _universityPresenter = new UniversityPresenter(_session, _university, _rules);
+            _presenter.SetUniversity(_university);
             NewJob(); // 직장·돈을 비우고 발표자의 직장도 비워요
             _loop = NewLoop();
             ClearSpan();
