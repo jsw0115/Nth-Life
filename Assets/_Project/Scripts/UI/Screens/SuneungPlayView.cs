@@ -42,6 +42,12 @@ namespace NthLife.UI
             _status.text = string.Empty;
             Clear(_body);
             ExamHall();
+            RuleCard(data);
+            RuleButtons();
+        }
+
+        private void RuleCard(ExamAreaScreenData data)
+        {
             ClayBox card = Ui.Card(_body, "규칙", 6);
             Ui.Text(card.Rect, data.Rule, TextStyle.Strong(14, UiTheme.Ink));
             if (data.DoneText.Length > 0)
@@ -53,8 +59,6 @@ namespace NthLife.UI
             {
                 Ui.Text(card.Rect, data.LastChanceText, TextStyle.Strong(12, UiTheme.Primary));
             }
-
-            RuleButtons();
         }
 
         private void RuleButtons()
