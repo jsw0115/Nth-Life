@@ -155,6 +155,7 @@ namespace NthLife.UI.Tests
             _admission.ContinueToPath();
             _admission.Apply("univ_b", "major_engineering");
             Assert.That(_presenter.EnrollSummary(), Is.EqualTo("입학: 새봄대학교 공대"));
+            Assert.That(_presenter.EnrollResult().Lines, Does.Contain("고등학교를 졸업했어요"), "게시판 45");
             Setup(TestData.GeneralHigh);
             _admission.ChooseTrack("science");
             _admission.ContinueToPath();

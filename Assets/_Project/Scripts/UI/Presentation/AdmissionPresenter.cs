@@ -115,6 +115,11 @@ namespace NthLife.UI
         public EnrollResultScreenData EnrollResult()
         {
             var data = new EnrollResultScreenData { Hud = Hud("입학") };
+            if (_admission.RetakeCount == 0)
+            {
+                data.Lines.Add("고등학교를 졸업했어요"); // 졸업 말은 수능 결과 뒤에 해요 (게시판 45)
+            }
+
             if (_admission.SkippedCollege)
             {
                 data.Headline = "진학 안 함";
