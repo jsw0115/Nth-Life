@@ -1439,7 +1439,7 @@ namespace NthLife.UI.Tests
             RetireActivity[] picks = { RetireActivity.HealthCare, RetireActivity.HealthCare, RetireActivity.HomeRest };
             WorkCardPopup popup = Build<WorkCardPopup>();
             popup.Bind(OldAge(session, picks, play.School));
-            Assert.That(popup.GetComponentsInChildren<ClayButton>().Length, Is.EqualTo(6));
+            Assert.That(popup.GetComponentsInChildren<ClayButton>().Length, Is.EqualTo(7));
             AssertCardFits(popup);
             while (play.School.Age < 98)
             {
@@ -1450,7 +1450,7 @@ namespace NthLife.UI.Tests
             AssertCardFits(popup);
         }
 
-        // 긴 노후 카드: 첫 카드의 안내 줄에 도장과 업적 소식 세 줄이 붙어요 (결정 521). 업적이 네 줄이면 8px 넘쳐요.
+        // 긴 노후 카드: 첫 카드의 안내 줄에 도장과 업적 소식 세 줄이 붙어요 (결정 521). 셋째 줄부터는 접어요 (게시판 77).
         [Test]
         public void OldAgeCardFitsWithNews()
         {
@@ -1465,8 +1465,8 @@ namespace NthLife.UI.Tests
         // 도장 하나와 업적 셋의 소식을 카드 끝에 붙여 띄우고 칸에 들어가는지 봐요.
         private static void BindWithNews(WorkCardPopup popup, WorkCardData card)
         {
-            card.Message += "\n" + News(
-                AchievementTable.EnjoyRetirement, AchievementTable.FirstStock, AchievementTable.OwnHome);
+            EndingPresenter.AddNews(card, News(
+                AchievementTable.EnjoyRetirement, AchievementTable.FirstStock, AchievementTable.OwnHome));
             popup.Bind(card);
             AssertCardFits(popup);
         }
@@ -1495,9 +1495,42 @@ namespace NthLife.UI.Tests
             BindWithNews(popup, pension);
         }
 
-        private static string News(params string[] ids) => string.Join("\n",
+        private static List<string> News(params string[] ids) =>
             ids.Select(id => UiText.AchievementFloat(AchievementTable.Find(id)))
-                .Prepend("출근 도장 · 환생석 +1 (999일째)"));
+                .Prepend("출근 도장 · 환생석 +1 (999일째)").ToList();
+
+        // 소식 두 줄까지는 그대로 보이고, 셋부터는 첫 줄과 남은 수예요 (게시판 77).
+        [Test]
+        public void OldAgeNewsFoldsFromThree()
+        {
+            var card = new WorkCardData { Message = "머리" };
+            EndingPresenter.AddNews(card, new List<string>());
+            Assert.That(card.Message, Is.EqualTo("머리"));
+            EndingPresenter.AddNews(card, new List<string> { "가", "나" });
+            Assert.That(card.Message, Is.EqualTo("머리\n가\n나"));
+            card.Message = "머리";
+            EndingPresenter.AddNews(card, new List<string> { "가", "나", "다", "라" });
+            Assert.That(card.Message, Does.StartWith("머리\n가\n").And.Contain("3개 더").And.Not.Contain("나"));
+        }
+
+        // 생활비 고르기 카드(큰 생활비, 빚 안내)와 자녀 도움 카드(가장 긴 이름)예요 (게시판 77).
+        [Test]
+        public void SpendingAndChildHelpCardsFit()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            var session = new RetirementSession(play.School, new FinanceSession(play.School, new FakeRandom()),
+                99_999_999, play.School.FindChoice(WorkSession.RestId), new FakeRandom());
+            RetireActivity[] picks = { RetireActivity.HealthCare, RetireActivity.HealthCare, RetireActivity.HomeRest };
+            Action none = () => { };
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            WorkCardData spending = EndingPresenter.Spending(session, picks, true, level => { }, none);
+            Assert.That(spending.Message, Does.Contain("69,999,999원").And.Contain("행복한 노후"));
+            popup.Bind(spending);
+            Assert.That(popup.GetComponentsInChildren<ClayButton>().Length, Is.EqualTo(4));
+            AssertCardFits(popup);
+            popup.Bind(EndingPresenter.ChildHelp("가나다라마바사아", none));
+            AssertCardFits(popup);
+        }
 
         // 가장 작은 화면(360×640)의 생활비 대출 카드예요: 큰 금액·월 납입과 합친 장부의 남은 달, 제목은 노후 것과 직장 월급날
         // 것(더 길어요, 결정 540) 둘 다예요 (결정 534·535, 글자는 제안).
@@ -1564,7 +1597,7 @@ namespace NthLife.UI.Tests
         private static WorkCardData OldAge(RetirementSession session, RetireActivity[] picks, SchoolLifeSession school)
         {
             Action none = () => { };
-            return EndingPresenter.OldAge(session, picks, school, true, i => { }, none, none, none);
+            return EndingPresenter.OldAge(session, picks, school, true, i => { }, none, none, none, none);
         }
 
         // 카드를 새로 그린 뒤 0.4초(실제 시간) 동안은 버튼을 무시해요. 앞 화면의 빠른 탭이 새 카드로 넘어가지 않게요

@@ -49,6 +49,7 @@ namespace NthLife.UI
                 Filled = _endings.Filled, Age = _session.Age, Health = _session.Gauges.Get(GaugeType.Health),
                 Mental = _session.Gauges.Get(GaugeType.Mental), EarlyEnded = _session.IsEarlyEnded,
                 SecondZero = _session.ZeroLimitReached, Retired = Retired, StartTier = _session.WealthTier,
+                InDebt = _finance != null && _finance.HasDebt,
                 NetWorth = FinalNetWorth(), Children = children, PlaySeconds = playSeconds,
                 Name = _name.Length > 0 ? _name : ChildNames.Pick(_random, 1)[0],
                 Rank = _work?.RankName ?? string.Empty,

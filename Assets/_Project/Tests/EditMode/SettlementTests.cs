@@ -98,6 +98,19 @@ namespace NthLife.Tests
             CollectionAssert.IsEmpty(Settle(input).Badges);
         }
 
+        // 빚이 남았으면 장부에 적혀 넘어와도 행복한 노후를 못 받아요 (게시판 77).
+        [Test]
+        public void DebtBlocksHappyOld()
+        {
+            SettlementInput input = Life(EndingKind.HappyOld);
+            input.Age = 100;
+            input.InDebt = true;
+            CollectionAssert.IsEmpty(Settle(input).Badges);
+
+            input.InDebt = false;
+            CollectionAssert.AreEqual(new[] { EndingKind.HappyOld }, Settle(input).Badges);
+        }
+
         [Test]
         public void ThrowLeavesAccountUnchanged()
         {

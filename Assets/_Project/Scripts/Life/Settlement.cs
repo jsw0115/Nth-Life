@@ -21,6 +21,9 @@ namespace NthLife.Life
         /// <summary>생존 게이지가 두 번째로 0이 됐는지예요. 행복한 노후를 못 받고 환생석 두 배도 없어요 (결정 158·238·551).</summary>
         public bool SecondZero { get; set; }
 
+        /// <summary>갚을 수 있는 빚(생활비 대출, 주택·전세 대출)이 남았는지예요. 남았으면 행복한 노후를 못 받아요 (게시판 77).</summary>
+        public bool InDebt { get; set; }
+
         public bool Retired { get; set; }
 
         /// <summary>이번 인생을 시작한 형편 번호예요.</summary>
@@ -87,17 +90,17 @@ namespace NthLife.Life
             return result;
         }
 
-        // 겹치는 것은 빼고 우선순위 차례로 모아요. 행복한 노후는 적혀 넘어와도 두 번째 0·조기 종료면 빼요 (G9).
+        // 겹치는 것은 빼고 우선순위 차례로 모아요. 행복한 노후는 적혀 넘어와도 두 번째 0·조기 종료·남은 빚이면 빼요 (G9).
         private static EndingLedger Endings(SettlementInput input)
         {
             var filled = new List<EndingKind>(input.Filled);
             bool happy = filled.RemoveAll(kind => kind == EndingKind.HappyOld) > 0
-                || EndingRules.IsHappyOld(input.Age, input.Health, input.Mental);
+                || EndingRules.IsHappyOld(input.Age, input.Health, input.Mental, input.InDebt);
             if (input.EarlyEnded)
             {
                 filled.Add(EndingKind.EarlyEnd);
             }
-            else if (happy && !input.SecondZero)
+            else if (happy && !input.SecondZero && !input.InDebt)
             {
                 filled.Add(EndingKind.HappyOld);
             }

@@ -126,8 +126,9 @@ namespace NthLife.UI.Tests
                 Assert.That(rig.Get<FinalView>("_final").gameObject.activeSelf, Is.False);
                 Assert.That(Buttons(rig), Is.EqualTo(new[]
                 {
-                    "1칸 · 건강 관리", "2칸 · 취미", "3칸 · 집 쉬기", "5년 보내기", "돈 관리", "메뉴",
+                    "1칸 · 건강 관리", "2칸 · 취미", "3칸 · 집 쉬기", SpendingButton(rig), "5년 보내기", "돈 관리", "메뉴",
                 }));
+                Assert.That(SpendingButton(rig), Does.StartWith("생활비 100% · "));
                 Assert.That(Message(rig), Does.Contain("소득 공백").And.Contain("65세부터"));
                 rig.Call("CloseWorkCard");
                 Assert.That((bool)rig.Call("TimeRuns"), Is.False, "노후에는 날이 흐르지 않아요");
@@ -447,7 +448,7 @@ namespace NthLife.UI.Tests
         {
             Action none = () => { };
             RetireActivity[] picks = { RetireActivity.HealthCare, RetireActivity.HealthCare, RetireActivity.HomeRest };
-            return EndingPresenter.OldAge(session, picks, school, false, i => { }, none, none, none).Message;
+            return EndingPresenter.OldAge(session, picks, school, false, i => { }, none, none, none, none).Message;
         }
 
         // 대표도 100세가 되는 결산에서 은퇴해 곧바로 마무리예요. 카드 없이 적고 정년퇴직은 아니에요 (결정 507).
@@ -796,6 +797,9 @@ namespace NthLife.UI.Tests
             Assert.That(button, Is.Not.Null, $"[{label}] 버튼이 없어요: {Title(rig)}");
             button.GetComponentInChildren<Button>().onClick.Invoke();
         }
+
+        // 생활비 단계 버튼의 글자예요. 돈이 떨어지는 나이가 붙어요 (게시판 77).
+        internal static string SpendingButton(TownRig rig) => Buttons(rig).Single(b => b.StartsWith("생활비 "));
 
         private static string[] HudTexts(TownRig rig) =>
             rig.Grade.Hud.GetComponentsInChildren<TMP_Text>().Select(t => t.text).ToArray();
