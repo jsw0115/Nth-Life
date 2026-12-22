@@ -817,6 +817,106 @@ namespace NthLife.UI.Tests
 
         private AdmissionSession _admission;
 
+        // 수능 영역 화면 (게시판 14): 규칙 카드, 놀이 네 가지, 시간 제한 없는 방식, 채점이 작은 화면과 긴 화면(20:9)에 들어가요.
+        [TestCase(0, 640f)]
+        [TestCase(1, 640f)]
+        [TestCase(2, 640f)]
+        [TestCase(3, 640f)]
+        [TestCase(0, 800f)]
+        [TestCase(1, 800f)]
+        [TestCase(2, 800f)]
+        [TestCase(3, 800f)]
+        public void SuneungAreaFits(int area, float height)
+        {
+            var bank = new SuneungBank(TestData.Suneung("korean"), TestData.Suneung("math"),
+                TestData.Suneung("english"), TestData.Suneung("inquiry"));
+            ExamAreaScreenData data = AreaData(area, bank);
+            SuneungPlayView view = Build<SuneungPlayView>();
+            ((RectTransform)view.transform).sizeDelta = new Vector2(Width, height * UiTheme.Unit);
+            view.Bind(data);
+            AssertFits(view);
+            AssertGameFits(view, data, false);
+            AssertGameFits(view, data, true);
+            view.ShowOutcome(new ExamOutcomeData
+            {
+                Headline = "탐구 100점", ButtonLabel = "다음 영역으로",
+                Detail = "맞힘 36 · 틀림 10 → 시험 100점\n능력치와 반씩 섞은 점수예요",
+            });
+            AssertFits(view);
+        }
+
+        // 낱말이 땅에 닿기 직전(5.9초)까지 봐요.
+        private static void AssertGameFits(SuneungPlayView view, ExamAreaScreenData data, bool free)
+        {
+            view.Bind(data);
+            view.Begin(free);
+            AssertFits(view);
+            view.Step(5.9f);
+            AssertInside(view);
+        }
+
+        // 앞 영역을 끝낸 채로 그 영역의 규칙 카드를 만들어요 (끝낸 영역 줄이 가장 길어요).
+        private ExamAreaScreenData AreaData(int area, SuneungBank bank)
+        {
+            PlayToEnd();
+            var admission = new AdmissionSession(
+                _session, TestData.Schools(), TestData.Universities(), new FakeRandom());
+            admission.StartExam("science");
+            for (int done = 0; done < area; done++)
+            {
+                admission.FinishArea(done, 100);
+            }
+
+            admission.StartArea(); // 마지막 기회 줄까지 있는 가장 긴 카드예요
+
+            ExamAreaScreenData data = new AdmissionPresenter(
+                _session, admission, TestData.Rules(), TestData.Schools(), TestData.Universities()).ExamArea();
+            data.NewGame = free => bank.NewGame(area, free, new NthLife.Core.SystemRandom(5));
+            return data;
+        }
+
+        // 떨어지는 낱말처럼 직접 놓은 칸까지, 누르는 칸이 모두 화면 안에 있어요.
+        private static void AssertInside(ScreenView view)
+        {
+            var screen = (RectTransform)view.transform;
+            var corners = new Vector3[4];
+            foreach (Button button in view.GetComponentsInChildren<Button>())
+            {
+                ((RectTransform)button.transform).GetWorldCorners(corners);
+                foreach (Vector3 corner in corners)
+                {
+                    Vector3 local = screen.InverseTransformPoint(corner);
+                    Assert.That(Mathf.Abs(local.x), Is.LessThanOrEqualTo(screen.rect.width / 2f + 1f), button.name);
+                    Assert.That(Mathf.Abs(local.y), Is.LessThanOrEqualTo(screen.rect.height / 2f + 1f), button.name);
+                }
+            }
+        }
+
+        // 수능 결과와 대학 고르기의 가장 긴 내용: 예체능(실기 줄), 친구, 가장 많이 오른 능력 (게시판 14·81).
+        [Test]
+        public void ArtsExamResultFits()
+        {
+            AfterSchool(100);
+            var admission = new AdmissionSession(
+                _session, TestData.Schools(), TestData.Universities(), new FakeRandom(0.99, 0.99, 0.99, 0.99));
+            admission.ChooseTrack("arts");
+            var presenter = new AdmissionPresenter(
+                _session, admission, TestData.Rules(), TestData.Schools(), TestData.Universities());
+            ExamResultScreenData data = presenter.ExamResult();
+            data.RivalText = "소꿉친구 하늘이 · S등급 · 100.0점 · 내가 100.0점 뒤져요";
+            Assert.That(data.PracticalText.Length * data.GrowthText.Length, Is.GreaterThan(0));
+            ExamResultView exam = Build<ExamResultView>();
+            exam.Bind(data);
+            AssertFits(exam);
+            admission.ContinueToPath();
+            PathPickView path = Build<PathPickView>();
+            path.Bind(presenter.PathPick((university, major) => { }, () => { }));
+            path.ShowNotice("S급 대학(가칭) 불합격 (합격률 25%). 다른 곳에 지원하거나 재수할 수 있어요");
+            AssertFits(path);
+            path.ShowUniversities(3);
+            AssertFits(path);
+        }
+
         [Test]
         public void AfterSchoolScreensFit()
         {

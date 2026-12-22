@@ -169,6 +169,11 @@ namespace NthLife.Tests
                 return admission;
             }
 
+            if (phase == AdmissionPhase.Exam)
+            {
+                return MidExam(admission);
+            }
+
             admission.ChooseTrack("humanities");
             if (phase != AdmissionPhase.ExamResult)
             {
@@ -176,6 +181,13 @@ namespace NthLife.Tests
                 Leave(admission, phase);
             }
 
+            return admission;
+        }
+
+        private static AdmissionSession MidExam(AdmissionSession admission)
+        {
+            admission.StartExam("humanities");
+            admission.FinishArea(0, 60);
             return admission;
         }
 
@@ -236,6 +248,7 @@ namespace NthLife.Tests
         [TestCase(AdmissionPhase.PickPath)]
         [TestCase(AdmissionPhase.Retake)]
         [TestCase(AdmissionPhase.Result)]
+        [TestCase(AdmissionPhase.Exam)]
         public void AdmissionPhaseSameAfterRestore(AdmissionPhase phase)
         {
             SchoolLifeSession school = FinishedSchool();

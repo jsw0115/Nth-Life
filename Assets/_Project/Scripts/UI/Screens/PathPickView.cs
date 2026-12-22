@@ -107,6 +107,11 @@ namespace NthLife.UI
             RectTransform info = Ui.ColumnNode(card.Rect, "Info", 1);
             UiFactory.Flex(info, 1f, 0f);
             Ui.Text(info, data.Name, TextStyle.Heading(18));
+            if (!string.IsNullOrEmpty(data.ScoreText))
+            {
+                Ui.Text(info, data.ScoreText, TextStyle.Body(11, UiTheme.SubInk));
+            }
+
             if (!string.IsNullOrEmpty(data.BonusText))
             {
                 Ui.Text(info, data.BonusText, TextStyle.Strong(11, UiTheme.Good));

@@ -1,0 +1,187 @@
+{
+ "bank": "suneung_english",
+ "field": "english",
+ "version": 1,
+ "questions": [
+  {
+   "id": "SN-ENG-E-01",
+   "difficulty": "easy",
+   "word": "apple",
+   "meaning": "사과"
+  },
+  {
+   "id": "SN-ENG-E-02",
+   "difficulty": "easy",
+   "word": "dog",
+   "meaning": "개"
+  },
+  {
+   "id": "SN-ENG-E-03",
+   "difficulty": "easy",
+   "word": "book",
+   "meaning": "책"
+  },
+  {
+   "id": "SN-ENG-E-04",
+   "difficulty": "easy",
+   "word": "chair",
+   "meaning": "의자"
+  },
+  {
+   "id": "SN-ENG-E-05",
+   "difficulty": "easy",
+   "word": "sun",
+   "meaning": "태양"
+  },
+  {
+   "id": "SN-ENG-E-06",
+   "difficulty": "easy",
+   "word": "fish",
+   "meaning": "물고기"
+  },
+  {
+   "id": "SN-ENG-E-07",
+   "difficulty": "easy",
+   "word": "house",
+   "meaning": "집"
+  },
+  {
+   "id": "SN-ENG-E-08",
+   "difficulty": "easy",
+   "word": "tree",
+   "meaning": "나무"
+  },
+  {
+   "id": "SN-ENG-E-09",
+   "difficulty": "easy",
+   "word": "car",
+   "meaning": "자동차"
+  },
+  {
+   "id": "SN-ENG-E-10",
+   "difficulty": "easy",
+   "word": "shoe",
+   "meaning": "신발"
+  },
+  {
+   "id": "SN-ENG-N-01",
+   "difficulty": "normal",
+   "word": "umbrella",
+   "meaning": "우산"
+  },
+  {
+   "id": "SN-ENG-N-02",
+   "difficulty": "normal",
+   "word": "ladder",
+   "meaning": "사다리"
+  },
+  {
+   "id": "SN-ENG-N-03",
+   "difficulty": "normal",
+   "word": "candle",
+   "meaning": "양초"
+  },
+  {
+   "id": "SN-ENG-N-04",
+   "difficulty": "normal",
+   "word": "scissors",
+   "meaning": "가위"
+  },
+  {
+   "id": "SN-ENG-N-05",
+   "difficulty": "normal",
+   "word": "volcano",
+   "meaning": "화산"
+  },
+  {
+   "id": "SN-ENG-N-06",
+   "difficulty": "normal",
+   "word": "pillow",
+   "meaning": "베개"
+  },
+  {
+   "id": "SN-ENG-N-07",
+   "difficulty": "normal",
+   "word": "envelope",
+   "meaning": "편지 봉투"
+  },
+  {
+   "id": "SN-ENG-N-08",
+   "difficulty": "normal",
+   "word": "mirror",
+   "meaning": "거울"
+  },
+  {
+   "id": "SN-ENG-N-09",
+   "difficulty": "normal",
+   "word": "feather",
+   "meaning": "깃털"
+  },
+  {
+   "id": "SN-ENG-N-10",
+   "difficulty": "normal",
+   "word": "hammer",
+   "meaning": "망치"
+  },
+  {
+   "id": "SN-ENG-H-01",
+   "difficulty": "hard",
+   "word": "anchor",
+   "meaning": "닻"
+  },
+  {
+   "id": "SN-ENG-H-02",
+   "difficulty": "hard",
+   "word": "anvil",
+   "meaning": "모루"
+  },
+  {
+   "id": "SN-ENG-H-03",
+   "difficulty": "hard",
+   "word": "hourglass",
+   "meaning": "모래시계"
+  },
+  {
+   "id": "SN-ENG-H-04",
+   "difficulty": "hard",
+   "word": "stethoscope",
+   "meaning": "청진기"
+  },
+  {
+   "id": "SN-ENG-H-05",
+   "difficulty": "hard",
+   "word": "thimble",
+   "meaning": "골무"
+  },
+  {
+   "id": "SN-ENG-H-06",
+   "difficulty": "hard",
+   "word": "funnel",
+   "meaning": "깔때기"
+  },
+  {
+   "id": "SN-ENG-H-07",
+   "difficulty": "hard",
+   "word": "pulley",
+   "meaning": "도르래"
+  },
+  {
+   "id": "SN-ENG-H-08",
+   "difficulty": "hard",
+   "word": "acorn",
+   "meaning": "도토리"
+  },
+  {
+   "id": "SN-ENG-H-09",
+   "difficulty": "hard",
+   "word": "lighthouse",
+   "meaning": "등대"
+  },
+  {
+   "id": "SN-ENG-H-10",
+   "difficulty": "hard",
+   "word": "wheelbarrow",
+   "meaning": "외바퀴 수레"
+  }
+ ]
+}

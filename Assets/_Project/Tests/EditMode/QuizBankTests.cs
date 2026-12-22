@@ -14,6 +14,7 @@ namespace NthLife.Tests
         private static readonly string[] s_files =
         {
             "exam_developer", "exam_office", "job_developer", "job_office", "company_interview", "style_interview",
+            "suneung_korean", "suneung_math", "suneung_english", "suneung_inquiry",
         };
 
         [Test]

@@ -66,6 +66,8 @@ namespace NthLife.DataModels
         public int[] carry = new int[LifeSaveSizes.Carry];
         /// <summary>칸 감쇠 이월 (게이지 9, S11).</summary>
         public int[] slot_decay = new int[LifeSaveSizes.Gauges];
+        /// <summary>재능 카드로 올려 시작한 능력치 (<c>GaugeType</c>, 게시판 14). 옛 세이브는 비어 있어요.</summary>
+        public List<int> talents = new List<int>();
         /// <summary>재수 해 수.</summary>
         public int retake_years;
         /// <summary>대학 해 수.</summary>
@@ -248,6 +250,10 @@ namespace NthLife.DataModels
         public bool skipped_college;
         /// <summary>떨어진 지원 키 (<c>_rejected</c>, HashSet → 글자 목록, S15).</summary>
         public List<string> rejected = new List<string>();
+        /// <summary>수능을 보는 중에 끝낸 영역의 점수 (국어부터 차례로, 게시판 14). 시험 중이 아니면 비어 있어요.</summary>
+        public List<int> exam_scores = new List<int>();
+        /// <summary>지금 영역의 놀이를 시작한 횟수 (게시판 14). 옛 세이브는 0이에요.</summary>
+        public int area_starts;
     }
 
     /// <summary>수능 결과예요 (<c>SuneungResult</c>).</summary>
@@ -268,6 +274,8 @@ namespace NthLife.DataModels
         public double score;
         /// <summary>등급.</summary>
         public string grade = "";
+        /// <summary>놀이를 넣고 다시 정한 등급 컷으로 본 수능인지 (게시판 14). 옛 세이브는 false예요.</summary>
+        public bool new_cuts;
     }
 
     /// <summary>

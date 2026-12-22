@@ -20,6 +20,8 @@ namespace NthLife.Life
         Retake,
         /// <summary>입학 결과를 보는 중 (진학 안 함 포함).</summary>
         Result,
+        /// <summary>수능을 영역마다 보는 중 (게시판 14). 정수로 저장해서 맨 끝에 있어요.</summary>
+        Exam,
     }
 
     /// <summary>
@@ -67,6 +69,7 @@ namespace NthLife.Life
         private readonly UniversitySystem _universities;
         private readonly IRandom _random;
         private readonly HashSet<string> _rejected = new HashSet<string>();
+        private readonly List<int> _examScores = new List<int>();
 
         /// <summary>
         /// 끝난(또는 곧 끝날) 고교 세션과 데이터, 무작위 수를 받아 만들어요.
@@ -88,6 +91,9 @@ namespace NthLife.Life
 
         /// <summary>가장 최근에 본 수능 결과 (보기 전에는 null).</summary>
         public SuneungResult Exam { get; private set; }
+
+        /// <summary>수능을 보는 중에 끝낸 영역의 점수예요. 국어부터 차례로 들어 있어서 수가 곧 지금 볼 영역이에요.</summary>
+        public IReadOnlyList<int> ExamScores => _examScores;
 
         /// <summary>재수한 횟수.</summary>
         public int RetakeCount { get; private set; }
@@ -118,19 +124,63 @@ namespace NthLife.Life
             return top == GaugeType.Art || top == GaugeType.Sports ? SuneungRules.Arts : SuneungRules.Science;
         }
 
-        /// <summary>
-        /// 진로 성향을 고르고 수능을 봐요.
-        /// </summary>
+        /// <summary>한 영역의 놀이를 시작할 수 있는 횟수 (게시판 14, 초안). 도중에 꺼지면 한 번 더 풀어요.</summary>
+        public const int MaxAreaStarts = 2;
+
+        /// <summary>지금 영역의 놀이를 시작하고도 못 끝낸 횟수예요. 영역을 끝내면 0이에요.</summary>
+        public int AreaStarts { get; private set; }
+
+        /// <summary>지금 영역의 놀이를 시작했다고 적어요. 저장은 부른 쪽이 해요.</summary>
+        public void StartArea()
+        {
+            RequirePhase(AdmissionPhase.Exam);
+            AreaStarts++;
+        }
+
+        /// <summary>진로 성향을 고르고 네 영역을 모두 맡겨서 수능을 봐요.</summary>
         public void ChooseTrack(string track)
+        {
+            StartExam(track);
+            for (int area = 0; area < SuneungRules.Areas; area++)
+            {
+                FinishArea(area, null);
+            }
+        }
+
+        /// <summary>진로 성향을 고르고 수능을 시작해요. 영역은 국어부터 <see cref="FinishArea"/>로 하나씩 끝내요 (게시판 14).</summary>
+        public void StartExam(string track)
         {
             if (Phase != AdmissionPhase.PickTrack || !_school.IsSchoolLifeComplete || _school.IsEarlyEnded)
             {
                 throw new InvalidOperationException("지금은 수능을 볼 수 없어요.");
             }
 
-            Exam = SuneungSystem.Take(_school.Gauges, track, _random);
+            SuneungSystem.CheckTrack(track);
             Track = track;
-            Phase = AdmissionPhase.ExamResult;
+            _examScores.Clear();
+            Phase = AdmissionPhase.Exam;
+        }
+
+        /// <summary>
+        /// 지금 영역을 끝내요. play는 직접 푼 점수(0~100)이고 null이면 맡긴 거예요. 끝낸 영역은 다시 못 해서, 지금 영역이 아니면
+        /// 아무것도 바꾸지 않고 예외예요. 네 영역이 끝나면 점수와 등급을 매기고 수능 결과로 넘어가요.
+        /// </summary>
+        public void FinishArea(int area, int? play)
+        {
+            RequirePhase(AdmissionPhase.Exam);
+            if (area != _examScores.Count)
+            {
+                throw new InvalidOperationException("지금 볼 영역이 아니에요.");
+            }
+
+            _examScores.Add(SuneungSystem.AreaScore(_school.Gauges, Track, area, play, _random));
+            AreaStarts = 0;
+            if (_examScores.Count == SuneungRules.Areas)
+            {
+                Exam = SuneungSystem.Grade(Track, _examScores);
+                _examScores.Clear();
+                Phase = AdmissionPhase.ExamResult;
+            }
         }
 
         /// <summary>
@@ -237,6 +287,7 @@ namespace NthLife.Life
                 enrolled_university_id = EnrolledUniversityId ?? string.Empty,
                 enrolled_major_id = EnrolledMajorId ?? string.Empty,
                 skipped_college = SkippedCollege,
+                area_starts = AreaStarts,
             };
             if (Exam != null)
             {
@@ -244,6 +295,7 @@ namespace NthLife.Life
             }
 
             data.rejected.AddRange(_rejected.OrderBy(key => key, StringComparer.Ordinal));
+            data.exam_scores.AddRange(_examScores);
             return data;
         }
 
@@ -253,7 +305,7 @@ namespace NthLife.Life
             {
                 track = exam.Track ?? string.Empty,
                 korean = exam.Korean, math = exam.Math, english = exam.English, inquiry = exam.Inquiry,
-                score = exam.Score, grade = exam.Grade ?? string.Empty,
+                score = exam.Score, grade = exam.Grade ?? string.Empty, new_cuts = !exam.OldScale,
             };
         }
 
@@ -266,7 +318,9 @@ namespace NthLife.Life
         {
             CheckRestorable(data);
             Phase = (AdmissionPhase)data.phase;
-            Track = data.has_exam ? data.track : null;
+            Track = data.has_exam || Phase == AdmissionPhase.Exam ? data.track : null;
+            _examScores.AddRange(data.exam_scores);
+            AreaStarts = data.area_starts;
             Exam = data.has_exam ? ExamFromSave(data.exam) : null;
             RetakeCount = data.retake_count;
             EnrolledUniversityId = NullIfEmpty(data.enrolled_university_id);
@@ -298,16 +352,17 @@ namespace NthLife.Life
             return new SuneungResult
             {
                 Track = exam.track, Korean = exam.korean, Math = exam.math, English = exam.english,
-                Inquiry = exam.inquiry, Score = exam.score, Grade = exam.grade,
+                Inquiry = exam.inquiry, Score = exam.score, Grade = exam.grade, OldScale = !exam.new_cuts,
             };
         }
 
-        // 수능은 진로 성향을 고른 뒤에만 있고(PickTrack 단계가 아니면 있어요), 입학한 곳은 입학 결과 단계에만 있어요.
+        // 수능 결과는 시험을 다 본 뒤에만 있고(진로 성향 고르기와 시험 중이 아니면 있어요), 입학한 곳은 입학 결과 단계에만 있어요.
         private void CheckSave(AdmissionSaveData data)
         {
             bool valid = Enum.IsDefined(typeof(AdmissionPhase), data.phase) && data.retake_count >= 0
                 && data.rejected != null && !data.rejected.Contains(null)
-                && data.has_exam == (data.phase != (int)AdmissionPhase.PickTrack)
+                && data.has_exam == (data.phase != (int)AdmissionPhase.PickTrack && !InExam(data))
+                && ExamScoresFit(data) && data.area_starts >= 0
                 && (!data.has_exam || (_school.EnrolledSchoolId != null && IsKnownExam(data)))
                 && IsKnownEnrollment(data);
             if (!valid)
@@ -316,11 +371,28 @@ namespace NthLife.Life
             }
         }
 
+        private static bool InExam(AdmissionSaveData data) => data.phase == (int)AdmissionPhase.Exam;
+
+        private static bool IsKnownTrack(string track) =>
+            track == SuneungRules.Science || track == SuneungRules.Humanities || track == SuneungRules.Arts;
+
+        // 끝낸 영역 점수는 시험을 보는 중에만 있고, 네 영역이 다 끝나면 결과로 넘어가서 셋까지예요 (게시판 14).
+        private bool ExamScoresFit(AdmissionSaveData data)
+        {
+            if (data.exam_scores == null || !InExam(data))
+            {
+                return data.exam_scores != null && data.exam_scores.Count == 0;
+            }
+
+            return IsKnownTrack(data.track) && _school.EnrolledSchoolId != null
+                && data.exam_scores.Count < SuneungRules.Areas
+                && data.exam_scores.All(score => score >= 0 && score <= SuneungRules.MaxScore);
+        }
+
         private static bool IsKnownExam(AdmissionSaveData data)
         {
             SuneungSaveData exam = data.exam;
-            string[] tracks = { SuneungRules.Science, SuneungRules.Humanities, SuneungRules.Arts };
-            return exam != null && data.track == exam.track && Array.IndexOf(tracks, data.track) >= 0
+            return exam != null && data.track == exam.track && IsKnownTrack(data.track)
                 && Array.IndexOf(SuneungRules.Grades, exam.grade) >= 0
                 && !double.IsNaN(exam.score) && !double.IsInfinity(exam.score);
         }
@@ -341,7 +413,7 @@ namespace NthLife.Life
         {
             bool arts = major.track == SuneungRules.Arts;
             double score = arts ? SuneungSystem.ArtsScore(Exam.Score, _school.Gauges) : Exam.Score;
-            string grade = arts ? SuneungSystem.GradeOf(score, true) : Exam.Grade;
+            string grade = arts ? SuneungSystem.GradeOf(score, true, Exam.OldScale) : Exam.Grade;
             return new MajorOption
             {
                 Major = major, Score = score, Grade = grade, Bonus = UniversitySystem.Bonus(school, major),

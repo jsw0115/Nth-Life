@@ -1,3 +1,4 @@
+using System;
 using NthLife.Life;
 
 namespace NthLife.UI
@@ -26,24 +27,32 @@ namespace NthLife.UI
             {
                 Title = "고3 모의고사",
                 Message = $"나 {myScore}점 · {Grade(myScore)}등급\n"
-                    + $"{r.Name} {r.MockScore}점 · {Grade(r.MockScore)}등급\n{word}",
+                    + $"{r.Name} {r.MockScore}점 · {Grade(r.MockScore)}등급\n"
+                    + $"{AdmissionPresenter.CutLine(false, false)}\n{word}",
             };
         }
 
         /// <summary>
-        /// 수능 결과 화면의 한 줄. 라이벌이 없으면 빈 글자예요. 재수한 해(retakes가 1 이상)면 친구는 첫 수능 점수로 이미
-        /// 대학에 갔어요 (게시판 83-3).
+        /// 수능 결과 화면의 한 줄: 친구의 등급과 점수, 나와의 차이 (게시판 14). 라이벌이 없으면 빈 글자예요.
+        /// 재수한 해(retakes가 1 이상)면 친구는 첫 수능 점수로 이미 대학에 갔어요 (게시판 83-3).
         /// </summary>
-        public static string ExamLine(Rival r, int retakes)
+        public static string ExamLine(Rival r, SuneungResult mine, int retakes = 0)
         {
             if (!r.Known)
             {
                 return string.Empty;
             }
 
-            string when = retakes == 1 ? "작년에" : $"{retakes}년 전에";
-            return retakes > 0 ? $"소꿉친구 {r.Name} · {when} {r.Score:0.0}점으로 대학에 갔어요"
-                : $"소꿉친구 {r.Name} · {Grade(r.Score)}등급 · {r.Score:0.0}점";
+            int score = r.ExamScore(mine.OldScale);
+            if (retakes > 0)
+            {
+                string when = retakes == 1 ? "작년에" : $"{retakes}년 전에";
+                return $"소꿉친구 {r.Name} · {when} {score:0.0}점으로 대학에 갔어요";
+            }
+
+            double lead = Math.Round(mine.Score - score, 1, MidpointRounding.AwayFromZero);
+            string gap = lead > 0 ? $"내가 {lead:0.0}점 앞서요" : lead < 0 ? $"내가 {-lead:0.0}점 뒤져요" : "나와 똑같아요";
+            return $"소꿉친구 {r.Name} · {SuneungSystem.GradeOf(score, false, mine.OldScale)}등급 · {score:0.0}점 · {gap}";
         }
 
         private static string Grade(int score) => SuneungSystem.GradeOf(score, false);
