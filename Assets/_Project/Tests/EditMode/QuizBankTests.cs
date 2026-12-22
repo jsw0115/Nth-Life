@@ -21,7 +21,7 @@ namespace NthLife.Tests
         {
             QuizBank bank = TestData.Bank();
             Assert.That(bank.Validate(), Is.Null);
-            Assert.That(bank.Coding("hard").Count, Is.EqualTo(30));
+            Assert.That(bank.Coding("hard").Count, Is.EqualTo(60));
             Assert.That(bank.Knowledge(Career.Developer, "easy").Count, Is.EqualTo(10));
             Assert.That(bank.CompanySpecific("S").Count, Is.EqualTo(3));
             Assert.That(bank.Style(Career.Office).Any(q => q.career == "any"), Is.True);
@@ -90,7 +90,7 @@ namespace NthLife.Tests
             foreach (string difficulty in new[] { "easy", "normal", "hard" })
             {
                 var list = bank.Exam(Career.Office, difficulty);
-                Assert.That(list.Count, Is.EqualTo(30), difficulty);
+                Assert.That(list.Count, Is.EqualTo(60), difficulty);
                 Assert.That(list.All(q => q.id.StartsWith("eq_o_")), Is.True, difficulty);
             }
 
@@ -114,10 +114,10 @@ namespace NthLife.Tests
         public void AssetsMatchSource()
         {
             string root = TestData.RepositoryRoot();
-            string source = root == null ? null : Path.Combine(root, "data", "quiz_bank", "v1");
+            string source = root == null ? null : Path.Combine(root, "data", "quiz_bank", "v2");
             if (source == null || !Directory.Exists(source))
             {
-                Assert.Ignore("저장소의 data/quiz_bank/v1 폴더가 없어요.");
+                Assert.Ignore("저장소의 data/quiz_bank/v2 폴더가 없어요.");
             }
 
             foreach (string name in s_files)
