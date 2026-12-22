@@ -105,5 +105,47 @@ namespace NthLife.UI.Tests
                 Assert.That(HeardNow(rig), Is.Empty);
             }
         }
+
+        // 업무 끝 소리는 일을 한 카드에만 나요. 거절·넘기기·닫기는 조용해요 (게시판 7).
+        [TestCase(WorkEventKind.ForcedOvertime, true, "받기", "치킨 · 멘탈 +5")]
+        [TestCase(WorkEventKind.ForcedOvertime, false, "거절")]
+        [TestCase(WorkEventKind.DeadlineOvertime, false, "넘기기")]
+        [TestCase(WorkEventKind.ServerOutage, true, "대응하기")]
+        [TestCase(WorkEventKind.StockRumor, false)]
+        public void WorkDoneSoundsOnlyWhenTheWorkWasDone(WorkEventKind kind, bool done, params string[] clicks)
+        {
+            using (TownRig rig = TownRig.AtWork(WorkPlay.Begin()))
+            {
+                rig.Call("OpenWorkEvent", new WorkEvent(kind), null);
+                rig.Set("_claimedEvent", (int)kind);
+                HeardNow(rig);
+                foreach (string label in clicks)
+                {
+                    ClickCard(rig, label);
+                }
+
+                if (clicks.Length == 0)
+                {
+                    rig.Call("CloseWorkCard"); // 소문 카드의 [넘기기]예요
+                }
+
+                Assert.That(HeardNow(rig).Contains("WorkDone"), Is.EqualTo(done));
+            }
+        }
+
+        // 마감 야근은 실패해도 야근을 한 것이라 업무 끝이에요 (게시판 7).
+        [TestCase(true)]
+        [TestCase(false)]
+        public void WorkDoneSoundsAfterTheDeadline(bool success)
+        {
+            using (TownRig rig = TownRig.AtWork(WorkPlay.Begin()))
+            {
+                rig.Set("_claimedEvent", (int)WorkEventKind.DeadlineOvertime);
+                rig.Call("OnRushFinished", success);
+                HeardNow(rig);
+                ClickCard(rig, "치킨 · 멘탈 +5");
+                Assert.That(HeardNow(rig), Does.Contain("WorkDone"));
+            }
+        }
     }
 }
