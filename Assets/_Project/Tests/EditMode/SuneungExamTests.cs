@@ -132,7 +132,7 @@ namespace NthLife.Tests
             {
                 d => d.exam_scores = null, d => d.exam_scores.AddRange(new[] { 1, 2, 3 }), d => d.exam_scores[0] = 101,
                 d => d.exam_scores[0] = -1, d => d.track = string.Empty, d => d.has_exam = true,
-                d => d.phase = (int)AdmissionPhase.PickTrack,
+                d => d.phase = (int)AdmissionPhase.PickTrack, d => d.area_starts = -1,
             };
             foreach (Action<AdmissionSaveData> change in breaks)
             {
@@ -164,6 +164,30 @@ namespace NthLife.Tests
                 MajorOption arts = revived.MajorOptions().Single(o => o.Major.id == "major_arts");
                 Assert.That(arts.Grade, Is.EqualTo("A"), "예체능도 옛 컷이에요 (30점, A 29.0)");
             }
+        }
+
+        [Test]
+        public void AreaStartsSurviveSaveAndResetPerArea()
+        {
+            SchoolLifeSession school = FinishedSchool();
+            AdmissionSession admission = Admission(school);
+            admission.StartExam(SuneungRules.Science);
+            admission.StartArea();
+            Assert.That(Revive(school, admission.ToSave()).AreaStarts, Is.EqualTo(1));
+            admission.FinishArea(0, 60);
+            Assert.That(admission.AreaStarts, Is.Zero);
+        }
+
+        // 시험 중에 저장한 옛 세이브에는 area_starts 칸이 없어요.
+        [Test]
+        public void OldExamSaveStartsAreaFresh()
+        {
+            SchoolLifeSession school = FinishedSchool();
+            string json = "{\"life\":{\"education\":{\"admission\":{\"phase\":" + (int)AdmissionPhase.Exam
+                + ",\"track\":\"science\",\"exam_scores\":[60]}}}}";
+            AdmissionSession revived = Revive(school, new TestSaveSerializer().FromJson(json).life.education.admission);
+            Assert.That(revived.AreaStarts, Is.Zero);
+            Assert.That(revived.ExamScores, Is.EqualTo(new[] { 60 }));
         }
 
         [Test]

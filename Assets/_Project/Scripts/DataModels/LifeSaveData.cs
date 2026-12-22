@@ -252,6 +252,8 @@ namespace NthLife.DataModels
         public List<string> rejected = new List<string>();
         /// <summary>수능을 보는 중에 끝낸 영역의 점수 (국어부터 차례로, 게시판 14). 시험 중이 아니면 비어 있어요.</summary>
         public List<int> exam_scores = new List<int>();
+        /// <summary>지금 영역의 놀이를 시작한 횟수 (게시판 14). 옛 세이브는 0이에요.</summary>
+        public int area_starts;
     }
 
     /// <summary>수능 결과예요 (<c>SuneungResult</c>).</summary>

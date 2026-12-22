@@ -743,6 +743,8 @@ namespace NthLife.UI.Tests
                 admission.FinishArea(done, 100);
             }
 
+            admission.StartArea(); // 마지막 기회 줄까지 있는 가장 긴 카드예요
+
             ExamAreaScreenData data = new AdmissionPresenter(
                 _session, admission, TestData.Rules(), TestData.Schools(), TestData.Universities()).ExamArea();
             data.NewGame = free => bank.NewGame(area, free, new NthLife.Core.SystemRandom(5));

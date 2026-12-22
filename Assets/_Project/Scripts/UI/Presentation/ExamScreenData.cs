@@ -39,6 +39,8 @@ namespace NthLife.UI
         public string Rule { get; set; } = string.Empty;
         /// <summary>끝낸 영역의 점수 ("끝낸 영역: 국어 52점"). 없으면 빈 글자예요.</summary>
         public string DoneText { get; set; } = string.Empty;
+        /// <summary>마지막 기회라는 한 줄. 아니면 빈 글자예요.</summary>
+        public string LastChanceText { get; set; } = string.Empty;
         /// <summary>정정당당 문구.</summary>
         public string Notice { get; set; } = string.Empty;
         /// <summary>놀이를 새로 만들어요 (true면 시간 제한 없는 방식).</summary>

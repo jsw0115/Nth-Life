@@ -49,6 +49,11 @@ namespace NthLife.UI
                 Ui.Text(card.Rect, data.DoneText, TextStyle.Body(12, UiTheme.SubInk));
             }
 
+            if (data.LastChanceText.Length > 0)
+            {
+                Ui.Text(card.Rect, data.LastChanceText, TextStyle.Strong(12, UiTheme.Primary));
+            }
+
             RuleButtons();
         }
 

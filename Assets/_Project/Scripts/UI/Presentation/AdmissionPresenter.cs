@@ -89,6 +89,8 @@ namespace NthLife.UI
                 Rule = $"{s_rules[done.Count]}\n{SuneungPlayRules.Seconds:0}초 동안 봐요. 틀리면 맞힌 수에서 하나 빼요.\n"
                     + $"시간 제한 없이 풀면 {SuneungPlayRules.FreeQuestions}문제, 최고 {SuneungPlayRules.FreeMaxScore}점이에요.",
                 DoneText = done.Count == 0 ? string.Empty : "끝낸 영역: " + scores,
+                LastChanceText = _admission.AreaStarts == 0
+                    ? string.Empty : "도중에 또 끄면 이 영역은 맡기기 점수로 끝나요.",
             };
         }
 

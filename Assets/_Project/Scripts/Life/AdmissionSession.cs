@@ -124,6 +124,19 @@ namespace NthLife.Life
             return top == GaugeType.Art || top == GaugeType.Sports ? SuneungRules.Arts : SuneungRules.Science;
         }
 
+        /// <summary>한 영역의 놀이를 시작할 수 있는 횟수 (게시판 14, 초안). 도중에 꺼지면 한 번 더 풀어요.</summary>
+        public const int MaxAreaStarts = 2;
+
+        /// <summary>지금 영역의 놀이를 시작하고도 못 끝낸 횟수예요. 영역을 끝내면 0이에요.</summary>
+        public int AreaStarts { get; private set; }
+
+        /// <summary>지금 영역의 놀이를 시작했다고 적어요. 저장은 부른 쪽이 해요.</summary>
+        public void StartArea()
+        {
+            RequirePhase(AdmissionPhase.Exam);
+            AreaStarts++;
+        }
+
         /// <summary>진로 성향을 고르고 네 영역을 모두 맡겨서 수능을 봐요.</summary>
         public void ChooseTrack(string track)
         {
@@ -161,6 +174,7 @@ namespace NthLife.Life
             }
 
             _examScores.Add(SuneungSystem.AreaScore(_school.Gauges, Track, area, play, _random));
+            AreaStarts = 0;
             if (_examScores.Count == SuneungRules.Areas)
             {
                 Exam = SuneungSystem.Grade(Track, _examScores);
@@ -273,6 +287,7 @@ namespace NthLife.Life
                 enrolled_university_id = EnrolledUniversityId ?? string.Empty,
                 enrolled_major_id = EnrolledMajorId ?? string.Empty,
                 skipped_college = SkippedCollege,
+                area_starts = AreaStarts,
             };
             if (Exam != null)
             {
@@ -305,6 +320,7 @@ namespace NthLife.Life
             Phase = (AdmissionPhase)data.phase;
             Track = data.has_exam || Phase == AdmissionPhase.Exam ? data.track : null;
             _examScores.AddRange(data.exam_scores);
+            AreaStarts = data.area_starts;
             Exam = data.has_exam ? ExamFromSave(data.exam) : null;
             RetakeCount = data.retake_count;
             EnrolledUniversityId = NullIfEmpty(data.enrolled_university_id);
@@ -346,7 +362,7 @@ namespace NthLife.Life
             bool valid = Enum.IsDefined(typeof(AdmissionPhase), data.phase) && data.retake_count >= 0
                 && data.rejected != null && !data.rejected.Contains(null)
                 && data.has_exam == (data.phase != (int)AdmissionPhase.PickTrack && !InExam(data))
-                && ExamScoresFit(data)
+                && ExamScoresFit(data) && data.area_starts >= 0
                 && (!data.has_exam || (_school.EnrolledSchoolId != null && IsKnownExam(data)))
                 && IsKnownEnrollment(data);
             if (!valid)

@@ -18,6 +18,7 @@ namespace NthLife.UI.Tests
         private const string Begin = "시작하기";
         private const string Free = "시간 제한 없이 풀기";
         private const string Delegate = "맡기기";
+        private const string LastChance = "도중에 또 끄면";
 
         [Test]
         public void DelegateAllReachesResultAndSavesEachArea()
@@ -98,6 +99,54 @@ namespace NthLife.UI.Tests
                 View(rig).Step(SuneungPlayView.OutcomeWait);
                 Tap(rig, Delegate);
                 Assert.That(Admission(rig).ExamScores.Count, Is.EqualTo(2));
+            }
+        }
+
+        // 도중에 한 번 끄면 다시 풀 수 있어요(폰이 앱을 닫아도 손해가 없어요). 다시 풀다가 또 끄면 맡긴 점수로 끝나요.
+        // OnApplicationPause 없이 켜요: 갑자기 꺼져도 시작한 것이 남아 있어야 해요.
+        [TestCase(0)]
+        [TestCase(3)]
+        public void SecondQuitMidAreaSettlesThatArea(int area)
+        {
+            using (TownRig rig = AtExam())
+            {
+                for (int i = 0; i < area; i++)
+                {
+                    Click(rig, Delegate);
+                    Next(rig, false);
+                }
+
+                Assert.That(Texts(rig), Has.None.Contain(LastChance));
+                Click(rig, Begin);
+                using (TownRig once = TownRig.Resumed(rig.Files))
+                {
+                    Assert.That(Admission(once).ExamScores.Count, Is.EqualTo(area));
+                    Assert.That(Texts(once), Has.Some.Contain(LastChance));
+                    Click(once, Begin);
+                    AssertSettledOnResume(rig.Files, area);
+                }
+            }
+        }
+
+        private static void AssertSettledOnResume(MemorySaveStore files, int area)
+        {
+            bool last = area == SuneungRules.Areas - 1;
+            using (TownRig rig = TownRig.Resumed(files))
+            {
+                AdmissionSaveData saved = TownRig.NewSaves(files, true).Data.life.education.admission;
+                Assert.That(saved.has_exam, Is.EqualTo(last), "맡긴 점수를 바로 저장해요");
+                Assert.That(saved.exam_scores.Count, Is.EqualTo(last ? 0 : area + 1));
+                Next(rig, last);
+                if (!last)
+                {
+                    Assert.That(Texts(rig), Has.None.Contain(LastChance), "다음 영역은 처음부터예요");
+                    Click(rig, Begin);
+                    using (TownRig next = TownRig.Resumed(files))
+                    {
+                        Assert.That(Admission(next).ExamScores.Count, Is.EqualTo(area + 1));
+                        Assert.That(Button(next, Begin), Is.Not.Null);
+                    }
+                }
             }
         }
 
