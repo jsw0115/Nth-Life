@@ -61,7 +61,7 @@ namespace NthLife.UI
             return new WorkCardData
             {
                 Title = AbandonLabel,
-                Message = "이 판을 포기할까요?\n코인과 업적은 남아요",
+                Message = "이 판을 포기할까요?\n코인과 업적은 남아요\n이 판에 쓴 환생석은 돌아오지 않아요",
                 Buttons = new List<CardButton> { Button("포기하기", confirm), Button("취소", cancel) },
             };
         }
