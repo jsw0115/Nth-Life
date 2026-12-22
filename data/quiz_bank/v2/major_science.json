@@ -315,7 +315,7 @@
     "존재하지 않아요"
    ],
    "answer_index": 0,
-   "explanation": "x가 0에 가까우면 sin(3x)는 3x와 같아져서 3이에요.",
+   "explanation": "x가 0에 가까우면 sin(3x)는 3x와 거의 같아져서 3이에요.",
    "template": "iu_sci_h_01"
   },
   {
@@ -435,7 +435,7 @@
     "64배"
    ],
    "answer_index": 0,
-   "explanation": "주기의 제곱이 반지름의 세제곱에 비례해 4 × 4 × 4 = 64, 곧 8배예요.",
+   "explanation": "주기의 제곱은 긴반지름의 세제곱에 비례해서 4 × 4 × 4 = 64 = 8 × 8, 곧 8배예요.",
    "template": "iu_sci_h_09"
   },
   {
