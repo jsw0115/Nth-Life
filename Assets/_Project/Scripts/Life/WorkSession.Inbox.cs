@@ -75,6 +75,7 @@ namespace NthLife.Life
             bool half = !TeamRules.Matches(Team.Members[index].Dept, late.Kind);
             Team.Delegate(index);
             PayHandedOver(late.Kind, half);
+            Turn(late.Kind);
             return true;
         }
 
@@ -91,6 +92,7 @@ namespace NthLife.Life
             }
 
             PayHandedOver(late.Kind, true);
+            Turn(late.Kind);
             Inbox.Add(new InboxItem(WorkEventKind.ColleagueFavor, late.Day));
             return true;
         }
@@ -125,6 +127,18 @@ namespace NthLife.Life
             }
         }
 
+        // 사건 종류(야근·마감·장애, 앞의 셋)마다 끝낸 수예요. 카드의 상황 글이 이 차례로 넘어가요 (게시판 47).
+        private readonly int[] _turns = new int[3];
+
+        /// <summary>그 일을 끝낸 수예요. 야근·마감·장애만 세요.</summary>
+        public int TurnsOf(WorkEventKind kind) => _turns[(int)kind];
+
+        /// <summary>세 가지 일을 끝낸 수의 합이에요 (상사의 한마디 차례).</summary>
+        public int TurnsTotal => _turns.Sum();
+
+        /// <summary>그 일을 한 번 끝냈어요(넘긴 것 포함): 다음에는 다른 상황 글이에요.</summary>
+        public void Turn(WorkEventKind kind) => _turns[(int)kind]++;
+
         // 해의 마지막 칸이 끝났어요: 떠 있거나 줄 서거나 날이 안 된 일을 원래 날짜로 업무함에 옮겨요 (게시판 72).
         private void SweepEventsAtYearEnd()
         {
@@ -144,6 +158,7 @@ namespace NthLife.Life
             life.inbox_kinds = Inbox.Items.Select(item => (int)item.Kind).ToList();
             life.inbox_days = Inbox.Items.Select(item => item.Day).ToList();
             life.inbox_assignees = Inbox.Items.Select(item => item.Assignee).ToList();
+            life.situation_turns = _turns.ToArray();
         }
 
         // 나란한 세 칸의 길이가 같고, 값이 범위 안이에요. 예전 세이브는 칸이 없어서 빈 업무함이에요.
@@ -154,7 +169,8 @@ namespace NthLife.Life
                 && life.inbox_kinds.Count == life.inbox_assignees.Count
                 && life.inbox_kinds.TrueForAll(kind => Enum.IsDefined(typeof(WorkEventKind), kind))
                 && life.inbox_days.TrueForAll(WorkEvents.IsDayOrUnknown)
-                && life.inbox_assignees.TrueForAll(index => index >= InboxItem.Nobody);
+                && life.inbox_assignees.TrueForAll(index => index >= InboxItem.Nobody)
+                && (life.situation_turns == null || Array.TrueForAll(life.situation_turns, turn => turn >= 0));
             if (!valid)
             {
                 throw new ArgumentException("직장 세이브의 업무함 값이 맞지 않아요.", nameof(life));
@@ -163,6 +179,11 @@ namespace NthLife.Life
 
         private void RestoreInbox(WorkLifeSaveData life)
         {
+            for (var i = 0; i < Math.Min(_turns.Length, life.situation_turns?.Length ?? 0); i++)
+            {
+                _turns[i] = life.situation_turns[i];
+            }
+
             for (var i = 0; i < life.inbox_kinds.Count; i++)
             {
                 Inbox.Add(new InboxItem(

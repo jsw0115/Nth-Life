@@ -86,6 +86,8 @@ namespace NthLife.DataModels
         public List<int> inbox_days = new List<int>();
         /// <summary>업무함 일을 맡은 팀원의 이름 번호 (없으면 -1).</summary>
         public List<int> inbox_assignees = new List<int>();
+        /// <summary>사건 종류마다 끝낸 수예요 (야근·마감·장애, 상황 글 차례, 게시판 47). 예전 세이브는 비어 있어요.</summary>
+        public int[] situation_turns = new int[0];
     }
 
     /// <summary>

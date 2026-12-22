@@ -81,6 +81,7 @@ namespace NthLife.Life
             }
 
             OvertimeGains(late != null);
+            Turn(WorkEventKind.ForcedOvertime);
             WorkRules.ApplySnack(_school, snack, WorkRules.ForcedAcceptMental);
             OvertimeCount++;
             ForcedAccepted++;
@@ -103,6 +104,7 @@ namespace NthLife.Life
 
             BossFavor = Clamp100(BossFavor + WorkRules.ForcedDeclineFavor);
             EarnLifePoints(WorkRules.DeclinedOvertimePoints);
+            Turn(WorkEventKind.ForcedOvertime);
         }
 
         // 워라밸 포인트를 벌어요. 칼퇴 문화가 열릴 수 있어요.
@@ -138,6 +140,7 @@ namespace NthLife.Life
             _school.AddMoney(WorkRules.Gain(WorkRules.TaxiFare, half));
             WorkRules.ApplySnack(_school, snack);
             OvertimeCount++;
+            Turn(WorkEventKind.DeadlineOvertime);
         }
 
         private void PassDeadline(bool half)
@@ -147,8 +150,11 @@ namespace NthLife.Life
             _school.AddMoney(WorkRules.Gain(WorkRules.DeadlineReward, half));
         }
 
-        /// <summary>서버 장애를 대응했어요. 실적 +3, 평판 +2이고 업무함에서 늦게 하면 절반이에요 (인생 초안 3-7, E-02).</summary>
-        public void HandleOutage(InboxItem late = null)
+        /// <summary>
+        /// 서버 장애를 대응했어요. 실적 +3, 평판 +2이고 업무함에서 늦게 하면 절반이에요 (인생 초안 3-7, E-02).
+        /// rootCause면 원인까지 찾아요 (게시판 47).
+        /// </summary>
+        public void HandleOutage(InboxItem late = null, bool rootCause = false)
         {
             if (!Take(late))
             {
@@ -157,6 +163,11 @@ namespace NthLife.Life
 
             OutageGains(late != null);
             OutagesHandled++;
+            Turn(WorkEventKind.ServerOutage);
+            if (rootCause)
+            {
+                DigUpRootCause();
+            }
         }
 
         private void OutageGains(bool half)

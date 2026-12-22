@@ -250,6 +250,12 @@ namespace NthLife.Life
         /// <summary>동료의 부탁을 갚을 때 드는 멘탈이에요 (초안, 게시판 74).</summary>
         public const int FavorMental = -5;
 
+        /// <summary>장애의 [원인까지 찾기]에 드는 멘탈이에요 (초안, 게시판 47).</summary>
+        public const int RootCauseMental = -3;
+
+        /// <summary>[원인까지 찾기]가 줄이는 기술 부채예요 (초안, 게시판 47).</summary>
+        public const int RootCauseDebt = 5;
+
         /// <summary>
         /// 사건을 마치고 얻는 이로운 값이에요. 업무함에서 늦게 하면 절반이고 소수는 버려요. 초안 (게시판 48, D-04·E-02).
         /// </summary>

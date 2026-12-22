@@ -296,6 +296,25 @@ namespace NthLife.Tests
             Assert.That(team.Members[0].Delegated, Is.EqualTo(0));
         }
 
+        // 게시판 47: 상황 글은 그 일을 끝낼 때마다 다음 것이고, 저장 칸이 없던 세이브는 처음부터예요.
+        [Test]
+        public void FinishedEventsTurnTheStoryAndRoundTrip()
+        {
+            TeamMember junior = Junior();
+            _work.AcceptOvertime(LateSnack.None);
+            _work.DeclineOvertime();
+            _work.FinishDeadline(true, LateSnack.None);
+            _work.HandleOutage(Missed(_work, WorkEventKind.ServerOutage));
+            _work.Delegate(Missed(_work, WorkEventKind.ServerOutage), junior.NameIndex);
+            _work.AskColleague(Missed(_work, WorkEventKind.ForcedOvertime));
+            WorkEventKind[] kinds =
+                { WorkEventKind.ForcedOvertime, WorkEventKind.DeadlineOvertime, WorkEventKind.ServerOutage };
+            Assert.That(kinds.Select(_work.TurnsOf), Is.EqualTo(new[] { 3, 1, 2 }));
+            Assert.That(kinds.Select(Revive().TurnsOf), Is.EqualTo(new[] { 3, 1, 2 }));
+            Assert.That(kinds.Select(Revive("situation_turns").TurnsOf), Is.EqualTo(new[] { 0, 0, 0 }));
+            Assert.Throws<ArgumentException>(() => Revive(life => life.situation_turns[0] = -1));
+        }
+
         // 해의 마지막 칸이 끝나면 떠 있거나 줄 서거나 날이 안 된 일이 원래 날짜로 들어오고, 새 해는 빈 채로 시작해요 (게시판 72).
         [Test]
         public void YearEndSweepsLeftoversWithTheirDays()
