@@ -15,6 +15,8 @@ namespace NthLife.UI
         public bool Enabled { get; set; } = true;
         /// <summary>골라져 있는지 (돈 메뉴의 기업 버튼처럼 눌러서 고른 칸을 강조할 때). 카드에서는 쓰지 않아요.</summary>
         public bool Selected { get; set; }
+        /// <summary>버튼 종류 (주요·보통·위험, 게시판 35).</summary>
+        public ButtonKind Kind { get; set; } = ButtonKind.Primary;
         /// <summary>눌렀을 때.</summary>
         public Action Click { get; set; } = () => { };
     }

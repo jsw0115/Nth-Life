@@ -72,7 +72,7 @@ namespace NthLife.UI.Tests
             }
         }
 
-        // [업적]을 누르면 카드가 닫히고 업적 화면이 덮어요. 떠 있는 동안 시간이 멈추고 [닫기]로 돌아와요 (결정 377).
+        // [업적]을 누르면 카드가 닫히고 업적 화면이 덮어요. 떠 있는 동안 시간이 멈추고 [닫기]로 메뉴에 돌아와요 (결정 377, 게시판 36).
         [Test]
         public void MenuAchievementsOpensTheScreenAndStopsTime()
         {
@@ -90,6 +90,8 @@ namespace NthLife.UI.Tests
                 screen.GetComponentsInChildren<Button>(true).First(b => b.name == AchievementView.CloseName)
                     .onClick.Invoke();
                 Assert.That(screen.gameObject.activeSelf, Is.False);
+                Assert.That(CardTitle(rig), Is.EqualTo("메뉴"), "연 곳으로 돌아가요");
+                Click(rig, "닫기");
                 Assert.That((bool)rig.Call("PopupOpen"), Is.False);
             }
         }
@@ -109,7 +111,29 @@ namespace NthLife.UI.Tests
                 rig.Call("OpenSettings");
                 Assert.That(CardTitle(rig), Is.EqualTo("설정"));
                 Click(rig, "닫기");
+                Assert.That(CardTitle(rig), Is.EqualTo("메뉴"), "설정을 닫으면 메뉴예요 (게시판 36)");
+                Click(rig, "상점");
+                Click(rig, "닫기");
+                Assert.That(CardTitle(rig), Is.EqualTo("메뉴"), "상점을 닫아도 메뉴예요");
+                Click(rig, "닫기");
                 Assert.That(CardTitle(rig), Is.Null);
+            }
+        }
+
+        // 옷장을 닫으면 연 곳(메뉴)으로 돌아가요 (게시판 36).
+        [Test]
+        public void ClosingTheClosetReturnsToTheMenu()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                var closet = rig.Get<ClosetView>("_closetView");
+                typeof(ClosetView).GetMethod("Wire", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(closet, null);
+                rig.Call("OpenMenu");
+                Click(rig, "옷장");
+                rig.Set("_locked", false);
+                closet.GetComponentsInChildren<Button>(true).First(b => b.name == "닫기").onClick.Invoke();
+                Assert.That(closet.gameObject.activeSelf, Is.False);
+                Assert.That(CardTitle(rig), Is.EqualTo("메뉴"));
             }
         }
 

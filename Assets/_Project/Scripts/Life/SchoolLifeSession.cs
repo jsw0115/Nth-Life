@@ -118,6 +118,9 @@ namespace NthLife.Life
         public string Stage =>
             _working ? "work" : IsJobPrepPhase ? "jobprep" : _universityYears > 0 ? "university" : "high";
 
+        /// <summary>마을 버튼 이름의 단계예요. 재수 해는 "retake"예요 (게시판 83-2).</summary>
+        public string TownStage => Stage == "high" && _retakeYears > 0 ? "retake" : Stage;
+
         /// <summary>직장을 시작했는지. 직장 단계는 취준 해를 끝낸 뒤에만 열려요 (직장 뼈대 설계 3-8).</summary>
         public bool IsWorkPhase => _working;
 

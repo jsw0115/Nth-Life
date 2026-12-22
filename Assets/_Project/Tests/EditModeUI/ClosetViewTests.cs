@@ -1,3 +1,5 @@
+using TMPro;
+using System.Linq;
 using NthLife.Characters;
 using NthLife.DataModels;
 using NthLife.Life;
@@ -80,6 +82,29 @@ namespace NthLife.UI.Tests
                 CharacterRig[] figures = view.GetComponentsInChildren<CharacterRig>(); // 미리 보기, 첫 칸, ...
                 Assert.That(figures[0].OutfitId, Is.EqualTo("shop_mint_hoodie"));
                 Assert.That(figures[1].OutfitId, Is.EqualTo(_wardrobe.DefaultFor("female", "high", track).id));
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        // 살 길이 아직 없는 결제 옷은 목록에서 숨겨요 (임시).
+        [Test]
+        public void PaidOutfitsAreHiddenUntilTheStoreExists()
+        {
+            var assets = AssetDatabase.LoadAssetAtPath<UiAssets>("Assets/_Project/Art/UI/UiAssets.asset");
+            var root = new GameObject("root", typeof(RectTransform), typeof(Canvas));
+            try
+            {
+                ClosetView view = new GameObject("옷장", typeof(RectTransform)).AddComponent<ClosetView>();
+                view.transform.SetParent(root.transform, false);
+                view.EnsureBuilt(new UiFactory(assets));
+                view.Open(_closet, new Appearance(), "female", "high", Places.TrackOf(TestData.GeneralHigh));
+                string shown = string.Concat(view.GetComponentsInChildren<TMP_Text>().Select(t => t.text));
+                Assert.That(shown, Does.Not.Contain("결제 상품").And.Not.Contain("로드맵"));
+                Assert.That(ClosetView.ActionFor(Find("premium_campus"), _closet, "female", "high").label,
+                    Does.Not.Contain("로드맵"));
             }
             finally
             {

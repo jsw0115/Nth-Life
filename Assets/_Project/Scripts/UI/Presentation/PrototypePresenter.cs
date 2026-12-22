@@ -123,7 +123,7 @@ namespace NthLife.UI
                 Gender = _session.Gender,
                 Stage = stage,
                 Campus = campus,
-                TownStage = _session.Stage,
+                TownStage = _session.TownStage,
                 Track = Places.TrackOf(_session.EnrolledSchoolId),
                 Survival = Lines(s_survival, true),
                 Abilities = Lines(GaugeTypes.Abilities, false),
@@ -176,6 +176,7 @@ namespace NthLife.UI
                 Hud = Hud(_session.SlotsDone), Survival = Lines(s_survival, true),
                 Footnote = DecayNote(), // 위 게이지와 결과에 이미 들어간 감소예요 (게시판 20)
             };
+            NameChoice(data, slot.Options.Count);
             foreach (ChoiceData option in slot.Options)
             {
                 data.Cards.Add(Card(option, slot.Affordable.Contains(option), pick));
@@ -192,6 +193,20 @@ namespace NthLife.UI
             }
 
             return data;
+        }
+
+        // 제목은 단계에, 부제는 카드 수에 맞춰요 (게시판 43). 셋이면 기본 글자 그대로예요.
+        private void NameChoice(ChoiceScreenData data, int options)
+        {
+            if (_session.Stage == "jobprep")
+            {
+                data.Title = "취업 준비, 이번엔 뭘 할까?";
+            }
+
+            if (options != 3)
+            {
+                data.Subtitle = options == 2 ? "둘 중 하나를 골라요" : "하나를 골라요";
+            }
         }
 
         /// <summary>
@@ -620,7 +635,8 @@ namespace NthLife.UI
         private void ApplySchool(FinalScreenData data)
         {
             SchoolData school = Array.Find(_schools.schools, item => item.id == _session.EnrolledSchoolId);
-            data.Headline = "고교 졸업!";
+            int retakes = _session.RetakeYears;
+            data.Headline = retakes > 0 ? $"재수 {retakes}년 끝!" : "고교 졸업!";
             data.Title = school != null ? $"{school.name} 졸업" : "졸업";
             data.Bonus = school?.bonus_text ?? string.Empty;
             data.Preferred = school != null ? Preferred(school) : string.Empty;

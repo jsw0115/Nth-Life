@@ -50,7 +50,15 @@ namespace NthLife.UI
         public TrackPickScreenData TrackPick(Action<string> pick)
         {
             string recommended = _admission.DefaultTrack();
-            var data = new TrackPickScreenData { Hud = Hud("고교 졸업") };
+            var data = new TrackPickScreenData { Hud = Hud("고3 겨울") };
+            int retakes = _session.RetakeYears;
+            if (retakes > 0) // 재수 뒤 수능은 졸업 뒤예요 (게시판 83-2)
+            {
+                data.Hud = Hud($"재수 {retakes}년 끝");
+                data.Title = $"재수 {retakes}년 끝!";
+                data.Subtitle = "수능 전에 어느 쪽으로 준비할지 골라요";
+            }
+
             foreach (string key in s_trackKeys)
             {
                 string captured = key;

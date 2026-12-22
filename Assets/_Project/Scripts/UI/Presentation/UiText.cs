@@ -39,6 +39,7 @@ namespace NthLife.UI
                 case SettingKey.Vibration: return "진동: " + OnOff(s.vibration_on);
                 case SettingKey.Notification: return "알림: " + OnOff(s.notification_on);
                 case SettingKey.MissedOvertime: return "놓친 강제 야근: " + (s.missed_overtime_accept ? "받기" : "거절");
+                case SettingKey.TextSize: return "글자 크기: " + (s.large_text ? "크게" : "보통");
                 default: throw new ArgumentOutOfRangeException(nameof(key));
             }
         }
@@ -65,11 +66,22 @@ namespace NthLife.UI
             {
                 case Place.Home: return "집 쉬기";
                 case Place.HomeStudy: return "집 공부";
-                case Place.School: return stage == "jobprep" ? "회사" : stage == "university" ? "대학" : "학교";
-                case Place.Academy: return stage == "high" ? "학원" : "도서관";
+                case Place.School: return SchoolName(stage);
+                case Place.Academy: return stage == "high" || stage == "retake" ? "학원" : "도서관";
                 case Place.Playground: return "밖 놀기";
                 case Place.Work: return "회사";
                 default: return "놀러가기";
+            }
+        }
+
+        private static string SchoolName(string stage)
+        {
+            switch (stage)
+            {
+                case "jobprep": return "회사";
+                case "university": return "대학";
+                case "retake": return "재수 학원";
+                default: return "학교";
             }
         }
 

@@ -92,6 +92,15 @@ namespace NthLife.UI.Tests
         }
 
         [Test]
+        public void FinalAfterRetakeSaysTheRetakeYearIsOver()
+        {
+            PlaySlots(_rules.years * _rules.slots_per_year);
+            _session.AddRetakeYear();
+            PlaySlots(_rules.slots_per_year);
+            Assert.That(_presenter.Final(10f).Headline, Is.EqualTo("재수 1년 끝!"));
+        }
+
+        [Test]
         public void FinalSaysHighSchoolGraduation()
         {
             PlaySlots(_rules.years * _rules.slots_per_year);

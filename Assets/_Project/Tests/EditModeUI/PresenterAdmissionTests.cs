@@ -38,6 +38,29 @@ namespace NthLife.UI.Tests
             _presenter = new AdmissionPresenter(_school, _admission, _rules, TestData.Schools(), TestData.Universities());
         }
 
+        // 수능은 졸업 전이에요. 재수 뒤에는 재수 해가 끝났다고 말해요 (게시판 45·83-2).
+        [Test]
+        public void TrackPickSaysWhichWinterItIs()
+        {
+            Setup(TestData.GeneralHigh);
+            TrackPickScreenData first = _presenter.TrackPick(key => { });
+            Assert.That(first.Title, Is.EqualTo("고3 겨울 · 수능을 준비해요"));
+            Assert.That(first.Hud.Time, Does.Not.Contain("졸업"));
+            _school.AddRetakeYear();
+            Assert.That(_presenter.TrackPick(key => { }).Title, Is.EqualTo("재수 1년 끝!"));
+        }
+
+        [Test]
+        public void RetakeTownCallsTheSchoolButtonRetakeAcademy()
+        {
+            Setup(TestData.GeneralHigh);
+            Assert.That(_school.TownStage, Is.EqualTo("high"));
+            _school.AddRetakeYear();
+            Assert.That(_school.TownStage, Is.EqualTo("retake"));
+            Assert.That(UiText.TownName(Place.School, _school.TownStage), Is.EqualTo("재수 학원"));
+            Assert.That(UiText.TownName(Place.Academy, _school.TownStage), Is.EqualTo("학원"));
+        }
+
         [Test]
         public void TrackPickMarksTheDefaultTrackAsRecommended()
         {

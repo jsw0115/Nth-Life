@@ -142,6 +142,8 @@ namespace NthLife.DataModels
         /// 예전 세이브에 없으면 기본값이에요 (형식 번호는 그대로).
         /// </summary>
         public bool missed_overtime_accept;
+        /// <summary>글자를 크게 보는지 (게시판 37). 예전 세이브에 없으면 보통이에요.</summary>
+        public bool large_text;
     }
 
     /// <summary>

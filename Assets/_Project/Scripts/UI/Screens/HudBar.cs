@@ -18,7 +18,7 @@ namespace NthLife.UI
         private const float FloatStartBelow = 4f; // 칩 아래 끝에서 글자 위쪽까지 처음 간격 (시안 단위)
         private const float FloatRise = 14f; // 떠오르는 높이 (시안 단위)
         private const int FloatSortingOrder = 1; // 뒤에 오는 상태 카드보다 위에 그려요
-        private const float TimeMinFontSize = 8f; // 시간 칩 글자가 줄어드는 가장 작은 크기 (시안 단위, 초안, 게시판 25)
+        private const float TimeMinFontSize = 7f; // 시간 칩 글자가 줄어드는 가장 작은 크기 (시안 단위, 초안, 게시판 25)
         private const string MoneyMark = " ›"; // 돈 칩이 눌리는 칩일 때 글자 끝에 붙어요 (결정 370, 결정 422: U+203A, 폰트에 있어요)
 
         [SerializeField] private TextMeshProUGUI _time;

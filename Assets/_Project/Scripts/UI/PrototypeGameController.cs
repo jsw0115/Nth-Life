@@ -163,8 +163,8 @@ namespace NthLife.UI
             _final.TourPressed += () => Guarded(StartTour);
             _grade.MenuPressed += () => Guarded(OnMenuPressed);
             _grade.SpeedPressed += () => Guarded(OnSpeedPressed);
-            _closetView.Closed += () => Guarded(_closetView.Hide);
-            _achievements.Closed += () => Guarded(_achievements.Hide);
+            _closetView.Closed += () => Guarded(() => CloseToMenu(_closetView));
+            _achievements.Closed += () => Guarded(() => CloseToMenu(_achievements));
             _closetView.Changed += OnOutfitChanged;
             SubscribeWork();
         }
@@ -277,7 +277,7 @@ namespace NthLife.UI
             }
             else if (_loop.Queued.HasValue)
             {
-                string next = UiText.TownName(_loop.Queued.Value, _session.Stage); // 버튼과 같은 이름 (게시판 62)
+                string next = UiText.TownName(_loop.Queued.Value, _session.TownStage); // 버튼과 같은 이름 (게시판 62)
                 _grade.Map.SetHint($"다음은 {next} · 다시 누르면 취소", false);
             }
             else

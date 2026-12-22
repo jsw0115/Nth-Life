@@ -21,6 +21,7 @@ namespace NthLife.UI
         public void Bind(ChoiceScreenData data)
         {
             _hud.Show(data.Hud);
+            ScreenParts.SetHeading(_cards.parent, data.Title, data.Subtitle);
             ShowPills(data.Survival);
             Clear(_cards);
             foreach (ChoiceCardData card in data.Cards)

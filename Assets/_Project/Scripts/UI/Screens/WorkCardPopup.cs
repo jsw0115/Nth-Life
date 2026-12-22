@@ -17,6 +17,8 @@ namespace NthLife.UI
         // 새로 그린 뒤 버튼을 받지 않는 시간(초, 실제 시간). 제안값 (구현계획_직장말풍선 최종 리뷰 Important 2).
         private const float InputLockSeconds = 0.4f;
 
+        private const float GapHeight = 12f; // 위험한 버튼 위 틈 (시안 단위, 초안, 게시판 35)
+
         private static readonly TextAlignmentOptions s_center = TextAlignmentOptions.Center;
 
         [SerializeField] private TextMeshProUGUI _title;
@@ -25,6 +27,7 @@ namespace NthLife.UI
         [SerializeField] private ClayButton _footer;
 
         private float _boundAt = float.NegativeInfinity;
+        private RectTransform _gap; // 위험한 버튼 위의 틈 (실행할 때 만들어요)
 
         /// <summary>지금 시각(초)을 주는 시계예요. 기본은 <see cref="Time.unscaledTime"/>이고, 테스트가 바꿔 끼워요.</summary>
         public Func<float> Clock { get; set; } = () => Time.unscaledTime;
@@ -45,6 +48,7 @@ namespace NthLife.UI
                 BindButton(_buttons[i], i < data.Buttons.Count ? data.Buttons[i] : null);
             }
 
+            PlaceGap(data);
             bool hasFooter = !string.IsNullOrEmpty(data.Footer);
             _footer.gameObject.SetActive(hasFooter);
             _footer.SetLabel(data.Footer);
@@ -73,6 +77,35 @@ namespace NthLife.UI
         {
         }
 
+        // 위험한 버튼은 위 버튼과 떨어뜨려요 (게시판 35). 첫 칸이면 틈이 필요 없어요.
+        private void PlaceGap(WorkCardData data)
+        {
+            int at = 1;
+            while (at < _buttons.Length && at < data.Buttons.Count && data.Buttons[at].Kind != ButtonKind.Danger)
+            {
+                at++;
+            }
+
+            bool needed = at < _buttons.Length && at < data.Buttons.Count;
+            if (needed && _gap == null)
+            {
+                _gap = Ui.Node(_buttons[0].transform.parent, "틈");
+                UiFactory.Size(_gap, -1f, GapHeight);
+            }
+
+            if (_gap == null)
+            {
+                return;
+            }
+
+            _gap.gameObject.SetActive(needed);
+            if (needed)
+            {
+                _gap.SetAsLastSibling(); // 앞에 있던 틈이 번호를 밀지 않게
+                _gap.SetSiblingIndex(_buttons[at].transform.GetSiblingIndex());
+            }
+        }
+
         // 보일 때(Show)도 다시 잠가요.
         private void OnEnable() => _boundAt = Clock();
 
@@ -97,6 +130,7 @@ namespace NthLife.UI
             }
 
             button.SetLabel(data.Label);
+            button.SetKind(data.Kind);
             button.SetInteractable(data.Enabled);
             button.OnClick(Unlocked(data.Click));
         }

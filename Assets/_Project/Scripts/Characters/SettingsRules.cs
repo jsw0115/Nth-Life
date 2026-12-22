@@ -15,6 +15,8 @@ namespace NthLife.Characters
         Notification,
         /// <summary>놓친 강제 야근의 기본 대답 (결정 352).</summary>
         MissedOvertime,
+        /// <summary>글자 크기 보통·크게 (게시판 37).</summary>
+        TextSize,
     }
 
     /// <summary>
@@ -40,8 +42,25 @@ namespace NthLife.Characters
                 case SettingKey.MissedOvertime:
                     s.missed_overtime_accept = !s.missed_overtime_accept;
                     break;
+                case SettingKey.TextSize:
+                    s.large_text = !s.large_text;
+                    break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(key));
+            }
+        }
+
+        /// <summary>그 항목이 켜져 있는지예요 (놓친 야근은 받기, 글자 크기는 크게).</summary>
+        public static bool IsOn(SettingsData s, SettingKey key)
+        {
+            switch (key)
+            {
+                case SettingKey.Sound: return s.sound_on;
+                case SettingKey.Vibration: return s.vibration_on;
+                case SettingKey.Notification: return s.notification_on;
+                case SettingKey.MissedOvertime: return s.missed_overtime_accept;
+                case SettingKey.TextSize: return s.large_text;
+                default: throw new ArgumentOutOfRangeException(nameof(key));
             }
         }
 

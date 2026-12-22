@@ -106,6 +106,10 @@ namespace NthLife.UI
     /// <summary>SCR-03 선택.</summary>
     public sealed class ChoiceScreenData
     {
+        /// <summary>제목 (단계에 맞춰요, 게시판 43).</summary>
+        public string Title { get; set; } = "이번 학기엔 뭘 할까?";
+        /// <summary>부제 (카드 수에 맞춰요, 게시판 43).</summary>
+        public string Subtitle { get; set; } = "계열마다 하나씩, 셋 중 하나를 골라요";
         /// <summary>칩 줄.</summary>
         public HudData Hud { get; set; } = new HudData();
         /// <summary>생존 게이지 (용돈·자연 감소 뒤 값).</summary>

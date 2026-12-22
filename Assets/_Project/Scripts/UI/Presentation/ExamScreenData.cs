@@ -21,6 +21,10 @@ namespace NthLife.UI
     /// <summary>진로 성향 고르기 (수능 선택과목 자리).</summary>
     public sealed class TrackPickScreenData
     {
+        /// <summary>제목 (게시판 45·83-2).</summary>
+        public string Title { get; set; } = "고3 겨울 · 수능을 준비해요";
+        /// <summary>부제.</summary>
+        public string Subtitle { get; set; } = "어느 쪽으로 준비할지 골라요";
         /// <summary>칩 줄.</summary>
         public HudData Hud { get; set; } = new HudData();
         /// <summary>카드 3개.</summary>

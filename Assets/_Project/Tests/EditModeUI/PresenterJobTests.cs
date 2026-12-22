@@ -406,6 +406,25 @@ namespace NthLife.UI.Tests
             Assert.That(town.Grade(false).CharacterKey, Is.EqualTo("male_high"));
         }
 
+        // 취업 준비는 학기가 아니고 카드 수가 달라요 (게시판 43).
+        [Test]
+        public void JobPrepChoiceCountsItsCards()
+        {
+            JobPlay play = JobPlay.HighSchoolOnly("female");
+            var town = new PrototypePresenter(play.School, play.Rules, TestData.Schools());
+            play.Job.ChooseCareer(Career.Office);
+            var slot = new SlotStart();
+            foreach (string id in new[] { JobPrepRules.RestId, JobPrepRules.InternId })
+            {
+                slot.Options.Add(play.School.FindChoice(id));
+                slot.Affordable.Add(play.School.FindChoice(id));
+            }
+
+            ChoiceScreenData data = town.Choice(slot, pick => { }, () => { });
+            Assert.That(data.Title, Is.EqualTo("취업 준비, 이번엔 뭘 할까?"));
+            Assert.That(data.Subtitle, Is.EqualTo("둘 중 하나를 골라요"));
+        }
+
         [Test]
         public void UniversityGraduateClockReadsJobPrep()
         {

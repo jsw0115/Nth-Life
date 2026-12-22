@@ -304,7 +304,8 @@ namespace NthLife.UI.Tests
         [TestCase(false, "26세 · 취업 준비 1년차 · 겨울방학", "")]
         [TestCase(true, "26세 · 취업 준비 1년차 · 겨울방학", "")]
         [TestCase(true, "60세 · 재취업 준비 10년차 · 겨울방학", "원룸 월세")]
-        public void LongJobPrepTimeShrinksInsideItsChip(bool oldScene, string when, string home)
+        [TestCase(true, "60세 · 재취업 준비 10년차 · 겨울방학", "원룸 월세", true)]
+        public void LongJobPrepTimeShrinksInsideItsChip(bool oldScene, string when, string home, bool large = false)
         {
             GradeView view = Build<GradeView>();
             if (oldScene)
@@ -314,6 +315,7 @@ namespace NthLife.UI.Tests
             }
 
             GradeScreenData data = _presenter.Grade(false);
+            ((RectTransform)view.transform).sizeDelta = UiTheme.ReferenceSize(large); // 큰 글자는 좁게 그려요 (게시판 37)
             data.Hud.Time = when;
             data.Hud.TierText = home;
             data.Hud.Money = 14_588_219L;
@@ -1515,7 +1517,7 @@ namespace NthLife.UI.Tests
             popup.Bind(MenuPresenter.Shop(() => { }, () => { }));
             AssertCardFits(popup);
             var settings = new SettingsData { missed_overtime_accept = true };
-            popup.Bind(MenuPresenter.Settings(settings, key => { }, () => { }));
+            popup.Bind(MenuPresenter.Settings(settings, key => { }, () => { }, "10.20.30"));
             AssertCardFits(popup);
         }
 
