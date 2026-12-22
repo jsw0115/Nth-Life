@@ -97,6 +97,7 @@ namespace NthLife.UI
         private Vector2? _mySeat;
         // 앉는 책상 앞면들. 저장된 씬에도 생기게 처음 필요할 때 만들어요.
         private readonly List<Image> _desks = new List<Image>();
+        private readonly List<(float y, RectTransform rect)> _order = new List<(float, RectTransform)>(); // SortDepth용
         private float _time;
         private float _floatLeft;
         private float _fadeLeft;
@@ -969,7 +970,8 @@ namespace NthLife.UI
         // 화면에서 더 아래(가까운) 사람이 앞에 보이게 겹치는 순서를 정해요. 배경 그림은 늘 맨 뒤예요.
         private void SortDepth()
         {
-            var order = new List<(float y, RectTransform rect)>();
+            List<(float y, RectTransform rect)> order = _order;
+            order.Clear();
             foreach (RectTransform person in _people)
             {
                 order.Add((person.anchorMin.y, person));
