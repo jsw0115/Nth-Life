@@ -162,10 +162,10 @@ namespace NthLife.Tests
             SchoolLifeSession session = NewSession(new GaugeValues());
             PlayArts(session);
             long money = session.Money;
+            int allowance = session.SlotMoney(TestData.Rules().allowance_per_slot[2]);
             session.BeginSlot();
-            int allowance = TestData.Rules().allowance_per_slot[2];
             Assert.That(session.Money - money, Is.EqualTo(session.SlotAllowance));
-            Assert.That(session.SlotAllowance, Is.EqualTo(SlotWeight.PreviewMoney(allowance, 1)).Within(100));
+            Assert.That(session.SlotAllowance, Is.EqualTo(allowance).Within(1));
             Assert.That(session.SlotDecay(GaugeType.Stamina), Is.EqualTo(1), "3 × 62 × 3 / 365 ≈ 1.5, 앞 칸 나머지 더해 1");
         }
 

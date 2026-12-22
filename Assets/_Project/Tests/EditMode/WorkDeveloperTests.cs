@@ -385,9 +385,10 @@ namespace NthLife.Tests
             int earn = Choice(WorkSession.BlogId).earn_money;
             Assert.That(earn, Is.EqualTo(100000));
             long money = school.Money;
+            int share = school.SlotMoney(earn);
             Do(school, WorkSession.BlogId);
             Assert.That(work.Reputation, Is.EqualTo(52));
-            Assert.That(school.Money - money, Is.EqualTo(SlotWeight.PreviewMoney(earn, 0)).Within(100),
+            Assert.That(school.Money - money, Is.EqualTo(share).Within(1),
                 "돈은 earn에서만 와요");
             Assert.That(work.TakeNews(), Is.EqualTo(WorkNews.Blog));
 

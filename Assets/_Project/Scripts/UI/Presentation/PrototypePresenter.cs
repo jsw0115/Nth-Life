@@ -526,7 +526,7 @@ namespace NthLife.UI
             {
                 Title = choice.title,
                 CategoryKey = choice.category,
-                Cost = UiText.Won(SlotWeight.PreviewMoney(choice.cost.money, _session.SlotInYear)),
+                Cost = UiText.Won(-_session.SlotMoney(-choice.cost.money)),
                 Effect = CardEffect(choice),
                 Enabled = enabled,
                 Pick = () => pick(choice),
@@ -542,7 +542,7 @@ namespace NthLife.UI
             string effect = EffectText(choice.effects, _session.SlotInYear);
             int chance = HiringRules.ChoiceBonus(choice.id, CareerYears);
             effect = With(effect, chance == 0 ? null : $"{HireRate} {UiText.PercentPoint(chance)}");
-            int earn = SlotWeight.PreviewMoney(choice.earn_money, _session.SlotInYear);
+            int earn = _session.SlotMoney(choice.earn_money);
             return With(effect, earn == 0 ? null : $"벌이 +{UiText.Number(earn)}원");
         }
 

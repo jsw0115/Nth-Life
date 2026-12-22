@@ -462,6 +462,15 @@ namespace NthLife.Life
         }
 
         /// <summary>
+        /// 지금 칸에서 value원(비용은 음수)이 실제로 움직일 돈이에요. 넘어온 몫의 복사본으로 셈해서 적용과 같아요 (게시판 39).
+        /// </summary>
+        public int SlotMoney(int value)
+        {
+            int carry = _carry[_carry.Length - 1];
+            return SlotWeight.ApplyMoney(value, SlotInYear, ref carry);
+        }
+
+        /// <summary>
         /// 칸마다 용돈을 받는지. 직장에 다니는 동안과, 한 번 일한 뒤(사직 뒤 취준 해)에는 없어요 (결정 416).
         /// 첫 취준 해까지는 받아요.
         /// </summary>
