@@ -144,6 +144,11 @@ namespace NthLife.UI
         private void CloseWorkCard()
         {
             _workCard.Hide();
+            if (_claimedEvent >= 0)
+            {
+                SoundPlayer.Play(SfxId.WorkDone);
+            }
+
             _claimedEvent = -1;
             _dayPassed = true; // 게이지·돈을 바로 새로 보여 줘요
             CheckWorkAchievements(); // 사건을 마치면 야근·장애·워라밸 업적을 살펴요

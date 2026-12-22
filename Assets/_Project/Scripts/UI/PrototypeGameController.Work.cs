@@ -96,6 +96,7 @@ namespace NthLife.UI
         // 카드는 미리 보기 숫자라서 상환 비율을 바꿔 다시 그려도 돈이 바뀌지 않아요 (구현 계획 W7).
         private void ShowYearEnd()
         {
+            HearPromotion();
             _yearEnd.Bind(_workPresenter.YearEnd(
                 percent => Guarded(() => OnRepayPicked(percent)), () => Guarded(OnYearEndConfirmed)));
             ShowOnly(_yearEnd);

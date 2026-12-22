@@ -214,6 +214,7 @@ namespace NthLife.UI
 
         private void OnBubbleTapped()
         {
+            SoundPlayer.Play(SfxId.Tap);
             if (ClaimWorkEvent())
             {
                 return;

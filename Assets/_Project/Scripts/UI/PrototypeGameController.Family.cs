@@ -210,6 +210,7 @@ namespace NthLife.UI
         // 남기고 저장한 뒤 띄워요. 회사가 없으면 휴직 카드는 건너뛰어요 (결정 437, F21 ①②).
         private void OnNamePicked(string name)
         {
+            SoundPlayer.Play(SfxId.Baby);
             _familyFloats.Enqueue("첫만남이용권 " + UiText.PayFloat(_finance.AcceptBirth(name)));
             if (!CanTakeLeave)
             {

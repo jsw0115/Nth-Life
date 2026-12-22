@@ -19,3 +19,16 @@ MonoBehaviour:
   _icons: {fileID: 11400000, guid: bb67fb3855d3b4b2d8d812582cb2fce7, type: 2}
   _scenes: {fileID: 11400000, guid: 19c3fa75cb52747688bc799a37f8373e, type: 2}
   _parts: {fileID: 11400000, guid: a255d4ce093764a1792ccf587ea529a6, type: 2}
+  _sfx:
+  - {fileID: 8300000, guid: 77959f4aee0ad4f9a964feeb0eb6ae4e, type: 3}
+  - {fileID: 8300000, guid: 60f35e934916d4cd9aee9e1b09756164, type: 3}
+  - {fileID: 8300000, guid: 9abe756c646b54b5ea22c9c1263cf866, type: 3}
+  - {fileID: 8300000, guid: 0e79450d5dff74c1d836ea701dabb63c, type: 3}
+  - {fileID: 8300000, guid: 4ada368456ed5457f9c11f482d730595, type: 3}
+  - {fileID: 8300000, guid: a8813fa82db694f21b8b746cc50c2e4e, type: 3}
+  - {fileID: 8300000, guid: f743098e46b5546e7920accd23503fbc, type: 3}
+  - {fileID: 8300000, guid: 4f084dbe59f114ac8bff4f08c2397577, type: 3}
+  - {fileID: 8300000, guid: ebeabd006d783467f84a1e49123a0996, type: 3}
+  - {fileID: 8300000, guid: 44d84dc9f022d4047ac9ee597d998827, type: 3}
+  - {fileID: 8300000, guid: 6a4deed2cd86d482fbac26965c377e0c, type: 3}
+  - {fileID: 8300000, guid: 821f58223050747a288afeb3eca7ff0d, type: 3}

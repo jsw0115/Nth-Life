@@ -132,6 +132,7 @@ namespace NthLife.UI
             _moneyFloat.text = text;
             _floatLeft = TownMap.FloatSeconds;
             Apply();
+            SoundPlayer.PlayMoney(text);
         }
 
         /// <summary>떠오르는 글자를 바로 지워요. 화면이 바뀔 때 부르면 돌아와도 다시 떠오르지 않아요.</summary>

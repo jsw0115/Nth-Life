@@ -191,7 +191,11 @@ namespace NthLife.UI
             figure.Dress(_look, outfit, _gender, _stage);
             Small(box.Rect, name, TextStyle.Strong(10, UiTheme.Ink));
             Small(box.Rect, note, TextStyle.Body(9, UiTheme.SubInk));
-            Ui.Pressable(box).onClick.AddListener(() => Select(id));
+            Ui.Pressable(box).onClick.AddListener(() =>
+            {
+                SoundPlayer.Play(SfxId.Tap);
+                Select(id);
+            });
         }
 
         private void Small(Transform parent, string text, TextStyle style)

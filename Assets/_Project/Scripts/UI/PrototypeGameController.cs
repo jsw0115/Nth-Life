@@ -102,6 +102,7 @@ namespace NthLife.UI
 
             BuildViews();
             OpenSaves();
+            OpenSound();
             StampAttendance(); // 앱을 켠 날의 출석 도장 (결정 6, 358)
             ApplyWornTitle();
             Subscribe();
@@ -493,6 +494,7 @@ namespace NthLife.UI
         {
             if (_session.GetsAllowance) // 직장과 사직 뒤 취준 해에는 용돈이 없어요 (직장 뼈대 설계 3-2, 결정 416)
             {
+                SoundPlayer.Play(SfxId.MoneyIn);
                 _grade.Map.Float($"용돈 +{UiText.Number(_session.SlotAllowance)}원"); // 칸 날수 비례 (결정 390)
             }
 
@@ -548,6 +550,7 @@ namespace NthLife.UI
         // 직장의 [취미] 버튼은 워라밸 카드를 열어요 (구현계획_직장말풍선 E4). 그 밖에는 그 장소로 가요.
         private void OnPlaceTapped(Place place)
         {
+            SoundPlayer.Play(SfxId.Tap);
             if (Employed != null && place == Place.Playground && _span == null && !_touring)
             {
                 OpenLifePoints();
@@ -770,6 +773,7 @@ namespace NthLife.UI
         private void OnApplied(ApplyResult result)
         {
             SaveLifeIfAllowed();
+            HearSuccess(result.Admitted);
             if (result.Admitted)
             {
                 ShowEnrollResult();
@@ -878,6 +882,7 @@ namespace NthLife.UI
                 return;
             }
 
+            SoundPlayer.Play(SfxId.Tap);
             _locked = true;
             try
             {
