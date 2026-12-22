@@ -87,6 +87,26 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 첫만남이용권은 들어올 때 한 번만 소리 나고, 나중에 뜨는 돈 칩 글자는 조용해요 (게시판 7).
+        [Test]
+        public void WelcomeMoneyFloatIsQuiet()
+        {
+            using (TownRig rig = MarriedRig(30))
+            {
+                BirthAtYearEnd(rig);
+                ClickCard(rig, "아이를 맞이하기");
+                HeardNow(rig);
+                ClickCard(rig, "하늘");
+                HeardNow(rig);
+                ClickCard(rig, "쓰지 않기");
+                rig.Grade.Hud.ClearFloat(); // 앞서 뜬 월급 글자를 지워야 다음 글자가 떠요
+                HeardNow(rig);
+                rig.Call("ShowFamilyFloats");
+                Assert.That(rig.Grade.Hud.MoneyFloatShown, Is.True, "첫만남이용권 글자가 떠요");
+                Assert.That(HeardNow(rig), Does.Not.Contain("MoneyIn"));
+            }
+        }
+
         [Test]
         public void DangerPauseSoundsOnce()
         {

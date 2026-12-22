@@ -128,13 +128,16 @@ namespace NthLife.UI
             ShowMoney();
         }
 
-        /// <summary>돈 칩 아래에서 글자가 떠올랐다 사라져요.</summary>
-        public void FloatMoney(string text)
+        /// <summary>돈 칩 아래에서 글자가 떠올랐다 사라져요. quiet면 돈 소리를 이미 낸 글자라 조용해요.</summary>
+        public void FloatMoney(string text, bool quiet = false)
         {
             _moneyFloat.text = text;
             _floatLeft = TownMap.FloatSeconds;
             Apply();
-            SoundPlayer.PlayMoney(text);
+            if (!quiet)
+            {
+                SoundPlayer.PlayMoney(text);
+            }
         }
 
         /// <summary>떠오르는 글자를 바로 지워요. 화면이 바뀔 때 부르면 돌아와도 다시 떠오르지 않아요.</summary>
