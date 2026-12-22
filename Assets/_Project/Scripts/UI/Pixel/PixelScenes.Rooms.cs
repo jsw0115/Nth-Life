@@ -15,15 +15,58 @@ namespace NthLife.UI
             Window(c, false, new Vector2(1.6f, 3.6f), new Vector2(14f, 33f), WindowSky());
             Window(c, false, new Vector2(4.4f, 6.4f), new Vector2(14f, 33f), WindowSky());
             Picture(c, false, new Vector2(7f, 7.8f), new Vector2(22f, 32f), Rgb(0xE07A5F), Rgb(0xFFFFFF));
-            Box(c, 0.8f, 3f, 1.2f, 1.8f, 9f, Rgb(0xA9693F));
-            for (int row = 0; row < 2; row++)
-            {
-                Seats(c, 3f + row * 2f, 2.4f + row * 0.4f);
-                Seats(c, 5.2f + row * 2f, 2.4f + row * 0.4f);
-            }
+            return Classroom("school", c, "female_worker");
+        }
 
+        // 교실 자리: 선생님은 칠판 앞에 서고, 나와 다른 학생은 책상 뒤에 앉아요 (게시판 3).
+        private static Scene Classroom(string name, PixelCanvas c, string teacher)
+        {
+            var front = new PixelCanvas(Size, Size);
+            SeatDesk(c, null, 3.4f, 1.2f);
+            SeatDesk(c, front, 5.6f, 3f);
+            SeatDesk(c, null, 6.8f, 1.2f);
+            SeatDesk(c, front, 4.2f, 5f);
             Plant(c, 7f, 6.9f);
-            return Finish("school", c, Cell(1.6f, 6.4f), Folk("peer", 4.4f, 6f), Folk("female_worker", 2.2f, 1.4f));
+            Scene room = Finish(name, c, Cell(4.4f, 4.4f), Pupil("peer", 5.6f, 3f), Folk(teacher, 1.2f, 4.6f));
+            return Seated(room, front, 4.2f, 5f);
+        }
+
+        // ---- 학원 교실·도서관 ----------------------------------------------------------------
+
+        private static Scene AcademyClass()
+        {
+            var c = new PixelCanvas(Size, Size);
+            Shell(c, Rgb(0xFBEFD9), Rgb(0xF7E6CC), Rgb(0xEBD3B0), Rgb(0xC9D5E5), Rgb(0xBCC9DC));
+            OnWall(c, true, new Vector2(1.2f, 6.2f), new Vector2(11f, 34f), Rgb(0x8E99A8));
+            OnWall(c, true, new Vector2(1.4f, 6f), new Vector2(13f, 32f), Rgb(0xFBFDFF));
+            OnWall(c, true, new Vector2(1.9f, 4.4f), new Vector2(26f, 27f), Rgb(0x3F6EA5));
+            OnWall(c, true, new Vector2(1.9f, 3.4f), new Vector2(21f, 22f), Rgb(0xD9604C));
+            Window(c, false, new Vector2(2f, 4.4f), new Vector2(14f, 33f), WindowSky());
+            Picture(c, false, new Vector2(5.4f, 7f), new Vector2(16f, 32f), Rgb(0x5B8DB8), Rgb(0xFFF3C4));
+            return Classroom("academy_class", c, "male_worker");
+        }
+
+        private static Scene Library()
+        {
+            var c = new PixelCanvas(Size, Size);
+            var front = new PixelCanvas(Size, Size);
+            Shell(c, Rgb(0xEFE6D8), Rgb(0xE6DAC6), Rgb(0xD6C7AE), Rgb(0xA97B55), Rgb(0x9F724D));
+            Window(c, true, new Vector2(3f, 5f), new Vector2(18f, 34f), WindowSky());
+            Shelf(c, new Rect(0.2f, 0.4f, 0.8f, 2.2f));
+            Shelf(c, new Rect(1.4f, 0.2f, 2.2f, 0.8f));
+            Shelf(c, new Rect(4f, 0.2f, 2.2f, 0.8f));
+            Shelf(c, new Rect(0.2f, 5.4f, 0.8f, 2.2f));
+            SeatDesk(c, front, 5.6f, 3f);
+            SeatDesk(c, front, 4.2f, 5f, true);
+            Scene room = Finish("library", c, Cell(2.4f, 6.4f), Pupil("peer2", 5.6f, 3f));
+            return Seated(room, front, 4.2f, 5f);
+        }
+
+        private static void Shelf(PixelCanvas c, Rect at)
+        {
+            Box(c, at.x, at.y, at.width, at.height, 30f, Rgb(0x8A5A3B));
+            Books(c, at, 20f, 1);
+            Books(c, at, 10f, 3);
         }
 
         private static void Blackboard(PixelCanvas c)
@@ -33,12 +76,6 @@ namespace NthLife.UI
             OnWall(c, true, new Vector2(1.9f, 4.4f), new Vector2(26f, 27f), Rgb(0xE8F1E4));
             OnWall(c, true, new Vector2(1.9f, 3.4f), new Vector2(21f, 22f), Rgb(0xE8F1E4));
             OnWall(c, true, new Vector2(5f, 5.8f), new Vector2(15f, 17f), Rgb(0xF2CC8F));
-        }
-
-        private static void Seats(PixelCanvas c, float gx, float gy)
-        {
-            Box(c, gx, gy, 1.3f, 1f, 7f, Rgb(0xD7B07E));
-            Box(c, gx + 0.25f, gy + 1.2f, 0.8f, 0.8f, 4f, Rgb(0x8C6A4A));
         }
 
         // ---- 놀이터 --------------------------------------------------------------------------
@@ -153,10 +190,13 @@ namespace NthLife.UI
             Workstation(c, 3.2f, 1f);
             Workstation(c, 5.6f, 1f);
             Workstation(c, 3.2f, 3.3f);
-            Box(c, 7f, 6.8f, 0.7f, 0.7f, 18f, Rgb(0x6FB7D8));
+            Box(c, 0.3f, 4.2f, 0.7f, 0.7f, 18f, Rgb(0x6FB7D8));
             Plant(c, 0.5f, 6.8f);
+            var front = new PixelCanvas(Size, Size);
+            SeatDesk(c, front, 5.6f, 4.8f, true);
             Person boss = Folk("female_worker", 3.8f, 5.4f);
-            return Finish("company", c, Cell(5.6f, 4.8f), boss, Folk("male_worker", 7.2f, 3.6f));
+            Scene office = Finish("company", c, Cell(5.6f, 4.8f), boss, Folk("male_worker", 7.2f, 3.6f));
+            return Seated(office, front, 5.6f, 4.8f);
         }
 
         private static void Skyline(PixelCanvas c)

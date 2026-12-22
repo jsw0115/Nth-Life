@@ -103,7 +103,7 @@ namespace NthLife.UI.Tests
         public void ActionAndBlinkChangeThePoseKeySoThePictureIsRedrawn()
         {
             string idle = new PixelPose(CharacterPose.For("idle", 1f)).Key;
-            Assert.That(new PixelPose(CharacterPose.For("study", 1f)).Key, Is.Not.EqualTo(idle));
+            Assert.That(new PixelPose(CharacterPose.For("write", 1f)).Key, Is.Not.EqualTo(idle));
             Assert.That(new PixelPose(CharacterPose.For("idle", 0.07f)).Key, Is.Not.EqualTo(idle));
             Assert.That(new PixelPose(CharacterPose.For("idle", 1f)).Key, Is.EqualTo(idle));
         }
@@ -215,6 +215,30 @@ namespace NthLife.UI.Tests
                     {
                         Assert.That(Gap(x, scene.people[j].spot.x), Is.GreaterThanOrEqualTo(18f), $"{name}: {j}와 {i}");
                     }
+                }
+            }
+        }
+
+        // 책상이 있는 방은 책상 뒤에 앉는 자리가 있고 책상 앞면이 다리를 덮어요 (게시판 3).
+        [Test]
+        public void DeskRoomsHaveASeatBehindTheDesk()
+        {
+            foreach (string name in PixelScenes.Names)
+            {
+                bool desk = PixelScenes.IsHome(name) || name is "school" or "company" or "academy_class" or "library";
+                PixelScenes.Scene scene = PixelScenes.Find(name);
+                Assert.That(scene.seat.HasValue, Is.EqualTo(desk), name);
+                if (!desk)
+                {
+                    continue;
+                }
+
+                Vector2 legs = scene.seat.Value * PixelScenes.Size;
+                Color covered = scene.front.texture.GetPixel((int)legs.x, (int)legs.y + 3);
+                Assert.That(covered.a, Is.GreaterThan(0f), name + " 다리를 덮어요");
+                foreach (PixelScenes.Person person in scene.people)
+                {
+                    Assert.That(Gap(person.spot.x, scene.seat.Value.x), Is.GreaterThanOrEqualTo(18f), name);
                 }
             }
         }

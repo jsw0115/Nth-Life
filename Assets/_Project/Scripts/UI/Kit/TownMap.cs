@@ -89,6 +89,8 @@ namespace NthLife.UI
         private int _targetSlot = -1; // 버튼을 누르면 적용되는 칸의 한 해 안 번호 (SetTargetSlot). 모르면 -1
         private string _track;
         private string _action = "idle";
+        private bool _studyRoom; // 학원 자리에서 마지막으로 한 것이 책상 공부인지
+        private Image _front; // 앉는 책상 앞면. 저장된 씬에도 생기게 처음 필요할 때 만들어요.
         private float _time;
         private float _floatLeft;
         private float _fadeLeft;
@@ -180,7 +182,8 @@ namespace NthLife.UI
 
         // 거리에서 걸을 때는 길을 따라 가는 쪽(오른쪽 아래 45° 또는 왼쪽 위 −135°), 서 있을 때는 보는 사람 쪽이에요.
         private float YawTarget =>
-            Shown != "walk" ? CharacterPose.StandYaw : _target.x < _position.x ? WalkUpYaw : WalkDownYaw;
+            Shown != "walk" ? (CharacterPose.Sitting(Shown) ? -CharacterPose.StandYaw : CharacterPose.StandYaw)
+                : _target.x < _position.x ? WalkUpYaw : WalkDownYaw;
 
         /// <summary>지금 캐릭터가 보는 방향(도). 0은 보는 사람 쪽, 45는 앞오른쪽, −135는 뒤왼쪽이에요.</summary>
         public float Yaw => _yaw;
@@ -213,6 +216,11 @@ namespace NthLife.UI
         private string SceneFor(Place place)
         {
             string scene = place == Place.Outing ? _venue : Places.SceneOf(place, null);
+            if (scene == "academy" && _studyRoom) // 앉아서 하는 공부는 체육관이 아니라 교실·도서관이에요 (게시판 3)
+            {
+                return _townStage == "university" ? "library" : "academy_class";
+            }
+
             return scene == "home" ? PixelScenes.HomeName(_home, _boxes) : scene;
         }
 
@@ -511,7 +519,24 @@ namespace NthLife.UI
         public void SetAction(string action)
         {
             _action = action;
+            FollowStudyRoom();
             Apply();
+        }
+
+        // 학원 자리에서는 하는 일에 따라 체육관과 교실(대학은 도서관)을 바꿔요. 쉬거나 지치면 있던 방에 있어요.
+        private void FollowStudyRoom()
+        {
+            if (_action != "write" && _action != "type" && _action != "sports" && _action != "draw")
+            {
+                return;
+            }
+
+            _studyRoom = CharacterPose.Sitting(_action);
+            bool academy = CurrentScene == "academy" || CurrentScene == "academy_class" || CurrentScene == "library";
+            if (academy && SceneFor(Place.Academy) != CurrentScene)
+            {
+                Show(SceneFor(Place.Academy));
+            }
         }
 
         /// <summary>머리 위 말풍선. 빈 글자면 감춰요.</summary>
@@ -857,7 +882,8 @@ namespace NthLife.UI
         {
             _placeholder.SetActive(!_rig.Dressed);
             bool street = CurrentScene == "street";
-            Vector2 spot = street || _scene == null ? _position : _scene.spot;
+            bool seated = CharacterPose.Sitting(Shown) && _scene?.seat != null;
+            Vector2 spot = street || _scene == null ? _position : seated ? _scene.seat.Value : _scene.spot;
             PutFeet(_walker, spot);
             UpdatePose();
             // 표시는 머리(머리카락) 바로 위예요. 단계마다 머리 높이가 달라요.
@@ -880,10 +906,42 @@ namespace NthLife.UI
             var order = new System.Collections.Generic.List<RectTransform>(_people);
             order.Add(_walker);
             order.Sort((a, b) => b.anchorMin.y.CompareTo(a.anchorMin.y));
+            RectTransform desk = Desk();
+            if (desk != null) // 앉은 자리보다 가까운 사람만 책상 앞에 보여요
+            {
+                float seat = _scene.seat.Value.y - 0.5f / PixelScenes.Size;
+                order.Insert(order.FindLastIndex(rect => rect.anchorMin.y >= seat) + 1, desk);
+            }
+
             for (int i = 0; i < order.Count; i++)
             {
                 order[i].SetSiblingIndex(1 + i);
             }
+        }
+
+        private RectTransform Desk()
+        {
+            Sprite sprite = _scene?.front;
+            if (_front == null && sprite != null)
+            {
+                var node = new GameObject("책상", typeof(RectTransform), typeof(Image));
+                var rect = (RectTransform)node.transform;
+                rect.SetParent(_walker.parent, false);
+                rect.anchorMin = Vector2.zero;
+                rect.anchorMax = Vector2.one;
+                rect.offsetMin = rect.offsetMax = Vector2.zero;
+                _front = node.GetComponent<Image>();
+                _front.raycastTarget = false;
+            }
+
+            if (_front == null)
+            {
+                return null;
+            }
+
+            SetPicture(_front, sprite);
+            _front.gameObject.SetActive(sprite != null);
+            return sprite != null ? _front.rectTransform : null;
         }
 
         private void FadeOldScene()
@@ -910,8 +968,10 @@ namespace NthLife.UI
                 _people[i].gameObject.SetActive(_crowd[i].Dressed && !Sleeping); // 자는 동안 손님은 없어요 (게시판 28)
                 PutFeet(_people[i], spot);
                 float walked = Mathf.Abs(person.speed) * _time / Stride / CharacterPose.WalkCycles;
-                CharacterPose pose = CharacterPose.For(walks ? "walk" : "idle", (walks ? walked : _time) + i * 0.7f);
-                pose.Yaw = walks ? (person.speed < 0f ? WalkUpYaw : WalkDownYaw) : (i % 2 == 0 ? 18f : -18f);
+                string action = walks ? "walk" : person.action ?? "idle";
+                CharacterPose pose = CharacterPose.For(action, (walks ? walked : _time) + i * 0.7f);
+                float turned = CharacterPose.Sitting(action) || i % 2 != 0 ? -18f : 18f;
+                pose.Yaw = walks ? (person.speed < 0f ? WalkUpYaw : WalkDownYaw) : turned;
                 _crowd[i].Pose(pose);
             }
         }
@@ -920,7 +980,7 @@ namespace NthLife.UI
         // 넘어가고(중간에 또 바뀌어도 튀지 않음), 보는 방향은 따로 천천히 돌아요. 도트 그림은 이 자세에서 칸을 골라요.
         private void UpdatePose()
         {
-            string key = Shown;
+            string key = Variant(Shown);
             if (key != _motionKey)
             {
                 _fromLimbs = _limbs;
@@ -932,6 +992,23 @@ namespace NthLife.UI
             _limbs = CharacterPose.Lerp(_fromLimbs, CharacterPose.For(key, PoseTime(key)), eased);
             _limbs.Yaw = _yaw;
             _rig.Pose(_limbs);
+        }
+
+        // 필기하는 틈틈이 학교에서는 손을 들고, 어디서든 가끔 졸아요 (게시판 3). 보이는 자세만 바뀌어요.
+        private string Variant(string shown)
+        {
+            if (shown != "write")
+            {
+                return shown;
+            }
+
+            float at = _time % 16f;
+            if (at >= 13f)
+            {
+                return "doze";
+            }
+
+            return CurrentScene == "school" && at >= 9f && at < 11f ? "raise" : shown;
         }
 
         // 걸을 때는 간 거리만큼 발이 바뀌어서 발이 미끄러지지 않고, 멈추면 걸음도 멈춰요.

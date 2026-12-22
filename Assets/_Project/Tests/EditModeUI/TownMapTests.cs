@@ -75,6 +75,8 @@ namespace NthLife.UI.Tests
         [TestCase("school")]
         [TestCase("playground")]
         [TestCase("academy")]
+        [TestCase("academy_class")]
+        [TestCase("library")]
         [TestCase("company")]
         [TestCase("amusement")]
         [TestCase("arcade")]
@@ -87,8 +89,41 @@ namespace NthLife.UI.Tests
             Assert.That(scene.back.texture.filterMode, Is.EqualTo(FilterMode.Point));
         }
 
+        // 책상에서 하는 일은 자리에 앉아서 하고, 책상 앞면이 사람 위에 덮여요 (게시판 3).
+        [TestCase("write")]
+        [TestCase("type")]
+        public void DeskWorkIsDoneAtTheSeat(string action)
+        {
+            _map.Teleport(Place.School);
+            _map.SetAction(action);
+            RectTransform walker = Child("캐릭터");
+            RectTransform desk = Child("책상");
+            Assert.That(walker.anchorMin.y, Is.EqualTo(PixelScenes.Find("school").seat.Value.y).Within(0.01f));
+            Assert.That(desk.gameObject.activeSelf, Is.True);
+            Assert.That(desk.GetSiblingIndex(), Is.GreaterThan(walker.GetSiblingIndex()));
+        }
+
+        [Test]
+        public void AcademyRoomFollowsWhatIsDone()
+        {
+            _map.Teleport(Place.Academy);
+            _map.SetAction("write");
+            Assert.That(_map.CurrentScene, Is.EqualTo("academy_class"));
+            _map.SetAction("sports");
+            Assert.That(_map.CurrentScene, Is.EqualTo("academy"), "운동은 체육관이에요");
+            _map.SetStage("university");
+            _map.SetAction("write");
+            Assert.That(_map.CurrentScene, Is.EqualTo("library"));
+        }
+
+        private RectTransform Child(string name) => System.Array.Find(
+            _root.GetComponentsInChildren<RectTransform>(true), rect => rect.name == name);
+
         [TestCase("walk")]
-        [TestCase("study")]
+        [TestCase("write")]
+        [TestCase("type")]
+        [TestCase("raise")]
+        [TestCase("doze")]
         [TestCase("play")]
         [TestCase("sports")]
         [TestCase("draw")]

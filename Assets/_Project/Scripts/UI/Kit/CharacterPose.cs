@@ -71,6 +71,10 @@ namespace NthLife.UI
             };
         }
 
+        /// <summary>책상에 앉아서 하는 동작인지 (게시판 3).</summary>
+        public static bool Sitting(string action) =>
+            action == "write" || action == "type" || action == "raise" || action == "doze";
+
         /// <summary>동작과 시간에 따른 자세. 모르는 동작은 숨쉬기예요.</summary>
         public static CharacterPose For(string action, float seconds)
         {
@@ -122,17 +126,16 @@ namespace NthLife.UI
             };
         }
 
-        // 손을 쓰는 동작: 공부(책·노트북 앞으로), 놀기(손 흔들며 콩콩), 그리기(팔을 앞으로).
+        // 손을 쓰는 동작: 책상 공부(필기·타자·손들기·졸기), 놀기(손 흔들며 콩콩), 그리기(팔을 앞으로).
         private static CharacterPose Busy(string action, CharacterPose pose, float seconds)
         {
+            if (Sitting(action))
+            {
+                return Desk(action, pose, seconds);
+            }
+
             switch (action)
             {
-                case "study":
-                    pose.Lean = 7f;
-                    pose.Nod = 18f + Mathf.Sin(seconds * 1.7f) * 3f;
-                    pose.ArmFront = new Limb { Swing = 48f, Bend = 85f + Mathf.Sin(seconds * 6f) * 4f, Out = 3f };
-                    pose.ArmBack = new Limb { Swing = 38f, Bend = 90f, Out = 3f };
-                    return pose;
                 case "play":
                     pose.Bob = Mathf.Abs(Mathf.Sin(seconds * 6f)) * 0.06f;
                     pose.ArmFront = new Limb { Swing = 8f, Bend = 25f + Mathf.Sin(seconds * 8f) * 20f, Out = 128f };
@@ -149,6 +152,27 @@ namespace NthLife.UI
                 default:
                     return Settled(action, pose, seconds);
             }
+        }
+
+        // 앉은 자세: 다리를 접고 팔을 책상에 올려요.
+        private static CharacterPose Desk(string action, CharacterPose pose, float seconds)
+        {
+            float tap = Mathf.Sin(seconds * 6f) * 4f;
+            pose.LegFront = pose.LegBack = new Limb { Swing = 80f, Bend = 85f };
+            pose.Lean = action == "doze" ? 16f : 7f;
+            pose.Nod = action == "doze" ? 30f : action == "raise" ? -4f : action == "type" ? 8f : 18f;
+            pose.ArmFront = new Limb { Swing = 48f, Bend = 85f + tap, Out = 3f };
+            pose.ArmBack = new Limb { Swing = 38f, Bend = action == "type" ? 85f - tap : 90f, Out = 3f };
+            if (action == "raise")
+            {
+                pose.ArmFront = new Limb { Swing = 170f, Bend = 5f, Out = 20f };
+            }
+            else if (action == "doze")
+            {
+                pose.Eyes = 0.1f;
+            }
+
+            return pose;
         }
 
         private static CharacterPose Settled(string action, CharacterPose pose, float seconds)

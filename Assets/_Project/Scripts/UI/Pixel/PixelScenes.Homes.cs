@@ -48,11 +48,13 @@ namespace NthLife.UI
             Box(c, 6.3f, 0.2f, 1.5f, 0.8f, 32f, Rgb(0xB77746));
             Books(c, new Rect(6.3f, 0.2f, 1.5f, 0.8f), 22f, 1);
             Books(c, new Rect(6.3f, 0.2f, 1.5f, 0.8f), 12f, 3);
-            Desk(c, 3.4f, 0.4f);
+            var front = new PixelCanvas(Size, Size);
+            SeatDesk(c, front, 3.6f, 1.2f, true);
             Plant(c, 0.5f, 6.8f);
             Cartons(c, boxes, new Vector3(6.7f, 5.4f), new Vector3(5.3f, 6.7f), new Vector3(6.6f, 6.7f));
-            Person mother = Folk("female_parent", 6.6f, 3.6f);
-            return Finish(name, c, Cell(4.6f, 5f), mother, Folk("male_parent", 2.6f, 6.4f));
+            Person mother = Folk("female_parent", 7.6f, 1.8f);
+            Scene room = Finish(name, c, Cell(4.6f, 5f), mother, Folk("male_parent", 2.6f, 6.4f));
+            return Seated(room, front, 3.6f, 1.2f);
         }
 
         // 오른쪽 벽에 건 가족사진: 액자 안에 머리와 옷이 보이는 두 사람.
@@ -74,14 +76,6 @@ namespace NthLife.UI
             Box(c, 0.4f, 0.6f, 2.4f, 3.4f, 8f, Rgb(0xF6F1E7));
             Box(c, 0.4f, 1.9f, 2.4f, 2.1f, 9f, Rgb(0x7FB6D9));
             Box(c, 0.7f, 0.7f, 1.8f, 0.9f, 10f, Rgb(0xFFFFFF));
-        }
-
-        private static void Desk(PixelCanvas c, float gx, float gy)
-        {
-            Box(c, gx, gy, 2.2f, 1.2f, 9f, Rgb(0xCB8F58));
-            Atop(c, 9f, new Rect(gx + 0.5f, gy + 0.2f, 0.9f, 0.7f), 2f, Rgb(0xAEB5BD));
-            Atop(c, 9f, new Rect(gx + 1.6f, gy + 0.3f, 0.4f, 0.4f), 4f, Rgb(0xE07A5F));
-            Box(c, gx + 0.6f, gy + 1.5f, 0.9f, 0.9f, 5f, Rgb(0xE07A5F));
         }
 
         // 이삿짐 상자들 (x·y는 칸, z는 바닥에서 띄운 높이). 사람 발밑에 겹치지 않는 앞쪽 바닥에 둬요.
@@ -111,10 +105,10 @@ namespace NthLife.UI
             Box(c, 2.6f, 0.2f, 0.9f, 0.9f, 24f, Rgb(0xDDE3E6));
             Kitchenette(c);
             Mattress(c);
-            Box(c, 4.4f, 3f, 1.2f, 0.9f, 5f, Rgb(0xB98A5C));
-            Atop(c, 5f, new Rect(4.7f, 3.2f, 0.6f, 0.4f), 3f, Rgb(0xE07A5F));
+            var front = new PixelCanvas(Size, Size);
+            SeatDesk(c, front, 4.9f, 2.6f, true);
             Cartons(c, boxes, new Vector3(2.4f, 4.7f), new Vector3(2.4f, 4.7f, 9f), new Vector3(4.7f, 4.7f));
-            return Finish(name, c, Cell(3.6f, 3.6f));
+            return Seated(Finish(name, c, Cell(3.6f, 3.6f)), front, 4.9f, 2.6f);
         }
 
         // 봉에 건 옷: 왼쪽 벽 안쪽.
@@ -162,11 +156,11 @@ namespace NthLife.UI
             Sofa(c, new Rect(0.3f, 2.4f, 1.4f, 3.6f), Rgb(0x7D8896));
             Box(c, 0.55f, 0.55f, 0.2f, 0.2f, 26f, Rgb(0x343A44));
             Atop(c, 26f, new Rect(0.2f, 0.2f, 0.9f, 0.9f), 6f, Rgb(0xFFE7A8));
-            Box(c, 6.4f, 4.8f, 1.2f, 1.8f, 9f, Rgb(0xCB8F58));
-            Atop(c, 9f, new Rect(6.7f, 5.2f, 0.6f, 0.8f), 2f, Rgb(0xAEB5BD));
+            var front = new PixelCanvas(Size, Size);
+            SeatDesk(c, front, 6.6f, 4.5f, true);
             Plant(c, 0.5f, 6.8f);
             Cartons(c, boxes, new Vector3(3.4f, 6.7f), new Vector3(3.4f, 6.7f, 9f), new Vector3(5.2f, 6.7f));
-            return Finish(name, c, Cell(4f, 4.2f));
+            return Seated(Finish(name, c, Cell(4f, 4.2f)), front, 6.6f, 4.5f);
         }
 
         // 왼쪽 벽에 등을 댄 소파.
@@ -193,10 +187,12 @@ namespace NthLife.UI
             Table(c);
             Box(c, 5f, 5.4f, 2.7f, 1.1f, 7f, Rgb(0x5F9EA0));
             Box(c, 5f, 6.5f, 2.7f, 0.5f, 13f, Rgb(0x4F8C8E));
-            Plant(c, 7.1f, 3.4f);
+            var front = new PixelCanvas(Size, Size);
+            SeatDesk(c, front, 6.2f, 2.2f, true);
+            Plant(c, 7.4f, 1.3f);
             Plant(c, 0.4f, 7.1f);
             Cartons(c, boxes, new Vector3(2.7f, 6.7f), new Vector3(2.7f, 6.7f, 9f), new Vector3(3.9f, 6.7f));
-            return Finish(name, c, Cell(3.8f, 3.6f));
+            return Seated(Finish(name, c, Cell(3.8f, 3.6f)), front, 6.2f, 2.2f);
         }
 
         // 나무와 난간이 보이는 큰 창.
