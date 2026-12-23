@@ -537,7 +537,7 @@ namespace NthLife.UI
             }
 
             ChoiceScreenData data = _presenter.Choice(_loop.Slot, OnChoicePicked, OnForcedRestPicked);
-            data.Scene = _grade.Map.ScenePicture;
+            data.Scene = _grade.Map.PlacePicture;
             _choice.Bind(data);
             ShowOnly(_choice);
         }

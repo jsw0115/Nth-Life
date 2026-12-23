@@ -59,20 +59,23 @@ namespace NthLife.UI.Tests
             }
         }
 
-        // 선택 화면의 빈자리에 지금 마을에 보이는 장소가 작게 보여요 (게시판 42).
+        // 선택 화면의 빈자리에 지금 장소가 작게 보여요. 아침이라 걸어 나가는 중이어도 거리가 아니에요 (게시판 42).
         [Test]
         public void ChoiceShowsThePlaceIAmAt()
         {
             using (TownRig rig = TownRig.AtAcademy())
             {
+                string room = rig.Map.CurrentScene;
                 rig.PassDaysUntil(() => rig.Loop.Slot == null);
                 rig.Loop.Begin();
+                Assert.That((rig.Loop.Place, rig.Map.CurrentScene), Is.EqualTo((Place.Academy, "street")));
                 rig.Loop.Slot.Affordable.Clear();
                 rig.Call("ShowWaitingSlot");
                 Image scene = rig.Get<ChoiceView>("_choice").GetComponentsInChildren<Image>()
                     .FirstOrDefault(image => image.name == "작은 장면");
                 Assert.That(scene, Is.Not.Null);
-                Assert.That(scene.sprite, Is.EqualTo(rig.Map.ScenePicture));
+                SkyPhase sky = TimeOfDay.PhaseOf(rig.Loop.ClockMinutes);
+                Assert.That(scene.sprite, Is.EqualTo(PixelScenes.Find(room, sky).back), room);
             }
         }
 
