@@ -190,16 +190,21 @@ namespace NthLife.UI
         private static readonly Vector2 s_boss = new Vector2(6.25f, 0.75f); // 상사 자리
         private static readonly Vector2 s_ceo = new Vector2(3f, 3f);
 
+        /// <summary>창가 자리와 팀장석에 앉기 시작하는 직급 단계예요 (설계 3-2-5의 표, 초안, 게시판 75).</summary>
+        public const int WindowLevel = 2;
+        public const int LeadLevel = 4;
+
         /// <summary>직급(1~)에 따른 사무실 내 자리: 신입석 → 창가 자리 → 팀장석.</summary>
-        public static Vector2 RankSeat(int level) => Cell(level >= 3 ? s_lead : level == 2 ? s_window : s_rookie);
+        public static Vector2 RankSeat(int level) =>
+            Cell(level >= LeadLevel ? s_lead : level >= WindowLevel ? s_window : s_rookie);
 
         /// <summary>상사 자리.</summary>
         public static Vector2 BossSeat => Cell(s_boss);
 
         /// <summary>후배 자리 셋. 내 자리가 아닌 자리를 써요.</summary>
         public static Vector2[] JuniorSeats(int level) =>
-            level >= 3 ? new[] { Cell(s_front), Cell(s_rookie), Cell(s_window) }
-            : new[] { Cell(s_front), Cell(level == 2 ? s_rookie : s_window), Cell(s_lead) };
+            level >= LeadLevel ? new[] { Cell(s_front), Cell(s_rookie), Cell(s_window) }
+            : new[] { Cell(s_front), Cell(level >= WindowLevel ? s_rookie : s_window), Cell(s_lead) };
 
         /// <summary>대표실의 내 자리.</summary>
         public static Vector2 CeoSeat => Cell(s_ceo);

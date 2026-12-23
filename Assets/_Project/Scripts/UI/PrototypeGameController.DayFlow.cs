@@ -579,9 +579,9 @@ namespace NthLife.UI
             }
 
             _atOffice = true;
-            int level = _work.Level;
-            int top = _work.TopLevel;
-            PixelScenes.Person[] people = TeamPresenter.Office(level, top, _work.Team.Members);
+            (int level, int top) = (_work.Level, _work.TopLevel);
+            PixelScenes.Person[] people = TeamPresenter.Office(
+                level, top, _work.Team.Members, BossPresenter.Look(_work));
             _grade.Map.SetCompanions(people, TeamPresenter.OfficeSeat(level, top));
             _grade.Map.SetAway(TeamPresenter.OfficeScene(level, top));
             _grade.Map.SetAction(_loop.Paused ? "tired" : "type");

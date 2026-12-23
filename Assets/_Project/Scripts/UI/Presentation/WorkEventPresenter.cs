@@ -222,7 +222,7 @@ namespace NthLife.UI
             return new WorkCardData
             {
                 Title = "워라밸",
-                Message = $"워라밸 포인트 {work.LifePoints}점\n야근을 거절하면 1점", // 게시판 58
+                Message = $"워라밸 포인트 {work.LifePoints}점\n야근을 거절하면 {WorkRules.DeclinedOvertimePoints}점", // 게시판 58
                 Buttons = buttons,
             };
         }

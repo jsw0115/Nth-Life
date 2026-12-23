@@ -196,12 +196,23 @@ namespace NthLife.Tests
         public void MatchingDeptPaysInFull(Dept dept, WorkEventKind kind)
         {
             TeamMember junior = Junior(dept);
-            var before = Ledger();
+            var expected = Ledger();
             Assert.That(_work.Delegate(Missed(_work, kind), junior.NameIndex), Is.True);
-            int full = kind == WorkEventKind.ServerOutage ? WorkRules.OutageFixPerformance
-                : kind == WorkEventKind.DeadlineOvertime
-                    ? WorkRules.DeadlinePassPerformance : WorkRules.ForcedAcceptPerformance;
-            Assert.That(_work.Performance - before.performance, Is.EqualTo(full));
+            if (kind == WorkEventKind.ServerOutage)
+            {
+                expected.performance += WorkRules.OutageFixPerformance;
+                expected.reputation += WorkRules.OutageFixReputation;
+            }
+            else
+            {
+                bool deadline = kind == WorkEventKind.DeadlineOvertime;
+                expected.performance +=
+                    deadline ? WorkRules.DeadlinePassPerformance : WorkRules.ForcedAcceptPerformance;
+                expected.favor += deadline ? WorkRules.DeadlinePassFavor : WorkRules.ForcedAcceptFavor;
+                expected.money += WorkRules.TaxiFare + (deadline ? WorkRules.DeadlineReward : 0);
+            }
+
+            Assert.That(Ledger(), Is.EqualTo(expected), "돈·호감·평판도 전액이고 내 멘탈은 그대로예요");
         }
 
         [Test]
@@ -216,17 +227,40 @@ namespace NthLife.Tests
             Assert.That(_work.Inbox.Count, Is.EqualTo(1));
         }
 
-        // 맡기다 피로가 4가 되면 지금 있는 사직서 규칙이 이어져요.
+        // 맡기다 피로가 4가 되면 그 자리에서 사직서 한 건이 업무함에 와요. 일의 날짜가 아니라 날짜는 비워요.
         [Test]
         public void DelegatingToFourLeadsToAResignation()
         {
             TeamMember junior = Junior();
             for (var i = 0; i < TeamRules.FatigueMax; i++)
             {
+                Assert.That(_work.Inbox.Count, Is.EqualTo(0), $"피로 {i}");
                 Assert.That(_work.Delegate(Missed(_work, WorkEventKind.ServerOutage, i), junior.NameIndex), Is.True);
             }
 
             Assert.That(_work.ResigningIndex, Is.EqualTo(0));
+            Assert.That(_work.Inbox.Items.Select(i => (i.Kind, i.Day)),
+                Is.EqualTo(new[] { (WorkEventKind.TeamResignation, WorkEvents.UnknownDay) }));
+            Assert.That(_work.Interview(_work.Inbox.Items.Single()), Is.True);
+            Assert.That((junior.Fatigue, _work.Inbox.Count),
+                Is.EqualTo((TeamRules.FatigueMax + TeamRules.InterviewFatigue, 0)));
+        }
+
+        // 그 사직서에 답하지 않은 채 해가 바뀌어도 새해에 오는 사직서는 한 건뿐이에요.
+        [Test]
+        public void AnUnansweredLetterDoesNotComeTwiceNextYear()
+        {
+            TeamMember junior = Junior();
+            for (var i = 0; i < TeamRules.FatigueMax; i++)
+            {
+                _work.Delegate(Missed(_work, WorkEventKind.ServerOutage, i), junior.NameIndex);
+            }
+
+            WorkSessionTests.Year(_school, Place.Work);
+            WorkSessionTests.SettleWithExam(_work);
+            Assert.That(_work.Team.Members.Single(), Is.SameAs(junior));
+            Assert.That(_work.Inbox.Count, Is.EqualTo(0));
+            Assert.That(_work.Events.TakeAll().Count(e => e.Kind == WorkEventKind.TeamResignation), Is.EqualTo(1));
         }
 
         [Test]
@@ -247,7 +281,8 @@ namespace NthLife.Tests
             Assert.That(_work.AskColleague(Missed(_work, WorkEventKind.ServerOutage)), Is.True);
             Assert.That(_work.Performance - before.performance, Is.EqualTo(WorkRules.OutageFixPerformance / 2));
             InboxItem favor = _work.Inbox.Items.Single();
-            Assert.That(favor.Kind, Is.EqualTo(WorkEventKind.ColleagueFavor));
+            Assert.That((favor.Kind, favor.Day), Is.EqualTo((WorkEventKind.ColleagueFavor, WorkEvents.UnknownDay)),
+                "앞 일의 날짜를 부탁한 날처럼 보이지 않아요");
             Assert.That(_work.AskColleague(Missed(_work, WorkEventKind.ForcedOvertime)), Is.False);
 
             before = Ledger();
@@ -286,14 +321,36 @@ namespace NthLife.Tests
         public void DelegatedCountRoundTripsAndOldSavesStartAtZero()
         {
             TeamMember junior = Junior();
+            Junior();
             _work.Delegate(Missed(_work, WorkEventKind.ServerOutage), junior.NameIndex);
-            var team = new WorkTeam();
             TeamSaveData save = _work.Team.ToSave();
+            Assert.That(Delegated(Json(save)), Is.EqualTo(new[] { 1, 0 }));
+            Assert.That(Delegated(Json(save, "members_delegated")), Is.EqualTo(new[] { 0, 0 }), "칸이 없던 세이브");
+        }
+
+        // 맡긴 수는 글에만 쓰여서, 길이나 값이 이상해도 판을 버리지 않고 읽을 수 있는 만큼 읽어요.
+        [Test]
+        public void OddDelegatedCountsNeverLoseTheLife()
+        {
+            Junior();
+            Junior();
+            TeamSaveData save = _work.Team.ToSave();
+            foreach ((int[] saved, int[] read) in new[]
+            {
+                (null, new[] { 0, 0 }), (new int[0], new[] { 0, 0 }), (new[] { 3 }, new[] { 3, 0 }),
+                (new[] { 1, 2, 3 }, new[] { 1, 2 }), (new[] { -5, 4 }, new[] { 0, 4 }),
+            })
+            {
+                save.members_delegated = saved;
+                Assert.That(Delegated(save), Is.EqualTo(read));
+            }
+        }
+
+        private static int[] Delegated(TeamSaveData save)
+        {
+            var team = new WorkTeam();
             team.Restore(save);
-            Assert.That(team.Members[0].Delegated, Is.EqualTo(1));
-            save.members_delegated = null;
-            team.Restore(save);
-            Assert.That(team.Members[0].Delegated, Is.EqualTo(0));
+            return team.Members.Select(member => member.Delegated).ToArray();
         }
 
         // 게시판 47: 상황 글은 그 일을 끝낼 때마다 다음 것이고, 저장 칸이 없던 세이브는 처음부터예요.
@@ -421,6 +478,22 @@ namespace NthLife.Tests
             Missed(_work, WorkEventKind.DeadlineOvertime, WorkEvents.UnknownDay);
             Assert.That(Revive().Inbox.Items.Select(i => (i.Kind, i.Day, i.Assignee)),
                 Is.EqualTo(_work.Inbox.Items.Select(i => (i.Kind, i.Day, i.Assignee))));
+        }
+
+        // 동료의 부탁이 든 업무함도 그대로 이어지고, 이어 한 뒤에도 갚기 전에는 부탁하지 못해요 (E-04).
+        [Test]
+        public void TheOwedFavorRoundTrips()
+        {
+            Assert.That(_work.AskColleague(Missed(_work, WorkEventKind.ServerOutage, 200)), Is.True);
+            Missed(_work, WorkEventKind.ForcedOvertime, 3);
+            WorkSession revived = Revive();
+            Assert.That(revived.Inbox.Items.Select(i => (i.Kind, i.Day)), Is.EqualTo(new[]
+            {
+                (WorkEventKind.ColleagueFavor, WorkEvents.UnknownDay), (WorkEventKind.ForcedOvertime, 3),
+            }));
+            Assert.That(revived.CanAskColleague(revived.Inbox.Items[1]), Is.False);
+            Assert.That(revived.RepayFavor(revived.Inbox.Items[0]), Is.True);
+            Assert.That(revived.CanAskColleague(revived.Inbox.Items[0]), Is.True);
         }
 
         // 업무함 칸이 없던 세이브는 빈 업무함으로 되살아나요 (되살리기가 실패하면 인생을 통째로 잃어요).

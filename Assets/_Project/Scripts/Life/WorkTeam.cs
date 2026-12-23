@@ -56,7 +56,7 @@ namespace NthLife.Life
         /// <summary>커피머신이 있을 때 피로를 안 올리고 지나간 해 수예요 (0~<c>TeamRules.CoffeeYears</c>-1).</summary>
         public int CoffeeTick { get; private set; }
 
-        /// <summary>다음에 쓸 이름 번호예요. 이름은 쓰고 나면 다시 쓰지 않아요.</summary>
+        /// <summary>다음에 쓸 이름 번호예요. 이름이 떨어지면 처음부터 다시 쓰고, 지금 있는 팀원의 이름은 건너뛰어요.</summary>
         public int NameCursor { get; private set; }
 
         public IReadOnlyList<TeamMember> Members => _members;
@@ -69,6 +69,12 @@ namespace NthLife.Life
             if (_members.Count >= TeamRules.MaxMembers)
             {
                 throw new InvalidOperationException("팀원은 최대 " + TeamRules.MaxMembers + "명이에요.");
+            }
+
+            // 맡길 때 이름 번호로 사람을 찾아서 같은 이름이 둘이면 안 돼요 (이름이 최대 인원보다 많아 늘 멈춰요).
+            while (IndexOf(NameCursor) >= 0)
+            {
+                NameCursor = (NameCursor + 1) % TeamRules.s_names.Length;
             }
 
             var member = new TeamMember(NameCursor);
@@ -181,7 +187,7 @@ namespace NthLife.Life
         /// <summary>
         /// 저장 값이 맞는지 봐요: 팀원 수 0~최대, 부서와 장비 비트가 정해진 값, 이름 번호가 이름 목록 안, 커피 카운트 범위.
         /// 피로·이름 번호 배열은 null이나 빈 배열이면 예전 세이브라 괜찮고, 있으면 팀원 수와 같고 범위 안이어야 해요.
-        /// null은 팀 없음이에요.
+        /// 맡긴 수는 글에만 쓰여서 보지 않아요. null은 팀 없음이에요.
         /// </summary>
         public static bool IsValid(TeamSaveData save)
         {
@@ -196,8 +202,7 @@ namespace NthLife.Life
                 && save.coffee_tick >= 0 && save.coffee_tick < TeamRules.CoffeeYears;
             return shaped && Array.TrueForAll(save.members_dept, dept => Enum.IsDefined(typeof(Dept), dept))
                 && Fits(save.members_fatigue, save.members_dept.Length, TeamRules.FatigueMax)
-                && Fits(save.members_name_index, save.members_dept.Length, TeamRules.s_names.Length - 1)
-                && Fits(save.members_delegated, save.members_dept.Length, int.MaxValue);
+                && Fits(save.members_name_index, save.members_dept.Length, TeamRules.s_names.Length - 1);
         }
 
         // 빈 배열(예전 세이브)이거나, 팀원 수와 같은 길이에 값이 0~max예요.
@@ -264,7 +269,8 @@ namespace NthLife.Life
             int first = save.name_cursor - save.members_dept.Length;
             int name = At(save.members_name_index, k, WrapName(first + k));
             var member = new TeamMember(name, (Dept)save.members_dept[k], At(save.members_fatigue, k, 0));
-            member.Delegated = At(save.members_delegated, k, 0);
+            int[] delegated = save.members_delegated;
+            member.Delegated = delegated != null && k < delegated.Length ? Math.Max(0, delegated[k]) : 0;
             return member;
         }
 

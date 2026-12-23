@@ -28,20 +28,28 @@ namespace NthLife.UI
         public static Vector2 OfficeSeat(int level, int top) =>
             level >= top ? PixelScenes.CeoSeat : PixelScenes.RankSeat(level);
 
-        private static PixelScenes.Person Boss() => new PixelScenes.Person
+        /// <summary>그 자리의 이름이에요. OfficeSeat와 같은 기준이라 글과 장면이 어긋나지 않아요 (게시판 75).</summary>
+        public static string SeatName(int level, int top) => level >= top ? "대표실"
+            : level >= PixelScenes.LeadLevel ? "팀장석" : level >= PixelScenes.WindowLevel ? "창가 자리" : "신입석";
+
+        private static PixelScenes.Person Boss(PixelLook look) => new PixelScenes.Person
         {
-            who = "female_worker", name = "상사", spot = PixelScenes.BossSeat, action = "type",
+            who = "female_worker", name = "상사", look = look, spot = PixelScenes.BossSeat, action = "type",
         };
 
-        /// <summary>사무실 사람: 상사(대표실에는 없음)와 팀원(최대 셋). 얼굴은 이름으로 정해서 저장하지 않아요.</summary>
-        public static PixelScenes.Person[] Office(int level, int top, IReadOnlyList<TeamMember> team)
+        /// <summary>
+        /// 사무실 사람: 상사(대표실에는 없음)와 팀원(최대 셋). 상사는 사건 카드의 그 모습(bossLook)이고, 팀원 얼굴은 이름으로
+        /// 정해서 저장하지 않아요.
+        /// </summary>
+        public static PixelScenes.Person[] Office(
+            int level, int top, IReadOnlyList<TeamMember> team, PixelLook bossLook = null)
         {
             bool boss = level < top;
             Vector2[] spots = boss ? PixelScenes.JuniorSeats(level) : PixelScenes.CeoSpots;
             var people = new List<PixelScenes.Person>();
             if (boss)
             {
-                people.Add(Boss());
+                people.Add(Boss(bossLook));
             }
 
             for (int i = 0; i < team.Count && i < spots.Length; i++)

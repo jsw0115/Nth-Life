@@ -9,6 +9,7 @@ using NthLife.Life;
 using NthLife.Tests;
 using NUnit.Framework;
 using TMPro;
+using Vector2 = UnityEngine.Vector2;
 
 namespace NthLife.UI.Tests
 {
@@ -35,6 +36,57 @@ namespace NthLife.UI.Tests
             Assert.That(TeamPresenter.Office(5, 5, new TeamMember[0]), Is.Empty);
             Assert.That(TeamPresenter.OfficeScene(5, 5), Is.EqualTo("company_ceo"));
             Assert.That(TeamPresenter.OfficeScene(3, 5), Is.EqualTo("company"));
+        }
+
+        // 설계 3-2-5의 표: 자리 이름과 장면의 자리가 모든 진로·트랙·직급에서 같은 기준이에요 (게시판 75).
+        [Test]
+        public void SeatNameAndSceneAgreeForEveryRank()
+        {
+            var spots = new Dictionary<string, Vector2> { ["신입석"] = PixelScenes.Find("company").seat.Value };
+            foreach (int top in new[]
+            {
+                WorkRules.TopLevelOf(Career.Office, WorkTrack.None),
+                WorkRules.TopLevelOf(Career.Developer, WorkTrack.Tech),
+                WorkRules.TopLevelOf(Career.Developer, WorkTrack.Management),
+            })
+            {
+                for (var level = 1; level <= top; level++)
+                {
+                    string name = level == top ? "대표실" : level == 1 ? "신입석" : level <= 3 ? "창가 자리" : "팀장석";
+                    Vector2 seat = TeamPresenter.OfficeSeat(level, top);
+                    Assert.That(TeamPresenter.SeatName(level, top), Is.EqualTo(name), $"{level}/{top}");
+                    Assert.That(TeamPresenter.OfficeScene(level, top) == "company_ceo", Is.EqualTo(name == "대표실"));
+                    spots[name] = spots.TryGetValue(name, out Vector2 known) ? known : seat;
+                    Assert.That(seat, Is.EqualTo(spots[name]), $"{level}/{top} {name}");
+                }
+            }
+
+            Assert.That(spots.Values.Distinct().Count(), Is.EqualTo(4), "이름이 다르면 자리도 달라요");
+        }
+
+        // 승진 알림은 자리가 그대로인 승진(2→3단계, 관리 4→5단계)에서 옮겼다고 하지 않아요.
+        [TestCase(Career.Office, WorkTrack.None, "이제 계속 이제 이제")]
+        [TestCase(Career.Developer, WorkTrack.Tech, "이제 계속 이제 이제")]
+        [TestCase(Career.Developer, WorkTrack.Management, "이제 계속 이제 계속 이제")]
+        public void PromotionTellsTheSeatOfTheScene(Career career, WorkTrack track, string moves)
+        {
+            WorkPlay play = WorkPlay.Begin(career, ability: 84, firstYears: 1);
+            var told = new List<string>();
+            foreach (string move in moves.Split(' '))
+            {
+                play.ClimbTo(play.Work.Level + 1);
+                if (play.Work.TrackPending)
+                {
+                    play.Work.ChooseTrack(track);
+                }
+
+                string seat = TeamPresenter.SeatName(play.Work.Level, play.Work.TopLevel);
+                string message = BossPresenter.Promoted(play.Work, () => { }).Message;
+                Assert.That(message, Does.StartWith($"{move} {seat}에서 일해요\n"), play.Work.RankName);
+                told.Add(seat);
+            }
+
+            Assert.That(told.Last(), Is.EqualTo("대표실"));
         }
 
         [Test]
@@ -1567,19 +1619,30 @@ namespace NthLife.UI.Tests
         public static WorkPlay AtLevel(int level, Career career = Career.Office, int basePay = 2000000)
         {
             WorkPlay play = Begin(career, ability: 84, firstYears: 1, basePay: basePay);
-            for (var year = 0; year < 30 && play.Work.Level < level; year++)
+            play.ClimbTo(level);
+            return play;
+        }
+
+        /// <summary>그 직급 단계가 될 때까지 해마다 시험 만점으로 결산해요. 서버 증설 권유는 넘겨요.</summary>
+        public void ClimbTo(int level)
+        {
+            for (var year = 0; year < 30 && Work.Level < level; year++)
             {
-                play.Year();
-                if (play.Work.ExamDue)
+                if (Work.ServerOfferPending)
                 {
-                    play.Work.RecordExam(100, new FakeRandom(0.99));
+                    Work.ChooseServers(false);
                 }
 
-                play.Work.Settle();
+                Year();
+                if (Work.ExamDue)
+                {
+                    Work.RecordExam(100, new FakeRandom(0.99));
+                }
+
+                Work.Settle();
             }
 
-            Assert.That(play.Work.Level, Is.EqualTo(level));
-            return play;
+            Assert.That(Work.Level, Is.EqualTo(level));
         }
 
         /// <summary>첫 승진이 멀어서(20년) 사원인 채로 그 햇수만큼 해마다 결산해요. 그 회사 근속과 전체 근속이 같아요.</summary>

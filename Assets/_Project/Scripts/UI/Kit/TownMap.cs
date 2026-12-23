@@ -742,6 +742,10 @@ namespace NthLife.UI
             {
                 PixelScenes.Person person = crowd != null && i < crowd.Count ? crowd[i] : null;
                 DressPasserby(i, person != null ? Resolve(person.who) : null, scene, person?.name);
+                if (person?.look != null)
+                {
+                    _crowd[i].Wear(person.look);
+                }
             }
         }
 

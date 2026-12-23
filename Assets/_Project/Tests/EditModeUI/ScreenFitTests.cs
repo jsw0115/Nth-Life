@@ -769,7 +769,7 @@ namespace NthLife.UI.Tests
             var assets = AssetDatabase.LoadAssetAtPath<UiAssets>("Assets/_Project/Art/UI/UiAssets.asset");
             const string texts = "특급승진은 놓쳤어요 정규 심사는 내년 확률 1년 해 보니 별거 없더라 너도 올해는 될 줄 알았는데 이번엔 후배가 "
                 + "됐대 힘내, 오늘 밥은 내가 살게 합격률 %p 45세까지 폭락장이에요 가진 주식은 없어요 작년에 2년 전에 점으로 대학에 "
-                + "갔어요 출석 도장 휴직 이 판에 쓴 환생석은 돌아오지 않아요 재취업 준비 더 일하기 워라밸 야근을 거절하면 1점 출근은 매일 자동이에요 "
+                + "갔어요 출석 도장 휴직 이 판에 쓴 환생석은 돌아오지 않아요 재취업 준비 더 일하기 워라밸 야근을 거절하면 2점 출근은 매일 자동이에요 "
                 + "세까지 갚아요 은퇴 뒤에도 매달 나가요 에서 노는 중 별마루대학교 가온누리 새봄 늘해랑 해솔 달빛 다온전문대학 "
                 + "결정돼요 적용되지 않아요 조언이 아니에요 가산 전 벌이 모범생 자유로운 영혼 쪽 한가운데 이번 학기 방학 용돈 만원 ~"
                 + "고3 겨울 수능을 준비해요 재수 1년 끝! 학원 어느 쪽으로 취업 둘 셋 넷 다섯 중 하나를 골라요 글자 크기 크게 보통 버전 "
@@ -963,7 +963,8 @@ namespace NthLife.UI.Tests
             Assert.That(LayoutUtility.GetMinHeight(content), Is.LessThanOrEqualTo(Height + 1f), "줄여도 세로 넘침");
             foreach (RectTransform child in content)
             {
-                Assert.That(child.rect.yMin + child.anchoredPosition.y, Is.GreaterThanOrEqualTo(-Height - 1f), child.name);
+                float bottom = child.rect.yMin + child.anchoredPosition.y;
+                Assert.That(bottom, Is.GreaterThanOrEqualTo(-Height - 1f), child.name);
             }
 
             TMP_Text text = view.GetComponentsInChildren<TMP_Text>().First(t => t.text == enrollment);
@@ -979,10 +980,12 @@ namespace NthLife.UI.Tests
                 _session.Gauges.Set(type, grade);
             }
 
-            var admission = new AdmissionSession(_session, TestData.Schools(), TestData.Universities(), new FakeRandom(0.5, 0.5, 0.5, 0.5));
+            var admission = new AdmissionSession(
+                _session, TestData.Schools(), TestData.Universities(), new FakeRandom(0.5, 0.5, 0.5, 0.5));
             admission.ChooseTrack("science");
             _admission = admission;
-            return new AdmissionPresenter(_session, admission, TestData.Rules(), TestData.Schools(), TestData.Universities());
+            return new AdmissionPresenter(
+                _session, admission, TestData.Rules(), TestData.Schools(), TestData.Universities());
         }
 
         private AdmissionSession _admission;
@@ -1680,15 +1683,16 @@ namespace NthLife.UI.Tests
             }
 
             play.Year();
+            play.Work.AskColleague(Missed(play.Work, WorkEventKind.ServerOutage));
             for (var i = 0; i < WorkCardData.MaxButtons + 1; i++)
             {
                 play.Work.Miss(new WorkEvent(
                     i % 2 == 0 ? WorkEventKind.ForcedOvertime : WorkEventKind.TeamResignation, 300 + i));
             }
 
-            WorkCardPopup popup = Build<WorkCardPopup>();
-            popup.Bind(play.Presenter().InboxCard(item => { }, () => { }, () => { }));
-            AssertCardFits(popup);
+            WorkCardData card = play.Presenter().InboxCard(item => { }, () => { }, () => { });
+            Assert.That(card.Message, Does.Contain("동료의 부탁은").And.Contain("남아요"), "[모두 정리]해도 빚은 남아요 (E-04)");
+            AssertAllFit(card);
         }
 
         // 업무함에서 연 카드는 늦었다는 줄과 [나중에]가 더 있어요.

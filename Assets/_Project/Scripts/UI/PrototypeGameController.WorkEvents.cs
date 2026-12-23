@@ -118,10 +118,12 @@ namespace NthLife.UI
                 () => Guarded(() => OnDeadlineSkipped(late)), LaterButton(late)), WorkEventKind.DeadlineOvertime, late);
         }
 
+        // 줄일 기술 부채가 없으면 [원인까지 찾기]는 멘탈만 쓰니 내놓지 않아요 (게시판 47).
         private void ShowOutageCard(InboxItem late)
         {
+            Action dig = _work.TechDebt > 0 ? () => Guarded(() => OnOutageHandled(late, true)) : null;
             ShowEventCard(WorkEventPresenter.Outage(() => Guarded(() => OnOutageHandled(late, false)),
-                LaterButton(late), () => Guarded(() => OnOutageHandled(late, true))), WorkEventKind.ServerOutage, late);
+                LaterButton(late), dig), WorkEventKind.ServerOutage, late);
         }
 
         private void ShowCard(WorkCardData data)
