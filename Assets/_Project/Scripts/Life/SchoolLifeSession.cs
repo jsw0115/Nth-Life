@@ -277,11 +277,7 @@ namespace NthLife.Life
             SlotsDone = 0;
             IsEarlyEnded = false;
             _hospitalPending = _parentingPending = false;
-            _retakeYears = 0;
-            _universityYears = 0;
-            _leaveYears = 0;
-            _jobPrepYears = 0;
-            _prepYearsAtResign = 0;
+            _retakeYears = _universityYears = _leaveYears = _jobPrepYears = _prepYearsAtResign = 0;
             _working = false;
             SetRecoveryBonus(null, 0); // 집 쉬기 덤은 한 인생의 것: 새 인생은 본가(0%)에서 시작해요 (결정 456)
             _workStartSlot = -1;

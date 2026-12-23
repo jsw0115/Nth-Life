@@ -305,10 +305,9 @@ namespace NthLife.UI
             {
                 _grade.Map.SetHint(UiText.SleepHint, false);
             }
-            else if (_loop.Queued.HasValue)
+            else if (_loop.Queued is Place queued) // 버튼과 같은 이름으로 불러요 (게시판 62)
             {
-                string next = UiText.TownName(_loop.Queued.Value, _session.TownStage); // 버튼과 같은 이름 (게시판 62)
-                _grade.Map.SetHint($"다음은 {next} · 다시 누르면 취소", false);
+                _grade.Map.SetHint($"다음은 {UiText.TownName(queued, _session.TownStage)} · 다시 누르면 취소", false);
             }
             else
             {
