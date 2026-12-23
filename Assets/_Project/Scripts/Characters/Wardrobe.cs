@@ -36,6 +36,16 @@ namespace NthLife.Characters
             }
         }
 
+        /// <summary>결제 상품 (목록 순서대로).</summary>
+        public IEnumerable<OutfitData> Products => Array.FindAll(Table.outfits, IsPaid);
+
+        /// <summary>그 상품 이름의 옷. 없으면 null.</summary>
+        public OutfitData FindProduct(string product)
+        {
+            return string.IsNullOrEmpty(product) ? null
+                : Array.Find(Table.outfits, outfit => outfit.product == product);
+        }
+
         /// <summary>가격도 상품 이름도 없으면 기본 착장이에요.</summary>
         public static bool IsDefault(OutfitData outfit) => outfit.price <= 0 && string.IsNullOrEmpty(outfit.product);
 

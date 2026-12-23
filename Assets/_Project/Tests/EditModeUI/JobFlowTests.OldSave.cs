@@ -33,6 +33,7 @@ namespace NthLife.UI.Tests
                 {
                     "inbox_kinds", "inbox_days", "inbox_assignees", "situation_turns", "members_delegated", "members_moved",
                     "queue_days", "active_day", "large_text", "moments", "paid_level", "seen_words",
+                    "purchases", "transaction_id", "product_id", "bought_at",
                 }),
                 ["사직 뒤 취준"] = (() => ResignedRig(false), new[] { "prep_years_at_resign" }),
                 ["노후"] = (OldAgeRig, new[] { "spending_level", "child_helped" }),
@@ -267,6 +268,8 @@ namespace NthLife.UI.Tests
             });
             rig.Saves.Data.account.settings.large_text = true;
             rig.Saves.Data.account.seen_words = 1;
+            rig.Saves.Data.account.purchases.Add(
+                new PurchaseData { transaction_id = "t1", product_id = "outfit_premium_campus", bought_at = 1L });
             rig.Get<LifeCoins>("_coins").ForPromotion(2); // 취업 코인은 첫 출근 때 이미 받았어요
             return rig;
         }

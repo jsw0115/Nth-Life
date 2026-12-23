@@ -1,0 +1,105 @@
+using System.IO;
+using NthLife.Characters;
+using NthLife.DataModels;
+using NUnit.Framework;
+
+namespace NthLife.Tests
+{
+    /// <summary>
+    /// 결제 상품 지급 규칙이에요: 같은 거래 번호는 한 번만, 옷장에만 넣고 코인·돈은 건드리지 않아요 (게시판 29, 결정 649).
+    /// </summary>
+    public sealed class PurchaseTests
+    {
+        private const string Suit = "outfit_premium_white_suit";
+
+        private Wardrobe _wardrobe;
+        private AccountData _account;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _wardrobe = new Wardrobe(TestData.Outfits());
+            _account = new AccountData();
+        }
+
+        [Test]
+        public void SameTransactionIsGrantedOnce()
+        {
+            var bought = new StoreTransaction("t1", Suit);
+            Assert.That(Grant(bought, 100L), Is.EqualTo(GrantResult.Granted));
+            Assert.That(Grant(bought, 200L), Is.EqualTo(GrantResult.AlreadyGranted));
+            Assert.That(_account.closet.owned, Is.EqualTo(new[] { "premium_white_suit" }));
+            Assert.That(_account.purchases.Count, Is.EqualTo(1));
+            PurchaseData record = _account.purchases[0];
+            Assert.That((record.transaction_id, record.product_id, record.bought_at), Is.EqualTo(("t1", Suit, 100L)));
+        }
+
+        [TestCase("", Suit)]
+        [TestCase(null, Suit)]
+        [TestCase("t1", "outfit_nothing")]
+        [TestCase("t1", "")]
+        [TestCase("t1", null)]
+        public void BadTransactionIsNotRecorded(string id, string product)
+        {
+            Assert.That(Grant(new StoreTransaction(id, product), 1L), Is.EqualTo(GrantResult.Rejected));
+            Assert.That(_account.purchases, Is.Empty);
+            Assert.That(_account.closet.owned, Is.Empty);
+        }
+
+        // 유료 상품은 옷만 줘요: 코인·환생석·입은 옷은 그대로예요 (명세서 8-4, 정정당당).
+        [Test]
+        public void GrantOnlyAddsTheOutfit()
+        {
+            _account.closet.coins = 7;
+            _account.closet.equipped = "shop_mint_hoodie";
+            _account.rebirth_stones = 3;
+            Grant(new StoreTransaction("t1", Suit), 1L);
+            Assert.That(_account.closet.coins, Is.EqualTo(7));
+            Assert.That(_account.closet.equipped, Is.EqualTo("shop_mint_hoodie"));
+            Assert.That(_account.rebirth_stones, Is.EqualTo(3));
+        }
+
+        [Test]
+        public void RestoreGivesBackRecordedOutfitsAndCanRepeat()
+        {
+            Grant(new StoreTransaction("t1", Suit), 1L);
+            _account.closet.owned.Clear();
+            var nothing = new StoreTransaction[0];
+            Assert.That(Purchases.Restore(_account, _wardrobe, nothing, 2L), Is.EqualTo(1));
+            Assert.That(Purchases.Restore(_account, _wardrobe, nothing, 3L), Is.Zero);
+            Assert.That(_account.closet.owned, Is.EqualTo(new[] { "premium_white_suit" }));
+            Assert.That(_account.purchases.Count, Is.EqualTo(1), "복원은 내역을 늘리지 않아요");
+        }
+
+        [Test]
+        public void RestoreGrantsPastStoreTransactionsOnce()
+        {
+            var store = new FakeStore();
+            Assert.That(store.Buy(Suit).HasValue, Is.True);
+            Assert.That(store.Buy("outfit_premium_campus").HasValue, Is.True);
+            Assert.That(Purchases.Restore(_account, _wardrobe, store.Past(), 1L), Is.EqualTo(2));
+            Assert.That(Purchases.Restore(_account, _wardrobe, store.Past(), 2L), Is.Zero);
+            Assert.That(_account.purchases.Count, Is.EqualTo(2));
+        }
+
+        // 기록에 있는 상품이 데이터에서 사라져도 복원이 죽지 않아요.
+        [Test]
+        public void RestoreSkipsProductsTheDataNoLongerHas()
+        {
+            _account.purchases.Add(new PurchaseData { transaction_id = "old", product_id = "gone", bought_at = 1L });
+            Assert.That(Purchases.Restore(_account, _wardrobe, new StoreTransaction[0], 2L), Is.Zero);
+            Assert.That(_account.closet.owned, Is.Empty);
+        }
+
+        // 가짜 결제는 출시 빌드에 아예 없어야 해요: 파일 전체가 에디터 전용이에요.
+        [Test]
+        public void FakeStoreIsCompiledOnlyInTheEditor()
+        {
+            string source = File.ReadAllText("Assets/_Project/Scripts/Characters/FakeStore.cs").Trim();
+            Assert.That(source, Does.StartWith("#if UNITY_EDITOR").And.EndsWith("#endif"));
+        }
+
+        private GrantResult Grant(StoreTransaction transaction, long at) =>
+            Purchases.Grant(_account, _wardrobe, transaction, at);
+    }
+}
