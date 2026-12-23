@@ -632,6 +632,10 @@ namespace NthLife.UI.Tests
                 SetSlotsDone(rig, rig.Session.SlotsDone / 4 * 4 + 1);
                 rig.Call("RollFamilyAtSlotEnd");
                 Assert.That(partner.DateDue, Is.False);
+                partner.Meet("지우", 1, "카페", 5);
+                rig.Call("RollFamilyAtSlotEnd");
+                Assert.That(partner.MeetMental, Is.EqualTo(5));
+                Assert.That(rig.Get<Queue<string>>("_familyFloats"), Is.Empty);
             }
         }
 
@@ -671,6 +675,45 @@ namespace NthLife.UI.Tests
                 Assert.That((bool)rig.Call("ShowFamilyCardIfDue"), Is.True);
                 Assert.That(CardTitle(rig), Is.EqualTo("집이 좁아졌어요"));
             }
+        }
+
+        // 해의 마지막 칸에는 접어도 진행할 시간이 없어요. 위기 카드를 그대로 두고 답을 기다려요 (게시판 3-3-2).
+        [Test]
+        public void LastSlotCrisisCardStaysThroughBackground()
+        {
+            using (TownRig rig = LastSlotCrisisRig())
+            {
+                BackgroundFor(rig, 1000);
+                rig.Call("Update");
+                Assert.That(CardTitle(rig), Is.EqualTo("요즘 서운해 보여요"));
+                Assert.That(YearEndShown(rig), Is.False);
+            }
+        }
+
+        // 앱을 죽였다 켜도 마지막 칸의 위기 카드가 결산보다 먼저예요.
+        [Test]
+        public void LastSlotCrisisCardComesFirstAfterRelaunch()
+        {
+            using (TownRig rig = LastSlotCrisisRig())
+            {
+                var clock = new FakeClock { Today = TownRig.DefaultDay, UtcNow = TownRig.DefaultDay.AddMinutes(10) };
+                using (TownRig again = TownRig.Build(rig.Files, clock))
+                {
+                    Assert.That(CardTitle(again), Is.EqualTo("요즘 서운해 보여요"));
+                    Assert.That(YearEndShown(again), Is.False);
+                }
+            }
+        }
+
+        // 연애 중인 직장인의 해 마지막 칸이 끝나며 위기 카드가 떴어요.
+        private static TownRig LastSlotCrisisRig()
+        {
+            TownRig rig = DatingRig(30);
+            ReachLastSlot(rig);
+            rig.Set("_familyRandom", new ConstantRandom(0.0)); // 이별이 뽑혀요
+            rig.PassDaysUntil(() => rig.Loop.Slot == null);
+            Assert.That(CardTitle(rig), Is.EqualTo("요즘 서운해 보여요"));
+            return rig;
         }
 
         private static void Meet(TownRig rig)

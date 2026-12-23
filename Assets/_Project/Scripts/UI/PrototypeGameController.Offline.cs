@@ -81,11 +81,16 @@ namespace NthLife.UI
             FinishOffline(report, showStop);
         }
 
+        // 칸 사이에 단계 화면(결산·휴학·졸업)만 남았으면 진행할 시간이 없어요. 이때 카드를 접거나 넘기면 답하기 전에 화면이
+        // 넘어가서, 은퇴·휴학에서 답 없는 이별이 돼요 (게시판 3-3-2).
+        private bool NothingLeftToRun => _span == null && _loop != null && _loop.Slot == null
+            && (StageStepDue() || _session.IsSchoolLifeComplete);
+
         // 연애·아기 계획·좁아진 집 카드는 꺼 둔 진행을 안 멈춰요 (E-08). 접고 진행하면 남은 것은 Update가 다시 띄워요.
         // CloseWorkCard는 저장 때를 지금으로 바꿔서 여기서 쓰지 않아요.
         private void FoldFamilyCard()
         {
-            if (_familyCardOpen && !FamilyStopsDue && _workCard.gameObject.activeSelf)
+            if (_familyCardOpen && !FamilyStopsDue && !NothingLeftToRun && _workCard.gameObject.activeSelf)
             {
                 _workCard.Hide();
                 _familyCardOpen = false;

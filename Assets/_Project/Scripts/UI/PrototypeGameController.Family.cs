@@ -66,7 +66,7 @@ namespace NthLife.UI
         // 답 없는 만남은 다음 칸 끝이면 사귀는 걸로 정해요 (E-08). 꺼 둔 동안이면 카드 대신 요약 줄로 알아요.
         private void KeepUnansweredMeet()
         {
-            if (MeetDue)
+            if (MeetDue && !_session.IsEarlyEnded)
             {
                 _familyFloats.Enqueue(UiText.MetKeptText(_partner.Name));
                 _partner.Keep();
