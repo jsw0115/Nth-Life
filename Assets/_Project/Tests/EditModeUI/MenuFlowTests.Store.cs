@@ -92,6 +92,20 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 저장할 수 없으면 구매처럼 복원도 안 해요: "되살렸어요"라고 한 옷이 앱을 끄면 사라져요.
+        [Test]
+        public void NothingIsRestoredWhenTheSaveCannotBeWritten()
+        {
+            using (TownRig rig = TownRig.AtAcademy(NewerThanApp()))
+            {
+                rig.Set("_store", new FakeStore());
+                rig.Call("OpenShop");
+                ClayButton restore = rig.Get<WorkCardPopup>("_workCard").GetComponentsInChildren<ClayButton>()
+                    .First(b => b.GetComponentInChildren<TMP_Text>().text.Contains("복원"));
+                Assert.That(restore.GetComponentInChildren<Button>().interactable, Is.False);
+            }
+        }
+
         // 시험 결제를 넣고 상점에서 화이트 정장을 사요.
         private static void BuySuit(TownRig rig)
         {
