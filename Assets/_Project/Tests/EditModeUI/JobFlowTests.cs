@@ -1699,11 +1699,11 @@ namespace NthLife.UI.Tests
         }
 
         // 고교 3년을 (생존 게이지를 채우며) 마친 학교 세션을 넣고 BuildSessions로 그 판의 세션을 만들어요.
-        internal static void EnterAfterHighSchool(TownRig rig, string gender)
+        internal static void EnterAfterHighSchool(TownRig rig, string gender, params GaugeType[] talents)
         {
             PrototypeRulesData rules = TestData.Rules();
             var school = new SchoolLifeSession(TestData.Choices(), TestData.Schools(), rules, new SystemRandom(7));
-            school.Start(rules.allowance_per_slot.Length - 1, gender, TestData.GeneralHigh);
+            school.Start(rules.allowance_per_slot.Length - 1, gender, TestData.GeneralHigh, talents);
             for (var i = 0; i < 3 * GameCalendar.SlotsPerYear; i++)
             {
                 PlaySchoolSlot(school);
