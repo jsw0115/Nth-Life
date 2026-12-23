@@ -33,6 +33,11 @@ namespace NthLife.DataModels
         public bool leave_due;
         /// <summary>자녀 목록 (태어난 차례, 많아야 3명, 예전 세이브는 빈 목록).</summary>
         public List<ChildSaveData> children = new List<ChildSaveData>();
+        // 연애 상대 칸은 돈 세션이 없는 대학에서도 담아요 (컨트롤러가 CaptureExtras에서 써요, 게시판 69).
+        /// <summary>연애 상대·배우자 이름 (예전 세이브는 빈 글자, 켤 때 정해요).</summary>
+        public string partner_name = "";
+        /// <summary>처음에 고른 연애 상대 성별 (빈 글자면 나와 다른 성별, 결정 630).</summary>
+        public string partner_gender = "";
     }
 
     /// <summary>자녀 한 명이에요 (<c>Child</c>, 구현계획_가족 Task 7, 결정 447·480).</summary>

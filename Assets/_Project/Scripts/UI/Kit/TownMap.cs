@@ -14,7 +14,7 @@ namespace NthLife.UI
     /// 마을이에요 (마을 방치 화면 설계 5·6장). 아래의 장소 버튼을 누르면 알려 주고, 걷는 동안은 사람들이 지나가는
     /// 거리를, 도착하면 그 장소의 안을 보여 줘요. 사람은 부품 캐릭터라 동작마다 팔·다리가 움직여요 (결정 297).
     /// </summary>
-    public sealed class TownMap : MonoBehaviour
+    public sealed partial class TownMap : MonoBehaviour
     {
         private const float RoleMinFontSize = 6f; // 버튼의 "유료"·값 범위 글자가 줄어드는 가장 작은 크기 (초안)
         private const float WalkSpeed = 0.3f; // 장면 비율/초 (점으로 48점쯤)
@@ -617,8 +617,7 @@ namespace NthLife.UI
             }
         }
 
-        private IReadOnlyList<PixelScenes.Person> Crowd =>
-            _companions != null && CurrentScene == _away ? _companions : _scene?.people;
+        private IReadOnlyList<PixelScenes.Person> Crowd => _standing;
 
         private Vector2? Seat => _mySeat.HasValue && CurrentScene == _away ? _mySeat : _scene?.seat;
 
@@ -737,7 +736,7 @@ namespace NthLife.UI
 
         private void DressPeople(string scene)
         {
-            IReadOnlyList<PixelScenes.Person> crowd = Crowd;
+            IReadOnlyList<PixelScenes.Person> crowd = _standing = Compose(scene);
             for (int i = 0; i < _people.Length; i++)
             {
                 PixelScenes.Person person = crowd != null && i < crowd.Count ? crowd[i] : null;

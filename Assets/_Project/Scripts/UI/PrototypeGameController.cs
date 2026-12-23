@@ -286,8 +286,7 @@ namespace NthLife.UI
             _delay = 0f;
             _afterPopup = null; // 앞 판(깨진 이어 하기 포함)의 팝업·이직 시즌 동작을 남기지 않아요 (최종 리뷰)
             _afterTransfer = null;
-            _loveNote = FamilyNote.None; // 앞 판에서 못 띄운 연애 쪽지를 남기지 않아요
-            _familyFloats.Clear();
+            ClearFamily();
         }
 
         // 아래 버튼 위 안내: 다음에 할 일을 고르라고 하고, 예약한 뒤에는 무엇이 예약됐는지 알려 줘요 (결정 310).
@@ -633,6 +632,7 @@ namespace NthLife.UI
             town.Hud = _presenter.Grade(false).Hud;
             _grade.Bind(town);
             _grade.Map.SetAffordable(_loop, Employed); // 직장의 [취미]는 닫혀 보이지 않아요 (구현계획_직장말풍선 E4)
+            ShowFamilyAtHome();
             ShowOffice(true);
         }
 
@@ -753,6 +753,7 @@ namespace NthLife.UI
             ClearNight();
             LeaveOffice();
             _grade.Map.SetPerson(_look, null); // 구경하는 동안은 옷장 옷이 아니라 고교 교복이에요 (게시판 83-4)
+            _grade.Map.SetFamily(null);
             _grade.Bind(_presenter.Tour());
             _grade.SetStatus("장소를 눌러 고교 생활을 구경해요");
             _grade.Map.SetDate(null);

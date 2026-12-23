@@ -48,15 +48,31 @@ namespace NthLife.UI
         private FamilyEvent RollFamilyAtSlotEnd()
         {
             FamilyEvent university = _university.RollFamily();
-            if (_finance == null || _session.IsEarlyEnded)
+            if (university == FamilyEvent.BrokeUp)
             {
-                return university;
+                _partner.Forget();
             }
 
+            if (_finance != null && !_session.IsEarlyEnded)
+            {
+                RollLedgerAtSlotEnd();
+            }
+
+            ShowFamilyAtHome(); // 만남·이별·자녀 나이를 이름과 집에 바로 보여요
+            return university;
+        }
+
+        private void RollLedgerAtSlotEnd()
+        {
             _loveNote = _finance.RollFamilySlot(_familyRandom, Employed != null);
             if (_loveNote == FamilyNote.BrokeUpOffice)
             {
                 _work.OfficeBreakup();
+            }
+
+            if (_loveNote == FamilyNote.BrokeUp || _loveNote == FamilyNote.BrokeUpOffice)
+            {
+                _partner.Forget();
             }
 
             bool met = _loveNote == FamilyNote.Met || _loveNote == FamilyNote.MetOffice;
@@ -66,7 +82,6 @@ namespace NthLife.UI
             }
 
             RollChildrenAtSlotEnd();
-            return university;
         }
 
         // 한 해 마지막 칸이면 출산 한 번(→ 성별), 그리고 칸마다 자녀 나이를 한 번 넘겨요 (F14·결정 480). 취준 해에도 해요.
@@ -147,6 +162,7 @@ namespace NthLife.UI
         private void OnMarry()
         {
             _finance.Marry(_work, _familyRandom);
+            ShowFamilyAtHome();
             if (CanSaveLife) // 받은 기록을 못 남기면 코인도 주지 않아요 (게시판 30)
             {
                 PayCoins(_coins.ForMoment(CoinMoment.Married), "결혼");
@@ -206,8 +222,7 @@ namespace NthLife.UI
         // 아기 소식 카드부터예요 (결정 473).
         private void ShowNameCard()
         {
-            IEnumerable<string> taken = _finance.Family.Children.Select(c => c.Name).Append(_name); // 형제와 내 이름은 빼요
-            ShowCard(FamilyPresenter.NameCard(ChildNames.Pick(_familyRandom, NameChoices, taken),
+            ShowCard(FamilyPresenter.NameCard(ChildNames.Pick(_familyRandom, NameChoices, TakenNames()),
                 _finance.Family.PendingSex, name => Guarded(() => OnNamePicked(name)), () => Guarded(ShowNameCard)));
         }
 
@@ -219,6 +234,7 @@ namespace NthLife.UI
         {
             SoundPlayer.Play(SfxId.Baby);
             _familyFloats.Enqueue("첫만남이용권 " + UiText.PayFloat(_finance.AcceptBirth(name)));
+            ShowFamilyAtHome();
             if (!CanTakeLeave)
             {
                 CloseWorkCard();

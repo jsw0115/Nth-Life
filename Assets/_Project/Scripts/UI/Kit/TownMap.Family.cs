@@ -1,0 +1,103 @@
+using System.Collections.Generic;
+using NthLife.Characters;
+using NthLife.Core;
+using NthLife.DataModels;
+using NthLife.Life;
+using UnityEngine;
+
+namespace NthLife.UI
+{
+    /// <summary>집에 함께 사는 가족 한 사람이에요 (게시판 69). 이름으로 생김새가 늘 같아요.</summary>
+    public sealed class FamilyMember
+    {
+        public string Name { get; set; }
+        public string Gender { get; set; }
+
+        /// <summary>모습의 단계 (elementary·middle·high·university·worker·senior).</summary>
+        public string Stage { get; set; }
+
+        /// <summary>몸 크기 (1이 그 단계의 크기, 어린 아이는 작아요).</summary>
+        public float Size { get; set; } = 1f;
+
+        /// <summary>나(주인공)의 피부색을 이어받아요 (자녀).</summary>
+        public bool MySkin { get; set; }
+    }
+
+    // 집의 가족이에요 (게시판 69·3-3). 대신 보여 주는 장면(SetAway)이 아닌 집에서만 붙박이(부모님)보다 먼저 서요.
+    // 한 장면에 나 말고 PeopleSlots명까지라 가족이 먼저이고 남는 자리에 붙박이가 서요.
+    public sealed partial class TownMap
+    {
+        private readonly List<FamilyMember> _household = new List<FamilyMember>();
+        private IReadOnlyList<PixelScenes.Person> _standing;
+
+        /// <summary>지금 장면에 선 사람들이에요 (나 말고, 앞에서부터 PeopleSlots명이 보여요).</summary>
+        public IReadOnlyList<PixelScenes.Person> Standing => _standing;
+
+        /// <summary>집에 함께 사는 가족이에요 (배우자 먼저, 그다음 태어난 차례). null이면 없어요.</summary>
+        public void SetFamily(IEnumerable<FamilyMember> family)
+        {
+            _household.Clear();
+            if (family != null)
+            {
+                _household.AddRange(family);
+            }
+
+            if (CurrentScene != null && PixelScenes.IsHome(CurrentScene))
+            {
+                DressPeople(CurrentScene);
+                Apply();
+            }
+        }
+
+        private IReadOnlyList<PixelScenes.Person> Compose(string scene)
+        {
+            IReadOnlyList<PixelScenes.Person> own = _companions != null && scene == _away ? _companions : _scene?.people;
+            if (_household.Count == 0 || scene == _away || !PixelScenes.IsHome(scene))
+            {
+                return own;
+            }
+
+            Vector2[] spots = PixelScenes.FamilySpots(scene);
+            var all = new List<PixelScenes.Person>();
+            for (int i = 0; i < _household.Count && i < spots.Length; i++)
+            {
+                all.Add(Stand(_household[i], spots[i]));
+            }
+
+            all.AddRange(own ?? new PixelScenes.Person[0]);
+            return all;
+        }
+
+        private PixelScenes.Person Stand(FamilyMember member, Vector2 spot) => new PixelScenes.Person
+        {
+            who = CharacterKeys.For(member.Gender, member.Stage), name = member.Name, spot = spot, look = LookOf(member),
+        };
+
+        /// <summary>
+        /// 그 사람의 모습이에요. 이름으로 정해서 집·카페·카드에서 늘 같아요. 부품 에셋이 없으면 null이에요.
+        /// </summary>
+        public PixelLook LookOf(FamilyMember member)
+        {
+            Wardrobe wardrobe = _parts != null ? _parts.Wardrobe : null;
+            if (wardrobe == null)
+            {
+                return null;
+            }
+
+            Appearance look = Appearance.Roll(wardrobe.Table, member.Gender, new SystemRandom(Seed(member.Name, 0)));
+            look.Skin = member.MySkin ? _look.Skin : look.Skin;
+            OutfitData outfit = Wardrobe.InSeason(wardrobe.DefaultFor(member.Gender, member.Stage, null), Weather);
+            CharacterParts.StageScale stage = _parts.Rig.Stage(member.Stage);
+            var scale = new Vector3(stage.legs * member.Size, stage.torso * member.Size,
+                stage.head * (1f + member.Size) / 2f); // 작아도 머리는 덜 줄어요
+            var parts = new List<KeyValuePair<string, string>>();
+            foreach (CharacterLayer layer in CharacterLayers.For(
+                wardrobe.Table, look, outfit, member.Gender, member.Stage))
+            {
+                parts.Add(new KeyValuePair<string, string>(layer.Part, layer.Color));
+            }
+
+            return PixelLook.From(parts, scale);
+        }
+    }
+}

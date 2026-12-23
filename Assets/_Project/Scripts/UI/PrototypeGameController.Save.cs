@@ -114,6 +114,7 @@ namespace NthLife.UI
         {
             life.name = _name;
             life.rival = _rival.ToSave();
+            _partner.Save(life.family);
             life.play_seconds = (long)Math.Max(0f, Time.realtimeSinceStartup - _startedAt);
             life.pending_events.claimed_kind = _claimedEvent;
             if (life.finance.has_finance)
@@ -181,6 +182,7 @@ namespace NthLife.UI
             {
                 _name = life.name ?? string.Empty;
                 _rival = Rival.From(life.rival);
+                _partner = Partner.From(life.family);
                 RestorePlaySeconds(life.play_seconds);
                 RestoreClaimed(life.pending_events.claimed_kind);
                 SyncTeamRest(); // 의자 쉬기 덤은 저장하지 않아서 팀에서 다시 넣어요 (주거가 없어도 해요)
