@@ -18,7 +18,6 @@ namespace NthLife.UI
         private const float FloatRise = 1.5f; // 떠오르는 높이 (시안 단위, 초안, 게시판 61). 칩 줄 위 여백(18)이 좁아요
         private const float FloatOverlap = 4f; // 칩 위쪽 안여백만큼만 겹쳐서 글자는 안 가려요 (초안, 게시판 61)
         private const float FloatFontSize = 11f;
-        private const float TwoLineFontSize = 7f; // 두 줄 글자(결정 558)도 그 여백에 들어가는 크기 (초안, 게시판 61)
         private const int FloatSortingOrder = 1; // 뒤에 오는 상태 카드보다 위에 그려요
         private const float TimeMinFontSize = 7f; // 시간 칩 글자가 줄어드는 가장 작은 크기 (시안 단위, 초안, 게시판 25)
         private const string MoneyMark = " ›"; // 돈 칩이 눌리는 칩일 때 글자 끝에 붙어요 (결정 370, 결정 422: U+203A, 폰트에 있어요)
@@ -29,6 +28,7 @@ namespace NthLife.UI
         [SerializeField] private TextMeshProUGUI _moneyFloat;
         [SerializeField] private TextMeshProUGUI _titleLine;
         private float _floatLeft;
+        private string _nextFloat; // 두 줄 글자의 아랫줄이에요. 윗줄이 사라지면 이어 떠요 (결정 651)
         [SerializeField] private Button _timeButton;
         private bool _timeTappable;
         [SerializeField] private Button _moneyButton;
@@ -130,13 +130,13 @@ namespace NthLife.UI
             ShowMoney();
         }
 
-        /// <summary>돈 칩 위에서 글자가 떠올랐다 사라져요. quiet면 돈 소리를 이미 낸 글자라 조용해요.</summary>
+        /// <summary>
+        /// 돈 칩 위에서 글자가 떠올랐다 사라져요. 두 줄이면 한 줄씩 차례로 떠요 (결정 651).
+        /// quiet면 돈 소리를 이미 낸 글자라 조용해요.
+        /// </summary>
         public void FloatMoney(string text, bool quiet = false)
         {
-            FitFloat(text.Contains("\n"));
-            _moneyFloat.text = text;
-            _floatLeft = TownMap.FloatSeconds;
-            Apply();
+            Rise(text);
             if (!quiet)
             {
                 SoundPlayer.PlayMoney(text);
@@ -146,6 +146,7 @@ namespace NthLife.UI
         /// <summary>떠오르는 글자를 바로 지워요. 화면이 바뀔 때 부르면 돌아와도 다시 떠오르지 않아요.</summary>
         public void ClearFloat()
         {
+            _nextFloat = null;
             _floatLeft = 0f;
             Apply();
         }
@@ -154,6 +155,22 @@ namespace NthLife.UI
         public void Step(float seconds)
         {
             _floatLeft = Mathf.Max(0f, _floatLeft - seconds);
+            if (_floatLeft <= 0f && _nextFloat != null)
+            {
+                Rise(_nextFloat);
+                return;
+            }
+
+            Apply();
+        }
+
+        private void Rise(string text)
+        {
+            int split = text.IndexOf('\n');
+            _nextFloat = split < 0 ? null : text.Substring(split + 1);
+            FitFloat();
+            _moneyFloat.text = split < 0 ? text : text.Substring(0, split);
+            _floatLeft = TownMap.FloatSeconds;
             Apply();
         }
 
@@ -238,12 +255,12 @@ namespace NthLife.UI
             return text;
         }
 
-        // 칩 줄 위 여백에 들어가게 위아래 안여백을 없애고, 두 줄이면 글자도 줄여요. 씬에 저장된 값이 달라서 띄울 때 맞춰요.
-        private void FitFloat(bool twoLines)
+        // 칩 줄 위 여백에 들어가게 위아래 안여백을 없애요. 씬에 저장된 값이 달라서 띄울 때 맞춰요.
+        private void FitFloat()
         {
             LayoutGroup row = _moneyFloat.transform.parent.GetComponent<LayoutGroup>();
             row.padding = new RectOffset(row.padding.left, row.padding.right, 0, 0);
-            _moneyFloat.fontSize = UiFactory.Px(twoLines ? TwoLineFontSize : FloatFontSize);
+            _moneyFloat.fontSize = UiFactory.Px(FloatFontSize);
         }
 
         // 칩 글자도 아래 상태 칸도 가리지 않게 칩 줄 위 여백에서만 떠올라요 (게시판 61). 씬에 저장된 자리가 달라서 보일 때 옮겨요.

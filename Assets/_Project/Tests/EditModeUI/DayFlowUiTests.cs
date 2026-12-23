@@ -695,6 +695,33 @@ namespace NthLife.UI.Tests
             Assert.That(taps, Is.EqualTo(1), "두 번 이어도 한 번 누르면 한 번이에요");
         }
 
+        // 두 줄 월급 글자는 같은 크기로 한 줄씩 차례로 떠요 (결정 651).
+        [Test]
+        public void HudTwoLineMoneyFloatsOneLineAtATime()
+        {
+            GradeView view = BuildGrade();
+            view.Hud.FloatMoney("+₩300,000\n생활비 대출 −₩10,000");
+            TextMeshProUGUI label = view.Hud.GetComponentsInChildren<TextMeshProUGUI>(true)
+                .First(t => t.text == "+₩300,000");
+            Assert.That(label.fontSize, Is.EqualTo(UiFactory.Px(11f)));
+            view.Hud.Step(TownMap.FloatSeconds);
+            Assert.That(view.Hud.MoneyFloatShown, Is.True, "아랫줄이 이어 떠요");
+            Assert.That(view.Hud.MoneyFloatText, Is.EqualTo("생활비 대출 −₩10,000"));
+            Assert.That(label.fontSize, Is.EqualTo(UiFactory.Px(11f)));
+            view.Hud.Step(TownMap.FloatSeconds);
+            Assert.That(view.Hud.MoneyFloatShown, Is.False);
+        }
+
+        [Test]
+        public void HudClearFloatDropsTheSecondLine()
+        {
+            GradeView view = BuildGrade();
+            view.Hud.FloatMoney("+₩1\n+₩2");
+            view.Hud.ClearFloat();
+            view.Hud.Step(TownMap.FloatSeconds);
+            Assert.That(view.Hud.MoneyFloatShown, Is.False);
+        }
+
         [Test]
         public void HudClearFloatHidesAtOnce()
         {

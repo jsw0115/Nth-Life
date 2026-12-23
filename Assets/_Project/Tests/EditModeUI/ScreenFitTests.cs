@@ -1589,9 +1589,11 @@ namespace NthLife.UI.Tests
             float top = view.GetComponentsInChildren<TMP_Text>().Where(label => !label.transform.IsChildOf(pill))
                 .Max(label => Top(label.rectTransform)); // 가장 위의 글자는 칩 글자예요
             var frame = (RectTransform)view.transform;
-            for (float t = 0f; t < TownMap.FloatSeconds - 0.05f; t += 0.1f)
+            float whole = TownMap.FloatSeconds * text.Split('\n').Length; // 두 줄은 한 줄씩 떠요 (결정 651)
+            for (float t = 0f; t < whole - 0.05f; t += 0.1f)
             {
                 view.Hud.Step(t == 0f ? 0f : 0.1f);
+                LayoutRebuilder.ForceRebuildLayoutImmediate(pill);
                 Assert.That(Bottom(pill), Is.GreaterThanOrEqualTo(top - 0.5f), $"{t:F1}초에 가려요: {text}");
                 Assert.That(Top(pill), Is.LessThanOrEqualTo(Top(frame) + 0.5f), $"{t:F1}초에 위로 넘쳐요: {text}");
                 Assert.That(Left(pill), Is.GreaterThanOrEqualTo(Left(frame) - 0.5f), text);
@@ -1607,6 +1609,14 @@ namespace NthLife.UI.Tests
         }
 
         private void AssertMoneyFloatFits(string text)
+        {
+            foreach (string line in text.Split('\n'))
+            {
+                AssertMoneyLineFits(line);
+            }
+        }
+
+        private void AssertMoneyLineFits(string text)
         {
             GradeView view = Build<GradeView>();
             view.Bind(WorkGrade());
