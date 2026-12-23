@@ -250,6 +250,24 @@ namespace NthLife.Tests
             Assert.That(report.Lines, Is.Empty);
         }
 
+        // 육아 칸으로 시작한 해의 사직서도 휴직이 끝난 칸에 한 번만 업무함에 와요. 그 날짜의 야근은 버려요.
+        [Test]
+        public void ResignationComesOnceAfterTheParentingSlot()
+        {
+            WorkRig();
+            AddTiredMembers(1);
+            _work.Events.Schedule(WorkEventKind.TeamResignation, 0);
+            _work.Events.Schedule(WorkEventKind.ForcedOvertime, 5);
+            _work.StartParentalLeave(1);
+            int leave = GameCalendar.DaysIn(0);
+            Run(Millis(leave - 1));
+            Assert.That(_loop.Kind, Is.EqualTo(SlotKind.Parenting));
+            Assert.That(_work.Inbox.Count, Is.EqualTo(0), "휴직 중에는 기다려요");
+            Run(Millis(20));
+            Assert.That(_work.OnParentalLeave, Is.False);
+            Assert.That(_work.Inbox.Items.Select(i => i.Kind), Is.EqualTo(new[] { WorkEventKind.TeamResignation }));
+        }
+
         private void AddTiredMembers(int count)
         {
             for (var i = 0; i < count; i++)

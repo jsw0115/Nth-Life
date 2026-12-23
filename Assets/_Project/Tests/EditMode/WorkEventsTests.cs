@@ -162,6 +162,22 @@ namespace NthLife.Tests
             Assert.That(events.Active.Kind, Is.EqualTo(WorkEventKind.DeadlineOvertime));
         }
 
+        // 사직서는 육아 칸 날짜여도 남아서 휴직 뒤에 한 번 떠요: 해 시작(0일)에만 오는 일이라 버리면 그해 답할 길이 없어요.
+        [Test]
+        public void ParentingKeepsTheResignation()
+        {
+            var events = new WorkEvents();
+            events.Schedule(WorkEventKind.TeamResignation, 0);
+            events.Schedule(WorkEventKind.ForcedOvertime, 0);
+            events.PassDay(0, false, true);
+            Assert.That(events.Waiting, Is.EqualTo(1), "야근만 버려요");
+            events.PassDay(100, true);
+            Assert.That(events.Active.Kind, Is.EqualTo(WorkEventKind.TeamResignation));
+            events.Claim();
+            events.PassDay(101, true);
+            Assert.That(events.Active, Is.Null, "한 번뿐이에요");
+        }
+
         [Test]
         public void ActivatesOnDay()
         {
