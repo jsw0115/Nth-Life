@@ -678,6 +678,30 @@ namespace NthLife.UI.Tests
             Assert.That(chats, Is.All.Contains("다음 심사까지 실적 +20%"));
         }
 
+        // 가장 높은 직급 말은 한 번만 하고, 그 뒤 해는 그 직급의 햇수를 알려요 (게시판 75).
+        [Test]
+        public void TopRankIsAnnouncedOnceThenCountsYears()
+        {
+            var top = new YearEndReport { Promotion = PromotionOutcome.Top, NewRank = "사원" };
+            WorkPlay play = WorkPlay.Begin(firstYears: 4);
+            string first = play.Presenter().PromotionLines(top).Single();
+            Assert.That(first, Is.EqualTo("승진 · 가장 높은 직급이에요"));
+            play.Year();
+            play.Work.Settle();
+            string next = play.Presenter().PromotionLines(top).Single();
+            Assert.That(next, Is.EqualTo($"승진 · {play.Work.RankName} 2년째"));
+        }
+
+        // 마감의 두드리는 단추는 직급에 맞는 말이에요 (게시판 75).
+        [Test]
+        public void DeadlinePaperFollowsTheRank()
+        {
+            EndingFlowTests.Ceo(out WorkSession ceo);
+            Assert.That(BossPresenter.PaperLabel(WorkPlay.AtLevel(3).Work), Is.EqualTo("서류 쓰기!"));
+            Assert.That(BossPresenter.PaperLabel(WorkPlay.AtLevel(4).Work), Is.EqualTo("결재하기!"));
+            Assert.That(BossPresenter.PaperLabel(ceo), Is.EqualTo("서명하기!"));
+        }
+
         [Test]
         public void NotReviewedYearHasNoScore()
         {

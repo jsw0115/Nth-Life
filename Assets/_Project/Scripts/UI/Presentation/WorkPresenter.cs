@@ -531,7 +531,10 @@ namespace NthLife.UI
                 case PromotionOutcome.Missed:
                     // 정년 해는 다음 심사가 없어서 독기를 약속하지 않아요.
                     return report.Retired ? "승진 누락" : $"승진 누락 · 독기! 다음 심사까지 실적 +{WorkRules.GritPercent}%";
-                case PromotionOutcome.Top: return "승진 · 가장 높은 직급이에요";
+                // 같은 말을 해마다 되풀이하지 않게, 다음 해부터는 햇수를 알려요 (게시판 75).
+                case PromotionOutcome.Top:
+                    return _work.YearsInRank == 0
+                        ? "승진 · 가장 높은 직급이에요" : $"승진 · {_work.RankName} {_work.YearsInRank + 1}년째";
                 default: return $"승진 · 아직 심사 전이에요 ({_work.RankName} {_work.YearsInRank + 1}년째)";
             }
         }

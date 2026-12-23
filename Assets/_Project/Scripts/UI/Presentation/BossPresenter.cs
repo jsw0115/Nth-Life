@@ -184,6 +184,11 @@ namespace NthLife.UI
             card.Face = Face(work);
         }
 
+        /// <summary>마감 연타의 단추 글자예요: 직급이 오르면 서류를 쓰지 않고 결재·서명해요 (게시판 75, 초안).</summary>
+        public static string PaperLabel(WorkSession work) => s_papers[Tier(work)];
+
+        private static readonly string[] s_papers = { "서류 쓰기!", "결재하기!", "서명하기!" };
+
         // 사원~과장 0, 부장~이사 1, 대표 2 (게시판 75의 표: 보상은 같고 글과 고르기만 달라요).
         private static int Tier(WorkSession work) => work.IsCeo ? 2 : work.Level >= 4 ? 1 : 0;
 
