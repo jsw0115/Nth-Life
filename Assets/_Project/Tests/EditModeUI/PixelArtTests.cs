@@ -227,7 +227,7 @@ namespace NthLife.UI.Tests
             foreach (string name in PixelScenes.Names)
             {
                 bool desk = PixelScenes.IsHome(name)
-                    || name is "school" or "company" or "company_ceo" or "lab"
+                    || name is "school" or "company" or "company_ceo" or "lab" or "gov_office"
                         or "academy_class" or "library" or "dorm";
                 PixelScenes.Scene scene = PixelScenes.Find(name);
                 Assert.That(scene.seat.HasValue, Is.EqualTo(desk), name);

@@ -1,0 +1,2887 @@
+{
+ "bank": "exam",
+ "field": "civil",
+ "version": 2,
+ "questions": [
+  {
+   "id": "eq_c_e01",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "빈칸에 바르게 적은 것은? \"___에 친구를 만났어요.\"",
+   "options": [
+    "오렌만",
+    "오랫만",
+    "오랜만",
+    "오랫 만",
+    "오랜 만"
+   ],
+   "answer_index": 2,
+   "explanation": "'오래간만'을 줄인 말이라 '오랜만'으로 적어요.",
+   "template": "c_e_spell_word"
+  },
+  {
+   "id": "eq_c_e02",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "날짜를 묻는 \"오늘이 ___이에요?\"에 바르게 적은 것은?",
+   "options": [
+    "몇일",
+    "며췰",
+    "며칠",
+    "메칠",
+    "몇 일"
+   ],
+   "answer_index": 2,
+   "explanation": "날짜를 묻거나 셀 때는 '며칠'로 적어요.",
+   "template": "c_e_spell_word"
+  },
+  {
+   "id": "eq_c_e03",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "\"저녁을 먹고 ___를 했어요.\"에 바르게 적은 것은?",
+   "options": [
+    "설겆이",
+    "설거치",
+    "설것이",
+    "설겉이",
+    "설거지"
+   ],
+   "answer_index": 4,
+   "explanation": "먹은 그릇을 씻는 일은 '설거지'로 적어요.",
+   "template": "c_e_spell_word"
+  },
+  {
+   "id": "eq_c_e04",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "\"방을 ___ 치웠어요.\"에 바르게 적은 것은?",
+   "options": [
+    "깨끋이",
+    "깨끄시",
+    "깨끗히",
+    "깨끗이",
+    "깨끗희"
+   ],
+   "answer_index": 3,
+   "explanation": "'깨끗하다'에서 온 부사는 '깨끗이'로 적어요.",
+   "template": "c_e_spell_adverb"
+  },
+  {
+   "id": "eq_c_e05",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "\"그 일을 ___ 생각해 보았어요.\"에 바르게 적은 것은?",
+   "options": [
+    "곰곰히",
+    "곰공이",
+    "곰곰이",
+    "곰고미",
+    "곰곰희"
+   ],
+   "answer_index": 2,
+   "explanation": "'곰곰' 뒤에는 '-이'를 붙여 '곰곰이'로 적어요.",
+   "template": "c_e_spell_adverb"
+  },
+  {
+   "id": "eq_c_e06",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "\"___ 늦었으니 천천히 가요.\"에 바르게 적은 것은?",
+   "options": [
+    "어차히",
+    "어찌피",
+    "어차피",
+    "어자피",
+    "어짜피"
+   ],
+   "answer_index": 2,
+   "explanation": "'어차피'가 바른 표기예요.",
+   "template": "c_e_spell_adverb"
+  },
+  {
+   "id": "eq_c_e07",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "\"점심에 김치___를 먹었어요.\"에 바르게 적은 것은?",
+   "options": [
+    "찌개",
+    "찌걔",
+    "찌계",
+    "찌깨",
+    "찌게"
+   ],
+   "answer_index": 0,
+   "explanation": "국물을 넣어 끓인 반찬은 '찌개'로 적어요.",
+   "template": "c_e_spell_noun"
+  },
+  {
+   "id": "eq_c_e08",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "잠잘 때 머리를 받치는 물건을 바르게 적은 것은?",
+   "options": [
+    "베게",
+    "베개",
+    "배게",
+    "배개",
+    "베계"
+   ],
+   "answer_index": 1,
+   "explanation": "'베다'에 '-개'가 붙어 '베개'가 돼요.",
+   "template": "c_e_spell_noun"
+  },
+  {
+   "id": "eq_c_e09",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "눈에서 나와 말라붙은 것을 바르게 적은 것은?",
+   "options": [
+    "눈꼽",
+    "눈곱",
+    "눈꼿",
+    "눈곶",
+    "눈곺"
+   ],
+   "answer_index": 1,
+   "explanation": "소리는 '눈꼽'처럼 나도 '눈곱'으로 적어요.",
+   "template": "c_e_spell_noun"
+  },
+  {
+   "id": "eq_c_e10",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "\"할 능력이 있다\"는 뜻으로 바르게 띄어 쓴 것은?",
+   "options": [
+    "할수있어요",
+    "할수 있어요",
+    "할 수 있어요",
+    "할 수있어요",
+    "할 수 있 어요"
+   ],
+   "answer_index": 2,
+   "explanation": "'수'는 홀로 못 쓰는 낱말이지만 앞말과 띄어 써요.",
+   "template": "c_e_spacing"
+  },
+  {
+   "id": "eq_c_e11",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "먹을 양만큼만 던다는 뜻으로 바르게 띄어 쓴 것은?",
+   "options": [
+    "먹 을 만큼 덜어요",
+    "먹을 만큼 덜어요",
+    "먹을 만큼덜어요",
+    "먹을만큼 덜어요",
+    "먹을만큼덜어요"
+   ],
+   "answer_index": 1,
+   "explanation": "'-을' 뒤의 '만큼'은 앞말과 띄어 써요.",
+   "template": "c_e_spacing"
+  },
+  {
+   "id": "eq_c_e12",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "키를 견주는 말을 바르게 띄어 쓴 것은?",
+   "options": [
+    "너만큼키가 커요",
+    "너만큼 키가 커요",
+    "너 만큼 키 가 커요",
+    "너만큼 키 가 커요",
+    "너 만큼 키가 커요"
+   ],
+   "answer_index": 1,
+   "explanation": "이름이나 대명사 뒤의 '만큼'은 조사라 붙여 써요.",
+   "template": "c_e_spacing"
+  },
+  {
+   "id": "eq_c_e13",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "'돕다'와 뜻이 가장 비슷한 말은?",
+   "options": [
+    "미루다",
+    "거들다",
+    "다투다",
+    "감추다",
+    "말리다"
+   ],
+   "answer_index": 1,
+   "explanation": "'거들다'는 남의 일을 함께 도와준다는 뜻이에요.",
+   "template": "c_e_synonym"
+  },
+  {
+   "id": "eq_c_e14",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "'까닭'과 뜻이 가장 비슷한 말은?",
+   "options": [
+    "결과",
+    "이유",
+    "시기",
+    "방법",
+    "장소"
+   ],
+   "answer_index": 1,
+   "explanation": "'까닭'은 일이 생긴 이유를 뜻해요.",
+   "template": "c_e_synonym"
+  },
+  {
+   "id": "eq_c_e15",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "'견주다'와 뜻이 가장 비슷한 말은?",
+   "options": [
+    "비교하다",
+    "기억하다",
+    "반대하다",
+    "포기하다",
+    "정리하다"
+   ],
+   "answer_index": 0,
+   "explanation": "'견주다'는 둘을 맞대어 비교한다는 뜻이에요.",
+   "template": "c_e_synonym"
+  },
+  {
+   "id": "eq_c_e16",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "'증가'의 반대말은?",
+   "options": [
+    "누적",
+    "증감",
+    "확대",
+    "감소",
+    "상승"
+   ],
+   "answer_index": 3,
+   "explanation": "늘어나는 '증가'의 반대는 줄어드는 '감소'예요.",
+   "template": "c_e_antonym"
+  },
+  {
+   "id": "eq_c_e17",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "외국 물건을 사 오는 '수입'의 반대말은?",
+   "options": [
+    "유입",
+    "저장",
+    "수납",
+    "수출",
+    "구입"
+   ],
+   "answer_index": 3,
+   "explanation": "우리 물건을 외국에 파는 것이 '수출'이에요.",
+   "template": "c_e_antonym"
+  },
+  {
+   "id": "eq_c_e18",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "'승낙'의 반대말은?",
+   "options": [
+    "거절",
+    "허락",
+    "수락",
+    "동의",
+    "찬성"
+   ],
+   "answer_index": 0,
+   "explanation": "청을 들어주는 '승낙'의 반대는 '거절'이에요.",
+   "template": "c_e_antonym"
+  },
+  {
+   "id": "eq_c_e19",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "여러 사람이 모여 일을 의논하는 것은?",
+   "options": [
+    "회상",
+    "회수",
+    "회복",
+    "회의",
+    "회송"
+   ],
+   "answer_index": 3,
+   "explanation": "'회의'는 모여서 의논한다는 뜻이에요.",
+   "template": "c_e_meaning"
+  },
+  {
+   "id": "eq_c_e20",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "해야 할 일을 정한 때보다 뒤로 넘긴다는 말은?",
+   "options": [
+    "거들다",
+    "서두르다",
+    "미루다",
+    "따지다",
+    "마치다"
+   ],
+   "answer_index": 2,
+   "explanation": "'미루다'는 일을 뒤로 넘긴다는 뜻이에요.",
+   "template": "c_e_meaning"
+  },
+  {
+   "id": "eq_c_e21",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "아직 오지 않은 일을 미리 헤아려 보는 것은?",
+   "options": [
+    "보상",
+    "회상",
+    "인상",
+    "감상",
+    "예상"
+   ],
+   "answer_index": 4,
+   "explanation": "'예상'은 앞일을 미리 헤아린다는 뜻이에요.",
+   "template": "c_e_meaning"
+  },
+  {
+   "id": "eq_c_e22",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "날을 세는 말 '사흘'은 며칠이에요?",
+   "options": [
+    "5일",
+    "7일",
+    "3일",
+    "4일",
+    "2일"
+   ],
+   "answer_index": 2,
+   "explanation": "하루, 이틀 다음의 '사흘'은 3일이에요.",
+   "template": "c_e_days"
+  },
+  {
+   "id": "eq_c_e23",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "날을 세는 말 '닷새'는 며칠이에요?",
+   "options": [
+    "8일",
+    "5일",
+    "4일",
+    "6일",
+    "9일"
+   ],
+   "answer_index": 1,
+   "explanation": "'닷새'는 다섯 날, 곧 5일이에요.",
+   "template": "c_e_days"
+  },
+  {
+   "id": "eq_c_e24",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "날을 세는 말 '이레'는 며칠이에요?",
+   "options": [
+    "9일",
+    "6일",
+    "10일",
+    "8일",
+    "7일"
+   ],
+   "answer_index": 4,
+   "explanation": "'이레'는 일곱 날, 곧 7일이에요.",
+   "template": "c_e_days"
+  },
+  {
+   "id": "eq_c_e25",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "안내문에 쓰인 '금일'은 어느 날이에요?",
+   "options": [
+    "오늘",
+    "이번 금요일",
+    "내일",
+    "어제",
+    "모레"
+   ],
+   "answer_index": 0,
+   "explanation": "'금일'은 금요일이 아니라 오늘을 뜻해요.",
+   "template": "c_e_date_word"
+  },
+  {
+   "id": "eq_c_e26",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "안내문에 쓰인 '익일'은 어느 날이에요?",
+   "options": [
+    "지난해 같은 날",
+    "매달 마지막 날",
+    "다음 날",
+    "같은 날",
+    "바로 전날"
+   ],
+   "answer_index": 2,
+   "explanation": "'익일'은 어느 날의 다음 날을 뜻해요.",
+   "template": "c_e_date_word"
+  },
+  {
+   "id": "eq_c_e27",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "안내문에 쓰인 '작일'은 어느 날이에요?",
+   "options": [
+    "어제",
+    "다음 주",
+    "내일",
+    "오늘",
+    "모레"
+   ],
+   "answer_index": 0,
+   "explanation": "'작일'은 어제를 뜻해요.",
+   "template": "c_e_date_word"
+  },
+  {
+   "id": "eq_c_e28",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "\"소 잃고 외양간 고친다\"의 뜻은?",
+   "options": [
+    "미리 준비하면 걱정이 없어요",
+    "일이 잘못된 뒤에야 손을 써요",
+    "남의 것이 더 좋아 보여요",
+    "말은 언제나 조심해야 해요",
+    "작은 일부터 차근차근 해요"
+   ],
+   "answer_index": 1,
+   "explanation": "이미 소를 잃은 뒤에 고치는 것처럼 때늦은 대처를 말해요.",
+   "template": "c_e_proverb"
+  },
+  {
+   "id": "eq_c_e29",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "\"가는 말이 고와야 오는 말이 곱다\"의 뜻은?",
+   "options": [
+    "남의 말은 듣지 않아도 돼요",
+    "내가 좋게 대해야 남도 그래요",
+    "말이 많으면 실수하기 쉬워요",
+    "말보다 행동이 훨씬 중요해요",
+    "소문은 금방 멀리까지 퍼져요"
+   ],
+   "answer_index": 1,
+   "explanation": "내가 먼저 곱게 말해야 고운 말이 돌아온다는 뜻이에요.",
+   "template": "c_e_proverb"
+  },
+  {
+   "id": "eq_c_e30",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "\"티끌 모아 태산\"의 뜻은?",
+   "options": [
+    "높은 곳일수록 오르기 어려워요",
+    "겉모습만 보고 판단하면 안 돼요",
+    "큰 일은 한 번에 끝내야 해요",
+    "작은 것도 모이면 크게 돼요",
+    "쓸모없는 것은 바로 버려요"
+   ],
+   "answer_index": 3,
+   "explanation": "아주 작은 것도 쌓이면 큰 것이 된다는 뜻이에요.",
+   "template": "c_e_proverb"
+  },
+  {
+   "id": "eq_c_e31",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "고생 끝에 즐거움이 온다는 사자성어는?",
+   "options": [
+    "고진감래",
+    "작심삼일",
+    "동문서답",
+    "유비무환",
+    "일석이조"
+   ],
+   "answer_index": 0,
+   "explanation": "'고진감래'는 쓴 것이 다하면 단 것이 온다는 말이에요.",
+   "template": "c_e_idiom"
+  },
+  {
+   "id": "eq_c_e32",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "한 가지 일로 두 가지 이득을 얻는다는 사자성어는?",
+   "options": [
+    "이구동성",
+    "일장일단",
+    "십중팔구",
+    "삼삼오오",
+    "일석이조"
+   ],
+   "answer_index": 4,
+   "explanation": "돌 하나로 새 두 마리를 잡는다는 '일석이조'예요.",
+   "template": "c_e_idiom"
+  },
+  {
+   "id": "eq_c_e33",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "미리 준비해 두면 걱정이 없다는 사자성어는?",
+   "options": [
+    "오리무중",
+    "유비무환",
+    "우왕좌왕",
+    "자업자득",
+    "설상가상"
+   ],
+   "answer_index": 1,
+   "explanation": "'유비무환'은 준비가 있으면 근심이 없다는 말이에요.",
+   "template": "c_e_idiom"
+  },
+  {
+   "id": "eq_c_e34",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "높임 표현이 바른 문장은?",
+   "options": [
+    "강아지께서 진지를 잡수세요",
+    "동생께서 낮잠을 주무세요",
+    "저는 방에 계실게요",
+    "할머니께서 진지를 잡수세요",
+    "제가 진지를 잡수셨어요"
+   ],
+   "answer_index": 3,
+   "explanation": "어른인 할머니께는 '진지'와 '잡수시다'를 써요.",
+   "template": "c_e_honorific"
+  },
+  {
+   "id": "eq_c_e35",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "손님께 하는 말 가운데 바른 것은?",
+   "options": [
+    "주문하신 커피 나왔습니다",
+    "주문하신 커피 나오셨습니다",
+    "거스름돈 여기 있으세요",
+    "그 옷은 품절이십니다",
+    "포장은 안 되십니다"
+   ],
+   "answer_index": 0,
+   "explanation": "물건에는 높임의 '-시-'를 쓰지 않아요.",
+   "template": "c_e_honorific"
+  },
+  {
+   "id": "eq_c_e36",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "어른께 나이를 여쭐 때 알맞은 말은?",
+   "options": [
+    "몇 살 먹었어?",
+    "연세가 어떻게 되세요?",
+    "너 몇 살이니?",
+    "나이가 몇이야?",
+    "나이가 얼마냐고?"
+   ],
+   "answer_index": 1,
+   "explanation": "어른의 나이는 높임말 '연세'로 여쭤요.",
+   "template": "c_e_honorific"
+  },
+  {
+   "id": "eq_c_e37",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "앞뒤 말이 바르게 어울리는 문장은?",
+   "options": [
+    "나는 결코 포기하겠어요",
+    "그는 전혀 그 일을 알아요",
+    "비록 비가 와서 행사를 해요",
+    "왜냐하면 늦어서 버스를 탔어요",
+    "나는 결코 포기하지 않겠어요"
+   ],
+   "answer_index": 4,
+   "explanation": "'결코'는 '않다' 같은 부정의 말과 함께 써요.",
+   "template": "c_e_sentence"
+  },
+  {
+   "id": "eq_c_e38",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "'왜냐하면'으로 시작한 문장의 끝으로 알맞은 것은?",
+   "options": [
+    "~했기 때문이에요",
+    "~하면 좋겠어요",
+    "~인지 궁금해요",
+    "~하기로 해요",
+    "~해 주세요"
+   ],
+   "answer_index": 0,
+   "explanation": "'왜냐하면'은 '때문이다'와 짝을 이뤄요.",
+   "template": "c_e_sentence"
+  },
+  {
+   "id": "eq_c_e39",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "\"만약 내일 비가 ___\"의 빈칸에 알맞은 말은?",
+   "options": [
+    "와서",
+    "오므로",
+    "오고자",
+    "온다면",
+    "왔듯이"
+   ],
+   "answer_index": 3,
+   "explanation": "'만약'은 '-다면'처럼 가정하는 말과 함께 써요.",
+   "template": "c_e_sentence"
+  },
+  {
+   "id": "eq_c_e40",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "\"도서관은 화요일부터 일요일까지 열고 하루를 쉬어요.\" 쉬는 요일은?",
+   "options": [
+    "일요일",
+    "화요일",
+    "월요일",
+    "금요일",
+    "토요일"
+   ],
+   "answer_index": 2,
+   "explanation": "화요일부터 일요일까지 열어 남는 날은 월요일이에요.",
+   "template": "c_e_reading"
+  },
+  {
+   "id": "eq_c_e41",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "\"접수는 오전 9시부터 오후 6시까지이고 점심시간에도 해요.\" 글과 맞는 것은?",
+   "options": [
+    "접수는 밤 9시에 끝나요",
+    "접수는 오후에 시작해요",
+    "점심시간에는 접수를 멈춰요",
+    "점심시간에도 접수할 수 있어요",
+    "접수는 오전에만 받아요"
+   ],
+   "answer_index": 3,
+   "explanation": "글에 점심시간에도 접수한다고 적혀 있어요.",
+   "template": "c_e_reading"
+  },
+  {
+   "id": "eq_c_e42",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "\"자전거를 타고 공원에 들어올 수 없어요. 입구 옆 보관대에 두세요.\" 알맞은 행동은?",
+   "options": [
+    "공원 안에서 자전거를 타요",
+    "자전거를 화장실 앞에 둬요",
+    "자전거를 잔디밭에 세워요",
+    "자전거를 보관대에 두고 가요",
+    "자전거를 타고 들어가요"
+   ],
+   "answer_index": 3,
+   "explanation": "타고 들어갈 수 없으니 보관대에 두고 들어가요.",
+   "template": "c_e_reading"
+  },
+  {
+   "id": "eq_c_e43",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "대한민국 헌법 제1조 제1항은 대한민국을 무엇이라고 해요?",
+   "options": [
+    "연방국가",
+    "전제군주국",
+    "도시국가",
+    "민주공화국",
+    "입헌군주국"
+   ],
+   "answer_index": 3,
+   "explanation": "헌법 제1조 제1항은 \"대한민국은 민주공화국이다\"예요.",
+   "template": "c_e_const_basic"
+  },
+  {
+   "id": "eq_c_e44",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "헌법은 대한민국의 주권이 누구에게 있다고 해요?",
+   "options": [
+    "법원",
+    "국회",
+    "정부",
+    "대통령",
+    "국민"
+   ],
+   "answer_index": 4,
+   "explanation": "헌법 제1조 제2항은 주권이 국민에게 있다고 정해요.",
+   "template": "c_e_const_basic"
+  },
+  {
+   "id": "eq_c_e45",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "다음 중 효력이 가장 높은 법은?",
+   "options": [
+    "규칙",
+    "헌법",
+    "조례",
+    "대통령령",
+    "법률"
+   ],
+   "answer_index": 1,
+   "explanation": "헌법은 나라의 가장 높은 법이라 다른 법이 어길 수 없어요.",
+   "template": "c_e_const_basic"
+  },
+  {
+   "id": "eq_c_e46",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "법률을 만드는 권한이 속한 헌법 기관은?",
+   "options": [
+    "선거관리위원회",
+    "정부",
+    "법원",
+    "국회",
+    "감사원"
+   ],
+   "answer_index": 3,
+   "explanation": "헌법은 입법권이 국회에 속한다고 정해요.",
+   "template": "c_e_powers"
+  },
+  {
+   "id": "eq_c_e47",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "다툼을 법에 따라 재판하는 곳은?",
+   "options": [
+    "국회",
+    "감사원",
+    "법원",
+    "기상청",
+    "국세청"
+   ],
+   "answer_index": 2,
+   "explanation": "사법권은 법관으로 이루어진 법원에 속해요.",
+   "template": "c_e_powers"
+  },
+  {
+   "id": "eq_c_e48",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "입법·행정·사법으로 권력을 나눠 견제하게 하는 원리는?",
+   "options": [
+    "삼권분립",
+    "국민투표",
+    "다수결 원칙",
+    "중앙 집권",
+    "비밀 투표"
+   ],
+   "answer_index": 0,
+   "explanation": "권력을 셋으로 나눠 서로 견제하는 원리가 삼권분립이에요.",
+   "template": "c_e_powers"
+  },
+  {
+   "id": "eq_c_e49",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "선거에서 투표하고 공직을 맡을 수 있는 권리는?",
+   "options": [
+    "청구권",
+    "참정권",
+    "자유권",
+    "환경권",
+    "사회권"
+   ],
+   "answer_index": 1,
+   "explanation": "나라의 정치에 참여하는 권리가 참정권이에요.",
+   "template": "c_e_rights"
+  },
+  {
+   "id": "eq_c_e50",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "성별이나 종교 때문에 차별받지 않을 권리는?",
+   "options": [
+    "참정권",
+    "평등권",
+    "환경권",
+    "재산권",
+    "청구권"
+   ],
+   "answer_index": 1,
+   "explanation": "법 앞에서 차별받지 않을 권리가 평등권이에요.",
+   "template": "c_e_rights"
+  },
+  {
+   "id": "eq_c_e51",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "살 곳을 정하고 옮길 수 있는 거주·이전의 자유가 속한 것은?",
+   "options": [
+    "평등권",
+    "참정권",
+    "자유권",
+    "사회권",
+    "청구권"
+   ],
+   "answer_index": 2,
+   "explanation": "거주·이전의 자유는 간섭받지 않을 자유권에 속해요.",
+   "template": "c_e_rights"
+  },
+  {
+   "id": "eq_c_e52",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "다음 중 헌법에 정해진 국민의 의무는?",
+   "options": [
+    "저축의 의무",
+    "결혼의 의무",
+    "기부의 의무",
+    "투표의 의무",
+    "납세의 의무"
+   ],
+   "answer_index": 4,
+   "explanation": "헌법은 법률에 따라 세금을 낼 의무를 정해요.",
+   "template": "c_e_duty"
+  },
+  {
+   "id": "eq_c_e53",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "헌법에서 나라를 지키는 일과 관련된 의무는?",
+   "options": [
+    "환경 보전 의무",
+    "납세의 의무",
+    "교육의 의무",
+    "국방의 의무",
+    "근로의 의무"
+   ],
+   "answer_index": 3,
+   "explanation": "모든 국민은 법률에 따라 국방의 의무를 져요.",
+   "template": "c_e_duty"
+  },
+  {
+   "id": "eq_c_e54",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "보호하는 자녀가 교육을 받게 해야 하는 것은 무슨 의무예요?",
+   "options": [
+    "교육의 의무",
+    "환경 보전 의무",
+    "납세의 의무",
+    "국방의 의무",
+    "근로의 의무"
+   ],
+   "answer_index": 0,
+   "explanation": "보호하는 자녀에게 교육을 받게 하는 것이 교육의 의무예요.",
+   "template": "c_e_duty"
+  },
+  {
+   "id": "eq_c_e55",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "주민이 행정 기관에 어떤 처리를 요청하는 것은?",
+   "options": [
+    "조례",
+    "결재",
+    "예산",
+    "감사",
+    "민원"
+   ],
+   "answer_index": 4,
+   "explanation": "주민이 처분 같은 일을 해 달라는 요청이 민원이에요.",
+   "template": "c_e_admin_word"
+  },
+  {
+   "id": "eq_c_e56",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "담당자가 만든 안을 윗사람이 검토해 승인하는 것은?",
+   "options": [
+    "민원",
+    "접수",
+    "결제",
+    "결재",
+    "공람"
+   ],
+   "answer_index": 3,
+   "explanation": "권한 있는 사람이 승인하는 것은 '결재'예요.",
+   "template": "c_e_admin_word"
+  },
+  {
+   "id": "eq_c_e57",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "행정 기관이 업무를 하며 만들거나 받은 문서는?",
+   "options": [
+    "사문서",
+    "공문서",
+    "초대장",
+    "계약금",
+    "영수증 모음"
+   ],
+   "answer_index": 1,
+   "explanation": "공공 기관의 업무 문서는 공문서라고 해요.",
+   "template": "c_e_admin_word"
+  },
+  {
+   "id": "eq_c_e58",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "갑은 을보다, 을은 병보다, 병은 정보다 커요. 가장 작은 사람은?",
+   "options": [
+    "병",
+    "갑",
+    "을",
+    "갑과 을",
+    "정"
+   ],
+   "answer_index": 4,
+   "explanation": "갑, 을, 병, 정의 순서로 커서 정이 가장 작아요.",
+   "template": "c_e_logic"
+  },
+  {
+   "id": "eq_c_e59",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "안건 '가, 나, 다, 라' 가운데 '다', '가', '라'를 차례로 다뤘어요. 남은 마지막 안건은?",
+   "options": [
+    "다",
+    "나",
+    "라",
+    "가와 다",
+    "가"
+   ],
+   "answer_index": 1,
+   "explanation": "다, 가, 라를 다루고 남은 '나'가 마지막이에요.",
+   "template": "c_e_logic"
+  },
+  {
+   "id": "eq_c_e60",
+   "career": "civil",
+   "difficulty": "easy",
+   "text": "갑은 수요일 당번이고 을은 갑보다 이틀 뒤예요. 을의 당번 요일은?",
+   "options": [
+    "월요일",
+    "화요일",
+    "토요일",
+    "금요일",
+    "목요일"
+   ],
+   "answer_index": 3,
+   "explanation": "수요일에서 이틀 뒤는 금요일이에요.",
+   "template": "c_e_logic"
+  },
+  {
+   "id": "eq_c_n01",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "\"그 말을 들으니 ___가 없어요.\"에 바르게 적은 것은?",
+   "options": [
+    "어이",
+    "어의",
+    "어희",
+    "어위",
+    "어외"
+   ],
+   "answer_index": 0,
+   "explanation": "기가 막힌다는 말은 '어이없다'로 적어요.",
+   "template": "c_n_spell"
+  },
+  {
+   "id": "eq_c_n02",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "\"이번 일에서 맡은 ___이 커요.\"에 바르게 적은 것은?",
+   "options": [
+    "역할",
+    "역괄",
+    "역헐",
+    "역활",
+    "역홀"
+   ],
+   "answer_index": 0,
+   "explanation": "맡아 하는 일은 '역할'로 적어요.",
+   "template": "c_n_spell"
+  },
+  {
+   "id": "eq_c_n03",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "\"세상에 참 ___ 일도 다 있네요.\"에 바르게 적은 것은?",
+   "options": [
+    "희한한",
+    "히한한",
+    "희한안",
+    "희얀한",
+    "희안한"
+   ],
+   "answer_index": 0,
+   "explanation": "'드물고 신기하다'는 말은 '희한하다'로 적어요.",
+   "template": "c_n_spell"
+  },
+  {
+   "id": "eq_c_n04",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "\"노력한 ___를 받았어요.\"에 바르게 적은 것은?",
+   "options": [
+    "데가",
+    "댔가",
+    "댓가",
+    "대까",
+    "대가"
+   ],
+   "answer_index": 4,
+   "explanation": "한자어 '대가'에는 사이시옷을 넣지 않아요.",
+   "template": "c_n_spell2"
+  },
+  {
+   "id": "eq_c_n05",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "\"알약을 ___ 삼켰어요.\"에 바르게 적은 것은?",
+   "options": [
+    "통쳬로",
+    "통째로",
+    "통체로",
+    "통재로",
+    "통채로"
+   ],
+   "answer_index": 1,
+   "explanation": "나누지 않고 덩어리 그대로라는 말은 '통째로'예요.",
+   "template": "c_n_spell2"
+  },
+  {
+   "id": "eq_c_n06",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "\"가스가 ___해서 다칠 뻔했어요.\"에 바르게 적은 것은?",
+   "options": [
+    "폭팔",
+    "폭발",
+    "퍽발",
+    "폭벌",
+    "폭빨"
+   ],
+   "answer_index": 1,
+   "explanation": "불이 터지듯 일어나는 것은 '폭발'이에요.",
+   "template": "c_n_spell2"
+  },
+  {
+   "id": "eq_c_n07",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "\"퀴즈의 정답을 ___.\"에 알맞은 말은?",
+   "options": [
+    "맞췄어요",
+    "맏혔어요",
+    "맞혔어요",
+    "마쳤어요",
+    "맞쳤어요"
+   ],
+   "answer_index": 2,
+   "explanation": "문제의 답을 옳게 대는 것은 '맞히다'예요.",
+   "template": "c_n_confuse_answer"
+  },
+  {
+   "id": "eq_c_n08",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "\"선생님이 손으로 지도를 ___.\"에 알맞은 말은?",
+   "options": [
+    "가리켰어요",
+    "가르쳤어요",
+    "갈쳤어요",
+    "가르켰어요",
+    "가리쳤어요"
+   ],
+   "answer_index": 0,
+   "explanation": "손으로 어떤 곳을 짚어 보이는 것은 '가리키다'예요.",
+   "template": "c_n_confuse_answer"
+  },
+  {
+   "id": "eq_c_n09",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "\"쌍둥이지만 성격은 서로 ___.\"에 알맞은 말은?",
+   "options": [
+    "달려요",
+    "딸라요",
+    "달라요",
+    "닳아요",
+    "틀려요"
+   ],
+   "answer_index": 2,
+   "explanation": "같지 않다는 뜻은 '다르다'를 써요.",
+   "template": "c_n_confuse_answer"
+  },
+  {
+   "id": "eq_c_n10",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "\"약속은 ___ 지켜야 해요.\"에 알맞은 말은?",
+   "options": [
+    "반드시",
+    "반듯이",
+    "반뜨시",
+    "반드씨",
+    "반듯히"
+   ],
+   "answer_index": 0,
+   "explanation": "'꼭'이라는 뜻일 때는 '반드시'로 적어요.",
+   "template": "c_n_confuse_context"
+  },
+  {
+   "id": "eq_c_n11",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "\"음식값을 카드로 ___했어요.\"에 알맞은 말은?",
+   "options": [
+    "결함",
+    "결례",
+    "결체",
+    "결제",
+    "결재"
+   ],
+   "answer_index": 3,
+   "explanation": "돈을 치르는 것은 '결제'예요.",
+   "template": "c_n_confuse_context"
+  },
+  {
+   "id": "eq_c_n12",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "\"환경을 지키는 것은 우리가 ___할 목표예요.\"에 알맞은 말은?",
+   "options": [
+    "지연",
+    "지양",
+    "지참",
+    "지장",
+    "지향"
+   ],
+   "answer_index": 4,
+   "explanation": "어떤 목표를 향해 나아가는 것이 '지향'이에요.",
+   "template": "c_n_confuse_context"
+  },
+  {
+   "id": "eq_c_n13",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "\"먹고 바로 누우면 ___.\"에 바르게 적은 것은?",
+   "options": [
+    "안 되요",
+    "안 됬어요",
+    "않 되요",
+    "않 돼요",
+    "안 돼요"
+   ],
+   "answer_index": 4,
+   "explanation": "'되어요'를 줄인 말은 '돼요'이고 부정은 '안'이에요.",
+   "template": "c_n_confuse_grammar"
+  },
+  {
+   "id": "eq_c_n14",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "\"바빠서 아침을 ___ 먹었어요.\"에 알맞은 말은?",
+   "options": [
+    "안",
+    "않은",
+    "않아",
+    "안치",
+    "않"
+   ],
+   "answer_index": 0,
+   "explanation": "'아니'를 줄인 말은 '안'으로 적어요.",
+   "template": "c_n_confuse_grammar"
+  },
+  {
+   "id": "eq_c_n15",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "자격을 나타내는 말이 바르게 쓰인 것은?",
+   "options": [
+    "대표로 서말해요",
+    "대표로써 말해요",
+    "대표로서 말해요",
+    "대표로쓰 말해요",
+    "대표러서 말해요"
+   ],
+   "answer_index": 2,
+   "explanation": "자격은 '로서', 수단은 '로써'를 써요.",
+   "template": "c_n_confuse_grammar"
+  },
+  {
+   "id": "eq_c_n16",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "자기가 한 일의 결과를 자기가 받는다는 사자성어는?",
+   "options": [
+    "자업자득",
+    "자수성가",
+    "자화자찬",
+    "자문자답",
+    "자급자족"
+   ],
+   "answer_index": 0,
+   "explanation": "'자업자득'은 스스로 지은 일을 스스로 받는다는 말이에요.",
+   "template": "c_n_idiom"
+  },
+  {
+   "id": "eq_c_n17",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "눈 위에 서리가 덮이듯 어려운 일이 겹친다는 사자성어는?",
+   "options": [
+    "설상가상",
+    "오비이락",
+    "동상이몽",
+    "화룡점정",
+    "금상첨화"
+   ],
+   "answer_index": 0,
+   "explanation": "'설상가상'은 눈 위에 서리가 더해진다는 말이에요.",
+   "template": "c_n_idiom"
+  },
+  {
+   "id": "eq_c_n18",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "남의 말을 귀담아듣지 않고 흘려버린다는 사자성어는?",
+   "options": [
+    "이심전심",
+    "청출어람",
+    "역지사지",
+    "마이동풍",
+    "군계일학"
+   ],
+   "answer_index": 3,
+   "explanation": "'마이동풍'은 말 귀에 스치는 동풍처럼 흘려듣는 것이에요.",
+   "template": "c_n_idiom"
+  },
+  {
+   "id": "eq_c_n19",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "\"돌다리도 두들겨 보고 건너라\"의 뜻은?",
+   "options": [
+    "잘 아는 일도 조심해야 해요",
+    "남의 도움을 바라면 안 돼요",
+    "급한 일은 빨리 해치워야 해요",
+    "다리가 튼튼하면 걱정이 없어요",
+    "한 번 정한 뜻은 바꾸지 마요"
+   ],
+   "answer_index": 0,
+   "explanation": "튼튼해 보여도 확인하고 가라는 조심의 말이에요.",
+   "template": "c_n_proverb"
+  },
+  {
+   "id": "eq_c_n20",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "\"백지장도 맞들면 낫다\"의 뜻은?",
+   "options": [
+    "쉬운 일도 힘을 합치면 나아요",
+    "일은 처음부터 크게 벌여야 해요",
+    "가벼운 것은 값도 싼 법이에요",
+    "남의 일에 끼어들면 안 돼요",
+    "혼자 해야 일이 빨리 끝나요"
+   ],
+   "answer_index": 0,
+   "explanation": "종이 한 장도 함께 들면 낫다는 협동의 말이에요.",
+   "template": "c_n_proverb"
+  },
+  {
+   "id": "eq_c_n21",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "\"등잔 밑이 어둡다\"의 뜻은?",
+   "options": [
+    "작은 불씨도 늘 조심해야 해요",
+    "겉이 밝으면 속도 밝은 법이에요",
+    "가까운 일을 오히려 잘 몰라요",
+    "밤에는 일을 하지 않는 게 좋아요",
+    "윗사람이 잘해야 아랫사람도 잘해요"
+   ],
+   "answer_index": 2,
+   "explanation": "가까이 있는 것을 도리어 모를 수 있다는 뜻이에요.",
+   "template": "c_n_proverb"
+  },
+  {
+   "id": "eq_c_n22",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "영어 message의 바른 외래어 표기는?",
+   "options": [
+    "메쎄지",
+    "메세지",
+    "메시지",
+    "메시쥐",
+    "매시지"
+   ],
+   "answer_index": 2,
+   "explanation": "외래어 표기법에 따라 '메시지'로 적어요.",
+   "template": "c_n_loanword"
+  },
+  {
+   "id": "eq_c_n23",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "영어 leadership의 바른 외래어 표기는?",
+   "options": [
+    "리더싶",
+    "리더슆",
+    "리더쉬프",
+    "리더십",
+    "리더쉽"
+   ],
+   "answer_index": 3,
+   "explanation": "어말의 ship은 '십'으로 적어 '리더십'이에요.",
+   "template": "c_n_loanword"
+  },
+  {
+   "id": "eq_c_n24",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "영어 contents의 바른 외래어 표기는?",
+   "options": [
+    "컨텐쯔",
+    "콘텐츠",
+    "콘텐트스",
+    "컨텐츠",
+    "콘텐쯔"
+   ],
+   "answer_index": 1,
+   "explanation": "외래어 표기법에 따라 '콘텐츠'로 적어요.",
+   "template": "c_n_loanword"
+  },
+  {
+   "id": "eq_c_n25",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "영어 cake의 바른 외래어 표기는?",
+   "options": [
+    "케잌",
+    "케이끄",
+    "케익",
+    "케이크",
+    "캐이크"
+   ],
+   "answer_index": 3,
+   "explanation": "외래어 표기법에 따라 '케이크'로 적어요.",
+   "template": "c_n_loanword_goods"
+  },
+  {
+   "id": "eq_c_n26",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "영어 accessory의 바른 외래어 표기는?",
+   "options": [
+    "액세사리",
+    "악세서리",
+    "액세서리",
+    "액서서리",
+    "악세사리"
+   ],
+   "answer_index": 2,
+   "explanation": "외래어 표기법에 따라 '액세서리'로 적어요.",
+   "template": "c_n_loanword_goods"
+  },
+  {
+   "id": "eq_c_n27",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "영어 supermarket의 바른 외래어 표기는?",
+   "options": [
+    "수퍼마켙",
+    "슈퍼마켓",
+    "슈퍼마케트",
+    "슈퍼마켙",
+    "수퍼마켓"
+   ],
+   "answer_index": 1,
+   "explanation": "super는 '슈퍼'로 적어 '슈퍼마켓'이에요.",
+   "template": "c_n_loanword_goods"
+  },
+  {
+   "id": "eq_c_n28",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "'갈음하다'의 뜻은?",
+   "options": [
+    "끝까지 꼼꼼히 따져 묻다",
+    "날이 서게 문질러 갈다",
+    "잠시 뒤로 미루어 두다",
+    "여러 갈래로 잘게 나누다",
+    "다른 것으로 바꾸어 대신하다"
+   ],
+   "answer_index": 4,
+   "explanation": "'갈음하다'는 다른 것으로 대신한다는 말이에요.",
+   "template": "c_n_vocab"
+  },
+  {
+   "id": "eq_c_n29",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "'회람'의 뜻은?",
+   "options": [
+    "모임을 다음 날로 미룸",
+    "빌린 돈을 나누어서 갚음",
+    "남몰래 의견을 모아 둠",
+    "쓰고 난 문서를 없애 버림",
+    "글을 여럿이 차례로 돌려 봄"
+   ],
+   "answer_index": 4,
+   "explanation": "'회람'은 글을 여럿이 차례로 돌려 보는 것이에요.",
+   "template": "c_n_vocab"
+  },
+  {
+   "id": "eq_c_n30",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "'유예'의 뜻은?",
+   "options": [
+    "여럿이 뜻을 하나로 모음",
+    "처음부터 다시 시작함",
+    "남김없이 모두 없애 버림",
+    "일을 바로 하지 않고 미룸",
+    "정한 때보다 앞당겨 함"
+   ],
+   "answer_index": 3,
+   "explanation": "'유예'는 일의 실행을 뒤로 미루는 것이에요.",
+   "template": "c_n_vocab"
+  },
+  {
+   "id": "eq_c_n31",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "앞뒤 말의 어울림이 바른 문장은?",
+   "options": [
+    "아무리 바쁘니까 밥은 먹어요",
+    "비록 힘들지만 끝까지 해요",
+    "그는 별로 키가 커요",
+    "비록 힘들어서 끝까지 해요",
+    "모름지기 학생은 공부해요"
+   ],
+   "answer_index": 1,
+   "explanation": "'비록'은 '-지만'처럼 뜻을 뒤집는 말과 어울려요.",
+   "template": "c_n_sentence"
+  },
+  {
+   "id": "eq_c_n32",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "같은 뜻이 겹치지 않게 쓴 문장은?",
+   "options": [
+    "역전 앞에서 만나요",
+    "새로 신설한 부서예요",
+    "역 앞에서 만나요",
+    "다시 재론해 봐요",
+    "남은 여생을 즐겨요"
+   ],
+   "answer_index": 2,
+   "explanation": "'역전'에는 이미 '앞'의 뜻이 있어 '역 앞'이 알맞아요.",
+   "template": "c_n_sentence"
+  },
+  {
+   "id": "eq_c_n33",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "'왜냐하면'을 바르게 쓴 문장은?",
+   "options": [
+    "왜냐하면 날씨를 알려 주세요",
+    "왜냐하면 비가 와서 좋아요",
+    "왜냐하면 비가 왔기 때문이에요",
+    "왜냐하면 내일은 맑을까요",
+    "왜냐하면 우산을 챙겼어요"
+   ],
+   "answer_index": 2,
+   "explanation": "'왜냐하면'은 '때문이에요'로 끝맺어요.",
+   "template": "c_n_sentence"
+  },
+  {
+   "id": "eq_c_n34",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "\"신청자가 많으면 추첨해요. 올해 정원은 30명인데 80명이 신청했어요.\" 알 수 있는 것은?",
+   "options": [
+    "올해 신청자는 30명이에요",
+    "올해는 선착순으로 뽑아요",
+    "올해는 추첨을 해요",
+    "신청한 사람은 모두 뽑혀요",
+    "올해 정원은 80명이에요"
+   ],
+   "answer_index": 2,
+   "explanation": "신청자가 정원보다 많아 추첨을 하게 돼요.",
+   "template": "c_n_reading"
+  },
+  {
+   "id": "eq_c_n35",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "\"이 제도는 지난해 시범 운영을 거쳐 올해 모든 지역으로 확대됐어요.\" 글과 맞는 것은?",
+   "options": [
+    "지난해에는 시범으로 운영했어요",
+    "올해 처음 시범 운영을 해요",
+    "올해는 일부 지역에서만 해요",
+    "지난해부터 모든 지역에서 했어요",
+    "이 제도는 올해 없어졌어요"
+   ],
+   "answer_index": 0,
+   "explanation": "지난해는 시범, 올해는 모든 지역이라고 했어요.",
+   "template": "c_n_reading"
+  },
+  {
+   "id": "eq_c_n36",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "\"걷기는 장비 없이 누구나 할 수 있어 운동을 처음 하는 사람에게 알맞아요.\" 중심 생각은?",
+   "options": [
+    "운동에는 비싼 장비가 필요해요",
+    "걷기는 첫 운동으로 좋아요",
+    "장비를 먼저 사야 운동을 해요",
+    "걷기는 선수에게만 알맞아요",
+    "처음 운동할 때는 뛰어야 해요"
+   ],
+   "answer_index": 1,
+   "explanation": "누구나 할 수 있어 처음 운동하기 좋다는 글이에요.",
+   "template": "c_n_reading"
+  },
+  {
+   "id": "eq_c_n37",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "헌법상 법률안을 국회에 낼 수 있는 쪽은?",
+   "options": [
+    "국회의원과 정부",
+    "법원과 감사원",
+    "국민과 지방의회",
+    "선거관리위원회와 법원",
+    "대법원과 헌법재판소"
+   ],
+   "answer_index": 0,
+   "explanation": "헌법은 국회의원과 정부가 법률안을 낼 수 있다고 정해요.",
+   "template": "c_n_lawmaking"
+  },
+  {
+   "id": "eq_c_n38",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "국회가 보낸 법률안에 이의를 달아 다시 논의하게 할 수 있는 사람은?",
+   "options": [
+    "감사원장",
+    "헌법재판소장",
+    "대법원장",
+    "국회의장",
+    "대통령"
+   ],
+   "answer_index": 4,
+   "explanation": "대통령은 법률안의 재의를 국회에 요구할 수 있어요.",
+   "template": "c_n_lawmaking"
+  },
+  {
+   "id": "eq_c_n39",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "정부가 짠 예산안을 심의해 확정하는 곳은?",
+   "options": [
+    "감사원",
+    "법원",
+    "선거관리위원회",
+    "국회",
+    "헌법재판소"
+   ],
+   "answer_index": 3,
+   "explanation": "헌법은 국회가 예산안을 심의·확정한다고 정해요.",
+   "template": "c_n_lawmaking"
+  },
+  {
+   "id": "eq_c_n40",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "법률이 헌법에 어긋나는지를 심판하는 곳은?",
+   "options": [
+    "감사원",
+    "법제처",
+    "국민권익위원회",
+    "국회",
+    "헌법재판소"
+   ],
+   "answer_index": 4,
+   "explanation": "위헌법률심판은 헌법재판소가 맡아요.",
+   "template": "c_n_court"
+  },
+  {
+   "id": "eq_c_n41",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "대통령 등에 대한 탄핵을 심판하는 곳은?",
+   "options": [
+    "헌법재판소",
+    "감사원",
+    "국회",
+    "대법원",
+    "국무회의"
+   ],
+   "answer_index": 0,
+   "explanation": "탄핵은 국회가 소추하고 헌법재판소가 심판해요.",
+   "template": "c_n_court"
+  },
+  {
+   "id": "eq_c_n42",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "국가의 결산을 검사하고 공무원의 직무를 감찰하는 헌법 기관은?",
+   "options": [
+    "헌법재판소",
+    "법원",
+    "국가안전보장회의",
+    "선거관리위원회",
+    "감사원"
+   ],
+   "answer_index": 4,
+   "explanation": "감사원은 결산 검사와 직무 감찰을 맡아요.",
+   "template": "c_n_court"
+  },
+  {
+   "id": "eq_c_n43",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "재산이나 성별을 따지지 않고 일정한 나이면 투표하는 원칙은?",
+   "options": [
+    "직접 선거",
+    "비밀 선거",
+    "평등 선거",
+    "보통 선거",
+    "간접 선거"
+   ],
+   "answer_index": 3,
+   "explanation": "자격을 따로 제한하지 않는 원칙이 보통 선거예요.",
+   "template": "c_n_election"
+  },
+  {
+   "id": "eq_c_n44",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "누구나 같은 값의 표를 갖는다는 선거 원칙은?",
+   "options": [
+    "보통 선거",
+    "직접 선거",
+    "평등 선거",
+    "비밀 선거",
+    "제한 선거"
+   ],
+   "answer_index": 2,
+   "explanation": "표의 값이 같아야 한다는 원칙이 평등 선거예요.",
+   "template": "c_n_election"
+  },
+  {
+   "id": "eq_c_n45",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "누구를 뽑았는지 남이 알 수 없게 하는 선거 원칙은?",
+   "options": [
+    "공개 선거",
+    "보통 선거",
+    "평등 선거",
+    "직접 선거",
+    "비밀 선거"
+   ],
+   "answer_index": 4,
+   "explanation": "투표 내용을 감추는 원칙이 비밀 선거예요.",
+   "template": "c_n_election"
+  },
+  {
+   "id": "eq_c_n46",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "지방자치단체의 조례를 심의해 정하는 곳은?",
+   "options": [
+    "감사원",
+    "국회",
+    "헌법재판소",
+    "지방의회",
+    "지방법원"
+   ],
+   "answer_index": 3,
+   "explanation": "조례는 주민이 뽑은 지방의회가 정해요.",
+   "template": "c_n_local"
+  },
+  {
+   "id": "eq_c_n47",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "지방의회가 법령의 범위에서 만드는 자치 법규는?",
+   "options": [
+    "헌법",
+    "대통령령",
+    "판례",
+    "법률",
+    "조례"
+   ],
+   "answer_index": 4,
+   "explanation": "지방의회가 만드는 자치 법규가 조례예요.",
+   "template": "c_n_local"
+  },
+  {
+   "id": "eq_c_n48",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "지방자치단체의 장이 법령과 조례의 범위에서 만드는 것은?",
+   "options": [
+    "규칙",
+    "헌법",
+    "법률",
+    "조약",
+    "판례"
+   ],
+   "answer_index": 0,
+   "explanation": "단체장이 만드는 자치 법규는 규칙이에요.",
+   "template": "c_n_local"
+  },
+  {
+   "id": "eq_c_n49",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "국가의 한 해 동안의 모든 수입을 가리키는 말은?",
+   "options": [
+    "결산",
+    "이월",
+    "세입",
+    "추경",
+    "세출"
+   ],
+   "answer_index": 2,
+   "explanation": "나라에 들어오는 돈은 세입, 나가는 돈은 세출이에요.",
+   "template": "c_n_budget"
+  },
+  {
+   "id": "eq_c_n50",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "이미 확정된 예산을 바꿀 필요가 있을 때 새로 짜는 것은?",
+   "options": [
+    "결산",
+    "본예산",
+    "준예산",
+    "추가경정예산",
+    "기금"
+   ],
+   "answer_index": 3,
+   "explanation": "확정된 예산을 더하거나 고치는 것이 추가경정예산이에요.",
+   "template": "c_n_budget"
+  },
+  {
+   "id": "eq_c_n51",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "한 해 동안 실제로 들어오고 나간 돈을 정리한 것은?",
+   "options": [
+    "결산",
+    "기안",
+    "견적",
+    "공고",
+    "예산"
+   ],
+   "answer_index": 0,
+   "explanation": "계획은 예산, 실제 집행을 정리한 것은 결산이에요.",
+   "template": "c_n_budget"
+  },
+  {
+   "id": "eq_c_n52",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "목적을 이루는 수단이 지나치면 안 된다는 행정 원칙은?",
+   "options": [
+    "신뢰 보호의 원칙",
+    "법률 유보의 원칙",
+    "비례의 원칙",
+    "평등의 원칙",
+    "적법 절차의 원칙"
+   ],
+   "answer_index": 2,
+   "explanation": "목적과 수단의 균형을 따지는 것이 비례의 원칙이에요.",
+   "template": "c_n_principle"
+  },
+  {
+   "id": "eq_c_n53",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "행정 기관의 말을 믿고 한 행동을 보호해야 한다는 원칙은?",
+   "options": [
+    "신뢰 보호의 원칙",
+    "법률 유보의 원칙",
+    "평등의 원칙",
+    "비례의 원칙",
+    "권력 분립의 원칙"
+   ],
+   "answer_index": 0,
+   "explanation": "행정에 대한 정당한 믿음을 지켜 주는 원칙이에요.",
+   "template": "c_n_principle"
+  },
+  {
+   "id": "eq_c_n54",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "권리를 제한하는 행정에는 법률의 근거가 필요하다는 원칙은?",
+   "options": [
+    "법률 유보의 원칙",
+    "평등의 원칙",
+    "비례의 원칙",
+    "신뢰 보호의 원칙",
+    "자기 책임의 원칙"
+   ],
+   "answer_index": 0,
+   "explanation": "법률의 근거를 요구하는 것이 법률 유보의 원칙이에요.",
+   "template": "c_n_principle"
+  },
+  {
+   "id": "eq_c_n55",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "직무와 관련 있는 사람이 공직자에게 비싼 선물을 보냈어요. 바른 처리는?",
+   "options": [
+    "가족의 이름으로 대신 받아요",
+    "나중에 갚기로 하고 받아 둬요",
+    "일이 끝난 뒤에 받겠다고 해요",
+    "받지 않고 돌려보낸 뒤 신고해요",
+    "감사히 받고 조용히 넘어가요"
+   ],
+   "answer_index": 3,
+   "explanation": "직무와 관련된 선물은 받지 않고 신고하는 것이 원칙이에요.",
+   "template": "c_n_ethics"
+  },
+  {
+   "id": "eq_c_n56",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "공직자가 친척이 낸 신청을 심사하게 됐어요. 알맞은 행동은?",
+   "options": [
+    "서류를 보지 않고 바로 허가해요",
+    "아무에게도 말하지 않고 심사해요",
+    "친척이니 더 빨리 처리해 줘요",
+    "관계를 알리고 심사에서 빠져요",
+    "동료의 이름을 빌려 결재해요"
+   ],
+   "answer_index": 3,
+   "explanation": "이해가 얽히면 알리고 그 일에서 물러나야 공정해요.",
+   "template": "c_n_ethics"
+  },
+  {
+   "id": "eq_c_n57",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "업무를 하며 알게 된 개인 정보를 다루는 바른 태도는?",
+   "options": [
+    "친구에게 이야깃거리로 알려요",
+    "나중을 위해 따로 복사해 가요",
+    "필요 없어져도 계속 모아 둬요",
+    "인터넷에 올려 의견을 물어요",
+    "업무에 필요한 만큼만 써요"
+   ],
+   "answer_index": 4,
+   "explanation": "개인 정보는 맡은 업무의 목적 안에서만 써야 해요.",
+   "template": "c_n_ethics"
+  },
+  {
+   "id": "eq_c_n58",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "묶음을 세는 말에서 '고등어 한 손'은 몇 마리예요?",
+   "options": [
+    "10마리",
+    "2마리",
+    "1마리",
+    "20마리",
+    "5마리"
+   ],
+   "answer_index": 1,
+   "explanation": "생선 '한 손'은 두 마리를 뜻해요.",
+   "template": "c_n_counter"
+  },
+  {
+   "id": "eq_c_n59",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "묶음을 세는 말에서 '연필 한 다스'는 몇 자루예요?",
+   "options": [
+    "24자루",
+    "20자루",
+    "100자루",
+    "10자루",
+    "12자루"
+   ],
+   "answer_index": 4,
+   "explanation": "'다스'는 열두 개를 묶은 단위예요.",
+   "template": "c_n_counter"
+  },
+  {
+   "id": "eq_c_n60",
+   "career": "civil",
+   "difficulty": "normal",
+   "text": "묶음을 세는 말에서 '오징어 한 축'은 몇 마리예요?",
+   "options": [
+    "100마리",
+    "40마리",
+    "12마리",
+    "20마리",
+    "10마리"
+   ],
+   "answer_index": 3,
+   "explanation": "오징어 '한 축'은 스무 마리를 뜻해요.",
+   "template": "c_n_counter"
+  },
+  {
+   "id": "eq_c_h01",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "귀밑에서 턱까지 난 수염을 바르게 적은 것은?",
+   "options": [
+    "구레나룻",
+    "구렛나룻",
+    "구래나룻",
+    "구레나루",
+    "구렛나루"
+   ],
+   "answer_index": 0,
+   "explanation": "'구레나룻'이 바른 표기예요.",
+   "template": "c_h_spell"
+  },
+  {
+   "id": "eq_c_h02",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "\"바위 아래는 깊은 ___였어요.\"에 바르게 적은 것은?",
+   "options": [
+    "낭떠러기",
+    "낭떨어지",
+    "낭터러지",
+    "낭떨러지",
+    "낭떠러지"
+   ],
+   "answer_index": 4,
+   "explanation": "깎아지른 언덕은 '낭떠러지'로 적어요.",
+   "template": "c_h_spell"
+  },
+  {
+   "id": "eq_c_h03",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "고기와 고사리를 넣어 맵게 끓인 국을 바르게 적은 것은?",
+   "options": [
+    "육개장",
+    "육계장",
+    "육게장",
+    "육개짱",
+    "육겨장"
+   ],
+   "answer_index": 0,
+   "explanation": "이 국은 '육개장'으로 적어요.",
+   "template": "c_h_spell"
+  },
+  {
+   "id": "eq_c_h04",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "\"아이스크림이 ___ 녹았어요.\"에 바르게 적은 것은?",
+   "options": [
+    "금쇠",
+    "금쌔",
+    "금세",
+    "금새",
+    "금셰"
+   ],
+   "answer_index": 2,
+   "explanation": "'금시에'를 줄인 말이라 '금세'로 적어요.",
+   "template": "c_h_spell2"
+  },
+  {
+   "id": "eq_c_h05",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "\"시험에 꼭 붙기를 ___.\"에 바르게 적은 것은?",
+   "options": [
+    "바라여",
+    "바래요",
+    "바레요",
+    "바랴요",
+    "바라요"
+   ],
+   "answer_index": 4,
+   "explanation": "기본형이 '바라다'라서 '바라요'가 바른 표기예요.",
+   "template": "c_h_spell2"
+  },
+  {
+   "id": "eq_c_h06",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "\"___ 전해 오는 이야기예요.\"에 바르게 적은 것은?",
+   "options": [
+    "예부터",
+    "옛부터",
+    "예붙어",
+    "옛붙어",
+    "얫부터"
+   ],
+   "answer_index": 0,
+   "explanation": "'옛'은 꾸미는 말이라 조사 앞에는 '예'를 써요.",
+   "template": "c_h_spell2"
+  },
+  {
+   "id": "eq_c_h07",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "\"그는 못 들은 ___했어요.\"에 알맞은 말은?",
+   "options": [
+    "째",
+    "채",
+    "재",
+    "쳬",
+    "체"
+   ],
+   "answer_index": 4,
+   "explanation": "거짓으로 꾸미는 태도는 '체'를 써요.",
+   "template": "c_h_confuse"
+  },
+  {
+   "id": "eq_c_h08",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "\"외투를 입은 ___ 잠이 들었어요.\"에 알맞은 말은?",
+   "options": [
+    "대",
+    "데",
+    "채",
+    "쳬",
+    "체"
+   ],
+   "answer_index": 2,
+   "explanation": "그 상태 그대로라는 뜻은 '채'를 써요.",
+   "template": "c_h_confuse"
+  },
+  {
+   "id": "eq_c_h09",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "\"일을 마치는 ___ 연락할게요.\"에 알맞은 말은?",
+   "options": [
+    "데로",
+    "데루",
+    "대로",
+    "되로",
+    "대루"
+   ],
+   "answer_index": 2,
+   "explanation": "'그러는 즉시'라는 뜻은 '-는 대로'로 적어요.",
+   "template": "c_h_confuse"
+  },
+  {
+   "id": "eq_c_h10",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "법률에서, 위법한 행위로 남에게 끼친 손해를 물어 주는 것은?",
+   "options": [
+    "보상",
+    "배상",
+    "보조",
+    "후원",
+    "환급"
+   ],
+   "answer_index": 1,
+   "explanation": "위법한 행위에 따른 손해를 갚는 것은 '배상'이에요.",
+   "template": "c_h_law_word"
+  },
+  {
+   "id": "eq_c_h11",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "적법한 공권력 행사로 생긴 재산 손실을 메워 주는 것은?",
+   "options": [
+    "과태료",
+    "손실 보상",
+    "손해 배상",
+    "세금 환급",
+    "국고 보조"
+   ],
+   "answer_index": 1,
+   "explanation": "적법한 행위로 생긴 손실은 '보상'해요.",
+   "template": "c_h_law_word"
+  },
+  {
+   "id": "eq_c_h12",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "질서를 어긴 데 물리는 돈으로, 형벌이 아닌 것은?",
+   "options": [
+    "배상금",
+    "수수료",
+    "보증금",
+    "과태료",
+    "벌금"
+   ],
+   "answer_index": 3,
+   "explanation": "과태료는 행정 질서벌이고 벌금은 형벌이에요.",
+   "template": "c_h_law_word"
+  },
+  {
+   "id": "eq_c_h13",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "상대의 처지에서 생각해 본다는 사자성어는?",
+   "options": [
+    "이심전심",
+    "격세지감",
+    "아전인수",
+    "견강부회",
+    "역지사지"
+   ],
+   "answer_index": 4,
+   "explanation": "처지를 바꾸어 생각한다는 말이 '역지사지'예요.",
+   "template": "c_h_idiom_person"
+  },
+  {
+   "id": "eq_c_h14",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "자기에게만 이롭게 말하거나 행동한다는 사자성어는?",
+   "options": [
+    "멸사봉공",
+    "아전인수",
+    "살신성인",
+    "역지사지",
+    "선공후사"
+   ],
+   "answer_index": 1,
+   "explanation": "제 논에만 물을 댄다는 말이 '아전인수'예요.",
+   "template": "c_h_idiom_person"
+  },
+  {
+   "id": "eq_c_h15",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "사사로운 일보다 공적인 일을 먼저 한다는 사자성어는?",
+   "options": [
+    "좌고우면",
+    "선공후사",
+    "후안무치",
+    "아전인수",
+    "견리망의"
+   ],
+   "answer_index": 1,
+   "explanation": "'선공후사'는 공을 앞세우고 사를 뒤로 한다는 말이에요.",
+   "template": "c_h_idiom_person"
+  },
+  {
+   "id": "eq_c_h16",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "아침에 내린 명령을 저녁에 고친다는 사자성어는?",
+   "options": [
+    "일석이조",
+    "수주대토",
+    "조령모개",
+    "조삼모사",
+    "주경야독"
+   ],
+   "answer_index": 2,
+   "explanation": "'조령모개'는 법이나 명령이 자주 바뀐다는 말이에요.",
+   "template": "c_h_idiom_old"
+  },
+  {
+   "id": "eq_c_h17",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "겉으로는 따르는 척하고 속으로는 배반한다는 사자성어는?",
+   "options": [
+    "결초보은",
+    "선견지명",
+    "면종복배",
+    "감언이설",
+    "고육지책"
+   ],
+   "answer_index": 2,
+   "explanation": "'면종복배'는 앞에서 따르고 뒤에서 배반한다는 말이에요.",
+   "template": "c_h_idiom_old"
+  },
+  {
+   "id": "eq_c_h18",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "옛것을 익혀 새것을 안다는 사자성어는?",
+   "options": [
+    "교학상장",
+    "괄목상대",
+    "격물치지",
+    "일취월장",
+    "온고지신"
+   ],
+   "answer_index": 4,
+   "explanation": "옛것을 익히고 새것을 안다는 말이 '온고지신'이에요.",
+   "template": "c_h_idiom_old"
+  },
+  {
+   "id": "eq_c_h19",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "순우리말 '시나브로'의 뜻은?",
+   "options": [
+    "아주 오랜만에",
+    "마지못해 억지로",
+    "갑자기 한꺼번에",
+    "처음부터 끝까지",
+    "모르는 사이에 조금씩"
+   ],
+   "answer_index": 4,
+   "explanation": "'시나브로'는 모르는 사이에 조금씩이라는 뜻이에요.",
+   "template": "c_h_vocab_native"
+  },
+  {
+   "id": "eq_c_h20",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "순우리말 '해거름'의 뜻은?",
+   "options": [
+    "농사를 거른 해",
+    "해가 질 무렵",
+    "한낮의 더운 때",
+    "해가 뜰 무렵",
+    "해가 바뀌는 날"
+   ],
+   "answer_index": 1,
+   "explanation": "'해거름'은 해가 넘어갈 때를 말해요.",
+   "template": "c_h_vocab_native"
+  },
+  {
+   "id": "eq_c_h21",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "순우리말 '갈무리'의 뜻은?",
+   "options": [
+    "잘 챙기거나 마무리함",
+    "처음으로 일을 벌임",
+    "서로 번갈아 가며 함",
+    "여러 갈래로 나뉜 길",
+    "물건을 몰래 내다 버림"
+   ],
+   "answer_index": 0,
+   "explanation": "'갈무리'는 잘 간수하거나 마무리하는 것이에요.",
+   "template": "c_h_vocab_native"
+  },
+  {
+   "id": "eq_c_h22",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "'소급'의 뜻은?",
+   "options": [
+    "적은 양을 나누어 줌",
+    "앞으로 올 일을 미리 정함",
+    "빠뜨린 것을 채워 넣음",
+    "지난 일에까지 거슬러 미침",
+    "급한 일을 먼저 처리함"
+   ],
+   "answer_index": 3,
+   "explanation": "'소급'은 효력이 과거로 거슬러 미치는 것이에요.",
+   "template": "c_h_vocab_sino"
+  },
+  {
+   "id": "eq_c_h23",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "'준용'의 뜻은?",
+   "options": [
+    "정해진 법을 그대로 지킴",
+    "쓰지 않고 없애 버림",
+    "규정을 새로 만들어 씀",
+    "비슷한 일에 맞춰 적용함",
+    "남은 것을 모아 다시 씀"
+   ],
+   "answer_index": 3,
+   "explanation": "'준용'은 비슷한 사항에 규정을 맞춰 쓰는 것이에요.",
+   "template": "c_h_vocab_sino"
+  },
+  {
+   "id": "eq_c_h24",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "'상신'의 뜻은?",
+   "options": [
+    "아랫사람에게 일을 내려 줌",
+    "정한 일을 다음으로 미룸",
+    "윗선에 안건을 올려 보냄",
+    "상을 주어 크게 칭찬함",
+    "서로의 뜻을 주고받음"
+   ],
+   "answer_index": 2,
+   "explanation": "'상신'은 윗사람이나 윗기관에 올려 알리는 것이에요.",
+   "template": "c_h_vocab_sino"
+  },
+  {
+   "id": "eq_c_h25",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "영어 business의 바른 외래어 표기는?",
+   "options": [
+    "비즈니쓰",
+    "비즈니스",
+    "비지니스",
+    "비즈네스",
+    "비지네스"
+   ],
+   "answer_index": 1,
+   "explanation": "외래어 표기법에 따라 '비즈니스'로 적어요.",
+   "template": "c_h_loanword"
+  },
+  {
+   "id": "eq_c_h26",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "영어 target의 바른 외래어 표기는?",
+   "options": [
+    "타켓",
+    "타킷",
+    "타겟",
+    "타갯",
+    "타깃"
+   ],
+   "answer_index": 4,
+   "explanation": "외래어 표기법에 따라 '타깃'으로 적어요.",
+   "template": "c_h_loanword"
+  },
+  {
+   "id": "eq_c_h27",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "영어 chocolate의 바른 외래어 표기는?",
+   "options": [
+    "쵸콜릿",
+    "쵸코렛",
+    "초콜릿",
+    "초코릿",
+    "초콜렛"
+   ],
+   "answer_index": 2,
+   "explanation": "외래어 표기법에 따라 '초콜릿'으로 적어요.",
+   "template": "c_h_loanword"
+  },
+  {
+   "id": "eq_c_h28",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "주어와 서술어가 바르게 맞는 문장은?",
+   "options": [
+    "이 옷의 장점은 값이 싸고 질겨요",
+    "내 바람은 네가 건강한 거예요",
+    "이 정책의 목표는 격차를 줄여요",
+    "내 바람은 네가 건강했어요",
+    "중요한 것은 약속을 지켜요"
+   ],
+   "answer_index": 1,
+   "explanation": "'바람은 ~한 것이다'처럼 주어와 서술어를 맞춰요.",
+   "template": "c_h_sentence"
+  },
+  {
+   "id": "eq_c_h29",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "피동 표현을 겹치지 않게 쓴 문장은?",
+   "options": [
+    "곧 비가 올 것으로 보여져요",
+    "곧 비가 올 것으로 보여요",
+    "이 글씨는 잘 읽혀져요",
+    "그 말이 잊혀지지 않아요",
+    "문이 저절로 닫혀졌어요"
+   ],
+   "answer_index": 1,
+   "explanation": "'보여지다'처럼 피동을 두 번 겹치지 않아요.",
+   "template": "c_h_sentence"
+  },
+  {
+   "id": "eq_c_h30",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "목적어와 서술어가 바르게 짝을 이룬 문장은?",
+   "options": [
+    "노래를 부르고 춤을 췄어요",
+    "바지와 안경을 입었어요",
+    "밥과 국물을 씹었어요",
+    "노래와 춤을 추었어요",
+    "모자와 신발을 신었어요"
+   ],
+   "answer_index": 0,
+   "explanation": "목적어마다 알맞은 서술어를 따로 써야 해요.",
+   "template": "c_h_sentence"
+  },
+  {
+   "id": "eq_c_h31",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "\"정책에는 좋은 점과 함께 비용이 따라요. 효과만 보지 말고 누가 무엇을 내는지도 따져야 해요.\" 주장은?",
+   "options": [
+    "정책은 좋은 점만 알려야 해요",
+    "효과와 비용을 함께 따져야 해요",
+    "효과가 좋으면 비용은 상관없어요",
+    "비용이 드는 정책은 하지 말아요",
+    "비용은 다 끝난 뒤에 따져도 돼요"
+   ],
+   "answer_index": 1,
+   "explanation": "효과만 보지 말고 부담까지 보라는 글이에요.",
+   "template": "c_h_reading"
+  },
+  {
+   "id": "eq_c_h32",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "\"아는 사람만 제도를 쓸 수 있다면 공정하기 어려워요. 안내문은 처음 봐도 알 수 있어야 해요.\" 주장은?",
+   "options": [
+    "안내문에 전문 용어가 많아야 해요",
+    "법을 모르면 제도를 쓰지 마요",
+    "안내문은 아예 없어도 돼요",
+    "안내문은 쉽게 써야 해요",
+    "제도는 전문가만 쓰면 돼요"
+   ],
+   "answer_index": 3,
+   "explanation": "처음 보는 사람도 이해하게 쓰라는 글이에요.",
+   "template": "c_h_reading"
+  },
+  {
+   "id": "eq_c_h33",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "\"평균은 전체를 한눈에 보여 주지만 평균만으로는 사람마다의 차이를 알 수 없어요.\" 알 수 있는 것은?",
+   "options": [
+    "평균은 가장 큰 값을 뜻해요",
+    "평균만 보면 차이가 가려져요",
+    "평균은 아무 쓸모가 없어요",
+    "사람마다의 차이는 거의 없어요",
+    "평균을 보면 모두의 값을 알아요"
+   ],
+   "answer_index": 1,
+   "explanation": "평균은 편리하지만 개인차를 보여 주지 못해요.",
+   "template": "c_h_reading"
+  },
+  {
+   "id": "eq_c_h34",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "순서가 알맞은 것은? (가) 그래서 우산을 챙겼어요. (나) 아침에 일기 예보를 봤어요. (다) 거기서 비가 온다고 했어요.",
+   "options": [
+    "다-나-가",
+    "다-가-나",
+    "가-나-다",
+    "가-다-나",
+    "나-다-가"
+   ],
+   "answer_index": 4,
+   "explanation": "예보를 보고, 비 소식을 듣고, 우산을 챙긴 순서예요.",
+   "template": "c_h_order"
+  },
+  {
+   "id": "eq_c_h35",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "순서가 알맞은 것은? (가) 이어서 반죽을 구워요. (나) 먼저 밀가루를 반죽해요. (다) 마지막으로 접시에 담아요.",
+   "options": [
+    "다-가-나",
+    "가-다-나",
+    "다-나-가",
+    "가-나-다",
+    "나-가-다"
+   ],
+   "answer_index": 4,
+   "explanation": "'먼저, 이어서, 마지막으로'의 순서를 따라요.",
+   "template": "c_h_order"
+  },
+  {
+   "id": "eq_c_h36",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "순서가 알맞은 것은? (가) 그래서 주민 회의를 열었어요. (나) 동네에 주차할 곳이 모자라요. (다) 회의에서 학교 운동장을 밤에 열자고 했어요.",
+   "options": [
+    "나-가-다",
+    "가-다-나",
+    "다-가-나",
+    "가-나-다",
+    "다-나-가"
+   ],
+   "answer_index": 0,
+   "explanation": "문제, 회의를 연 일, 회의에서 나온 의견의 순서예요.",
+   "template": "c_h_order"
+  },
+  {
+   "id": "eq_c_h37",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "\"비가 오면 행사를 실내에서 해요\"가 참일 때 반드시 참인 것은?",
+   "options": [
+    "비가 안 오면 바깥에서 해요",
+    "바깥에서 해도 비가 올 수 있어요",
+    "실내가 아니면 비가 안 온 거예요",
+    "실내에서 하면 비가 온 거예요",
+    "비가 오면 행사를 취소해요"
+   ],
+   "answer_index": 2,
+   "explanation": "'비가 오면 실내'의 대우만 반드시 참이에요.",
+   "template": "c_h_logic"
+  },
+  {
+   "id": "eq_c_h38",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "\"모든 신청서에는 서명이 있어요. 이 종이에는 서명이 없어요.\" 알 수 있는 것은?",
+   "options": [
+    "서명이 없는 신청서도 있어요",
+    "이 종이는 신청서가 아니에요",
+    "이 종이는 신청서가 맞아요",
+    "서명이 있으면 다 신청서예요",
+    "모든 종이에는 서명이 있어요"
+   ],
+   "answer_index": 1,
+   "explanation": "신청서라면 서명이 있어야 하므로 신청서가 아니에요.",
+   "template": "c_h_logic"
+  },
+  {
+   "id": "eq_c_h39",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "갑, 을, 병이 한 줄로 섰어요. 갑은 맨 앞이 아니고 병은 갑 바로 뒤예요. 순서는?",
+   "options": [
+    "갑-을-병",
+    "을-병-갑",
+    "갑-병-을",
+    "을-갑-병",
+    "병-갑-을"
+   ],
+   "answer_index": 3,
+   "explanation": "갑과 병이 붙고 갑이 맨 앞이 아니라 을-갑-병이에요.",
+   "template": "c_h_logic"
+  },
+  {
+   "id": "eq_c_h40",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "일반적으로 금지한 일을 특정한 경우에 풀어 주는 행정행위는?",
+   "options": [
+    "공증",
+    "인가",
+    "허가",
+    "특허",
+    "확인"
+   ],
+   "answer_index": 2,
+   "explanation": "금지를 풀어 자유를 되돌려 주는 것이 허가예요.",
+   "template": "c_h_admin_act"
+  },
+  {
+   "id": "eq_c_h41",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "당사자끼리 한 법률행위를 보충해 효력을 완성하는 행정행위는?",
+   "options": [
+    "특허",
+    "인가",
+    "하명",
+    "면제",
+    "허가"
+   ],
+   "answer_index": 1,
+   "explanation": "남의 법률행위를 보충해 완성하는 것이 인가예요.",
+   "template": "c_h_admin_act"
+  },
+  {
+   "id": "eq_c_h42",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "행정법에서 특정인에게 새로운 권리를 만들어 주는 행정행위는?",
+   "options": [
+    "허가",
+    "특허",
+    "통지",
+    "수리",
+    "확인"
+   ],
+   "answer_index": 1,
+   "explanation": "권리를 새로 설정해 주는 것을 강학상 특허라고 해요.",
+   "template": "c_h_admin_act"
+  },
+  {
+   "id": "eq_c_h43",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "위법하거나 부당한 처분을 행정 기관의 심판으로 다투는 것은?",
+   "options": [
+    "민사소송",
+    "행정소송",
+    "헌법소원",
+    "행정심판",
+    "형사 고소"
+   ],
+   "answer_index": 3,
+   "explanation": "행정 기관에 다시 판단해 달라는 것이 행정심판이에요.",
+   "template": "c_h_remedy"
+  },
+  {
+   "id": "eq_c_h44",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "위법한 처분의 취소를 법원에 구하는 소송은?",
+   "options": [
+    "형사소송",
+    "가사소송",
+    "민사소송",
+    "행정소송",
+    "선거소송"
+   ],
+   "answer_index": 3,
+   "explanation": "행정청의 처분을 법원에서 다투는 것이 행정소송이에요.",
+   "template": "c_h_remedy"
+  },
+  {
+   "id": "eq_c_h45",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "처분 뒤에 생긴 사유로 앞으로의 효력을 없애는 것은?",
+   "options": [
+    "추인",
+    "무효",
+    "취소",
+    "승계",
+    "철회"
+   ],
+   "answer_index": 4,
+   "explanation": "처음의 흠은 취소, 뒤에 생긴 사유는 철회예요.",
+   "template": "c_h_remedy"
+  },
+  {
+   "id": "eq_c_h46",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "규칙 지키기 같은 수단이 본래 목적보다 앞서게 되는 현상은?",
+   "options": [
+    "규모의 경제",
+    "승수 효과",
+    "님비 현상",
+    "무임승차",
+    "목표 대치"
+   ],
+   "answer_index": 4,
+   "explanation": "수단이 목표 자리를 차지하는 것이 목표 대치예요.",
+   "template": "c_h_theory"
+  },
+  {
+   "id": "eq_c_h47",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "지나치게 복잡한 서류와 절차를 비판하는 말은?",
+   "options": [
+    "신상필벌",
+    "공명정대",
+    "권선징악",
+    "선공후사",
+    "번문욕례"
+   ],
+   "answer_index": 4,
+   "explanation": "번거로운 형식과 까다로운 예절이 '번문욕례'예요.",
+   "template": "c_h_theory"
+  },
+  {
+   "id": "eq_c_h48",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "꼭 필요한 시설도 우리 동네에는 안 된다는 현상은?",
+   "options": [
+    "목표 대치",
+    "핌피 현상",
+    "님비 현상",
+    "쏠림 현상",
+    "무임승차"
+   ],
+   "answer_index": 2,
+   "explanation": "내 뒷마당은 안 된다는 태도가 님비 현상이에요.",
+   "template": "c_h_theory"
+  },
+  {
+   "id": "eq_c_h49",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "값을 내지 않은 사람도 쓰지 못하게 막기 어려운 성질은?",
+   "options": [
+    "비경합성",
+    "대체성",
+    "비배제성",
+    "희소성",
+    "내구성"
+   ],
+   "answer_index": 2,
+   "explanation": "사용을 막기 어려운 성질이 비배제성이에요.",
+   "template": "c_h_public_good"
+  },
+  {
+   "id": "eq_c_h50",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "한 사람이 써도 다른 사람이 쓸 몫이 줄지 않는 성질은?",
+   "options": [
+    "한계성",
+    "독점성",
+    "비배제성",
+    "희소성",
+    "비경합성"
+   ],
+   "answer_index": 4,
+   "explanation": "함께 써도 몫이 줄지 않는 성질이 비경합성이에요.",
+   "template": "c_h_public_good"
+  },
+  {
+   "id": "eq_c_h51",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "비용을 내지 않고 남이 낸 비용의 혜택만 누리는 것은?",
+   "options": [
+    "매몰 비용",
+    "역선택",
+    "무임승차",
+    "기회비용",
+    "외부 불경제"
+   ],
+   "answer_index": 2,
+   "explanation": "대가 없이 혜택만 누리는 것이 무임승차예요.",
+   "template": "c_h_public_good"
+  },
+  {
+   "id": "eq_c_h52",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "헌법상 국민의 자유와 권리를 제한할 때 필요한 형식은?",
+   "options": [
+    "법률",
+    "훈령",
+    "조례",
+    "판례",
+    "지침"
+   ],
+   "answer_index": 0,
+   "explanation": "기본권은 필요한 경우 법률로써 제한할 수 있어요.",
+   "template": "c_h_limit"
+  },
+  {
+   "id": "eq_c_h53",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "기본권을 제한하더라도 침해할 수 없다고 헌법이 정한 것은?",
+   "options": [
+    "행정의 편의",
+    "오래된 관행",
+    "본질적인 내용",
+    "예산의 범위",
+    "절차에 관한 내용"
+   ],
+   "answer_index": 2,
+   "explanation": "제한해도 자유와 권리의 본질적 내용은 지켜야 해요.",
+   "template": "c_h_limit"
+  },
+  {
+   "id": "eq_c_h54",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "헌법 제37조 제2항이 기본권 제한의 이유로 든 것은?",
+   "options": [
+    "기업 이익",
+    "행정 편의",
+    "예산 절감",
+    "질서유지",
+    "외국의 요청"
+   ],
+   "answer_index": 3,
+   "explanation": "국가안전보장, 질서유지, 공공복리를 들어요.",
+   "template": "c_h_limit"
+  },
+  {
+   "id": "eq_c_h55",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "명령·규칙이 법에 어긋나는지가 재판의 전제일 때 최종 심사하는 곳은?",
+   "options": [
+    "헌법재판소",
+    "감사원",
+    "국회",
+    "법제처",
+    "대법원"
+   ],
+   "answer_index": 4,
+   "explanation": "헌법은 명령·규칙의 최종 심사권을 대법원에 줘요.",
+   "template": "c_h_review"
+  },
+  {
+   "id": "eq_c_h56",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "위헌 정당의 해산을 심판하는 곳은?",
+   "options": [
+    "선거관리위원회",
+    "대법원",
+    "국회",
+    "헌법재판소",
+    "법무부"
+   ],
+   "answer_index": 3,
+   "explanation": "정당은 헌법재판소의 심판으로만 강제 해산돼요.",
+   "template": "c_h_review"
+  },
+  {
+   "id": "eq_c_h57",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "국가기관끼리 권한이 어디까지인지 다툴 때 하는 심판은?",
+   "options": [
+    "권한쟁의심판",
+    "위헌법률심판",
+    "정당해산심판",
+    "탄핵심판",
+    "헌법소원심판"
+   ],
+   "answer_index": 0,
+   "explanation": "기관 사이의 권한 다툼은 권한쟁의심판으로 풀어요.",
+   "template": "c_h_review"
+  },
+  {
+   "id": "eq_c_h58",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "'의사와 병원'의 관계와 같은 짝은?",
+   "options": [
+    "교사와 학교",
+    "손과 발",
+    "연필과 지우개",
+    "책과 종이",
+    "여름과 겨울"
+   ],
+   "answer_index": 0,
+   "explanation": "일하는 사람과 일터의 관계예요.",
+   "template": "c_h_analogy"
+  },
+  {
+   "id": "eq_c_h59",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "'크다와 작다'의 관계와 같은 짝은?",
+   "options": [
+    "사과와 과일",
+    "바퀴와 자동차",
+    "씨앗과 나무",
+    "크다와 거대하다",
+    "길다와 짧다"
+   ],
+   "answer_index": 4,
+   "explanation": "뜻이 서로 반대인 낱말의 짝이에요.",
+   "template": "c_h_analogy"
+  },
+  {
+   "id": "eq_c_h60",
+   "career": "civil",
+   "difficulty": "hard",
+   "text": "'과일과 사과'의 관계와 같은 짝은?",
+   "options": [
+    "기쁨과 슬픔",
+    "서점과 책방",
+    "바퀴와 자전거",
+    "악기와 피아노",
+    "선생과 학생"
+   ],
+   "answer_index": 3,
+   "explanation": "큰 갈래와 그 안에 드는 것의 관계예요.",
+   "template": "c_h_analogy"
+  }
+ ]
+}

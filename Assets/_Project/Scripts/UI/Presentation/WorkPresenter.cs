@@ -282,7 +282,8 @@ namespace NthLife.UI
         {
             return new WorkCardData
             {
-                Title = UiText.CompanyTitle(_work.CompanyName, _work.CompanyGrade),
+                Title = CareerTable.Of(_work.Career).Employer != null ? _work.CompanyName
+                    : UiText.CompanyTitle(_work.CompanyName, _work.CompanyGrade),
                 Message = string.Join("\n", CompanyLines()),
                 Buttons = new List<CardButton>
                 {

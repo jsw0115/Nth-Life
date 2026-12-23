@@ -57,11 +57,12 @@ namespace NthLife.UI
         /// 강제 야근 카드: [받기][거절]. later가 있으면 업무함에서 늦게 연 카드라 이로운 값이 절반이고 [나중에]가 있어요
         /// (E-02). 아래 마감·장애·사직서 카드도 같아요.
         /// </summary>
-        public static WorkCardData Overtime(Action accept, Action decline, Action later = null)
+        public static WorkCardData Overtime(
+            Action accept, Action decline, Action later = null, int mental = WorkRules.ForcedAcceptMental)
         {
             bool late = later != null;
             string take = $"받기: 실적 {Gain(WorkRules.ForcedAcceptPerformance, late)}{Dot}"
-                + $"멘탈 {UiText.Signed(WorkRules.ForcedAcceptMental)}{Dot}"
+                + $"멘탈 {UiText.Signed(mental)}{Dot}"
                 + $"상사 호감 {Gain(WorkRules.ForcedAcceptFavor, late)}\n"
                 + $"택시비 +{UiText.Won(WorkRules.Gain(WorkRules.TaxiFare, late))} 받음";
             string refuse = $"거절: 상사 호감 {UiText.Signed(WorkRules.ForcedDeclineFavor)}{Dot}"

@@ -17,6 +17,7 @@ namespace NthLife.Life
         Office,
         /// <summary>연구원이에요 (게시판 13). 저장은 번호라 새 값은 맨 끝에만 더해요.</summary>
         Researcher,
+        Civil,
     }
 
     /// <summary>

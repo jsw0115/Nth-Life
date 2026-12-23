@@ -156,7 +156,8 @@ namespace NthLife.Life
             RequirePhase(JobPhase.Season);
             HireProfile profile = Profile();
             var offers = new List<CompanyOffer>();
-            foreach (Company company in Companies.All)
+            Company only = CareerTable.Of(Career).Employer; // 공채는 지원할 곳이 하나예요 (게시판 13)
+            foreach (Company company in only != null ? new[] { only } : Companies.All)
             {
                 offers.Add(new CompanyOffer
                 {
@@ -180,7 +181,7 @@ namespace NthLife.Life
                 throw new InvalidOperationException("지금은 이 회사에 지원할 수 없어요.");
             }
 
-            Company company = Companies.Of(grade);
+            Company company = Companies.For(Career, grade);
             int shown = HiringRules.ShownRate(Profile(), grade, null);
             var app = new JobApplication { Company = company, ShownRate = shown };
             if (CareerTable.Of(Career).CodingTest)
@@ -212,6 +213,9 @@ namespace NthLife.Life
             return score;
         }
 
+        /// <summary>필기를 마쳤고 합격선을 넘었는지예요. 합격선이 없는 진로는 마치면 면접을 봐요.</summary>
+        public bool PassedTest => Current?.CodingScore >= CareerTable.Of(Career).PassLine;
+
         /// <summary>코딩 테스트 뒤 [다른 회사 고르기]. 그 회사는 이번 시즌에 지원한 것으로 쳐요 (R12).</summary>
         public void Withdraw()
         {
@@ -228,7 +232,7 @@ namespace NthLife.Life
         public void StartInterview()
         {
             RequirePhase(JobPhase.Season);
-            if (Current == null || !Current.CodingScore.HasValue || Current.Interview != null)
+            if (Current == null || !PassedTest || Current.Interview != null)
             {
                 throw new InvalidOperationException("지금은 면접을 시작할 수 없어요.");
             }
@@ -355,7 +359,8 @@ namespace NthLife.Life
             {
                 Applied = ReadApplied(data.applied_this_season),
                 CurrentGrade = ReadGrade(data.current_grade, true),
-                Hired = data.has_hired_company ? Companies.Of(data.hired_company_grade) : null,
+                Hired = data.has_hired_company
+                    ? Companies.For((Career)job.career, data.hired_company_grade) : null,
                 Hire = data.has_hire ? ReadRecord(data.hire) : null,
                 FirstHire = data.has_first_hire ? ReadRecord(data.first_hire) : null,
             };
@@ -440,7 +445,7 @@ namespace NthLife.Life
             bool scored = data.coding_score >= 0;
             var app = new JobApplication
             {
-                Company = Companies.Of(data.company_grade), ShownRate = data.shown_rate,
+                Company = Companies.For(career, data.company_grade), ShownRate = data.shown_rate,
                 CodingTest = data.has_coding_test ? InterviewSession.Restore(data.coding_test) : null,
                 CodingScore = scored ? data.coding_score : (int?)null,
                 Interview = data.has_interview ? InterviewSession.Restore(data.interview) : null,
@@ -484,7 +489,7 @@ namespace NthLife.Life
             {
                 CompanyGrade = company.Grade, CompanyName = WorkplaceName(company),
                 Rank = CareerTable.Of(Career).FirstRank,
-                MonthlyPay = HiringRules.StartingPay(company.Grade, Education, UniversityGrade),
+                MonthlyPay = HiringRules.StartingPay(Career, company.Grade, Education, UniversityGrade),
                 AgeAtHire = _school.Age, Education = Education, Career = Career,
                 FirstPromotionYears = HiringRules.FirstPromotionYears(Education),
                 LoanBalance = UniversityStarted ? _university.Loan.Balance : 0,

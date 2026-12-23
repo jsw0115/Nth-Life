@@ -64,6 +64,7 @@ namespace NthLife.Tests
                 QuizBank("company_interview"), QuizBank("style_interview"),
                 QuizBank("exam_office"));
             bank.Add(Career.Researcher, QuizBank("exam_researcher"), QuizBank("job_researcher"));
+            bank.Add(Career.Civil, QuizBank("exam_civil"), QuizBank("job_civil"));
             return bank;
         }
 

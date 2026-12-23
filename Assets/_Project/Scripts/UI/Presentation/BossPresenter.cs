@@ -114,6 +114,35 @@ namespace NthLife.UI
                         },
                     },
                 },
+                [Career.Civil] = new[]
+                {
+                    new[]
+                    {
+                        new[]
+                        {
+                            "민원이 밀려서 오늘 다 답해야 한대요", "감사 자료를 내일까지 찾아 달래요", "명절에 당직을 바꿔 달래요",
+                            "비가 많이 와서 비상 근무래요", "행사 준비에 손이 모자란대요",
+                        },
+                        new[]
+                        {
+                            "민원 답변 기한이 오늘이에요", "감사 답변서를 오늘 내야 해요", "예산 요청서를 오늘 올려야 해요",
+                            "보도 자료를 내일 아침까지 달래요", "회의 자료를 오늘 확정해야 해요",
+                        },
+                    },
+                    new[]
+                    {
+                        new[]
+                        {
+                            "큰 민원이 들어와 직접 봐 달래요", "감사가 내일로 당겨졌대요", "명절 비상 근무를 챙겨 달래요",
+                            "장관 보고가 갑자기 잡혔어요", "팀 업무가 밀려 같이 봐 달래요",
+                        },
+                        new[]
+                        {
+                            "국회 답변 자료를 오늘 내야 해요", "내년 예산안을 오늘 확정해야 해요", "감사 지적에 오늘 답해야 해요",
+                            "새 제도 안내문을 오늘 내야 해요", "부처 회의 안건을 오늘 정해야 해요",
+                        },
+                    },
+                },
             };
 
         // 상사 호감이 높음·보통·낮음일 때의 한마디예요.
@@ -147,7 +176,7 @@ namespace NthLife.UI
 
         // 두 단계 위가 상사예요. 이미 맨 위 직급이면 상사는 대표예요.
         private static string BossRank(WorkSession work) => work.Level >= work.TopLevel
-            ? "대표" : WorkRules.RankName(work.Career, work.Track, Math.Min(work.Level + 2, work.TopLevel));
+            ? CareerTable.Of(work.Career).TopBoss : WorkRules.RankName(work.Career, work.Track, Math.Min(work.Level + 2, work.TopLevel));
 
         /// <summary>상사의 얼굴(도트 그림)이에요. 대표는 얼굴이 없어요.</summary>
         public static Texture2D Face(WorkSession work)
@@ -209,8 +238,9 @@ namespace NthLife.UI
         /// </summary>
         public static WorkCardData Promoted(WorkSession work, Action close)
         {
-            string seat = TeamPresenter.SeatName(work.Level, work.TopLevel);
-            string now = seat == TeamPresenter.SeatName(work.Level - 1, work.TopLevel) ? "계속" : "이제";
+            string room = CareerTable.Of(work.Career).TopRoom;
+            string seat = TeamPresenter.SeatName(work.Level, work.TopLevel, room);
+            string now = seat == TeamPresenter.SeatName(work.Level - 1, work.TopLevel, room) ? "계속" : "이제";
             string unlock = work.Level == TeamRules.HireLevel ? "이제 팀원을 뽑고 일을 맡길 수 있어요\n" : string.Empty;
             return new WorkCardData
             {

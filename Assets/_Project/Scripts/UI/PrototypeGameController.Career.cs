@@ -150,7 +150,7 @@ namespace NthLife.UI
         private void ShowTransferOffer()
         {
             string grade = OfferedGrade();
-            int pay = _work.PayAt(HiringRules.StartingPay(grade, _job.Education, _job.UniversityGrade));
+            int pay = _work.PayAt(HiringRules.StartingPay(_job.Career, grade, _job.Education, _job.UniversityGrade));
             ShowCard(_workPresenter.TransferOffer(
                 grade, pay, () => Guarded(OnOfferInterview), () => Guarded(OnOfferDeclined)));
         }

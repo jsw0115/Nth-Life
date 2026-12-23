@@ -196,6 +196,21 @@ namespace NthLife.UI.Tests
             Assert.That(revived.Current.CodingTest.Items[9].Options, Is.EqualTo(app.CodingTest.Items[9].Options));
         }
 
+        // 공채 필기 도중 저장해도 지원한 곳이 정부청사로 되살아나요 (게시판 13).
+        [Test]
+        public void CivilExamThroughJson()
+        {
+            JobPlay play = JobPlay.Graduated("female");
+            play.ReachSeason(Career.Civil);
+            play.Job.Apply("C").CodingTest.Answer(0);
+
+            JobSearchSession revived = ReviveJob(play);
+
+            Assert.That(revived.Career, Is.EqualTo(Career.Civil));
+            Assert.That(revived.Current.Company.Name, Is.EqualTo("정부청사"));
+            Assert.That(revived.Current.CodingTest.Index, Is.EqualTo(1));
+        }
+
         // 옛 버전이 시험 도중 저장한 판에는 도움·정답 공개·해설 칸이 없어요. 0번, 공개 안 함으로 이어져요 (게시판 9).
         [Test]
         public void QuizSavedByTheOldVersionStillLoads()

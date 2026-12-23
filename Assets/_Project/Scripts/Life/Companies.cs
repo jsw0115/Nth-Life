@@ -35,6 +35,9 @@ namespace NthLife.Life
         /// <summary>회사 6곳. 등급 순서(S~E)예요.</summary>
         public static IReadOnlyList<Company> All => s_all;
 
+        /// <summary>그 진로가 지원한 곳이에요. 공무원은 등급과 상관없이 한 곳이에요 (게시판 13).</summary>
+        public static Company For(Career career, string grade) => CareerTable.Of(career).Employer ?? Of(grade);
+
         /// <summary>등급으로 회사를 찾아요. 모르는 등급은 예외예요.</summary>
         public static Company Of(string grade)
         {

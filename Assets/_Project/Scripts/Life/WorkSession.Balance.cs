@@ -82,7 +82,7 @@ namespace NthLife.Life
 
             OvertimeGains(LatePercent(late != null));
             Turn(WorkEventKind.ForcedOvertime);
-            WorkRules.ApplySnack(_school, snack, WorkRules.ForcedAcceptMental);
+            WorkRules.ApplySnack(_school, snack, CareerTable.Of(Career).OvertimeMental);
             OvertimeCount++;
             ForcedAccepted++;
         }

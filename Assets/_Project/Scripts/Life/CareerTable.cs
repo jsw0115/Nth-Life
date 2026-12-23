@@ -70,6 +70,34 @@ namespace NthLife.Life
 
         /// <summary>트랙 없는 직업의 맨 위 직급 엔딩이에요. 없으면 null이에요 (결정 656).</summary>
         public EndingKind? Peak;
+
+        // 아래는 공무원처럼 규칙이 다른 직업만 바꿔요. 기본값은 지금까지의 규칙 그대로예요 (게시판 13, 결정 654).
+
+        /// <summary>필기 합격선이에요. 0이면 필기 점수가 합격률에 더해지고, 아니면 합격선을 넘어야 면접을 봐요.</summary>
+        public int PassLine;
+
+        /// <summary>면접 기본 합격률(%)이에요. 0이면 회사 등급을 따르고, 있으면 대학 보정이 없어요.</summary>
+        public int FixedRate;
+
+        /// <summary>첫 월급의 최저임금 월 환산 배율이에요. 0이면 회사·대학 등급을 따라요.</summary>
+        public double PayStart;
+
+        /// <summary>근속 한 해마다 첫 직급 월급에 더해지는 비율이에요 (단리).</summary>
+        public double YearlyRaise;
+
+        /// <summary>직급마다 승진에 필요한 햇수예요. null이면 <see cref="WorkRules.MinYears(int, int)"/>예요.</summary>
+        public int[] StayYears;
+
+        /// <summary>강제 야근을 받았을 때 멘탈 변화예요.</summary>
+        public int OvertimeMental = WorkRules.ForcedAcceptMental;
+
+        /// <summary>회사 고르기 대신 지원하는 곳이에요. 있으면 이직이 없어요.</summary>
+        public Company Employer;
+
+        /// <summary>맨 위 직급의 방 이름과, 맨 위 직급이 된 사람의 상사예요.</summary>
+        public string TopRoom = "대표실";
+
+        public string TopBoss = "대표";
     }
 
     /// <summary>직업 표예요. 줄 순서는 <see cref="Career"/> 값 순서예요.</summary>
@@ -102,6 +130,22 @@ namespace NthLife.Life
                 FourYearOnly = true, Condition = "4년제 대학을 졸업하면 열려요", Workplace = " 연구소",
                 Scene = "lab", Peak = EndingKind.LabDirector, FirstRank = "연구원",
                 Ranks = new[] { "연구원", "선임", "책임", "수석", "연구소장" }, Pay = new[] { 1.0, 1.3, 1.6, 2.0, 2.6 },
+                TopRoom = "소장실",
+            },
+            new CareerInfo // 초안, 결정 654 (인생전체 수치 초안 8-1장 B안·가안)
+            {
+                Career = Career.Civil, Name = "공무원", Key = "civil", Ability = GaugeType.Language,
+                Major = "major_humanities", Practice = new[] { "행정 지식 공부", "공채 모의고사" },
+                CodingTest = true, PassLine = 70, FixedRate = 60, PayStart = 1.05, YearlyRaise = 0.015,
+                StayYears = new[] { 5, 5, 6, 8 }, OvertimeMental = -4,
+                Outfit = "office", Spouse = SpouseJob.Civil, Scene = "gov_office", Peak = EndingKind.Bureau,
+                FirstRank = "9급", TopRoom = "국장실", TopBoss = "장관",
+                Employer = new Company
+                {
+                    Grade = "C", Name = "정부청사", Kind = "공개채용", Style = "stability",
+                    Hint = "필기 70점 이상이면 면접을 봐요.",
+                },
+                Ranks = new[] { "9급", "7급", "6급", "5급", "국장" }, Pay = new[] { 1.0, 1.2, 1.4, 1.7, 2.1 },
             },
         };
 

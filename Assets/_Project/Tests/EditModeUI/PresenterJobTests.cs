@@ -38,11 +38,11 @@ namespace NthLife.UI.Tests
             Assert.That(data.ServeLabel, Is.EqualTo("병역 가기"));
             Assert.That(data.Options.Select(o => o.Label), Is.EqualTo(new[]
             {
-                "개발자 · 코딩 테스트를 봐요", "회사원 · 기술 실력이 중요해요",
+                "개발자 · 코딩 테스트를 봐요", "회사원 · 기술 실력이 중요해요", "공무원 · 필기 시험을 봐요",
             }));
             data.Options.ForEach(option => option.Pick());
             data.Serve();
-            Assert.That(picked, Is.EqualTo(new[] { Career.Developer, Career.Office }));
+            Assert.That(picked, Is.EqualTo(new[] { Career.Developer, Career.Office, Career.Civil }));
             Assert.That(served, Is.EqualTo(1));
             JobPlay female = JobPlay.HighSchoolOnly("female");
             Assert.That(female.Presenter().CareerPick(c => { }, () => { }).CanServe, Is.False);
@@ -57,7 +57,7 @@ namespace NthLife.UI.Tests
 
             Assert.That(data.Locked, Is.EqualTo(new[]
             {
-                "연구원 · 4년제 대학을 졸업하면 열려요", "공무원 · 준비 중이에요", "자영업 · 준비 중이에요",
+                "연구원 · 4년제 대학을 졸업하면 열려요", "자영업 · 준비 중이에요",
             }));
         }
 

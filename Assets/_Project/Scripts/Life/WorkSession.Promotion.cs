@@ -58,7 +58,7 @@ namespace NthLife.Life
         // 심사 해: 가장 높은 직급 아래이고, 이번 결산으로 근속이 최소 근속 − 1년(특급 해) 이상이에요.
         private bool IsReviewYear => Level < TopLevel && YearsInRank + 1 >= MinYears - 1;
 
-        private int MinYears => WorkRules.MinYears(Level, _start.FirstPromotionYears);
+        private int MinYears => WorkRules.MinYears(Career, Level, _start.FirstPromotionYears);
 
         // 승진 점수에 쓰는 실적이에요. 육아 칸이 있던 해는 4칸 치로 늘린 값이고(결정 481), 독기가 켜져 있으면 그 위에
         // × 1.2 (100에서 자름). 성과급은 늘리지 않은 실적이에요 (YearBonus, 결정 483).

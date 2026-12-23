@@ -268,6 +268,23 @@ namespace NthLife.UI
             return Workroom("lab", c);
         }
 
+        // 공무원의 관공서예요 (게시판 13): 안내판과 서류장.
+        private static Scene GovOffice()
+        {
+            var c = new PixelCanvas(Size, Size);
+            Shell(c, Rgb(0xEFEBE0), Rgb(0xF4F0E6), Rgb(0xE5DECD), Rgb(0xBFB29A), Rgb(0xB5A88F));
+            OnWall(c, true, new Vector2(1.2f, 6.6f), new Vector2(14f, 33f), Rgb(0x8A5A3B));
+            OnWall(c, true, new Vector2(1.4f, 6.4f), new Vector2(16f, 31f), Rgb(0x2F5D50));
+            Picture(c, true, new Vector2(1.8f, 3f), new Vector2(19f, 28f), Rgb(0xF2F4F8), Rgb(0xFFF3C4));
+            Picture(c, true, new Vector2(3.4f, 4.6f), new Vector2(19f, 28f), Rgb(0xF2F4F8), Rgb(0xCFE3F5));
+            Picture(c, true, new Vector2(5f, 6.2f), new Vector2(19f, 28f), Rgb(0xF2F4F8), Rgb(0xF6D5CC));
+            Window(c, false, new Vector2(1.6f, 3.6f), new Vector2(14f, 33f), OfficeSky());
+            Box(c, 0.2f, 2.4f, 0.8f, 1.2f, 22f, Rgb(0x8E99A8));
+            Box(c, 0.2f, 3.8f, 0.8f, 1.2f, 22f, Rgb(0x8E99A8));
+            Plant(c, 7.1f, 0.2f);
+            return Workroom("gov_office", c);
+        }
+
         // 일하는 방의 자리 배치는 직업마다 같아요. 그래야 직급 자리·서류·팀원이 그대로 맞아요.
         private static Scene Workroom(string name, PixelCanvas c)
         {

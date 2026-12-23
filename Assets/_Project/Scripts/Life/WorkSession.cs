@@ -269,7 +269,7 @@ namespace NthLife.Life
         public int PayCount { get; private set; }
 
         /// <summary>지금 월급(원). 기본 월급 × 직급 배율 (트랙에 따라 달라요).</summary>
-        public int MonthlyPay => WorkRules.MonthlyPay(_start.BasePay, _start.Career, Track, Level);
+        public int MonthlyPay => WorkRules.MonthlyPay(_start.BasePay, _start.Career, Track, Level, TotalYears);
 
         /// <summary>이번 해의 실적 (0~100). 해마다 진로 능력치 + 리팩토링 보너스 + 부채 깎기에서 시작해요.</summary>
         public int Performance { get; private set; }
@@ -603,7 +603,7 @@ namespace NthLife.Life
                 return;
             }
 
-            int pay = WorkRules.MonthlyPay(_start.BasePay, _start.Career, Track, level);
+            int pay = WorkRules.MonthlyPay(_start.BasePay, _start.Career, Track, level, TotalYears);
             report.Severance = WorkRules.Severance(pay, CompanyYears + 1);
         }
 

@@ -147,7 +147,8 @@ namespace NthLife.UI
         {
             ShowEventCard(WorkEventPresenter.Overtime(
                 () => Guarded(() => ShowSnacks("야근해요", snack => OnOvertimeSnack(snack, late))),
-                () => Guarded(() => OnOvertimeDeclined(late)), LaterButton(late)), WorkEventKind.ForcedOvertime, late);
+                () => Guarded(() => OnOvertimeDeclined(late)), LaterButton(late),
+                CareerTable.Of(_work.Career).OvertimeMental), WorkEventKind.ForcedOvertime, late);
         }
 
         private void ShowSnacks(string title, Action<LateSnack> pick)

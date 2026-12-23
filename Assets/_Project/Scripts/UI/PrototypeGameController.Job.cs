@@ -20,6 +20,8 @@ namespace NthLife.UI
         [SerializeField] private TextAsset _styleInterviewJson;
         [SerializeField] private TextAsset _examResearcherJson;
         [SerializeField] private TextAsset _jobResearcherJson;
+        [SerializeField] private TextAsset _examCivilJson;
+        [SerializeField] private TextAsset _jobCivilJson;
         [SerializeField] private CareerPickView _careerPick;
         [SerializeField] private CompanyPickView _companyPick;
         [SerializeField] private QuizView _quiz;
@@ -43,6 +45,7 @@ namespace NthLife.UI
                 Bank(_examDeveloperJson), Bank(_jobDeveloperJson), Bank(_jobOfficeJson),
                 Bank(_companyInterviewJson), Bank(_styleInterviewJson), Bank(_examOfficeJson));
             AddBank(Career.Researcher, _examResearcherJson, _jobResearcherJson);
+            AddBank(Career.Civil, _examCivilJson, _jobCivilJson);
             return _quizBank.Validate();
         }
 
@@ -176,7 +179,7 @@ namespace NthLife.UI
             SaveLifeIfAllowed();
             bool coding = app.CodingTest != null;
             ShowQuiz(coding ? app.CodingTest : app.Interview,
-                coding ? JobPresenter.CodingTitle : JobPresenter.InterviewTitle(app.Company));
+                coding ? _jobPresenter.TestTitle : JobPresenter.InterviewTitle(app.Company));
         }
 
         private void ShowQuiz(InterviewSession run, string title)
@@ -291,7 +294,7 @@ namespace NthLife.UI
         {
             if (app.CodingTest.Showing)
             {
-                ShowQuiz(app.CodingTest, JobPresenter.CodingTitle);
+                ShowQuiz(app.CodingTest, _jobPresenter.TestTitle);
                 return;
             }
 

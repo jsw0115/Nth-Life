@@ -15,6 +15,8 @@ namespace NthLife.Life
         Cto,
         /// <summary>연구소장 (게시판 13). 새 정점은 대표·CTO 옆이에요 (결정 656). 저장은 이름이라 가운데에 넣어도 돼요.</summary>
         LabDirector,
+        /// <summary>국장: 공무원의 맨 위 직급이에요 (결정 656).</summary>
+        Bureau,
         /// <summary>파이어족.</summary>
         Fire,
         /// <summary>정년퇴직.</summary>
@@ -75,7 +77,8 @@ namespace NthLife.Life
         // 우선순위 차례예요. 행복한 노후와 조기 종료는 정산 때 따로 봐요.
         private static readonly EndingKind[] s_asked =
         {
-            EndingKind.InvestGod, EndingKind.Ceo, EndingKind.Cto, EndingKind.LabDirector, EndingKind.Fire,
+            EndingKind.InvestGod, EndingKind.Ceo, EndingKind.Cto, EndingKind.LabDirector, EndingKind.Bureau,
+            EndingKind.Fire,
             EndingKind.FullRetirement,
         };
 
@@ -114,6 +117,7 @@ namespace NthLife.Life
                     && f.Level >= WorkRules.ManagementTopLevel,
                 EndingKind.Cto => developer && f.Track == WorkTrack.Tech && f.Level >= WorkRules.TopLevel,
                 EndingKind.LabDirector => IsPeak(kind, f),
+                EndingKind.Bureau => IsPeak(kind, f),
                 EndingKind.Fire => f.Age <= FireMaxAge && f.NetWorth >= FinanceRules.FireGoal,
                 EndingKind.FullRetirement => f.FullTenureRetired,
                 _ => false,

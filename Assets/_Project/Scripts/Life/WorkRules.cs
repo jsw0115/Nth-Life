@@ -358,10 +358,14 @@ namespace NthLife.Life
             return PayMultiplier(career, WorkTrack.None, level);
         }
 
-        /// <summary>기본 월급에 직급 배율을 곱한 월급(원)이에요. 한 번에 오가는 금액이라 int예요 (구현계획_직장후속 F2).</summary>
-        public static int MonthlyPay(int basePay, Career career, WorkTrack track, int level)
+        /// <summary>
+        /// 기본 월급에 직급 배율을 곱한 월급(원)이에요. 한 번에 오가는 금액이라 int예요 (구현계획_직장후속 F2).
+        /// years는 근속이에요. 해마다 오르는 직업(공무원)만 더해져요 (결정 654).
+        /// </summary>
+        public static int MonthlyPay(int basePay, Career career, WorkTrack track, int level, int years = 0)
         {
-            return (int)Math.Round(basePay * PayMultiplier(career, track, level));
+            double raise = 1 + CareerTable.Of(career).YearlyRaise * years;
+            return (int)Math.Round(basePay * PayMultiplier(career, track, level) * raise);
         }
 
         /// <summary>트랙 없이 부르는 예전 판이에요 (WorkTrack.None으로 넘겨요).</summary>
@@ -382,6 +386,19 @@ namespace NthLife.Life
                 case 5: return 4; // 본부장 → 대표 (관리 트랙만 닿아요). 인생 초안 3-1, 결정 23·31·125.
                 default: return int.MaxValue;
             }
+        }
+
+        /// <summary>진로마다의 최소 햇수예요. 첫 승진이 늦는 학력은 직급 표가 따로인 직업에서도 그만큼 늦어요.</summary>
+        public static int MinYears(Career career, int level, int firstPromotionYears)
+        {
+            int[] stay = CareerTable.Of(career).StayYears;
+            if (stay == null)
+            {
+                return MinYears(level, firstPromotionYears);
+            }
+
+            int late = firstPromotionYears - HiringRules.FirstPromotionYears(Education.University); // 결정 123
+            return level > stay.Length ? int.MaxValue : stay[level - 1] + (level == 1 ? late : 0);
         }
 
         /// <summary>월 생활비(원)예요. 월급의 70%.</summary>

@@ -30,7 +30,7 @@ namespace NthLife.UI
             level >= top ? PixelScenes.CeoSeat : PixelScenes.RankSeat(level);
 
         /// <summary>그 자리의 이름이에요. OfficeSeat와 같은 기준이라 글과 장면이 어긋나지 않아요 (게시판 75).</summary>
-        public static string SeatName(int level, int top) => level >= top ? "대표실"
+        public static string SeatName(int level, int top, string topRoom = "대표실") => level >= top ? topRoom
             : level >= PixelScenes.LeadLevel ? "팀장석" : level >= PixelScenes.WindowLevel ? "창가 자리" : "신입석";
 
         private static PixelScenes.Person Boss(PixelLook look) => new PixelScenes.Person

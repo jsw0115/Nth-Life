@@ -10,6 +10,7 @@ namespace NthLife.Life
         Office,
         /// <summary>연구원이에요 (게시판 13). 저장은 번호라 새 값은 맨 끝에만 더해요.</summary>
         Researcher,
+        Civil,
     }
 
     /// <summary>학력이에요 (취업 설계 6-1).</summary>
@@ -183,14 +184,18 @@ namespace NthLife.Life
         /// </summary>
         public static int[] RateParts(HireProfile p, string companyGrade, int? codingScore)
         {
+            CareerInfo career = CareerTable.Of(p.Career);
+            bool fixedRate = career.FixedRate > 0; // 공채는 기본 합격률이 같고 대학을 안 봐요 (결정 654)
+            bool scored = career.CodingTest && career.PassLine == 0 && codingScore.HasValue;
             return new[]
             {
-                BaseRate(companyGrade), UniversityBonus(p.UniversityGrade),
+                fixedRate ? career.FixedRate : BaseRate(companyGrade),
+                fixedRate ? 0 : UniversityBonus(p.UniversityGrade),
                 p.VocationalPreferred ? VocationalPreferred : 0, Adjust(p.Ability),
                 CareerBonus(p.CareerYears, p.Intern), Math.Min(p.Certificates * CertificateEach, CertificateMax),
-                CareerTable.Of(p.Career).CodingTest && codingScore.HasValue ? Adjust(codingScore.Value) : 0,
+                scored ? Adjust(codingScore.Value) : 0,
                 p.MajorMatch ? MajorMatchBonus : 0, p.InterviewStudy ? InterviewStudyBonus : 0,
-                p.Suit ? SuitBonus : 0, p.PracticeLevel * CareerTable.Of(p.Career).PracticeRate,
+                p.Suit ? SuitBonus : 0, p.PracticeLevel * career.PracticeRate,
             };
         }
 
@@ -249,6 +254,14 @@ namespace NthLife.Life
         }
 
         /// <summary>첫 승진(1→2단계)까지 걸리는 해 (결정 123).</summary>
+        /// <summary>그 직업의 첫 월급이에요. 공무원은 회사·대학 등급과 상관없이 같아요 (결정 654).</summary>
+        public static int StartingPay(Career career, string companyGrade, Education education, string universityGrade)
+        {
+            double start = CareerTable.Of(career).PayStart;
+            return start > 0 ? (int)Math.Round(MinWageHourly * MonthlyHours * start)
+                : StartingPay(companyGrade, education, universityGrade);
+        }
+
         public static int FirstPromotionYears(Education education)
         {
             return education == Education.University ? 4 : education == Education.JuniorCollege ? 5 : 6;
