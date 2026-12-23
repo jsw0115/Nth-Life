@@ -149,6 +149,8 @@ namespace NthLife.UI
     /// <summary>SCR-37 입사.</summary>
     public sealed class HireScreenData
     {
+        /// <summary>축하 화면의 캐릭터를 지금 모습으로 입혀요. 비면 캐릭터 없이 보여 줘요 (게시판 16).</summary>
+        public Action<CharacterRig> Dress { get; set; }
         /// <summary>칩 줄.</summary>
         public HudData Hud { get; set; } = new HudData();
         /// <summary>제목.</summary>

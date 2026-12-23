@@ -162,7 +162,7 @@ namespace NthLife.UI
             data.Home = HomeStage.Parents;
             data.Track = Places.TrackOf(_session.EnrolledSchoolId);
             data.CharacterKey = CharacterKeys.For(_session.Gender, data.Stage);
-            data.ActionLabel = "처음으로";
+            data.ActionLabel = "마무리로";
             return data;
         }
 

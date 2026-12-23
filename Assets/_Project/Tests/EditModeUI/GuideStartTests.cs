@@ -1,0 +1,210 @@
+using System.Linq;
+using NthLife.Characters;
+using NthLife.DataModels;
+using NthLife.Life;
+using NthLife.Tests;
+using NUnit.Framework;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace NthLife.UI.Tests
+{
+    /// <summary>
+    /// 고객 게시판 처음 시작·등록금·코인·업적 (CB-04): 이름과 학교 확인(18), 섞어 내기(21), 코인 받는 때(30), 진행 값(34).
+    /// </summary>
+    public sealed class GuideStartTests
+    {
+        private static float s_now = 1000000f; // 카드가 묶인 실제 시각보다 뒤예요
+
+        private static void Press(Component screen, TownRig rig, string name)
+        {
+            rig.Set("_locked", false);
+            Button button = screen.GetComponentsInChildren<Button>().FirstOrDefault(b => b.name == name
+                || b.GetComponentsInChildren<TMP_Text>().Any(text => text.text.StartsWith(name)));
+            Assert.That(button, Is.Not.Null, $"[{name}] 버튼이 없어요");
+            button.onClick.Invoke();
+        }
+
+        private static WorkCardPopup Card(TownRig rig)
+        {
+            var card = rig.Get<WorkCardPopup>("_workCard");
+            card.Clock = () => s_now += 10f;
+            return card;
+        }
+
+        private static string Title(TownRig rig) =>
+            Card(rig).GetComponentsInChildren<TMP_Text>().First().text;
+
+        // 카드의 첫 버튼(이름 후보)의 글자예요.
+        private static string[] Buttons(TownRig rig) => Card(rig).GetComponentsInChildren<ClayButton>()
+            .Select(b => b.GetComponentInChildren<TMP_Text>().text).ToArray();
+
+        // 시작 화면의 [남자 아이]예요. 화면 버튼은 실행 중에만 이어져서 컨트롤러를 바로 불러요.
+        private static void PressGender(TownRig rig) => rig.Call("OnGenderChosen", "male");
+
+        [Test]
+        public void GenderThenNameThenSchoolCheckStartsTheLife()
+        {
+            using (TownRig rig = TownRig.Build())
+            {
+                PressGender(rig);
+                Assert.That(Title(rig), Is.EqualTo(UiText.NameCardTitle));
+                string name = Buttons(rig)[0];
+                Press(Card(rig), rig, name);
+                var admission = rig.Get<AdmissionView>("_admission");
+                Assert.That(admission.gameObject.activeSelf, Is.True);
+                Press(admission, rig, "일반고");
+                Assert.That(Title(rig), Does.Contain("갈까요"));
+                Assert.That(rig.Session.SlotsDone, Is.EqualTo(0));
+                Assert.That(rig.Grade.gameObject.activeSelf, Is.False, "아직 확정 전이에요");
+                Press(Card(rig), rig, "이 학교로");
+                Assert.That(rig.Get<string>("_name"), Is.EqualTo(name));
+                Assert.That(Card(rig).gameObject.activeSelf, Is.False);
+            }
+        }
+
+        [Test]
+        public void GoingBackKeepsTheSameHouse()
+        {
+            using (TownRig rig = TownRig.Build())
+            {
+                PressGender(rig);
+                Press(Card(rig), rig, Buttons(rig)[0]);
+                int tier = rig.Get<int>("_pendingTier");
+                var admission = rig.Get<AdmissionView>("_admission");
+                for (int i = 0; i < 6; i++)
+                {
+                    Press(admission, rig, "돌아가기");
+                    Assert.That(Title(rig), Is.EqualTo(UiText.NameCardTitle));
+                    Press(Card(rig), rig, "돌아가기");
+                    Assert.That(rig.Get<StartView>("_start").gameObject.activeSelf, Is.True);
+                    PressGender(rig);
+                    Press(Card(rig), rig, Buttons(rig)[0]);
+                    Assert.That(rig.Get<int>("_pendingTier"), Is.EqualTo(tier), "집안 형편은 다시 안 뽑아요");
+                }
+            }
+        }
+
+        [Test]
+        public void RerollOffersOtherNames()
+        {
+            using (TownRig rig = TownRig.Build())
+            {
+                PressGender(rig);
+                string[] first = Buttons(rig).Take(3).ToArray();
+                Press(Card(rig), rig, "다시 뽑기");
+                Assert.That(Buttons(rig).Take(3), Is.Not.EqualTo(first));
+            }
+        }
+
+        [Test]
+        public void NewWordsAreExplainedOnce()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                AccountData account = rig.Saves.Data.account;
+                rig.Session.Tendency.Restore(5, 0);
+                rig.Map.Bubble(string.Empty);
+                rig.Frame(0f);
+                Assert.That(rig.Map.BubbleText, Is.EqualTo(UiText.TendencyWord));
+                Assert.That(account.seen_words, Is.Not.EqualTo(0));
+                rig.Map.Bubble(string.Empty);
+                rig.Frame(0f);
+                Assert.That(rig.Map.BubbleText, Is.Not.EqualTo(UiText.TendencyWord), "한 번만 풀어 줘요");
+            }
+        }
+
+        [Test]
+        public void OldSaveFieldsDefaultToNotYet()
+        {
+            Assert.That(JsonUtility.FromJson<AccountData>("{}").seen_words, Is.EqualTo(0));
+            LifeCoinsSaveData old = JsonUtility.FromJson<LifeCoinsSaveData>("{\"paid_years\":3}");
+            var coins = new LifeCoins(old.paid_years, old.ending_paid, old.moments, old.paid_level);
+            Assert.That(coins.ForYears(3), Is.EqualTo(0));
+            Assert.That(coins.ForMoment(CoinMoment.Graduation), Is.EqualTo(10));
+        }
+
+        [Test]
+        public void CoinMomentsPayOnceAndSurviveSaving()
+        {
+            var coins = new LifeCoins();
+            Assert.That(coins.ForMoment(CoinMoment.Graduation), Is.EqualTo(10));
+            Assert.That(coins.ForMoment(CoinMoment.Graduation), Is.EqualTo(0));
+            Assert.That(coins.ForMoment(CoinMoment.Hired), Is.EqualTo(10));
+            Assert.That(coins.ForMoment(CoinMoment.Married), Is.EqualTo(20));
+            Assert.That(coins.ForPromotion(2), Is.EqualTo(10));
+            Assert.That(coins.ForPromotion(2), Is.EqualTo(0));
+            LifeCoinsSaveData data = coins.ToSave();
+            var again = new LifeCoins(data.paid_years, data.ending_paid, data.moments, data.paid_level);
+            Assert.That(again.ForMoment(CoinMoment.Married), Is.EqualTo(0));
+            Assert.That(again.ForPromotion(2), Is.EqualTo(0));
+            Assert.That(again.ForPromotion(3), Is.EqualTo(10));
+        }
+
+        [Test]
+        public void GraduationPaysCoinsOnce()
+        {
+            using (TownRig rig = TownRig.WithPlay(JobPlay.Graduated("female")))
+            {
+                Closet closet = rig.Get<Closet>("_closet");
+                int before = closet.Coins;
+                rig.Call("ShowGraduation");
+                rig.Call("ShowGraduation");
+                Assert.That(closet.Coins, Is.EqualTo(before + 10));
+            }
+        }
+
+        [Test]
+        public void MixedButtonIsOfferedOnlyWithSomeCash()
+        {
+            JobPlay play = JobPlay.HighSchoolOnly("female");
+            using (TownRig rig = TownRig.Build())
+            {
+                var view = rig.Get<TermBillView>("_termBill");
+                string mixed = null;
+                var data = new TermBillScreenData
+                {
+                    CashLabel = "현금으로 내기", LoanLabel = "등록금 대출로 내기", MixLabel = "섞어 내기",
+                    Mix = living => mixed = "mix", LoanNote = "이자", CashOk = false,
+                };
+                view.Bind(data);
+                Press(view, rig, "섞어 내기");
+                Assert.That(mixed, Is.EqualTo("mix"));
+                data.CashOk = true;
+                data.MixLabel = string.Empty;
+                view.Bind(data);
+                ClayButton[] buttons = view.GetComponentsInChildren<ClayButton>();
+                Assert.That(buttons[1].GetComponentInChildren<TMP_Text>().text, Is.EqualTo("현금으로 내기"),
+                    "넉넉하면 현금이 주요 버튼이에요");
+                Assert.That(buttons[2].GetComponentInChildren<TMP_Text>().text, Is.EqualTo("등록금 대출로 내기"));
+            }
+        }
+
+        [Test]
+        public void ClosetSaysHowCoinsAreEarnedAndDropsTheCheckMark()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                var view = rig.Get<ClosetView>("_closetView");
+                view.Open(new Closet(new ClosetData()), new Appearance(), "female", "high", null);
+                var wardrobe = rig.Get<UiAssets>("_assets").Parts.Wardrobe;
+                OutfitData dear = wardrobe.Shop.First(o => !Wardrobe.IsPaid(o));
+                view.Select(dear.id);
+                Assert.That(view.GetComponentsInChildren<TMP_Text>().Select(t => t.text),
+                    Has.Some.Contain(UiText.CoinWays));
+                Assert.That(view.GetComponentsInChildren<Image>(false).Where(i => i.name == "아이콘"), Is.Empty);
+            }
+        }
+
+        [Test]
+        public void GuideStartTextsAreInTheFont()
+        {
+            var assets = UnityEditor.AssetDatabase.LoadAssetAtPath<UiAssets>("Assets/_Project/Art/UI/UiAssets.asset");
+            string texts = UiText.NameCardTitle + UiText.ChoiceWord + UiText.TendencyWord + UiText.CoinWord
+                + UiText.StoneWord + UiText.CoinWays + "섞어 내기 현금 대출 다시 뽑기 이 학교로 갈게요 다시 고를게요 갈까요 "
+                + "대출은 연 1.7% 이자 · 취업한 뒤 월급에서 갚아요 졸업 취업 승진 결혼 코인 0/50";
+            Assert.That(texts.Where(c => !assets.BodyFont.HasCharacter(c, true, true)), Is.Empty);
+        }
+    }
+}

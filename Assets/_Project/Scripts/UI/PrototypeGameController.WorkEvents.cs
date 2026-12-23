@@ -1,4 +1,5 @@
 using System;
+using NthLife.Characters;
 using NthLife.Life;
 
 namespace NthLife.UI
@@ -193,6 +194,7 @@ namespace NthLife.UI
             _work.FinishDeadline(success, snack, late);
             if (success)
             {
+                GrantFirstDeploy();
                 Praise();
             }
             else
@@ -201,6 +203,15 @@ namespace NthLife.UI
             }
 
             FinishEventCard(late);
+        }
+
+        // 첫 배포는 첫 마감 성공이에요 (게시판 55).
+        private void GrantFirstDeploy()
+        {
+            if (_work.IsDeveloper)
+            {
+                GrantAll(new[] { AchievementTable.FirstDeploy });
+            }
         }
 
         private void OnOutageHandled(InboxItem late, bool rootCause)

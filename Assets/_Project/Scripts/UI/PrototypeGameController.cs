@@ -4,6 +4,7 @@ using System.Linq;
 using NthLife.Characters;
 using NthLife.Core;
 using NthLife.DataModels;
+using NthLife.Gauges;
 using NthLife.Life;
 using UnityEngine;
 
@@ -77,6 +78,20 @@ namespace NthLife.UI
             {
                 view.EnsureBuilt(ui);
             }
+        }
+
+        // 마을 위 큰 버튼이에요. 고교 생활 구경에서는 마무리 화면으로 돌아가요.
+        private void OnGradeAction()
+        {
+            if (!_touring)
+            {
+                ShowOnlyStart();
+                return;
+            }
+
+            _touring = false;
+            _grade.Map.SetPerson(_look, _closet);
+            ShowOnly(_final);
         }
 
         /// <summary>
@@ -153,8 +168,8 @@ namespace NthLife.UI
 
         private void Subscribe()
         {
-            _start.GenderChosen += gender => Guarded(() => StartLife(gender));
-            _grade.ActionPressed += () => Guarded(ShowOnlyStart);
+            _start.GenderChosen += gender => Guarded(() => OnGenderChosen(gender));
+            _grade.ActionPressed += () => Guarded(OnGradeAction);
             _result.Confirmed += () => Guarded(OnResultConfirmed);
             _hospital.Confirmed += () => Guarded(OnHospitalConfirmed);
             _earlyEnd.Confirmed += () => Guarded(ShowFinal);
@@ -207,7 +222,7 @@ namespace NthLife.UI
         private void StartLife(string gender)
         {
             _next = null;
-            ShowSchoolPick(_random.Next(_rules.allowance_per_slot.Length), gender);
+            ShowSchoolPick(RolledTier(), gender, () => Guarded(() => BackToName(gender)));
         }
 
         private void ShowSchoolPick(int tier, string gender, Action back = null)
@@ -216,6 +231,12 @@ namespace NthLife.UI
             _pendingGender = gender;
             AdmissionScreenData data = _presenter.SchoolPick(tier, OnSchoolPicked);
             data.Back = back;
+            foreach (SchoolCardData school in data.Schools)
+            {
+                Action pick = school.Pick;
+                school.Pick = () => Guarded(() => ConfirmSchool(school, pick));
+            }
+
             _admission.Bind(data);
             ShowOnly(_admission);
         }
@@ -231,6 +252,7 @@ namespace NthLife.UI
             BuildSessions();
             _session.Start(tier, gender, schoolId, _next?.Talents);
             TakeNextLife();
+            TakePickedName();
             _rival = Rival.Roll(_rivalRandom, _rivalNames, _name); // 이름이 정해진 뒤. 늘 덮어써 앞 인생 것이 안 남아요
             _lifeActive = true;
             _startedAt = Time.realtimeSinceStartup;
@@ -274,6 +296,10 @@ namespace NthLife.UI
             {
                 _grade.Map.SetHint($"{UiText.SpanName(_spanKind)}이에요 · 한 해가 지나면 돌아와요", false);
             }
+            else if (_loop.Paused)
+            {
+                _grade.Map.SetHint(UiText.PausedHint, false, true);
+            }
             else if (NightInSlot)
             {
                 _grade.Map.SetHint(UiText.SleepHint, false);
@@ -285,9 +311,27 @@ namespace NthLife.UI
             }
             else
             {
-                _grade.Map.SetHint("다음에 할 일을 아래에서 골라 주세요", true);
+                _grade.Map.SetHint(ChooseHint(), true);
             }
         }
+
+        private const int LowGaugeMargin = 10; // 멈춤 기준보다 이만큼 위부터 미리 알려요 (초안, 게시판 54)
+
+        // 게이지가 멈춤 기준에 가까우면 그 말을, 진행 중인 칸이면 어느 칸을 고르는지를 적어요 (게시판 19·54).
+        private string ChooseHint()
+        {
+            int stop = _rules.warning_threshold;
+            int low = _session.Gauges.LowestSurvival();
+            if (low < stop + LowGaugeMargin)
+            {
+                return UiText.LowGaugeHint(GaugeTypes.Survival.First(t => _session.Gauges.Get(t) == low), stop);
+            }
+
+            return _loop.SlotLocked ? UiText.NextSlotHint(TargetTerm()) : "다음에 할 일을 아래에서 골라 주세요";
+        }
+
+        private string TargetTerm() => _session.IsWorkPhase
+            ? UiText.WorkTerm(_loop.TargetSlotInYear) : UiText.TermName(_loop.TargetSlotInYear);
 
         // 칸 사이 쉬는 시간(결과를 읽는 시간)이 지나면 다음 칸을 시작해요. 날짜는 건너뛰지 않아요.
         private void WaitForNextSlot(float seconds)
@@ -426,8 +470,15 @@ namespace NthLife.UI
         private void ShowTermBill()
         {
             _termBill.Bind(_universityPresenter.TermBill(
-                (tuition, living) => Guarded(() => OnTermSettled(tuition, living))));
+                (tuition, living) => Guarded(() => OnTermSettled(tuition, living)),
+                living => Guarded(() => OnTermMixed(living))));
             ShowOnly(_termBill);
+        }
+
+        private void OnTermMixed(bool borrowLiving)
+        {
+            _university.SettleTermMixed(borrowLiving);
+            ResumeCampus();
         }
 
         private void OnTermSettled(bool borrowTuition, bool borrowLiving)
@@ -438,9 +489,12 @@ namespace NthLife.UI
 
         private void ShowGraduation()
         {
-            _graduation.Bind(_universityPresenter.Graduation(
-                () => Guarded(OnServeMilitary), () => Guarded(StartJobSearch)));
+            GraduationScreenData graduation = _universityPresenter.Graduation(
+                () => Guarded(OnServeMilitary), () => Guarded(StartJobSearch));
+            graduation.Dress = _grade.Map.DressLikeMe;
+            _graduation.Bind(graduation);
             ShowOnly(_graduation);
+            PayMoment(CoinMoment.Graduation, "졸업");
         }
 
         private void OnServeMilitary()
@@ -626,12 +680,15 @@ namespace NthLife.UI
         // 누를 수 없는 버튼의 말풍선: 돈 부족, 방학·쉬는 곳, 직장의 닫힌 [부업]·[취미]는 그 이유예요 (직장 설계 3-2).
         private string RefusedText(Place place)
         {
+            bool next = _loop.SlotLocked; // 진행 중이면 다음 칸 얘기라고 밝혀요 (게시판 19)
             if (!_loop.IsClosed(place))
             {
-                return "돈이 모자라요";
+                return next ? UiText.NoMoneyNext(TargetTerm()) : "돈이 모자라요";
             }
 
-            return WorkClosedReason(place) ?? UiText.ClosedTap(!_loop.ClosedForStage(place));
+            bool vacation = !_loop.ClosedForStage(place);
+            string later = next && vacation ? UiText.ClosedNext(TargetTerm()) : UiText.ClosedTap(vacation);
+            return WorkClosedReason(place) ?? later;
         }
 
         // 고교 생활 보기는 입학한 학교의 모습으로 보여 줘요.
@@ -664,6 +721,7 @@ namespace NthLife.UI
             _touring = true;
             ClearNight();
             LeaveOffice();
+            _grade.Map.SetPerson(_look, null); // 구경하는 동안은 옷장 옷이 아니라 고교 교복이에요 (게시판 83-4)
             _grade.Bind(_presenter.Tour());
             _grade.SetStatus("장소를 눌러 고교 생활을 구경해요");
             _grade.Map.SetDate(null);
@@ -800,7 +858,9 @@ namespace NthLife.UI
 
         private void ShowEnrollResult()
         {
-            _enrollResult.Bind(_admissionPresenter.EnrollResult());
+            EnrollResultScreenData enrolled = _admissionPresenter.EnrollResult();
+            enrolled.Dress = _admissionSession.SkippedCollege ? null : (Action<CharacterRig>)_grade.Map.DressLikeMe;
+            _enrollResult.Bind(enrolled);
             ShowOnly(_enrollResult);
         }
 

@@ -228,6 +228,7 @@ namespace NthLife.Life
         private bool _attached;
         private int _startSlot;
         private int _yearPay;
+
         private int _yearLiving;
         private int _performanceCarry;
         private bool _officeBreakup;

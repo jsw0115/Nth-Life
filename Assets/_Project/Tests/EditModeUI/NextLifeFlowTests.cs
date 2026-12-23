@@ -164,12 +164,12 @@ namespace NthLife.UI.Tests
         }
 
         [Test]
-        public void FirstLifeSchoolPickHasNoBack()
+        public void FirstLifeSchoolPickGoesBackToTheName() // 게시판 18: 첫 판에도 [돌아가기]가 있어요
         {
             using (TownRig rig = TownRig.Build())
             {
                 rig.Call("StartLife", "male");
-                Assert.That(AdmissionButtons(rig), Has.No.Member("돌아가기"));
+                Assert.That(AdmissionButtons(rig), Has.Member("돌아가기"));
             }
         }
 
@@ -331,6 +331,7 @@ namespace NthLife.UI.Tests
             {
                 Press(rig, "집");
                 Press(rig, "태어나기");
+                Assert.That(Title(rig), Is.EqualTo(UiText.NameCardTitle), "자녀가 아니면 이름을 골라요 (게시판 18)");
                 Pick(rig);
                 int stones = Account(rig).rebirth_stones;
                 rig.Call("AbandonLife");

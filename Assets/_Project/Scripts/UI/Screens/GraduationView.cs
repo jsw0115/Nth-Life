@@ -26,6 +26,7 @@ namespace NthLife.UI
             _hud.Show(data.Hud);
             _title.text = data.Title;
             Clear(_lines);
+            ScreenParts.Celebrate(Ui, _lines, data.Dress);
             foreach (string line in data.Lines)
             {
                 Ui.Text(_lines, line, TextStyle.Body(14, UiTheme.SubInk).Aligned(s_center));

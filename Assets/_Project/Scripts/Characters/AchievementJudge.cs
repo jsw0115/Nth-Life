@@ -55,7 +55,8 @@ namespace NthLife.Characters
             Check(met, work.Loan.Borrowed > 0 && work.Loan.Balance == 0, AchievementTable.DebtFree);
             Check(met, work.LifePointsEarned >= LifePointsGoal, AchievementTable.WorkLifeBalance);
             Check(met, work.CompanyChanges >= 1, AchievementTable.FirstTransfer);
-            Check(met, work.IsDeveloper && work.TotalYears >= 1, AchievementTable.FirstDeploy);
+            Check(met, work.IsDeveloper && (work.App == AppState.Hit || work.App == AppState.Flop),
+                AchievementTable.FirstDeploy);
             Check(met, work.OutagesHandled >= 1, AchievementTable.FirstOutage);
             return met;
         }

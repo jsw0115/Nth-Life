@@ -1063,7 +1063,9 @@ namespace NthLife.UI.Tests
             AssertFits(path);
             _admission.SkipCollege();
             EnrollResultView result = Build<EnrollResultView>();
-            result.Bind(presenter.EnrollResult());
+            EnrollResultScreenData enrolled = presenter.EnrollResult();
+            enrolled.Dress = figure => { }; // 캐릭터와 꽃가루 자리까지 재요 (게시판 16)
+            result.Bind(enrolled);
             AssertFits(result);
         }
 
@@ -1102,7 +1104,10 @@ namespace NthLife.UI.Tests
             LayoutRebuilder.ForceRebuildLayoutImmediate(modal);
             Assert.That(LayoutUtility.GetPreferredHeight(modal), Is.LessThanOrEqualTo(Height), "팝업 세로 넘침");
             GraduationView graduation = Build<GraduationView>();
-            graduation.Bind(presenter.Graduation(() => { }, () => { }));
+            GraduationScreenData graduated = presenter.Graduation(() => { }, () => { });
+            graduated.Dress = figure => { };
+            graduated.NeedsMilitary = true; // 병역 줄과 버튼 둘이 있는 가장 높은 경우예요
+            graduation.Bind(graduated);
             AssertFits(graduation);
         }
 
@@ -1149,7 +1154,9 @@ namespace NthLife.UI.Tests
             play.Job.StartMilitary().RunToEnd();
             play.Job.ConfirmHire();
             HireView hire = Build<HireView>();
-            hire.Bind(presenter.Hire(() => { }));
+            HireScreenData hired = presenter.Hire(() => { });
+            hired.Dress = figure => { };
+            hire.Bind(hired);
             AssertFits(hire);
         }
 
@@ -1167,6 +1174,7 @@ namespace NthLife.UI.Tests
             data.ShowRepay = false;
             view.Bind(data);
             AssertFits(view);
+            AssertFitsExpanded(view);
         }
 
         // 개발자 판: 기술 부채·스택 카드·앱 수입 줄이 모두 있는 해에 학자금과 정년퇴직 줄까지 겹쳐요.
@@ -1188,6 +1196,7 @@ namespace NthLife.UI.Tests
             data.ShowRepay = false;
             view.Bind(data);
             AssertFits(view);
+            AssertFitsExpanded(view);
         }
 
         // 개발자 판의 가장 긴 결산(학자금·정년퇴직·기술 부채·스택 카드·앱 수입)에 돈 줄 둘(투자·예금, 적금)이 더해져도 들어가요
@@ -1209,6 +1218,16 @@ namespace NthLife.UI.Tests
             AssertFits(view);
             data.ShowRepay = false;
             view.Bind(data);
+            AssertFits(view);
+            AssertFitsExpanded(view);
+        }
+
+        // 큰 줄 대신 모든 줄을 편 카드도 들어가요 (게시판 53).
+        private static void AssertFitsExpanded(YearEndView view)
+        {
+            view.GetComponentsInChildren<ClayButton>()
+                .First(button => button.GetComponentInChildren<TMP_Text>().text == "자세히")
+                .GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
             AssertFits(view);
         }
 

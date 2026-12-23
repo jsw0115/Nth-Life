@@ -347,5 +347,9 @@ namespace NthLife.DataModels
         public int paid_years;
         /// <summary>엔딩 코인을 이미 줬는지.</summary>
         public bool ending_paid;
+        /// <summary>코인을 이미 준 때 (CoinMoment 비트, 게시판 30). 예전 세이브는 0이에요.</summary>
+        public int moments;
+        /// <summary>승진 코인을 준 가장 높은 단계 (게시판 30). 예전 세이브는 0이에요.</summary>
+        public int paid_level;
     }
 }

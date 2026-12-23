@@ -8,15 +8,14 @@ namespace NthLife.UI
 {
     /// <summary>
     /// 화면 위쪽 칩 줄: 나이·학년·학기, 집안 형편(직장 단계에서는 이동 수단), 돈 (화면 명세 4장, 시안 HUD).
-    /// 월급날에는 돈 칩 바로 아래에서 "+₩"가 떠올라요 (구현계획_직장후속 F8). 직장 재직 중 마을 화면에서는 시간 칩을 눌러
+    /// 월급날에는 돈 칩 위에서 "+₩"가 떠올라요 (구현계획_직장후속 F8). 직장 재직 중 마을 화면에서는 시간 칩을 눌러
     /// 회사 카드를 열고(결정 412, 칩 크기와 줄 수는 그대로예요), 돈 칩을 눌러 [돈] 메뉴를 열어요 (결정 370, SetMoneyButton).
     /// 돈 칩이 눌리는 동안에는 글자 끝에 작은 "›"가 붙어요 (결정 422: 폰트에 없는 "▸" 대신).
     /// 단 칭호는 칩 줄 바로 아래 작은 칭호 줄에 보여요. 칭호를 달았을 때만 보이고 칩 줄은 그대로예요 (결정 427).
     /// </summary>
     public sealed class HudBar : MonoBehaviour
     {
-        private const float FloatStartBelow = 4f; // 칩 아래 끝에서 글자 위쪽까지 처음 간격 (시안 단위)
-        private const float FloatRise = 14f; // 떠오르는 높이 (시안 단위)
+        private const float FloatRise = 6f; // 떠오르는 높이 (시안 단위)
         private const int FloatSortingOrder = 1; // 뒤에 오는 상태 카드보다 위에 그려요
         private const float TimeMinFontSize = 7f; // 시간 칩 글자가 줄어드는 가장 작은 크기 (시안 단위, 초안, 게시판 25)
         private const string MoneyMark = " ›"; // 돈 칩이 눌리는 칩일 때 글자 끝에 붙어요 (결정 370, 결정 422: U+203A, 폰트에 있어요)
@@ -128,7 +127,7 @@ namespace NthLife.UI
             ShowMoney();
         }
 
-        /// <summary>돈 칩 아래에서 글자가 떠올랐다 사라져요. quiet면 돈 소리를 이미 낸 글자라 조용해요.</summary>
+        /// <summary>돈 칩 위에서 글자가 떠올랐다 사라져요. quiet면 돈 소리를 이미 낸 글자라 조용해요.</summary>
         public void FloatMoney(string text, bool quiet = false)
         {
             _moneyFloat.text = text;
@@ -235,12 +234,15 @@ namespace NthLife.UI
             return text;
         }
 
+        // 칩 아래의 상태 칸을 덮지 않게 칩 줄 위에서 떠올라요 (게시판 61). 씬에 저장된 자리가 칩 아래라 보일 때 옮겨요.
         private void Apply()
         {
             GameObject box = _moneyFloat.transform.parent.gameObject;
+            var rect = (RectTransform)box.transform;
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1f, 0f);
             box.SetActive(_floatLeft > 0f && !string.IsNullOrEmpty(_moneyFloat.text));
             float rise = (1f - _floatLeft / TownMap.FloatSeconds) * FloatRise;
-            ((RectTransform)box.transform).anchoredPosition = new Vector2(0f, UiFactory.Px(rise - FloatStartBelow));
+            rect.anchoredPosition = new Vector2(0f, UiFactory.Px(rise));
             box.GetComponent<CanvasGroup>().alpha = Mathf.Clamp01(_floatLeft / (TownMap.FloatSeconds * 0.5f));
         }
     }

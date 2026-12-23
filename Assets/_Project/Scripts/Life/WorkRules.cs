@@ -312,7 +312,7 @@ namespace NthLife.Life
         /// <summary>휴식권으로 오르는 멘탈이에요. 인생 초안 3-5.</summary>
         public const int RestTicketMental = 10;
 
-        private const int BonusFloor = 60;
+        public const int BonusFloor = 60;
         private const int BonusSpan = 40;
         private const int MonthsPerYear = 12;
 

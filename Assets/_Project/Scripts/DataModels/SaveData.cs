@@ -45,6 +45,8 @@ namespace NthLife.DataModels
         public SettingsData settings = new SettingsData();
         /// <summary>옷장: 코인, 가진 옷, 입은 옷 (결정 299).</summary>
         public ClosetData closet = new ClosetData();
+        /// <summary>말풍선으로 한 번 풀어 준 말의 비트 (게시판 18). 예전 세이브는 0이에요.</summary>
+        public int seen_words;
         /// <summary>환생석: 출석·업적으로 받아요 (결정 6, 358). 예전 세이브에 없으면 0이에요.</summary>
         public int rebirth_stones;
         /// <summary>출석 기록 (결정 6, 358). 예전 세이브에 없으면 처음이에요.</summary>

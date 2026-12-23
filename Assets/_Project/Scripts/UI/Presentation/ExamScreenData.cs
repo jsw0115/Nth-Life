@@ -152,6 +152,8 @@ namespace NthLife.UI
     /// <summary>입학 결과.</summary>
     public sealed class EnrollResultScreenData
     {
+        /// <summary>축하 화면의 캐릭터를 지금 모습으로 입혀요. 비면 캐릭터 없이 보여 줘요 (게시판 16).</summary>
+        public Action<CharacterRig> Dress { get; set; }
         /// <summary>칩 줄.</summary>
         public HudData Hud { get; set; } = new HudData();
         /// <summary>윗줄 ("합격!", "진학 안 함").</summary>

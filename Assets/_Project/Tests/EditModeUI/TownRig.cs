@@ -74,6 +74,7 @@ namespace NthLife.UI.Tests
             ("_offlineSubsidy", false), ("_familyRandom", false), ("_loveNote", false), ("RollFamilyAtSlotEnd", true),
             ("_endings", false), ("_earlyEnd", false), ("NewRetirement", true),
             ("_final", false), ("CloseWorkCard", true),
+            ("_enrollResult", false), ("OnGradeAction", true), ("OnDeadlineSnack", true),
             ("OnSchoolPicked", true), ("_admission", false), ("_name", false), ("AbandonLife", true),
             ("ShowAlbum", true), ("_suneungPlay", false), ("ShowExamArea", true),
             ("_rival", false), ("_rivalNames", false), ("_saveNotice", false), ("ShowRivalStep", true),
@@ -82,6 +83,8 @@ namespace NthLife.UI.Tests
             ("OpenCompanyCard", true), ("OpenLifePoints", true), ("SyncTeamRest", true), ("ShowInbox", true),
             ("OnRushFinished", true), ("_sound", false), ("LateUpdate", true), ("ShowYearEnd", true),
             ("ShowFamilyFloats", true), ("ShowAchievementNews", true),
+            ("_pendingTier", false), ("OnGenderChosen", true), ("ShowGraduation", true),
+            ("_termBill", false), ("_assets", false),
         };
 
         /// <summary>시계를 따로 주지 않을 때 쓰는 날짜예요 (2026-12-09 수요일). 테스트가 실제 날짜에 기대지 않게 해요.</summary>
@@ -386,6 +389,15 @@ namespace NthLife.UI.Tests
             }
 
             Assert.That(Loop.Slot, Is.Not.Null, "쉬는 시간이 끝나면 다음 칸이 시작돼요");
+        }
+
+        /// <summary>줄 서 있는 떠오르는 글자를 모두 흘려보내요 (게시판 61).</summary>
+        public void DrainFloats()
+        {
+            for (int i = 0; i < 8 && Map.FloatText.Length > 0; i++)
+            {
+                Map.Step(TownMap.FloatSeconds);
+            }
         }
 
         /// <summary>지도가 도착할 때까지 걸려요.</summary>

@@ -983,11 +983,24 @@ namespace NthLife.UI.Tests
                 rig.Call("OnMoneyTake", 400_000L);
                 Assert.That(finance.Deposit.Balance, Is.EqualTo(600_000L));
                 rig.Call("OnMoneyJoin", 100_000);
+                Assert.That(finance.Saving.Joined, Is.False, "한 번 더 물어요 (게시판 57)");
+                ConfirmCard(rig);
                 Assert.That(finance.Saving.Joined, Is.True);
                 rig.Call("OnMoneyCancel");
                 Assert.That(finance.Saving.Joined, Is.False);
                 Assert.That(play.School.Money, Is.EqualTo(start - 600_000L));
             }
+        }
+
+        // 카드의 첫 버튼을 눌러요 (입력 잠금 시간을 건너뛰어요).
+        private static void ConfirmCard(TownRig rig)
+        {
+            var card = rig.Get<WorkCardPopup>("_workCard");
+            float now = 1000000f; // 카드가 묶인 실제 시각보다 뒤예요
+            card.Clock = () => now += 10f;
+            rig.Set("_locked", false);
+            card.GetComponentsInChildren<UnityEngine.UI.Button>().First().onClick.Invoke();
+            rig.Set("_locked", false);
         }
 
         [Test]
@@ -2358,7 +2371,9 @@ namespace NthLife.UI.Tests
                 rig.PassDaysUntil(() => rig.Loop.Slot == null);
                 string[] texts = rig.Get<ResultView>("_result").GetComponentsInChildren<TMP_Text>()
                     .Select(text => text.text).ToArray();
-                Assert.That(texts, Does.Contain("휴직").And.Contain("휴").And.No.Member("입원"));
+                Assert.That(texts, Does.Contain("휴직").And.No.Member("입원"));
+                Assert.That(rig.Get<ResultView>("_result").GetComponentsInChildren<UnityEngine.UI.Image>()
+                    .Select(image => image.sprite), Does.Contain(PixelIcons.Category(UiText.LeaveKey))); // 게시판 42
             }
         }
 
@@ -2745,6 +2760,7 @@ namespace NthLife.UI.Tests
                 StartInternSlot(rig);
                 Assert.That(rig.Map.CurrentScene, Is.EqualTo("company"));
                 Assert.That((rig.Map.Stage, rig.Map.Track), Is.EqualTo(("university", LookStage.Casual)));
+                rig.DrainFloats(); // 앞서 뜬 도장·용돈 글자가 지나가요 (게시판 61)
                 rig.PassDaysUntil(() => jobs.Job.InternDone);
                 Assert.That(rig.Map.FloatText, Does.EndWith("인턴 평가 좋음"));
                 PrototypePresenter town = rig.Get<PrototypePresenter>("_presenter");
@@ -3420,6 +3436,7 @@ namespace NthLife.UI.Tests
                 rig.Get<WorkSession>("_work").StartParentalLeave(2);
                 rig.Refill();
                 rig.WaitForNextSlot();
+                rig.StepMap(); // 첫 칸이 회사라 집까지 걸어가요 (게시판 55)
                 Assert.That(rig.Loop.Tap(Place.School), Is.True);
                 Place? queued = rig.Loop.Queued;
                 Assert.That(queued, Is.Not.Null);
@@ -3459,6 +3476,7 @@ namespace NthLife.UI.Tests
                 rig.Refill();
                 rig.WaitForNextSlot();
                 Assert.That(rig.Loop.Kind, Is.EqualTo(SlotKind.Parenting));
+                rig.StepMap(); // 첫 칸이 회사라 집까지 걸어가요 (게시판 55)
                 rig.PassDaysUntil(() => rig.Loop.Slot == null);
                 Assert.That(work.Events.Waiting, Is.EqualTo(1), "육아 칸 동안 기다려요");
                 rig.Refill();

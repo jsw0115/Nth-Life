@@ -35,6 +35,19 @@ namespace NthLife.UI.Tests
             Assert.That(data.Lines.Count(l => l.Done), Is.EqualTo(1));
         }
 
+        // 셀 수 있는 업적은 지금 값을 보여 줘요. 받은 줄과 셀 수 없는 줄은 비어요 (게시판 34).
+        [Test]
+        public void CountableLinesShowProgress()
+        {
+            var data = AchievementPresenter.Screen(_account);
+            Assert.That(data.Lines[0].Progress, Is.EqualTo("0/50"));
+            Assert.That(data.Lines[4].Progress, Is.Empty);
+            AchievementLine streak = data.Lines.Single(l => l.Name == "개근상");
+            Assert.That(streak.Progress, Is.EqualTo("0/30"));
+            new AchievementBook(_account).Grant(AchievementTable.CompanyLamp);
+            Assert.That(AchievementPresenter.Screen(_account).Lines[0].Progress, Is.Empty);
+        }
+
         [Test]
         public void RewardWithoutTitleHasOnlyStones()
         {

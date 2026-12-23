@@ -203,6 +203,20 @@ namespace NthLife.Tests
             Assert.That(_univ.Loan.Borrowed, Is.EqualTo(0));
         }
 
+        // 섞어 내기: 가진 돈을 먼저 내고 모자란 만큼만 대출이에요 (게시판 21).
+        [Test]
+        public void MixedPaymentUsesCashFirst()
+        {
+            Enroll(tier: 4);
+            _univ.DeclineLeave();
+            SetMoney(1000000);
+            TermBill bill = _univ.CurrentBill();
+            _univ.SettleTermMixed(false);
+            Assert.That(_school.Money, Is.EqualTo(0));
+            Assert.That(_univ.Loan.Borrowed, Is.EqualTo(bill.NetTuition - 1000000));
+            Assert.That(_univ.NextStep(), Is.Not.EqualTo(CampusStep.TermBill));
+        }
+
         [Test]
         public void BorrowingTuitionLeavesMoney()
         {

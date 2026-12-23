@@ -1,3 +1,4 @@
+using NthLife.Gauges;
 using NthLife.Life;
 using NUnit.Framework;
 
@@ -84,6 +85,44 @@ namespace NthLife.UI.Tests
             Assert.That(UiText.OfflineStopText(OfflineStop.TimeUsed), Is.Empty);
         }
 
+        // 5분 안에 돌아왔고 일이 없었으면 팝업을 건너뛰어요. 월급·놓친 사건·멈춤이 있으면 띄워요 (게시판 46).
+        [Test]
+        public void ShortQuietAbsenceSkipsThePopup()
+        {
+            var quiet = new OfflineReport { Days = 3, OfflineMillis = 4 * Minute };
+            Assert.That(OfflinePresenter.Worth(quiet), Is.False);
+            quiet.Pays = 1;
+            Assert.That(OfflinePresenter.Worth(quiet), Is.True, "월급");
+            quiet.Pays = 0;
+            quiet.Stop = OfflineStop.StageStep;
+            Assert.That(OfflinePresenter.Worth(quiet), Is.True, "멈춤");
+            quiet.Stop = OfflineStop.TimeUsed;
+            quiet.Lines.Add("놓친 일");
+            Assert.That(OfflinePresenter.Worth(quiet), Is.True, "사건");
+        }
+
+        [Test]
+        public void GaugeChangesAreListed()
+        {
+            OfflineReport r = Report();
+            r.GaugeChanges[GaugeType.Stamina] = -12;
+            r.GaugeChanges[GaugeType.Mental] = 3;
+            r.GaugeChanges[GaugeType.Health] = 0;
+            Assert.That(OfflinePresenter.Summary(r).Message.Split('\n'), Has.Member("체력 −12 · 멘탈 +3"));
+        }
+
+        // 8시간 안내는 정말 다 썼을 때만이에요. 그 앞에서 멈췄으면 멈춘 곳 이름만 알려요 (게시판 79).
+        [Test]
+        public void CapLineOnlyWhenAllOfItWasUsed()
+        {
+            OfflineReport r = Report();
+            r.Capped = true;
+            r.Stop = OfflineStop.StageStep;
+            r.StopName = "연말 결산";
+            string message = OfflinePresenter.Summary(r).Message;
+            Assert.That(message, Does.Not.Contain("8시간까지만").And.Contain("연말 결산에서 멈췄어요"));
+        }
+
         [Test]
         public void StopLineEndsSummary()
         {
@@ -118,7 +157,7 @@ namespace NthLife.UI.Tests
         public void WorthNeedsADayOrClockBack()
         {
             Assert.That(OfflinePresenter.Worth(new OfflineReport()), Is.False);
-            Assert.That(OfflinePresenter.Worth(new OfflineReport { Days = 1 }), Is.True);
+            Assert.That(OfflinePresenter.Worth(new OfflineReport { Days = 1, OfflineMillis = 10 * Minute }), Is.True);
             Assert.That(OfflinePresenter.Worth(new OfflineReport { ClockBack = true }), Is.True);
         }
     }
