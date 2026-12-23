@@ -883,6 +883,11 @@ namespace NthLife.Life
         private SlotStart DrawSlot()
         {
             List<ChoiceData> options = _choiceSystem.DrawOptions(Stage, SlotInYear);
+            if (Stage == "high" && SlotsDone == (_rules.years - 1) * _rules.slots_per_year)
+            {
+                options.Add(_choiceSystem.SuneungStudy()); // 고3 1학기 카드 (게시판 2), 뽑은 뒤에 더해 무작위는 그대로예요
+            }
+
             return new SlotStart
             {
                 Options = options,

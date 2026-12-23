@@ -212,6 +212,8 @@ namespace NthLife.DataModels
         public RetirementSaveData retirement = new RetirementSaveData();
         /// <summary>소꿉친구 라이벌 (WU-21, 예전 세이브엔 없어요).</summary>
         public RivalSaveData rival = new RivalSaveData();
+        /// <summary>학교 사건 (게시판 2). 사건 하나가 종류·날·과목·놓침 네 숫자예요. 예전 세이브엔 없어요.</summary>
+        public List<int> school_events = new List<int>();
 
         /// <summary>
         /// 모든 칸을 새 기본값으로 되돌려요 (S10: 새 판·엔딩·조기 종료). 예전 칸도 같이 되돌려요.
@@ -228,6 +230,7 @@ namespace NthLife.DataModels
             retirement = fresh.retirement;
             name = fresh.name;
             rival = fresh.rival;
+            school_events = fresh.school_events;
             ResetSlots(fresh);
         }
 

@@ -77,7 +77,7 @@ namespace NthLife.UI.Tests
             ("_enrollResult", false), ("OnGradeAction", true), ("OnDeadlineSnack", true),
             ("OnSchoolPicked", true), ("_admission", false), ("_name", false), ("AbandonLife", true),
             ("ShowAlbum", true), ("_suneungPlay", false), ("ShowExamArea", true),
-            ("_rival", false), ("_rivalNames", false), ("_saveNotice", false), ("ShowRivalStep", true),
+            ("_rival", false), ("_rivalNames", false), ("_schoolEventsOff", false), ("_schoolEvents", false), ("_saveNotice", false), ("ShowRivalStep", true),
             ("OnQuizNext", true), ("OnQuizHelp", true), ("OnExamNext", true), ("OnExamHelp", true),
             ("OnWorkDay", true), ("get_JobSeekingYear", true), ("PassJobSeekingDayOffline", true),
             ("OpenCompanyCard", true), ("OpenLifePoints", true), ("SyncTeamRest", true), ("ShowInbox", true),
@@ -142,6 +142,7 @@ namespace NthLife.UI.Tests
             rig.Set("_familyRandom", new ConstantRandom(0.99));
             // 흐름 테스트는 라이벌 없이 돌려요 (카드가 끼지 않게). RivalFlowTests만 이름 목록을 되돌려요.
             rig.Set("_rivalNames", Array.Empty<string>());
+            rig.Set("_schoolEventsOff", true); // 학교 사건도 끄고 돌려요. SchoolEventFlowTests만 켜요
             rig.Controller.BuildViews();
             rig._canvas = rig.Get<GradeView>("_grade").transform.root.gameObject;
             rig.Call("Start");

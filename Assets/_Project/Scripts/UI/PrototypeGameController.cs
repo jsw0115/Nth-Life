@@ -277,6 +277,7 @@ namespace NthLife.UI
             _universityPresenter = new UniversityPresenter(_session, _university, _rules);
             _presenter.SetUniversity(_university);
             NewJob(); // 직장·돈을 비우고 발표자의 직장도 비워요
+            NewSchoolEvents();
             _loop = NewLoop();
             ClearSpan();
             ClearNight();

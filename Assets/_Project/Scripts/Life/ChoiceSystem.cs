@@ -20,6 +20,10 @@ namespace NthLife.Life
         private readonly IRandom _random;
         private Func<ChoiceData, int, bool> _allowed;
         private ChoiceData _fallback;
+        private ChoiceData _suneungStudy;
+
+        /// <summary>"수능 공부" 보기의 id (게시판 2).</summary>
+        public const string SuneungStudyId = "choice_high_suneung_study";
 
         /// <summary>
         /// 선택지 데이터, 규칙, 무작위 수를 받아 만들어요.
@@ -151,8 +155,24 @@ namespace NthLife.Life
                 found = Fallback();
             }
 
+            found = found ?? (id == SuneungStudyId ? SuneungStudy() : null);
+
             return found ?? throw new KeyNotFoundException($"알 수 없는 보기 id예요: {id}");
         }
+
+        /// <summary>
+        /// 고3 1학기 카드에만 더하는 "수능 공부"예요 (게시판 2). 뽑기 풀에는 없어요. 값은 독서실·방학 특강과 같은 초안이고
+        /// 돈은 안 들어요.
+        /// </summary>
+        public ChoiceData SuneungStudy() => _suneungStudy ?? (_suneungStudy = new ChoiceData
+        {
+            id = SuneungStudyId,
+            category = "study",
+            stage = "high",
+            title = "수능 공부",
+            tendency = "diligent",
+            effects = new GaugeValues { language = 5, math_science = 5, mental = -8 },
+        });
 
         /// <summary>더한 보기를 모두 지워요 (새 판을 시작할 때).</summary>
         public void ClearAdded() => _added.Clear();

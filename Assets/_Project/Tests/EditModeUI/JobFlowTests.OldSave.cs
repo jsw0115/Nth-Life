@@ -36,6 +36,7 @@ namespace NthLife.UI.Tests
                 }),
                 ["사직 뒤 취준"] = (() => ResignedRig(false), new[] { "prep_years_at_resign" }),
                 ["노후"] = (OldAgeRig, new[] { "spending_level", "child_helped" }),
+                ["학교 사건"] = (SchoolEventRig, new[] { "school_events" }),
             };
 
         private static readonly string[] s_newKeys = s_oldSaves.Values.SelectMany(s => s.Keys).ToArray();
@@ -266,6 +267,14 @@ namespace NthLife.UI.Tests
             rig.Saves.Data.account.settings.large_text = true;
             rig.Saves.Data.account.seen_words = 1;
             rig.Get<LifeCoins>("_coins").ForPromotion(2); // 취업 코인은 첫 출근 때 이미 받았어요
+            return rig;
+        }
+
+        // 놓친 수업 사건 하나가 "할 일"에 있어요.
+        private static TownRig SchoolEventRig()
+        {
+            TownRig rig = TownRig.AtAcademy();
+            rig.Get<SchoolEvents>("_schoolEvents").Restore(new List<int> { (int)SchoolEventKind.Class, 20, 0, 1 });
             return rig;
         }
 
