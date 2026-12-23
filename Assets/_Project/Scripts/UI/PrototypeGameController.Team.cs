@@ -74,12 +74,14 @@ namespace NthLife.UI
         private void OnInterview(InboxItem late)
         {
             _work.Interview(late);
+            SoundPlayer.Play(SfxId.WorkDone);
             FinishEventCard(late);
         }
 
         private void OnFarewell(InboxItem late)
         {
             _work.Farewell(late);
+            SoundPlayer.Play(SfxId.WorkDone);
             FinishEventCard(late);
         }
 

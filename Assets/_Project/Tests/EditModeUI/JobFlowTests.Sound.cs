@@ -87,6 +87,26 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 첫만남이용권은 들어올 때 한 번만 소리 나고, 나중에 뜨는 돈 칩 글자는 조용해요 (게시판 7).
+        [Test]
+        public void WelcomeMoneyFloatIsQuiet()
+        {
+            using (TownRig rig = MarriedRig(30))
+            {
+                BirthAtYearEnd(rig);
+                ClickCard(rig, "아이를 맞이하기");
+                HeardNow(rig);
+                ClickCard(rig, "하늘");
+                HeardNow(rig);
+                ClickCard(rig, "쓰지 않기");
+                rig.Grade.Hud.ClearFloat(); // 앞서 뜬 월급 글자를 지워야 다음 글자가 떠요
+                HeardNow(rig);
+                rig.Call("ShowFamilyFloats");
+                Assert.That(rig.Grade.Hud.MoneyFloatShown, Is.True, "첫만남이용권 글자가 떠요");
+                Assert.That(HeardNow(rig), Does.Not.Contain("MoneyIn"));
+            }
+        }
+
         [Test]
         public void DangerPauseSoundsOnce()
         {
@@ -103,6 +123,69 @@ namespace NthLife.UI.Tests
                 Assert.That(rig.Loop.Paused, Is.True);
                 Assert.That(HeardNow(rig), Is.EqualTo(new[] { "TimeStop" }));
                 Assert.That(HeardNow(rig), Is.Empty);
+            }
+        }
+
+        // 업무 끝 소리는 일을 한 카드에만 나요. 거절·넘기기·닫기는 조용해요 (게시판 7).
+        [TestCase(WorkEventKind.ForcedOvertime, true, "받기", "치킨 · 멘탈 +5")]
+        [TestCase(WorkEventKind.ForcedOvertime, false, "거절")]
+        [TestCase(WorkEventKind.DeadlineOvertime, false, "넘기기")]
+        [TestCase(WorkEventKind.ServerOutage, true, "바로 고치기")]
+        [TestCase(WorkEventKind.ServerOutage, true, "원인까지 찾기")]
+        [TestCase(WorkEventKind.StockRumor, false)]
+        public void WorkDoneSoundsOnlyWhenTheWorkWasDone(WorkEventKind kind, bool done, params string[] clicks)
+        {
+            using (TownRig rig = TownRig.AtWork(WorkPlay.Begin()))
+            {
+                rig.Call("OpenWorkEvent", new WorkEvent(kind), null);
+                rig.Set("_claimedEvent", (int)kind);
+                HeardNow(rig);
+                foreach (string label in clicks)
+                {
+                    ClickCard(rig, label);
+                }
+
+                if (clicks.Length == 0)
+                {
+                    rig.Call("CloseWorkCard"); // 소문 카드의 [넘기기]예요
+                }
+
+                Assert.That(HeardNow(rig).Contains("WorkDone"), Is.EqualTo(done));
+            }
+        }
+
+        // 후배에게 맡기거나 동료에게 부탁해도 일 하나가 끝난 소리예요 (게시판 7·74).
+        [TestCase("후배에게 맡기기")]
+        [TestCase("동료에게 부탁하기")]
+        public void WorkDoneSoundsWhenHandedOver(string way)
+        {
+            using (TownRig rig = YearEndRig(WorkEventKind.ServerOutage))
+            {
+                InboxWork(rig).Team.Hire();
+                ClickCard(rig, "3월 4일 · 서버 장애");
+                ClickCard(rig, way);
+                if (CardTitle(rig) == "누구에게 맡길까요?")
+                {
+                    Assert.That(HeardNow(rig), Does.Not.Contain("WorkDone"), "아직 고르는 중이에요");
+                    ClickCard(rig, CardButtons(rig)[0]);
+                }
+
+                Assert.That(HeardNow(rig), Does.Contain("WorkDone"));
+            }
+        }
+
+        // 마감 야근은 실패해도 야근을 한 것이라 업무 끝이에요 (게시판 7).
+        [TestCase(true)]
+        [TestCase(false)]
+        public void WorkDoneSoundsAfterTheDeadline(bool success)
+        {
+            using (TownRig rig = TownRig.AtWork(WorkPlay.Begin()))
+            {
+                rig.Set("_claimedEvent", (int)WorkEventKind.DeadlineOvertime);
+                rig.Call("OnRushFinished", success);
+                HeardNow(rig);
+                ClickCard(rig, "치킨 · 멘탈 +5");
+                Assert.That(HeardNow(rig), Does.Contain("WorkDone"));
             }
         }
     }

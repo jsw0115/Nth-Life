@@ -60,7 +60,7 @@ namespace NthLife.UI
         {
             Color fill = data.Warning ? UiTheme.Hex(0xFFF2F2) : UiTheme.Surface;
             ClayBox card = ui.Box(parent, data.Title, BoxStyle.Card(fill));
-            ui.Row(card, 12, 12, 12);
+            ui.Row(card, 12, 11, 12); // 카드 5장과 자연 감소 줄이 작은 화면에 들어가는 여백이에요 (게시판 43)
             CategoryTile(ui, card.Rect, data.CategoryKey, 52f);
             RectTransform info = ui.ColumnNode(card.Rect, "Info", 4);
             UiFactory.Flex(info, 1f, 0f);

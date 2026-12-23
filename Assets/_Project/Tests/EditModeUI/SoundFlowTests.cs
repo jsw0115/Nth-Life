@@ -90,20 +90,6 @@ namespace NthLife.UI.Tests
             }
         }
 
-        [Test]
-        public void FinishingAClaimedEventSoundsDone()
-        {
-            using (TownRig rig = TownRig.AtWork(WorkPlay.Begin()))
-            {
-                Listen(rig);
-                rig.Call("OpenWorkEvent", new WorkEvent(WorkEventKind.DeadlineOvertime), null);
-                rig.Set("_claimedEvent", (int)WorkEventKind.DeadlineOvertime);
-                Frame(rig);
-                rig.Call("CloseWorkCard");
-                Assert.That(Heard(rig), Is.EqualTo(new[] { "WorkDone" }));
-            }
-        }
-
         // 카드가 떠 있는 동안(시간이 멈춤) 돈이 움직이면 그 방향의 소리예요.
         [Test]
         public void MoneyMovedOnACardSoundsItsDirection()

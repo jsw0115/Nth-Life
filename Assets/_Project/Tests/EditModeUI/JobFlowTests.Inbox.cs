@@ -1,6 +1,6 @@
 using System;
-using System.Linq;
 using System.Collections.Generic;
+using System.Linq;
 using NthLife.Core;
 using NthLife.Life;
 using NthLife.Tests;
@@ -286,6 +286,29 @@ namespace NthLife.UI.Tests
                     work.Inbox.Add(item);
                     rig.Call("OpenWorkEvent", new WorkEvent(kind, 3), item);
                     Assert.That(CardTitle(rig), Is.EqualTo(UiText.WorkEventLabel(kind)), kind.ToString());
+                }
+            }
+        }
+
+        // 예전 세이브는 연말 화면에서 기다리며 사건이 남아 있을 수 있어요. 이어 하면 업무함에 들어와요 (게시판 72).
+        [Test]
+        public void OldSaveAtYearEndMovesLeftoversToTheInbox()
+        {
+            using (TownRig rig = WorkingRig())
+            {
+                ReachLastSlot(rig);
+                rig.PassDaysUntil(() => rig.Loop.Slot == null);
+                InboxWork(rig).ClearInbox();
+                InboxWork(rig).Events.Clear();
+                InboxWork(rig).Events.Schedule(WorkEventKind.ForcedOvertime, 3);
+                rig.Call("SaveLife");
+                using (TownRig resumed = TownRig.Resumed(rig.Files))
+                {
+                    Assert.That(InboxWork(resumed).Inbox.Items.Select(i => (i.Kind, i.Day)),
+                        Is.EqualTo(new[] { (WorkEventKind.ForcedOvertime, 3) }));
+                    Assert.That(InboxWork(resumed).Events.Waiting, Is.EqualTo(0));
+                    FramesUntil(resumed, () => CardTitle(resumed) != null);
+                    Assert.That(CardTitle(resumed), Is.EqualTo(YearEndInboxTitle));
                 }
             }
         }

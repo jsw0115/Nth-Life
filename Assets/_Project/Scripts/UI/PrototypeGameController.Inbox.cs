@@ -84,6 +84,7 @@ namespace NthLife.UI
         private void OnFavorHelped(InboxItem late)
         {
             _work.RepayFavor(late);
+            SoundPlayer.Play(SfxId.WorkDone);
             FinishEventCard(late);
         }
 
@@ -131,7 +132,11 @@ namespace NthLife.UI
             }
         }
 
-        // 일을 끝냈어요: 상사가 한마디 해요. 마을에 뜨고, 업무함으로 돌아가면 그 위에도 적어요 (설계 3-2-4).
-        private void Praise() => _remark = BossPresenter.Remark(_work);
+        // 일을 끝냈어요: 소리가 나고 상사가 한마디 해요. 마을에 뜨고, 업무함으로 돌아가면 그 위에도 적어요 (설계 3-2-4).
+        private void Praise()
+        {
+            SoundPlayer.Play(SfxId.WorkDone);
+            _remark = BossPresenter.Remark(_work);
+        }
     }
 }

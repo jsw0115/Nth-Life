@@ -38,12 +38,32 @@ namespace NthLife.UI.Tests
             SlotStart first = session.BeginSlot();
             ChoiceCardData spring = ArtsCard(presenter, first);
             Assert.That(spring.Effect, Does.Contain("+10").And.Contain("−4"));
-            Assert.That(spring.Cost, Is.EqualTo(UiText.Won(SlotWeight.PreviewMoney(Cost, 0))));
+            Assert.That(spring.Cost, Is.EqualTo(UiText.Won(-session.SlotMoney(-Cost))));
             session.Choose(first.Affordable.Find(choice => choice.category == "arts"));
 
             ChoiceCardData summer = ArtsCard(presenter, session.BeginSlot());
             Assert.That(summer.Effect, Does.Contain("+5").And.Contain("−2"), "여름 칸(62일)은 반쯤이에요");
-            Assert.That(summer.Cost, Is.EqualTo(UiText.Won(SlotWeight.PreviewMoney(Cost, 1))));
+            Assert.That(summer.Cost, Is.EqualTo(UiText.Won(-session.SlotMoney(-Cost))));
+        }
+
+        // 카드의 비용은 그 칸에서 실제로 빠지는 돈과 같아요. 앞 칸에서 넘어온 몫까지 셈해요 (게시판 39).
+        [TestCase(30000)]
+        [TestCase(Cost)]
+        public void ChoiceCardCostIsTheMoneyTaken(int cost)
+        {
+            var session = new SchoolLifeSession(TestTables.Uniform(cost, new GaugeValues()), TestData.Schools(),
+                TestData.Rules(), new FakeRandom());
+            session.Start(2, "male", TestData.GeneralHigh);
+            var presenter = new PrototypePresenter(session, TestData.Rules(), TestData.Schools());
+            for (int slot = 0; slot < GameCalendar.SlotsPerYear; slot++)
+            {
+                session.AddMoney(1000000);
+                SlotStart start = session.BeginSlot();
+                string shown = ArtsCard(presenter, start).Cost;
+                long before = session.Money;
+                session.Choose(start.Affordable.Find(choice => choice.category == "arts"));
+                Assert.That(shown, Is.EqualTo(UiText.Won((int)(before - session.Money))), $"{slot}번 칸");
+            }
         }
 
         // 버는 돈이 있는 보기는 카드에 적어요 (게시판 20).
@@ -56,7 +76,7 @@ namespace NthLife.UI.Tests
             session.Start(2, "male", TestData.GeneralHigh);
             var presenter = new PrototypePresenter(session, TestData.Rules(), TestData.Schools());
             string effect = ArtsCard(presenter, session.BeginSlot()).Effect;
-            Assert.That(effect, Does.EndWith($" · 벌이 +{UiText.Number(SlotWeight.PreviewMoney(1000000, 0))}원"));
+            Assert.That(effect, Does.EndWith($" · 벌이 +{UiText.Number(session.SlotMoney(1000000))}원"));
         }
 
         // 0은 빼고, 용돈은 학기·방학 이름으로 적어요 (게시판 38). 선택 화면에는 이미 반영한 자연 감소를 적어요 (게시판 20).

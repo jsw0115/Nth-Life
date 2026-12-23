@@ -213,7 +213,7 @@ namespace NthLife.UI
             }
         }
 
-        // 제목은 단계에, 부제는 카드 수에 맞춰요 (게시판 43). 학교의 계열 보기 셋이면 기본 글자 그대로예요.
+        // 제목은 단계에, 부제는 보이는 카드 수에 맞춰요 (게시판 43). 학교의 계열 보기 셋뿐이면 기본 글자 그대로예요.
         private void NameChoice(ChoiceScreenData data, int options)
         {
             bool jobPrep = _session.Stage == "jobprep";
@@ -222,7 +222,7 @@ namespace NthLife.UI
                 data.Title = "취업 준비, 이번엔 뭘 할까?";
             }
 
-            if (jobPrep || options != 3)
+            if (jobPrep || options != 3 || data.Cards.Count != 3)
             {
                 data.Subtitle = PickOne(data.Cards.Count);
             }
@@ -527,7 +527,7 @@ namespace NthLife.UI
             {
                 Title = choice.title,
                 CategoryKey = choice.category,
-                Cost = UiText.Won(SlotWeight.PreviewMoney(choice.cost.money, _session.SlotInYear)),
+                Cost = UiText.Won(-_session.SlotMoney(-choice.cost.money)),
                 Effect = CardEffect(choice),
                 Enabled = enabled,
                 Pick = () => pick(choice),
@@ -543,7 +543,7 @@ namespace NthLife.UI
             string effect = EffectText(choice.effects, _session.SlotInYear);
             int chance = HiringRules.ChoiceBonus(choice.id, CareerYears);
             effect = With(effect, chance == 0 ? null : $"{HireRate} {UiText.PercentPoint(chance)}");
-            int earn = SlotWeight.PreviewMoney(choice.earn_money, _session.SlotInYear);
+            int earn = _session.SlotMoney(choice.earn_money);
             return With(effect, earn == 0 ? null : $"벌이 +{UiText.Number(earn)}원");
         }
 

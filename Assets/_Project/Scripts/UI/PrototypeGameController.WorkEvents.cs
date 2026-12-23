@@ -130,15 +130,10 @@ namespace NthLife.UI
         }
 
         // 카드를 닫아요. 꺼낸 사건 카드였으면 끝난 것이라 비우고, 카드에서 정한 것(사건 처리·주말 출근·사직서 등)과 함께
-        // 저장해요 (S3 ③·S13).
+        // 저장해요 (S3 ③·S13). 업무 끝 소리는 일을 한 곳에서 내요: 거절·넘기기·닫기는 조용해요 (게시판 7).
         private void CloseWorkCard()
         {
             _workCard.Hide();
-            if (_claimedEvent >= 0)
-            {
-                SoundPlayer.Play(SfxId.WorkDone);
-            }
-
             _claimedEvent = -1;
             _dayPassed = true; // 게이지·돈을 바로 새로 보여 줘요
             CheckWorkAchievements(); // 사건을 마치면 야근·장애·워라밸 업적을 살펴요
@@ -199,6 +194,10 @@ namespace NthLife.UI
             if (success)
             {
                 Praise();
+            }
+            else
+            {
+                SoundPlayer.Play(SfxId.WorkDone); // 실패해도 야근은 한 거예요
             }
 
             FinishEventCard(late);

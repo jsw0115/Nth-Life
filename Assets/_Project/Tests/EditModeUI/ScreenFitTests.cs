@@ -670,6 +670,26 @@ namespace NthLife.UI.Tests
             AssertFits(view);
         }
 
+        // 카드 5장에 자연 감소 줄까지 있어도 들어가고, 부제는 보이는 카드 수를 말해요 (게시판 43).
+        [Test]
+        public void ChoiceWithFiveCardsAndDecayNoteFits()
+        {
+            _session.BeginSlot();
+            ChoiceData[] all = _choices.choices;
+            var slot = new SlotStart
+            {
+                Options = new List<ChoiceData> { all[0], all[1], all[2] },
+                Affordable = new List<ChoiceData> { all[3] },
+                ForcedRestAvailable = true,
+            };
+            ChoiceScreenData data = _presenter.Choice(slot, choice => { }, () => { });
+            Assert.That(data.Footnote, Is.Not.Empty);
+            Assert.That(data.Subtitle, Is.EqualTo("다섯 중 하나를 골라요"));
+            ChoiceView view = Build<ChoiceView>();
+            view.Bind(data);
+            AssertFits(view);
+        }
+
         [Test]
         public void ResultFits()
         {

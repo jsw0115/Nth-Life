@@ -139,8 +139,11 @@ namespace NthLife.Life
         /// <summary>그 일을 한 번 끝냈어요(넘긴 것 포함): 다음에는 다른 상황 글이에요.</summary>
         public void Turn(WorkEventKind kind) => _turns[(int)kind]++;
 
-        // 해의 마지막 칸이 끝났어요: 떠 있거나 줄 서거나 날이 안 된 일을 원래 날짜로 업무함에 옮겨요 (게시판 72).
-        private void SweepEventsAtYearEnd()
+        /// <summary>
+        /// 해의 마지막 칸이 끝났으면 떠 있거나 줄 서거나 날이 안 된 일을 원래 날짜로 업무함에 옮겨요 (게시판 72). 예전 세이브는
+        /// 연말 화면에서 일이 남은 채라, 판을 되살린 뒤(사건까지)에도 불러요.
+        /// </summary>
+        public void SweepEventsAtYearEnd()
         {
             if (YearEndPending)
             {

@@ -78,12 +78,30 @@ namespace NthLife.Tests
             {
                 UniversitySaveData data = cut.University.ToSave();
                 data.leave_kinds = kinds;
-                Stage revived = Blank(cut.Table);
-                revived.School.Restore(cut.School.ToSave());
-                revived.Admission.Restore(cut.Admission.ToSave());
-                revived.University.Restore(data);
-                Assert.That(revived.Job.Record().Leave, Is.EqualTo("휴학"));
+                Assert.That(LeaveAfter(cut, data), Is.EqualTo("휴학"));
             }
+        }
+
+        // 종류가 없는 옛 세이브라도 병역은 휴학으로 묻지 않아요. 하나가 더 있으면 그 휴학을 물어요 (게시판 10).
+        [TestCase(1, null)]
+        [TestCase(2, "휴학")]
+        public void OldSaveDoesNotAskAboutTheMilitaryLeave(int leaveCount, string asked)
+        {
+            Stage cut = Enrolled(gender: "male", table: JobTable());
+            cut.University.TakeLeave(LeaveKind.Military);
+            UniversitySaveData data = cut.University.ToSave();
+            data.leave_kinds = null;
+            data.leave_count = leaveCount;
+            Assert.That(LeaveAfter(cut, data), Is.EqualTo(asked));
+        }
+
+        private static string LeaveAfter(Stage cut, UniversitySaveData data)
+        {
+            Stage revived = Blank(cut.Table);
+            revived.School.Restore(cut.School.ToSave());
+            revived.Admission.Restore(cut.Admission.ToSave());
+            revived.University.Restore(data);
+            return revived.Job.Record().Leave;
         }
 
         [TestCase(Career.Office)]

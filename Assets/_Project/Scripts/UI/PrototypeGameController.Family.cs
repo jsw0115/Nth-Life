@@ -89,7 +89,8 @@ namespace NthLife.UI
         {
             if (_familyFloats.Count > 0 && _grade.gameObject.activeSelf && !PopupOpen() && !_grade.Hud.MoneyFloatShown)
             {
-                _grade.Hud.FloatMoney(_familyFloats.Dequeue());
+                // 첫만남이용권은 이름을 고른 카드에서 돈이 늘 때 소리 났어요. 다른 가족 글자에는 돈이 없어요 (게시판 7).
+                _grade.Hud.FloatMoney(_familyFloats.Dequeue(), true);
             }
         }
 
