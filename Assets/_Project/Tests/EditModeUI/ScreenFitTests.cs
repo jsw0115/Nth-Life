@@ -2057,6 +2057,24 @@ namespace NthLife.UI.Tests
             AssertAllFit(BossPresenter.Promoted(junior.Work, () => { }), BossPresenter.Promoted(ceo, () => { }));
         }
 
+        // 4년제를 나온 미필 남자는 고를 카드, 잠긴 줄, [병역 가기]가 한 화면에 다 있어요. 잠긴 직업이 열려 카드가 하나
+        // 늘어도 들어가야 해요 (게시판 13).
+        [Test]
+        public void CareerPickFitsForUnservedGraduate()
+        {
+            JobPlay play = JobPlay.Graduated("male");
+            CareerPickScreenData data = play.Presenter().CareerPick(c => { }, () => { });
+            Assert.That((data.CanServe, data.Options.Count, data.Locked.Count), Is.EqualTo((true, 4, 1)));
+            CareerPickView view = Build<CareerPickView>();
+            view.Bind(data);
+            AssertFits(view);
+
+            data.Options.Add(data.Options[0]);
+            data.Locked.Clear();
+            view.Bind(data);
+            AssertFits(view);
+        }
+
         // 새 직업의 상황 글도 가장 긴 카드에 들어가요 (게시판 13). 진로 고르기와 일터 고르기도 함께 재요.
         [TestCase(Career.Researcher)]
         [TestCase(Career.Civil)]

@@ -264,7 +264,6 @@ namespace NthLife.Life
             return (int)Math.Round(pay);
         }
 
-        /// <summary>첫 승진(1→2단계)까지 걸리는 해 (결정 123).</summary>
         /// <summary>그 직업의 첫 월급이에요. 공무원은 회사·대학 등급과 상관없이 같아요 (결정 654).</summary>
         public static int StartingPay(Career career, string companyGrade, Education education, string universityGrade)
         {
@@ -273,6 +272,7 @@ namespace NthLife.Life
                 : StartingPay(companyGrade, education, universityGrade);
         }
 
+        /// <summary>첫 승진(1→2단계)까지 걸리는 해 (결정 123).</summary>
         public static int FirstPromotionYears(Education education)
         {
             return education == Education.University ? 4 : education == Education.JuniorCollege ? 5 : 6;

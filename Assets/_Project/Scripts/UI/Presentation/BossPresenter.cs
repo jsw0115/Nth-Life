@@ -176,7 +176,8 @@ namespace NthLife.UI
 
         // 두 단계 위가 상사예요. 이미 맨 위 직급이면 상사는 대표예요.
         private static string BossRank(WorkSession work) => work.Level >= work.TopLevel
-            ? CareerTable.Of(work.Career).TopBoss : WorkRules.RankName(work.Career, work.Track, Math.Min(work.Level + 2, work.TopLevel));
+            ? CareerTable.Of(work.Career).TopBoss
+            : WorkRules.RankName(work.Career, work.Track, Math.Min(work.Level + 2, work.TopLevel));
 
         /// <summary>상사의 얼굴(도트 그림)이에요. 대표는 얼굴이 없어요.</summary>
         public static Texture2D Face(WorkSession work)

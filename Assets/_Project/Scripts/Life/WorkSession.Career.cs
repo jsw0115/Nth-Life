@@ -30,8 +30,9 @@ namespace NthLife.Life
         /// 결산을 기다리는 중(마지막 칸과 결산 카드 사이)이 아니고, 육아휴직 칸이 남아 있지 않고, 은퇴 예약이 없어요
         /// (C7, 결정 156·485·500).
         /// </summary>
-        public bool CanSeekTransfer => _attached && CareerTable.Of(Career).Employer == null && !IsRetired && !ResignPending && !_soughtThisYear
-            && !YearEndPending && !OnParentalLeave && !RetirePending && TotalYears >= WorkRules.TransferMinYears;
+        public bool CanSeekTransfer => _attached && CareerTable.Of(Career).Employer == null && !IsRetired
+            && !ResignPending && !_soughtThisYear && !YearEndPending && !OnParentalLeave && !RetirePending
+            && TotalYears >= WorkRules.TransferMinYears;
 
         /// <summary>이직 제안 카드([면접 보기][남기])를 띄울지. 두 번째 누락부터 누락한 결산 뒤에 켜져요 (C9).</summary>
         public bool TransferOfferPending => _transferOffer && CanSeekTransfer;
