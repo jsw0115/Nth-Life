@@ -160,9 +160,9 @@ namespace NthLife.UI
         // 아니면(가족 팝업·시간을 다 씀) 쉬는 시간 뒤 NextSlot이에요.
         private (OfflineReport, Action) EndTownRun(OfflineReport report, ControllerOfflineHost host)
         {
+            report.StopName = StopName(report.Stop, host.ResultDue);
             if (report.Stop == OfflineStop.StageStep)
             {
-                report.StopName = StopName(host.ResultDue);
                 _delay = 0f;
             }
             else if (_loop.Slot == null && _delay <= 0f)
@@ -181,8 +181,13 @@ namespace NthLife.UI
         }
 
         // 어느 화면 앞에서 멈췄는지 이름이에요. NextSlot과 같은 차례예요 (게시판 79). 결산을 기다리면 엔딩은 그 뒤예요 (결정 506).
-        private string StopName(bool resultDue)
+        private string StopName(OfflineStop stop, bool resultDue)
         {
+            if (stop != OfflineStop.StageStep)
+            {
+                return stop == OfflineStop.Hospital && BurnoutLeave ? SchoolLifeSession.LeaveLabel : string.Empty;
+            }
+
             if (resultDue)
             {
                 return "선택 결과";

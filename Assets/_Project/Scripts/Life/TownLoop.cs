@@ -348,11 +348,11 @@ namespace NthLife.Life
             RunAt(Place.Home);
         }
 
-        /// <summary>입원을 확인했어요. 집에서 날짜가 흘러요.</summary>
-        public void StartHospital()
+        /// <summary>입원(번아웃이면 휴직)을 확인했어요. 집에서 날짜가 흘러요.</summary>
+        public void StartHospital(bool burnout = false)
         {
             EnsureKind(SlotKind.Hospital);
-            _session.BeginHospitalAccrual();
+            _session.BeginHospitalAccrual(burnout);
             RunAt(Place.Home);
         }
 

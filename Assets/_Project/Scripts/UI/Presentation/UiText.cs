@@ -650,7 +650,7 @@ namespace NthLife.UI
                 case OfflineStop.StageStep:
                     return name.Length > 0 ? $"{name}에서 멈췄어요" : "할 일이 기다리고 있어요";
                 case OfflineStop.NeedsChoice: return "고를 차례예요";
-                case OfflineStop.Hospital: return "입원했어요";
+                case OfflineStop.Hospital: return (name.Length > 0 ? name : "입원") + "했어요"; // 게시판 83-1
                 case OfflineStop.Popup: return "확인할 일이 기다리고 있어요";
                 case OfflineStop.SpanEnded: return "기간이 끝났어요";
                 default: return string.Empty;

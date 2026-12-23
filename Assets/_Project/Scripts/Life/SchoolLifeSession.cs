@@ -15,6 +15,9 @@ namespace NthLife.Life
     {
         private const string ForcedRestLabel = "강제 휴식";
         private const string HospitalLabel = "입원";
+
+        /// <summary>번아웃으로 쉰 칸의 이름이에요 (게시판 83-1).</summary>
+        public const string LeaveLabel = "휴직";
         private const string ParentingLabel = "육아";
 
         private readonly PrototypeRulesData _rules;
@@ -84,9 +87,9 @@ namespace NthLife.Life
         /// <summary>칸 기록.</summary>
         public IReadOnlyList<SlotRecord> History => _history;
 
-        /// <summary>내가 고른 활동이 아닌 칸의 이름인지 (강제 휴식, 입원, 육아).</summary>
-        public static bool IsForcedLabel(string label) =>
-            label == ForcedRestLabel || label == HospitalLabel || label == ParentingLabel;
+        /// <summary>내가 고른 활동이 아닌 칸의 이름인지 (강제 휴식, 입원, 번아웃 휴직, 육아).</summary>
+        public static bool IsForcedLabel(string label) => label == ForcedRestLabel || label == HospitalLabel
+            || label == LeaveLabel || label == ParentingLabel;
 
         /// <summary>그해 칸이 모두 끝났는지.</summary>
         public bool IsYearComplete => SlotsDone > 0 && SlotsDone % _rules.slots_per_year == 0;
@@ -847,8 +850,8 @@ namespace NthLife.Life
             AccrueWholeSlot();
         }
 
-        /// <summary>입원 회복으로 칸의 날마다 쌓기를 시작해요.</summary>
-        public void BeginHospitalAccrual()
+        /// <summary>입원 회복으로 칸의 날마다 쌓기를 시작해요. 번아웃 휴직이면 기록에 "휴직"으로 남아요.</summary>
+        public void BeginHospitalAccrual(bool burnout = false)
         {
             if (_current == null || !_current.IsHospital || _plan != null)
             {
@@ -858,7 +861,7 @@ namespace NthLife.Life
             _hospitalPending = false;
             int[] before = EffectPlan.Snapshot(Gauges);
             _effects.Apply(Gauges, _rules.hospital, Tendency);
-            SetPlan(before, 0, HospitalLabel, null, false);
+            SetPlan(before, 0, burnout ? LeaveLabel : HospitalLabel, null, false);
         }
 
         /// <summary>육아 칸을 칸 전체에 한 번에 지나요 (게이지는 BeginSlot의 자연 감소만).</summary>

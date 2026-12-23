@@ -472,12 +472,16 @@ namespace NthLife.UI
             Guarded(() => RunChosen("강제 휴식", "rest", _loop.StartForcedRest));
         }
 
+        // 번아웃이면 병원이 아니라 휴직이에요. 쓰러졌거나 예전 세이브의 "hospital"은 그대로 입원이에요. 화면, 선택 기록,
+        // 꺼 둔 진행의 요약이 같이 봐요 (게시판 83-1).
+        private bool BurnoutLeave => _work != null && _work.PendingLeave == LeaveCause.Burnout;
+
         private void OnHospitalConfirmed()
         {
             _hospital.Hide();
-            // 번아웃이면 병원이 아니라 휴직이에요. 쓰러졌거나 예전 세이브의 "hospital"은 그대로 입원이에요 (게시판 83-1).
-            bool burnout = _work != null && _work.PendingLeave == LeaveCause.Burnout;
-            RunChosen(burnout ? "휴직" : "입원", burnout ? UiText.LeaveKey : "hospital", _loop.StartHospital);
+            bool burnout = BurnoutLeave;
+            RunChosen(burnout ? SchoolLifeSession.LeaveLabel : "입원", burnout ? UiText.LeaveKey : "hospital",
+                () => _loop.StartHospital(burnout));
         }
 
         // 고른 칸도 곧바로 끝내지 않고 그 장소로 걸어가 날짜를 흘려요 (하루 흐름 R2). 결과는 칸이 끝난 뒤 보여요.

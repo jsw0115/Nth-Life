@@ -61,6 +61,30 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 번아웃으로 쉬는 칸 앞에서 멈췄으면 요약도 선택 기록도 "입원"이 아니라 "휴직"이에요 (게시판 83-1).
+        [Test]
+        public void OfflineCallsBurnoutLeaveByItsName()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            play.TiredSlots(WorkRules.BurnoutSlots);
+            play.Work.Events.Clear();
+            var finance = new FinanceSession(play.School, new FakeRandom(Enumerable.Repeat(0.5, 21).ToArray()));
+            using (TownRig rig = TownRig.AtYearEnd(play, finance))
+            {
+                rig.Call("OnYearEndConfirmed");
+                Assert.That(play.Work.PendingLeave, Is.EqualTo(LeaveCause.Burnout));
+                OfflineReport report = (((OfflineReport, System.Action))rig.Call("RunOffline", Minute)).Item1;
+                Assert.That(report.Stop, Is.EqualTo(OfflineStop.Hospital));
+                Assert.That(OfflinePresenter.Summary(report).Message, Does.EndWith("휴직했어요"));
+                rig.Call("OnHospitalConfirmed");
+                rig.StepMap();
+                rig.Refill();
+                rig.PassDaysUntil(() => rig.Loop.Slot == null);
+                Assert.That(play.School.History.Last().Label, Is.EqualTo("휴직"));
+                Assert.That(SchoolLifeSession.IsForcedLabel("휴직"), Is.True, "고른 활동이 아니에요");
+            }
+        }
+
         // 꺼 둔 진행이 도는 동안 컨트롤러의 하루 처리(OnWorkDay)는 쉬어요: 월급은 한 번만 들어와요 (같은 날수를 화면에서
         // 흘린 판과 돈이 같아요).
         [Test]
