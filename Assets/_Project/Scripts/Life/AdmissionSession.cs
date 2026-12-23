@@ -327,7 +327,7 @@ namespace NthLife.Life
                 skipped_college = SkippedCollege,
                 area_starts = AreaStarts,
                 delegate_play = _delegatePlay,
-                exam_cuts = Phase == AdmissionPhase.Exam && _examCuts == SuneungRules.NewestCuts ? _examCuts : 0,
+                exam_cuts = _examScores.Count > 0 && _examCuts == SuneungRules.NewestCuts ? _examCuts : 0, // 끝낸 영역만큼
             };
             if (Exam != null)
             {
