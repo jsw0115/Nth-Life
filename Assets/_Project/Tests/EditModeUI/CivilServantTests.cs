@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using NthLife.Characters;
 using NthLife.Gauges;
 using NthLife.Life;
@@ -125,6 +126,64 @@ namespace NthLife.UI.Tests
             Assert.That(WorkEventPresenter.Overtime(() => { }, () => { }, null, -4).Message, Does.Contain("멘탈 −4"));
         }
 
+        // 필기와 승진 시험이 다른 직업의 문제를 빌려 쓰지 않아요 (게시판 13).
+        [Test]
+        public void ExamQuestionsComeFromTheCareersOwnBank()
+        {
+            QuizBank bank = TestData.Bank();
+            Assert.That(bank.Exam(Career.Civil, "normal").Select(q => q.id), Has.All.StartsWith("eq_c_"));
+            Assert.That(bank.Exam(Career.Researcher, "normal").Select(q => q.id), Has.All.StartsWith("eq_r_"));
+            JobPlay play = JobPlay.Graduated("female");
+            play.ReachSeason(Career.Civil);
+            var own = bank.Exam(Career.Civil, "normal").Select(q => q.text).ToList();
+
+            JobApplication app = play.Job.Apply("C");
+
+            Assert.That(app.CodingTest.Items.Select(i => i.Text), Is.SubsetOf(own));
+        }
+
+        // 정부청사 면접에는 회사 문제(다솜테크)가 섞이지 않아요.
+        [Test]
+        public void CivilInterviewHasNoCompanyQuestion()
+        {
+            JobPlay play = JobPlay.Graduated("female");
+            play.ReachSeason(Career.Civil);
+            JobApplication app = play.Job.Apply("C");
+            play.AnswerAll(app.CodingTest, true);
+            play.Job.FinishCodingTest();
+
+            play.Job.StartInterview();
+
+            var company = TestData.Bank().CompanySpecific("C").Select(q => q.text).ToList();
+            Assert.That(app.Interview.Items.Select(i => i.Text).Intersect(company), Is.Empty);
+            Assert.That(app.Interview.Items, Has.Count.EqualTo(HiringRules.InterviewQuestions("C")));
+        }
+
+        // 마지막 월급은 퇴직금을 계산한 월급과 같아요. 결산이 근속을 늘린 뒤에 읽으면 한 해 치가 더 붙어요.
+        [Test]
+        public void LastPayMatchesTheSeverancePay()
+        {
+            WorkPlay play = WorkPlay.Begin(Career.Civil, basePay: FirstPay);
+            play.Year();
+            play.Work.Settle();
+            play.Work.RequestResign();
+            play.Year();
+
+            YearEndReport report = play.Work.Settle();
+
+            Assert.That(play.Work.Resigned, Is.True);
+            Assert.That(play.Work.LastPay, Is.EqualTo(Pay(1, 1)));
+            Assert.That(report.Severance, Is.EqualTo(WorkRules.Severance(Pay(1, 1), play.Work.CompanyYears)));
+        }
+
+        [Test]
+        public void RejoiningHasNoNegotiationRaise()
+        {
+            WorkPlay play = WorkPlay.Begin(Career.Civil, basePay: FirstPay);
+
+            Assert.That(play.Work.PayAt(FirstPay), Is.EqualTo(FirstPay));
+        }
+
         [Test]
         public void TopRankIsItsOwnEnding()
         {
@@ -132,6 +191,64 @@ namespace NthLife.UI.Tests
             Assert.That(UiText.EndingName(EndingKind.Bureau), Is.EqualTo("국장"));
             Assert.That(UiText.EndingName(EndingKind.HappyOld), Is.EqualTo("행복한 노후"), "이름 줄이 밀리지 않아요");
             Assert.That(AchievementJudge.CollectorEndings, Has.No.Member(nameof(EndingKind.Bureau)));
+        }
+
+        // 컨트롤러의 화면 흐름이에요. 문제 묶음은 시험용 취업 세션이 들고 있어요 (씬 연결은 씬을 다시 만들어야 생겨요).
+        [Test]
+        public void FailedExamScreenGoesBackToTheNextYear()
+        {
+            JobPlay jobs = JobPlay.Graduated("female");
+            jobs.ReachSeason(Career.Civil);
+            using (TownRig rig = TownRig.WithPlay(jobs))
+            {
+                rig.Call("ShowCompanyPick");
+                rig.Call("OnCompanyApply", "C");
+                Solve(rig, jobs.Job.Current.CodingTest, JobPresenter.ExamTitle, false);
+                Assert.That(rig.Get<ApplyResultView>("_applyResult").gameObject.activeSelf, Is.True);
+
+                rig.Call("OnWithdraw");
+                rig.Call("OnNextYear");
+
+                Assert.That(jobs.Job.Phase, Is.EqualTo(JobPhase.PickCareer));
+                Assert.That(rig.Get<CareerPickView>("_careerPick").gameObject.activeSelf, Is.True);
+            }
+        }
+
+        [Test]
+        public void PassedExamLeadsToTheGovernmentOffice()
+        {
+            JobPlay jobs = JobPlay.Graduated("female", 0.0);
+            jobs.ReachSeason(Career.Civil);
+            using (TownRig rig = TownRig.WithPlay(jobs))
+            {
+                rig.Call("ShowCompanyPick");
+                rig.Call("OnCompanyApply", "C");
+                Solve(rig, jobs.Job.Current.CodingTest, JobPresenter.ExamTitle, true);
+                rig.Call("StartInterviewQuiz");
+                Solve(rig, jobs.Job.Current.Interview, "정부청사 면접", true);
+                rig.Call("ShowJoin");
+                rig.Call("StartWork");
+
+                Assert.That(rig.Get<WorkSession>("_work").Career, Is.EqualTo(Career.Civil));
+                Assert.That(rig.Map.WorkScene, Is.EqualTo("gov_office"));
+            }
+        }
+
+        // 화면이 부르는 순서대로 답하고 [다음]을 눌러요.
+        private static void Solve(TownRig rig, InterviewSession run, string title, bool right)
+        {
+            while (!run.Done)
+            {
+                QuizItem item = run.Current;
+                var pick = 0;
+                while ((item.IsStyle ? item.Styles[pick] == "stability" : pick == item.AnswerIndex) != right)
+                {
+                    pick++;
+                }
+
+                rig.Call("OnQuizAnswered", title, pick);
+                rig.Call("OnQuizNext", title);
+            }
         }
 
         private static int Pay(int level, int years) =>

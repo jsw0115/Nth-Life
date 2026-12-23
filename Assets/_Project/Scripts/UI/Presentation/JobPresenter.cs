@@ -192,13 +192,20 @@ namespace NthLife.UI
             if (line > 0)
             {
                 ExamLines(data, line, app.ShownRate, other);
-                return data;
+            }
+            else
+            {
+                CodingLines(data, app);
             }
 
+            return data;
+        }
+
+        private void CodingLines(ApplyResultScreenData data, JobApplication app)
+        {
             int before = HiringRules.ShownRate(_job.Profile(), app.Company.Grade, null);
             data.Lines.Add($"합격률 {before}% → {app.ShownRate}%");
             data.Lines.Add(app.ShownRate > before ? "축하해요! 합격률이 올랐어요" : "면접에서 더 올릴 수 있어요");
-            return data;
         }
 
         // 공채 필기는 합격·불합격만 정해요 (결정 654). 지원할 곳이 하나라 다른 회사 단추는 없어요.

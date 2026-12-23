@@ -282,8 +282,7 @@ namespace NthLife.UI
         {
             return new WorkCardData
             {
-                Title = CareerTable.Of(_work.Career).Employer != null ? _work.CompanyName
-                    : UiText.CompanyTitle(_work.CompanyName, _work.CompanyGrade),
+                Title = HasEmployer ? _work.CompanyName : UiText.CompanyTitle(_work.CompanyName, _work.CompanyGrade),
                 Message = string.Join("\n", CompanyLines()),
                 Buttons = new List<CardButton>
                 {
@@ -404,6 +403,12 @@ namespace NthLife.UI
             return "올해 결산 뒤에 그만둬요\n" + rule;
         }
 
+        // 공무원처럼 등급이 없는 일터예요 (게시판 13). 그런 직업은 이직이 없어서 옮긴 카드는 다시 들어간 것뿐이에요.
+        private bool HasEmployer => CareerTable.Of(_work.Career).Employer != null;
+
+        private string MovedTitle() => HasEmployer ? $"{_work.CompanyName}에 다시 들어갔어요"
+            : $"{UiText.CompanyTitle(_work.CompanyName, _work.CompanyGrade)}으로 옮겼어요";
+
         /// <summary>이직 제안 카드 (승진에서 두 번 연속 누락한 결산 뒤). [남기]는 다음 누락 때 다시 떠요 (인생 초안 3-2).</summary>
         public WorkCardData TransferOffer(string grade, int newPay, Action interview, Action stay)
         {
@@ -436,7 +441,7 @@ namespace NthLife.UI
 
             return new WorkCardData
             {
-                Title = $"{UiText.CompanyTitle(_work.CompanyName, _work.CompanyGrade)}으로 옮겼어요",
+                Title = MovedTitle(),
                 Message = string.Join("\n", lines),
                 Buttons = new List<CardButton> { WorkEventPresenter.Button("확인", ok) },
             };

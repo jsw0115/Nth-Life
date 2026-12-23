@@ -220,15 +220,18 @@ namespace NthLife.UI.Tests
             }
         }
 
+        private static readonly string[] s_deskRooms =
+        {
+            "school", "company", "company_ceo", "lab", "gov_office", "academy_class", "library", "dorm",
+        };
+
         // 책상이 있는 방은 책상 뒤에 앉는 자리가 있고 책상 앞면이 다리를 덮어요 (게시판 3).
         [Test]
         public void DeskRoomsHaveASeatBehindTheDesk()
         {
             foreach (string name in PixelScenes.Names)
             {
-                bool desk = PixelScenes.IsHome(name)
-                    || name is "school" or "company" or "company_ceo" or "lab" or "gov_office"
-                        or "academy_class" or "library" or "dorm";
+                bool desk = PixelScenes.IsHome(name) || System.Array.IndexOf(s_deskRooms, name) >= 0;
                 PixelScenes.Scene scene = PixelScenes.Find(name);
                 Assert.That(scene.seat.HasValue, Is.EqualTo(desk), name);
                 if (!desk)

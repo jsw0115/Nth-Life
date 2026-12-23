@@ -1952,45 +1952,41 @@ namespace NthLife.UI.Tests
             AssertAllFit(BossPresenter.Promoted(junior.Work, () => { }), BossPresenter.Promoted(ceo, () => { }));
         }
 
-        // 공무원의 사건 카드, 공채 화면, 필기 결과예요 (게시판 13).
-        [Test]
-        public void CivilServantScreensFit()
+        // 새 직업의 상황 글도 가장 긴 카드에 들어가요 (게시판 13). 진로 고르기와 일터 고르기도 함께 재요.
+        [TestCase(Career.Researcher)]
+        [TestCase(Career.Civil)]
+        public void NewCareerScreensFit(Career career)
         {
-            foreach (int level in new[] { 3, 4 })
-            {
-                WorkSession work = WorkPlay.AtLevel(level, Career.Civil, 10_000_000).Work;
-                work.Team.Hire();
-                InboxItem item = Missed(work, WorkEventKind.ForcedOvertime);
-                for (var turn = 0; turn < 5; turn++)
-                {
-                    AssertDressedFit(work, item);
-                }
-            }
-
+            AssertEventCardsFit(career);
             JobPlay play = JobPlay.Graduated("female");
-            play.ReachSeason(Career.Civil);
-            CompanyPickView exam = Build<CompanyPickView>();
-            exam.Bind(play.Presenter().CompanyPick(g => { }, () => { }));
-            AssertFits(exam);
-            foreach (bool right in new[] { false, true })
-            {
-                JobPlay taker = JobPlay.Graduated("female");
-                taker.ReachSeason(Career.Civil);
-                taker.AnswerAll(taker.Job.Apply("C").CodingTest, right);
-                taker.Job.FinishCodingTest();
-                ApplyResultView result = Build<ApplyResultView>();
-                result.Bind(taker.Presenter().CodingResult(() => { }, () => { }));
-                AssertFits(result);
-            }
+            CareerPickView careers = Build<CareerPickView>();
+            careers.Bind(play.Presenter().CareerPick(c => { }, () => { }));
+            AssertFits(careers);
+            play.ReachSeason(career);
+            CompanyPickView places = Build<CompanyPickView>();
+            places.Bind(play.Presenter().CompanyPick(g => { }, () => { }));
+            AssertFits(places);
         }
 
-        // 새 직업의 상황 글도 가장 긴 카드에 들어가요 (게시판 13). 진로 고르기와 일터 고르기도 함께 재요.
-        [Test]
-        public void ResearcherScreensFit()
+        // 공채 필기 결과는 떨어진 것과 붙은 것 둘이에요 (결정 654).
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ExamResultFits(bool right)
+        {
+            JobPlay play = JobPlay.Graduated("female");
+            play.ReachSeason(Career.Civil);
+            play.AnswerAll(play.Job.Apply("C").CodingTest, right);
+            play.Job.FinishCodingTest();
+            ApplyResultView result = Build<ApplyResultView>();
+            result.Bind(play.Presenter().CodingResult(() => { }, () => { }));
+            AssertFits(result);
+        }
+
+        private void AssertEventCardsFit(Career career)
         {
             foreach (int level in new[] { 3, 4 })
             {
-                WorkSession work = WorkPlay.AtLevel(level, Career.Researcher, 10_000_000).Work;
+                WorkSession work = WorkPlay.AtLevel(level, career, 10_000_000).Work;
                 work.Team.Hire();
                 InboxItem item = Missed(work, WorkEventKind.ForcedOvertime);
                 for (var turn = 0; turn < 5; turn++)
@@ -1998,15 +1994,6 @@ namespace NthLife.UI.Tests
                     AssertDressedFit(work, item);
                 }
             }
-
-            JobPlay play = JobPlay.Graduated("female");
-            CareerPickView career = Build<CareerPickView>();
-            career.Bind(play.Presenter().CareerPick(c => { }, () => { }));
-            AssertFits(career);
-            play.ReachSeason(Career.Researcher);
-            CompanyPickView labs = Build<CompanyPickView>();
-            labs.Bind(play.Presenter().CompanyPick(g => { }, () => { }));
-            AssertFits(labs);
         }
 
         private void AssertDressedFit(WorkSession work, InboxItem item)
