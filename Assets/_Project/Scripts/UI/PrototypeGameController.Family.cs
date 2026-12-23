@@ -213,10 +213,17 @@ namespace NthLife.UI
             SyncPartner();
             Action propose = CanPropose ? () => Guarded(OnProposeMenu) : (Action)null;
             Action plan = _finance.Family.CanHaveChild(_session.Age)
-                ? () => Guarded(() => ShowCard(PlanCard(OpenFamilyMenu))) : (Action)null;
+                ? () => Guarded(ShowPlanFromMenu) : (Action)null;
             ShowCard(FamilyPresenter.FamilyMenu(_finance.Family, _session.Age,
                 () => Guarded(() => AskUnmarried(OpenFamilyMenu)), () => Guarded(CloseWorkCard),
                 _session.SlotsDone, _work?.ParentalSlotsLeft ?? 0, HasPartner ? _partner.Name : null, propose, plan));
+        }
+
+        // [가족]에서 연 아기 계획은 띄운 채 앱을 내리면 접고 진행해요 (E-08).
+        private void ShowPlanFromMenu()
+        {
+            ShowCard(PlanCard(OpenFamilyMenu));
+            _familyCardOpen = true;
         }
 
         private WorkCardData BirthCard() => FamilyPresenter.BirthCard(() => Guarded(ShowNameCard),

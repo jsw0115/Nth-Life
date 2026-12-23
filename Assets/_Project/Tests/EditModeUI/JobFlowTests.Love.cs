@@ -1,6 +1,8 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using NthLife.Core;
 using NthLife.Gauges;
 using NthLife.Tests;
 using NthLife.Life;
@@ -419,6 +421,22 @@ namespace NthLife.UI.Tests
                 ClickCard(rig, "둘이 살래요");
                 Assert.That(rig.Session.RecoveryBonusPercent, Is.EqualTo(rest + FamilyRules.TwoOnlyRestPercent));
                 Assert.That(finance.Family.RollBirth(30, new ConstantRandom(0.0)), Is.False);
+            }
+        }
+
+        // [가족]에서 연 아기 계획을 띄운 채 앱을 내려도 접고 꺼 둔 시간이 진행돼요 (E-08).
+        [Test]
+        public void MenuPlanCardFoldsWhenTheAppGoesAway()
+        {
+            using (TownRig rig = MarriedRig(30))
+            {
+                rig.Call("OpenFamilyMenu");
+                ClickCard(rig, "아기 계획");
+                rig.Call("OnApplicationPause", true);
+                ((FakeClock)rig.Get<IClock>("_clock")).UtcNow += TimeSpan.FromHours(8);
+                rig.Call("OnApplicationPause", false);
+
+                Assert.That(CardTitle(rig), Is.Not.EqualTo("아기 계획"));
             }
         }
 
