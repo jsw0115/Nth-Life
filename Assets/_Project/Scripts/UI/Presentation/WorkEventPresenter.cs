@@ -40,6 +40,8 @@ namespace NthLife.UI
         public Texture2D Face { get; set; }
         /// <summary>승진 카드의 새 자리로 옮기는 장면이에요. 없으면 null이에요 (게시판 3-2-5).</summary>
         public SeatMoveData Move { get; set; }
+        /// <summary>상점 상품 카드의 옷 그림을 입혀요. 없으면 null이에요 (게시판 29).</summary>
+        public Action<CharacterRig> Dress { get; set; }
         /// <summary>맨 아래 줄을 눌렀을 때.</summary>
         public Action FooterTap { get; set; } = () => { };
     }

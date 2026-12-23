@@ -202,12 +202,6 @@ namespace NthLife.UI
             OpenCloset();
         }
 
-        // 상점은 안내 카드 하나예요. 코인 옷은 옷장에서 사요 (결정 378).
-        private void OpenShop()
-        {
-            ShowCard(MenuPresenter.Shop(() => Guarded(OpenClosetFromCard), () => Guarded(OpenMenu)));
-        }
-
         private void OpenSettings()
         {
             ShowCard(MenuPresenter.Settings(_saves.Data.account.settings,

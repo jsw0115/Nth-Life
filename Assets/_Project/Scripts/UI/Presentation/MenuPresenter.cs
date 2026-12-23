@@ -6,8 +6,8 @@ using NthLife.DataModels;
 namespace NthLife.UI
 {
     /// <summary>
-    /// 어른 마을 메뉴·상점·설정 카드에 보여 줄 값을 만들어요 (구현계획_어른메뉴 Task 3).
-    /// 메뉴는 옷장·상점·업적·설정을 한 카드에서 고르고 (결정 377), 상점은 안내 카드 하나예요 (결정 378).
+    /// 어른 마을 메뉴·설정 카드에 보여 줄 값을 만들어요 (구현계획_어른메뉴 Task 3).
+    /// 메뉴는 옷장·상점·업적·설정을 한 카드에서 고르고 (결정 377), 상점 카드는 <see cref="StorePresenter"/>에 있어요.
     /// 코인과 옷은 결정 299예요. 값은 읽기만 해요.
     /// </summary>
     public static class MenuPresenter
@@ -70,19 +70,6 @@ namespace NthLife.UI
                 {
                     Button("포기하기", confirm, ButtonKind.Danger), Button("취소", cancel),
                 },
-            };
-        }
-
-        /// <summary>
-        /// 상점 카드: 코인 옷은 옷장에서 사고, 결제·광고는 아직 없어요 (결정 378, 299). 버튼은 [옷장 열기][닫기]예요.
-        /// </summary>
-        public static WorkCardData Shop(Action closet, Action close)
-        {
-            return new WorkCardData
-            {
-                Title = "상점",
-                Message = "코인 옷은 옷장에서 살 수 있어요\n결제와 광고는 준비 중이에요",
-                Buttons = new List<CardButton> { Button("옷장 열기", closet), Button("닫기", close) },
             };
         }
 
