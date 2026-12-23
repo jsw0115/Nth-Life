@@ -309,7 +309,7 @@ namespace NthLife.UI.Tests
             }
         }
 
-        // 실제 버튼 클릭: [고용]은 돈을 내고 카드를 다시 그리고, 팀원 버튼은 부서를 돌려요 (컨트롤러 OnHire·OnAssignCycle).
+        // 실제 버튼 클릭: [고용]은 돈을 내고 카드를 다시 그리고, 팀원 버튼은 부서를 골라요 (컨트롤러 OnHire·OnAssign).
         [Test]
         public void HireAndAssignClicksGoThroughTheController()
         {

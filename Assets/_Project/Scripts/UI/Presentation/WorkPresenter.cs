@@ -187,8 +187,8 @@ namespace NthLife.UI
         }
 
         /// <summary>
-        /// 승진 시험 안내 카드 ("대리 → 과장 승진 시험이에요", 10문항 · 시간 제한 없음, 승진 점수 식). 특급 해면 특급 조건과
-        /// 확률을 더해요. 결정 149·263·344, 게시판 50·51.
+        /// 승진 시험 안내 카드 ("대리 → 과장 승진 시험이에요", 10문항 · 시간 제한 없음, 승진 점수 식). 특급 해면
+        /// 특급 조건을 더해요. 결정 263·344·661, 게시판 50·51.
         /// </summary>
         public WorkCardData ExamIntro(Action start)
         {
@@ -531,13 +531,14 @@ namespace NthLife.UI
                 case PromotionOutcome.Missed:
                     // 정년 해는 다음 심사가 없어서 독기를 약속하지 않아요.
                     return report.Retired ? "승진 누락" : $"승진 누락 · 독기! 다음 심사까지 실적 +{WorkRules.GritPercent}%";
-                // 같은 말을 해마다 되풀이하지 않게, 다음 해부터는 햇수를 알려요 (게시판 75).
-                case PromotionOutcome.Top:
-                    return _work.YearsInRank == 0
-                        ? "승진 · 가장 높은 직급이에요" : $"승진 · {_work.RankName} {_work.YearsInRank + 1}년째";
+                case PromotionOutcome.Top: return TopLine();
                 default: return $"승진 · 아직 심사 전이에요 ({_work.RankName} {_work.YearsInRank + 1}년째)";
             }
         }
+
+        // 같은 말을 해마다 되풀이하지 않게, 다음 해부터는 햇수를 알려요 (게시판 75).
+        private string TopLine() => _work.YearsInRank == 0
+            ? "승진 · 가장 높은 직급이에요" : $"승진 · {_work.RankName} {_work.YearsInRank + 1}년째";
 
         /// <summary>
         /// 결산 카드의 돈 줄이에요 (M18): "투자 주식 +5% · 예금 이자 +36,000원"(가진 것만, 없으면 줄 없음)과
