@@ -944,10 +944,13 @@ namespace NthLife.UI
         // 조기 종료한 판에는 붙이지 않아요. 노후에 생활비 빚으로 끝난 판은 다 산 인생이라 붙여요 (시뮬레이터 확인).
         private string EnrollmentLine()
         {
-            bool early = _session.IsEarlyEnded && !_session.EndedByDebt;
+            if (_session.IsEarlyEnded && !_session.EndedByDebt)
+            {
+                return string.Empty;
+            }
+
             // 진학을 정하기 전의 판은 적을 것이 없어요.
-            bool decided = _admissionSession.SkippedCollege || _admissionSession.EnrolledUniversityId != null;
-            if (early || !decided)
+            if (!_admissionSession.SkippedCollege && _admissionSession.EnrolledUniversityId == null)
             {
                 return string.Empty;
             }
