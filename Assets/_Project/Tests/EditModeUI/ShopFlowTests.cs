@@ -20,9 +20,9 @@ namespace NthLife.UI.Tests
         private const string LossTitle = "여섯 달 이어 적자예요";
 
         // 진로에서 자영업을 골라 취준 해를 마친 판이에요. 돈은 4,000만 원이에요.
-        private static TownRig AtPick(double roll, out JobPlay jobs)
+        private static TownRig AtPick(double roll, out JobPlay jobs, bool graduated = false)
         {
-            jobs = JobPlay.HighSchoolOnly("female", 0.0);
+            jobs = graduated ? JobPlay.Graduated("female", 0.0) : JobPlay.HighSchoolOnly("female", 0.0);
             jobs.Job.ShopUnlocked = true;
             jobs.Job.ChooseCareer(Career.Shop);
             for (var i = 0; i < GameCalendar.SlotsPerYear; i++)
@@ -173,6 +173,23 @@ namespace NthLife.UI.Tests
                 Assert.That(rig.Map.CurrentScene, Is.EqualTo("shop"));
                 rig.GoOffWork();
                 Assert.That(rig.Map.CurrentScene, Is.Not.EqualTo("shop"));
+            }
+        }
+
+        // 대학을 나온 사람은 학자금 대출이 대학 쪽이에요. 가게를 열고 한 해를 결산해도 이어 해져요.
+        [Test]
+        public void GraduateRunsAShopYear()
+        {
+            using (TownRig rig = AtPick(Usual, out _, true))
+            {
+                Click(rig, "공방");
+                PlayUntil(rig, "올해 장사 결산");
+                Click(rig, "확인");
+                rig.Call("SaveLife");
+                using (TownRig again = TownRig.Resumed(rig.Files))
+                {
+                    Assert.That(again.Get<ShopSession>("_shop").State, Is.EqualTo(ShopState.Open));
+                }
             }
         }
 
