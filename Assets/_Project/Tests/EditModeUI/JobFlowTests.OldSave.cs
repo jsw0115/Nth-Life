@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Text.RegularExpressions;
+using NthLife.Characters;
 using NthLife.DataModels;
 using NthLife.Gauges;
 using NthLife.Life;
@@ -31,7 +32,7 @@ namespace NthLife.UI.Tests
                 ["직장 칸 중간"] = (BusyWorkRig, new[]
                 {
                     "inbox_kinds", "inbox_days", "inbox_assignees", "situation_turns", "members_delegated",
-                    "queue_days", "active_day", "large_text",
+                    "queue_days", "active_day", "large_text", "moments", "paid_level", "seen_words",
                 }),
                 ["사직 뒤 취준"] = (() => ResignedRig(false), new[] { "prep_years_at_resign" }),
                 ["노후"] = (OldAgeRig, new[] { "spending_level", "child_helped" }),
@@ -99,6 +100,23 @@ namespace NthLife.UI.Tests
                 {
                     InboxItem item = WorkOf(again).Inbox.Items.Single();
                     Assert.That((item.Day, item.Assignee), Is.EqualTo((WorkEvents.UnknownDay, InboxItem.Nobody)));
+                }
+            }
+        }
+
+        // 준 코인의 기록이 없는 옛 세이브로 켜도 지난 취업·승진 코인을 한꺼번에 주지 않아요 (게시판 30).
+        [Test]
+        public void OldSaveDoesNotPayPastCoins()
+        {
+            using (TownRig saved = BusyWorkRig())
+            {
+                saved.Call("SaveLife");
+                using (TownRig resumed = TownRig.Resumed(OldFiles(saved.Saves.Data)))
+                {
+                    resumed.PassDay();
+                    Assert.That(resumed.Get<Closet>("_closet").Coins, Is.Zero, "되살린 시험판의 옷장은 빈 계정에서 시작해요");
+                    Assert.That(resumed.Get<LifeCoins>("_coins").ForPromotion(3), Is.EqualTo(LifeCoins.MomentBonus),
+                        "다음 승진은 한 번 몫이에요");
                 }
             }
         }
@@ -227,7 +245,7 @@ namespace NthLife.UI.Tests
         private static int LeftOption(InterviewSession run) => Enumerable.Range(1, run.Current.Options.Count - 1)
             .First(option => !run.Current.Removed.Contains(option));
 
-        // 맡긴 일이 있는 팀원 둘, 업무함의 일, 떠 있는 사건과 줄 선 사건, 큰 글자가 모두 있어요.
+        // 맡긴 일이 있는 팀원 둘, 업무함의 일, 떠 있는 사건과 줄 선 사건, 큰 글자, 코인을 준 기록, 본 말 풀이가 모두 있어요.
         private static TownRig BusyWorkRig()
         {
             TownRig rig = WorkingRig();
@@ -246,6 +264,8 @@ namespace NthLife.UI.Tests
                 queue = { (int)WorkEventKind.DeadlineOvertime }, queue_days = { 10 },
             });
             rig.Saves.Data.account.settings.large_text = true;
+            rig.Saves.Data.account.seen_words = 1;
+            rig.Get<LifeCoins>("_coins").ForPromotion(2); // 취업 코인은 첫 출근 때 이미 받았어요
             return rig;
         }
 
