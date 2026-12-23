@@ -127,6 +127,8 @@ namespace NthLife.UI
             _phoneView.SetBadge(_phone.Unread);
         }
 
+        private bool PhoneOpen => _phoneView != null && _phoneView.IsOpen;
+
         private void ClosePhone()
         {
             if (_phoneView != null)

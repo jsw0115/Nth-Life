@@ -44,12 +44,12 @@ namespace NthLife.UI
 
         /// <summary>
         /// 노후 카드: 세 칸(누를 때마다 다음 일), [생활비](지금 단계와 돈이 떨어지는 나이, 게시판 77), [5년 보내기],
-        /// [돈 관리], [메뉴]예요 (결정 440·488·495·496). 첫 카드가 소득 공백이면 안내 한 줄이 붙어요 (G10).
+        /// [돈 관리], [핸드폰](설계 12장), [메뉴]예요 (결정 440·488·495·496). 첫 카드가 소득 공백이면 안내 한 줄이 붙어요 (G10).
         /// 대출 카드로 멈춘 묶음(bundleEnd &gt; 0)이면 [N년 보내기]의 N은 끝 − 나이예요 (C9).
         /// </summary>
         public static WorkCardData OldAge(RetirementSession session, RetireActivity[] picks, SchoolLifeSession school,
             bool firstCard, Action<int> cycle, Action pass, Action spending, Action money, Action menu,
-            int bundleEnd = 0)
+            int bundleEnd = 0, Action phone = null)
         {
             var buttons = new List<CardButton>();
             for (var i = 0; i < picks.Length; i++)
@@ -64,6 +64,11 @@ namespace NthLife.UI
             buttons.Add(Button($"{percent} · {RunOutText(session.RunOutAge(picks))}", spending));
             buttons.Add(Button($"{years}년 보내기", pass));
             buttons.Add(Button("돈 관리", money));
+            if (phone != null)
+            {
+                buttons.Add(Button("핸드폰", phone));
+            }
+
             string message = OldAgeMessage(session, school, firstCard);
             return new WorkCardData
             {
