@@ -1133,6 +1133,34 @@ namespace NthLife.UI.Tests
             TermBillView bill = Build<TermBillView>();
             bill.Bind(data);
             AssertFits(bill);
+            bill.GetComponentsInChildren<ClayButton>() // 생활비 대출을 켜면 버튼 글자가 길어져요
+                .First(b => b.GetComponentInChildren<TMP_Text>().text == data.LivingLabel)
+                .GetComponent<Button>().onClick.Invoke();
+            AssertFits(bill);
+        }
+
+        // 인턴이 월급을 받으면서 카드와 떠오르는 글자가 길어졌어요 (게시판 8). 4달 칸(가장 큰 돈)에서 봐요.
+        [Test]
+        public void InternCardAndFloatFit()
+        {
+            JobPlay play = JobPlay.HighSchoolOnly("female");
+            play.Job.ChooseCareer(Career.Office);
+            var town = new PrototypePresenter(play.School, play.Rules, TestData.Schools());
+            ChoiceData intern = play.School.FindChoice(JobPrepRules.InternId);
+            var slot = new SlotStart { Options = { intern }, Affordable = { intern } };
+            ChoiceView choice = Build<ChoiceView>();
+            choice.Bind(town.Choice(slot, picked => { }, () => { }));
+            AssertFits(choice);
+            play.School.AddMoney(100_000_000); // Do가 돈을 채우면 그 돈까지 뜨니 먼저 채워요
+            town.Snapshot();
+            play.Do(JobPrepRules.InternId);
+            string text = town.FloatText();
+            Assert.That(text, Does.Contain("돈 +8,").Or.Contain("돈 +9,"));
+            GradeView view = Build<GradeView>();
+            view.Bind(town.Grade(false));
+            TMP_Text label = RisenFloat(view, text).GetComponentInChildren<TMP_Text>();
+            Assert.That(label.preferredWidth, Is.LessThanOrEqualTo(label.rectTransform.rect.width + 1f), text);
+            Assert.That(label.preferredHeight, Is.LessThanOrEqualTo(label.rectTransform.rect.height + 1f), text);
         }
 
         [Test]
