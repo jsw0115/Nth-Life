@@ -250,12 +250,13 @@ namespace NthLife.UI.Tests
         public void OfficeSeatsHaveDesksAndStandApart()
         {
             PixelScenes.Desk[] desks = PixelScenes.Find("company").desks;
-            for (int level = 1; level <= 5; level++)
+            for (int level = 1; level <= WorkRules.ManagementTopLevel; level++)
             {
-                bool top = level == 5;
-                var seats = new System.Collections.Generic.List<Vector2> { TeamPresenter.OfficeSeat(level, 5) };
+                const int last = WorkRules.ManagementTopLevel;
+                bool top = level == last;
+                var seats = new System.Collections.Generic.List<Vector2> { TeamPresenter.OfficeSeat(level, last) };
                 var team = new[] { new TeamMember(0), new TeamMember(1), new TeamMember(2) };
-                seats.AddRange(System.Array.ConvertAll(TeamPresenter.Office(level, 5, team), p => p.spot));
+                seats.AddRange(System.Array.ConvertAll(TeamPresenter.Office(level, last, team), p => p.spot));
                 for (int i = 0; i < seats.Count; i++)
                 {
                     bool atDesk = System.Array.Exists(desks, desk => desk.seat == seats[i]);

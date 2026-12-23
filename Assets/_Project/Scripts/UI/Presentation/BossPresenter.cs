@@ -7,7 +7,7 @@ namespace NthLife.UI
 {
     /// <summary>
     /// 사건 카드에 사람과 이야기를 입혀요 (게시판 47·75, 설계 3-2-4): 시킨 사람, 무슨 일, 지금 호감, 직급에 맞는 고르기, 상사의
-    /// 한마디. 이름·얼굴은 회사+직급으로 늘 같고 무작위를 뽑지 않아요. 문구는 모두 초안이에요.
+    /// 한마디. 이름·얼굴은 회사+상사의 직급으로 늘 같고 무작위를 뽑지 않아요. 문구는 모두 초안이에요.
     /// </summary>
     public static class BossPresenter
     {
@@ -17,6 +17,9 @@ namespace NthLife.UI
             { "hair_side", "hair_bob", "hair_long", "hair_senior", "hair_curly" };
         private static readonly string[] s_hairColors = { "#2B1F1D", "#4A3028", "#6B5B52", "#9A9A9A" };
         private static readonly string[] s_shirts = { "#4F6D9A", "#7A5C8E", "#3F7F6B", "#9A5B4F", "#565A66" };
+
+        // 마을 어른과 같은 몸 비율이에요 (CharacterParts의 worker).
+        private static readonly Vector3 s_adult = new Vector3(1f, 1f, 0.86f);
 
         // 직급 묶음(사원~과장, 부장~이사, 대표) × 일(야근, 마감, 장애) × 상황 5개.
         private static readonly string[][][] s_situations =
@@ -94,7 +97,7 @@ namespace NthLife.UI
         /// <summary>호감 값의 이름이에요. 대표는 "이사회 신뢰"이고 값은 같아요.</summary>
         public static string FavorName(WorkSession work) => work.IsCeo ? "이사회 신뢰" : "상사 호감";
 
-        /// <summary>상사의 이름이에요 ("서 과장님"). 회사와 직급이 같으면 늘 같고, 대표에게는 "이사회"예요.</summary>
+        /// <summary>상사의 이름이에요 ("서 과장님"). 회사와 상사의 직급이 같으면 늘 같고, 대표에게는 "이사회"예요.</summary>
         public static string Name(WorkSession work)
         {
             if (work.IsCeo)
@@ -102,13 +105,13 @@ namespace NthLife.UI
                 return "이사회";
             }
 
-            // 두 단계 위가 상사예요. 이미 맨 위 직급이면 상사는 대표예요.
-            int top = WorkRules.TopLevelOf(work.Career, work.Track);
-            string rank = work.Level >= top
-                ? "대표" : WorkRules.RankName(work.Career, work.Track, Math.Min(work.Level + 2, top));
             string surname = s_surnames[(int)(Seed(work) % (uint)s_surnames.Length)];
-            return $"{surname} {rank}님";
+            return $"{surname} {BossRank(work)}님";
         }
+
+        // 두 단계 위가 상사예요. 이미 맨 위 직급이면 상사는 대표예요.
+        private static string BossRank(WorkSession work) => work.Level >= work.TopLevel
+            ? "대표" : WorkRules.RankName(work.Career, work.Track, Math.Min(work.Level + 2, work.TopLevel));
 
         /// <summary>상사의 얼굴(도트 그림)이에요. 대표는 얼굴이 없어요.</summary>
         public static Texture2D Face(WorkSession work)
@@ -141,20 +144,22 @@ namespace NthLife.UI
             return $"{Name(work)}: \"{s_remarks[band][work.TurnsTotal % 5]}\"";
         }
 
-        /// <summary>승진한 날, 신입 때 듣던 말 한 줄이에요 (설계 3-2-5).</summary>
-        public static string OldWords(WorkSession work) => s_situations[0][0][work.TurnsTotal % 5];
+        /// <summary>승진한 날, 신입 때 듣던 말 한 줄이에요 (설계 3-2-5). 상사가 하던 한마디라 후배에게 하는 말투가 맞아요.</summary>
+        public static string OldWords(WorkSession work) => s_remarks[1][work.TurnsTotal % 5];
 
         /// <summary>
-        /// 승진한 날의 알림이에요 (설계 3-2-5): 새 자리, 맡길 수 있게 된 것, 신입 때 듣던 말을 이번에는 내가 해요.
+        /// 승진한 날의 알림이에요 (설계 3-2-5): 내 자리, 맡길 수 있게 된 것, 신입 때 듣던 말을 이번에는 내가 해요. 자리가 바뀌지
+        /// 않는 승진도 있어요 (2→3단계, 관리 트랙 4→5단계).
         /// </summary>
         public static WorkCardData Promoted(WorkSession work, Action close)
         {
-            string seat = work.IsCeo ? "대표실로" : work.Level >= 4 ? "팀장석으로" : "창가 자리로";
+            string seat = TeamPresenter.SeatName(work.Level, work.TopLevel);
+            string now = seat == TeamPresenter.SeatName(work.Level - 1, work.TopLevel) ? "계속" : "이제";
             string unlock = work.Level == TeamRules.HireLevel ? "이제 팀원을 뽑고 일을 맡길 수 있어요\n" : string.Empty;
             return new WorkCardData
             {
                 Title = $"승진! {work.RankName}",
-                Message = $"{seat} 옮겼어요\n{unlock}후배에게 한마디: \"{OldWords(work)}\"",
+                Message = $"{now} {seat}에서 일해요\n{unlock}후배에게 한마디: \"{OldWords(work)}\"",
                 Buttons = new List<CardButton> { WorkEventPresenter.Button("확인", close) },
             };
         }
@@ -223,17 +228,21 @@ namespace NthLife.UI
             }
         }
 
-        // string.GetHashCode는 실행 환경마다 달라질 수 있어서 직접 섞어요 (FNV-1a).
+        // 회사와 상사의 직급으로 정해서 대표는 회사마다 한 사람이에요. string.GetHashCode는 실행 환경마다 달라질 수 있어서 직접
+        // 섞어요 (FNV-1a).
         private static uint Seed(WorkSession work)
         {
             uint hash = 2166136261;
-            foreach (char c in $"{work.CompanyName}:{work.Level}")
+            foreach (char c in $"{work.CompanyName}:{BossRank(work)}")
             {
                 hash = unchecked((hash ^ c) * 16777619);
             }
 
             return hash;
         }
+
+        /// <summary>상사의 모습이에요. 카드의 얼굴과 사무실의 상사가 같이 써요.</summary>
+        public static PixelLook Look(WorkSession work) => Look(Seed(work));
 
         private static PixelLook Look(uint seed)
         {
@@ -244,13 +253,15 @@ namespace NthLife.UI
                 new KeyValuePair<string, string>(Pick(s_hairs, 4), Pick(s_hairColors, 8)),
                 new KeyValuePair<string, string>("eyes", "#2B1F1D"),
                 new KeyValuePair<string, string>("top_shirt", Pick(s_shirts, 12)),
+                new KeyValuePair<string, string>("leg_pants", "#3A3F4B"),
+                new KeyValuePair<string, string>("shoe_loafer", "#2B1F1D"),
             };
             if (((seed >> 16) & 1) == 1)
             {
                 parts.Add(new KeyValuePair<string, string>("glasses", "#3A3A44"));
             }
 
-            return PixelLook.From(parts, Vector3.one);
+            return PixelLook.From(parts, s_adult);
         }
     }
 }

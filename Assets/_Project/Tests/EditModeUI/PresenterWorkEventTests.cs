@@ -2,6 +2,7 @@ using System.Linq;
 using NthLife.Gauges;
 using NthLife.Life;
 using NUnit.Framework;
+using UnityEngine;
 
 namespace NthLife.UI.Tests
 {
@@ -155,6 +156,66 @@ namespace NthLife.UI.Tests
             Assert.That(BossPresenter.Name(ceo), Is.EqualTo("이사회"));
         }
 
+        // 게시판 75의 표: 고르기 이름이 직급 묶음과 사건 종류마다 맞고, 안내 줄의 이름도 같이 바뀌어요.
+        [TestCase(WorkEventKind.ForcedOvertime, "받기 거절", "직접 챙기기 돌려보내기", "참석하기 미루기")]
+        [TestCase(WorkEventKind.DeadlineOvertime, "도전하기 넘기기", "직접 검토하기 넘기기", "계약 챙기기 넘기기")]
+        [TestCase(WorkEventKind.ServerOutage, "바로 고치기", "바로 수습하기", "비상 지휘하기")]
+        public void ChoicesAreNamedByRankForEveryKind(WorkEventKind kind, params string[] byRank)
+        {
+            EndingFlowTests.Ceo(out WorkSession ceo);
+            WorkSession[] ranks = { WorkPlay.Begin().Work, WorkPlay.AtLevel(4).Work, ceo };
+            for (var i = 0; i < ranks.Length; i++)
+            {
+                WorkCardData card = Dressed(ranks[i], kind);
+                Assert.That(string.Join(" ", card.Buttons.Select(b => b.Label)), Is.EqualTo(byRank[i]));
+                Assert.That(card.Message, Does.Contain(BossPresenter.Situation(ranks[i], kind)));
+                if (kind != WorkEventKind.DeadlineOvertime)
+                {
+                    Assert.That(card.Message, Does.Contain(card.Buttons[0].Label + ": 실적"));
+                }
+            }
+        }
+
+        // 상사는 회사와 직급으로 정해져서 이직하거나 상사의 직급이 바뀌면 다른 사람이에요 (게시판 47).
+        [Test]
+        public void TransferAndPromotionBringAnotherBoss()
+        {
+            WorkPlay play = WorkPlay.Tenured(3);
+            Texture2D rookie = BossPresenter.Face(play.Work);
+            Assert.That(BossPresenter.Face(WorkPlay.AtLevelTwo().Work), Is.Not.SameAs(rookie), "승진");
+            string company = play.Work.CompanyName;
+            play.MoveToBrightLabs();
+            Assert.That(play.Work.CompanyName, Is.Not.EqualTo(company));
+            Assert.That(BossPresenter.Face(play.Work), Is.Not.SameAs(rookie), "이직");
+        }
+
+        // 대표는 회사마다 한 사람이라 팀장 때와 본부장 때의 대표가 같아요.
+        [Test]
+        public void EveryCompanyHasOnePresident()
+        {
+            WorkPlay play = WorkPlay.AtLevel(3, Career.Developer);
+            play.Work.ChooseTrack(WorkTrack.Management);
+            play.ClimbTo(4);
+            string name = BossPresenter.Name(play.Work);
+            Texture2D face = BossPresenter.Face(play.Work);
+            Assert.That(name, Does.EndWith(" 대표님"));
+            play.ClimbTo(5);
+            Assert.That(BossPresenter.Name(play.Work), Is.EqualTo(name));
+            Assert.That(BossPresenter.Face(play.Work), Is.SameAs(face));
+        }
+
+        // 승진한 날 후배에게 하는 말은 상사가 하던 한마디예요 ("~래요"는 시킨 일의 상황 글이라 후배에게 하는 말이 아니에요).
+        [Test]
+        public void WordsToTheJuniorAreTheBossRemarks()
+        {
+            WorkSession work = WorkPlay.Begin().Work;
+            for (var i = 0; i < 5; i++)
+            {
+                Assert.That(BossPresenter.Remark(work), Does.EndWith($"\"{BossPresenter.OldWords(work)}\""));
+                work.Turn(WorkEventKind.ServerOutage);
+            }
+        }
+
         // E-04: 동료에게 갚을 부탁은 이직하거나 정년퇴직하면 사라져요.
         [Test]
         public void TransferAndRetirementDropTheFavor()
@@ -176,7 +237,9 @@ namespace NthLife.UI.Tests
 
         private static WorkCardData Dressed(WorkSession work, WorkEventKind kind)
         {
-            WorkCardData card = WorkEventPresenter.Overtime(s_none, s_none);
+            WorkCardData card = kind == WorkEventKind.ForcedOvertime ? WorkEventPresenter.Overtime(s_none, s_none)
+                : kind == WorkEventKind.DeadlineOvertime ? WorkEventPresenter.Deadline(s_none, s_none)
+                : WorkEventPresenter.Outage(s_none);
             BossPresenter.Dress(card, work, kind);
             return card;
         }
@@ -186,6 +249,7 @@ namespace NthLife.UI.Tests
         {
             WorkPlay play = WorkPlay.Begin();
             WorkCardData card = Points(play);
+            Assert.That(card.Message, Does.Contain($"야근을 거절하면 {WorkRules.DeclinedOvertimePoints}점"));
             Assert.That(card.Buttons.Count, Is.EqualTo(5));
             Assert.That(card.Buttons[0].Label, Is.EqualTo("멘탈 +10 (1점)"));
             Assert.That(card.Buttons[0].Enabled, Is.False);

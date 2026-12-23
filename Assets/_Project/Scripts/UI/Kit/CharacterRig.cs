@@ -91,6 +91,15 @@ namespace NthLife.UI
             Pose(_pose);
         }
 
+        /// <summary>이미 만든 모습을 그대로 입어요. 씬에는 남지 않아요 (사건 카드의 상사, 게시판 47).</summary>
+        public void Wear(PixelLook look)
+        {
+            Clear();
+            _outfitId = null;
+            _look = look;
+            Pose(_pose);
+        }
+
         /// <summary>그 성별·단계·계열의 그 계절 기본 착장(또는 옷장에서 입은 옷)을 입혀요.</summary>
         public void DressFor(Appearance look, string gender, string stage, string track, Closet closet,
             Season season = Season.Spring)

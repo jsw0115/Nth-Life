@@ -44,6 +44,7 @@ namespace NthLife.UI
             public Vector2 spot;
             public float speed;
             public string name; // 얼굴을 정하는 이름 (없으면 장면과 자리 번호)
+            public PixelLook look; // 이미 정해진 모습 (카드에 얼굴이 나오는 상사). 없으면 이름으로 정해요
             public string action; // 서 있지 않고 하는 동작 (앉은 학생의 "write"), 없으면 idle
         }
 

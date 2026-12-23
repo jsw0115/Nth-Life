@@ -430,18 +430,25 @@ namespace NthLife.UI.Tests
         [Test]
         public void WorkDaytimeIsSpentAtTheOffice()
         {
-            using (TownRig rig = TownRig.AtWork(WorkPlay.Begin(Career.Office)))
+            WorkPlay play = WorkPlay.Begin(Career.Office);
+            string boss = BossPresenter.Look(play.Work).Key;
+            using (TownRig rig = TownRig.AtWork(play))
             {
                 rig.Frame(0f);
                 Assert.That(rig.Loop.ClockMinutes, Is.LessThan(18 * 60));
                 Assert.That(rig.Map.CurrentScene, Is.EqualTo("company"));
                 Assert.That(rig.Map.ShownAction, Is.EqualTo("type"));
+                Assert.That(Wearing(rig, boss), Is.EqualTo(1), "사건 카드의 상사가 상사 자리에 있어요 (게시판 47)");
                 rig.GoOffWork();
+                Assert.That(Wearing(rig, boss), Is.EqualTo(0));
                 Assert.That(rig.Loop.ClockMinutes, Is.GreaterThanOrEqualTo(18 * 60));
                 Assert.That(rig.Get<bool>("_atOffice"), Is.False);
                 Assert.That(rig.Map.CurrentScene, Is.Not.EqualTo("company"), "퇴근하면 고른 장소예요");
             }
         }
+
+        private static int Wearing(TownRig rig, string look) => rig.Map.GetComponentsInChildren<CharacterRig>(true)
+            .Count(person => person.Look?.Key == look);
 
         // TownRig가 반사로 쓰는 멤버는 한 표에 있고, 없으면 이름을 대요 (리뷰 Minor 1).
         [Test]
