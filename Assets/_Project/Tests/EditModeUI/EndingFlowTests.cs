@@ -750,7 +750,7 @@ namespace NthLife.UI.Tests
             JobFlowTests.PrepSlots(jobs);
             if (work.ExamDue)
             {
-                work.RecordExam(100, new FakeRandom(0.99));
+                work.RecordExam(100);
             }
 
             work.Settle();

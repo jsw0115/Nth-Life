@@ -60,35 +60,24 @@ namespace NthLife.Life
             || kind == WorkEventKind.DeadlineOvertime || kind == WorkEventKind.ServerOutage;
 
         /// <summary>
-        /// 업무함의 일을 후배(이름 번호)에게 맡겨요. 비용 대신 그 후배 피로가 +1이고 보상은 절반, 부서가 맞으면 전액이에요
-        /// (설계 3-2-3, E-02·E-03). 떠났거나 피로가 가득 찬 후배면 false예요. 내가 한 일이 아니라 야근·장애 횟수는 안 세요.
-        /// 이 일로 피로가 가득 차면 사직서가 바로 업무함에 와요.
+        /// 업무함의 일을 후배(이름 번호)에게 맡겨요. 비용 대신 그 후배 피로가 +1이고 보상은 절반, 부서가 맞으면 4분의 3이에요
+        /// (설계 3-2-3, 결정 662). 떠났거나 피로가 3인 후배면 false예요 (결정 663). 내가 한 일이 아니라 야근·장애 횟수는
+        /// 안 세요.
         /// </summary>
         public bool Delegate(InboxItem late, int nameIndex)
         {
             int index = Team.IndexOf(nameIndex);
-            if (!IsEmployed || index < 0 || Team.Members[index].Fatigue >= TeamRules.FatigueMax
+            if (!IsEmployed || index < 0 || Team.Members[index].Fatigue >= TeamRules.MaxDelegatedFatigue
                 || late == null || !CanHandOver(late.Kind) || !Inbox.Remove(late))
             {
                 return false;
             }
 
-            bool half = !TeamRules.Matches(Team.Members[index].Dept, late.Kind);
-            TireByDelegating(index);
-            PayHandedOver(late.Kind, half);
+            int percent = TeamRules.DelegatePercent(Team.Members[index].Dept, late.Kind);
+            Team.Delegate(index);
+            PayHandedOver(late.Kind, percent);
             Turn(late.Kind);
             return true;
-        }
-
-        // 해 시작의 사직서 예약(ScheduleTeamResignations)을 기다리면 올해 남은 동안 답할 길이 없어요. 업무함은 결산 때 비어서
-        // 그 예약과 겹치지 않아요. 지금 온 것이라 앞 일의 날짜를 쓰지 않아요.
-        private void TireByDelegating(int index)
-        {
-            Team.Delegate(index);
-            if (Team.Members[index].Fatigue >= TeamRules.FatigueMax)
-            {
-                Inbox.Add(new InboxItem(WorkEventKind.TeamResignation, WorkEvents.UnknownDay));
-            }
         }
 
         /// <summary>그 일을 동료에게 부탁할 수 있는지예요. 갚을 부탁이 있으면 안 돼요 (E-04).</summary>
@@ -103,7 +92,7 @@ namespace NthLife.Life
                 return false;
             }
 
-            PayHandedOver(late.Kind, true);
+            PayHandedOver(late.Kind, 50); // 동료에게 부탁하면 절반이에요 (E-04)
             Turn(late.Kind);
             Inbox.Add(new InboxItem(WorkEventKind.ColleagueFavor, WorkEvents.UnknownDay)); // 앞 일의 날짜가 아니에요
             return true;
@@ -122,20 +111,20 @@ namespace NthLife.Life
         }
 
         // 남이 대신 한 일의 이로운 값이에요. 야식·멘탈 같은 비용은 없어요.
-        private void PayHandedOver(WorkEventKind kind, bool half)
+        private void PayHandedOver(WorkEventKind kind, int percent)
         {
             if (kind == WorkEventKind.ForcedOvertime)
             {
-                OvertimeGains(half);
+                OvertimeGains(percent);
             }
             else if (kind == WorkEventKind.DeadlineOvertime)
             {
-                PassDeadline(half);
-                _school.AddMoney(WorkRules.Gain(WorkRules.TaxiFare, half));
+                PassDeadline(percent);
+                _school.AddMoney(WorkRules.Share(WorkRules.TaxiFare, percent));
             }
             else
             {
-                OutageGains(half);
+                OutageGains(percent);
             }
         }
 

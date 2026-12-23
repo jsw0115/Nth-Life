@@ -55,7 +55,7 @@ namespace NthLife.UI
         protected override void Build(UiFactory ui)
         {
             RectTransform column = ScreenColumn(ui);
-            column.GetComponent<VerticalLayoutGroup>().spacing = UiFactory.Px(ColumnSpacing);
+            column.GetComponent<VerticalLayoutGroup>().spacing = UiFactory.Px(ColumnSpacing) * ui.GapScale;
             _cash = ui.Text(column, string.Empty, TextStyle.Heading(24));
             _net = ui.Text(column, string.Empty, TextStyle.Strong(13, UiTheme.SubInk));
             BuildFire(ui, column);
@@ -135,7 +135,7 @@ namespace NthLife.UI
             UiFactory.EqualWidth(label);
             label.enableAutoSizing = true;
             label.fontSizeMin = UiFactory.Px(8f);
-            label.fontSizeMax = UiFactory.Px(size);
+            label.fontSizeMax = UiFactory.Px(size) * ui.TextScale;
             ClayButton button = box.gameObject.AddComponent<ClayButton>();
             button.Init(box, ui.Pressable(box), label, ButtonKind.Secondary);
             return button;

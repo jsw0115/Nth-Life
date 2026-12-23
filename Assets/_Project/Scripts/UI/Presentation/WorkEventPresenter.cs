@@ -38,6 +38,8 @@ namespace NthLife.UI
         public string Footer { get; set; } = string.Empty;
         /// <summary>제목 밑에 보이는 시킨 사람의 얼굴이에요. 없으면 null이에요 (게시판 47).</summary>
         public Texture2D Face { get; set; }
+        /// <summary>승진 카드의 새 자리로 옮기는 장면이에요. 없으면 null이에요 (게시판 3-2-5).</summary>
+        public SeatMoveData Move { get; set; }
         /// <summary>맨 아래 줄을 눌렀을 때.</summary>
         public Action FooterTap { get; set; } = () => { };
     }

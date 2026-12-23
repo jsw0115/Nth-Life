@@ -119,8 +119,8 @@ namespace NthLife.Tests
             }
 
             Assert.That(app.Interview.Items[0].QuestionId, Does.StartWith("record_"));
-            Assert.That(app.Interview.Items.Count, Is.EqualTo(HiringRules.InterviewQuestions("C") + 1));
-            Assert.That(app.Interview.Items.Count(i => i.IsStyle), Is.EqualTo(2), "은행의 성향 문항도 그대로 있어요");
+            Assert.That(app.Interview.Items.Count, Is.EqualTo(HiringRules.InterviewQuestions("C")));
+            Assert.That(app.Interview.Items.Count(i => i.IsStyle), Is.EqualTo(1), "기록 질문이 성향 문항이에요");
             AnswerQuiz(app.Interview, app.Company.Style, 2, true);
             Stage revived = Revive(stage);
             Assert.That(revived.Job.Current.Interview.Tally.StyleMatch, Is.EqualTo(1));

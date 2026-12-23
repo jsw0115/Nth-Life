@@ -106,7 +106,7 @@ namespace NthLife.UI.Tests
             Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.Inbox), "시험보다 업무함이 먼저");
             play.Work.ClearInbox();
             Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.Exam), "3년째 끝");
-            play.Work.RecordExam(50, new FakeRandom(0.99));
+            play.Work.RecordExam(50);
             Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.YearEnd), "시험 뒤에는 결산");
         }
 
@@ -147,7 +147,7 @@ namespace NthLife.UI.Tests
                 play.Year();
                 if (play.Work.ExamDue)
                 {
-                    play.Work.RecordExam(play.Work.Preview().Retired ? 100 : 0, new FakeRandom(0.99));
+                    play.Work.RecordExam(play.Work.Preview().Retired ? 100 : 0);
                 }
 
                 play.Work.Settle();
@@ -194,7 +194,7 @@ namespace NthLife.UI.Tests
                 play.Year();
                 if (play.Work.ExamDue)
                 {
-                    play.Work.RecordExam(play.Work.Preview().Retired ? 100 : 0, new FakeRandom(0.99));
+                    play.Work.RecordExam(play.Work.Preview().Retired ? 100 : 0);
                 }
 
                 play.Work.Settle();
@@ -334,7 +334,7 @@ namespace NthLife.UI.Tests
             play.Year();
             if (play.Work.ExamDue)
             {
-                play.Work.RecordExam(0, new FakeRandom(0.99));
+                play.Work.RecordExam(0);
             }
 
             play.Work.Settle();
@@ -366,7 +366,7 @@ namespace NthLife.UI.Tests
                 play.Year();
                 if (play.Work.ExamDue)
                 {
-                    play.Work.RecordExam(100, new FakeRandom(0.99));
+                    play.Work.RecordExam(100);
                 }
 
                 play.Work.Settle();
@@ -392,7 +392,7 @@ namespace NthLife.UI.Tests
             if (play.Work.ExamDue)
             {
                 Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.Exam), "시험 해 " + year);
-                play.Work.RecordExam(play.Work.Performance, new FakeRandom(0.99));
+                play.Work.RecordExam(play.Work.Performance);
             }
 
             Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.YearEnd), "해 " + year);
@@ -1850,7 +1850,7 @@ namespace NthLife.UI.Tests
 
                 if (work.ExamDue)
                 {
-                    work.RecordExam(0, new FakeRandom(0.99));
+                    work.RecordExam(0);
                 }
 
                 work.Settle();
@@ -2113,7 +2113,7 @@ namespace NthLife.UI.Tests
             }
         }
 
-        // 승진 시험도 문항마다 저장하고, 마지막 답 뒤 점수·특급 주사위(RecordExam)도 바로 저장해요.
+        // 승진 시험도 문항마다 저장하고, 마지막 답 뒤 점수(RecordExam)도 바로 저장해요.
         [Test]
         public void SavedRightAfterRollsExam()
         {

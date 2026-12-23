@@ -24,8 +24,9 @@ namespace NthLife.UI
         public event Action<bool> Finished;
 
         /// <summary>새 연타를 시작하고 보여 줘요.</summary>
-        public void Begin()
+        public void Begin(string paper = "서류 쓰기!")
         {
+            _paper.SetLabel(paper);
             _rush = new TapRush();
             Refresh();
             Show();

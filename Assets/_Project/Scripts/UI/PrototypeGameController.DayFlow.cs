@@ -187,6 +187,7 @@ namespace NthLife.UI
         private void ShowDay()
         {
             ShowOffice(ShowNewDay());
+            ShowPapers();
 
             int clock = ClockNow;
             _grade.Map.SetDim(_span == null && _loop.Paused);
@@ -587,9 +588,23 @@ namespace NthLife.UI
             _grade.Map.SetAction(_loop.Paused ? "tired" : "type");
         }
 
+        // 업무함에 쌓인 일만큼 사무실 내 책상에 서류를 쌓아요 (게시판 3-2-2).
+        private void ShowPapers()
+        {
+            if (!_atOffice)
+            {
+                return;
+            }
+
+            (int level, int top, int count) = (_work.Level, _work.TopLevel, _work.Inbox.Count);
+            _grade.Map.SetPapers(count > 0 ? PixelScenes.Papers(level, top, count) : null,
+                TeamPresenter.OfficeSeat(level, top));
+        }
+
         private void LeaveOffice()
         {
             _atOffice = false;
+            _grade.Map.SetPapers(null, default);
             _grade.Map.SetCompanions(null);
             _grade.Map.SetAway(null);
         }

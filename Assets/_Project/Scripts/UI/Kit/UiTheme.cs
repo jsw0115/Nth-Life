@@ -24,13 +24,11 @@ namespace NthLife.UI
         /// <summary>주요 버튼.</summary>
         public static readonly Color Primary = Hex(0xD4553A);
 
-        // shortcut: 큰 글자는 화면 전체를 5% 키워요. 세로가 9:16인 화면은 높이에 맞춰져서 그대로예요.
-        // 글자만 더 키우려면 화면마다 다시 맞춰야 해요 (게시판 37).
-        private const float LargeTextZoom = 1.05f; // 초안
+        /// <summary>[글자 크기: 크게]의 글자 배율이에요. 화면은 그대로이고 글자만 커져요 (결정 650, 게시판 37).</summary>
+        public const float LargeTextScale = 1.1f;
 
-        /// <summary>CanvasScaler 기준 크기. 큰 글자는 가로 기준을 줄여서 모두 커져요.</summary>
-        public static Vector2 ReferenceSize(bool large) =>
-            new Vector2(360f * Unit / (large ? LargeTextZoom : 1f), 640f * Unit);
+        /// <summary>큰 글자면 세로 사이를 이만큼으로 좁혀 360×640에 담아요 (결정 650, 초안).</summary>
+        public const float LargeTextGapScale = 0.4f;
         /// <summary>돈 칩.</summary>
         public static readonly Color Money = Hex(0xFFE08A);
         /// <summary>집안 형편 칩.</summary>

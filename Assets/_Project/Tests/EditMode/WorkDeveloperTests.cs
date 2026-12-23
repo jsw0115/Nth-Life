@@ -15,7 +15,7 @@ namespace NthLife.Tests
     public sealed class WorkDeveloperTests
     {
         // 개발자 한 해 일정 뽑기(Begin·Settle마다 한 번)가 먼저 쓰는 NextDouble 수예요 (D9): 강제 야근 4 + 마감 야근 2
-        // + 서버 장애 2 = 8. 승진 시험의 특급 주사위는 SettleWithExam이 따로 준 무작위를 써서 세션 난수를 쓰지 않아요.
+        // + 서버 장애 2 = 8.
         // 서버를 증설한 뒤의 해는 장애가 1번이라 7개예요 — 아래 Rolls는 증설하지 않는 판에만 써요.
         private static readonly int PlanDraws = WorkRules.ForcedCount(false) + WorkRules.DeadlinePerYear
             + WorkRules.OutageCount(Career.Developer, false);
@@ -175,7 +175,7 @@ namespace NthLife.Tests
 
             if (work.ExamDue)
             {
-                work.RecordExam(100, new FakeRandom(WorkSessionTests.NeverSpecial));
+                work.RecordExam(100);
             }
         }
 

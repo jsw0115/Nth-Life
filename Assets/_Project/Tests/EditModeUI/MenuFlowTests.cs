@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using NthLife.Characters;
@@ -118,6 +119,40 @@ namespace NthLife.UI.Tests
                 Click(rig, "닫기");
                 Assert.That(CardTitle(rig), Is.Null);
             }
+        }
+
+        // [글자 크기: 크게]는 있던 글자와 뒤에 만드는 글자를 바로 10% 키우고, 다시 누르면 돌아와요 (결정 650).
+        [Test]
+        public void TextSizeSettingResizesTextAtOnce()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                rig.Call("OpenSettings");
+                TMP_Text title = rig.Get<WorkCardPopup>("_workCard").GetComponentsInChildren<TMP_Text>()[0];
+                float normal = title.fontSize;
+                var card = rig.Get<WorkCardPopup>("_workCard").GetComponentInChildren<VerticalLayoutGroup>();
+                float gap = card.spacing;
+                rig.Call("OnSettingToggled", SettingKey.TextSize);
+                Assert.That(title.fontSize, Is.EqualTo(normal * 1.1f).Within(0.01f));
+                Assert.That(card.spacing, Is.EqualTo(gap * UiTheme.LargeTextGapScale).Within(0.01f), "사이는 좁혀요");
+                Assert.That(NewLine(rig).fontSize, Is.EqualTo(15f * UiTheme.Unit * 1.1f).Within(0.01f));
+                rig.Call("OnSettingToggled", SettingKey.TextSize);
+                Assert.That(title.fontSize, Is.EqualTo(normal).Within(0.01f));
+                Assert.That(card.spacing, Is.EqualTo(gap).Within(0.01f));
+                Assert.That(NewLine(rig).fontSize, Is.EqualTo(15f * UiTheme.Unit).Within(0.01f));
+            }
+        }
+
+        // 지원 결과 화면은 보여 줄 때마다 글자를 새로 만들어요.
+        private static TMP_Text NewLine(TownRig rig)
+        {
+            var view = rig.Get<ApplyResultView>("_applyResult");
+            view.Bind(new ApplyResultScreenData
+            {
+                Hud = new HudData { Time = "1월", Tier = 1 }, Headline = "결과", Title = "회사",
+                Lines = new List<string> { "새 줄" }, PrimaryLabel = "다음", Primary = () => { },
+            });
+            return view.GetComponentsInChildren<TMP_Text>(true).Last(t => t.text == "새 줄");
         }
 
         // 옷장을 닫으면 연 곳(메뉴)으로 돌아가요 (게시판 36).

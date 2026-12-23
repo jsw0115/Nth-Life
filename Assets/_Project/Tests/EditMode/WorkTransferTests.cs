@@ -14,7 +14,6 @@ namespace NthLife.Tests
     public sealed class WorkTransferTests
     {
         private const int Basic = WorkSessionTests.Basic;
-        private const double NeverSpecial = WorkSessionTests.NeverSpecial;
         private PrototypeRulesData _rules;
 
         [SetUp]
@@ -74,7 +73,7 @@ namespace NthLife.Tests
         private static void MissYear(SchoolLifeSession school, WorkSession work)
         {
             WorkSessionTests.Year(school, Place.Home);
-            work.RecordExam(0, new FakeRandom(NeverSpecial));
+            work.RecordExam(0);
             Assert.That(work.Settle().Promotion, Is.EqualTo(PromotionOutcome.Missed));
         }
 
@@ -87,7 +86,7 @@ namespace NthLife.Tests
             school.ChooseAtPlace(Places.Of(choice), choice);
         }
 
-        // 칸마다 보기 ids로 지나고 남은 칸은 [집]으로 지나 결산해요. 트랙은 기술, 시험은 100점(특급은 늘 떨어짐)이에요.
+        // 칸마다 보기 ids로 지나고 남은 칸은 [집]으로 지나 결산해요. 트랙은 기술, 시험은 80점이라 특급(78) 없이 정규 해에 붙어요.
         private static void DevYear(SchoolLifeSession school, WorkSession work, params string[] ids)
         {
             foreach (string id in ids)
@@ -113,7 +112,7 @@ namespace NthLife.Tests
 
             if (work.ExamDue)
             {
-                work.RecordExam(100, new FakeRandom(NeverSpecial));
+                work.RecordExam(80);
             }
 
             work.Settle();
@@ -296,7 +295,7 @@ namespace NthLife.Tests
         private static PromotionOutcome PassYear(SchoolLifeSession school, WorkSession work)
         {
             WorkSessionTests.Year(school, Place.Work);
-            work.RecordExam(100, new FakeRandom(NeverSpecial));
+            work.RecordExam(100);
             return work.Settle().Promotion;
         }
 
@@ -773,7 +772,7 @@ namespace NthLife.Tests
             Assert.That(work.ExamDue, Is.False);
             work.CancelResign();
             Assert.That(work.ExamDue, Is.True);
-            work.RecordExam(0, new FakeRandom(NeverSpecial));
+            work.RecordExam(0);
             Assert.That(work.Settle().Promotion, Is.EqualTo(PromotionOutcome.Missed));
             Assert.That(work.MissStreak, Is.EqualTo(1));
         }

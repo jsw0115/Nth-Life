@@ -144,6 +144,20 @@ namespace NthLife.UI
             return $"{Name(work)}: \"{s_remarks[band][work.TurnsTotal % 5]}\"";
         }
 
+        // 업무함 카드에서 얼굴까지 360×640에 들어가는 버튼 수예요.
+        private const int FaceButtons = 6;
+
+        /// <summary>
+        /// 업무함 카드에 상사의 한마디를 넣어요. 버튼이 꽉 찬 카드라 줄을 늘리지 않고 첫 안내 줄을 바꾸고, 얼굴은 버튼이
+        /// 6개 이하일 때만 넣어요 (게시판 3-2-4).
+        /// </summary>
+        public static void Quote(WorkCardData card, WorkSession work, string remark)
+        {
+            int end = card.Message.IndexOf('\n');
+            card.Message = remark + (end < 0 ? string.Empty : card.Message.Substring(end));
+            card.Face = card.Buttons.Count <= FaceButtons ? Face(work) : null;
+        }
+
         /// <summary>승진한 날, 신입 때 듣던 말 한 줄이에요 (설계 3-2-5). 상사가 하던 한마디라 후배에게 하는 말투가 맞아요.</summary>
         public static string OldWords(WorkSession work) => s_remarks[1][work.TurnsTotal % 5];
 
@@ -160,7 +174,25 @@ namespace NthLife.UI
             {
                 Title = $"승진! {work.RankName}",
                 Message = $"{now} {seat}에서 일해요\n{unlock}후배에게 한마디: \"{OldWords(work)}\"",
+                Move = SeatMove(work),
                 Buttons = new List<CardButton> { WorkEventPresenter.Button("확인", close) },
+            };
+        }
+
+        // 앞 직급의 자리에서 새 자리로 걸어가요. 대표실은 앞 자리가 다른 방이라 방에 서 있던 곳에서 들어가요.
+        private static SeatMoveData SeatMove(WorkSession work)
+        {
+            (int level, int top) = (work.Level, work.TopLevel);
+            if (TeamPresenter.SeatName(level, top) == TeamPresenter.SeatName(level - 1, top))
+            {
+                return null;
+            }
+
+            return new SeatMoveData
+            {
+                Scene = TeamPresenter.OfficeScene(level, top),
+                From = level >= top ? PixelScenes.CeoSpots[0] : TeamPresenter.OfficeSeat(level - 1, top),
+                To = TeamPresenter.OfficeSeat(level, top),
             };
         }
 
@@ -183,6 +215,11 @@ namespace NthLife.UI
                 + $"지금 {FavorName(work)} {work.BossFavor}\n{card.Message}";
             card.Face = Face(work);
         }
+
+        /// <summary>마감 연타의 단추 글자예요: 직급이 오르면 서류를 쓰지 않고 결재·서명해요 (게시판 75, 초안).</summary>
+        public static string PaperLabel(WorkSession work) => s_papers[Tier(work)];
+
+        private static readonly string[] s_papers = { "서류 쓰기!", "결재하기!", "서명하기!" };
 
         // 사원~과장 0, 부장~이사 1, 대표 2 (게시판 75의 표: 보상은 같고 글과 고르기만 달라요).
         private static int Tier(WorkSession work) => work.IsCeo ? 2 : work.Level >= 4 ? 1 : 0;

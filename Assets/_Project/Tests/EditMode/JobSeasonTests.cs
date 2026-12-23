@@ -246,8 +246,8 @@ namespace NthLife.Tests
             Assert.Throws<InvalidOperationException>(() => _job.FinishCodingTest());
             _job.StartInterview();
             Assert.That(app.Interview, Is.Not.Null);
-            Assert.That(app.Interview.Items.Count, Is.EqualTo(HiringRules.InterviewQuestions("C") + 1),
-                "내 기록 질문 1개 (게시판 10)");
+            Assert.That(app.Interview.Items.Count, Is.EqualTo(HiringRules.InterviewQuestions("C")),
+                "내 기록 질문이 성향 문항 자리예요 (결정 652)");
             Assert.Throws<InvalidOperationException>(() => _job.StartInterview());
             Assert.Throws<InvalidOperationException>(() => _job.Withdraw()); // 면접을 시작하면 물릴 수 없어요
         }
@@ -318,7 +318,7 @@ namespace NthLife.Tests
             Assert.That(result.ShownRate, Is.EqualTo(HiringRules.ShownRate(_job.Profile(), "C", null)));
             Assert.That(result.FinalRate, Is.EqualTo(HiringRules.FinalRate(result.ShownRate, result.Tally)));
             Assert.That(result.Tally.KnownRight, Is.EqualTo(HiringRules.InterviewQuestions("C") - 1));
-            Assert.That(result.Tally.StyleMatch, Is.EqualTo(2), "내 기록 질문과 성향 질문 (게시판 10)");
+            Assert.That(result.Tally.StyleMatch, Is.EqualTo(1), "내 기록 질문 (결정 652)");
             Assert.That(_job.Phase, Is.EqualTo(JobPhase.Hired));
             Assert.That(_job.HiredCompany.Grade, Is.EqualTo("C"));
             Assert.Throws<InvalidOperationException>(() => _job.Decide()); // 두 번 눌러도 한 번만

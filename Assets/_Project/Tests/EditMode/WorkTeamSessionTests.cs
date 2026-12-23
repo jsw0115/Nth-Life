@@ -85,6 +85,23 @@ namespace NthLife.Tests
             Assert.That(work.CanHire, Is.False, "팀원은 3명까지예요");
         }
 
+        // 부서 없음에서 처음 정하는 것은 세지 않고, 바꾸기는 후배마다 한 해에 한 번이에요 (결정 664).
+        [Test]
+        public void DeptChangesOnceAYear()
+        {
+            var (school, work) = AtLevel(3);
+            HireAll(work, Dept.Planning, Dept.Sales);
+            Assert.That(work.Assign(0, Dept.Dev), Is.True, "한 번");
+            Assert.That(work.Assign(0, Dept.Sales), Is.False, "두 번째");
+            Assert.That(work.Assign(0, Dept.Dev), Is.True, "같은 부서는 바꾸는 게 아니에요");
+            Assert.That(work.Team.Members[0].Dept, Is.EqualTo(Dept.Dev));
+            Assert.That(work.Assign(1, Dept.Dev), Is.True, "후배마다 따로 세요");
+
+            WorkSessionTests.Year(school, Place.Home);
+            WorkSessionTests.SettleWithExam(work);
+            Assert.That(work.Assign(0, Dept.Sales), Is.True, "해가 바뀌면 다시 돼요");
+        }
+
         [Test]
         public void AssignNeedsLevelThree()
         {

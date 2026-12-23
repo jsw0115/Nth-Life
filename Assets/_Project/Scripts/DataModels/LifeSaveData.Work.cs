@@ -109,6 +109,8 @@ namespace NthLife.DataModels
         public int[] members_name_index = new int[0];
         /// <summary>팀원에게 맡긴 일의 수예요 (게시판 74). 예전 세이브에는 없어서 0이에요.</summary>
         public int[] members_delegated = new int[0];
+        /// <summary>팀원마다 올해 부서를 바꿨는지(1/0)예요 (결정 664). 예전 세이브에는 없어서 안 바꾼 거예요.</summary>
+        public int[] members_moved = new int[0];
         /// <summary>커피머신 해 카운트 (<c>WorkTeam.CoffeeTick</c>).</summary>
         public int coffee_tick;
     }

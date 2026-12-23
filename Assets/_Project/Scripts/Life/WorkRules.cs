@@ -115,8 +115,8 @@ namespace NthLife.Life
         /// <summary>관리 트랙의 가장 높은 직급 단계예요 (대표). 인생 초안 3-1, 결정 23·31·125.</summary>
         public const int ManagementTopLevel = 6;
 
-        /// <summary>특급승진 점수선이에요 (90.0 이상). 결정 149.</summary>
-        public const int SpecialScore = 90;
+        /// <summary>특급승진 점수선이에요 (78.0 이상이면 확정, 초안). 결정 661.</summary>
+        public const int SpecialScore = 78;
 
         /// <summary>독기 보너스 비율(%)이에요. 승진에서 누락된 다음 결산의 실적 × 1.2. 결정 361.</summary>
         public const int GritPercent = 20;
@@ -260,6 +260,9 @@ namespace NthLife.Life
         /// 사건을 마치고 얻는 이로운 값이에요. 업무함에서 늦게 하면 절반이고 소수는 버려요. 초안 (게시판 48, D-04·E-02).
         /// </summary>
         public static int Gain(int value, bool late) => late ? value / 2 : value;
+
+        /// <summary>값의 percent%예요. 소수는 버려요.</summary>
+        public static int Share(int value, int percent) => value * percent / 100;
 
         /// <summary>야근 한 번의 실적 변화예요. 제안값.</summary>
         public const int OvertimePerformance = 5;
@@ -431,21 +434,10 @@ namespace NthLife.Life
             return score >= PassScore;
         }
 
-        /// <summary>특급승진 점수 조건이에요. 90.0 이상 (결정 149). 확률 주사위는 따로 굴려요.</summary>
+        /// <summary>특급승진 조건이에요. 78.0 이상이면 학력과 상관없이 돼요 (결정 661).</summary>
         public static bool SpecialPasses(double score)
         {
             return score >= SpecialScore;
-        }
-
-        /// <summary>특급승진 확률(%)이에요. 대졸 30·전문대 20·고졸 15 (결정 149).</summary>
-        public static int SpecialChancePercent(Education education)
-        {
-            switch (education)
-            {
-                case Education.University: return 30;
-                case Education.JuniorCollege: return 20;
-                default: return 15;
-            }
         }
 
         /// <summary>독기를 얹은 실적이에요. 실적 × 12 ÷ 10을 버림하고 100에서 잘라요 (결정 361, 구현계획_승진시험 Q1).</summary>

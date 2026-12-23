@@ -19,6 +19,12 @@ namespace NthLife.UI
             _assets = assets;
         }
 
+        /// <summary>새로 만드는 글자에 곱하는 배율이에요. [글자 크기: 크게]면 1보다 커요 (결정 650).</summary>
+        public float TextScale { get; set; } = 1f;
+
+        /// <summary>세로로 쌓는 사이에 곱해요. 큰 글자면 좁혀요 (결정 650).</summary>
+        public float GapScale => TextScale > 1f ? UiTheme.LargeTextGapScale : 1f;
+
         /// <summary>캐릭터 그림 목록.</summary>
         public CharacterSet Characters => _assets.Characters;
 
@@ -134,6 +140,21 @@ namespace NthLife.UI
         }
 
         /// <summary>
+        /// 이미 만든 글자의 크기를 비율만큼 바꿔요. 줄어드는 글자는 가장 큰 크기만 바꿔서 좁은 칸에는 그대로 맞춰져요 (결정 650).
+        /// </summary>
+        public static void Rescale(TMP_Text text, float ratio)
+        {
+            if (text.enableAutoSizing)
+            {
+                text.fontSizeMax *= ratio;
+            }
+            else
+            {
+                text.fontSize *= ratio;
+            }
+        }
+
+        /// <summary>
         /// 남는 폭을 다른 칸과 똑같이 나눠 가져요 (원하는 폭 0 + 늘어남 1).
         /// </summary>
         public static void EqualWidth(Component target)
@@ -168,7 +189,7 @@ namespace NthLife.UI
         public VerticalLayoutGroup Column(Component target, float spacing, float padV, float padH)
         {
             VerticalLayoutGroup group = target.gameObject.AddComponent<VerticalLayoutGroup>();
-            Configure(group, spacing, padV, padH);
+            Configure(group, spacing * GapScale, padV, padH);
             group.childForceExpandWidth = true;
             return group;
         }
@@ -259,7 +280,7 @@ namespace NthLife.UI
             RectTransform rect = Node(parent, "Text");
             TextMeshProUGUI text = rect.gameObject.AddComponent<TextMeshProUGUI>();
             text.font = style.Title ? _assets.TitleFont : _assets.BodyFont;
-            text.fontSize = Px(style.Size);
+            text.fontSize = Px(style.Size) * TextScale;
             text.fontStyle = style.Bold ? FontStyles.Bold : FontStyles.Normal;
             text.color = style.Color;
             text.alignment = style.Align;

@@ -14,8 +14,6 @@ namespace NthLife.Tests
     {
         internal const int Basic = 2000000;
 
-        // 특급 주사위가 늘 떨어지는 값이에요 (확률은 많아야 30%).
-        internal const double NeverSpecial = 0.99;
         private PrototypeRulesData _rules;
 
         [SetUp]
@@ -133,12 +131,11 @@ namespace NthLife.Tests
         }
 
         // 시험 해면 그해 실적을 시험 점수로 넣고 결산해요 (뼈대의 "시험 자리에 실적"과 같은 값, 구현계획_승진시험 Task 3).
-        // 특급 주사위는 늘 떨어져서 승진 시험이 생기기 전 테스트의 기대값이 그대로예요.
         internal static YearEndReport SettleWithExam(WorkSession work)
         {
             if (work.ExamDue)
             {
-                work.RecordExam(work.Performance, new FakeRandom(NeverSpecial));
+                work.RecordExam(work.Performance);
             }
 
             return work.Settle();
@@ -778,7 +775,7 @@ namespace NthLife.Tests
         // 시험을 50점으로 보고, 그 해 심사에 쓰인 실적이 performance일 때의 점수와 같은지 봐요.
         private static void AssertReviewedWith(WorkSession work, int performance)
         {
-            work.RecordExam(LeaveExam, new FakeRandom(NeverSpecial));
+            work.RecordExam(LeaveExam);
             double expected = WorkRules.PromotionScore(performance, work.Reputation, work.BossFavor, LeaveExam);
             Assert.That(work.Preview().Score, Is.EqualTo(expected));
         }

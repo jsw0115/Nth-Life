@@ -154,11 +154,23 @@ namespace NthLife.UI
 
             if (report.Promotion == PromotionOutcome.Promoted && !report.Retired)
             {
-                ShowCard(BossPresenter.Promoted(_work, () => Guarded(OnGroupChatClosed)));
+                ShowPromotion();
                 return;
             }
 
             ShowFarewellOrNext(report);
+        }
+
+        // 새 자리로 옮기는 장면의 사람은 지금 내 모습이에요 (게시판 3-2-5).
+        private void ShowPromotion()
+        {
+            WorkCardData card = BossPresenter.Promoted(_work, () => Guarded(OnGroupChatClosed));
+            if (card.Move != null)
+            {
+                card.Move.Dress = _grade.Map.DressLikeMe;
+            }
+
+            ShowCard(card);
         }
 
         // 승진 코인이에요. 결산을 확인한 저장이 함께 써요 (게시판 30).
@@ -256,8 +268,8 @@ namespace NthLife.UI
 
         private void FinishExam()
         {
-            _work.RecordExam(_examRun.Score, _random);
-            SaveLifeIfAllowed(); // 특급 주사위를 굴린 바로 뒤 (S3 ③)
+            _work.RecordExam(_examRun.Score);
+            SaveLifeIfAllowed(); // 점수를 넣은 바로 뒤 (S3 ③)
             Debug.Log($"[Prototype] 승진 시험: {_examRun.Score}점");
             ShowOnly(_grade);
             ShowCard(_workPresenter.ExamResult(_examRun.Score, () => Guarded(OnExamResultClosed)));

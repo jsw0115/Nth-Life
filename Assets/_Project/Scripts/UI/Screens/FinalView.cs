@@ -93,7 +93,7 @@ namespace NthLife.UI
             RectTransform column = ScreenColumn(ui);
             // 줄이 많은 판은 카드가 눌리지 않고 통째로 밀어 봐요. 버튼은 늘 아래에 있어요 (게시판 67).
             RectTransform cards = ScreenParts.ScrollList(ui, column);
-            cards.GetComponent<VerticalLayoutGroup>().spacing = UiFactory.Px(10);
+            cards.GetComponent<VerticalLayoutGroup>().spacing = UiFactory.Px(10) * ui.GapScale;
             BuildTop(ui, cards);
             BuildGrid(ui, cards);
             BuildHistory(ui, cards);

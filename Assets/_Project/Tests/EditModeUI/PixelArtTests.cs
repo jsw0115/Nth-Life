@@ -1,3 +1,4 @@
+using System.Linq;
 using NthLife.Life;
 using NUnit.Framework;
 using UnityEngine;
@@ -243,6 +244,18 @@ namespace NthLife.UI.Tests
                     Assert.That(Gap(person.spot.x, scene.seat.Value.x), Is.GreaterThanOrEqualTo(18f), name);
                 }
             }
+        }
+
+        // 책상 위의 서류는 업무함이 쌓일수록 높아져요 (게시판 3-2-2).
+        [TestCase(1, 5)]
+        [TestCase(2, 5)]
+        [TestCase(4, 5)]
+        [TestCase(5, 5)]
+        public void PapersGrowWithTheInbox(int level, int top)
+        {
+            int Painted(int count) => PixelScenes.Papers(level, top, count).texture.GetPixels32().Count(p => p.a > 0);
+            Assert.That(Painted(1), Is.GreaterThan(0));
+            Assert.That(Painted(PixelScenes.MaxPapers), Is.GreaterThan(Painted(1)));
         }
 
         // 사무실의 직급별 자리와 후배 자리마다 책상이 있고, 함께 앉는 사람끼리 겹치지 않아요 (게시판 3-2-1).

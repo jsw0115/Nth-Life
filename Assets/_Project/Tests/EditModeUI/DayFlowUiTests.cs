@@ -447,6 +447,26 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 업무함에 쌓인 일은 사무실 내 책상 위의 서류로 보여요. 퇴근하면 사라져요 (게시판 3-2-2).
+        [Test]
+        public void InboxPilesPapersOnMyDesk()
+        {
+            WorkPlay play = WorkPlay.Begin(Career.Office);
+            using (TownRig rig = TownRig.AtWork(play))
+            {
+                rig.Frame(0f);
+                Assert.That(Papers(rig), Is.Null, "업무함이 비면 없어요");
+                play.Work.Miss(new WorkEvent(WorkEventKind.ForcedOvertime, 10));
+                rig.Frame(0f);
+                Assert.That(Papers(rig), Is.Not.Null);
+                rig.GoOffWork();
+                Assert.That(Papers(rig), Is.Null);
+            }
+        }
+
+        private static Image Papers(TownRig rig) =>
+            rig.Map.GetComponentsInChildren<Image>().FirstOrDefault(image => image.name == "서류");
+
         private static int Wearing(TownRig rig, string look) => rig.Map.GetComponentsInChildren<CharacterRig>(true)
             .Count(person => person.Look?.Key == look);
 
@@ -693,6 +713,33 @@ namespace NthLife.UI.Tests
             view.Hud.SetMoneyButton(true);
             view.Hud.GetComponentsInChildren<Button>(true)[1].onClick.Invoke();
             Assert.That(taps, Is.EqualTo(1), "두 번 이어도 한 번 누르면 한 번이에요");
+        }
+
+        // 두 줄 월급 글자는 같은 크기로 한 줄씩 차례로 떠요 (결정 651).
+        [Test]
+        public void HudTwoLineMoneyFloatsOneLineAtATime()
+        {
+            GradeView view = BuildGrade();
+            view.Hud.FloatMoney("+₩300,000\n생활비 대출 −₩10,000");
+            TextMeshProUGUI label = view.Hud.GetComponentsInChildren<TextMeshProUGUI>(true)
+                .First(t => t.text == "+₩300,000");
+            Assert.That(label.fontSize, Is.EqualTo(UiFactory.Px(11f)));
+            view.Hud.Step(TownMap.FloatSeconds);
+            Assert.That(view.Hud.MoneyFloatShown, Is.True, "아랫줄이 이어 떠요");
+            Assert.That(view.Hud.MoneyFloatText, Is.EqualTo("생활비 대출 −₩10,000"));
+            Assert.That(label.fontSize, Is.EqualTo(UiFactory.Px(11f)));
+            view.Hud.Step(TownMap.FloatSeconds);
+            Assert.That(view.Hud.MoneyFloatShown, Is.False);
+        }
+
+        [Test]
+        public void HudClearFloatDropsTheSecondLine()
+        {
+            GradeView view = BuildGrade();
+            view.Hud.FloatMoney("+₩1\n+₩2");
+            view.Hud.ClearFloat();
+            view.Hud.Step(TownMap.FloatSeconds);
+            Assert.That(view.Hud.MoneyFloatShown, Is.False);
         }
 
         [Test]

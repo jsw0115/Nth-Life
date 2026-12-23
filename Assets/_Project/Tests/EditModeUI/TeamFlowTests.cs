@@ -91,7 +91,7 @@ namespace NthLife.UI.Tests
         }
 
         [Test]
-        public void ManagerAssignButtonsOpenAndCycle()
+        public void ManagerPicksDeptOnceAYear()
         {
             WorkPlay play = RichAt(3);
             play.Work.Hire();
@@ -100,18 +100,22 @@ namespace NthLife.UI.Tests
             Assert.That(member.Enabled, Is.True);
             member.Click();
             Assert.That(log, Is.EqualTo(new[] { "cycle0" }));
-
-            var seen = new List<string>();
-            for (var i = 0; i < 4; i++)
-            {
-                Dept next = TeamPresenter.NextDept(play.Work.Team.Members[0].Dept);
-                Assert.That(play.Work.Assign(0, next), Is.True);
-                seen.Add(UiText.DeptName(next));
-            }
-
-            Assert.That(seen, Is.EqualTo(new[] { "기획", "개발", "영업", "없음" }));
             Assert.That(Card(play).Message, Does.Not.Contain("부서는"));
+
+            Assert.That(Enabled(PickDept(play)), Is.EqualTo(new[] { "기획", "개발", "영업", "뒤로" }));
+            Assert.That(play.Work.Assign(0, Dept.Planning), Is.True);
+            Assert.That(Enabled(PickDept(play)), Is.EqualTo(new[] { "개발", "영업", "뒤로" }), "처음 정하기는 안 세요");
+            Assert.That(play.Work.Assign(0, Dept.Dev), Is.True);
+            WorkCardData done = PickDept(play);
+            Assert.That(Enabled(done), Is.EqualTo(new[] { "뒤로" }));
+            Assert.That(done.Message, Is.EqualTo("올해는 이미 한 번 바꿨어요\n내년에 다시 바꿀 수 있어요"));
         }
+
+        private static WorkCardData PickDept(WorkPlay play) =>
+            TeamPresenter.PickDept(play.Work, 0, dept => { }, () => { });
+
+        private static string[] Enabled(WorkCardData card) =>
+            card.Buttons.Where(button => button.Enabled).Select(button => button.Label).ToArray();
 
         [Test]
         public void DevMemberRaisesStartBonusInCard()
@@ -305,7 +309,7 @@ namespace NthLife.UI.Tests
             }
         }
 
-        // 실제 버튼 클릭: [고용]은 돈을 내고 카드를 다시 그리고, 팀원 버튼은 부서를 돌려요 (컨트롤러 OnHire·OnAssignCycle).
+        // 실제 버튼 클릭: [고용]은 돈을 내고 카드를 다시 그리고, 팀원 버튼은 부서를 골라요 (컨트롤러 OnHire·OnAssign).
         [Test]
         public void HireAndAssignClicksGoThroughTheController()
         {
@@ -326,6 +330,7 @@ namespace NthLife.UI.Tests
                 Assert.That(EndingFlowTests.Message(rig), Does.StartWith($"팀원 1/{TeamRules.MaxMembers}명"));
                 string name = work.Team.Members[0].Name;
                 EndingFlowTests.Click(rig, $"{name} · 부서 없음 › 피로 0");
+                EndingFlowTests.Click(rig, "기획");
                 Assert.That(work.Team.Members[0].Dept, Is.EqualTo(Dept.Planning));
                 Assert.That(EndingFlowTests.Buttons(rig), Does.Contain($"{name} · 기획 › 피로 0"), "카드를 다시 그려요");
             }

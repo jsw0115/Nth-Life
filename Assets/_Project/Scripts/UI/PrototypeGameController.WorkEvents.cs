@@ -175,7 +175,7 @@ namespace NthLife.UI
         {
             _rushItem = late;
             _workCard.Hide();
-            _tapRush.Begin();
+            _tapRush.Begin(BossPresenter.PaperLabel(_work));
         }
 
         // 마감 야근은 성공·실패 모두 야식을 고른 뒤 결과를 받아요 (E8).

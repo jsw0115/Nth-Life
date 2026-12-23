@@ -49,10 +49,13 @@ namespace NthLife.Life
         public bool CanAssign(int index) => IsEmployed && Level >= TeamRules.DeptLevel
             && index >= 0 && index < Team.Members.Count;
 
-        /// <summary>부서를 정해요. 돈은 안 들고 다시 바꿀 수 있어요. 막히거나 부서가 틀리면 false예요.</summary>
+        /// <summary>
+        /// 부서를 정해요. 돈은 안 들고, 바꾸기는 후배마다 한 해에 한 번이에요 (결정 664). 막히거나 부서가 틀리면 false예요.
+        /// </summary>
         public bool Assign(int index, Dept dept)
         {
-            if (!CanAssign(index) || !System.Enum.IsDefined(typeof(Dept), dept))
+            if (!CanAssign(index) || !System.Enum.IsDefined(typeof(Dept), dept)
+                || (Team.Members[index].Moved && Team.Members[index].Dept != dept))
             {
                 return false;
             }
