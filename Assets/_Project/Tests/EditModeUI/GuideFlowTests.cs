@@ -155,6 +155,22 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 빈 글자는 줄에 서지 않아요. 자리만 차지해 다음 글자를 늦추지 않게요 (게시판 61).
+        [Test]
+        public void EmptyFloatDoesNotQueue()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                TownMap map = rig.Map;
+                map.Teleport(Place.Home);
+                map.Float("첫째");
+                map.Float(string.Empty);
+                map.Float("둘째");
+                map.Step(TownMap.FloatSeconds + 0.1f);
+                Assert.That(map.FloatText, Is.EqualTo("둘째"));
+            }
+        }
+
         [Test]
         public void SalaryNewsStaysOffTheStatusCard()
         {

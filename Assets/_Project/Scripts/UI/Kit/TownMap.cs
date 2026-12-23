@@ -637,20 +637,22 @@ namespace NthLife.UI
         /// </summary>
         public void Float(string text)
         {
+            if (string.IsNullOrEmpty(text))
+            {
+                return; // 빈 글자가 줄에 서면 다음 글자만 늦어져요
+            }
+
             if (_floatLeft <= 0f)
             {
                 ShowFloat(text);
-                return;
             }
-
-            if (text != _float.text && !_floats.Contains(text))
+            else if (text != _float.text && !_floats.Contains(text))
             {
                 _floats.Enqueue(text);
-            }
-
-            if (_floats.Count > MaxQueuedFloats)
-            {
-                _floats.Dequeue();
+                if (_floats.Count > MaxQueuedFloats)
+                {
+                    _floats.Dequeue();
+                }
             }
         }
 
