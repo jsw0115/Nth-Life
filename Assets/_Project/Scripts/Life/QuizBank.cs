@@ -18,11 +18,12 @@ namespace NthLife.Life
         private static readonly string[] s_difficulties = { "easy", "normal", "hard" };
 
         private readonly QuizBankData _exam;
-        private readonly QuizBankData _jobDeveloper;
-        private readonly QuizBankData _jobOffice;
         private readonly QuizBankData _company;
         private readonly QuizBankData _style;
-        private readonly QuizBankData _examOffice;
+
+        // 직업마다의 직무 면접과 승진 시험 묶음이에요. 묶음이 없는 직업을 물으면 예외라 조용히 다른 직업 문제가 나오지 않아요.
+        private readonly Dictionary<Career, QuizBankData> _jobs = new Dictionary<Career, QuizBankData>();
+        private readonly Dictionary<Career, QuizBankData> _exams = new Dictionary<Career, QuizBankData>();
 
         /// <summary>코딩 테스트, 직무 면접 둘, 회사 특화 면접, 성향 면접, 회사원 승진 시험 묶음을 받아요.</summary>
         public QuizBank(
@@ -30,11 +31,12 @@ namespace NthLife.Life
             QuizBankData company, QuizBankData style, QuizBankData examOffice)
         {
             _exam = exam;
-            _jobDeveloper = jobDeveloper;
-            _jobOffice = jobOffice;
             _company = company;
             _style = style;
-            _examOffice = examOffice;
+            _jobs[Career.Developer] = jobDeveloper;
+            _jobs[Career.Office] = jobOffice;
+            _exams[Career.Developer] = exam;
+            _exams[Career.Office] = examOffice;
         }
 
         /// <summary>코딩 테스트 문항 중 그 난이도의 것.</summary>
@@ -46,18 +48,13 @@ namespace NthLife.Life
         /// <summary>그 진로의 승진 시험 문항 중 그 난이도의 것. 개발자는 코딩 테스트 문항과 같아요 (결정 259).</summary>
         public List<QuizQuestionData> Exam(Career career, string difficulty)
         {
-            if (career == Career.Developer)
-            {
-                return Coding(difficulty);
-            }
-
-            return _examOffice.questions.Where(q => q.difficulty == difficulty).ToList();
+            return _exams[career].questions.Where(q => q.difficulty == difficulty).ToList();
         }
 
         /// <summary>그 진로의 직무 면접 문항 중 그 난이도의 것.</summary>
         public List<QuizQuestionData> Knowledge(Career career, string difficulty)
         {
-            return Job(career).questions.Where(q => q.difficulty == difficulty).ToList();
+            return _jobs[career].questions.Where(q => q.difficulty == difficulty).ToList();
         }
 
         /// <summary>그 회사 등급의 회사 특화 문항.</summary>
@@ -69,7 +66,7 @@ namespace NthLife.Life
         /// <summary>성향 문항 중 그 진로의 것과 모든 진로(any)의 것.</summary>
         public List<QuizQuestionData> Style(Career career)
         {
-            string name = CareerName(career);
+            string name = CareerTable.Of(career).Key;
             return _style.questions.Where(q => q.career == name || q.career == "any").ToList();
         }
 
@@ -78,14 +75,9 @@ namespace NthLife.Life
         /// </summary>
         public string Validate()
         {
-            return First(
-                CheckAnswerable(_exam), CheckAnswerable(_jobDeveloper), CheckAnswerable(_jobOffice),
-                CheckAnswerable(_company), CheckAnswerable(_examOffice), CheckStyle(), CheckCounts());
+            IEnumerable<QuizBankData> banks = _jobs.Values.Concat(_exams.Values).Append(_company).Distinct();
+            return First(banks.Select(CheckAnswerable).ToArray()) ?? First(CheckStyle(), CheckCounts());
         }
-
-        private QuizBankData Job(Career career) => career == Career.Developer ? _jobDeveloper : _jobOffice;
-
-        private static string CareerName(Career career) => career == Career.Developer ? "developer" : "office";
 
         private static string First(params string[] errors) => errors.FirstOrDefault(e => e != null);
 
@@ -148,21 +140,19 @@ namespace NthLife.Life
             }
 
             bool company = s_grades.All(g => CompanySpecific(g).Count > 0);
-            bool style = Style(Career.Developer).Count > 0 && Style(Career.Office).Count > 0;
+            bool style = _jobs.Keys.All(career => Style(career).Count > 0);
             return company && style ? null : "회사 특화 또는 성향 문항이 모자라요.";
         }
 
         private bool EnoughPromotionExam(string difficulty)
         {
-            return Exam(Career.Developer, difficulty).Count >= HiringRules.CodingQuestions
-                && Exam(Career.Office, difficulty).Count >= HiringRules.CodingQuestions;
+            return _exams.Keys.All(career => Exam(career, difficulty).Count >= HiringRules.CodingQuestions);
         }
 
         private bool EnoughJobQuestions(string difficulty)
         {
             int need = JobNeeded(difficulty);
-            return Knowledge(Career.Developer, difficulty).Count >= need
-                && Knowledge(Career.Office, difficulty).Count >= need;
+            return _jobs.Keys.All(career => Knowledge(career, difficulty).Count >= need);
         }
 
         // 한 면접에 직무 문항이 그 난이도로 가장 많이 필요한 수 (회사 특화 1문항은 뺀 값).

@@ -456,7 +456,7 @@ namespace NthLife.Life
             };
         }
 
-        // 전공 일치는 4년제(전문대 아님)의 공대→개발자, 인문·사회→회사원뿐이에요 (결정 111, R16).
+        // 전공 일치는 4년제(전문대 아님)에서 직업 표의 전공일 때뿐이에요 (결정 111, R16).
         private bool MajorMatch
         {
             get
@@ -466,8 +466,7 @@ namespace NthLife.Life
                     return false;
                 }
 
-                string major = _university.Major?.id;
-                return Career == Career.Developer ? major == "major_engineering" : major == "major_humanities";
+                return _university.Major?.id == CareerTable.Of(Career).Major;
             }
         }
 

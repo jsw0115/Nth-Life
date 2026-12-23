@@ -122,10 +122,10 @@ namespace NthLife.Life
                 throw new InvalidOperationException("연애 중일 때만 결혼할 수 있어요.");
             }
 
-            bool developer = Office
-                ? myCareer == Career.Developer
-                : random.NextDouble() < FamilyRules.OutsideSpouseDeveloperShare;
-            Spouse = developer ? SpouseJob.Developer : SpouseJob.Office;
+            Spouse = Office
+                ? CareerTable.Of(myCareer).Spouse
+                : random.NextDouble() < FamilyRules.OutsideSpouseDeveloperShare
+                    ? SpouseJob.Developer : SpouseJob.Office;
             Relation = Relation.Married;
             Office = false;
             ProposalDue = false;

@@ -319,22 +319,12 @@ namespace NthLife.Life
         private const int BonusSpan = 40;
         private const int MonthsPerYear = 12;
 
-        // 직급 배율 (인생 초안 3-1). 회사원 5단계 이사 2.4에서 끝, 개발자 기술 트랙 5단계 CTO 3.0.
-        // 관리 트랙은 4 팀장 1.9 · 5 본부장 2.4 · 6 대표 3.0 (인생 초안 3-1, 결정 23·31·125, 콘텐츠 목록 3-1 제안).
-        private static readonly double[] s_officeMultipliers = { 1.0, 1.25, 1.5, 1.9, 2.4 };
-        private static readonly double[] s_techMultipliers = { 1.0, 1.25, 1.5, 1.9, 3.0 };
-        private static readonly double[] s_managementMultipliers = { 1.0, 1.25, 1.5, 1.9, 2.4, 3.0 };
-
-        private static readonly string[] s_officeRanks = { "사원", "대리", "과장", "부장", "이사" };
-        private static readonly string[] s_techRanks = { "신입", "주니어", "시니어", "테크리드", "CTO" };
-        private static readonly string[] s_managementRanks = { "신입", "주니어", "시니어", "팀장", "본부장", "대표" };
-
         /// <summary>
         /// 그 직군·트랙에서 가장 높은 직급 단계예요. 개발자 관리 트랙만 6, 나머지는 5 (인생 초안 3-1, 결정 23·31·125).
         /// </summary>
         public static int TopLevelOf(Career career, WorkTrack track)
         {
-            return career == Career.Developer && track == WorkTrack.Management ? ManagementTopLevel : TopLevel;
+            return RankTable(career, track).Length;
         }
 
         /// <summary>
@@ -457,12 +447,8 @@ namespace NthLife.Life
         /// </summary>
         public static int OutageCount(Career career, bool expanded)
         {
-            if (career != Career.Developer)
-            {
-                return 0;
-            }
-
-            return expanded ? OutageExpanded : OutagePerYear;
+            int outages = CareerTable.Of(career).Outages;
+            return expanded && outages > 0 ? OutageExpanded : outages;
         }
 
         /// <summary>앱이 대박인지예요. roll(0 이상 1 미만) × 100이 20 미만이면 대박 (인생 초안 3-6, 결정 138).</summary>
@@ -606,12 +592,8 @@ namespace NthLife.Life
 
         private static string[] RankTable(Career career, WorkTrack track)
         {
-            if (career != Career.Developer)
-            {
-                return s_officeRanks;
-            }
-
-            return track == WorkTrack.Management ? s_managementRanks : s_techRanks;
+            CareerInfo info = CareerTable.Of(career);
+            return track == WorkTrack.Management && info.ManagementRanks != null ? info.ManagementRanks : info.Ranks;
         }
 
         /// <summary>
@@ -640,12 +622,8 @@ namespace NthLife.Life
 
         private static double[] MultiplierTable(Career career, WorkTrack track)
         {
-            if (career != Career.Developer)
-            {
-                return s_officeMultipliers;
-            }
-
-            return track == WorkTrack.Management ? s_managementMultipliers : s_techMultipliers;
+            CareerInfo info = CareerTable.Of(career);
+            return track == WorkTrack.Management && info.ManagementPay != null ? info.ManagementPay : info.Pay;
         }
 
         private static int ClampLevel(Career career, WorkTrack track, int level)

@@ -60,18 +60,10 @@ namespace NthLife.Life
         private const int MinAge = 19;
         private const int MaxAge = 60;
 
-        private static readonly string[] s_developerPractice = { "코딩 테스트 연습", "포트폴리오 만들기" };
-        private static readonly string[] s_officePractice = { "업무 상식 공부", "문서·발표 연습" };
-
         /// <summary>진로 능력치: 고졸은 기술, 아니면 개발자 코딩·회사원 언어 (결정 110, 설계 4-3·6-1).</summary>
         public static GaugeType CareerAbility(Career career, Education education)
         {
-            if (education == Education.HighSchool)
-            {
-                return GaugeType.Technical;
-            }
-
-            return career == Career.Developer ? GaugeType.Coding : GaugeType.Language;
+            return education == Education.HighSchool ? GaugeType.Technical : CareerTable.Of(career).Ability;
         }
 
         /// <summary>진로 능력치 공부 보기 ("코딩 공부", "언어 공부", 고졸은 "기술 공부").</summary>
@@ -94,7 +86,7 @@ namespace NthLife.Life
                 throw new ArgumentOutOfRangeException(nameof(index), index, "연습 보기는 2개예요.");
             }
 
-            string[] titles = career == Career.Developer ? s_developerPractice : s_officePractice;
+            string[] titles = CareerTable.Of(career).Practice;
             ChoiceData data = NewChoice(PracticeIds[index], titles[index], 0);
             SetGauge(data.effects, CareerAbility(career, education), PracticeAbilityGain);
             return data;

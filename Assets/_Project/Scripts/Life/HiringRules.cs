@@ -186,9 +186,9 @@ namespace NthLife.Life
                 BaseRate(companyGrade), UniversityBonus(p.UniversityGrade),
                 p.VocationalPreferred ? VocationalPreferred : 0, Adjust(p.Ability),
                 CareerBonus(p.CareerYears, p.Intern), Math.Min(p.Certificates * CertificateEach, CertificateMax),
-                p.Career == Career.Developer && codingScore.HasValue ? Adjust(codingScore.Value) : 0,
+                CareerTable.Of(p.Career).CodingTest && codingScore.HasValue ? Adjust(codingScore.Value) : 0,
                 p.MajorMatch ? MajorMatchBonus : 0, p.InterviewStudy ? InterviewStudyBonus : 0,
-                p.Suit ? SuitBonus : 0, p.Career == Career.Office ? p.PracticeLevel * OfficePracticeBonus : 0,
+                p.Suit ? SuitBonus : 0, p.PracticeLevel * CareerTable.Of(p.Career).PracticeRate,
             };
         }
 

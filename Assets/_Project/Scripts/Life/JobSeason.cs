@@ -186,7 +186,7 @@ namespace NthLife.Life
             Company company = Companies.Of(grade);
             int shown = HiringRules.ShownRate(Profile(), grade, null);
             var app = new JobApplication { Company = company, ShownRate = shown };
-            if (Career == Career.Developer)
+            if (CareerTable.Of(Career).CodingTest)
             {
                 app.CodingTest = NewCodingTest(grade);
             }
@@ -432,10 +432,10 @@ namespace NthLife.Life
             };
         }
 
-        // 개발자는 코딩 테스트(점수가 나온 뒤에만 면접)를, 회사원은 면접만 가져요. 점수는 코딩 테스트를 다 푼 뒤에만 있어요.
+        // 필기가 있는 직업은 코딩 테스트(점수가 나온 뒤에만 면접)를, 없는 직업은 면접만 가져요. 점수는 다 푼 뒤에만 있어요.
         private static JobApplication ReadApplication(JobApplicationSaveData data, Career career)
         {
-            if (!IsApplicationShaped(data, career == Career.Developer))
+            if (!IsApplicationShaped(data, CareerTable.Of(career).CodingTest))
             {
                 throw new ArgumentException("지원 세이브의 시험이 진로와 맞지 않아요.", nameof(data));
             }
@@ -456,12 +456,12 @@ namespace NthLife.Life
             return app;
         }
 
-        private static bool IsApplicationShaped(JobApplicationSaveData data, bool developer)
+        private static bool IsApplicationShaped(JobApplicationSaveData data, bool tested)
         {
             bool scored = data != null && data.coding_score >= 0;
             return data != null && data.shown_rate >= 0 && data.coding_score >= -1
-                && data.has_coding_test == developer && (data.has_interview || developer)
-                && (!scored || developer) && (!developer || scored || !data.has_interview);
+                && data.has_coding_test == tested && (data.has_interview || tested)
+                && (!scored || tested) && (!tested || scored || !data.has_interview);
         }
 
         private void ApplySeason(SeasonState state, JobSeasonSaveData data)

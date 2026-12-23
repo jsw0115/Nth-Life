@@ -184,7 +184,7 @@ namespace NthLife.UI
         /// </summary>
         public string ClosedReason(Place place)
         {
-            return place == Place.Academy && _work.Career == Career.Office ? "개발자만 할 수 있어요" : null;
+            return place == Place.Academy && _work.Career != Career.Developer ? "개발자만 할 수 있어요" : null;
         }
 
         /// <summary>

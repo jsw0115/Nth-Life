@@ -140,7 +140,7 @@ namespace NthLife.UI
         }
 
         /// <summary>진로 이름: "개발자", "회사원".</summary>
-        public static string CareerName(Career career) => career == Career.Developer ? "개발자" : "회사원";
+        public static string CareerName(Career career) => CareerTable.Of(career).Name;
 
         /// <summary>
         /// 쉬는 장소 버튼의 설명: 방학(여름방학, 고교의 겨울방학)의 학교는 "방학", 이 단계에 할 일이 없는 곳은 "쉬어요"
