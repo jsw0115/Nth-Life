@@ -60,6 +60,9 @@ namespace NthLife.UI
         /// <summary>면접 문항 머리 글자 ("큰별그룹 면접").</summary>
         public static string InterviewTitle(Company company) => company.Name + " 면접";
 
+        // 아직 만들지 않은 직업이에요 (게시판 13). 하나씩 만들 때마다 여기서 빼요.
+        private static readonly string[] s_notReady = { "연구원", "공무원", "자영업" };
+
         /// <summary>SCR-35 진로 고르기. 병역은 해 시작의 남성 미필만 갈 수 있어요 (R2).</summary>
         public CareerPickScreenData CareerPick(Action<Career> pick, Action serve)
         {
@@ -70,6 +73,11 @@ namespace NthLife.UI
             };
             data.Options.Add(CareerOption(Career.Developer, "코딩 테스트를 봐요", pick));
             data.Options.Add(CareerOption(Career.Office, AbilityNote(Career.Office), pick));
+            foreach (string name in s_notReady)
+            {
+                data.Locked.Add($"{name} · 준비 중이에요");
+            }
+
             return data;
         }
 

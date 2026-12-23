@@ -49,6 +49,19 @@ namespace NthLife.UI.Tests
         }
 
         [Test]
+        public void CareerPickShowsLockedCareersWithoutAButton()
+        {
+            JobPlay play = JobPlay.HighSchoolOnly("female");
+
+            CareerPickScreenData data = play.Presenter().CareerPick(c => { }, () => { });
+
+            Assert.That(data.Locked, Is.EqualTo(new[]
+            {
+                "연구원 · 준비 중이에요", "공무원 · 준비 중이에요", "자영업 · 준비 중이에요",
+            }));
+        }
+
+        [Test]
         public void OfficeLineNamesTheRealAbility()
         {
             Assert.That(OfficeLabel(JobPlay.HighSchoolOnly("female")), Is.EqualTo("회사원 · 기술 실력이 중요해요"),
