@@ -84,6 +84,8 @@ namespace NthLife.UI
             Box(c, gx, gy, 0.2f, 0.2f, 24f, Rgb(0x4A503C));
             Atop(c, 20f, new Rect(gx, gy, 2f, 2.6f), 3f, Rgb(0x7C8766));
             Box(c, gx, gy + 2.4f, 0.2f, 0.2f, 24f, Rgb(0x4A503C));
+            Box(c, gx + 1.8f, gy, 0.2f, 0.2f, 24f, Rgb(0x4A503C));
+            Box(c, gx + 1.8f, gy + 2.4f, 0.2f, 0.2f, 24f, Rgb(0x4A503C));
         }
 
         // ---- 훈련장 --------------------------------------------------------------------------

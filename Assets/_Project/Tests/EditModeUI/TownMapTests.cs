@@ -136,6 +136,18 @@ namespace NthLife.UI.Tests
             Assert.That(_map.CurrentScene, Is.EqualTo("home"));
         }
 
+        // 대신 보여 주는 장면에 있으면 여행지를 정해도 그 장면이고, 되돌리면 여행지예요 (게시판 3-2-1).
+        [Test]
+        public void VenueWaitsWhileAway()
+        {
+            _map.SetAway("company");
+            _map.Teleport(Place.Outing);
+            _map.SetVenue("arcade");
+            Assert.That(_map.CurrentScene, Is.EqualTo("company"));
+            _map.SetAway(null);
+            Assert.That(_map.CurrentScene, Is.EqualTo("arcade"));
+        }
+
         // 대신 보여 주는 장면에서는 붙박이 대신 정한 사람들이 있고, 나는 정한 자리에 앉아요 (게시판 3-2-1).
         [Test]
         public void CompanionsReplaceTheSceneFolkWhileAway()

@@ -99,6 +99,7 @@ namespace NthLife.UI
         private Vector2? _mySeat;
         // 앉는 책상 앞면들. 저장된 씬에도 생기게 처음 필요할 때 만들어요.
         private readonly List<Image> _desks = new List<Image>();
+        private readonly List<(float y, RectTransform rect)> _order = new List<(float, RectTransform)>(); // SortDepth용
         private float _time;
         private float _floatLeft;
         private float _fadeLeft;
@@ -288,12 +289,12 @@ namespace NthLife.UI
 
         /// <summary>
         /// 놀러가기에서 지금 가는 곳(amusement, arcade, cinema, cafe). 이미 그곳 안이면 장면이 바뀌고,
-        /// 거리에서 걸어오는 중이면 도착할 때 그 장면이 열려요.
+        /// 거리에서 걸어오는 중이면 도착할 때 그 장면이 열려요. 대신 보여 주는 장면(SetAway)이 있으면 되돌릴 때 열려요.
         /// </summary>
         public void SetVenue(string venue)
         {
             _venue = venue;
-            if (_place == Place.Outing && CurrentScene != "street" && CurrentScene != venue)
+            if (_away == null && _place == Place.Outing && CurrentScene != "street" && CurrentScene != venue)
             {
                 Show(venue);
             }
@@ -983,7 +984,8 @@ namespace NthLife.UI
         // 화면에서 더 아래(가까운) 사람이 앞에 보이게 겹치는 순서를 정해요. 배경 그림은 늘 맨 뒤예요.
         private void SortDepth()
         {
-            var order = new List<(float y, RectTransform rect)>();
+            List<(float y, RectTransform rect)> order = _order;
+            order.Clear();
             foreach (RectTransform person in _people)
             {
                 order.Add((person.anchorMin.y, person));
