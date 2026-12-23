@@ -24,7 +24,7 @@ namespace NthLife.UI.Tests
         private static readonly Dictionary<string, (Func<TownRig> Build, string[] Keys)> s_oldSaves =
             new Dictionary<string, (Func<TownRig> Build, string[] Keys)>
             {
-                ["수능 도중"] = (SuneungRig, new[] { "talents", "exam_scores", "area_starts" }),
+                ["수능 도중"] = (SuneungRig, new[] { "talents", "exam_scores", "area_starts", "exam_cuts" }),
                 ["휴학 뒤"] = (AfterLeaveRig, new[] { "new_cuts", "leave_kinds" }),
                 ["코딩 테스트 도중"] = (CodingTestRig,
                     new[] { "helps_left", "revealed", "picked", "explanation", "removed" }),
@@ -86,6 +86,26 @@ namespace NthLife.UI.Tests
                 foreach (string key in s_newKeys)
                 {
                     Assert.That(ValuesOf(json, key).Except(s_asBefore), Is.Empty, key + "은 예전과 같아요");
+                }
+            }
+        }
+
+        // 옛 식으로 이미 끝낸 영역이 있는 수능은 옛 컷으로 매겨요 (91차 665: 옛 결과를 지켜요).
+        [Test]
+        public void OldExamInProgressKeepsOldCuts()
+        {
+            using (TownRig saved = SuneungRig())
+            {
+                saved.Call("SaveLife");
+                using (TownRig old = TownRig.Resumed(OldFiles(saved.Saves.Data, "exam_cuts")))
+                {
+                    var admission = old.Get<AdmissionSession>("_admissionSession");
+                    for (int area = 1; area < SuneungRules.Areas; area++)
+                    {
+                        admission.FinishArea(area, 60);
+                    }
+
+                    Assert.That(admission.Exam.CutVersion, Is.EqualTo(SuneungRules.PlayCuts));
                 }
             }
         }
@@ -192,10 +212,12 @@ namespace NthLife.UI.Tests
         private static IEnumerable<string> ValuesOf(string json, string key) =>
             Regex.Matches(json, $"\"{key}\":{JsonValue}").Cast<Match>().Select(match => match.Groups[1].Value);
 
-        private static string WithoutNewKeys(string json)
+        private static string WithoutNewKeys(string json) => WithoutKeys(json, s_newKeys);
+
+        private static string WithoutKeys(string json, string[] keys)
         {
-            string old = Regex.Replace(json, $",\"(?:{string.Join("|", s_newKeys)})\":{JsonValue}", string.Empty);
-            foreach (string key in s_newKeys)
+            string old = Regex.Replace(json, $",\"(?:{string.Join("|", keys)})\":{JsonValue}", string.Empty);
+            foreach (string key in keys)
             {
                 Assert.That(old, Does.Not.Contain($"\"{key}\""), "키가 정말 없어요");
             }
@@ -204,18 +226,23 @@ namespace NthLife.UI.Tests
         }
 
         // 새 칸을 모르는 앱이 쓴 세이브 파일이에요. 읽는 쪽은 게임의 직렬화기 그대로예요.
-        private static MemorySaveStore OldFiles(SaveData data)
+        // keys를 주면 그 칸만 없는 세이브예요. 안 주면 새 칸이 모두 없어요.
+        private static MemorySaveStore OldFiles(SaveData data, params string[] keys)
         {
             var files = new MemorySaveStore();
-            new SaveSystem(files, new OldAppSerializer(), SaveKeys.App).Save(data);
+            var serializer = new OldAppSerializer(keys.Length > 0 ? keys : s_newKeys);
+            new SaveSystem(files, serializer, SaveKeys.App).Save(data);
             return files;
         }
 
         private sealed class OldAppSerializer : ISaveSerializer
         {
             private readonly UnitySaveSerializer _game = new UnitySaveSerializer();
+            private readonly string[] _keys;
 
-            public string ToJson(SaveData data) => WithoutNewKeys(_game.ToJson(data));
+            public OldAppSerializer(string[] keys) => _keys = keys;
+
+            public string ToJson(SaveData data) => WithoutKeys(_game.ToJson(data), _keys);
 
             public SaveData FromJson(string json) => _game.FromJson(json);
         }

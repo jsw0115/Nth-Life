@@ -264,6 +264,8 @@ namespace NthLife.DataModels
         public int area_starts;
         /// <summary>이 시험의 [맡기기] 놀이 점수 (91차 670). 아직 안 뽑았거나 옛 세이브는 0이에요.</summary>
         public int delegate_play;
+        /// <summary>보는 중인 수능이 새 컷이면 3, 아니면 0이에요 (91차 665). 칸이 없고 끝낸 영역이 있으면 옛 컷이에요.</summary>
+        public int exam_cuts;
     }
 
     /// <summary>수능 결과예요 (<c>SuneungResult</c>).</summary>

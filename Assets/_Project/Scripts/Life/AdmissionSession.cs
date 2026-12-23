@@ -70,6 +70,7 @@ namespace NthLife.Life
         private readonly IRandom _random;
         private readonly IRandom _delegateRandom; // [맡기기] 놀이 점수는 합격 판정과 따로 뽑아요 (91차 670)
         private int _delegatePlay; // 이 시험에 뽑은 맡기기 놀이 점수. 0이면 아직이에요
+        private int _examCuts = SuneungRules.NewestCuts; // 보는 중인 시험을 매길 컷 버전
         private readonly HashSet<string> _rejected = new HashSet<string>();
         private readonly List<int> _examScores = new List<int>();
 
@@ -183,6 +184,7 @@ namespace NthLife.Life
             Track = track;
             _examScores.Clear();
             _delegatePlay = 0;
+            _examCuts = SuneungRules.NewestCuts;
             Phase = AdmissionPhase.Exam;
         }
 
@@ -213,7 +215,7 @@ namespace NthLife.Life
             AreaStarts = 0;
             if (_examScores.Count == SuneungRules.Areas)
             {
-                Exam = SuneungSystem.Grade(Track, _examScores);
+                Exam = SuneungSystem.Grade(Track, _examScores, _examCuts);
                 _examScores.Clear();
                 Phase = AdmissionPhase.ExamResult;
             }
@@ -325,6 +327,7 @@ namespace NthLife.Life
                 skipped_college = SkippedCollege,
                 area_starts = AreaStarts,
                 delegate_play = _delegatePlay,
+                exam_cuts = Phase == AdmissionPhase.Exam && _examCuts == SuneungRules.NewestCuts ? _examCuts : 0,
             };
             if (Exam != null)
             {
@@ -364,6 +367,9 @@ namespace NthLife.Life
             bool drawn = data.delegate_play >= SuneungRules.DelegateMinPlay
                 && data.delegate_play <= SuneungRules.DelegateMaxPlay;
             _delegatePlay = drawn ? data.delegate_play : 0; // 이상한 값은 다시 뽑아요 (판을 버리지 않아요)
+            // exam_cuts 칸이 없는 세이브에서 이미 끝낸 영역이 있으면 옛 식으로 본 것이라 옛 컷으로 매겨요 (91차 665).
+            _examCuts = data.exam_cuts == SuneungRules.NewestCuts || data.exam_scores.Count == 0
+                ? SuneungRules.NewestCuts : SuneungRules.PlayCuts;
             Exam = data.has_exam ? ExamFromSave(data.exam) : null;
             RetakeCount = data.retake_count;
             EnrolledUniversityId = NullIfEmpty(data.enrolled_university_id);

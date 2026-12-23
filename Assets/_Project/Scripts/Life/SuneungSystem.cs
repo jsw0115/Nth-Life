@@ -128,7 +128,8 @@ namespace NthLife.Life
         public static void CheckTrack(string track) => InquiryAbility(track);
 
         /// <summary>영역 점수 넷(국어, 수학, 영어, 탐구)으로 점수와 등급을 매겨요.</summary>
-        public static SuneungResult Grade(string track, IReadOnlyList<int> scores)
+        public static SuneungResult Grade(
+            string track, IReadOnlyList<int> scores, int version = SuneungRules.NewestCuts)
         {
             double[] weights = SuneungRules.Weights(track);
             double total = 0.0;
@@ -143,7 +144,7 @@ namespace NthLife.Life
             return new SuneungResult
             {
                 Track = track, Korean = scores[0], Math = scores[1], English = scores[2], Inquiry = scores[3],
-                Score = score, Grade = GradeOf(score, false),
+                Score = score, Grade = GradeOf(score, false, version), CutVersion = version,
             };
         }
 
