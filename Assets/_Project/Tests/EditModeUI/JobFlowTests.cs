@@ -3241,11 +3241,17 @@ namespace NthLife.UI.Tests
         [TestCase(true, 0)]
         public void MarriageCoinComesWithTheSave(bool blocked, int coins)
         {
-            using (TownRig rig = ProposalRig())
+            using (TownRig rig = DatingRig(27))
             {
-                rig.Set("_afterPopup", blocked ? (System.Action)(() => { }) : null);
+                ProposeAtYearEnd(rig);
+                if (blocked)
+                {
+                    rig.Set("_afterPopup", (System.Action)(() => { }));
+                }
+
                 int before = rig.Saves.Data.account.closet.coins;
-                rig.Call("OnMarry");
+                ClickCard(rig, "결혼하기");
+                Assert.That(CardTitle(rig), Is.EqualTo(WeddingTitle));
                 Assert.That(rig.Saves.Data.account.closet.coins, Is.EqualTo(before + coins));
             }
         }
