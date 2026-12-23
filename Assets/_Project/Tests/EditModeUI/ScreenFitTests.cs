@@ -2640,6 +2640,23 @@ namespace NthLife.UI.Tests
             Assert.That(box.gameObject.activeSelf, Is.False, "잠깐 뜨고 사라져요");
         }
 
+        // 승진 카드의 자리 옮기기 그림까지 360×640에 들어가고, 다 걸으면 새 자리예요 (게시판 3-2-5).
+        [Test]
+        public void PromotionCardWalksMeToTheNewSeat()
+        {
+            WorkCardData card = BossPresenter.Promoted(WorkPlay.AtLevel(4).Work, () => { });
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            popup.Bind(card);
+            AssertCardFits(popup);
+            var move = popup.GetComponentInChildren<SeatMoveView>();
+            Assert.That(move.Feet, Is.EqualTo(card.Move.From));
+            move.Step(SeatMoveView.Seconds);
+            Assert.That(move.Feet, Is.EqualTo(card.Move.To));
+
+            popup.Bind(TeamPresenter.HireConfirm(WorkPlay.AtLevel(2).Work, () => { }, () => { }));
+            Assert.That(popup.GetComponentInChildren<SeatMoveView>(), Is.Null, "다른 카드에는 없어요");
+        }
+
         private static void AssertInside(ScreenView view, string partName)
         {
             var safe = (RectTransform)view.transform;

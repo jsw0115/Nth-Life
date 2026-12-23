@@ -154,11 +154,23 @@ namespace NthLife.UI
 
             if (report.Promotion == PromotionOutcome.Promoted && !report.Retired)
             {
-                ShowCard(BossPresenter.Promoted(_work, () => Guarded(OnGroupChatClosed)));
+                ShowPromotion();
                 return;
             }
 
             ShowFarewellOrNext(report);
+        }
+
+        // 새 자리로 옮기는 장면의 사람은 지금 내 모습이에요 (게시판 3-2-5).
+        private void ShowPromotion()
+        {
+            WorkCardData card = BossPresenter.Promoted(_work, () => Guarded(OnGroupChatClosed));
+            if (card.Move != null)
+            {
+                card.Move.Dress = _grade.Map.DressLikeMe;
+            }
+
+            ShowCard(card);
         }
 
         // 승진 코인이에요. 결산을 확인한 저장이 함께 써요 (게시판 30).

@@ -174,7 +174,25 @@ namespace NthLife.UI
             {
                 Title = $"승진! {work.RankName}",
                 Message = $"{now} {seat}에서 일해요\n{unlock}후배에게 한마디: \"{OldWords(work)}\"",
+                Move = SeatMove(work),
                 Buttons = new List<CardButton> { WorkEventPresenter.Button("확인", close) },
+            };
+        }
+
+        // 앞 직급의 자리에서 새 자리로 걸어가요. 대표실은 앞 자리가 다른 방이라 방에 서 있던 곳에서 들어가요.
+        private static SeatMoveData SeatMove(WorkSession work)
+        {
+            (int level, int top) = (work.Level, work.TopLevel);
+            if (TeamPresenter.SeatName(level, top) == TeamPresenter.SeatName(level - 1, top))
+            {
+                return null;
+            }
+
+            return new SeatMoveData
+            {
+                Scene = TeamPresenter.OfficeScene(level, top),
+                From = level >= top ? PixelScenes.CeoSpots[0] : TeamPresenter.OfficeSeat(level - 1, top),
+                To = TeamPresenter.OfficeSeat(level, top),
             };
         }
 

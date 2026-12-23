@@ -37,6 +37,7 @@ namespace NthLife.UI
             _title.text = data.Title;
             _message.text = data.Message;
             BindFace(data.Face);
+            BindMove(data.Move);
             for (int i = 0; i < _buttons.Length; i++)
             {
                 BindButton(_buttons[i], i < data.Buttons.Count ? data.Buttons[i] : null);
@@ -78,6 +79,28 @@ namespace NthLife.UI
             image.uvRect = new Rect(0f, 0.36f, 1f, 0.59f);
             image.raycastTarget = false;
             return image;
+        }
+
+        private SeatMoveView _move; // 씬에 저장하지 않고 처음 쓸 때 만들어요
+
+        // 승진 카드의 자리 옮기기 그림은 안내 글 위에 넣어요 (게시판 3-2-5).
+        private void BindMove(SeatMoveData move)
+        {
+            if (move != null && _move == null)
+            {
+                _move = SeatMoveView.Create(Ui, _message.transform.parent);
+                _move.transform.SetSiblingIndex(_message.transform.GetSiblingIndex());
+            }
+
+            if (_move != null)
+            {
+                _move.gameObject.SetActive(move != null);
+            }
+
+            if (move != null)
+            {
+                _move.Show(move);
+            }
         }
 
         // shortcut: 이 변경 전에 저장된 씬에는 얼굴 칸이 없어요. 씬을 다시 만들면 보여요.

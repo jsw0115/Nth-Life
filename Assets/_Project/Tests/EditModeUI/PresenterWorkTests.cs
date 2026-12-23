@@ -702,6 +702,30 @@ namespace NthLife.UI.Tests
             Assert.That(BossPresenter.PaperLabel(ceo), Is.EqualTo("서명하기!"));
         }
 
+        // 승진으로 자리가 바뀌면 옮기는 장면이 있고, 안 바뀌면(2→3단계) 없어요. 맨 위 직급은 대표실이에요 (게시판 3-2-5).
+        [TestCase(2, "company", true)]
+        [TestCase(3, "company", false)]
+        [TestCase(4, "company", true)]
+        public void PromotionShowsTheSeatMove(int level, string scene, bool moves)
+        {
+            WorkCardData card = BossPresenter.Promoted(WorkPlay.AtLevel(level).Work, () => { });
+            Assert.That(card.Move != null, Is.EqualTo(moves));
+            if (moves)
+            {
+                Assert.That(card.Move.Scene, Is.EqualTo(scene));
+                Assert.That(card.Move.From, Is.Not.EqualTo(card.Move.To));
+            }
+        }
+
+        [Test]
+        public void TopPromotionWalksIntoTheCeoRoom()
+        {
+            EndingFlowTests.Ceo(out WorkSession ceo);
+            WorkCardData card = BossPresenter.Promoted(ceo, () => { });
+            Assert.That(card.Move.Scene, Is.EqualTo("company_ceo"));
+            Assert.That(card.Move.To, Is.EqualTo(PixelScenes.CeoSeat));
+        }
+
         [Test]
         public void NotReviewedYearHasNoScore()
         {
