@@ -14,6 +14,7 @@ namespace NthLife.UI
     {
         // 버튼 글자 크기예요. 가장 긴 야식 버튼("컵라면 · 멘탈 +2 · 체력 +2 · 건강 −2")이 한 줄에 들어가게 기본(20)보다 작아요.
         private const float ButtonTextSize = 17f;
+        private const float ButtonMinTextSize = 12f; // 긴 버튼 글자가 줄어드는 가장 작은 크기 (초안)
 
         private const float GapHeight = 12f; // 위험한 버튼 위 틈 (시안 단위, 초안, 게시판 35)
 
@@ -59,7 +60,7 @@ namespace NthLife.UI
             for (int i = 0; i < _buttons.Length; i++)
             {
                 _buttons[i] = ui.ActionButton(modal, "버튼", ButtonKind.Primary);
-                _buttons[i].GetComponentInChildren<TextMeshProUGUI>().fontSize = UiFactory.Px(ButtonTextSize);
+                _buttons[i].GetComponentInChildren<TextMeshProUGUI>().fontSize = UiFactory.Px(ButtonTextSize) * ui.TextScale;
             }
 
             _footer = ui.ActionButton(modal, string.Empty, ButtonKind.Secondary);
@@ -144,6 +145,9 @@ namespace NthLife.UI
                 return;
             }
 
+            // 큰 글자에서 긴 글자는 한 줄로 줄여요 (결정 650).
+            var label = button.GetComponentInChildren<TextMeshProUGUI>(true);
+            UiFactory.ShrinkToFit(UiFactory.NoWrap(label), ButtonMinTextSize);
             button.SetLabel(data.Label);
             button.SetKind(data.Kind);
             button.SetInteractable(data.Enabled);

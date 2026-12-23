@@ -245,7 +245,7 @@ namespace NthLife.UI
             UiFactory.EqualWidth(_status);
             _status.enableAutoSizing = true;
             _status.fontSizeMin = UiFactory.Px(StatusMinSize);
-            _status.fontSizeMax = UiFactory.Px(12f);
+            _status.fontSizeMax = UiFactory.Px(12f) * ui.TextScale;
         }
 
         // 배속 버튼: "▶▶ 1x" 도트 그림과 글자. 메뉴 알약과 같은 높이 44로 눈에 띄게 둬요.

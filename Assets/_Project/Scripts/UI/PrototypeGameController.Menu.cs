@@ -1,8 +1,10 @@
 using System;
+using System.Linq;
 using NthLife.Characters;
 using NthLife.DataModels;
 using NthLife.Life;
 using NthLife.Save;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -44,13 +46,41 @@ namespace NthLife.UI
             AnnounceSaveStatus();
         }
 
-        // 글자 크기 설정을 캔버스에 맞춰요 (게시판 37). 캔버스가 없는 테스트 장치에서는 할 일이 없어요.
+        // 화면을 만드는 팩토리예요. 글자 배율을 들고 있어서 뒤에 만드는 글자도 커져요 (결정 650).
+        private UiFactory _ui;
+
+        // 글자 크기 설정을 화면의 글자에 맞춰요: 있던 글자는 비율만큼 바꿔요. 화면은 넓히지 않아요 (결정 650, 게시판 37).
         private void ApplyTextSize()
         {
-            var scaler = _grade.GetComponentInParent<CanvasScaler>(true);
-            if (scaler != null)
+            float scale = _saves.Data.account.settings.large_text ? UiTheme.LargeTextScale : 1f;
+            if (Mathf.Approximately(scale, _ui.TextScale))
             {
-                scaler.referenceResolution = UiTheme.ReferenceSize(_saves.Data.account.settings.large_text);
+                return;
+            }
+
+            float ratio = scale / _ui.TextScale;
+            float gap = _ui.GapScale;
+            _ui.TextScale = scale;
+            ResizeScreens(ratio, _ui.GapScale / gap);
+        }
+
+        // 이미 만든 화면의 글자, 세로 사이, 위쪽 칩 폭을 맞춰요.
+        private void ResizeScreens(float text, float gap)
+        {
+            ScreenView[] views = Views();
+            foreach (TMP_Text label in views.SelectMany(v => v.GetComponentsInChildren<TMP_Text>(true)).Distinct())
+            {
+                UiFactory.Rescale(label, text);
+            }
+
+            foreach (var column in views.SelectMany(v => v.GetComponentsInChildren<VerticalLayoutGroup>(true)).Distinct())
+            {
+                column.spacing *= gap;
+            }
+
+            foreach (HudBar hud in views.SelectMany(v => v.GetComponentsInChildren<HudBar>(true)))
+            {
+                hud.RefitChips();
             }
         }
 

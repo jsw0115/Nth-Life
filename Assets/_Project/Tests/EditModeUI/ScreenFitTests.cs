@@ -21,7 +21,7 @@ namespace NthLife.UI.Tests
     /// 세로 화면에서 UI가 깨지지 않는지 봐요. 캔버스는 Expand라서 어떤 기기에서도 360×640(디자인) 이상이에요.
     /// 그 가장 작은 크기에 가장 긴 내용을 넣어도 넘치지 않아야 해요.
     /// </summary>
-    public sealed class ScreenFitTests
+    public class ScreenFitTests
     {
         private const float Width = 360f * UiTheme.Unit;
         private const float Height = 640f * UiTheme.Unit;
@@ -32,11 +32,14 @@ namespace NthLife.UI.Tests
         private PrototypePresenter _presenter;
         private ChoiceTable _choices;
 
+        /// <summary>[글자 크기: 크게]로 만들어 재요 (결정 650). <see cref="ScreenFitLargeTests"/>가 켜요.</summary>
+        protected virtual bool Large => false;
+
         [SetUp]
         public void SetUp()
         {
             var assets = AssetDatabase.LoadAssetAtPath<UiAssets>("Assets/_Project/Art/UI/UiAssets.asset");
-            _ui = new UiFactory(assets);
+            _ui = new UiFactory(assets) { TextScale = Large ? UiTheme.LargeTextScale : 1f };
             _root = new GameObject("root", typeof(RectTransform), typeof(Canvas));
             _choices = TestData.Choices();
             PrototypeRulesData rules = TestData.Rules();
@@ -328,6 +331,11 @@ namespace NthLife.UI.Tests
         [TestCase(true, "60세 · 재취업 준비 10년차 · 겨울방학", "원룸 월세", true)]
         public void LongJobPrepTimeShrinksInsideItsChip(bool oldScene, string when, string home, bool large = false)
         {
+            if (large)
+            {
+                _ui.TextScale = UiTheme.LargeTextScale; // 큰 글자 (결정 650)
+            }
+
             GradeView view = Build<GradeView>();
             if (oldScene)
             {
@@ -336,7 +344,6 @@ namespace NthLife.UI.Tests
             }
 
             GradeScreenData data = _presenter.Grade(false);
-            ((RectTransform)view.transform).sizeDelta = UiTheme.ReferenceSize(large); // 큰 글자는 좁게 그려요 (게시판 37)
             data.Hud.Time = when;
             data.Hud.TierText = home;
             data.Hud.Money = 14_588_219L;
@@ -378,6 +385,14 @@ namespace NthLife.UI.Tests
             var rect = (RectTransform)view.transform;
             rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
             rect.sizeDelta = new Vector2(Width, Height);
+            if (Large) // 저장된 화면은 게임이 큰 글자로 바꾸는 것처럼 바꿔요
+            {
+                foreach (TMP_Text text in view.GetComponentsInChildren<TMP_Text>(true))
+                {
+                    UiFactory.Rescale(text, UiTheme.LargeTextScale);
+                }
+            }
+
             HudBar hud = view.GetComponentInChildren<HudBar>();
             hud.Show(new HudData { Time = "28세 · 재취업 준비 2년차 · 여름방학", Tier = 3, Money = 14_588_219L });
             LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)view.transform.Find("Content"));
@@ -594,9 +609,9 @@ namespace NthLife.UI.Tests
             view.Bind(_presenter.Grade(false));
             RectTransform row = RisenFloat(view, UiText.SlotFloat(effects, news));
             TMP_Text label = row.GetComponentInChildren<TMP_Text>();
-            Assert.That(label.preferredWidth, Is.LessThanOrEqualTo(label.rectTransform.rect.width + 1f), "가로");
+            Assert.That(TextWidth(label), Is.LessThanOrEqualTo(label.rectTransform.rect.width + 1f), "가로");
             Assert.That(label.preferredHeight, Is.LessThanOrEqualTo(label.rectTransform.rect.height + 1f), "세로");
-            if (news.Length == 0)
+            if (news.Length == 0 && !Large) // 큰 글자는 한 줄도 그만큼 높아져요
             {
                 Assert.That(row.rect.height, Is.EqualTo(UiFactory.Px(24f)).Within(0.5f), "한 줄이면 높이 그대로");
             }
@@ -2145,12 +2160,13 @@ namespace NthLife.UI.Tests
             Assert.That(LayoutUtility.GetPreferredHeight(modal), Is.LessThanOrEqualTo(Height), "카드 세로 넘침");
             var cut = popup.GetComponentsInChildren<TMP_Text>()
                 .Where(t => t.textWrappingMode == TextWrappingModes.NoWrap)
-                .Where(t => t.preferredWidth > t.rectTransform.rect.width + 1f)
+                .Where(t => TextWidth(t) > t.rectTransform.rect.width + 1f)
                 .Select(t => t.text).ToList();
             Assert.That(cut, Is.Empty, "가로로 잘린 글자");
             var wide = popup.GetComponentsInChildren<ClayButton>()
                 .Select(b => b.GetComponentInChildren<TMP_Text>())
-                .Where(t => t.GetPreferredValues(t.text).x > ((RectTransform)t.transform.parent).rect.width + 1f)
+                .Where(t => (t.enableAutoSizing ? TextWidth(t) : t.GetPreferredValues(t.text).x)
+                    > ((RectTransform)t.transform.parent).rect.width + 1f)
                 .Select(t => t.text).ToList();
             Assert.That(wide, Is.Empty, "버튼 한 줄을 넘는 글자");
             AssertWordsWhole(popup);
@@ -2591,5 +2607,12 @@ namespace NthLife.UI.Tests
                 Assert.That(safe.rect.Contains(new Vector2(local.x, local.y)), Is.True, partName + " " + local);
             }
         }
+    }
+
+    /// <summary>[글자 크기: 크게]로도 모든 화면이 360×640에 들어가요 (결정 650).</summary>
+    public sealed class ScreenFitLargeTests : ScreenFitTests
+    {
+        /// <inheritdoc />
+        protected override bool Large => true;
     }
 }

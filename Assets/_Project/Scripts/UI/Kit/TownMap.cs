@@ -27,6 +27,7 @@ namespace NthLife.UI
         private const float TurnSpeed = 420f; // 돌아서는 속도 (도/초)
         private const float SceneFadeSeconds = 0.35f; // 거리 ↔ 실내가 바뀔 때 앞 장면이 사라지는 시간
         public const float FloatSeconds = 1.6f; // 떠오르는 글자가 보이는 시간 (돈 칩의 월급 글자도 같아요)
+        private const float LabelMinFontSize = 8f; // 말풍선·효과 글자가 줄어드는 가장 작은 크기 (초안)
         private const float FloatLine = 24f; // 떠오르는 글자 한 줄 높이 (Label의 줄 높이와 같아요)
         private const int PeopleSlots = 5;
         private const float FigureWidth = 32f / PixelScenes.Size; // 사람 그림 칸의 장면 속 비율
@@ -720,6 +721,7 @@ namespace NthLife.UI
 
         private static void SetLabel(TextMeshProUGUI label, string text)
         {
+            UiFactory.ShrinkToFit(label, LabelMinFontSize); // 큰 글자도 말풍선 폭에 들어가요 (결정 650)
             label.text = text;
             label.transform.parent.parent.gameObject.SetActive(!string.IsNullOrEmpty(text));
         }

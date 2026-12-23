@@ -34,8 +34,8 @@ namespace NthLife.UI
         [SerializeField] private Button _moneyButton;
         private bool _moneyOn;
         private string _moneyValue;
-        private string _moneyFitted; // 돈 칩 최소 폭을 맞춘 글자 (글자가 바뀔 때만 다시 재요)
-        private string _tierFitted;
+        private (string, float) _moneyFitted; // 돈 칩 최소 폭을 맞춘 글자와 크기 (바뀔 때만 다시 재요)
+        private (string, float) _tierFitted;
 
         /// <summary>시간 칩을 눌렀을 때. 직전 Show가 TimeTappable일 때만 불려요 (결정 412).</summary>
         public event Action TimeTapped;
@@ -143,6 +143,13 @@ namespace NthLife.UI
             }
         }
 
+        /// <summary>글자 크기를 바꾼 뒤 칩 폭을 다시 맞춰요 (결정 650).</summary>
+        public void RefitChips()
+        {
+            FitChip(_tier, ref _tierFitted);
+            ShowMoney();
+        }
+
         /// <summary>떠오르는 글자를 바로 지워요. 화면이 바뀔 때 부르면 돌아와도 다시 떠오르지 않아요.</summary>
         public void ClearFloat()
         {
@@ -184,14 +191,14 @@ namespace NthLife.UI
         }
 
         // 줄이 모자라도 돈·형편 칩은 안 줄고 시간 칩이 줄어요 (결정 576). 씬에 저장되지 않아서 없으면 그때 달아요.
-        private static void FitChip(TextMeshProUGUI label, ref string fitted)
+        private static void FitChip(TextMeshProUGUI label, ref (string, float) fitted)
         {
-            if (label.text == fitted)
+            if (fitted == (label.text, label.fontSize))
             {
                 return;
             }
 
-            fitted = label.text;
+            fitted = (label.text, label.fontSize);
             GameObject chip = label.transform.parent.gameObject;
             LayoutElement element = chip.GetComponent<LayoutElement>();
             element = element != null ? element : chip.AddComponent<LayoutElement>();
@@ -249,7 +256,7 @@ namespace NthLife.UI
             ui.Row(pill, 0, 3, 8);
             pill.Rect.anchorMin = pill.Rect.anchorMax = new Vector2(1f, 0f);
             pill.Rect.pivot = new Vector2(1f, 1f);
-            TextStyle style = TextStyle.Strong(11, UiTheme.Good);
+            TextStyle style = TextStyle.Strong(FloatFontSize, UiTheme.Good);
             TextMeshProUGUI text = UiFactory.NoWrap(ui.Text(pill.Rect, string.Empty, style));
             pill.gameObject.SetActive(false);
             return text;
@@ -260,7 +267,6 @@ namespace NthLife.UI
         {
             LayoutGroup row = _moneyFloat.transform.parent.GetComponent<LayoutGroup>();
             row.padding = new RectOffset(row.padding.left, row.padding.right, 0, 0);
-            _moneyFloat.fontSize = UiFactory.Px(FloatFontSize);
         }
 
         // 칩 글자도 아래 상태 칸도 가리지 않게 칩 줄 위 여백에서만 떠올라요 (게시판 61). 씬에 저장된 자리가 달라서 보일 때 옮겨요.

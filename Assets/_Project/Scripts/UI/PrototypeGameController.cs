@@ -73,10 +73,10 @@ namespace NthLife.UI
         /// </summary>
         public void BuildViews()
         {
-            var ui = new UiFactory(_assets);
+            _ui ??= new UiFactory(_assets);
             foreach (ScreenView view in Views())
             {
-                view.EnsureBuilt(ui);
+                view.EnsureBuilt(_ui);
             }
         }
 
