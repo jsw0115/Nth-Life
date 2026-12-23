@@ -139,7 +139,7 @@ namespace NthLife.UI
         private void OpenMenu()
         {
             Action abandon = LifeStarted ? () => Guarded(AskAbandonLife) : (Action)null;
-            Action phone = Retired ? () => Guarded(OpenPhoneFromOldAge) : (Action)null;
+            Action phone = LifeStarted && Retired ? () => Guarded(OpenPhoneFromOldAge) : (Action)null;
             ShowCard(MenuPresenter.Menu(_closet.Coins, () => Guarded(OpenClosetFromCard), () => Guarded(OpenShop),
                 () => Guarded(OpenAchievements), () => Guarded(OpenSettings), () => Guarded(CloseWorkCard), abandon,
                 FamilyMenuAction(), RetireMenuButton(), phone));

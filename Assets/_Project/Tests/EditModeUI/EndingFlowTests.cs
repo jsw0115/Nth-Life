@@ -127,6 +127,19 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 끝난 노후 판의 [메뉴]에는 [핸드폰]이 없어요. 직장은 남아 있어도 핸드폰은 판이 있을 때만 열어요.
+        [Test]
+        public void MenuAfterARetiredLifeHasNoPhone()
+        {
+            using (TownRig rig = Retired(out _, out _))
+            {
+                rig.Call("ShowFinal");
+                rig.Call("OpenMenu");
+                Assert.That(Title(rig), Is.EqualTo("메뉴"));
+                Assert.That(Buttons(rig), Has.No.Member("핸드폰"));
+            }
+        }
+
         // 노후에도 핸드폰을 봐요 (설계 12장). [메뉴]의 [핸드폰]으로 열면 카드를 접고, 닫으면 카드가 돌아와요.
         [Test]
         public void OldAgeMenuOpensThePhone()
