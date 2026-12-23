@@ -151,7 +151,7 @@ namespace NthLife.Life
             {
                 Career = Career.Shop, Name = "자영업", Key = "shop", Ability = GaugeType.Technical,
                 Major = string.Empty, Practice = new[] { "장사 공부", "가게 자리 보기" }, Outfit = "office",
-                Spouse = SpouseJob.Office, Peak = EndingKind.LocalBrand, FirstRank = "작은 가게",
+                Spouse = SpouseJob.Office, Scene = "shop", Peak = EndingKind.LocalBrand, FirstRank = "작은 가게",
                 Ranks = new[] { "작은 가게", "단골집", "2호점", "브랜드" }, Pay = new[] { 1.0, 1.0, 1.0, 1.0 },
             },
         };

@@ -148,6 +148,29 @@ namespace NthLife.UI
 
         // ---- 학교 축제 (게시판 3-1-4) ----------------------------------------------------------
 
+        // 내 가게예요 (게시판 13): 메뉴판, 선반의 병, 계산대, 손님 탁자와 손님 하나. 종류 셋이 같은 가게예요.
+        private static Scene Shop()
+        {
+            var c = new PixelCanvas(Size, Size);
+            Shell(c, Rgb(0xF3E1C7), Rgb(0xF8E9D2), Rgb(0xE9D2B0), Rgb(0xC9A377), Rgb(0xBD976B));
+            OnWall(c, true, new Vector2(1.2f, 4.4f), new Vector2(13f, 34f), Rgb(0x8A5A3B));
+            OnWall(c, true, new Vector2(1.4f, 4.2f), new Vector2(15f, 32f), Rgb(0x2F5D50));
+            OnWall(c, true, new Vector2(1.9f, 3.8f), new Vector2(26f, 27f), Rgb(0xF4F0E6));
+            OnWall(c, true, new Vector2(1.9f, 3.2f), new Vector2(21f, 22f), Rgb(0xF4F0E6));
+            OnWall(c, true, new Vector2(4.9f, 7.2f), new Vector2(17f, 19f), Rgb(0x8A5A3B));
+            Picture(c, true, new Vector2(5.1f, 5.6f), new Vector2(19f, 25f), Rgb(0xF2F4F8), Rgb(0xF2C14E));
+            Picture(c, true, new Vector2(5.9f, 6.4f), new Vector2(19f, 27f), Rgb(0xF2F4F8), Rgb(0xD9604C));
+            Picture(c, true, new Vector2(6.6f, 7.1f), new Vector2(19f, 24f), Rgb(0xF2F4F8), Rgb(0x4FB6A5));
+            Window(c, false, new Vector2(1.6f, 3.6f), new Vector2(14f, 33f), OfficeSky());
+            Box(c, 0.3f, 1.4f, 1.1f, 3.2f, 11f, Rgb(0xB5503C)); // 계산대
+            Atop(c, 11f, new Rect(0.5f, 1.8f, 0.6f, 0.6f), 6f, Rgb(0x8E99A8));
+            Atop(c, 11f, new Rect(0.6f, 3.4f, 0.5f, 0.5f), 4f, Rgb(0xF6D5CC));
+            Box(c, 5.4f, 1.2f, 1.2f, 1.2f, 8f, Rgb(0xDDB68A)); // 손님 탁자
+            Box(c, 5.6f, 5.6f, 1.2f, 1.2f, 8f, Rgb(0xDDB68A));
+            Plant(c, 7.1f, 0.2f);
+            return Finish("shop", c, Cell(3.4f, 4.4f), Folk("peer", 6.4f, 3.2f));
+        }
+
         private static Scene Festival()
         {
             var c = new PixelCanvas(Size, Size);

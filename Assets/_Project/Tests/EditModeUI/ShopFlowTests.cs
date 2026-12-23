@@ -121,6 +121,22 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 직장의 낮처럼 낮에는 내 가게 장면이에요 (설계 18장).
+        [Test]
+        public void DaytimeShowsMyShop()
+        {
+            using (TownRig rig = AtPick(Usual, out _))
+            {
+                Click(rig, "공방");
+                rig.StepMap();
+                rig.Frame(0f);
+
+                Assert.That(rig.Map.CurrentScene, Is.EqualTo("shop"));
+                rig.GoOffWork();
+                Assert.That(rig.Map.CurrentScene, Is.Not.EqualTo("shop"));
+            }
+        }
+
         [Test]
         public void PaydaysRunTheShopUntilTheYearEndCard()
         {

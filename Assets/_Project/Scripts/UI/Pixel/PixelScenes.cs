@@ -21,7 +21,7 @@ namespace NthLife.UI
             "street", "street_work", "home", "home_oneroom", "home_rental", "home_owned", "home_boxes",
             "home_oneroom_boxes", "home_rental_boxes", "home_owned_boxes", "school", "playground", "academy", "company",
             "amusement", "arcade", "cinema", "cafe", "academy_class", "library", "cafe_abroad",
-            "dorm", "barracks", "drill", "company_ceo", "lab", "gov_office", "festival",
+            "dorm", "barracks", "drill", "company_ceo", "lab", "gov_office", "festival", "shop",
         };
 
         private const string BoxesSuffix = "_boxes";
@@ -159,6 +159,7 @@ namespace NthLife.UI
                 case "lab": return Lab();
                 case "gov_office": return GovOffice();
                 case "festival": return Festival();
+                case "shop": return Shop();
                 default: return IsHome(name) ? HomeRoom(name) : Outing(name);
             }
         }
