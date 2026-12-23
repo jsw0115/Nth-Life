@@ -245,6 +245,56 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 연말 정리에서 맡겨 피로가 가득 차면 사직서가 그 자리에 와요. 답하거나 [모두 정리]하면 시험이라 멈추지 않아요 (게시판 74).
+        [TestCase("면담 · 멘탈 −8", 1)]
+        [TestCase("모두 정리", 0)]
+        public void DelegatingAtYearEndBringsTheLetterRightAway(string answer, int left)
+        {
+            using (TownRig rig = YearEndRig(WorkEventKind.ServerOutage))
+            {
+                WorkSession work = InboxWork(rig);
+                HireTired(work, TeamRules.FatigueMax - 1);
+                ClickCard(rig, "3월 4일 · 서버 장애");
+                ClickCard(rig, "후배에게 맡기기");
+                ClickCard(rig, CardButtons(rig)[0]);
+                Assert.That(CardTitle(rig), Is.EqualTo(YearEndInboxTitle));
+                Assert.That(CardButtons(rig), Is.EqualTo(new[] { "사직서 도착", "모두 정리" }));
+                if (left > 0)
+                {
+                    ClickCard(rig, "사직서 도착");
+                }
+
+                ClickCard(rig, answer);
+                Assert.That(CardTitle(rig), Is.EqualTo(ExamTitle));
+                Assert.That(work.Team.Members.Count, Is.EqualTo(left));
+            }
+        }
+
+        private static void HireTired(WorkSession work, int fatigue)
+        {
+            work.Team.Hire();
+            for (var i = 0; i < fatigue; i++)
+            {
+                work.Team.EndYear();
+            }
+        }
+
+        // 기술 부채가 없으면 [원인까지 찾기]는 멘탈만 쓰는 버튼이라 나오지 않아요 (게시판 47).
+        [Test]
+        public void RootCauseIsOfferedOnlyWithDebt()
+        {
+            foreach (WorkPlay play in new[] { WorkPlay.Begin(Career.Developer), WorkPlay.DebtThirty() })
+            {
+                using (TownRig rig = TownRig.AtWork(play))
+                {
+                    bool debt = play.Work.TechDebt > 0;
+                    rig.Call("OpenWorkEvent", new WorkEvent(WorkEventKind.ServerOutage), null);
+                    Assert.That(CardButtons(rig).Contains("원인까지 찾기"), Is.EqualTo(debt));
+                    Assert.That(CardMessage(rig).Contains("기술 부채"), Is.EqualTo(debt));
+                }
+            }
+        }
+
         // E-04: 부탁하면 "동료의 부탁"이 남지만 해는 넘어가고, 나중에 업무함에서 갚아요.
         [Test]
         public void TheColleagueFavorStaysAndIsRepaidFromTheInbox()
@@ -258,7 +308,7 @@ namespace NthLife.UI.Tests
                 Assert.That(CardTitle(rig), Is.EqualTo(ExamTitle), "빚만 남으면 멈추지 않아요");
                 Assert.That(work.Inbox.Items.Single().Kind, Is.EqualTo(WorkEventKind.ColleagueFavor));
                 rig.Call("ShowInbox");
-                ClickCard(rig, "3월 4일 · 동료의 부탁");
+                ClickCard(rig, "동료의 부탁");
                 Assert.That(CardTitle(rig), Is.EqualTo("동료의 부탁!"));
                 ClickCard(rig, "도와주기");
                 Assert.That(work.Inbox.Count, Is.EqualTo(0));
@@ -274,12 +324,7 @@ namespace NthLife.UI.Tests
             using (TownRig rig = YearEndRig())
             {
                 WorkSession work = InboxWork(rig);
-                work.Team.Hire();
-                for (var i = 0; i < TeamRules.FatigueMax; i++)
-                {
-                    work.Team.EndYear();
-                }
-
+                HireTired(work, TeamRules.FatigueMax);
                 foreach (WorkEventKind kind in kinds.Where(k => k != WorkEventKind.StockRumor))
                 {
                     var item = new InboxItem(kind, 3);

@@ -290,21 +290,18 @@ namespace NthLife.UI
 
         private IEnumerable<string> InboxLines(bool yearEnd, int hidden)
         {
-            yield return "늦게 해도 돼요. 보상만 절반이고 벌점은 없어요";
-            if (yearEnd && _work.Inbox.Items.Any(item => item.Kind == WorkEventKind.ForcedOvertime))
+            bool Has(WorkEventKind kind) => _work.Inbox.Items.Any(item => item.Kind == kind);
+            string[] lines =
             {
-                yield return $"정리하면 야근마다 워라밸 {UiText.Signed(WorkRules.ClearedOvertimePoints)}";
-            }
-
-            if (_work.Inbox.Items.Any(item => item.Kind == WorkEventKind.TeamResignation))
-            {
-                yield return yearEnd ? "정리하면 사직서를 낸 팀원이 떠나요" : "사직서는 연말까지 답이 없으면 그 팀원이 떠나요";
-            }
-
-            if (hidden > 0)
-            {
-                yield return $"그 밖에 {hidden}건 더 있어요";
-            }
+                "늦게 해도 돼요. 보상만 절반이고 벌점은 없어요",
+                yearEnd && Has(WorkEventKind.ForcedOvertime)
+                    ? $"정리하면 야근마다 워라밸 {UiText.Signed(WorkRules.ClearedOvertimePoints)}" : null,
+                !Has(WorkEventKind.TeamResignation) ? null
+                    : yearEnd ? "정리하면 사직서를 낸 팀원이 떠나요" : "사직서는 연말까지 답이 없으면 그 팀원이 떠나요",
+                yearEnd && _work.Inbox.OwesFavor ? "동료의 부탁은 정리해도 남아요" : null,
+                hidden > 0 ? $"그 밖에 {hidden}건 더 있어요" : null,
+            };
+            return lines.Where(line => line != null);
         }
 
         /// <summary>

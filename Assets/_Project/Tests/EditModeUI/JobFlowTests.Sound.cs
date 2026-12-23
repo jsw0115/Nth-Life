@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using NthLife.Characters;
 using NthLife.Gauges;
 using NthLife.Life;
@@ -135,7 +136,9 @@ namespace NthLife.UI.Tests
         [TestCase(WorkEventKind.StockRumor, false)]
         public void WorkDoneSoundsOnlyWhenTheWorkWasDone(WorkEventKind kind, bool done, params string[] clicks)
         {
-            using (TownRig rig = TownRig.AtWork(WorkPlay.Begin()))
+            // 부채가 있어야 [원인까지 찾기]가 나와요.
+            WorkPlay play = clicks.Contains("원인까지 찾기") ? WorkPlay.DebtThirty() : WorkPlay.Begin();
+            using (TownRig rig = TownRig.AtWork(play))
             {
                 rig.Call("OpenWorkEvent", new WorkEvent(kind), null);
                 rig.Set("_claimedEvent", (int)kind);
