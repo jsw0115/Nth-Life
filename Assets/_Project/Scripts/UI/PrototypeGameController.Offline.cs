@@ -14,7 +14,7 @@ namespace NthLife.UI
     public sealed partial class PrototypeGameController
     {
         private long _pausedAtUtc; // 백그라운드로 간 때(유닉스 밀리초). 0이면 간 적이 없어요
-        private bool _familyCardOpen; // 지금 카드는 ShowFamilyCardIfDue가 띄운 가족·연애 카드예요
+        private bool _familyCardOpen; // 지금 카드는 앱을 내렸다 오면 접는 가족·연애 카드예요
         private bool _offlineRunning; // 꺼 둔 진행이 하루를 처리하는 동안 OnWorkDay가 쉬어요
         private long _offlineRepaid; // 꺼 둔 진행에서 낸 대출 상환액 합계 (끝에 요약 줄 하나로 보여요)
         private long _offlineLiving; // 꺼 둔 진행에서 낸 생활비 대출 납입액 합계 (결정 544)
@@ -365,8 +365,8 @@ namespace NthLife.UI
             public bool Began { get; private set; }
 
             // 결과 화면·가족 팝업·단계 화면이 기다리면 멈춰요 (화면 흐름과 같은 차례: 가족 팝업 뒤 쉬는 시간이 끝나야 NextSlot이
-            // 단계 화면을 띄워요). 아니면 쉬는 시간을 건너뛰고 StartSlot처럼 앞 칸의 이름·결과 계열을 비우고 새 칸의 효과 기준을
-            // 잡아요 (앞 진행이 결과 화면 전에 끝나 남은 값이 새 칸의 결과로 뜨지 않게).
+            // 단계 화면을 띄워요). 아니면 쉬는 시간을 건너뛰고 StartSlot처럼 앞 칸의 이름·결과 계열을 비워요 (앞 진행이 결과 화면
+            // 전에 끝나 남은 값이 새 칸의 결과로 뜨지 않게). 새 칸의 효과 기준은 SlotBegan에서 잡아요.
             public OfflineStop BeforeNextSlot()
             {
                 if (ResultDue)
