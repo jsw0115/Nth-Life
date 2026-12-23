@@ -23,7 +23,8 @@ namespace NthLife.Tests
             for (var level = 1; level <= top; level++)
             {
                 Assert.That(WorkRules.RankName(career, track, level), Is.EqualTo(names[level - 1]));
-                double expected = double.Parse(multipliers[level - 1], System.Globalization.CultureInfo.InvariantCulture);
+                double expected = double.Parse(
+                    multipliers[level - 1], System.Globalization.CultureInfo.InvariantCulture);
                 Assert.That(WorkRules.PayMultiplier(career, track, level), Is.EqualTo(expected));
             }
         }
