@@ -88,7 +88,7 @@ namespace NthLife.Tests
         private AdmissionSession Admit()
         {
             var admission = new AdmissionSession(School, TestData.Schools(), TestData.Universities(),
-                new FakeRandom(0.5, 0.5, 0.5, 0.5, 0.0));
+                new FakeRandom(0.0), new PlayRandom());
             admission.ChooseTrack("science");
             admission.ContinueToPath();
             return admission;

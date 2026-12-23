@@ -28,7 +28,7 @@ namespace NthLife.UI
         public string Subtitle { get; set; } = "어느 쪽으로 준비할지 골라요";
         /// <summary>칩 줄.</summary>
         public HudData Hud { get; set; } = new HudData();
-        /// <summary>카드 3개.</summary>
+        /// <summary>카드 3개. 취업학교는 [바로 취업]까지 4개예요 (게시판 82).</summary>
         public List<TrackCardData> Tracks { get; set; } = new List<TrackCardData>();
     }
 

@@ -231,7 +231,7 @@ namespace NthLife.UI.Tests
             }
 
             var admission = new AdmissionSession(school, TestData.Schools(), TestData.Universities(),
-                new FakeRandom(0.5, 0.5, 0.5, 0.5, 0.0));
+                new FakeRandom(0.0), new PlayRandom()); // 맡긴 놀이 점수는 따로 뽑아요 (91차 670)
             admission.ChooseTrack("science");
             admission.ContinueToPath();
             MajorOption option = admission.MajorOptions()[0];

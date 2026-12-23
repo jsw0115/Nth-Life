@@ -6,8 +6,8 @@ using NthLife.DataModels;
 namespace NthLife.UI
 {
     /// <summary>
-    /// 어른 마을 메뉴·상점·설정 카드에 보여 줄 값을 만들어요 (구현계획_어른메뉴 Task 3).
-    /// 메뉴는 옷장·상점·업적·설정을 한 카드에서 고르고 (결정 377), 상점은 안내 카드 하나예요 (결정 378).
+    /// 어른 마을 메뉴·설정 카드에 보여 줄 값을 만들어요 (구현계획_어른메뉴 Task 3).
+    /// 메뉴는 옷장·상점·업적·설정을 한 카드에서 고르고 (결정 377), 상점 카드는 <see cref="StorePresenter"/>에 있어요.
     /// 코인과 옷은 결정 299예요. 값은 읽기만 해요.
     /// </summary>
     public static class MenuPresenter
@@ -25,14 +25,16 @@ namespace NthLife.UI
         /// (직장 시기 돈 세션이 있을 때만 떠요, 구현계획_가족 Task 3). achievements가 null이면 [업적]은 넣지 않아요
         /// (업적 화면은 WU-17이 채워요, 결정 377). abandon이 null이면(판이 진행 중이 아니면) [이 판 포기하기]도 넣지 않아요
         /// (결정 433). retire는 [은퇴하기]·[은퇴 취소]예요 (없으면 null, 결정 161·439).
+        /// phone은 노후에만 줘요: 늘 떠 있는 노후 카드가 핸드폰 버튼을 가려요 (설계 12장). retire와 함께 주지 않아요.
         /// </summary>
         /// <remarks>"…코인을 가지고 있어요" 문장과 "이 판 포기하기"는 제안 문구예요.</remarks>
         public static WorkCardData Menu(int coins, Action closet, Action shop, Action achievements, Action settings,
-            Action close, Action abandon = null, Action family = null, CardButton retire = null)
+            Action close, Action abandon = null, Action family = null, CardButton retire = null, Action phone = null)
         {
             var buttons = new List<CardButton> { Button("옷장", closet), Button("상점", shop) };
             AddIf(buttons, "가족", family);
             AddIf(buttons, "업적", achievements);
+            AddIf(buttons, "핸드폰", phone);
             buttons.Add(Button("설정", settings));
             if (retire != null)
             {
@@ -70,19 +72,6 @@ namespace NthLife.UI
                 {
                     Button("포기하기", confirm, ButtonKind.Danger), Button("취소", cancel),
                 },
-            };
-        }
-
-        /// <summary>
-        /// 상점 카드: 코인 옷은 옷장에서 사고, 결제·광고는 아직 없어요 (결정 378, 299). 버튼은 [옷장 열기][닫기]예요.
-        /// </summary>
-        public static WorkCardData Shop(Action closet, Action close)
-        {
-            return new WorkCardData
-            {
-                Title = "상점",
-                Message = "코인 옷은 옷장에서 살 수 있어요\n결제와 광고는 준비 중이에요",
-                Buttons = new List<CardButton> { Button("옷장 열기", closet), Button("닫기", close) },
             };
         }
 

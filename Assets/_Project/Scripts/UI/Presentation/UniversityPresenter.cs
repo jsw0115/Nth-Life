@@ -54,10 +54,10 @@ namespace NthLife.UI
         public TermBillScreenData TermBill(Action<bool, bool> settle, Action<bool> mix = null)
         {
             TermBill bill = _campus.CurrentBill();
-            bool covered = bill.NetTuition == 0; // 집에서 다 내 주면 고를 것이 없어 [확인] 하나예요 (결정 659)
+            bool covered = bill.NetTuition == 0; // 낼 돈이 없으면 고를 것이 없어 [확인] 하나예요 (결정 659)
             var data = new TermBillScreenData
             {
-                Hud = Hud("등록금"), Title = covered ? "등록금은 집에서 내 줘요" : "등록금을 낼 시간이에요",
+                Hud = Hud("등록금"), Title = TermTitle(bill),
                 CashOk = !bill.MustBorrowTuition,
                 CashNotice = bill.MustBorrowTuition ? "돈이 모자라 대출로 내요" : string.Empty,
                 LoanLabel = covered ? string.Empty : "등록금 대출로 내기", CashLabel = covered ? "확인" : "현금으로 내기",
@@ -71,6 +71,10 @@ namespace NthLife.UI
             return data;
         }
 
+        // 장학금만으로 다 낸 학기는 집에서 냈다고 하지 않아요 (91차 668).
+        private static string TermTitle(TermBill bill) => bill.NetTuition != 0 ? "등록금을 낼 시간이에요"
+            : bill.FamilyHelp > 0 ? "등록금은 집에서 내 줘요" : "등록금은 장학금으로 다 내요";
+
         private static void AddBillLines(List<BillLine> lines, TermBill bill)
         {
             lines.Add(Line("등록금", bill.Tuition));
@@ -78,6 +82,11 @@ namespace NthLife.UI
             if (bill.FamilyHelp > 0)
             {
                 lines.Add(Line("집에서 내 줘요", bill.FamilyHelp));
+            }
+
+            if (bill.Merit > 0)
+            {
+                lines.Add(Line("성적 장학금", bill.Merit));
             }
 
             lines.Add(Line("낼 돈", bill.NetTuition));
@@ -96,21 +105,6 @@ namespace NthLife.UI
                 default:
                     return Card("한 해를 쉬었어요", LeaveLabel(kind));
             }
-        }
-
-        /// <summary>연애·이별 팝업 문구.</summary>
-        public FamilyPopupData FamilyPopup(FamilyEvent ev)
-        {
-            return ev == FamilyEvent.BrokeUp
-                ? new FamilyPopupData
-                {
-                    Title = "이별", Message = $"헤어졌어요 · 멘탈 {UiText.Signed(UniversityRules.BreakupMental)}",
-                }
-                : new FamilyPopupData
-                {
-                    Title = "새로운 인연",
-                    Message = $"좋아하는 사람이 생겼어요 · 멘탈 {UiText.Signed(UniversityRules.MetPartnerMental)}",
-                };
         }
 
         /// <summary>
@@ -235,7 +229,8 @@ namespace NthLife.UI
                         + WonChange(-UniversityRules.StudyAbroadCost);
                 default:
                     return $"알바 1년 · {WonChange(UniversityRules.PartTimeYearPay)} · "
-                        + $"체력 {UiText.Signed(UniversityRules.PartTimeYearStamina)}";
+                        + $"체력 {UiText.Signed(UniversityRules.PartTimeYearStamina)} · "
+                        + $"경력 +{HiringRules.PartTimeYearCareer}%p";
             }
         }
 

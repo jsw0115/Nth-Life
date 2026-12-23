@@ -29,7 +29,6 @@ namespace NthLife.Life
     /// </summary>
     public sealed partial class JobSearchSession : IDisposable
     {
-        private const string VocationalSchoolId = "school_vocational_high";
 
         private readonly SchoolLifeSession _school;
         private readonly AdmissionSession _admission;
@@ -464,6 +463,8 @@ namespace NthLife.Life
                 VocationalPreferred = VocationalPreferred,
                 Ability = _school.Gauges.Get(JobPrepRules.CareerAbility(Career, Education)),
                 CareerYears = CareerYears, Intern = InternDone, Certificates = Certificates,
+                PartTimeYear = UniversityStarted && _university.PartTimeYearTaken,
+                GradeA = UniversityStarted && Education != Education.HighSchool && _university.Grade == 'A',
                 InterviewStudy = InterviewStudyPending, Suit = HasSuit, PracticeLevel = PracticeLevel,
             };
         }
@@ -483,7 +484,7 @@ namespace NthLife.Life
         }
 
         // 취업학교를 기술 70 이상으로 졸업했는지 (결정 90, R15).
-        private bool VocationalPreferred => _school.EnrolledSchoolId == VocationalSchoolId
+        private bool VocationalPreferred => _school.EnrolledSchoolId == AdmissionSession.VocationalSchoolId
             && _school.TechnicalAtGraduation >= HiringRules.VocationalTechnicalMin;
 
         // 취준 칸의 보기를 마쳤을 때 준비 상태를 올려요.

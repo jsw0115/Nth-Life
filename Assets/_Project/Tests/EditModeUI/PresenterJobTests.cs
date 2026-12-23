@@ -763,7 +763,7 @@ namespace NthLife.UI.Tests
             play.School.Start(4, gender, TestData.GeneralHigh);
             play.PlaySlots(3 * GameCalendar.SlotsPerYear);
             play.Admission = new AdmissionSession(play.School, TestData.Schools(), TestData.Universities(),
-                new FakeRandom(0.5, 0.5, 0.5, 0.5, 0.0));
+                new FakeRandom(0.0), new PlayRandom());
             play.Admission.ChooseTrack("science");
             play.Admission.ContinueToPath();
             return play;

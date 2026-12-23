@@ -4,6 +4,7 @@ using System.Linq;
 using NthLife.Characters;
 using NthLife.Gauges;
 using NthLife.Life;
+using UnityEngine;
 
 namespace NthLife.UI
 {
@@ -63,7 +64,11 @@ namespace NthLife.UI
         {
             if (RetireAfterPrepDue)
             {
-                _work.RetireIfDue();
+                if (_work.RetireIfDue())
+                {
+                    SettleCrisisNow();
+                }
+
                 RefreshMoneyChip(); // 취준 해에 칩이 꺼져 있었다면 은퇴로 켜져요 (MoneyOpen)
                 SaveLifeIfAllowed();
             }
@@ -205,7 +210,7 @@ namespace NthLife.UI
                 return;
             }
 
-            ShowCard(EndingPresenter.Result(report, () => Guarded(next)));
+            ShowCard(EndingPresenter.Result(report, () => Guarded(next), HobbyPicture()));
         }
 
         // 멈춘 칸을 다시 묻지 않는 것은 [대출 받기] 바로 뒤뿐이에요. 다시 켜서 멈춘 묶음을 이어 가면 첫 칸부터 물어요 (C9).
@@ -282,7 +287,26 @@ namespace NthLife.UI
             }
 
             ShowCard(EndingPresenter.Farewell(_work.TotalYears, _work.RankName, report.Juniors,
-                () => Guarded(OnFarewellClosed)));
+                () => Guarded(OnFarewellClosed), FarewellPicture(report.Juniors)));
+        }
+
+        // 꽃다발 옆에 나와 후배 셋까지 서요 (게시판 76).
+        private Texture2D FarewellPicture(IReadOnlyList<string> juniors) => CardPictures.Group("송별회",
+            new[] { _grade.Map.Look }.Concat(juniors.Take(3)
+                .Select((name, i) => Look(name, i % 2 == 0 ? "female" : "male", "worker"))), "flowers");
+
+        // 취미를 고른 노후 묶음이면 결과 카드에 직장에서 연 취미(악기·독서)를, 없으면 여행을 보여 줘요 (게시판 76).
+        private Texture2D HobbyPicture()
+        {
+            if (!_picks.Contains(RetireActivity.Hobby))
+            {
+                return null;
+            }
+
+            string hobby = _work == null ? "suitcase"
+                : _work.Hobbies.Contains(WorkSession.HobbyInstrumentId) ? "guitar"
+                : _work.Hobbies.Contains(WorkSession.HobbyReadingId) ? "book" : "suitcase";
+            return CardPictures.Group("취미", new[] { _grade.Map.Look }, hobby);
         }
 
         private void OnFarewellClosed()
@@ -303,10 +327,17 @@ namespace NthLife.UI
             OpenMoneyMenu(_moneyTab);
         }
 
-        // [돈]·[메뉴]·옷장·업적을 닫아 노후에 아무 팝업도 없으면 노후 화면을 다시 띄워요 (결정 496). Update가 불러요.
+        // 카드를 접고 핸드폰을 열어요. 카드의 어두운 배경이 핸드폰 버튼을 가려요.
+        private void OpenPhoneFromOldAge()
+        {
+            _workCard.Hide();
+            ShowPhone(PhoneApp.Home);
+        }
+
+        // [돈]·[메뉴]·옷장·업적·핸드폰을 닫아 노후에 아무 팝업도 없으면 노후 화면을 다시 띄워요 (결정 496). Update가 불러요.
         private void ReturnToOldAge()
         {
-            if (Retired && LifeStarted && _grade.gameObject.activeSelf && !PopupOpen())
+            if (Retired && LifeStarted && _grade.gameObject.activeSelf && !PopupOpen() && !PhoneOpen)
             {
                 NextSlot();
             }

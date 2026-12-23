@@ -84,15 +84,20 @@ namespace NthLife.UI.Tests
         public void FamilyMenuSingle()
         {
             string log = string.Empty;
-            WorkCardData card = FamilyPresenter.FamilyMenu(Ledger(true), 29, () => log += "U", () => log += "C");
+            WorkCardData card = FamilyPresenter.FamilyMenu(Ledger(false), 29, () => log += "U", () => log += "C");
 
             Assert.That(card.Title, Is.EqualTo("가족"));
-            Assert.That(card.Message, Does.Contain("연애 중"));
+            Assert.That(card.Message, Does.Contain("혼자예요"));
             Assert.That(card.Message, Does.Contain("결혼하면 쉬기 회복 +20%"));
             Assert.That(card.Message, Does.Contain("비혼이면 쉬기 회복 +20%"));
             Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "비혼으로 살기", "닫기" }));
             card.Buttons.ForEach(b => b.Click());
             Assert.That(log, Is.EqualTo("UC"));
+
+            // 연애 중에는 [비혼으로 살기]를 숨기고 상대 이름을 보여 줘요 (게시판 5).
+            WorkCardData dating = FamilyPresenter.FamilyMenu(Ledger(true), 29, s_none, s_none, partner: "지우");
+            Assert.That(dating.Message, Does.Contain("연애 중").And.Contain("지우"));
+            Assert.That(dating.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "닫기" }));
         }
 
         [Test]

@@ -431,6 +431,25 @@ namespace NthLife.UI.Tests
             Assert.That(PeopleShown(), Is.GreaterThan(0));
         }
 
+        // 밤에 자면 베개에 눕고, 생활관 침상에서는 늘 누워요. 유학 기숙사도 자면 누워요 (게시판 28).
+        [Test]
+        public void LiesOnThePillowAtNight()
+        {
+            Assert.That(_map.Lying, Is.False, "깨어 있어요");
+            _map.SetSleeping(true);
+            Assert.That(_map.Lying, Is.True);
+            var walker = Named<RectTransform>("캐릭터");
+            float middle = (walker.anchorMin.x + walker.anchorMax.x) / 2f;
+            Assert.That(middle, Is.EqualTo(PixelScenes.Pillow("home").Value.x / PixelScenes.Size).Within(0.01f));
+            _map.SetAway("dorm");
+            Assert.That(_map.Lying, Is.True, "기숙사");
+            _map.SetSleeping(false);
+            _map.SetAway("barracks");
+            Assert.That(_map.Lying, Is.True, "생활관");
+            _map.SetAway(null);
+            Assert.That(_map.Lying, Is.False);
+        }
+
         private string[] FamilyLooks()
         {
             CharacterRig[] rigs = Named<Transform>("뒤").parent.GetComponentsInChildren<CharacterRig>();

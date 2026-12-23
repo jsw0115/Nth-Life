@@ -225,6 +225,31 @@ namespace NthLife.UI.Tests
             "school", "company", "company_ceo", "lab", "gov_office", "academy_class", "library", "dorm",
         };
 
+        // 집의 가족 자리도 나와 가족끼리 18점 넘게 떨어져요 (게시판 69).
+        [Test]
+        public void FamilyStandsApartAtHome()
+        {
+            foreach (string name in PixelScenes.Names)
+            {
+                if (!PixelScenes.IsHome(name))
+                {
+                    continue;
+                }
+
+                Vector2 me = PixelScenes.Find(name).spot;
+                Vector2[] spots = PixelScenes.FamilySpots(name);
+                Assert.That(spots.Length, Is.EqualTo(4), name);
+                for (int i = 0; i < spots.Length; i++)
+                {
+                    Assert.That(Gap(spots[i].x, me.x), Is.GreaterThanOrEqualTo(18f), $"{name}: 나와 {i}번");
+                    for (int j = 0; j < i; j++)
+                    {
+                        Assert.That(Gap(spots[i].x, spots[j].x), Is.GreaterThanOrEqualTo(18f), $"{name}: {j}와 {i}");
+                    }
+                }
+            }
+        }
+
         // 책상이 있는 방은 책상 뒤에 앉는 자리가 있고 책상 앞면이 다리를 덮어요 (게시판 3).
         [Test]
         public void DeskRoomsHaveASeatBehindTheDesk()

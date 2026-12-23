@@ -29,6 +29,7 @@ namespace NthLife.Life
         private readonly int[] _carry = new int[EffectPlan.CarrySize];
         private readonly int[] _slotDecay = new int[EffectPlan.CarrySize - 1];
         private readonly List<GaugeType> _talents = new List<GaugeType>(); // 재능 카드로 올려 시작한 능력치
+        private readonly CardMemory _cards = new CardMemory(); // 카드 칸의 보장과 지난 카드 (게시판 15·6)
         private GaugeSystem _gaugeSystem;
         private SlotStart _current;
         private EffectPlan _plan;
@@ -229,6 +230,7 @@ namespace NthLife.Life
             _gaugeSystem = new GaugeSystem(_rules.zero_limit);
             Money = SchoolSystem.StartMoney(_rules, wealthTier) - school.tuition;
             EnrolledSchoolId = school.id;
+            _choiceSystem.ClubsAtSchool = school.id == ChoiceSystem.ClubSchoolId;
             ResetProgress();
             AddTalentBonus(talents);
         }
@@ -292,6 +294,7 @@ namespace NthLife.Life
             Array.Clear(_carry, 0, _carry.Length);
             Array.Clear(_slotDecay, 0, _slotDecay.Length);
             SlotAllowance = 0;
+            _cards.Restore(0, null);
         }
 
         /// <summary>
@@ -680,6 +683,15 @@ namespace NthLife.Life
         public bool CanDoAt(Place place) => CanDoAt(place, SlotsDone);
 
         /// <summary>
+        /// 그 장소에서 slotIndex번째 칸에 지금 돈으로 고를 수 있는 보기예요 (게시판 1). 뽑지 않고 표 차례 그대로예요.
+        /// </summary>
+        public List<ChoiceData> OptionsAt(Place place, int slotIndex)
+        {
+            int inYear = slotIndex % _rules.slots_per_year;
+            return _choiceSystem.At(place, Stage, inYear).FindAll(c => ChoiceSystem.CanPay(c, Money, inYear));
+        }
+
+        /// <summary>
         /// 그 장소에서 지금 가진 돈으로 slotIndex번째 칸(0부터 센 번호)에 할 수 있는 일이 있는지. 비용은 그 칸의
         /// 날수에 비례한 값으로 봐요 (결정 310·390).
         /// </summary>
@@ -714,7 +726,7 @@ namespace NthLife.Life
         public void BeginAccrualAt(Place place, ChoiceData pick)
         {
             EnsureChoosing();
-            bool here = pick != null && (pick.id == Places.FallbackId || Places.Of(pick) == place);
+            bool here = pick != null && (pick.id == Places.FallbackId || _choiceSystem.IsAt(pick, place));
             if (!here || !ChoiceSystem.CanPay(pick, Money, SlotInYear))
             {
                 throw new ArgumentException("이 장소에서 할 수 없는 보기예요.", nameof(pick));
@@ -881,9 +893,31 @@ namespace NthLife.Life
             SetPlan(now, 0, ParentingLabel, null, false);
         }
 
+        // 해의 첫 뽑기(입원 칸 빼고)만 화면에 보이는 카드예요. 직장 칸에는 카드가 없어요.
+        private List<ChoiceData> DrawCards()
+        {
+            int year = SlotsDone / _rules.slots_per_year;
+            if (_working || !_cards.IsCardDraw(year, SlotInYear))
+            {
+                return _choiceSystem.DrawOptions(Stage, SlotInYear);
+            }
+
+            string[] school = Stage == "high" && !IsRetakeYear
+                ? _schoolSystem.Find(EnrolledSchoolId)?.growth.abilities : null;
+            List<ChoiceData> cards = _choiceSystem.DrawOptions(Stage, SlotInYear, (category, pool) =>
+                _cards.Narrow(category, pool, school, c => ChoiceSystem.CanPay(c, Money, SlotInYear)));
+            _cards.Remember(year, cards);
+            return cards;
+        }
+
         private SlotStart DrawSlot()
         {
-            List<ChoiceData> options = _choiceSystem.DrawOptions(Stage, SlotInYear);
+            List<ChoiceData> options = DrawCards();
+            if (Stage == "high" && SlotsDone == (_rules.years - 1) * _rules.slots_per_year)
+            {
+                options.Add(_choiceSystem.SuneungStudy()); // 고3 1학기 카드 (게시판 2), 뽑은 뒤에 더해 무작위는 그대로예요
+            }
+
             return new SlotStart
             {
                 Options = options,
@@ -999,6 +1033,8 @@ namespace NthLife.Life
             data.work_start_slot = _workStartSlot;
             data.work_slots = _workSlots;
             data.prep_years_at_resign = _prepYearsAtResign;
+            data.card_year = _cards.Year;
+            data.last_cards = new List<string>(_cards.Last);
             data.technical_at_graduation = _technicalAtGraduation;
             data.hospital_pending = _hospitalPending;
             data.parenting_pending = _parentingPending;
@@ -1048,6 +1084,7 @@ namespace NthLife.Life
             RestoreGauges(data);
             RestoreProgress(data);
             EnrolledSchoolId = school.id;
+            _choiceSystem.ClubsAtSchool = school.id == ChoiceSystem.ClubSchoolId;
         }
 
         private static void CheckSaveArrays(SchoolSaveData data)
@@ -1116,6 +1153,7 @@ namespace NthLife.Life
             _workStartSlot = data.work_start_slot;
             _workSlots = data.work_slots;
             _prepYearsAtResign = data.prep_years_at_resign;
+            _cards.Restore(data.card_year, data.last_cards);
             _technicalAtGraduation = data.technical_at_graduation;
             _hospitalPending = data.hospital_pending;
             _parentingPending = data.parenting_pending;

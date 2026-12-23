@@ -105,7 +105,7 @@ namespace NthLife.UI.Tests
         {
             SchoolLifeSession school = FinishedSchool();
             var admission = new AdmissionSession(school, TestData.Schools(), TestData.Universities(),
-                new FakeRandom(0.5, 0.5, 0.5, 0.5, 0.99));
+                new FakeRandom(0.99), new PlayRandom());
             AdmissionSaveData before = ThroughJson(admission.ToSave());
             Assert.That(before.has_exam, Is.False);
             LifeSaveAssert.AreSame(admission.ToSave(), before);

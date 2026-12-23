@@ -987,6 +987,101 @@ namespace NthLife.UI.Tests
         }
 
         // 졸업 뒤 화면 4개: 가장 긴 내용(S 등급이라 대학 6곳, 가산 줄)으로 넘치지 않는지 봐요.
+        [Test] // 취업학교의 [바로 취업]까지 카드 네 장이 들어가요 (게시판 82)
+        public void VocationalTrackPickFits()
+        {
+            _session = new SchoolLifeSession(_choices, TestData.Schools(), TestData.Rules(), new FakeRandom());
+            _session.Start(4, "female", AdmissionSession.VocationalSchoolId);
+            PlayToEnd();
+            var admission = new AdmissionSession(
+                _session, TestData.Schools(), TestData.Universities(), new FakeRandom(), new PlayRandom());
+            var presenter = new AdmissionPresenter(
+                _session, admission, TestData.Rules(), TestData.Schools(), TestData.Universities());
+            TrackPickScreenData data = presenter.TrackPick(key => { });
+            Assert.That(data.Tracks.Count, Is.EqualTo(4));
+            TrackPickView track = Build<TrackPickView>();
+            track.Bind(data);
+            AssertFits(track);
+        }
+
+        // 핸드폰 버튼과 할 일 줄은 장면 틀 안에 들어가고 겹치지 않아요 (게시판 1·3-5, 설계 12장).
+        [Test]
+        public void PhoneButtonAndPlanBarFitTheScene()
+        {
+            GradeView view = Build<GradeView>();
+            view.Bind(_presenter.Grade(false));
+            AssertFits(view);
+            PlacePlanBar bar = PlacePlanBar.Create(_ui, view.Map.Frame);
+            bar.Show(new[] { "여름방학 학원 특강", "미술 도구로 그리기", "스터디룸 공부" }
+                .Select(title => new CardButton { Label = title, Click = () => { } }).ToList());
+            PhoneView phone = PhoneView.Create(_ui, view.Map.Frame);
+            phone.SetBadge(12);
+            LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)bar.transform);
+            List<Rect> parts = bar.GetComponentsInChildren<Button>().Concat(phone.GetComponentsInChildren<Button>())
+                .Select(button => In(view.Map.Frame, (RectTransform)button.transform)).ToList();
+            Assert.That(parts.Count, Is.EqualTo(4));
+            for (int i = 0; i < parts.Count; i++)
+            {
+                AssertContains(view.Map.Frame.rect, parts[i]);
+                Assert.That(parts.Skip(i + 1).Any(other => other.Overlaps(parts[i])), Is.False, "버튼이 겹쳐요");
+            }
+
+            AssertTextsFitButtons(bar.GetComponentsInChildren<Button>());
+            AssertWordsWhole(view);
+        }
+
+        [Test] // 가장 낮은 장면 틀(172)에서도 뒤로·닫기가 안에 있고 목록이 한 칸 넘게 보여요 (게시판 3-5)
+        public void PhonePanelFitsTheShortestScene()
+        {
+            var frame = new GameObject("frame", typeof(RectTransform)).GetComponent<RectTransform>();
+            frame.SetParent(_root.transform, false);
+            frame.sizeDelta = new Vector2(UiFactory.Px(336f), UiFactory.Px(172f));
+            PhoneView phone = PhoneView.Create(_ui, frame);
+            phone.Show(PhonePresenter.Home(12, 9, app => { }));
+            var panel = (RectTransform)phone.transform.Find("핸드폰 화면");
+            for (int i = 0; i < 3; i++)
+            {
+                LayoutRebuilder.ForceRebuildLayoutImmediate(panel); // 배치 그룹이 있는 칸에서 다시 잡아요
+            }
+
+            foreach (string label in new[] { "뒤로", "닫기" })
+            {
+                Button head = phone.GetComponentsInChildren<Button>()
+                    .First(b => b.GetComponentInChildren<TMP_Text>().text == label);
+                AssertContains(frame.rect, In(frame, (RectTransform)head.transform));
+            }
+
+            ScrollRect list = phone.GetComponentInChildren<ScrollRect>();
+            Assert.That(((RectTransform)list.transform).rect.height,
+                Is.GreaterThanOrEqualTo(UiFactory.Px(PhoneView.ButtonSize)));
+        }
+
+        private static Rect In(RectTransform parent, RectTransform child)
+        {
+            var corners = new Vector3[4];
+            child.GetWorldCorners(corners);
+            Vector3 min = parent.InverseTransformPoint(corners[0]);
+            Vector3 max = parent.InverseTransformPoint(corners[2]);
+            return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+        }
+
+        private static void AssertContains(Rect outer, Rect inner)
+        {
+            Assert.That(inner.xMin >= outer.xMin - 1f && inner.xMax <= outer.xMax + 1f
+                && inner.yMin >= outer.yMin - 1f && inner.yMax <= outer.yMax + 1f, Is.True, $"{inner} 밖 {outer}");
+        }
+
+        private static void AssertTextsFitButtons(IEnumerable<Button> buttons)
+        {
+            foreach (Button button in buttons)
+            {
+                TMP_Text text = button.GetComponentInChildren<TMP_Text>();
+                text.ForceMeshUpdate();
+                Assert.That(text.preferredHeight, Is.LessThanOrEqualTo(((RectTransform)button.transform).rect.height),
+                    text.text);
+            }
+        }
+
         private AdmissionPresenter AfterSchool(int grade)
         {
             PlayToEnd();
@@ -996,7 +1091,7 @@ namespace NthLife.UI.Tests
             }
 
             var admission = new AdmissionSession(
-                _session, TestData.Schools(), TestData.Universities(), new FakeRandom(0.5, 0.5, 0.5, 0.5));
+                _session, TestData.Schools(), TestData.Universities(), new FakeRandom(), new PlayRandom());
             admission.ChooseTrack("science");
             _admission = admission;
             return new AdmissionPresenter(
@@ -1207,11 +1302,6 @@ namespace NthLife.UI.Tests
             TermBillView bill = Build<TermBillView>();
             bill.Bind(presenter.TermBill((tuition, living) => { }));
             AssertFits(bill);
-            FamilyEventPopup family = Build<FamilyEventPopup>();
-            family.Bind(presenter.FamilyPopup(FamilyEvent.MetPartner));
-            var modal = (RectTransform)family.transform.Find("Modal"); // 팝업은 Content 없이 가운데 상자예요
-            LayoutRebuilder.ForceRebuildLayoutImmediate(modal);
-            Assert.That(LayoutUtility.GetPreferredHeight(modal), Is.LessThanOrEqualTo(Height), "팝업 세로 넘침");
             GraduationView graduation = Build<GraduationView>();
             GraduationScreenData graduated = presenter.Graduation(() => { }, () => { });
             graduated.Dress = figure => { };
@@ -1518,6 +1608,21 @@ namespace NthLife.UI.Tests
             popup.Bind(FamilyPresenter.WeddingCard(SpouseJob.Developer, true, () => { }, () => { }));
             AssertCardFits(popup);
             popup.Bind(FamilyPresenter.LoveCard(FamilyNote.BrokeUpOffice));
+            AssertCardFits(popup);
+            var face = new Texture2D(32, 44);
+            System.Action none = () => { };
+            popup.Bind(LovePresenter.Meet("가나다라마바사아", "놀이공원", face, none, none));
+            AssertCardFits(popup);
+            popup.Bind(LovePresenter.Crisis("가나다라마바사아", face, none, none, none));
+            AssertCardFits(popup);
+            popup.Bind(LovePresenter.Date("가나다라마바사아", face, none, none, none));
+            AssertCardFits(popup);
+            popup.Bind(LovePresenter.ProposalPlace("가나다라마바사아", face, x => { }, none));
+            AssertCardFits(popup);
+            popup.Bind(LovePresenter.Plan(BabyPlan.Unset, x => { }, none));
+            AssertCardFits(popup);
+            popup.Bind(FamilyPresenter.WeddingCard(
+                SpouseJob.Developer, true, none, none, new Texture2D(140, 52)));
             AssertCardFits(popup);
             var family = new FamilyLedger();
             family.TakeOver(true, 0);
@@ -2195,11 +2300,75 @@ namespace NthLife.UI.Tests
             AssertCardFits(popup);
             popup.Bind(MenuPresenter.AbandonLife(() => { }, () => { }));
             AssertCardFits(popup);
-            popup.Bind(MenuPresenter.Shop(() => { }, () => { }));
-            AssertCardFits(popup);
             var settings = new SettingsData { large_text = true };
             popup.Bind(MenuPresenter.Settings(settings, key => { }, () => { }, "10.20.30"));
             AssertCardFits(popup);
+        }
+
+        // 상점과 결제 상품 카드(그림·환불 안내)가 한 카드에 들어가고 글자가 폰트에 있어요 (게시판 29).
+        [Test]
+        public void StoreShopAndProductCardsFit()
+        {
+            OutfitData[] products = new Wardrobe(TestData.Outfits()).Products.ToArray();
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            foreach (Action restore in new Action[] { () => { }, null })
+            {
+                popup.Bind(StorePresenter.Shop(products, p => { }, () => { }, restore, () => { }, () => { }));
+                AssertStoreCard(popup);
+            }
+
+            var notes = new[] { StorePresenter.Thanks, StorePresenter.NotGranted };
+            foreach ((OutfitData outfit, string note) in products.Zip(notes, (o, n) => (o, n)))
+            {
+                popup.Bind(StorePresenter.Product(outfit, "시험 결제라 돈이 안 나가요", ("지금은 살 수 없어요", false),
+                    note, () => { }, () => { }, figure => figure.Dress(new Appearance(), outfit, "female", "high")));
+                AssertStoreCard(popup);
+            }
+        }
+
+        // 구매 내역(빈 것과 긴 것)과 복원 결과 카드도 그래요.
+        [Test]
+        public void StoreHistoryAndRestoreCardsFit()
+        {
+            var wardrobe = new Wardrobe(TestData.Outfits());
+            string product = wardrobe.Products.First().product;
+            var history = Enumerable.Range(0, 12).Select(i =>
+                new PurchaseData { product_id = product, bought_at = 1_790_000_000_000L }).ToList();
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            foreach (WorkCardData card in new[]
+            {
+                StorePresenter.History(history, wardrobe, () => { }),
+                StorePresenter.History(new PurchaseData[0], wardrobe, () => { }),
+                StorePresenter.Restored(2, () => { }), StorePresenter.Restored(0, () => { }),
+            })
+            {
+                popup.Bind(card);
+                AssertStoreCard(popup);
+            }
+        }
+
+        private static void AssertStoreCard(WorkCardPopup popup)
+        {
+            AssertCardFits(popup);
+            foreach (TMP_Text text in popup.GetComponentsInChildren<TMP_Text>())
+            {
+                foreach (char c in text.text.Replace("\n", string.Empty))
+                {
+                    Assert.That(text.font.HasCharacter(c, true, true), Is.True, $"폰트에 없는 글자 U+{(int)c:X4}");
+                }
+            }
+        }
+
+        // 산 결제 옷 두 벌까지 늘어선 옷장이 한 화면에 들어가요 (게시판 29).
+        [Test]
+        public void ClosetWithBoughtOutfitsFits()
+        {
+            var data = new ClosetData { coins = 99_999 };
+            data.owned.AddRange(new[] { "premium_white_suit", "premium_campus" });
+            ClosetView view = Build<ClosetView>();
+            view.Open(new Closet(data), new Appearance(), "female", "university", "humanities");
+            view.Select("shop_researcher"); // 이름과 코인 버는 법까지 가장 긴 고른 글
+            AssertFits(view);
         }
 
         // 사직서 확인 카드의 경고 줄(31자)이 카드 안에서 줄바꿈으로 들어가요.
@@ -2383,7 +2552,7 @@ namespace NthLife.UI.Tests
                 foreach (WorkTrack track in Enum.GetValues(typeof(WorkTrack)))
                 {
                     string rank = WorkRules.RankName(career, track, WorkRules.TopLevel);
-                    cards.Add(EndingPresenter.Farewell(79, rank, juniors, () => { }));
+                    cards.Add(EndingPresenter.Farewell(79, rank, juniors, () => { }, new Texture2D(114, 52)));
                 }
             }
 
@@ -2501,7 +2670,7 @@ namespace NthLife.UI.Tests
                 Living = 99_999_999_999L, PensionPaid = 99_999_999_999L,
             };
             WorkCardPopup popup = Build<WorkCardPopup>();
-            popup.Bind(EndingPresenter.Result(report, () => { }));
+            popup.Bind(EndingPresenter.Result(report, () => { }, new Texture2D(54, 52)));
             AssertCardFits(popup);
         }
 
@@ -2513,6 +2682,9 @@ namespace NthLife.UI.Tests
             Action none = () => { };
             popup.Bind(MenuPresenter.Menu(999999, none, none, none, none, none, none, none,
                 new CardButton { Label = "은퇴하기" }));
+            Assert.That(popup.GetComponentsInChildren<ClayButton>().Length, Is.EqualTo(8));
+            AssertCardFits(popup);
+            popup.Bind(MenuPresenter.Menu(999999, none, none, none, none, none, none, none, phone: none));
             Assert.That(popup.GetComponentsInChildren<ClayButton>().Length, Is.EqualTo(8));
             AssertCardFits(popup);
         }

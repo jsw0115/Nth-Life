@@ -40,6 +40,7 @@ namespace NthLife.UI
         private void GoToBed()
         {
             _nightWalk = true;
+            RollCry();
             _grade.Map.SetTapBubble(null);
             _grade.Map.Bubble(string.Empty);
             SettleForNight();
@@ -80,6 +81,7 @@ namespace NthLife.UI
         private void WakeUp()
         {
             _nightWalk = false;
+            _crying = false;
             _grade.Map.SetSleeping(false);
             if (_span != null || _loop == null || _loop.Kind == SlotKind.Hospital)
             {

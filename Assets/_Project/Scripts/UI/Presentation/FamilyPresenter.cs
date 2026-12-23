@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using NthLife.Gauges;
 using NthLife.Life;
+using UnityEngine;
 
 namespace NthLife.UI
 {
@@ -19,9 +20,11 @@ namespace NthLife.UI
             + " · 해마다 취미 덤";
 
         /// <summary>청혼 카드: [결혼하기][아직은][비혼으로 살기]. 두 길의 보상을 함께 보여 줘요 (결정 469).</summary>
-        public static WorkCardData ProposalCard(bool office, Action marry, Action later, Action unmarried)
+        public static WorkCardData ProposalCard(
+            bool office, Action marry, Action later, Action unmarried, string name = null)
         {
-            string who = office ? "사내 연애 상대가 청혼했어요" : "연애 상대가 청혼했어요";
+            string who = string.IsNullOrEmpty(name) ? "연애 상대가" : UiText.Subject(name);
+            who = (office ? "사내 연애 중인 " : string.Empty) + who + " 청혼했어요";
             return new WorkCardData
             {
                 Title = "프러포즈",
@@ -37,7 +40,8 @@ namespace NthLife.UI
         /// 결혼 카드: 배우자 직업과 능력 보너스. 신혼집으로 옮길 수 있으면 [신혼집으로 옮기기][지금 집에 살기], 아니면
         /// [확인]만 있어요 (결정 470).
         /// </summary>
-        public static WorkCardData WeddingCard(SpouseJob spouse, bool canMove, Action move, Action skip)
+        public static WorkCardData WeddingCard(
+            SpouseJob spouse, bool canMove, Action move, Action skip, Texture2D picture = null)
         {
             GaugeType gauge = CareerTable.SpouseAbility(spouse);
             string message = $"배우자 · {UiText.SpouseJobName(spouse)} · "
@@ -54,7 +58,10 @@ namespace NthLife.UI
                 buttons.Add(Button("확인", skip));
             }
 
-            return new WorkCardData { Title = "결혼했어요!", Message = message, Buttons = buttons };
+            return new WorkCardData
+            {
+                Title = "결혼했어요!", Message = message, Buttons = buttons, Picture = picture,
+            };
         }
 
         /// <summary>연애 쪽지 카드: 만났을 때와 헤어졌을 때 한 줄과 [확인]이에요 (결정 436·471).</summary>
@@ -84,37 +91,64 @@ namespace NthLife.UI
         }
 
         /// <summary>
-        /// [가족] 메뉴 카드: 나이와 관계, 미혼이나 연애 중이면 결혼·비혼 보상 두 줄과 [비혼으로 살기], [닫기]예요
-        /// (결정 469, 화면 명세 11-6). 자녀가 있으면 자녀마다 "첫째 하늘(딸) 3세"와 부모급여 줄(2026년 기준), 육아휴직
+        /// [가족] 메뉴 카드: 나이와 관계(상대 이름), 미혼이나 연애 중이면 결혼·비혼 보상 두 줄, 미혼이면 [비혼으로 살기],
+        /// [닫기]예요 (결정 469, 화면 명세 11-6, 게시판 5: 연애 중에는 [비혼으로 살기]를 숨겨요). propose가 있으면
+        /// [청혼하기]가 있어요 (게시판 3-3-3). 자녀가 있으면 자녀마다
+        /// "첫째 하늘(딸) 3세"와 부모급여 줄(2026년 기준), 육아휴직
         /// 중이면 남은 칸 줄이 붙어요 (결정 437·472·480). slotsDone은 지금 칸 수, leaveLeft는 남은 육아 칸이에요.
         /// </summary>
         public static WorkCardData FamilyMenu(FamilyLedger family, int age, Action stayUnmarried, Action close,
-            int slotsDone = 0, int leaveLeft = 0)
+            int slotsDone = 0, int leaveLeft = 0, string partner = null, Action propose = null, Action plan = null)
         {
-            string message = $"{age}세 · {UiText.RelationText(family)}" + ChildLines(family, slotsDone);
+            string with = string.IsNullOrEmpty(partner) ? string.Empty : $" · {partner}";
+            string message = $"{age}세 · {UiText.RelationText(family)}{with}" + ChildLines(family, slotsDone);
             if (leaveLeft > 0)
             {
                 message += $"\n육아휴직 남은 {leaveLeft}칸";
             }
 
-            var buttons = new List<CardButton>();
             if (family.Relation == Relation.Single || family.Relation == Relation.Dating)
             {
                 message += $"\n{s_marryReward}\n{s_singleReward}";
+            }
+
+            List<CardButton> buttons = MenuButtons(family, stayUnmarried, close, propose, plan);
+            return new WorkCardData { Title = "가족", Message = message, Buttons = buttons };
+        }
+
+        private static List<CardButton> MenuButtons(
+            FamilyLedger family, Action stayUnmarried, Action close, Action propose, Action plan)
+        {
+            var buttons = new List<CardButton>();
+            if (plan != null)
+            {
+                buttons.Add(Button("아기 계획", plan));
+            }
+
+            if (propose != null)
+            {
+                buttons.Add(Button("청혼하기", propose));
+            }
+
+            if (family.Relation == Relation.Single)
+            {
                 buttons.Add(Button("비혼으로 살기", stayUnmarried));
             }
 
             buttons.Add(Button("닫기", close));
-            return new WorkCardData { Title = "가족", Message = message, Buttons = buttons };
+            return buttons;
         }
 
         /// <summary>아기 소식 카드: [아이를 맞이하기][지금은 아니에요]예요 (결정 446). 문장은 제안 문구예요.</summary>
-        public static WorkCardData BirthCard(Action accept, Action decline)
+        public static WorkCardData BirthCard(
+            Action accept, Action decline, int children = 0, Texture2D picture = null)
         {
+            string who = children < s_ordinals.Length ? s_ordinals[children] + "가" : "아기가";
             return new WorkCardData
             {
                 Title = "아기 소식",
-                Message = $"아기가 찾아왔어요\n맞이하면 첫만남이용권을 받아요 {BaseYear}",
+                Message = $"{who} 찾아왔어요\n맞이하면 첫만남이용권을 받아요 {BaseYear}",
+                Picture = picture,
                 Buttons = new List<CardButton> { Button("아이를 맞이하기", accept), Button("지금은 아니에요", decline) },
             };
         }
@@ -150,9 +184,23 @@ namespace NthLife.UI
 
             string pay = UiText.Number(ParentalLeave.MonthlyPay(salary, 1));
             string message = $"쉬는 동안 월급 대신 휴직 급여를 받아요\n월 최대 {pay}원 {BaseYear}\n"
-                + "육아 칸에는 회복·실적·직장 사건이 없어요";
+                + "육아휴직 동안에는 회복·실적·직장 사건이 없어요";
             return new WorkCardData { Title = "육아휴직", Message = message, Buttons = buttons };
         }
+
+        /// <summary>"집이 좁아졌어요" 카드 (게시판 3-3-7): 더 넓은 집으로 옮기거나 지금 집에 살아요.</summary>
+        public static WorkCardData CrowdedHomeCard(
+            string moveLabel, string cost, bool canMove, Action move, Action stay) =>
+            new WorkCardData
+            {
+                Title = "집이 좁아졌어요",
+                Message = $"식구가 넷이 됐어요\n{cost}",
+                Buttons = new List<CardButton>
+                {
+                    new CardButton { Label = moveLabel, Click = move, Enabled = canMove },
+                    Button("지금 집에 살기", stay),
+                },
+            };
 
         private const string BaseYear = "(2026년 기준)";
 

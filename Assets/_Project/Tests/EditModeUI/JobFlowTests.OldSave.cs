@@ -24,7 +24,7 @@ namespace NthLife.UI.Tests
         private static readonly Dictionary<string, (Func<TownRig> Build, string[] Keys)> s_oldSaves =
             new Dictionary<string, (Func<TownRig> Build, string[] Keys)>
             {
-                ["수능 도중"] = (SuneungRig, new[] { "talents", "exam_scores", "area_starts" }),
+                ["수능 도중"] = (SuneungRig, new[] { "talents", "exam_scores", "area_starts", "exam_cuts" }),
                 ["휴학 뒤"] = (AfterLeaveRig, new[] { "new_cuts", "leave_kinds" }),
                 ["코딩 테스트 도중"] = (CodingTestRig,
                     new[] { "helps_left", "revealed", "picked", "explanation", "removed" }),
@@ -33,9 +33,28 @@ namespace NthLife.UI.Tests
                 {
                     "inbox_kinds", "inbox_days", "inbox_assignees", "situation_turns", "members_delegated", "members_moved",
                     "queue_days", "active_day", "large_text", "moments", "paid_level", "seen_words",
+                    "purchases", "transaction_id", "product_id", "bought_at",
                 }),
                 ["사직 뒤 취준"] = (() => ResignedRig(false), new[] { "prep_years_at_resign" }),
                 ["노후"] = (OldAgeRig, new[] { "spending_level", "child_helped" }),
+                ["연애 상대"] = (PartnerRig, new[] { "partner_name", "partner_gender", "broke_slot" }),
+                ["결혼 뒤"] = (WeddedRig, new[] { "baby_plan", "plan_due", "home_due" }),
+                ["연애 사정"] = (CourtingRig, new[]
+                {
+                    "partner_since", "partner_place", "meet_wait", "crisis_slot", "crisis_answer", "date_mood",
+                    "date_due", "rejected_slot",
+                }),
+                ["학교 사건"] = (SchoolEventRig, new[] { "school_events", "school_events_done" }),
+                ["지난 카드"] = (() => TownRig.AtAcademy(), new[] { "card_year", "last_cards" }),
+                ["수능 본 뒤"] = (ExamDoneRig, new[] { "cut_version", "delegate_play" }),
+                ["휴학 거절"] = (RefusedLeaveRig, new[] { "refused_slot" }),
+                ["할 일 예약"] = (ReservedRig, new[] { "reserved_id" }),
+                ["학점"] = (GradedRig, new[] { "grade_points", "grade_terms", "grade_last" }),
+                ["핸드폰"] = (PhoneRig, new[]
+                {
+                    "phone_days", "phone_messages", "phone_allowance", "phone_photos", "phone_tap_best", "phone_seed",
+                    "phone_months", "phone_spent", "phone_shares",
+                }),
             };
 
         private static readonly string[] s_newKeys = s_oldSaves.Values.SelectMany(s => s.Keys).ToArray();
@@ -45,6 +64,9 @@ namespace NthLife.UI.Tests
         // 옛 세이브에서 온 새 칸의 값이에요: 없음, 모르는 날(-1), 팀원 둘과 사건 세 종류의 0.
         private static readonly string[] s_asBefore =
             { "0", "false", "\"\"", "[]", "-1", "[-1]", "[0,0]", "[0,0,0]" };
+
+        // 옛 저장에 없으면 켤 때 채우는 칸이에요 (배우자 이름, 게시판 69). 채워지는 것은 OldSpouseGetsANameAndKeepsIt가 봐요.
+        private static readonly string[] s_filledOnResume = { "partner_name" };
 
         // JSON 값 하나: 목록, 글자(따옴표를 품을 수 있어요), 숫자·참거짓.
         private const string JsonValue = "(\\[[^\\]]*\\]|\"(?:\\\\.|[^\"\\\\])*\"|[^,}\\]]+)";
@@ -72,9 +94,45 @@ namespace NthLife.UI.Tests
             {
                 string json = SavedJson(old);
                 Assert.That(WithoutNewKeys(json), Is.EqualTo(WithoutNewKeys(SavedJson(full))), "예전 칸은 그대로예요");
-                foreach (string key in s_newKeys)
+                foreach (string key in s_newKeys.Except(s_filledOnResume))
                 {
                     Assert.That(ValuesOf(json, key).Except(s_asBefore), Is.Empty, key + "은 예전과 같아요");
+                }
+            }
+        }
+
+        // 옛 식으로 이미 끝낸 영역이 있는 수능은 옛 컷으로 매겨요 (91차 665: 옛 결과를 지켜요).
+        [Test]
+        public void OldExamInProgressKeepsOldCuts()
+        {
+            using (TownRig saved = SuneungRig())
+            {
+                saved.Call("SaveLife");
+                using (TownRig old = TownRig.Resumed(OldFiles(saved.Saves.Data, "exam_cuts")))
+                {
+                    var admission = old.Get<AdmissionSession>("_admissionSession");
+                    for (int area = 1; area < SuneungRules.Areas; area++)
+                    {
+                        admission.FinishArea(area, 60);
+                    }
+
+                    Assert.That(admission.Exam.CutVersion, Is.EqualTo(SuneungRules.PlayCuts));
+                }
+            }
+        }
+
+        // 옛 세이브의 어른은 지난 일(입학·졸업·첫 출근)의 사진이 지금 나이로 생기지 않아요 (게시판 3-5-5).
+        [Test]
+        public void OldAdultSaveDoesNotBackdatePhotos()
+        {
+            using (TownRig saved = BusyWorkRig())
+            {
+                SavedJson(saved);
+                Assert.That(saved.Get<Phone>("_phone").Photos, Is.Not.Empty, "지난 일이 있는 판이에요");
+                using (TownRig old = TownRig.Resumed(OldFiles(saved.Saves.Data)))
+                {
+                    old.Call("SaveLife");
+                    Assert.That(old.Get<Phone>("_phone").Photos, Is.Empty);
                 }
             }
         }
@@ -165,10 +223,12 @@ namespace NthLife.UI.Tests
         private static IEnumerable<string> ValuesOf(string json, string key) =>
             Regex.Matches(json, $"\"{key}\":{JsonValue}").Cast<Match>().Select(match => match.Groups[1].Value);
 
-        private static string WithoutNewKeys(string json)
+        private static string WithoutNewKeys(string json) => WithoutKeys(json, s_newKeys);
+
+        private static string WithoutKeys(string json, string[] keys)
         {
-            string old = Regex.Replace(json, $",\"(?:{string.Join("|", s_newKeys)})\":{JsonValue}", string.Empty);
-            foreach (string key in s_newKeys)
+            string old = Regex.Replace(json, $",\"(?:{string.Join("|", keys)})\":{JsonValue}", string.Empty);
+            foreach (string key in keys)
             {
                 Assert.That(old, Does.Not.Contain($"\"{key}\""), "키가 정말 없어요");
             }
@@ -177,18 +237,23 @@ namespace NthLife.UI.Tests
         }
 
         // 새 칸을 모르는 앱이 쓴 세이브 파일이에요. 읽는 쪽은 게임의 직렬화기 그대로예요.
-        private static MemorySaveStore OldFiles(SaveData data)
+        // keys를 주면 그 칸만 없는 세이브예요. 안 주면 새 칸이 모두 없어요.
+        private static MemorySaveStore OldFiles(SaveData data, params string[] keys)
         {
             var files = new MemorySaveStore();
-            new SaveSystem(files, new OldAppSerializer(), SaveKeys.App).Save(data);
+            var serializer = new OldAppSerializer(keys.Length > 0 ? keys : s_newKeys);
+            new SaveSystem(files, serializer, SaveKeys.App).Save(data);
             return files;
         }
 
         private sealed class OldAppSerializer : ISaveSerializer
         {
             private readonly UnitySaveSerializer _game = new UnitySaveSerializer();
+            private readonly string[] _keys;
 
-            public string ToJson(SaveData data) => WithoutNewKeys(_game.ToJson(data));
+            public OldAppSerializer(string[] keys) => _keys = keys;
+
+            public string ToJson(SaveData data) => WithoutKeys(_game.ToJson(data), _keys);
 
             public SaveData FromJson(string json) => _game.FromJson(json);
         }
@@ -205,6 +270,16 @@ namespace NthLife.UI.Tests
             admission.FinishArea(0, 60);
             admission.StartArea();
             rig.Call("ShowExamArea");
+            return rig;
+        }
+
+        // 네 영역을 모두 맡겨 수능 결과를 보고 있어요.
+        private static TownRig ExamDoneRig()
+        {
+            TownRig rig = TownRig.Build();
+            EnterAfterHighSchool(rig, "female", GaugeType.Language);
+            rig.Get<AdmissionSession>("_admissionSession").ChooseTrack(SuneungRules.Science);
+            rig.Call("ShowExamResult");
             return rig;
         }
 
@@ -267,7 +342,59 @@ namespace NthLife.UI.Tests
             });
             rig.Saves.Data.account.settings.large_text = true;
             rig.Saves.Data.account.seen_words = 1;
+            rig.Saves.Data.account.purchases.Add(
+                new PurchaseData { transaction_id = "t1", product_id = "outfit_premium_campus", bought_at = 1L });
             rig.Get<LifeCoins>("_coins").ForPromotion(2); // 취업 코인은 첫 출근 때 이미 받았어요
+            return rig;
+        }
+
+        // 놓친 수업 사건 하나가 "할 일"에 있어요.
+        private static TownRig SchoolEventRig()
+        {
+            TownRig rig = TownRig.AtAcademy();
+            var events = rig.Get<SchoolEvents>("_schoolEvents");
+            int kind = (int)SchoolEventKind.Class;
+            events.Restore(new List<int> { kind, 20, 0, 1, kind, 40, 0, 1 });
+            events.Choose(events.Missed[0], 0, rig.Session);
+            return rig;
+        }
+
+        private static TownRig RefusedLeaveRig()
+        {
+            TownRig rig = TownRig.Build();
+            EnterUniversity(rig, "female");
+            rig.Call("OnLeaveDeclined");
+            return rig;
+        }
+
+        private static TownRig GradedRig()
+        {
+            TownRig rig = RefusedLeaveRig();
+            rig.Session.Choose(rig.Session.BeginSlot().Affordable[0]); // 2학년 1학기 칸
+            rig.Call("NextSlot"); // 다음 칸의 카드를 저장해서 옛 세이브도 같은 카드예요
+            return rig;
+        }
+
+        private static TownRig ReservedRig()
+        {
+            TownRig rig = TownRig.AtAcademy();
+            rig.Loop.Reserve(rig.Session.OptionsAt(Place.Academy, rig.Session.SlotsDone + 1)[0]);
+            return rig;
+        }
+
+        private static TownRig PhoneRig()
+        {
+            TownRig rig = TownRig.AtAcademy();
+            var phone = rig.Get<Phone>("_phone");
+            for (int i = 0; i < Phone.MarketMonthDays; i++)
+            {
+                phone.PassDay(PhoneStage.High, false, false);
+            }
+
+            phone.AddAllowance(1000);
+            phone.AddPhoto(PhotoKind.Entrance, 17);
+            phone.RecordTaps(3);
+            phone.Buy(0);
             return rig;
         }
 

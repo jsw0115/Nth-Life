@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using NthLife.Life;
 
 namespace NthLife.Characters
@@ -34,6 +35,9 @@ namespace NthLife.Characters
             nameof(EndingKind.InvestGod), nameof(EndingKind.Ceo), nameof(EndingKind.Cto), nameof(EndingKind.Fire),
             nameof(EndingKind.FullRetirement), nameof(EndingKind.HappyOld), nameof(EndingKind.EarlyEnd),
         };
+
+        /// <summary>학교 사건 업적에 필요한 수예요. 초안 (게시판 34).</summary>
+        public const int SchoolEventGoal = 5;
 
         /// <summary>인생 정산에서 채운 업적이에요 (ACH-14·17). badges는 정산을 마친 계정의 뱃지예요.</summary>
         public static IReadOnlyList<string> LifeEnd(List<string> badges, int age)
@@ -91,6 +95,19 @@ namespace NthLife.Characters
             Check(met, grade == SuneungTopGrade, AchievementTable.SuneungS);
             return met;
         }
+
+        /// <summary>학교 생활로 채운 업적이에요 (ACH-19·20). 학기는 고교의 1학기·2학기 칸이에요.</summary>
+        public static IReadOnlyList<string> School(int events, IReadOnlyList<SlotRecord> history, int highSchoolSlots)
+        {
+            var met = new List<string>();
+            Check(met, events >= SchoolEventGoal, AchievementTable.SchoolStar);
+            Check(met, history.Any(record => IsAttendedTerm(record, highSchoolSlots)), AchievementTable.TermAttendance);
+            return met;
+        }
+
+        private static bool IsAttendedTerm(SlotRecord record, int highSchoolSlots) =>
+            record.SlotIndex < highSchoolSlots && record.SlotIndex % GameCalendar.SlotsPerYear is 0 or 2
+            && !SchoolLifeSession.IsForcedLabel(record.Label);
 
         /// <summary>연속 출석일로 채운 업적이에요 (ACH-11). 30일 이상이면 개근상이에요.</summary>
         public static IReadOnlyList<string> Attendance(int streak)

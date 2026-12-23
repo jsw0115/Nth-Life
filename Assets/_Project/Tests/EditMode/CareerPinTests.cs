@@ -69,9 +69,9 @@ namespace NthLife.Tests
             Assert.That(JobPrepRules.Practice(1, career, Education.University).title, Is.EqualTo(second));
         }
 
-        // 순서: 기본, 대학, 취업학교, 능력, 경력, 자격증, 코딩, 전공, 스터디, 정장, 연습.
-        [TestCase(Career.Developer, new[] { 50, 5, 0, 2, 4, 6, 6, 5, 2, 1, 0 })]
-        [TestCase(Career.Office, new[] { 50, 5, 0, 2, 4, 6, 0, 5, 2, 1, 2 })]
+        // 순서: 기본, 대학, 취업학교, 능력, 경력, 자격증, 코딩, 전공, 스터디, 정장, 연습, 학점(게시판 22).
+        [TestCase(Career.Developer, new[] { 50, 5, 0, 2, 4, 6, 6, 5, 2, 1, 0, 0 })]
+        [TestCase(Career.Office, new[] { 50, 5, 0, 2, 4, 6, 0, 5, 2, 1, 2, 0 })]
         public void RateParts(Career career, int[] expected)
         {
             var profile = new HireProfile

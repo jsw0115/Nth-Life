@@ -106,6 +106,10 @@ namespace NthLife.DataModels
         public int talent_count;
         /// <summary>학교 성장의 게이지별 소수 이월 (Dictionary를 GaugeType 차례 배열로, S15).</summary>
         public double[] growth_carry = new double[LifeSaveSizes.Gauges];
+        /// <summary>카드 보기를 마지막으로 뽑은 해 + 1 (91차 665). 옛 세이브는 0이에요.</summary>
+        public int card_year;
+        /// <summary>지난 카드 칸에 나온 보기 id (게시판 6). 다음 카드 칸에서 빼요.</summary>
+        public List<string> last_cards = new List<string>();
     }
 
     /// <summary>지난 칸 기록 한 줄이에요 (<c>SlotRecord</c>).</summary>
@@ -182,6 +186,8 @@ namespace NthLife.DataModels
         public int choice_year = -1;
         /// <summary>칸 사이에 장소를 눌러 바로 고른 칸 번호 (없으면 -1, 결정 405).</summary>
         public int picked_for_slot = -1;
+        /// <summary>장소에서 고른 "다음에 할 일" 보기 id (없으면 빈 글자, 게시판 1).</summary>
+        public string reserved_id = "";
         /// <summary>말풍선 감독.</summary>
         public BubbleSaveData bubble = new BubbleSaveData();
     }
@@ -256,6 +262,10 @@ namespace NthLife.DataModels
         public List<int> exam_scores = new List<int>();
         /// <summary>지금 영역의 놀이를 시작한 횟수 (게시판 14). 옛 세이브는 0이에요.</summary>
         public int area_starts;
+        /// <summary>이 시험의 [맡기기] 놀이 점수 (91차 670). 아직 안 뽑았거나 옛 세이브는 0이에요.</summary>
+        public int delegate_play;
+        /// <summary>보는 중인 수능이 새 컷이면 3, 아니면 0이에요 (91차 665). 칸이 없고 끝낸 영역이 있으면 옛 컷이에요.</summary>
+        public int exam_cuts;
     }
 
     /// <summary>수능 결과예요 (<c>SuneungResult</c>).</summary>
@@ -278,6 +288,8 @@ namespace NthLife.DataModels
         public string grade = "";
         /// <summary>놀이를 넣고 다시 정한 등급 컷으로 본 수능인지 (게시판 14). 옛 세이브는 false예요.</summary>
         public bool new_cuts;
+        /// <summary>컷을 올린 뒤의 시험이면 3, 아니면 0(new_cuts로 읽어요, 91차 665).</summary>
+        public int cut_version;
     }
 
     /// <summary>
@@ -307,6 +319,13 @@ namespace NthLife.DataModels
         public int breakups;
         /// <summary>다녀온 휴학 종류들 (<c>LeaveKind</c>). 옛 세이브는 빈 목록이에요 (게시판 10).</summary>
         public List<int> leave_kinds = new List<int>();
+        /// <summary>휴학을 거절한 칸 (없으면 -1, 게시판 6).</summary>
+        public int refused_slot = -1;
+
+        /// <summary>학기 학점 점수 합, 매긴 학기 수, 바로 앞 학기 점수 (게시판 22). 옛 세이브는 0이에요.</summary>
+        public int grade_points;
+        public int grade_terms;
+        public int grade_last;
     }
 
     /// <summary>

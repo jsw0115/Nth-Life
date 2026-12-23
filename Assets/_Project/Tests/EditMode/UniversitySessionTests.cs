@@ -30,7 +30,7 @@ namespace NthLife.Tests
             }
 
             _admission = new AdmissionSession(_school, TestData.Schools(), TestData.Universities(),
-                new FakeRandom(0.5, 0.5, 0.5, 0.5, 0.0));
+                new FakeRandom(0.0), new PlayRandom());
             _admission.ChooseTrack("science");
             _admission.ContinueToPath();
             if (junior)
@@ -93,7 +93,7 @@ namespace NthLife.Tests
             }
 
             var admission = new AdmissionSession(skipped, TestData.Schools(), TestData.Universities(),
-                new FakeRandom(0.5, 0.5, 0.5, 0.5));
+                new FakeRandom(), new PlayRandom());
             admission.ChooseTrack("science");
             admission.ContinueToPath();
             var early = new UniversitySession(skipped, admission, TestData.Universities(), new FakeRandom());
@@ -119,9 +119,7 @@ namespace NthLife.Tests
         public void BillAtTermStartsOnly()
         {
             Enroll();
-            Assert.That(_univ.NextStep(), Is.EqualTo(CampusStep.LeaveOffer));
-            _univ.DeclineLeave();
-            Assert.That(_univ.NextStep(), Is.EqualTo(CampusStep.TermBill));
+            Assert.That(_univ.NextStep(), Is.EqualTo(CampusStep.TermBill), "첫해에는 휴학을 묻지 않아요 (게시판 6)");
             _univ.SettleTerm(false, false);
             Assert.That(_univ.NextStep(), Is.EqualTo(CampusStep.None));
             _school.Choose(_school.BeginSlot().Affordable[0]);
@@ -318,8 +316,85 @@ namespace NthLife.Tests
             long money = _school.Money;
             int stamina = _school.Gauges.Get(GaugeType.Stamina);
             _univ.TakeLeave(LeaveKind.PartTimeYear);
-            Assert.That(_school.Money, Is.EqualTo(money + 3000000));
+            Assert.That(_school.Money, Is.EqualTo(money + UniversityRules.PartTimeYearPay));
             Assert.That(_school.Gauges.Get(GaugeType.Stamina), Is.EqualTo(stamina - 15));
+        }
+
+        // 첫해에는 안 묻고, 거절하면 한 해 쉬었다 물어요 (게시판 6). 거절한 해는 저장에 남아요.
+        [Test]
+        public void LeaveIsAskedFromTheSecondYearAndRestsAfterRefusal()
+        {
+            Enroll("female");
+            var asked = new bool[4];
+            for (var year = 0; year < asked.Length; year++)
+            {
+                asked[year] = _univ.NextStep() == CampusStep.LeaveOffer;
+                PlaySlots(GameCalendar.SlotsPerYear);
+            }
+
+            Assert.That(asked, Is.EqualTo(new[] { false, true, false, true }));
+        }
+
+        [Test] // 1학기·2학기만 학점을 세요 (게시판 22)
+        public void OnlyTermSlotsAreGraded()
+        {
+            Enroll("female");
+            PlaySlots(GameCalendar.SlotsPerYear);
+            Assert.That(_univ.ToSave().grade_terms, Is.EqualTo(2));
+            Assert.That(_univ.Grade, Is.Not.Null);
+        }
+
+        [Test] // 바로 앞 학기가 A면 성적 장학금 50만 원이 따로 붙고, 아니면 안 붙어요 (91차 668)
+        public void MeritScholarshipFollowsTheLastTermOnly()
+        {
+            Enroll("female", tier: 3); // 낼 돈이 남는 형편이에요 (결정 659)
+            TermBill plain = _univ.CurrentBill();
+            UniversitySaveData data = _univ.ToSave();
+            data.grade_points = UniversityRules.GradeAPoints;
+            data.grade_terms = 1;
+            data.grade_last = UniversityRules.GradeAPoints;
+            TermBill merit = Resumed(data).CurrentBill();
+            Assert.That(merit.Merit, Is.EqualTo(500_000));
+            Assert.That(merit.Scholarship, Is.EqualTo(plain.Scholarship), "국가장학금은 그대로예요");
+            Assert.That(merit.NetTuition, Is.EqualTo(plain.NetTuition - 500_000));
+            data.grade_last = UniversityRules.GradeAPoints - 1;
+            TermBill other = Resumed(data).CurrentBill();
+            Assert.That(other.Merit, Is.EqualTo(0));
+            Assert.That(other.NetTuition, Is.EqualTo(plain.NetTuition));
+        }
+
+        // 집에서 내 주는 몫을 먼저 빼고, 성적 장학금은 남은 돈까지만 붙어요 (결정 659·668).
+        [TestCase(0, 0, 500_000, 0)]
+        [TestCase(3, 1_500_000, 500_000, 1_000_000)]
+        [TestCase(4, 3_500_000, 0, 0)]
+        public void FamilyShareComesBeforeTheMeritScholarship(int tier, int family, int merit, int net)
+        {
+            Enroll("female", tier: tier);
+            UniversitySaveData data = _univ.ToSave();
+            data.grade_points = data.grade_last = UniversityRules.GradeAPoints;
+            data.grade_terms = 1;
+            TermBill bill = Resumed(data).CurrentBill();
+            Assert.That((bill.FamilyHelp, bill.Merit, bill.NetTuition), Is.EqualTo((family, merit, net)));
+        }
+
+        private UniversitySession Resumed(UniversitySaveData data)
+        {
+            var univ = new UniversitySession(_school, _admission, TestData.Universities(), new FakeRandom());
+            univ.Restore(data);
+            return univ;
+        }
+
+        [Test] // 전공 공부 A, 다른 공부 B, 그 밖 C. 평균 3.5부터 A, 2.5부터 B (91차 668)
+        public void TermPointsAndLetters()
+        {
+            var major = new ChoiceData { id = "choice_univ_major_reading", category = "study" };
+            Assert.That(UniversityRules.TermPoints(major), Is.EqualTo(UniversityRules.GradeAPoints));
+            var other = new ChoiceData { category = "study" };
+            Assert.That(UniversityRules.TermPoints(other), Is.EqualTo(UniversityRules.GradeBPoints));
+            Assert.That(UniversityRules.TermPoints(null), Is.EqualTo(UniversityRules.GradeCPoints));
+            Assert.That(UniversityRules.GradeLetter(3.5), Is.EqualTo('A'));
+            Assert.That(UniversityRules.GradeLetter(2.5), Is.EqualTo('B'));
+            Assert.That(UniversityRules.GradeLetter(2.4), Is.EqualTo('C'));
         }
 
         [Test]
@@ -339,6 +414,7 @@ namespace NthLife.Tests
         public void LeaveYearDoesNotSkipBill()
         {
             Enroll("female");
+            PlaySlots(GameCalendar.SlotsPerYear);
             Assert.That(_univ.NextStep(), Is.EqualTo(CampusStep.LeaveOffer));
             _univ.TakeLeave(LeaveKind.PartTimeYear);
             Assert.That(_univ.NextStep(), Is.EqualTo(CampusStep.TermBill));
@@ -659,11 +735,12 @@ namespace NthLife.Tests
         {
             Enroll(rules: NoAllowanceRules());
             int end = _school.UniversityEndSlot;
-            int bills = PlayUniversitySlots(2 * GameCalendar.SlotsPerYear, seasonal: false);
-            Assert.That(_school.SlotsDone, Is.EqualTo(_school.UniversityEndSlot - 2 * GameCalendar.SlotsPerYear));
-            Assert.That(_univ.NextStep(), Is.EqualTo(CampusStep.LeaveOffer), "집을 골라도 다음 해 휴학 제안이 와요");
+            int bills = PlayUniversitySlots(3 * GameCalendar.SlotsPerYear, seasonal: false);
+            Assert.That(_school.SlotsDone, Is.EqualTo(_school.UniversityEndSlot - GameCalendar.SlotsPerYear));
+            // 2학년에 거절해서 한 해 쉬고 4학년에 다시 물어요 (게시판 6)
+            Assert.That(_univ.NextStep(), Is.EqualTo(CampusStep.LeaveOffer), "집을 골라도 휴학 제안이 다시 와요");
             Assert.That(_univ.IsGraduated, Is.False);
-            bills += PlayUniversitySlots(2 * GameCalendar.SlotsPerYear, seasonal: false);
+            bills += PlayUniversitySlots(GameCalendar.SlotsPerYear, seasonal: false);
             Assert.That(bills, Is.EqualTo(8), "계절학기를 안 들어도 청구는 같아요");
             Assert.That(_school.UniversityEndSlot, Is.EqualTo(end));
             Assert.That(_school.SlotsDone, Is.EqualTo(end));

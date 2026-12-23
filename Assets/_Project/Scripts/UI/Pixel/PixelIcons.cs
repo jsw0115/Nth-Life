@@ -7,7 +7,7 @@ namespace NthLife.UI
     /// 화면 위에 올리는 작은 도트 아이콘이에요 (결정 305의 도트 톤). 폰트에 ♪·▶ 같은 글리프가 없을 수 있어서
     /// <see cref="PixelCanvas"/>로 직접 그려요. 처음 쓸 때 한 번 그리고 기억해 둬요 (씬에 저장되지 않아 실행할 때 끼워요).
     /// </summary>
-    public static class PixelIcons
+    public static partial class PixelIcons
     {
         /// <summary>말풍선 그림 한 변의 점 수.</summary>
         public const int BubbleSize = 22;

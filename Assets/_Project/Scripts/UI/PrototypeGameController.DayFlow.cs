@@ -29,9 +29,11 @@ namespace NthLife.UI
         private void Update()
         {
             ReturnToOldAge();
+            UpdatePhone();
             if (!TimeRuns())
             {
                 HideBubbleUnderPopup();
+                HidePlanBar();
                 return;
             }
 
@@ -45,9 +47,10 @@ namespace NthLife.UI
             ShowHint();
         }
 
-        // 날짜가 흐르는지: 마을이 보이고 팝업(카드·[돈] 메뉴 포함)이 없을 때만이에요. 노후에는 흐르지 않아요 (결정 488).
+        // 날짜가 흐르는지: 마을이 보이고 카드가 없을 때만이에요. [돈] 메뉴(E-10)와 핸드폰(결정 586)은 보는 동안 흐르고
+        // 고르는 순간만 멈춰요. 노후에는 흐르지 않아요 (결정 488).
         private bool TimeRuns() =>
-            _loop != null && !_touring && !Retired && _grade.gameObject.activeSelf && !PopupOpen();
+            _loop != null && !_touring && !Retired && _grade.gameObject.activeSelf && !CardOpen() && !PhoneChoosing;
 
         private void HideBubbleUnderPopup()
         {
@@ -60,6 +63,8 @@ namespace NthLife.UI
         private void Advance(float seconds)
         {
             TickTown(seconds);
+            TickCelebration(seconds);
+            HideStalePlanBar();
 
             // 직장 사건 말풍선은 배속과 관계없이 실제 시간으로 줄어요 (구현계획_직장말풍선 E5). 멈칫하거나 앱으로 돌아온
             // 프레임에 말풍선이 한꺼번에 사라지지 않게 한 번에 MaxStep까지만 흘려요.
@@ -94,6 +99,7 @@ namespace NthLife.UI
                 ShowActivity(); // 지친 자세와 "너무 힘들어..."를 지워요 (게시판 54)
             }
 
+            _loop.BubbleCovered = ShownWorkEvent() != null;
             if (_loop.Tick(seconds))
             {
                 OnSlotDone();
@@ -164,6 +170,8 @@ namespace NthLife.UI
             var loop = new TownLoop(_session, _rules, new SystemRandom(Environment.TickCount)) { Speed = _speed };
             loop.DayPassed += _ => _dayPassed = _daySaveDue = true;
             loop.DayPassed += OnWorkDay; // 직장이면 25일마다 월급 (직장 뼈대 설계 3-3)
+            loop.DayPassed += OnSchoolDay;
+            loop.DayPassed += OnPhoneDay;
             loop.SleepChanged += OnSleepChanged; // 밤에는 집에 가서 자요 (결정 388)
             _grade.SetSpeed(_speed);
             return loop;
@@ -184,6 +192,8 @@ namespace NthLife.UI
         }
 
         // 날짜 줄·시간대 빛깔·말풍선을 매 프레임, 게이지·돈은 하루가 지났을 때만 새로 보여 줘요.
+        private bool OnBreak => _session != null && _session.IsVacation(_session.SlotsDone);
+
         private void ShowDay()
         {
             ShowOffice(ShowNewDay());
@@ -192,9 +202,11 @@ namespace NthLife.UI
             int clock = ClockNow;
             _grade.Map.SetDim(_span == null && _loop.Paused);
             _grade.Map.SetClock(clock);
-            _grade.Map.SetSeason(SeasonNow);
+            _grade.Map.SetSeason(SeasonNow, OnBreak);
             _grade.Map.SetDate(DateLine(TimeOfDay.PhaseOf(clock)));
             ShowBubble();
+            ShowHeadMark();
+            ShowHolidayVisit();
             ShowKaltoeIfPending(); // 다른 화면에 가려 못 띄운 칼퇴 안내를 마을이 보일 때 다시 띄워요
             ShowLotteryFloat(); // 칸의 마지막 날이라 기다린 복권 글자·돈 소식도 마을이 보일 때 띄워요
             ShowHousingNotes(); // 신용·청년월세·잔소리 쪽지도 돈 칩 글자로 (복권 글자가 끝난 뒤)
@@ -205,22 +217,25 @@ namespace NthLife.UI
             ExplainNewWord();
         }
 
-        // 직장 사건 말풍선이 떠 있으면 그것을, 아니면 능력치 말풍선을 보여 줘요 (구현계획_직장말풍선 E7).
+        // 직장 사건 말풍선이 먼저예요 (구현계획_직장말풍선 E7). 학교 사건은 안 누르면 계속 남아서, 4초면 사라지는 능력치
+        // 말풍선을 그 앞에 보여 줘요 (결정 580).
         private void ShowBubble()
         {
-            if (ShowWorkEventBubble())
+            CloseFestivalIfDone();
+            if (ShowWorkEventBubble() || ShowCryBubble())
             {
                 return;
             }
 
             Bubble bubble = _span == null ? _loop.Bubble : null;
-            if (bubble == null)
+            if (bubble != null)
+            {
+                _grade.Map.SetTapBubble(UiText.BubbleLabel(bubble.Gauge), bubble.Remaining);
+            }
+            else if (!ShowSchoolEventBubble())
             {
                 _grade.Map.SetTapBubble(null);
-                return;
             }
-
-            _grade.Map.SetTapBubble(UiText.BubbleLabel(bubble.Gauge), bubble.Remaining);
         }
 
         // 지금 시계(분, 결정 389). 한 해 기간에는 기간의 시계예요 (그동안 칸 시계는 멈춰 있어요).
@@ -267,7 +282,7 @@ namespace NthLife.UI
         private void OnBubbleTapped()
         {
             SoundPlayer.Play(SfxId.Tap);
-            if (ClaimWorkEvent())
+            if (ClaimWorkEvent() || ClaimCry() || (_loop?.Bubble == null && OpenSchoolCard()))
             {
                 return;
             }
@@ -319,6 +334,7 @@ namespace NthLife.UI
             _grade.Map.SetTapBubble(null);
             _grade.Map.JumpHome();
             ShowSpanScene();
+            SettleCrisisNow();
             SaveLifeIfAllowed();
             ShowSpanCard(kind == LeaveKind.Military ? UniversityPresenter.Enlisted() : null);
         }

@@ -35,7 +35,7 @@ namespace NthLife.UI
             _sound.Flush();
         }
 
-        // 창이 떠 있던 동안에는 시간이 멈춰서, 그때 바뀐 돈은 창에서 누른 일(사고팔기·갚기·결혼 등)이에요.
+        // 창이 떠 있던 동안 바뀐 돈은 창에서 누른 일(사고팔기·갚기·결혼 등)이거나 [돈] 메뉴 밑에서 들어온 월급이에요.
         private void HearPopup()
         {
             bool open = PopupOpen();

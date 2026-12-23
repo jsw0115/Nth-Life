@@ -71,7 +71,10 @@ namespace NthLife.UI
             RectTransform tagRow = Ui.RowNode(right, "StateRow", 0);
             tagRow.GetComponent<UnityEngine.UI.HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleRight;
             Color fill = ok ? UiTheme.GoodSoft : UiTheme.DangerSoft;
-            Ui.Tag(tagRow, data.State, fill, ok ? UiTheme.Good : UiTheme.DangerInk);
+            TMP_Text state = Ui.Tag(tagRow, data.State, fill, ok ? UiTheme.Good : UiTheme.DangerInk);
+            // 긴 보너스 글이 있어도 "입학 가능"이 잘리지 않게 오른쪽 칸은 꼬리표보다 좁아지지 않아요 (결정 650).
+            int padding = state.transform.parent.GetComponent<UnityEngine.UI.LayoutGroup>().padding.horizontal;
+            right.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().minWidth = state.preferredWidth + padding;
         }
     }
 }

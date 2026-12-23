@@ -169,9 +169,10 @@ namespace NthLife.UI
         private void OpenMenu()
         {
             Action abandon = LifeStarted ? () => Guarded(AskAbandonLife) : (Action)null;
+            Action phone = LifeStarted && Retired ? () => Guarded(OpenPhoneFromOldAge) : (Action)null;
             ShowCard(MenuPresenter.Menu(_closet.Coins, () => Guarded(OpenClosetFromCard), () => Guarded(OpenShop),
                 () => Guarded(OpenAchievements), () => Guarded(OpenSettings), () => Guarded(CloseWorkCard), abandon,
-                FamilyMenuAction(), RetireMenuButton()));
+                FamilyMenuAction(), RetireMenuButton(), phone));
         }
 
         // 판 포기 확인 카드예요. [포기하기]는 판을 버리고, [취소]는 메뉴로 돌아가요 (결정 433).
@@ -200,12 +201,6 @@ namespace NthLife.UI
         {
             _workCard.Hide();
             OpenCloset();
-        }
-
-        // 상점은 안내 카드 하나예요. 코인 옷은 옷장에서 사요 (결정 378).
-        private void OpenShop()
-        {
-            ShowCard(MenuPresenter.Shop(() => Guarded(OpenClosetFromCard), () => Guarded(OpenMenu)));
         }
 
         private void OpenSettings()
