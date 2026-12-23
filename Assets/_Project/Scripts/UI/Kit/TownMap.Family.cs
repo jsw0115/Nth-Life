@@ -28,11 +28,13 @@ namespace NthLife.UI
     // 한 장면에 나 말고 PeopleSlots명까지라 가족이 먼저이고 남는 자리에 붙박이가 서요.
     public sealed partial class TownMap
     {
+        private const float DateGap = 0.1f; // 거리에서 상대가 서는 옆 간격 (그림 가로 비율)
         private readonly List<FamilyMember> _household = new List<FamilyMember>();
         private readonly List<Image> _thingImages = new List<Image>();
         private IReadOnlyList<PixelScenes.Person> _standing;
         private List<PixelScenes.Desk> _things = new List<PixelScenes.Desk>();
         private (bool crib, bool crawl, bool toys) _babyThings;
+        private FamilyMember _date; // 사귀는 상대 (카페·거리에 함께 서요)
 
         /// <summary>지금 장면에 선 사람들이에요 (나 말고, 앞에서부터 PeopleSlots명이 보여요).</summary>
         public IReadOnlyList<PixelScenes.Person> Standing => _standing;
@@ -61,6 +63,30 @@ namespace NthLife.UI
             }
         }
 
+        /// <summary>사귀는 상대예요. 카페와 거리에서 손님 한 사람 자리에 서요. null이면 없어요 (게시판 3-3-1).</summary>
+        public void SetSweetheart(FamilyMember sweetheart)
+        {
+            _date = sweetheart;
+            if (CurrentScene != null && DateScene(CurrentScene))
+            {
+                DressPeople(CurrentScene);
+                Apply();
+            }
+        }
+
+        private static bool DateScene(string scene) => scene == "cafe" || scene == "street" || scene == "street_work";
+
+        // 마지막 손님 자리를 상대가 써요. 거리에서는 내가 가는 곳 옆이에요.
+        private IReadOnlyList<PixelScenes.Person> WithDate(string scene, IReadOnlyList<PixelScenes.Person> own)
+        {
+            var people = new List<PixelScenes.Person>(own);
+            int last = people.Count - 1;
+            Vector2 spot = scene == "cafe" ? people[last].spot
+                : PixelScenes.StreetStand(Places.StopOf(At(_place))) + new Vector2(DateGap, 0f);
+            people[last] = Stand(_date, spot);
+            return people;
+        }
+
         private IReadOnlyList<PixelScenes.Person> Compose(string scene)
         {
             bool companions = _companions != null && scene == _away;
@@ -68,6 +94,11 @@ namespace NthLife.UI
             bool home = scene != _away && PixelScenes.IsHome(scene);
             (bool crib, bool crawl, bool toys) = _babyThings;
             _things = home ? PixelScenes.FamilyThings(scene, crib, crawl, toys) : new List<PixelScenes.Desk>();
+            if (_date != null && scene != _away && DateScene(scene) && own != null && own.Count > 0)
+            {
+                return WithDate(scene, own);
+            }
+
             if (_household.Count == 0 || !home)
             {
                 return own;

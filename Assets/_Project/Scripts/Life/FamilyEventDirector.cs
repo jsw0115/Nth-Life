@@ -12,6 +12,8 @@ namespace NthLife.Life
         MetPartner,
         /// <summary>헤어졌어요.</summary>
         BrokeUp,
+        /// <summary>헤어질 위기 (게시판 3-3-2).</summary>
+        Crisis,
     }
 
     /// <summary>
@@ -55,20 +57,34 @@ namespace NthLife.Life
             Breakups = breakups;
         }
 
+        /// <summary>헤어져요.</summary>
+        public void BreakUp()
+        {
+            Dating = false;
+            Breakups++;
+        }
+
+        /// <summary>[괜찮아요] (게시판 3-3-1): 사귀지 않은 것으로 해요. 이별로 세지 않아요.</summary>
+        public void Decline() => Dating = false;
+
         /// <summary>
-        /// 한 번 굴려요.
+        /// 한 번 굴려요. hold면 이별이 뽑혀도 바꾸지 않고 Crisis를 돌려줘요.
         /// </summary>
-        public FamilyEvent Roll()
+        public FamilyEvent Roll(bool hold = false, double breakupFactor = 1.0)
         {
             if (Dating)
             {
-                if (_random.NextDouble() >= _breakupChance)
+                if (_random.NextDouble() >= _breakupChance * breakupFactor)
                 {
                     return FamilyEvent.None;
                 }
 
-                Dating = false;
-                Breakups++;
+                if (hold)
+                {
+                    return FamilyEvent.Crisis;
+                }
+
+                BreakUp();
                 return FamilyEvent.BrokeUp;
             }
 

@@ -182,6 +182,190 @@ namespace NthLife.UI.Tests
             return rig.Map.Mark;
         }
 
+        // 만남 카드는 누구를 어디서 만났는지 보여 줘요. [괜찮아요]면 사귀지 않고 멘탈이 돌아가요 (게시판 3-3-1).
+        [Test]
+        public void MeetCardCanBeDeclined()
+        {
+            using (TownRig rig = AgedRig(30))
+            {
+                rig.Session.AddGauge(GaugeType.Mental, -30);
+                int before = rig.Session.Gauges.Get(GaugeType.Mental);
+                Meet(rig);
+                Assert.That(CardTitle(rig), Is.EqualTo("새 인연"));
+                string name = rig.Get<Partner>("_partner").Name;
+                Assert.That(CardText(rig), Does.Contain(name).And.Contain("에서"));
+                ClickCard(rig, "괜찮아요");
+                FamilyLedger family = rig.Get<FinanceSession>("_finance").Family;
+                Assert.That((family.Relation, family.Breakups), Is.EqualTo((Relation.Single, 0)));
+                Assert.That(rig.Session.Gauges.Get(GaugeType.Mental), Is.EqualTo(before));
+                Assert.That(rig.Get<Partner>("_partner").Name, Is.Empty);
+            }
+        }
+
+        // 답하지 않은 만남은 사귀는 중이고 저장돼서, 이어 하면 카드가 다시 떠요 (E-08).
+        [Test]
+        public void UnansweredMeetIsSaved()
+        {
+            using (TownRig rig = AgedRig(30))
+            {
+                Meet(rig);
+                Partner partner = rig.Get<Partner>("_partner");
+                using (TownRig resumed = TownRig.Resumed(rig.Files))
+                {
+                    Assert.That(resumed.Get<Partner>("_partner").Name, Is.EqualTo(partner.Name));
+                    resumed.Call("ShowFamilyCardIfDue");
+                    Assert.That(CardTitle(resumed), Is.EqualTo("새 인연"));
+                    ClickCard(resumed, "만나 보기");
+                    Assert.That(resumed.Get<Partner>("_partner").MeetMental, Is.EqualTo(-1));
+                }
+            }
+        }
+
+        // 한 해의 첫째·셋째 칸 끝에 데이트 카드가 떠요. 함께하면 멘탈이 오르고 다음 위기 확률이 줄어요.
+        [TestCase("같이 놀기", 5, 0.5)]
+        [TestCase("바쁘다고 하기", 0, 1.5)]
+        public void DateCardChangesMoodOnly(string answer, int mental, double factor)
+        {
+            using (TownRig rig = DatingRig(30))
+            {
+                rig.Session.AddGauge(GaugeType.Mental, -30);
+                SetSlotsDone(rig, rig.Session.SlotsDone / 4 * 4 + 1); // 첫째 칸 끝
+                rig.Set("_familyRandom", new ConstantRandom(0.99));
+                rig.Call("RollFamilyAtSlotEnd");
+                rig.Call("ShowFamilyCardIfDue");
+                Assert.That(CardTitle(rig), Is.EqualTo("데이트"));
+                int before = rig.Session.Gauges.Get(GaugeType.Mental);
+                ClickCard(rig, answer);
+                Assert.That(rig.Session.Gauges.Get(GaugeType.Mental) - before, Is.EqualTo(mental));
+                Assert.That(rig.Get<Partner>("_partner").BreakupFactor, Is.EqualTo(factor));
+            }
+        }
+
+        // 사귀는 동안 카페에는 상대가 서 있어요 (게시판 3-3-1).
+        [Test]
+        public void PartnerWaitsAtTheCafe()
+        {
+            using (TownRig rig = DatingRig(30))
+            {
+                rig.Call("RefreshTown");
+                rig.Map.SetCompanions(null);
+                rig.Map.SetAway(null);
+                rig.Map.SetVenue("cafe");
+                rig.Map.Teleport(Place.Outing);
+                string name = rig.Get<Partner>("_partner").Name;
+                Assert.That(rig.Map.Standing.Select(p => p.name), Has.Member(name));
+            }
+        }
+
+        // 이별이 뽑히면 먼저 위기 카드예요. 시간을 내면 다음 칸 끝에 70%로 붙잡고, 답이 없거나 두면 헤어져요 (게시판 3-3-2).
+        [TestCase("시간 내기", 0.0, Relation.Dating, 0)]
+        [TestCase("선물하기", 0.9, Relation.Single, 1)]
+        [TestCase("그대로 두기", 0.0, Relation.Single, 1)]
+        [TestCase(null, 0.0, Relation.Single, 1)]
+        public void CrisisIsSettledAtTheNextSlot(string answer, double roll, Relation after, int breakups)
+        {
+            using (TownRig rig = DatingRig(30))
+            {
+                rig.Set("_loveRandom", new ConstantRandom(roll));
+                rig.Set("_familyRandom", new FakeRandom(0.0)); // 이별이 뽑혀요
+                rig.Call("RollFamilyAtSlotEnd");
+                rig.Call("ShowFamilyCardIfDue");
+                Assert.That(CardTitle(rig), Is.EqualTo("요즘 서운해 보여요"));
+                if (answer != null)
+                {
+                    ClickCard(rig, answer);
+                }
+
+                FamilyLedger family = rig.Get<FinanceSession>("_finance").Family;
+                Assert.That(family.Relation, Is.EqualTo(Relation.Dating), "이번 칸에는 아직 사귀어요");
+                SetSlotsDone(rig, rig.Session.SlotsDone + 1);
+                rig.Set("_familyRandom", new ConstantRandom(0.99));
+                rig.Call("RollFamilyAtSlotEnd");
+                Assert.That((family.Relation, family.Breakups), Is.EqualTo((after, breakups)));
+                Assert.That(rig.Get<Partner>("_partner").CrisisSlot, Is.EqualTo(-1));
+            }
+        }
+
+        // 상대 이름을 다시 맞춰도 위기는 그대로고, 저장해 켜도 이어져요 (게시판 3-3-2).
+        [Test]
+        public void CrisisSurvivesSyncAndResume()
+        {
+            using (TownRig rig = DatingRig(27))
+            {
+                rig.Call("RefreshTown");
+                Partner partner = rig.Get<Partner>("_partner");
+                string name = partner.Name;
+                partner.StartCrisis(rig.Session.SlotsDone);
+                rig.Call("RefreshTown");
+                Assert.That(partner.CrisisSlot, Is.EqualTo(rig.Session.SlotsDone));
+                rig.Call("SaveLife");
+                using (TownRig resumed = TownRig.Resumed(rig.Files))
+                {
+                    Partner back = resumed.Get<Partner>("_partner");
+                    Assert.That((back.Name, back.CrisisSlot), Is.EqualTo((name, rig.Session.SlotsDone)));
+                }
+            }
+        }
+
+        // 위기를 푼 칸이 해의 마지막 칸이어도 청혼은 굴리지 않아요.
+        [Test]
+        public void NoProposalWhenACrisisEndsTheYear()
+        {
+            using (TownRig rig = DatingRig(27))
+            {
+                ReachLastSlot(rig);
+                Partner partner = rig.Get<Partner>("_partner");
+                partner.StartCrisis(rig.Session.SlotsDone);
+                partner.Answer = CrisisAnswer.Tried;
+                rig.Set("_loveRandom", new ConstantRandom(0.0)); // 붙잡아요
+                rig.Set("_familyRandom", new ConstantRandom(0.0));
+                rig.PassDaysUntil(() => rig.Loop.Slot == null);
+                FinanceSession finance = rig.Get<FinanceSession>("_finance");
+                Assert.That(finance.Family.Relation, Is.EqualTo(Relation.Dating));
+                Assert.That(finance.Family.ProposalDue, Is.False);
+                Assert.That(partner.CrisisSlot, Is.LessThan(0));
+            }
+        }
+
+        // 답하지 않은 위기는 꺼 둔 진행에서도 다음 칸 끝에 지금 규칙대로 헤어져요 (E-08).
+        [Test]
+        public void UnansweredCrisisBreaksUpOffline()
+        {
+            using (TownRig rig = DatingRig(27))
+            {
+                Partner partner = rig.Get<Partner>("_partner");
+                partner.StartCrisis(rig.Session.SlotsDone - 1);
+                rig.Call("SaveLife");
+                BackgroundFor(rig, (long)(rig.Loop.DaysInSlot * 4 * GameCalendar.DaySeconds * 1000f));
+                Assert.That(rig.Get<FinanceSession>("_finance").Family.Relation, Is.EqualTo(Relation.Single));
+                Assert.That(partner.CrisisSlot, Is.LessThan(0));
+            }
+        }
+
+        // 연애의 새 칸에 모두 값이 있는 판이에요 (옛 저장 시험).
+        private static TownRig CourtingRig()
+        {
+            TownRig rig = DatingRig(27);
+            rig.Call("RefreshTown");
+            Partner partner = rig.Get<Partner>("_partner");
+            partner.Meet("지우", 1, "카페", 10);
+            partner.StartCrisis(2);
+            typeof(Partner).GetProperty(nameof(Partner.MeetMental)).SetValue(partner, 10);
+            (partner.Answer, partner.Mood) = (CrisisAnswer.Tried, DateMood.Close);
+            (partner.DateDue, partner.RejectedSlot) = (true, 3);
+            return rig;
+        }
+
+        private static void Meet(TownRig rig)
+        {
+            rig.Set("_familyRandom", new FakeRandom(0.0, 0.9)); // 만남, 사외
+            rig.Call("RollFamilyAtSlotEnd");
+            rig.Call("ShowFamilyCards");
+        }
+
+        private static void SetSlotsDone(TownRig rig, int slots) =>
+            typeof(SchoolLifeSession).GetProperty(nameof(SchoolLifeSession.SlotsDone)).SetValue(rig.Session, slots);
+
         private static TownRig PartnerRig()
         {
             TownRig rig = MarriedRig(30);

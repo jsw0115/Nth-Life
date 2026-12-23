@@ -288,22 +288,21 @@ namespace NthLife.UI.Tests
             }
         }
 
-        // 직장 칸 끝에 만남이 나오는 꺼 둔 진행은 그 칸 끝에서 멈춰요. 요약을 닫으면 연애 카드예요 (구현계획_가족 Task 5).
+        // 연애 카드는 꺼 둔 진행을 멈추지 않아요 (게시판 3-3-1, E-08). 요약을 닫으면 만남 카드예요.
         [Test]
-        public void OfflineStopsAtLove()
+        public void OfflineDoesNotStopAtLove()
         {
             using (TownRig rig = WorkingRig())
             {
                 rig.Get<WorkSession>("_work").Events.Clear();
-                rig.Set("_familyRandom", new FakeRandom(0.0, 0.9, 0.99)); // 만남, 사외, (다음 칸 굴림이 있다면) 이별 없음
+                rig.Set("_familyRandom", new FakeRandom(0.0, 0.9, 0.99, 0.99, 0.99, 0.99, 0.99, 0.99, 0.99, 0.99));
                 int slots = rig.Session.SlotsDone;
-                BackgroundFor(rig, 10 * Minute);
+                long days = rig.Loop.DaysInSlot * 2 + 5; // 두 칸 남짓
+                BackgroundFor(rig, (long)(days * GameCalendar.DaySeconds * 1000f));
                 Assert.That(FamilyTitle(rig), Is.EqualTo(OfflinePresenter.Title), "요약이 먼저예요");
-                Assert.That(rig.Session.SlotsDone, Is.EqualTo(slots + 1), "그 칸 끝에서 멈췄어요");
-                Assert.That(rig.Loop.Slot, Is.Null);
+                Assert.That(rig.Session.SlotsDone, Is.GreaterThan(slots + 1), "만남에서 멈추지 않았어요");
                 rig.Call("OnPopupConfirmed");
-                Assert.That(CardTitle(rig), Is.EqualTo("연애"));
-                Assert.That(CardText(rig), Does.Contain("연애를 시작했어요"));
+                Assert.That(CardTitle(rig), Is.EqualTo("새 인연"));
                 Assert.That(rig.Get<FinanceSession>("_finance").Family.Relation, Is.EqualTo(Relation.Dating));
             }
         }
@@ -549,19 +548,25 @@ namespace NthLife.UI.Tests
             }
         }
 
-        // 대학 장소 칸이 끝나 가족 사건이 나면: 요약을 먼저, 닫으면 가족 팝업이고 칸 사이 쉬는 시간이 남아요. 가짜 난수가
-        // 값을 다 쓰면 0이라 굴릴 때마다 가족 사건이 나요.
+        // 대학에서 꺼 둔 동안의 연애 사건은 진행을 멈추지 않고, 답을 기다려요 (E-08). 가짜 난수가 값을 다 쓰면
+        // 0이라 굴릴 때마다 연애 사건이 나요.
         [Test]
-        public void OfflineFamilyStopAfterSummary()
+        public void OfflineLoveEventWaitsForTown()
         {
             using (TownRig rig = UniversityPlaceRig())
             {
-                BackgroundFor(rig, OfflineRules.CapMillis);
+                if (CardTitle(rig) != null)
+                {
+                    ClickCard(rig, "만나 보기"); // 앞 칸의 만남 카드
+                }
+
+                int slots = rig.Session.SlotsDone;
+                long days = rig.Loop.DaysInSlot * 2;
+                BackgroundFor(rig, (long)(days * GameCalendar.DaySeconds * 1000f));
                 Assert.That(FamilyTitle(rig), Is.EqualTo(OfflinePresenter.Title), "요약이 먼저예요");
-                Assert.That(rig.Loop.Slot, Is.Null);
-                rig.Call("OnPopupConfirmed");
-                Assert.That(FamilyTitle(rig), Is.Not.Null.And.Not.EqualTo(OfflinePresenter.Title), "가족 팝업");
-                Assert.That(rig.Get<float>("_delay"), Is.EqualTo(3f), "닫으면 쉬는 시간 뒤 다음 칸");
+                Assert.That(rig.Session.SlotsDone, Is.GreaterThan(slots), "학기 끝까지는 칸이 지나가요");
+                // 학기 끝 화면에서 멈춰서 카드는 마을로 돌아오면 떠요. 그때까지 위기는 남아 있어요.
+                Assert.That(rig.Get<Partner>("_partner").CrisisSlot, Is.GreaterThanOrEqualTo(0), "연애 사건");
             }
         }
 

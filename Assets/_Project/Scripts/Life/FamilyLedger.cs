@@ -14,6 +14,8 @@ namespace NthLife.Life
         BrokeUpOffice,
         ChildAge,
         Grandchild,
+        /// <summary>헤어질 위기 (게시판 3-3-2). 아직 헤어지지 않았어요.</summary>
+        Crisis,
     }
 
     /// <summary>
@@ -54,16 +56,21 @@ namespace NthLife.Life
         /// <summary>
         /// 한 칸 굴려요 (F2). 미혼이면 만남(만나면 사내 여부 한 번 더), 연애 중이면 이별만 판정해요. 결혼·비혼이면
         /// 굴리지 않아요. atWork가 거짓(사직한 뒤 취준 해)이면 사내 연애가 없어요: 만나면 사외이고 사내 굴림을 하지 않으며,
-        /// 사내 연애가 끝나도 그냥 이별이에요 (결정 475).
+        /// 사내 연애가 끝나도 그냥 이별이에요 (결정 475). hold면 이별이 뽑혀도 바꾸지 않고 Crisis를 돌려줘요 (게시판 3-3-2).
         /// </summary>
-        public FamilyNote RollSlot(IRandom random, bool atWork = true)
+        public FamilyNote RollSlot(IRandom random, bool atWork = true, bool hold = false, double breakupFactor = 1.0)
         {
             switch (Relation)
             {
                 case Relation.Single:
                     return RollMeet(random, atWork);
                 case Relation.Dating:
-                    return RollBreakup(random, atWork);
+                    if (random.NextDouble() >= SlotBreakup * breakupFactor)
+                    {
+                        return FamilyNote.None;
+                    }
+
+                    return hold ? FamilyNote.Crisis : BreakUp(atWork);
                 default:
                     return FamilyNote.None;
             }
@@ -81,19 +88,26 @@ namespace NthLife.Life
             return Office ? FamilyNote.MetOffice : FamilyNote.Met;
         }
 
-        private FamilyNote RollBreakup(IRandom random, bool atWork)
+        /// <summary>헤어져요. 연애 중에만 돼요. 일하는 중의 사내 연애면 BrokeUpOffice예요.</summary>
+        public FamilyNote BreakUp(bool atWork)
         {
-            if (random.NextDouble() >= SlotBreakup)
+            bool wasOffice = Office;
+            Decline();
+            Breakups++;
+            return wasOffice && atWork ? FamilyNote.BrokeUpOffice : FamilyNote.BrokeUp;
+        }
+
+        /// <summary>[괜찮아요] (게시판 3-3-1): 사귀지 않은 것으로 해요. 이별로 세지 않아요. 연애 중에만 돼요.</summary>
+        public void Decline()
+        {
+            if (Relation != Relation.Dating)
             {
-                return FamilyNote.None;
+                throw new InvalidOperationException("연애 중일 때만 헤어질 수 있어요.");
             }
 
-            bool wasOffice = Office;
             Relation = Relation.Single;
             Office = false;
             ProposalDue = false;
-            Breakups++;
-            return wasOffice && atWork ? FamilyNote.BrokeUpOffice : FamilyNote.BrokeUp;
         }
 
         /// <summary>

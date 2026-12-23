@@ -610,7 +610,8 @@ namespace NthLife.UI
             _grade.SetStatus(yearOver ? "한 해가 지났어요" + coins : string.Empty);
             _grade.Map.SetNext(null);
             _delay = RestSeconds;
-            ShowFamilyEvent(RollFamilyAtSlotEnd()); // 칸마다 한 번 (결과 화면을 거치는 칸은 OnResultConfirmed에서)
+            RollFamilyAtSlotEnd(); // 칸마다 한 번 (결과 화면을 거치는 칸은 OnResultConfirmed에서)
+            ShowFamilyCards();
         }
 
         // 칸이 끝난 직후에는 끝난 해를, 진행 중에는 지금 해를 보여 줘요.
@@ -755,10 +756,11 @@ namespace NthLife.UI
             LeaveOffice();
             _grade.Map.SetPerson(_look, null); // 구경하는 동안은 옷장 옷이 아니라 고교 교복이에요 (게시판 83-4)
             _grade.Map.SetFamily(null);
+            _grade.Map.SetSweetheart(null);
             _grade.Map.SetMark(StatusMark.None, string.Empty);
             _grade.Bind(_presenter.Tour());
             _grade.SetStatus("장소를 눌러 고교 생활을 구경해요");
-            _grade.Map.SetDate(null);
+            _grade.Map.SetSweetheart(null);
             _grade.Map.SetClock(TimeOfDay.NoonMinutes); // 구경은 늘 낮이에요
             _grade.Map.SetTapBubble(null);
             _grade.Map.SetNext(null);
@@ -775,28 +777,14 @@ namespace NthLife.UI
         // 선택·입원 칸은 날짜가 모두 지난 뒤 결과 화면을 보여 줘요. [확인]하면 마을에서 잠깐 쉬고 다음 칸이에요.
         private void OnResultConfirmed()
         {
-            FamilyEvent family = RollFamilyAtSlotEnd();
+            RollFamilyAtSlotEnd();
             RefreshTown();
             _grade.SetStatus(string.Empty);
             ShowOnly(_grade);
             _grade.Map.SetAction(_atOffice ? "type" : "idle");
             _delay = RestSeconds;
             SaveLifeIfAllowed(); // 칸 쉬는 시간 시작 (S3 ③)
-            ShowFamilyEvent(family);
-        }
-
-        // 연애를 시작하거나 헤어지면 팝업을 띄우고, 확인할 때까지 시간이 멈춰요 (대학 4년 설계 4-7). 대학 사건이 없으면
-        // 직장 가족 카드(연애·청혼)를 띄워요 (구현계획_가족 Task 5).
-        private void ShowFamilyEvent(FamilyEvent family)
-        {
-            if (family == FamilyEvent.None)
-            {
-                ShowFamilyCards();
-                return;
-            }
-
-            _familyEvent.Bind(_universityPresenter.FamilyPopup(family));
-            _familyEvent.Show();
+            ShowFamilyCards();
         }
 
         // 고교 3년(또는 재수 한 해)이 끝나면 진로 성향 고르기부터 이어가요 (수능·대학 입학 설계 4-1).

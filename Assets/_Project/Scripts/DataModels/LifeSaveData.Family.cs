@@ -40,6 +40,22 @@ namespace NthLife.DataModels
         public string partner_gender = "";
         /// <summary>마지막으로 헤어진 때의 SlotsDone (없으면 -1, 게시판 3-4-4).</summary>
         public int broke_slot = -1;
+        /// <summary>사귀기 시작한 때의 SlotsDone (-1이면 오래 전, E-13).</summary>
+        public int partner_since = -1;
+        /// <summary>만난 곳 (게시판 3-3-1).</summary>
+        public string partner_place = "";
+        /// <summary>만남 카드의 답을 기다리면 만났을 때 오른 멘탈, 아니면 -1.</summary>
+        public int meet_wait = -1;
+        /// <summary>헤어질 위기가 온 때의 SlotsDone (없으면 -1, 게시판 3-3-2).</summary>
+        public int crisis_slot = -1;
+        /// <summary>위기에 고른 것 (<c>CrisisAnswer</c> 값).</summary>
+        public int crisis_answer;
+        /// <summary>지난 데이트의 분위기 (<c>DateMood</c> 값).</summary>
+        public int date_mood;
+        /// <summary>데이트 카드가 남았는지.</summary>
+        public bool date_due;
+        /// <summary>청혼을 거절당한 때의 SlotsDone (없으면 -1).</summary>
+        public int rejected_slot = -1;
     }
 
     /// <summary>자녀 한 명이에요 (<c>Child</c>, 구현계획_가족 Task 7, 결정 447·480).</summary>

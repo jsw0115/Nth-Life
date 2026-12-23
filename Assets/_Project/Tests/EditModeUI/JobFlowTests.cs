@@ -3134,7 +3134,7 @@ namespace NthLife.UI.Tests
                 ClickCard(rig, "닫기");
                 Assert.That(CardTitle(rig), Is.Null);
                 rig.Call("Update");
-                Assert.That(CardTitle(rig), Is.EqualTo("연애"));
+                Assert.That(CardTitle(rig), Is.EqualTo("새 인연"));
             }
         }
 
@@ -3155,7 +3155,7 @@ namespace NthLife.UI.Tests
                 var random = new FakeRandom(0.0, 0.0);
                 rig.Set("_familyRandom", random);
                 rig.Call("RollFamilyAtSlotEnd");
-                Assert.That(rig.Get<FamilyNote>("_loveNote"), Is.EqualTo(FamilyNote.Met));
+                Assert.That(rig.Get<Partner>("_partner").MeetMental, Is.GreaterThanOrEqualTo(0));
                 Assert.That(finance.Family.Office, Is.False);
                 Assert.That(random.Remaining, Is.EqualTo(1), "만남 굴림 하나만 써요");
             }
@@ -3219,7 +3219,7 @@ namespace NthLife.UI.Tests
                 Assert.That(family.Relation, Is.EqualTo(Relation.Dating));
                 Assert.That(family.ProposalDue, Is.False);
                 Assert.That(random.Remaining, Is.EqualTo(1), "청혼 굴림을 쓰지 않아요");
-                Assert.That(CardTitle(rig), Is.EqualTo("연애"));
+                Assert.That(CardTitle(rig), Is.EqualTo("새 인연"));
             }
         }
 
@@ -3298,6 +3298,11 @@ namespace NthLife.UI.Tests
             {
                 rig.Refill();
                 rig.PassDaysUntil(() => rig.Loop.Slot == null);
+                if (CardTitle(rig) == "데이트")
+                {
+                    ClickCard(rig, "바쁘다고 하기"); // 게임에서는 답하기 전에 시간이 안 흘러요 (3-3-2)
+                }
+
                 rig.WaitForNextSlot();
                 rig.StepMap();
             }

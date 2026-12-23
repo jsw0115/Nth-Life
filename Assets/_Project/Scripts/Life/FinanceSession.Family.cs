@@ -16,9 +16,10 @@ namespace NthLife.Life
         /// 한 칸 굴려요. 만나면 멘탈 +10, 헤어지면 멘탈 −15를 바로 적용하고 쪽지를 돌려줘요. 사내 이별이면 부르는 쪽이
         /// <see cref="WorkSession.OfficeBreakup"/>을 불러요 (결정 471). atWork가 거짓(취준 해)이면 사내 연애가 없어요 (결정 475).
         /// </summary>
-        public FamilyNote RollFamilySlot(IRandom random, bool atWork = true)
+        public FamilyNote RollFamilySlot(
+            IRandom random, bool atWork = true, bool hold = false, double breakupFactor = 1.0)
         {
-            FamilyNote note = Family.RollSlot(random, atWork);
+            FamilyNote note = Family.RollSlot(random, atWork, hold, breakupFactor);
             bool met = note == FamilyNote.Met || note == FamilyNote.MetOffice;
             bool broke = note == FamilyNote.BrokeUp || note == FamilyNote.BrokeUpOffice;
             if (met || broke)
@@ -27,6 +28,21 @@ namespace NthLife.Life
             }
 
             return note;
+        }
+
+        /// <summary>헤어져요 (위기 결판, 게시판 3-3-2). 사내 이별이면 부르는 쪽이 OfficeBreakup을 불러요.</summary>
+        public FamilyNote BreakUp(bool atWork)
+        {
+            FamilyNote note = Family.BreakUp(atWork);
+            _school.AddGauge(GaugeType.Mental, FamilyRules.BreakupMental);
+            return note;
+        }
+
+        /// <summary>[괜찮아요]: 사귀지 않고, 만났을 때 오른 멘탈을 되돌려요 (게시판 3-3-1).</summary>
+        public void DeclinePartner(int gained)
+        {
+            Family.Decline();
+            _school.AddGauge(GaugeType.Mental, -gained);
         }
 
         /// <summary>올해 청혼 카드를 굴려요 (지금 나이로). 떴으면 true예요.</summary>

@@ -19,9 +19,11 @@ namespace NthLife.UI
             + " · 해마다 취미 덤";
 
         /// <summary>청혼 카드: [결혼하기][아직은][비혼으로 살기]. 두 길의 보상을 함께 보여 줘요 (결정 469).</summary>
-        public static WorkCardData ProposalCard(bool office, Action marry, Action later, Action unmarried)
+        public static WorkCardData ProposalCard(
+            bool office, Action marry, Action later, Action unmarried, string name = null)
         {
-            string who = office ? "사내 연애 상대가 청혼했어요" : "연애 상대가 청혼했어요";
+            string who = string.IsNullOrEmpty(name) ? "연애 상대가" : UiText.Subject(name);
+            who = (office ? "사내 연애 중인 " : string.Empty) + who + " 청혼했어요";
             return new WorkCardData
             {
                 Title = "프러포즈",
@@ -84,14 +86,16 @@ namespace NthLife.UI
         }
 
         /// <summary>
-        /// [가족] 메뉴 카드: 나이와 관계, 미혼이나 연애 중이면 결혼·비혼 보상 두 줄과 [비혼으로 살기], [닫기]예요
-        /// (결정 469, 화면 명세 11-6). 자녀가 있으면 자녀마다 "첫째 하늘(딸) 3세"와 부모급여 줄(2026년 기준), 육아휴직
+        /// [가족] 메뉴 카드: 나이와 관계(상대 이름), 미혼이나 연애 중이면 결혼·비혼 보상 두 줄, 미혼이면 [비혼으로 살기],
+        /// [닫기]예요 (결정 469, 화면 명세 11-6, 게시판 5: 연애 중에는 [비혼으로 살기]를 숨겨요). 자녀가 있으면 자녀마다
+        /// "첫째 하늘(딸) 3세"와 부모급여 줄(2026년 기준), 육아휴직
         /// 중이면 남은 칸 줄이 붙어요 (결정 437·472·480). slotsDone은 지금 칸 수, leaveLeft는 남은 육아 칸이에요.
         /// </summary>
         public static WorkCardData FamilyMenu(FamilyLedger family, int age, Action stayUnmarried, Action close,
-            int slotsDone = 0, int leaveLeft = 0)
+            int slotsDone = 0, int leaveLeft = 0, string partner = null)
         {
-            string message = $"{age}세 · {UiText.RelationText(family)}" + ChildLines(family, slotsDone);
+            string with = string.IsNullOrEmpty(partner) ? string.Empty : $" · {partner}";
+            string message = $"{age}세 · {UiText.RelationText(family)}{with}" + ChildLines(family, slotsDone);
             if (leaveLeft > 0)
             {
                 message += $"\n육아휴직 남은 {leaveLeft}칸";
@@ -101,6 +105,10 @@ namespace NthLife.UI
             if (family.Relation == Relation.Single || family.Relation == Relation.Dating)
             {
                 message += $"\n{s_marryReward}\n{s_singleReward}";
+            }
+
+            if (family.Relation == Relation.Single)
+            {
                 buttons.Add(Button("비혼으로 살기", stayUnmarried));
             }
 

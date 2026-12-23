@@ -1144,11 +1144,6 @@ namespace NthLife.UI.Tests
             TermBillView bill = Build<TermBillView>();
             bill.Bind(presenter.TermBill((tuition, living) => { }));
             AssertFits(bill);
-            FamilyEventPopup family = Build<FamilyEventPopup>();
-            family.Bind(presenter.FamilyPopup(FamilyEvent.MetPartner));
-            var modal = (RectTransform)family.transform.Find("Modal"); // 팝업은 Content 없이 가운데 상자예요
-            LayoutRebuilder.ForceRebuildLayoutImmediate(modal);
-            Assert.That(LayoutUtility.GetPreferredHeight(modal), Is.LessThanOrEqualTo(Height), "팝업 세로 넘침");
             GraduationView graduation = Build<GraduationView>();
             GraduationScreenData graduated = presenter.Graduation(() => { }, () => { });
             graduated.Dress = figure => { };
@@ -1455,6 +1450,16 @@ namespace NthLife.UI.Tests
             popup.Bind(FamilyPresenter.WeddingCard(SpouseJob.Developer, true, () => { }, () => { }));
             AssertCardFits(popup);
             popup.Bind(FamilyPresenter.LoveCard(FamilyNote.BrokeUpOffice));
+            AssertCardFits(popup);
+            var face = new Texture2D(32, 44);
+            System.Action none = () => { };
+            popup.Bind(LovePresenter.Meet("가나다라마바사아", "놀이공원", face, none, none));
+            AssertCardFits(popup);
+            popup.Bind(LovePresenter.Crisis("가나다라마바사아", face, none, none, none));
+            AssertCardFits(popup);
+            popup.Bind(LovePresenter.Date("가나다라마바사아", face, none, none, none));
+            AssertCardFits(popup);
+            popup.Bind(LovePresenter.ProposalPlace("가나다라마바사아", face, x => { }, none));
             AssertCardFits(popup);
             var family = new FamilyLedger();
             family.TakeOver(true, 0);

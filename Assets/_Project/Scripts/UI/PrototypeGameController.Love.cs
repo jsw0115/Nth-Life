@@ -39,6 +39,7 @@ namespace NthLife.UI
         {
             _crying = false;
             _celebrate = 0f;
+            _partnerFaces.Clear();
             _loveNote = FamilyNote.None; // 앞 판에서 못 띄운 연애 쪽지를 남기지 않아요
             _familyFloats.Clear();
             _partner = new Partner();
@@ -49,7 +50,7 @@ namespace NthLife.UI
         {
             if (HasPartner && _partner.Name.Length == 0)
             {
-                _partner.Meet(NewPartnerName());
+                _partner.Fill(NewPartnerName());
             }
         }
 
@@ -73,6 +74,7 @@ namespace NthLife.UI
             List<int> ages = ChildAges();
             _grade.Map.SetFamily(Household(), ages.Contains(0), ages.Contains(1),
                 ages.Any(age => age >= BabyUntil && age < ToddlerUntil));
+            _grade.Map.SetSweetheart(DatingNow ? PartnerMember() : null); // 카페와 거리에 함께 서요 (3-3-1)
         }
 
         private List<int> ChildAges() => _finance?.Family.Children.Select(c => c.AgeAt(_session.SlotsDone)).ToList()
@@ -97,10 +99,15 @@ namespace NthLife.UI
             return home;
         }
 
-        private FamilyMember PartnerMember() => new FamilyMember
+        private FamilyMember PartnerMember()
         {
-            Name = _partner.Name, Gender = PartnerGender, Stage = _grade.Map.Stage == "senior" ? "senior" : "worker",
-        };
+            string stage = _grade.Map.Stage;
+            return new FamilyMember
+            {
+                Name = _partner.Name, Gender = PartnerGender,
+                Stage = stage == "senior" || stage == "university" ? stage : "worker",
+            };
+        }
 
         private FamilyMember ChildMember(Child child)
         {

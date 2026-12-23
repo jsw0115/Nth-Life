@@ -485,14 +485,14 @@ namespace NthLife.Life
         /// <summary>
         /// 가족 이벤트를 한 번 굴리고 멘탈에 반영해요. 대학이 아니거나(취준 중 포함) 조기 종료한 판에서는 굴리지 않아요.
         /// </summary>
-        public FamilyEvent RollFamily()
+        public FamilyEvent RollFamily(bool hold = false, double breakupFactor = 1.0)
         {
             if (!Started || _school.Stage != UniversityStage || _school.IsEarlyEnded)
             {
                 return FamilyEvent.None;
             }
 
-            FamilyEvent result = _family.Roll();
+            FamilyEvent result = _family.Roll(hold, breakupFactor);
             if (result == FamilyEvent.MetPartner)
             {
                 _school.AddGauge(GaugeType.Mental, UniversityRules.MetPartnerMental);
@@ -503,6 +503,20 @@ namespace NthLife.Life
             }
 
             return result;
+        }
+
+        /// <summary>대학에서 사귄 상대와 헤어져요 (위기 결판, 게시판 3-3-2). 졸업 뒤 취업 전에도 돼요.</summary>
+        public void BreakUpPartner()
+        {
+            _family.BreakUp();
+            _school.AddGauge(GaugeType.Mental, UniversityRules.BreakupMental);
+        }
+
+        /// <summary>[괜찮아요]: 사귀지 않고, 만났을 때 오른 멘탈을 되돌려요 (게시판 3-3-1).</summary>
+        public void DeclinePartner(int gained)
+        {
+            _family.Decline();
+            _school.AddGauge(GaugeType.Mental, -gained);
         }
 
         private void RequireStep(CampusStep expected)

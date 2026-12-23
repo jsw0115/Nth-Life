@@ -135,7 +135,8 @@ namespace NthLife.Tests
         [Test]
         public void NoMarriageOrBirthEventsExist()
         {
-            Assert.That(System.Enum.GetNames(typeof(FamilyEvent)), Is.EquivalentTo(new[] { "None", "MetPartner", "BrokeUp" }));
+            string[] events = { "None", "MetPartner", "BrokeUp", "Crisis" };
+            Assert.That(System.Enum.GetNames(typeof(FamilyEvent)), Is.EquivalentTo(events));
         }
     }
 }

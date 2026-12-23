@@ -219,14 +219,6 @@ namespace NthLife.UI.Tests
         }
 
         [Test]
-        public void FamilyPopupTexts()
-        {
-            Enroll("female");
-            Assert.That(_presenter.FamilyPopup(FamilyEvent.MetPartner).Message, Is.EqualTo("좋아하는 사람이 생겼어요 · 멘탈 +10"));
-            Assert.That(_presenter.FamilyPopup(FamilyEvent.BrokeUp).Message, Is.EqualTo("헤어졌어요 · 멘탈 −15"));
-        }
-
-        [Test]
         public void GraduationShowsMilitaryOnlyWhenNeeded()
         {
             Enroll("male");

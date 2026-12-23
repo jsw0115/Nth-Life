@@ -69,7 +69,7 @@ namespace NthLife.UI
                 return;
             }
 
-            if (ShowMoveCardIfDue() || ShowFamilyCardIfDue())
+            if (ShowMoveCardIfDue() || (FamilyStopsDue && ShowFamilyCardIfDue()))
             {
                 return; // 이사·가족 카드를 못 본 채면 진행하지 않고 카드부터 띄워요 (이어 하기와 같아요, H7)
             }
@@ -176,8 +176,7 @@ namespace NthLife.UI
             }
 
             bool resultDue = host.ResultDue;
-            FamilyEvent family = host.Family;
-            return (report, () => ShowOfflineStop(resultDue, family));
+            return (report, () => ShowOfflineStop(resultDue));
         }
 
         // 어느 화면 앞에서 멈췄는지 이름이에요. NextSlot과 같은 차례예요 (게시판 79). 결산을 기다리면 엔딩은 그 뒤예요 (결정 506).
@@ -207,8 +206,8 @@ namespace NthLife.UI
                 : _university.Started ? "대학 졸업" : "수능 준비"; // ShowSchoolLifeEnd와 같아요
         }
 
-        // 멈춘 곳의 화면: 끝난 선택·입원 칸이면 결과 화면, 아니면 이어 하기와 같은 규칙(S5)으로 정하고 가족 팝업을 얹어요.
-        private void ShowOfflineStop(bool resultDue, FamilyEvent family)
+        // 멈춘 곳의 화면: 끝난 선택·입원 칸이면 결과 화면, 아니면 이어 하기와 같은 규칙(S5)으로 정하고 가족 카드를 얹어요.
+        private void ShowOfflineStop(bool resultDue)
         {
             if (resultDue)
             {
@@ -217,7 +216,7 @@ namespace NthLife.UI
             }
 
             ShowResumePoint(ResumeRules.PointOf(ResumeStateOf(_claimedEvent >= 0)));
-            ShowFamilyEvent(family);
+            ShowFamilyCards();
         }
 
         // 업적을 한 번 살피고 저장해요. 하루라도 지났거나 시계가 거꾸로 갔으면 요약 팝업을 띄우고, 닫으면 멈춘 곳이에요 (O10).
@@ -335,7 +334,6 @@ namespace NthLife.UI
             public bool ResultDue { get; private set; }
 
             // 칸이 끝나며 굴린 대학 가족 사건이에요 (없으면 None). 직장 연애 쪽지·청혼은 컨트롤러가 들고 있어요.
-            public FamilyEvent Family { get; private set; } = FamilyEvent.None;
 
             // 진행 중에 새 칸을 시작했는지예요 (그러면 끝난 뒤 마을을 다시 그려요).
             public bool Began { get; private set; }
@@ -350,7 +348,7 @@ namespace NthLife.UI
                     return OfflineStop.StageStep;
                 }
 
-                if (Family != FamilyEvent.None || _c.FamilyCardsWaiting) // 대학 사건이나 직장 가족 카드
+                if (_c.FamilyStopsDue) // 청혼·결혼·아기·휴직 카드. 연애 카드는 멈추지 않아요 (E-08)
                 {
                     return OfflineStop.Popup;
                 }
@@ -379,7 +377,7 @@ namespace NthLife.UI
                     return;
                 }
 
-                Family = _c.RollFamilyAtSlotEnd();
+                _c.RollFamilyAtSlotEnd();
                 while (_c._familyFloats.Count > 0)
                 {
                     report.Lines.Add(_c._familyFloats.Dequeue());

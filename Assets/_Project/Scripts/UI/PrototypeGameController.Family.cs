@@ -21,7 +21,7 @@ namespace NthLife.UI
         // 가족 굴림 무작위예요. 게임에서는 _random과 같은 것이고(F14), 테스트는 따로 넣어요.
         private IRandom _familyRandom;
 
-        // 칸 끝에 굴려 아직 카드로 띄우지 않은 연애 쪽지예요 (저장하지 않아요).
+        // 헤어졌다는 아직 못 띄운 쪽지예요 (저장하지 않아요). 만남·위기·데이트 카드는 Partner의 저장 칸에서 나와요.
         private FamilyNote _loveNote;
 
         // 아직 돈 칩에 띄우지 않은 자녀 나이·손주·첫만남이용권 글자예요 (저장하지 않아요, 꺼 둔 진행은 요약 줄로).
@@ -38,50 +38,38 @@ namespace NthLife.UI
 
         private bool LeaveCardDue => _finance != null && _finance.Family.LeaveDue;
 
-        // 띄울 가족 카드가 있어요. 꺼 둔 진행은 여기서 멈춰요.
-        private bool FamilyCardsWaiting =>
-            _loveNote != FamilyNote.None || FamilyCardDue || WeddingCardDue || BirthCardDue || LeaveCardDue;
+        // 꺼 둔 진행이 멈추는 가족 카드예요. 연애 카드는 멈추지 않아요 (E-08).
+        private bool FamilyStopsDue => FamilyCardDue || WeddingCardDue || BirthCardDue || LeaveCardDue;
 
-        // 칸 끝 가족 굴림이에요. 대학 사건을 먼저 굴려 돌려주고(대학이 아니면 굴리지 않고 None), 돈 세션이 있으면 연애·이별
-        // 한 번, 한 해 마지막 칸이면 청혼 한 번, 그 뒤 출산·자녀 나이예요 (F14 차례). 사내 이별이면 다음 칸 실적이 깎여요 (결정 471). 사직한 뒤
-        // 취준 해에도 굴리지만 사내 연애는 없어서 사내 이별 쪽지도 나오지 않아요 (결정 475).
-        private FamilyEvent RollFamilyAtSlotEnd()
+        // 띄울 가족 카드가 있어요.
+        private bool FamilyCardsWaiting => FamilyStopsDue || LoveCardsWaiting;
+
+        // 막 만났거나 위기인 칸에는 청혼을 굴리지 않아요 (결정 479).
+        // 칸 끝 가족 굴림이에요. 헤어질 위기가 있었으면 이번 칸에 결판나고 연애를 굴리지 않아요 (게시판 3-3-2). 아니면 대학이나
+        // 직장의 연애를 한 번 굴리고, 돈 세션이 있으면 한 해 마지막 칸에 청혼, 그 뒤 출산·자녀 나이예요 (F14 차례). 사직한 뒤
+        // 취준 해에도 굴리지만 사내 연애는 없어요 (결정 475).
+        private void RollFamilyAtSlotEnd()
         {
-            FamilyEvent university = _university.RollFamily();
-            if (university == FamilyEvent.BrokeUp)
+            bool crisis = CrisisPending;
+            if (crisis)
             {
-                _partner.BreakUp(_session.SlotsDone);
+                ResolveCrisis();
             }
 
+            bool met = !crisis && RollLove();
+            // 한 해의 첫째·셋째 칸 끝에 데이트 카드예요(초안). 안 연 카드는 다음 칸에 끝나서 청혼 카드를 안 가려요.
+            _partner.DateDue = !crisis && !met && _partner.CrisisSlot < 0 && DatingNow && _session.SlotsDone % 2 == 1;
             if (_finance != null && !_session.IsEarlyEnded)
             {
-                RollLedgerAtSlotEnd();
+                if (_session.IsYearComplete && !met && !crisis && _partner.CrisisSlot < 0)
+                {
+                    _finance.RollProposal(_familyRandom);
+                }
+
+                RollChildrenAtSlotEnd();
             }
 
             ShowFamilyAtHome(); // 만남·이별·자녀 나이를 이름과 집에 바로 보여요
-            return university;
-        }
-
-        private void RollLedgerAtSlotEnd()
-        {
-            _loveNote = _finance.RollFamilySlot(_familyRandom, Employed != null);
-            if (_loveNote == FamilyNote.BrokeUpOffice)
-            {
-                _work.OfficeBreakup();
-            }
-
-            if (_loveNote == FamilyNote.BrokeUp || _loveNote == FamilyNote.BrokeUpOffice)
-            {
-                _partner.BreakUp(_session.SlotsDone);
-            }
-
-            bool met = _loveNote == FamilyNote.Met || _loveNote == FamilyNote.MetOffice;
-            if (_session.IsYearComplete && !met) // 막 만난 칸에는 청혼을 굴리지 않아요 (결정 479)
-            {
-                _finance.RollProposal(_familyRandom);
-            }
-
-            RollChildrenAtSlotEnd();
         }
 
         // 한 해 마지막 칸이면 출산 한 번(→ 성별), 그리고 칸마다 자녀 나이를 한 번 넘겨요 (F14·결정 480). 취준 해에도 해요.
@@ -130,29 +118,15 @@ namespace NthLife.UI
                 return false;
             }
 
-            if (_loveNote != FamilyNote.None)
-            {
-                ShowCard(FamilyPresenter.LoveCard(_loveNote, () => Guarded(OnLoveClosed)));
-                _loveNote = FamilyNote.None;
-            }
-            else
-            {
-                ShowCard(FamilyCardDue ? ProposalCard() : WeddingCardDue ? WeddingCard()
-                    : BirthCardDue ? BirthCard() : LeaveCard());
-            }
+            ShowCard(LoveCardsWaiting ? NextLoveCard() : FamilyCardDue ? ProposalCard()
+                : WeddingCardDue ? WeddingCard() : BirthCardDue ? BirthCard() : LeaveCard());
 
             return true;
         }
 
-        private void OnLoveClosed()
-        {
-            CloseWorkCard();
-            ShowFamilyCardIfDue();
-        }
-
         private WorkCardData ProposalCard() => FamilyPresenter.ProposalCard(_finance.Family.Office,
             () => Guarded(OnMarry), () => Guarded(OnPostpone),
-            () => Guarded(() => AskUnmarried(() => ShowCard(ProposalCard()))));
+            () => Guarded(() => AskUnmarried(() => ShowCard(ProposalCard()))), _partner.Name);
 
         private WorkCardData WeddingCard() => FamilyPresenter.WeddingCard(_finance.Family.Spouse,
             _finance.CanHoneymoonMove, () => Guarded(OnHoneymoonMove), () => Guarded(OnStayHome));
@@ -162,6 +136,7 @@ namespace NthLife.UI
         private void OnMarry()
         {
             _finance.Marry(_work, _familyRandom);
+            _partner.Wed();
             ShowFamilyAtHome();
             if (CanSaveLife) // 받은 기록을 못 남기면 코인도 주지 않아요 (게시판 30)
             {
@@ -203,6 +178,8 @@ namespace NthLife.UI
         private void OnStayUnmarried()
         {
             _finance.StayUnmarried(_work);
+            _partner.Clear();
+            ShowFamilyAtHome();
             CloseWorkCard();
         }
 
@@ -212,7 +189,7 @@ namespace NthLife.UI
         {
             ShowCard(FamilyPresenter.FamilyMenu(_finance.Family, _session.Age,
                 () => Guarded(() => AskUnmarried(OpenFamilyMenu)), () => Guarded(CloseWorkCard),
-                _session.SlotsDone, _work?.ParentalSlotsLeft ?? 0));
+                _session.SlotsDone, _work?.ParentalSlotsLeft ?? 0, HasPartner ? _partner.Name : null));
         }
 
         private WorkCardData BirthCard() =>

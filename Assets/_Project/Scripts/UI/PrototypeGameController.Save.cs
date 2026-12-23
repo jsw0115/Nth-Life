@@ -263,7 +263,10 @@ namespace NthLife.UI
             }
 
             ShowMoveCardIfDue(); // 이사 카드를 못 본 채 껐으면 다시 띄워요 (카드가 뜨면 꺼 둔 진행은 쉬어요)
-            ShowFamilyCardIfDue(); // 청혼·결혼 카드도 같아요 (이사 카드가 떠 있으면 그 뒤 Update가 띄워요)
+            if (FamilyStopsDue)
+            {
+                ShowFamilyCardIfDue(); // 청혼·결혼 카드도 같아요 (이사 카드가 떠 있으면 그 뒤 Update가 띄워요)
+            } // 연애 카드는 꺼 둔 진행 뒤에 Update가 띄워요 (E-08)
             Debug.Log($"[Prototype] 이어 하기: {_session.EnrolledSchoolId}, {_session.SlotsDone}칸");
         }
 
