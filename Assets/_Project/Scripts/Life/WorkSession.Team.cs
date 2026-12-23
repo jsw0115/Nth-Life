@@ -149,7 +149,7 @@ namespace NthLife.Life
         private string[] JuniorNames() => Team.Members.Select(member => member.Name).ToArray();
 
         // 해 시작에 피로가 가득 찬 팀원마다 사직서를 하나씩 줄 세워요. 앞 해의 사직서는 업무함 정리로 이미 비었어요
-        // (PlanYear도 비워요). 팀이 없으면 아무것도 안 세워요.
+        // (PlanYear도 비워요). 팀이 없으면 아무것도 안 세워요. 육아 칸으로 시작하는 해면 휴직 뒤에 떠요.
         private void ScheduleTeamResignations()
         {
             for (var i = 0; i < Team.ResigningMembers().Count; i++)

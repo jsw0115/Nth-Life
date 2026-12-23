@@ -78,8 +78,8 @@ namespace NthLife.Life
 
         /// <summary>
         /// 사건이 뜰 수 있는 칸인지예요. 여행(놀러가기)·입원 칸에서는 뜨지 않고 줄에서 기다려요 (구현계획_직장말풍선 E1,
-        /// 결정 350). 육아 칸도 뜨지 않아요(그 칸의 사건은 <see cref="PassDay"/>가 버려요, 결정 472). 화면(WorkFlow)과 꺼 둔
-        /// 진행(OfflineRun)이 같이 써요.
+        /// 결정 350). 육아 칸도 뜨지 않아요(사직서 말고 그 칸의 사건은 <see cref="PassDay"/>가 버려요, 결정 472).
+        /// 화면(WorkFlow)과 꺼 둔 진행(OfflineRun)이 같이 써요.
         /// </summary>
         public static bool OpenIn(SlotKind kind, Place place) =>
             kind != SlotKind.Hospital && kind != SlotKind.Parenting && place != Place.Outing;
@@ -120,7 +120,7 @@ namespace NthLife.Life
 
         /// <summary>
         /// 하루가 지났어요. 뜰 수 있는 칸이면 날짜가 된 사건을 줄에 세우고, 아무것도 안 떠 있으면 맨 앞 사건을 띄워요.
-        /// 뜰 수 없는 칸(여행·입원)이면 아무것도 바꾸지 않아요. 육아 칸(parenting)이면 그날 날짜의 사건만 버려요: 휴직이
+        /// 뜰 수 없는 칸(여행·입원)이면 아무것도 바꾸지 않아요. 육아 칸(parenting)이면 그날의 사건을 버려요: 휴직이
         /// 끝난 뒤 한꺼번에 뜨지 않아요. 휴직 전 날짜의 사건은 입원 칸처럼 기다렸다가 휴직 뒤에 떠요 (결정 472). 사직서는 해
         /// 시작에만 와서 버리지 않아요: 버리면 그해 답할 길이 없어요.
         /// </summary>

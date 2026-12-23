@@ -15,8 +15,8 @@ namespace NthLife.UI
     /// </summary>
     public sealed class HudBar : MonoBehaviour
     {
-        private const float FloatRise = 1.5f; // 떠오르는 높이 (시안 단위). 칩 줄 위 여백(18)이 좁아서 조금만 올라가요
-        private const float FloatOverlap = 4f; // 칩 위쪽 안여백만큼 겹쳐서 시작해요. 칩 글자는 안 가려요
+        private const float FloatRise = 1.5f; // 떠오르는 높이 (시안 단위, 초안, 게시판 61). 칩 줄 위 여백(18)이 좁아요
+        private const float FloatOverlap = 4f; // 칩 위쪽 안여백만큼만 겹쳐서 글자는 안 가려요 (초안, 게시판 61)
         private const float FloatFontSize = 11f;
         private const float TwoLineFontSize = 7f; // 두 줄 글자(결정 558)도 그 여백에 들어가는 크기 (초안, 게시판 61)
         private const int FloatSortingOrder = 1; // 뒤에 오는 상태 카드보다 위에 그려요

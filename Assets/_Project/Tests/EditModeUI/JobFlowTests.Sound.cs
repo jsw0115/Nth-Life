@@ -73,8 +73,7 @@ namespace NthLife.UI.Tests
                     QuizItem item = app.Interview.Current;
                     bool miss = !item.IsStyle && !heard.Contains("Wrong"); // 첫 지식 문항만 틀려요
                     int pick = (RightPick(item, app.Company.Style) + (miss ? 1 : 0)) % item.Options.Count;
-                    string sounds = HeardAfterAnswer(rig, "OnQuizAnswered", string.Empty, pick);
-                    string sound = sounds.Contains("Right") ? "Right" : sounds.Contains("Wrong") ? "Wrong" : "조용";
+                    string sound = RightOrWrong(HeardAfterAnswer(rig, "OnQuizAnswered", string.Empty, pick));
                     Assert.That(sound, Is.EqualTo(item.IsStyle ? "조용" : miss ? "Wrong" : "Right"));
                     heard.Add(sound);
                     rig.Call("OnQuizNext", string.Empty);
@@ -83,6 +82,9 @@ namespace NthLife.UI.Tests
                 Assert.That(heard, Is.EquivalentTo(new[] { "조용", "Wrong", "Right" }), "세 가지를 모두 봤어요");
             }
         }
+
+        private static string RightOrWrong(string sounds) =>
+            sounds.Contains("Right") ? "Right" : sounds.Contains("Wrong") ? "Wrong" : "조용";
 
         [TestCase(0, "Right")]
         [TestCase(1, "Wrong")]
