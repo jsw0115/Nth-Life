@@ -169,7 +169,7 @@ namespace NthLife.UI.Tests
         {
             JobPlay jobs = EndingFlowTests.Hired(out WorkSession work, firstYears: 1);
             JobFlowTests.PrepSlots(jobs);
-            work.RecordExam(100, new FakeRandom(0.99));
+            work.RecordExam(100);
             work.ClearInbox();
             using (TownRig rig = TownRig.WithPlay(jobs, work))
             {

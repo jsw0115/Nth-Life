@@ -343,7 +343,7 @@ namespace NthLife.DataModels
         public bool exam_taken;
         /// <summary>승진 시험 점수.</summary>
         public int exam_score;
-        /// <summary>특급 주사위에 이겼는지 (<c>_specialWon</c>).</summary>
+        /// <summary>옛 특급 주사위 결과예요. 이제 안 써요 (결정 661). 옛 저장 모양 때문에 칸은 남겨요.</summary>
         public bool special_won;
         /// <summary>올해 이직을 알아봤는지 (<c>_soughtThisYear</c>, S12).</summary>
         public bool sought_this_year;

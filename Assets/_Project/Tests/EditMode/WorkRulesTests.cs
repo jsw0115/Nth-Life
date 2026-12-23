@@ -116,9 +116,8 @@ namespace NthLife.Tests
             double exact = WorkRules.PromotionScore(70, 70, 70, 70);
             Assert.AreEqual(70.0, exact);
             Assert.IsTrue(WorkRules.Passes(exact));
-            Assert.IsTrue(WorkRules.SpecialPasses(WorkRules.PromotionScore(100, 100, 50, 100)));
-            Assert.AreEqual(88.0, WorkRules.PromotionScore(100, 100, 50, 90));
-            Assert.IsFalse(WorkRules.SpecialPasses(WorkRules.PromotionScore(100, 100, 50, 90)));
+            Assert.IsTrue(WorkRules.SpecialPasses(WorkRules.PromotionScore(100, 100, 50, 40))); // 78.0 (결정 661)
+            Assert.IsFalse(WorkRules.SpecialPasses(WorkRules.PromotionScore(100, 100, 50, 39))); // 77.8
         }
 
         [Test]
@@ -150,14 +149,6 @@ namespace NthLife.Tests
             }
 
             Assert.AreEqual(6000000, WorkRules.MonthlyPay(2000000, Career.Developer, WorkTrack.Management, 6));
-        }
-
-        [Test]
-        public void SpecialChance()
-        {
-            Assert.AreEqual(30, WorkRules.SpecialChancePercent(Education.University));
-            Assert.AreEqual(20, WorkRules.SpecialChancePercent(Education.JuniorCollege));
-            Assert.AreEqual(15, WorkRules.SpecialChancePercent(Education.HighSchool));
         }
 
         [Test]

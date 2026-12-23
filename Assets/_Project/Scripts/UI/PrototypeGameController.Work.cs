@@ -256,8 +256,8 @@ namespace NthLife.UI
 
         private void FinishExam()
         {
-            _work.RecordExam(_examRun.Score, _random);
-            SaveLifeIfAllowed(); // 특급 주사위를 굴린 바로 뒤 (S3 ③)
+            _work.RecordExam(_examRun.Score);
+            SaveLifeIfAllowed(); // 점수를 넣은 바로 뒤 (S3 ③)
             Debug.Log($"[Prototype] 승진 시험: {_examRun.Score}점");
             ShowOnly(_grade);
             ShowCard(_workPresenter.ExamResult(_examRun.Score, () => Guarded(OnExamResultClosed)));

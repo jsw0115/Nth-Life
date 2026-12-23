@@ -120,7 +120,7 @@ namespace NthLife.Tests
             SettleYear(run);
             WorkYear(run);
             Assert.That(run.Work.ExamDue, Is.True);
-            run.Work.RecordExam(70, new FakeRandom(WorkSessionTests.NeverSpecial));
+            run.Work.RecordExam(70);
             return run;
         }
 
@@ -359,7 +359,7 @@ namespace NthLife.Tests
         {
             if (run.Work.ExamDue)
             {
-                run.Work.RecordExam(100, new FakeRandom(WorkSessionTests.NeverSpecial));
+                run.Work.RecordExam(100);
             }
 
             run.Work.Settle();
@@ -528,7 +528,7 @@ namespace NthLife.Tests
 
             if (run.Work.ExamDue)
             {
-                run.Work.RecordExam(100, new FakeRandom(WorkSessionTests.NeverSpecial));
+                run.Work.RecordExam(100);
             }
 
             return run.Work.Level == 3 && run.Work.Preview().Promotion == PromotionOutcome.Promoted;
@@ -599,7 +599,7 @@ namespace NthLife.Tests
         }
 
         [Test]
-        public void SpecialWonKept()
+        public void SpecialPromotionKept()
         {
             Run source = Begin(WorkSessionTests.Start(Career.Developer, 4), ability: 100);
             for (var i = 0; i < 2; i++)
@@ -613,8 +613,7 @@ namespace NthLife.Tests
                 source.Work.HandleOutage();
             }
 
-            source.Work.RecordExam(100, new FakeRandom(0.0));
-            Assert.That(Capture(source).career.special_won, Is.True);
+            source.Work.RecordExam(100);
             Run revived = Revive(source);
             Assert.That(revived.Work.Preview().Special, Is.True);
             AssertSameReport(source.Work.Preview(), revived.Work.Preview());
@@ -864,7 +863,7 @@ namespace NthLife.Tests
             old.Work.StartParentalLeave(2);
             WorkSessionTests.ParentingSlot(old.School);
             WorkSessionTests.ParentingSlot(old.School);
-            old.Work.RecordExam(50, new FakeRandom(WorkSessionTests.NeverSpecial));
+            old.Work.RecordExam(50);
 
             double expected = WorkRules.PromotionScore(loaded, old.Work.Reputation, old.Work.BossFavor, 50);
             Assert.That(old.Work.Preview().Score, Is.EqualTo(expected));

@@ -378,7 +378,7 @@ namespace NthLife.UI.Tests
         {
             WorkPlay play = WorkPlay.Begin(ability: 84, firstYears: 1);
             play.Year();
-            play.Work.RecordExam(100, new ConstantRandom(0.99));
+            play.Work.RecordExam(100);
             using (TownRig rig = TownRig.AtYearEnd(play, null))
             {
                 rig.Call("OnYearEndConfirmed");

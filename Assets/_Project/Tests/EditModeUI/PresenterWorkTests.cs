@@ -620,10 +620,10 @@ namespace NthLife.UI.Tests
             YearEndReport plain = play.Work.Preview();
             string plainLine = play.Presenter().YearEnd(p => { }, () => { }).Lines[0];
             Assert.That(plainLine, Is.EqualTo($"성과급 {Won(plain.Bonus)} (실적 {play.Work.Performance})"));
-            play.Work.RecordExam(0, new FakeRandom(0.99));
+            play.Work.RecordExam(0);
             Assert.That(play.Work.Settle().Promotion, Is.EqualTo(PromotionOutcome.Missed));
             play.Year();
-            play.Work.RecordExam(50, new FakeRandom(0.99));
+            play.Work.RecordExam(50);
             YearEndReport report = play.Work.Preview();
             int boosted = WorkRules.WithGrit(play.Work.Performance);
             Assert.That(report.Grit, Is.True);
@@ -647,7 +647,7 @@ namespace NthLife.UI.Tests
             Assert.That(line, Is.EqualTo(expected));
         }
 
-        // 특급 해의 시험 안내에만 특급 조건과 학력별 확률이 있어요 (결정 149, 게시판 50).
+        // 특급 해의 시험 안내에만 특급 조건이 있어요 (결정 661, 게시판 50).
         [TestCase(2, true)]
         [TestCase(1, false)]
         public void ExamIntroTellsTheSpecialChance(int firstYears, bool special)
@@ -656,7 +656,7 @@ namespace NthLife.UI.Tests
             play.Year();
             Assert.That(play.Work.ExamDue, Is.True);
             string message = play.Presenter().ExamIntro(() => { }).Message;
-            Assert.That(message.Contains("특급승진: 승진 점수 90점 이상이면 30% 확률"), Is.EqualTo(special), message);
+            Assert.That(message.Contains("특급승진: 승진 점수 78점 이상이면 확정"), Is.EqualTo(special), message);
         }
 
         // 연속으로 누락하면 단톡방 대화가 달라져요. 첫 대화는 그대로예요 (게시판 52).
@@ -668,7 +668,7 @@ namespace NthLife.UI.Tests
             for (var year = 0; year < 4; year++)
             {
                 play.Year();
-                play.Work.RecordExam(0, new FakeRandom(0.99));
+                play.Work.RecordExam(0);
                 Assert.That(play.Work.Settle().Promotion, Is.EqualTo(PromotionOutcome.Missed));
                 chats.Add(play.Presenter().GroupChat(() => { }).Message);
             }
@@ -1660,7 +1660,7 @@ namespace NthLife.UI.Tests
                 Year();
                 if (Work.ExamDue)
                 {
-                    Work.RecordExam(100, new FakeRandom(0.99));
+                    Work.RecordExam(100);
                 }
 
                 Work.Settle();

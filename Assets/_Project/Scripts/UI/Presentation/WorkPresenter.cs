@@ -193,7 +193,7 @@ namespace NthLife.UI
         public WorkCardData ExamIntro(Action start)
         {
             string special = _work.IsSpecialYear
-                ? $"\n특급승진: 승진 점수 {WorkRules.SpecialScore}점 이상이면 {_work.SpecialChance}% 확률" : string.Empty;
+                ? $"\n특급승진: 승진 점수 {WorkRules.SpecialScore}점 이상이면 확정" : string.Empty;
             return new WorkCardData
             {
                 Title = "승진 시험",
