@@ -140,7 +140,7 @@ namespace NthLife.UI.Tests
             int picked = 0;
             var confirmed = 0;
             YearEndScreenData data = play.Presenter().YearEnd(p => picked = p, () => confirmed++);
-            Assert.That(data.Title, Is.EqualTo($"{play.School.Age}세 결산"));
+            Assert.That(data.Title, Is.EqualTo($"{play.School.Age - 1}세 결산"));
             Assert.That(data.Hud.Money, Is.EqualTo(moneyBefore));
             Assert.That(data.RepayPercent, Is.EqualTo(10));
             data.PickRepay(20);
@@ -423,7 +423,7 @@ namespace NthLife.UI.Tests
             Assert.That(UiText.WorkNewsText(WorkNews.StackFull, stacked), Is.EqualTo("스택 카드를 다 모았어요"));
             Assert.That(UiText.WorkNewsText(WorkNews.Blog, stacked), Is.EqualTo("블로그 · 평판 +2"));
             Assert.That(UiText.WorkNewsText(WorkNews.AppProgress, building), Is.EqualTo("앱 만드는 중 3/6"));
-            Assert.That(UiText.WorkNewsText(WorkNews.AppHit, stacked), Is.EqualTo("앱 대박! 매달 +30만 원"));
+            Assert.That(UiText.WorkNewsText(WorkNews.AppHit, stacked), Is.EqualTo("앱 대박! 매달 +300,000원"));
             Assert.That(UiText.WorkNewsText(WorkNews.AppFlop, stacked), Is.EqualTo("앱 출시… 반응이 없어요"));
             Assert.That(UiText.WorkNewsText(WorkNews.None, stacked), Is.Empty);
             Assert.That(Enum.GetValues(typeof(StackKind)).Cast<StackKind>().Select(UiText.StackName),
@@ -1259,9 +1259,12 @@ namespace NthLife.UI.Tests
         public void TransferOfferCard()
         {
             var clicks = new List<string>();
-            WorkCardData card = WorkPlay.Tenured(2).Presenter()
-                .TransferOffer(() => clicks.Add("interview"), () => clicks.Add("stay"));
+            WorkPlay play = WorkPlay.Tenured(2);
+            WorkCardData card = play.Presenter()
+                .TransferOffer("D", 2_000_000, () => clicks.Add("interview"), () => clicks.Add("stay"));
             Assert.That(card.Title, Is.EqualTo("이직 제안"));
+            Assert.That(card.Message, Is.EqualTo("꿈틀소프트 D급에서 같이 일하자는 제안이 왔어요\n"
+                + $"지금 연봉 {UiText.Number(play.Work.MonthlyPay * 12L)}원\n새 연봉 24,000,000원\n면접을 볼까요?"));
             Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "면접 보기", "남기" }));
             card.Buttons.ForEach(b => b.Click());
             Assert.That(clicks, Is.EqualTo(new[] { "interview", "stay" }));

@@ -1331,6 +1331,7 @@ namespace NthLife.UI.Tests
         public void WorkMidSlotResumes()
         {
             JobPlay jobs = JobPlay.Graduated("female");
+            jobs.Univ.Loan.Borrow(3_500_000); // 넉넉한 집은 등록금을 집에서 내서, 대출이 있는 판으로 빌려요 (결정 659)
             jobs.ReachSeason(Career.Office);
             Assert.That(jobs.ApplyAndDecide("E", true).Hired, Is.True);
             using (TownRig saved = TownRig.WithPlay(jobs))
@@ -1788,8 +1789,14 @@ namespace NthLife.UI.Tests
             {
                 saved.Call("NextSlot");
                 Assert.That(saved.Get<WorkCardPopup>("_workCard").gameObject.activeSelf, Is.True, "이직 제안");
+                var current = saved.Get<WorkSession>("_work");
+                int starting = HiringRules.StartingPay("D", jobs.Job.Education, jobs.Job.UniversityGrade);
+                Assert.That(EndingFlowTests.Message(saved), Does.Contain("꿈틀소프트 D급") // 지금(E)보다 한 등급 위
+                    .And.Contain($"연봉 {UiText.Number(current.MonthlyPay * 12L)}원")
+                    .And.Contain($"{UiText.Number(current.PayAt(starting) * 12L)}원"), "게시판 49");
                 saved.Call("OnOfferInterview");
-                Assert.That(saved.Get<CompanyPickView>("_companyPick").gameObject.activeSelf, Is.True);
+                Assert.That(saved.Get<QuizView>("_quiz").gameObject.activeSelf, Is.True);
+                Assert.That(jobs.Job.Current.Company.Grade, Is.EqualTo("D"), "제안한 회사의 면접이에요");
                 saved.Call("SaveLife");
                 using (TownRig resumed = TownRig.Resumed(saved.Files))
                 {

@@ -149,14 +149,21 @@ namespace NthLife.UI
         // 두 번째 누락부터 결산 뒤에 떠요 (C9). 고를 때까지 다음 칸이 시작되지 않아요.
         private void ShowTransferOffer()
         {
-            ShowCard(_workPresenter.TransferOffer(() => Guarded(OnOfferInterview), () => Guarded(OnOfferDeclined)));
+            string grade = OfferedGrade();
+            int pay = _work.PayAt(HiringRules.StartingPay(grade, _job.Education, _job.UniversityGrade));
+            ShowCard(_workPresenter.TransferOffer(
+                grade, pay, () => Guarded(OnOfferInterview), () => Guarded(OnOfferDeclined)));
         }
 
-        // [면접 보기]: 이직 시즌이 끝나면 다음 칸으로 가요.
+        private string OfferedGrade() => HiringRules.OfferedGrade(_work.CompanyGrade, _job.Education, _work.TotalYears);
+
+        // [면접 보기]: 제안한 회사의 시험으로 바로 가요 (게시판 49). 이직 시즌이 끝나면 다음 칸으로 가요.
         private void OnOfferInterview()
         {
             _afterTransfer = NextAfterYearEnd;
+            string grade = OfferedGrade();
             StartTransfer();
+            OnCompanyApply(grade);
         }
 
         private void OnOfferDeclined()

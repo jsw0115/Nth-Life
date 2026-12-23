@@ -256,6 +256,17 @@ namespace NthLife.Life
         private static int CareerBonus(int years, bool intern) =>
             Math.Min(years * CareerPerYear + (intern ? InternCareer : 0), CareerMax);
 
+        /// <summary>
+        /// 이직 제안이 오는 회사 등급이에요 (게시판 49): 지금보다 한 등급 위예요. 맨 위(S)이거나 고졸이라 아직 지원할 수 없으면
+        /// 한 등급 아래예요. 뽑지 않고 정해서 제안 카드와 면접이 같아요.
+        /// </summary>
+        public static string OfferedGrade(string currentGrade, Education education, int careerYears)
+        {
+            int at = IndexOf(currentGrade);
+            bool up = at > 0 && !LockedForFirstJob(education, Grades[at - 1].ToString(), careerYears);
+            return Grades[up ? at - 1 : at + 1].ToString();
+        }
+
         private static int IndexOf(string grade)
         {
             int index = grade != null && grade.Length == 1 ? Grades.IndexOf(grade[0]) : -1;
