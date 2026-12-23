@@ -102,10 +102,10 @@ namespace NthLife.UI
 
         /// <summary>그 성별·단계·계열의 그 계절 기본 착장(또는 옷장에서 입은 옷)을 입혀요.</summary>
         public void DressFor(Appearance look, string gender, string stage, string track, Closet closet,
-            Season season = Season.Spring)
+            Season season = Season.Spring, bool onBreak = false)
         {
             Wardrobe wardrobe = _parts != null ? _parts.Wardrobe : null;
-            Dress(look, wardrobe?.Wear(gender, stage, track, closet, season), gender, stage);
+            Dress(look, wardrobe?.Wear(gender, stage, track, closet, season, onBreak), gender, stage);
         }
 
         /// <summary>자세를 바꿔요. 그림이 바뀌는 자세일 때만 새 그림을 가져와요.</summary>

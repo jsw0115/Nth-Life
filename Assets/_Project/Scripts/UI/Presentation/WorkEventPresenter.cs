@@ -42,6 +42,9 @@ namespace NthLife.UI
         public SeatMoveData Move { get; set; }
         /// <summary>상점 상품 카드의 옷 그림을 입혀요. 없으면 null이에요 (게시판 29).</summary>
         public Action<CharacterRig> Dress { get; set; }
+
+        /// <summary>글 위에 통째로 보이는 장면 그림이에요 (결혼식·출산·송별회). 없으면 null이에요.</summary>
+        public Texture2D Picture { get; set; }
         /// <summary>맨 아래 줄을 눌렀을 때.</summary>
         public Action FooterTap { get; set; } = () => { };
     }
@@ -316,7 +319,7 @@ namespace NthLife.UI
 
         // "오피스텔: 매달 800,000원 · 보증금 1,000만 · 쉬기 회복 +5%", 못 고르면 "오피스텔: 보증금이 300만 원 모자라요".
         // 모자란 돈은 만 원 단위로 올려요 (버리면 그만큼 모아도 또 모자라요).
-        private static string MoveLine(HomeStage stage, long shortage)
+        internal static string MoveLine(HomeStage stage, long shortage)
         {
             if (shortage > 0)
             {

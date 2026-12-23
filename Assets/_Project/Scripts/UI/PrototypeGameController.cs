@@ -286,8 +286,7 @@ namespace NthLife.UI
             _delay = 0f;
             _afterPopup = null; // 앞 판(깨진 이어 하기 포함)의 팝업·이직 시즌 동작을 남기지 않아요 (최종 리뷰)
             _afterTransfer = null;
-            _loveNote = FamilyNote.None; // 앞 판에서 못 띄운 연애 쪽지를 남기지 않아요
-            _familyFloats.Clear();
+            ClearFamily();
         }
 
         // 아래 버튼 위 안내: 다음에 할 일을 고르라고 하고, 예약한 뒤에는 무엇이 예약됐는지 알려 줘요 (결정 310).
@@ -559,7 +558,7 @@ namespace NthLife.UI
 
             ChoiceScreenData data = _presenter.Choice(_loop.Slot, OnChoicePicked, OnForcedRestPicked);
             _grade.Map.SetClock(ClockNow); // 마을 시계는 마을이 보일 때만 가서 앞 칸의 마지막 밤이에요 (게시판 42)
-            _grade.Map.SetSeason(SeasonNow);
+            _grade.Map.SetSeason(SeasonNow, OnBreak);
             data.Scene = _grade.Map.PlacePicture;
             _choice.Bind(data);
             ShowOnly(_choice);
@@ -611,7 +610,8 @@ namespace NthLife.UI
             _grade.SetStatus(yearOver ? "한 해가 지났어요" + coins : string.Empty);
             _grade.Map.SetNext(null);
             _delay = RestSeconds;
-            ShowFamilyEvent(RollFamilyAtSlotEnd()); // 칸마다 한 번 (결과 화면을 거치는 칸은 OnResultConfirmed에서)
+            RollFamilyAtSlotEnd(); // 칸마다 한 번 (결과 화면을 거치는 칸은 OnResultConfirmed에서)
+            ShowFamilyCards();
         }
 
         // 칸이 끝난 직후에는 끝난 해를, 진행 중에는 지금 해를 보여 줘요.
@@ -633,6 +633,8 @@ namespace NthLife.UI
             town.Hud = _presenter.Grade(false).Hud;
             _grade.Bind(town);
             _grade.Map.SetAffordable(_loop, Employed); // 직장의 [취미]는 닫혀 보이지 않아요 (구현계획_직장말풍선 E4)
+            ShowFamilyAtHome();
+            ShowHeadMark();
             ShowOffice(true);
         }
 
@@ -753,6 +755,9 @@ namespace NthLife.UI
             ClearNight();
             LeaveOffice();
             _grade.Map.SetPerson(_look, null); // 구경하는 동안은 옷장 옷이 아니라 고교 교복이에요 (게시판 83-4)
+            _grade.Map.SetFamily(null);
+            _grade.Map.SetSweetheart(null);
+            _grade.Map.SetMark(StatusMark.None, string.Empty);
             _grade.Bind(_presenter.Tour());
             _grade.SetStatus("장소를 눌러 고교 생활을 구경해요");
             _grade.Map.SetDate(null);
@@ -772,28 +777,14 @@ namespace NthLife.UI
         // 선택·입원 칸은 날짜가 모두 지난 뒤 결과 화면을 보여 줘요. [확인]하면 마을에서 잠깐 쉬고 다음 칸이에요.
         private void OnResultConfirmed()
         {
-            FamilyEvent family = RollFamilyAtSlotEnd();
+            RollFamilyAtSlotEnd();
             RefreshTown();
             _grade.SetStatus(string.Empty);
             ShowOnly(_grade);
             _grade.Map.SetAction(_atOffice ? "type" : "idle");
             _delay = RestSeconds;
             SaveLifeIfAllowed(); // 칸 쉬는 시간 시작 (S3 ③)
-            ShowFamilyEvent(family);
-        }
-
-        // 연애를 시작하거나 헤어지면 팝업을 띄우고, 확인할 때까지 시간이 멈춰요 (대학 4년 설계 4-7). 대학 사건이 없으면
-        // 직장 가족 카드(연애·청혼)를 띄워요 (구현계획_가족 Task 5).
-        private void ShowFamilyEvent(FamilyEvent family)
-        {
-            if (family == FamilyEvent.None)
-            {
-                ShowFamilyCards();
-                return;
-            }
-
-            _familyEvent.Bind(_universityPresenter.FamilyPopup(family));
-            _familyEvent.Show();
+            ShowFamilyCards();
         }
 
         // 고교 3년(또는 재수 한 해)이 끝나면 진로 성향 고르기부터 이어가요 (수능·대학 입학 설계 4-1).

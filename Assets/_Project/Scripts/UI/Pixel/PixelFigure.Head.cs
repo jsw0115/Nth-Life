@@ -10,6 +10,9 @@ namespace NthLife.UI
         private static readonly Color32 s_mouth = new Color32(0x8C, 0x4A, 0x44, 255);
 
         private static readonly Color32 s_iris = new Color32(0x6B, 0x4A, 0x3E, 255);
+        private static readonly Color32 s_circle = new Color32(0x7A, 0x5C, 0x86, 255);
+        private static readonly Color32 s_flame = new Color32(0xE4, 0x57, 0x2E, 255);
+        private static readonly Color32 s_flameCore = new Color32(0xFF, 0xC8, 0x3D, 255);
 
         private int EyeY => Mathf.RoundToInt(_cy - _ry * 0.02f);
         private int EyeGap => Mathf.RoundToInt(_rx * 0.3f);
@@ -36,7 +39,7 @@ namespace NthLife.UI
         {
             int y = EyeY;
             Color32 blush = PixelCanvas.Mix(_look.Skin, new Color32(0xF0, 0x6C, 0x7C, 255), 0.55f);
-            if (_look.Glasses)
+            if (_look.Glasses && _pose.Lying == 0) // 잘 때는 안경을 벗어요
             {
                 Glasses(y);
             }
@@ -46,9 +49,25 @@ namespace NthLife.UI
                 Eye(x, y);
                 _c.Rect(x, y - 3 + (_pose.Tired ? 1 : 0), 3, 1, _look.Brow);
                 _c.Rect(x - 1, y + 4, 3, 1, blush);
+                MoodEye(x, y); // 다크서클이 볼터치를 덮어요
             }
 
             Mouth(y + 6);
+        }
+
+        // 독기는 눈에 불꽃, 번아웃은 눈 밑 다크서클이에요 (게시판 3-4-1·2).
+        private void MoodEye(int x, int y)
+        {
+            if (_pose.Mood == FaceMood.DarkCircles)
+            {
+                _c.Rect(x, y + 4, 3, 1, s_circle);
+            }
+            else if (_pose.Mood == FaceMood.Fire && _pose.Eyes == 0)
+            {
+                _c.Rect(x, y + 1, 3, 2, s_flame);
+                _c.Set(x + 1, y, s_flame);
+                _c.Set(x + 1, y + 2, s_flameCore);
+            }
         }
 
         // 눈: 가로 3×세로 4 큰 눈. 위는 진하고 아래는 밝은 갈색이고, 하이라이트가 두 점이에요.

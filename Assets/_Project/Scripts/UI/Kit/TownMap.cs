@@ -14,7 +14,7 @@ namespace NthLife.UI
     /// 마을이에요 (마을 방치 화면 설계 5·6장). 아래의 장소 버튼을 누르면 알려 주고, 걷는 동안은 사람들이 지나가는
     /// 거리를, 도착하면 그 장소의 안을 보여 줘요. 사람은 부품 캐릭터라 동작마다 팔·다리가 움직여요 (결정 297).
     /// </summary>
-    public sealed class TownMap : MonoBehaviour
+    public sealed partial class TownMap : MonoBehaviour
     {
         private const float RoleMinFontSize = 6f; // 버튼의 "유료"·값 범위 글자가 줄어드는 가장 작은 크기 (초안)
         private const float WalkSpeed = 0.3f; // 장면 비율/초 (점으로 48점쯤)
@@ -74,6 +74,7 @@ namespace NthLife.UI
 
         private PixelScenes.Scene _scene;
         private Season _season = Season.Spring;
+        private bool _onBreak; // 방학이에요 (게시판 31)
         private SkyPhase _phase = SkyPhase.Day; // 지금 시각의 시간대. 창밖 하늘 그림을 고르는 데 써요
         private Color _frameColor = Color.clear; // 그림 밖 빈자리의 덮기 전 색 (그림 바탕색)
         private Image _frameImage; // 그림 밖 빈자리를 칠하는 틀 바탕 (프레임마다 칠해서 한 번만 찾아요)
@@ -448,21 +449,21 @@ namespace NthLife.UI
             }
             else
             {
-                _rig.DressFor(_look, _gender, _stage, _track, _closet, Weather);
+                _rig.DressFor(_look, _gender, _stage, _track, _closet, Weather, _onBreak);
             }
 
             Apply();
         }
 
         /// <summary>계절을 바꿔요. 바깥 잔디 색과 사람들의 기본 옷이 바뀌어요 (게시판 31).</summary>
-        public void SetSeason(Season season)
+        public void SetSeason(Season season, bool onBreak = false)
         {
-            if (season == _season)
+            if (season == _season && onBreak == _onBreak)
             {
                 return;
             }
 
-            _season = season;
+            (_season, _onBreak) = (season, onBreak);
             ShowSky();
             DressPeople(CurrentScene);
             Dress();
@@ -622,8 +623,7 @@ namespace NthLife.UI
             }
         }
 
-        private IReadOnlyList<PixelScenes.Person> Crowd =>
-            _companions != null && CurrentScene == _away ? _companions : _scene?.people;
+        private IReadOnlyList<PixelScenes.Person> Crowd => _standing;
 
         private Vector2? Seat => _mySeat.HasValue && CurrentScene == _away ? _mySeat : _scene?.seat;
 
@@ -797,7 +797,7 @@ namespace NthLife.UI
 
         private void DressPeople(string scene)
         {
-            IReadOnlyList<PixelScenes.Person> crowd = Crowd;
+            IReadOnlyList<PixelScenes.Person> crowd = _standing = Compose(scene);
             for (int i = 0; i < _people.Length; i++)
             {
                 PixelScenes.Person person = crowd != null && i < crowd.Count ? crowd[i] : null;
@@ -960,9 +960,9 @@ namespace NthLife.UI
         /// 수명(초, 1초 이하이면 깜빡여요)이에요. 비우면 감춰요(누른 뒤 사라지는 중이면 끝까지). 누르면
         /// <see cref="BubbleTapped"/>.
         /// </summary>
-        public void SetTapBubble(string label, float remaining = float.MaxValue)
+        public void SetTapBubble(string label, float remaining = float.MaxValue, Sprite picture = null)
         {
-            _tap.Show(label, remaining);
+            _tap.Show(label, remaining, picture);
         }
 
         /// <summary>말풍선이 보이는지 (누른 뒤 사라지는 중도 보여요).</summary>
@@ -998,7 +998,8 @@ namespace NthLife.UI
             look.Skin = home ? _look.Skin : look.Skin;
             string[] tracks = stage == "worker" ? s_workTracks : stage == "university" ? s_campusTracks : null;
             string track = tracks != null ? tracks[random.Next(tracks.Length)] : null;
-            OutfitData outfit = Uniform ?? Wardrobe.InSeason(wardrobe.DefaultFor(gender, stage, track), Weather);
+            OutfitData outfit = Uniform
+                ?? Wardrobe.InSeason(wardrobe.DefaultFor(gender, stage, track, _onBreak), Weather);
             _crowd[index].Dress(look, outfit, gender, stage);
         }
 
@@ -1074,12 +1075,13 @@ namespace NthLife.UI
             bool street = CurrentScene == "street";
             bool seated = CharacterPose.Sitting(Shown) && Seat != null;
             Vector2 spot = street || _scene == null ? _position : seated ? Seat.Value : _scene.spot;
-            PutFeet(_walker, spot);
+            PutFeet(_walker, Lying ? LyingSpot() : spot);
             UpdatePose();
             // 표시는 머리(머리카락) 바로 위예요. 단계마다 머리 높이가 달라요.
             float head = _rig.Look != null ? PixelFigure.TopFraction(_rig.Look) : 0.9f;
             _me.anchorMin = new Vector2(0f, head);
             _me.anchorMax = new Vector2(1f, head);
+            AnimateMark();
             MovePeople();
             SortDepth();
             PlaceTapBubble();
@@ -1104,6 +1106,7 @@ namespace NthLife.UI
             order.Add((_walker.anchorMin.y, _walker));
             AddDesks(order);
             AddPapers(order);
+            AddThings(order);
             order.Sort((a, b) => b.y.CompareTo(a.y));
             for (int i = 0; i < order.Count; i++)
             {
@@ -1229,6 +1232,8 @@ namespace NthLife.UI
             float eased = _blend * _blend * (3f - 2f * _blend);
             _limbs = CharacterPose.Lerp(_fromLimbs, CharacterPose.For(key, PoseTime(key)), eased);
             _limbs.Yaw = _yaw;
+            _limbs.Mood = Mood;
+            _limbs.Lying = Lying ? PixelScenes.HeadSide(CurrentScene) : 0;
             _rig.Pose(_limbs);
         }
 

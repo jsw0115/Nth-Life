@@ -65,19 +65,26 @@ namespace NthLife.Characters
         }
 
         /// <summary>"단계:계열" 기본 착장, 없으면 "단계" 기본 착장. 둘 다 없으면 null.</summary>
-        public OutfitData DefaultFor(string gender, string stage, string track)
+        public OutfitData DefaultFor(string gender, string stage, string track, bool onBreak = false)
         {
+            // 방학에는 중·고등학생이 교복 대신 사복이에요 (게시판 31).
+            if (onBreak && (stage == "middle" || stage == "high"))
+            {
+                return FindDefault(gender, "university", "university:casual");
+            }
+
             OutfitData exact = string.IsNullOrEmpty(track) ? null : FindDefault(gender, stage, stage + ":" + track);
             return exact ?? FindDefault(gender, stage, stage);
         }
 
         /// <summary>입은 옷이 가진 옷이고 지금 맞으면 그 옷, 아니면 그 계절의 기본 착장이에요.</summary>
         public OutfitData Wear(
-            string gender, string stage, string track, Closet closet, Season season = Season.Spring)
+            string gender, string stage, string track, Closet closet, Season season = Season.Spring,
+            bool onBreak = false)
         {
             OutfitData chosen = closet != null && closet.Owns(closet.Equipped) ? Find(closet.Equipped) : null;
             return chosen != null && Fits(chosen, gender, stage) ? chosen
-                : InSeason(DefaultFor(gender, stage, track), season);
+                : InSeason(DefaultFor(gender, stage, track, onBreak), season);
         }
 
         /// <summary>

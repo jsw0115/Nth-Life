@@ -98,21 +98,6 @@ namespace NthLife.UI
             }
         }
 
-        /// <summary>연애·이별 팝업 문구.</summary>
-        public FamilyPopupData FamilyPopup(FamilyEvent ev)
-        {
-            return ev == FamilyEvent.BrokeUp
-                ? new FamilyPopupData
-                {
-                    Title = "이별", Message = $"헤어졌어요 · 멘탈 {UiText.Signed(UniversityRules.BreakupMental)}",
-                }
-                : new FamilyPopupData
-                {
-                    Title = "새로운 인연",
-                    Message = $"좋아하는 사람이 생겼어요 · 멘탈 {UiText.Signed(UniversityRules.MetPartnerMental)}",
-                };
-        }
-
         /// <summary>
         /// 졸업 화면. 병역이 남은 남성에게는 [병역 가기]도 보여 줘요. [졸업하기]는 병역 전에도 누를 수 있어요
         /// (병역은 입사 확정 POP-20에서 막아요, 취업 구현 계획 R3).

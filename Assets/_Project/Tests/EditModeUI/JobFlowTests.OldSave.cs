@@ -37,6 +37,13 @@ namespace NthLife.UI.Tests
                 }),
                 ["사직 뒤 취준"] = (() => ResignedRig(false), new[] { "prep_years_at_resign" }),
                 ["노후"] = (OldAgeRig, new[] { "spending_level", "child_helped" }),
+                ["연애 상대"] = (PartnerRig, new[] { "partner_name", "partner_gender", "broke_slot" }),
+                ["결혼 뒤"] = (WeddedRig, new[] { "baby_plan", "plan_due", "home_due" }),
+                ["연애 사정"] = (CourtingRig, new[]
+                {
+                    "partner_since", "partner_place", "meet_wait", "crisis_slot", "crisis_answer", "date_mood",
+                    "date_due", "rejected_slot",
+                }),
             };
 
         private static readonly string[] s_newKeys = s_oldSaves.Values.SelectMany(s => s.Keys).ToArray();
@@ -46,6 +53,9 @@ namespace NthLife.UI.Tests
         // 옛 세이브에서 온 새 칸의 값이에요: 없음, 모르는 날(-1), 팀원 둘과 사건 세 종류의 0.
         private static readonly string[] s_asBefore =
             { "0", "false", "\"\"", "[]", "-1", "[-1]", "[0,0]", "[0,0,0]" };
+
+        // 옛 저장에 없으면 켤 때 채우는 칸이에요 (배우자 이름, 게시판 69). 채워지는 것은 OldSpouseGetsANameAndKeepsIt가 봐요.
+        private static readonly string[] s_filledOnResume = { "partner_name" };
 
         // JSON 값 하나: 목록, 글자(따옴표를 품을 수 있어요), 숫자·참거짓.
         private const string JsonValue = "(\\[[^\\]]*\\]|\"(?:\\\\.|[^\"\\\\])*\"|[^,}\\]]+)";
@@ -73,7 +83,7 @@ namespace NthLife.UI.Tests
             {
                 string json = SavedJson(old);
                 Assert.That(WithoutNewKeys(json), Is.EqualTo(WithoutNewKeys(SavedJson(full))), "예전 칸은 그대로예요");
-                foreach (string key in s_newKeys)
+                foreach (string key in s_newKeys.Except(s_filledOnResume))
                 {
                     Assert.That(ValuesOf(json, key).Except(s_asBefore), Is.Empty, key + "은 예전과 같아요");
                 }

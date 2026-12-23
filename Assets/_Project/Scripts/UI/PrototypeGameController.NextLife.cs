@@ -142,11 +142,12 @@ namespace NthLife.UI
         {
             if (_next.Heir == null)
             {
-                PickName(ShowNextSchoolPick, ReturnToNextLifeCard); // 자녀가 아니면 이름을 골라요 (게시판 18)
+                PickName(_nextGender, ShowNextSchoolPick, ReturnToNextLifeCard); // 자녀가 아니면 이름을 골라요 (게시판 18)
                 return;
             }
 
             _pendingName = string.Empty;
+            _pendingPartner = string.Empty; // 자녀를 이어받으면 다른 성별이에요
 
             ShowCard(EndingPresenter.Born(_next.Heir.name, () => Guarded(ShowNextSchoolPick)));
         }

@@ -114,6 +114,7 @@ namespace NthLife.UI
         {
             life.name = _name;
             life.rival = _rival.ToSave();
+            _partner.Save(life.family);
             life.play_seconds = (long)Math.Max(0f, Time.realtimeSinceStartup - _startedAt);
             life.pending_events.claimed_kind = _claimedEvent;
             if (life.finance.has_finance)
@@ -181,6 +182,7 @@ namespace NthLife.UI
             {
                 _name = life.name ?? string.Empty;
                 _rival = Rival.From(life.rival);
+                _partner = Partner.From(life.family, _session.SlotsDone);
                 RestorePlaySeconds(life.play_seconds);
                 RestoreClaimed(life.pending_events.claimed_kind);
                 SyncTeamRest(); // 의자 쉬기 덤은 저장하지 않아서 팀에서 다시 넣어요 (주거가 없어도 해요)
@@ -261,7 +263,10 @@ namespace NthLife.UI
             }
 
             ShowMoveCardIfDue(); // 이사 카드를 못 본 채 껐으면 다시 띄워요 (카드가 뜨면 꺼 둔 진행은 쉬어요)
-            ShowFamilyCardIfDue(); // 청혼·결혼 카드도 같아요 (이사 카드가 떠 있으면 그 뒤 Update가 띄워요)
+            if (FamilyStopsDue || (FamilyCardsWaiting && NothingLeftToRun))
+            {
+                ShowFamilyCardIfDue(); // 청혼·결혼 카드도 같아요 (이사 카드가 떠 있으면 그 뒤 Update가 띄워요)
+            } // 연애 카드는 꺼 둔 진행 뒤에 Update가 띄워요 (E-08). 진행할 시간이 없으면 지금 띄워요
             Debug.Log($"[Prototype] 이어 하기: {_session.EnrolledSchoolId}, {_session.SlotsDone}칸");
         }
 
