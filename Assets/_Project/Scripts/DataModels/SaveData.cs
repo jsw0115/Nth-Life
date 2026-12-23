@@ -63,6 +63,20 @@ namespace NthLife.DataModels
         public List<AlbumEntry> life_album = new List<AlbumEntry>();
         /// <summary>다음 인생에 남긴 유산 (결정 239·442). 예전 세이브에 없으면 없는 상태예요.</summary>
         public LegacyData legacy = new LegacyData();
+        /// <summary>산 결제 상품 내역 (게시판 29, 결정 649). 뒤에 붙여요. 예전 세이브에 없으면 빈 목록이에요.</summary>
+        public List<PurchaseData> purchases = new List<PurchaseData>();
+    }
+
+    /// <summary>구매 내역 한 줄이에요. 같은 거래 번호는 한 번만 적어요.</summary>
+    [Serializable]
+    public sealed class PurchaseData
+    {
+        /// <summary>스토어의 거래 번호.</summary>
+        public string transaction_id = "";
+        /// <summary>상품 이름 (outfits.json의 product).</summary>
+        public string product_id = "";
+        /// <summary>받은 때 (UTC 밀리초).</summary>
+        public long bought_at;
     }
 
     /// <summary>인생 앨범 한 줄이에요.</summary>

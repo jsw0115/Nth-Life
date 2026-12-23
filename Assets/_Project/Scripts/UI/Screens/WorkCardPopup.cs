@@ -16,6 +16,8 @@ namespace NthLife.UI
         private const float ButtonTextSize = 17f;
         private const float ButtonMinTextSize = 12f; // 긴 버튼 글자가 줄어드는 가장 작은 크기 (초안)
 
+        private const float FigureHeight = 96f; // 상품 카드의 옷 그림 (시안 단위, 초안, 게시판 29)
+
         private const float GapHeight = 12f; // 위험한 버튼 위 틈 (시안 단위, 초안, 게시판 35)
 
         private static readonly TextAlignmentOptions s_center = TextAlignmentOptions.Center;
@@ -38,6 +40,7 @@ namespace NthLife.UI
             _message.text = data.Message;
             BindFace(_face, data.Face);
             BindMove(data.Move);
+            BindFigure(data.Dress);
             for (int i = 0; i < _buttons.Length; i++)
             {
                 BindButton(_buttons[i], i < data.Buttons.Count ? data.Buttons[i] : null);
@@ -93,6 +96,25 @@ namespace NthLife.UI
         /// <inheritdoc />
         protected override void Wire()
         {
+        }
+
+        private CharacterRig _figure; // 씬에 저장하지 않고 처음 쓸 때 만들어요
+
+        // 상품 카드의 옷 그림도 안내 글 위에 넣어요 (게시판 29).
+        private void BindFigure(Action<CharacterRig> dress)
+        {
+            if (dress != null && _figure == null)
+            {
+                _figure = SceneArt.Figure(Ui, _message.transform.parent, FigureHeight);
+                _figure.transform.parent.parent.SetSiblingIndex(_message.transform.GetSiblingIndex());
+            }
+
+            if (_figure != null)
+            {
+                _figure.transform.parent.parent.gameObject.SetActive(dress != null);
+            }
+
+            dress?.Invoke(_figure);
         }
 
         // 위험한 버튼은 위 버튼과 떨어뜨려요 (게시판 35). 첫 칸이면 틈이 필요 없어요.

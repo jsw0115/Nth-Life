@@ -19,7 +19,7 @@ namespace NthLife.UI.Tests
     /// 어른 마을 메뉴·상점·설정과 계정 저장이 컨트롤러에 이어졌는지 봐요 (결정 299·352·377·378).
     /// 세이브는 모두 메모리 저장소라서 실제 persistentDataPath는 건드리지 않아요.
     /// </summary>
-    public sealed class MenuFlowTests
+    public sealed partial class MenuFlowTests
     {
         private static float s_now = 1e6f; // 카드마다 앞으로만 가는 시계 (입력 잠금 0.4초를 풀어요)
 

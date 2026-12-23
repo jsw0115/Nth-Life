@@ -2149,11 +2149,75 @@ namespace NthLife.UI.Tests
             AssertCardFits(popup);
             popup.Bind(MenuPresenter.AbandonLife(() => { }, () => { }));
             AssertCardFits(popup);
-            popup.Bind(MenuPresenter.Shop(() => { }, () => { }));
-            AssertCardFits(popup);
             var settings = new SettingsData { large_text = true };
             popup.Bind(MenuPresenter.Settings(settings, key => { }, () => { }, "10.20.30"));
             AssertCardFits(popup);
+        }
+
+        // 상점과 결제 상품 카드(그림·환불 안내)가 한 카드에 들어가고 글자가 폰트에 있어요 (게시판 29).
+        [Test]
+        public void StoreShopAndProductCardsFit()
+        {
+            OutfitData[] products = new Wardrobe(TestData.Outfits()).Products.ToArray();
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            foreach (Action restore in new Action[] { () => { }, null })
+            {
+                popup.Bind(StorePresenter.Shop(products, p => { }, () => { }, restore, () => { }, () => { }));
+                AssertStoreCard(popup);
+            }
+
+            var notes = new[] { StorePresenter.Thanks, StorePresenter.NotGranted };
+            foreach ((OutfitData outfit, string note) in products.Zip(notes, (o, n) => (o, n)))
+            {
+                popup.Bind(StorePresenter.Product(outfit, "시험 결제라 돈이 안 나가요", ("지금은 살 수 없어요", false),
+                    note, () => { }, () => { }, figure => figure.Dress(new Appearance(), outfit, "female", "high")));
+                AssertStoreCard(popup);
+            }
+        }
+
+        // 구매 내역(빈 것과 긴 것)과 복원 결과 카드도 그래요.
+        [Test]
+        public void StoreHistoryAndRestoreCardsFit()
+        {
+            var wardrobe = new Wardrobe(TestData.Outfits());
+            string product = wardrobe.Products.First().product;
+            var history = Enumerable.Range(0, 12).Select(i =>
+                new PurchaseData { product_id = product, bought_at = 1_790_000_000_000L }).ToList();
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            foreach (WorkCardData card in new[]
+            {
+                StorePresenter.History(history, wardrobe, () => { }),
+                StorePresenter.History(new PurchaseData[0], wardrobe, () => { }),
+                StorePresenter.Restored(2, () => { }), StorePresenter.Restored(0, () => { }),
+            })
+            {
+                popup.Bind(card);
+                AssertStoreCard(popup);
+            }
+        }
+
+        private static void AssertStoreCard(WorkCardPopup popup)
+        {
+            AssertCardFits(popup);
+            foreach (TMP_Text text in popup.GetComponentsInChildren<TMP_Text>())
+            {
+                foreach (char c in text.text.Replace("\n", string.Empty))
+                {
+                    Assert.That(text.font.HasCharacter(c, true, true), Is.True, $"폰트에 없는 글자 U+{(int)c:X4}");
+                }
+            }
+        }
+
+        // 산 결제 옷 두 벌까지 늘어선 옷장이 한 화면에 들어가요 (게시판 29).
+        [Test]
+        public void ClosetWithBoughtOutfitsFits()
+        {
+            var data = new ClosetData { coins = 99_999 };
+            data.owned.AddRange(new[] { "premium_white_suit", "premium_campus" });
+            ClosetView view = Build<ClosetView>();
+            view.Open(new Closet(data), new Appearance(), "female", "university", "humanities");
+            view.Select("shop_researcher"); // 이름과 코인 버는 법까지 가장 긴 고른 글
+            AssertFits(view);
         }
 
         // 사직서 확인 카드의 경고 줄(31자)이 카드 안에서 줄바꿈으로 들어가요.

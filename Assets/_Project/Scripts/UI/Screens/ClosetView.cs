@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using NthLife.Characters;
 using NthLife.DataModels;
 using TMPro;
@@ -9,7 +10,7 @@ namespace NthLife.UI
 {
     /// <summary>
     /// SCR-07 옷장: 기본 착장과 코인 가게 옷을 골라 미리 보고, 코인으로 사거나 입어요 (결정 299).
-    /// 결제 상품은 자리만 보여 주고 로드맵 5단계 전까지 살 수 없어요.
+    /// 결제 상품은 상점에서 사고, 여기에는 산 것만 보여요 (게시판 29).
     /// </summary>
     public sealed class ClosetView : ScreenView
     {
@@ -80,7 +81,7 @@ namespace NthLife.UI
                 return wearing ? ("기본 착장을 입는 중", false) : ("기본 착장으로 갈아입기", true);
             }
 
-            if (Wardrobe.IsPaid(outfit))
+            if (Wardrobe.IsPaid(outfit) && !closet.Owns(outfit.id))
             {
                 return ("결제 준비 중", false);
             }
@@ -107,10 +108,14 @@ namespace NthLife.UI
                 : ($"코인이 모자라요 ({closet.Coins}/{outfit.price})", false);
         }
 
+        // 입을 수 있는 단계 이름을 이어 적어요 (상품 카드).
+        internal static string StagesOf(OutfitData outfit) => outfit.stages.Length == 0 ? "언제든"
+            : string.Join("·", outfit.stages.Select(stage => s_stageNames[Array.IndexOf(s_stages, stage)]));
+
         // 나중에 입게 되는 옷은 "대학부터 입어요", 지나간 옷은 "지금 단계에서는 못 입어요"예요.
-        private static string FromWhen(OutfitData outfit, string gender, string stage)
+        internal static string FromWhen(OutfitData outfit, string gender, string stage)
         {
-            for (int i = System.Array.IndexOf(s_stages, stage) + 1; i < s_stages.Length; i++)
+            for (int i = Array.IndexOf(s_stages, stage) + 1; i < s_stages.Length; i++)
             {
                 if (Wardrobe.Fits(outfit, gender, s_stages[i]))
                 {
@@ -216,7 +221,7 @@ namespace NthLife.UI
             Tile(DefaultId, basic, "기본 착장", "무료");
             foreach (OutfitData outfit in _wardrobe.Shop)
             {
-                if (!Wardrobe.IsPaid(outfit)) // 결제가 생길 때까지 숨겨요 (임시)
+                if (!Wardrobe.IsPaid(outfit) || _closet.Owns(outfit.id)) // 안 산 결제 옷은 상점에만 있어요
                 {
                     Tile(outfit.id, outfit, outfit.name, Note(outfit));
                 }
