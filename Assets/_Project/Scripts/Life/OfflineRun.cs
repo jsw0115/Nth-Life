@@ -264,7 +264,7 @@ namespace NthLife.Life
                 _report.Pays++;
             }
 
-            // 화면(WorkFlow.EventsOpen)과 같은 규칙: 입원·육아 칸·여행·밤에는 사건이 뜨지 않고, 육아 칸의 사건은 버려요.
+            // 화면(WorkFlow.EventsOpen)과 같은 규칙: 입원·육아 칸·여행·밤에는 사건이 뜨지 않고, 육아 칸의 사건은 사직서만 남겨요.
             bool open = WorkEvents.OpenIn(_loop.Kind, _loop.Place) && !_loop.Asleep;
             _work.Events.PassDay(GameCalendar.DayOfYear(slotInYear, dayInSlot), open, _loop.Kind == SlotKind.Parenting);
             WorkEvent shown;

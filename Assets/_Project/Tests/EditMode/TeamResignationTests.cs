@@ -190,6 +190,72 @@ namespace NthLife.Tests
             Assert.That(_work.Events.Active.Kind, Is.EqualTo(WorkEventKind.TeamResignation), "줄 선 둘째가 떠요");
         }
 
+        // 육아 칸으로 시작하는 해의 사직서는 휴직 뒤에 한 번만 떠요. 휴직 중에 저장해 이어 해도 같아요.
+        [Test]
+        public void ResignationWaitsForTheParentalLeaveToEnd()
+        {
+            StartYearOnLeave(1);
+            PassParentingDays();
+            WorkEventsSaveData saved = _work.Events.ToSave();
+            _work.Events.Clear();
+            _work.Events.Restore(saved);
+            Assert.That(ResignationBubbles(), Is.EqualTo(1));
+            WorkSessionTests.ParentingSlot(_school);
+            int day = GameCalendar.DaysIn(0);
+            _work.Events.PassDay(day, true);
+            while (_work.Events.Active != null && _work.Events.Active.Kind != WorkEventKind.TeamResignation)
+            {
+                _work.Events.Claim();
+            }
+
+            Assert.That(_work.Events.Claim()?.Kind, Is.EqualTo(WorkEventKind.TeamResignation));
+            Assert.That(ResignationBubbles(), Is.EqualTo(0));
+            WorkSessionTests.Slot(_school, Place.Home);
+            WorkSessionTests.Slot(_school, Place.Home);
+            WorkSessionTests.Slot(_school, Place.Home);
+            Assert.That(InboxResignations(), Is.EqualTo(0), "해 끝에 또 오지 않아요");
+        }
+
+        // 한 해 모두 육아 칸이면 해 끝에 업무함으로 와서 정리할 때 답해요.
+        [Test]
+        public void ResignationReachesTheInboxAfterAWholeYearOfLeave()
+        {
+            StartYearOnLeave(GameCalendar.SlotsPerYear);
+            PassParentingDays();
+            for (var i = 0; i < GameCalendar.SlotsPerYear; i++)
+            {
+                WorkSessionTests.ParentingSlot(_school);
+            }
+
+            Assert.That(InboxResignations(), Is.EqualTo(1));
+            Assert.That(_work.InboxReviewDue, Is.True);
+        }
+
+        private int InboxResignations() =>
+            _work.Inbox.Items.Count(item => item.Kind == WorkEventKind.TeamResignation);
+
+        // 지친 팀원 하나와 새 해를 맞고 육아휴직을 시작해요.
+        private void StartYearOnLeave(int slots)
+        {
+            _work.Team.Hire();
+            for (var year = 0; year < TeamRules.FatigueMax; year++)
+            {
+                NextYear();
+            }
+
+            Assert.That(ResignationBubbles(), Is.EqualTo(1));
+            _work.StartParentalLeave(slots);
+        }
+
+        // 화면과 꺼 둔 진행이 육아 칸(첫 칸)의 날마다 부르는 것이에요.
+        private void PassParentingDays()
+        {
+            for (var day = 0; day < GameCalendar.DaysIn(0); day++)
+            {
+                _work.Events.PassDay(day, false, true);
+            }
+        }
+
         [Test]
         public void NextYearStartDropsAnUnansweredActiveBubbleAndSchedulesOneNew()
         {

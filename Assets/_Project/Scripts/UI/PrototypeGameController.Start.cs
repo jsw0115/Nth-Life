@@ -84,11 +84,13 @@ namespace NthLife.UI
         }
 
         private const int StudentWords = 0b00011; // 올해 선택·성향. 직장인에게는 본 것으로 쳐요 (옛 세이브에 쏟아지지 않게)
-        private const int AllWords = 0b11111; // NewWords의 비트 모두예요
+        private const int WordCount = 5; // NewWord의 말 수
+        private const int AllWords = (1 << WordCount) - 1;
 
-        // 말 풀이를 띄워도 되는지: 도착한 칸이고 말풍선도 팝업도 없는 마을이에요. 걷는 중에 띄우면 도착할 때 지워져요.
+        // 말 풀이를 띄워도 되는지: 도착한 칸이고 말풍선도 팝업도 없는 마을의 오전이에요. 걷는 중에 띄우면 도착할 때, 오후에
+        // 띄우면 퇴근과 밤에 다 읽기 전에 지워져요 (게시판 18).
         private bool TownQuiet => _loop.Slot != null && _loop.Arrived && _grade.gameObject.activeSelf && !PopupOpen()
-            && !_grade.Map.Sleeping && _grade.Map.BubbleText.Length == 0;
+            && !_grade.Map.Sleeping && _grade.Map.BubbleText.Length == 0 && ClockNow < TimeOfDay.NoonMinutes;
 
         // 처음 나오는 말은 그때 한 번 말풍선으로 풀어 줘요 (게시판 18). 하던 말이 있거나 마을이 가려지면 다음에요.
         private void ExplainNewWord()
@@ -100,24 +102,26 @@ namespace NthLife.UI
                 return;
             }
 
-            (bool met, string text)[] words = NewWords(account);
-            for (int i = 0; i < words.Length; i++)
+            for (int i = 0; i < WordCount; i++)
             {
-                if (words[i].met && (seen & (1 << i)) == 0)
+                (bool met, string text) = NewWord(i, account);
+                if (met && (seen & (1 << i)) == 0)
                 {
                     account.seen_words |= 1 << i;
-                    _grade.Map.Bubble(words[i].text);
+                    _grade.Map.Bubble(text);
                     return;
                 }
             }
         }
 
-        // 처음 나오는 말과 나온 때예요. 차례가 저장 비트라서 뒤에만 더해요.
-        private (bool met, string text)[] NewWords(AccountData account) => new[]
+        // 처음 나오는 말과 나온 때예요. 차례가 저장 비트라서 뒤에만 더해요. 매 프레임 봐서 배열을 만들지 않아요.
+        private (bool met, string text) NewWord(int bit, AccountData account) => bit switch
         {
-            (_session.SlotsDone > 0, UiText.ChoiceWord), (_session.Tendency.Score != 0, UiText.TendencyWord),
-            (_closet.Coins > 0, UiText.CoinWord), (account.rebirth_stones > 0, UiText.StoneWord),
-            (_work != null && _work.PayCount >= 1, UiText.MoneyEntryWord),
+            0 => (_session.SlotsDone > 0, UiText.ChoiceWord),
+            1 => (_session.Tendency.Score != 0, UiText.TendencyWord),
+            2 => (_closet.Coins > 0, UiText.CoinWord),
+            3 => (account.rebirth_stones > 0, UiText.StoneWord),
+            _ => (_work != null && _work.PayCount >= 1, UiText.MoneyEntryWord),
         };
 
         // 판에 한 번인 때의 코인을 주고, 받았으면 저장해요.

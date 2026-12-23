@@ -254,19 +254,23 @@ namespace NthLife.UI
             };
             foreach (UniversityData university in option.Universities)
             {
-                string universityId = university.id;
-                string majorId = option.Major.id;
-                int odds = UniversitySystem.Odds(option.Grade, university, option.Bonus, 0);
-                int plain = UniversitySystem.Odds(option.Grade, university, 0, 0); // 가산 없는 원래 확률 (게시판 20)
-                string before = plain == odds ? string.Empty : $" (가산 전 {plain}%)";
-                card.Universities.Add(new UniversityRowData
-                {
-                    Name = university.name, GradeText = $"{university.grade}급", OddsText = $"합격률 {odds}%{before}",
-                    Pick = () => apply(universityId, majorId),
-                });
+                card.Universities.Add(UniversityRow(option, university, apply));
             }
 
             return card;
+        }
+
+        private static UniversityRowData UniversityRow(
+            MajorOption option, UniversityData university, Action<string, string> apply)
+        {
+            int odds = UniversitySystem.Odds(option.Grade, university, option.Bonus, 0);
+            int plain = UniversitySystem.Odds(option.Grade, university, 0, 0); // 가산 없는 원래 확률 (게시판 20)
+            string before = plain == odds ? string.Empty : $" (가산 전 {plain}%)";
+            return new UniversityRowData
+            {
+                Name = university.name, GradeText = $"{university.grade}급", OddsText = $"합격률 {odds}%{before}",
+                Pick = () => apply(university.id, option.Major.id),
+            };
         }
 
         private HudData Hud(string time)

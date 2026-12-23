@@ -53,7 +53,78 @@ namespace NthLife.UI.Tests
                 HeardNow(rig);
                 AnswerInterviewRight(rig, jobs.Job.Current);
                 Assert.That(jobs.Job.Phase, Is.EqualTo(JobPhase.Hired));
-                Assert.That(HeardNow(rig), Is.EqualTo(new[] { "Success", "진동" }));
+                Assert.That(HeardNow(rig).Where(sound => sound != "Right"), Is.EqualTo(new[] { "Success", "진동" }));
+            }
+        }
+
+        // 답을 고르면 맞음·틀림 소리가 나요. 성향 문항은 회사 성향에 맞게 골라도 둘 다 안 나요 (게시판 7, 결정 134).
+        [Test]
+        public void InterviewAnswersSoundRightOrWrong()
+        {
+            JobPlay jobs = JobPlay.HighSchoolOnly("female");
+            jobs.ReachSeason(Career.Office);
+            using (TownRig rig = TownRig.WithPlay(jobs))
+            {
+                rig.Call("OnCompanyApply", "E");
+                JobApplication app = jobs.Job.Current;
+                var heard = new HashSet<string>();
+                while (!app.Interview.Done)
+                {
+                    QuizItem item = app.Interview.Current;
+                    bool miss = !item.IsStyle && !heard.Contains("Wrong"); // 첫 지식 문항만 틀려요
+                    int pick = (RightPick(item, app.Company.Style) + (miss ? 1 : 0)) % item.Options.Count;
+                    string sound = RightOrWrong(HeardAfterAnswer(rig, "OnQuizAnswered", string.Empty, pick));
+                    Assert.That(sound, Is.EqualTo(item.IsStyle ? "조용" : miss ? "Wrong" : "Right"));
+                    heard.Add(sound);
+                    rig.Call("OnQuizNext", string.Empty);
+                }
+
+                Assert.That(heard, Is.EquivalentTo(new[] { "조용", "Wrong", "Right" }), "세 가지를 모두 봤어요");
+            }
+        }
+
+        private static string RightOrWrong(string sounds) =>
+            sounds.Contains("Right") ? "Right" : sounds.Contains("Wrong") ? "Wrong" : "조용";
+
+        [TestCase(0, "Right")]
+        [TestCase(1, "Wrong")]
+        public void ExamAnswersSoundRightOrWrong(int miss, string sound)
+        {
+            JobPlay jobs = JobPlay.HighSchoolOnly("female");
+            using (TownRig rig = TownRig.WithPlay(jobs, ExamYearWork(jobs)))
+            {
+                rig.Call("NextSlot"); // 승진 시험 안내 카드
+                rig.Call("StartExam");
+                QuizItem item = rig.Get<InterviewSession>("_examRun").Current;
+                int pick = (item.AnswerIndex + miss) % item.Options.Count;
+                Assert.That(HeardAfterAnswer(rig, "OnExamAnswered", pick), Is.EqualTo(sound));
+                rig.Call("OnExamAnswered", pick);
+                Assert.That(HeardNow(rig), Is.Empty, "정답을 보는 중에는 다시 나지 않아요");
+            }
+        }
+
+        // 보기 버튼을 누른 프레임에 난 소리예요. 버튼은 같은 프레임에 누르기 소리도 부탁해요.
+        private static string HeardAfterAnswer(TownRig rig, string handler, params object[] args)
+        {
+            HeardNow(rig);
+            SoundPlayer.Play(SfxId.Tap);
+            rig.Call(handler, args);
+            return string.Join(",", HeardNow(rig));
+        }
+
+        // 학교 확인 카드가 떠 있다가 새 인생이 시작되면, 시작 돈을 "들어온 돈"으로 듣지 않아요 (게시판 7).
+        [Test]
+        public void StartingMoneyIsQuiet()
+        {
+            using (TownRig rig = TownRig.Build())
+            {
+                var card = rig.Get<WorkCardPopup>("_workCard");
+                card.Show();
+                HeardNow(rig);
+                card.Hide();
+                rig.Call("OnSchoolPicked", TestData.GeneralHigh);
+                Assert.That(rig.Session.Money, Is.Not.EqualTo(0));
+                Assert.That(HeardNow(rig), Does.Not.Contain("MoneyIn").And.Not.Contain("MoneyOut"));
             }
         }
 

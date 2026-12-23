@@ -611,17 +611,22 @@ namespace NthLife.UI
 
         private static readonly string[] s_homes = { "알뜰한 집", "소박한 집", "포근한 집", "여유로운 집", "넉넉한 집" };
 
-        /// <summary>장소 값 범위 "3만~15만원" (게시판 20). 1만 원 아래는 원 단위 그대로예요.</summary>
-        public static string PriceRange(int min, int max) =>
-            min == max ? Short(min) + "원" : $"{Low(min, max)}~{Short(max)}원";
+        /// <summary>
+        /// 장소 값 범위예요 (게시판 20). 단위는 큰 값을 따라 하나만 써서 좁은 버튼에 들어가요: "0.5~2.4만원", 둘 다 1만 원
+        /// 아래면 "800~4,800원"이에요. 적힌 값이 같으면 하나만 써요.
+        /// </summary>
+        public static string PriceRange(int min, int max)
+        {
+            bool inMan = max >= Man;
+            string low = inMan ? InMan(Math.Max(min, Man / 10)) : Number(min); // "0만"이 되지 않게 0.1만부터예요
+            string high = inMan ? InMan(max) : Number(max);
+            return (low == high ? high : $"{low}~{high}") + (inMan ? "만원" : "원");
+        }
 
-        // 둘 다 만 단위면 앞의 "만"은 한 번만 써서 좁은 버튼에 들어가게 해요: "3~15.1만원".
-        private static string Low(int min, int max) =>
-            min >= 10000 && max >= 10000 ? Short(min).TrimEnd('만') : Short(min);
+        private const int Man = 10000;
 
-        private static string Short(int value) => value < 10000
-            ? Number(value) : (value / 10000.0).ToString("0.#", CultureInfo.InvariantCulture) + "만";
-
+        private static string InMan(int value) =>
+            (value / (double)Man).ToString("0.#", CultureInfo.InvariantCulture);
 
         /// <summary>"포근한 집" (형편 0~4의 이름, 결정 331). 번호는 화면에 보이지 않아요.</summary>
         public static string Tier(int tier) => s_homes[tier];

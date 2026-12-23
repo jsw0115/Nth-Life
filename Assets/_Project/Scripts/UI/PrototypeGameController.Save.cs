@@ -219,6 +219,7 @@ namespace NthLife.UI
             _lifeActive = false;
             _rival = new Rival();
             ClearOldAgeNews(); // 노후에서 포기하면 카드에 보인 소식이 남아 있어요
+            _achievementNews.Clear(); // 못 띄운 코인 소식이 다음 인생에 뜨지 않아요 (게시판 30)
             ClearSavedLife();
             AccountData account = _saves?.Data?.account;
             if (account != null)

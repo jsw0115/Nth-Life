@@ -263,6 +263,7 @@ namespace NthLife.UI
             _grade.Map.Teleport(Place.Home);
             ShowOnly(_grade);
             NextSlot();
+            _heardMoney = _session.Money; // 시작 돈과 첫 용돈은 학교 카드에서 번 돈이 아니라서 조용해요 (게시판 7)
             ShowSaveNoticeOnce(); // 앱을 켜고 첫 인생에서만 (결정 426)
         }
 
@@ -304,10 +305,9 @@ namespace NthLife.UI
             {
                 _grade.Map.SetHint(UiText.SleepHint, false);
             }
-            else if (_loop.Queued.HasValue)
+            else if (_loop.Queued is Place queued) // 버튼과 같은 이름으로 불러요 (게시판 62)
             {
-                string next = UiText.TownName(_loop.Queued.Value, _session.TownStage); // 버튼과 같은 이름 (게시판 62)
-                _grade.Map.SetHint($"다음은 {next} · 다시 누르면 취소", false);
+                _grade.Map.SetHint($"다음은 {UiText.TownName(queued, _session.TownStage)} · 다시 누르면 취소", false);
             }
             else
             {
@@ -317,12 +317,33 @@ namespace NthLife.UI
 
         private const int LowGaugeMargin = 10; // 멈춤 기준보다 이만큼 위부터 미리 알려요 (초안, 게시판 54)
 
-        // 게이지가 멈춤 기준에 가까우면 그 말을, 진행 중인 칸이면 어느 칸을 고르는지를 적어요 (게시판 19·54).
+        private (int low, GaugeType type, int stop, string next) _hintFor; // _chooseHint를 만든 값
+        private string _chooseHint;
+
+        // 매 프레임 불려요. 글자에 드는 값(가장 낮은 게이지, 멈춤 기준, 고르는 칸)이 바뀔 때만 글자를 새로 만들어요.
         private string ChooseHint()
         {
-            int stop = _rules.warning_threshold;
-            int low = _session.Gauges.LowestSurvival();
+            GaugeType type = GaugeTypes.Survival[0];
+            foreach (GaugeType other in GaugeTypes.Survival)
+            {
+                type = _session.Gauges.Get(other) < _session.Gauges.Get(type) ? other : type;
+            }
+
             string next = _loop.SlotLocked ? TargetTerm() : string.Empty;
+            var now = (_session.Gauges.Get(type), type, _rules.warning_threshold, next);
+            if (_chooseHint == null || _hintFor != now)
+            {
+                _hintFor = now;
+                _chooseHint = HintFor(now);
+            }
+
+            return _chooseHint;
+        }
+
+        // 게이지가 멈춤 기준에 가까우면 그 말을, 진행 중인 칸이면 어느 칸을 고르는지를 적어요 (게시판 19·54).
+        private static string HintFor((int low, GaugeType type, int stop, string next) now)
+        {
+            (int low, GaugeType type, int stop, string next) = now;
             if (low < stop && next.Length > 0)
             {
                 return UiText.RestNextHint(next);
@@ -330,7 +351,7 @@ namespace NthLife.UI
 
             if (low < stop + LowGaugeMargin)
             {
-                return UiText.LowGaugeHint(GaugeTypes.Survival.First(t => _session.Gauges.Get(t) == low), stop, next);
+                return UiText.LowGaugeHint(type, stop, next);
             }
 
             return next.Length > 0 ? UiText.NextSlotHint(next) : "다음에 할 일을 아래에서 골라 주세요";
@@ -537,6 +558,8 @@ namespace NthLife.UI
             }
 
             ChoiceScreenData data = _presenter.Choice(_loop.Slot, OnChoicePicked, OnForcedRestPicked);
+            _grade.Map.SetClock(ClockNow); // 마을 시계는 마을이 보일 때만 가서 앞 칸의 마지막 밤이에요 (게시판 42)
+            _grade.Map.SetSeason(SeasonNow);
             data.Scene = _grade.Map.PlacePicture;
             _choice.Bind(data);
             ShowOnly(_choice);

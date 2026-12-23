@@ -323,19 +323,14 @@ namespace NthLife.UI
             }
 
             Action close = () => Guarded(CloseNewsCard);
-            switch (news)
+            return news switch
             {
-                case FinanceNews.Crash:
-                    return WorkEventPresenter.Crash(close, () => Guarded(OnCrashSold));
-                case FinanceNews.SavingMatured:
-                    return WorkEventPresenter.SavingMatured(_finance.LastPayout, close);
-                case FinanceNews.LotteryFirst:
-                    return WorkEventPresenter.LotteryWin(1, _lotteryPrize, close);
-                case FinanceNews.LotterySecond:
-                    return WorkEventPresenter.LotteryWin(2, _lotteryPrize, close);
-                default:
-                    return null;
-            }
+                FinanceNews.Crash => WorkEventPresenter.Crash(close, () => Guarded(OnCrashSold)),
+                FinanceNews.SavingMatured => WorkEventPresenter.SavingMatured(_finance.LastPayout, close),
+                FinanceNews.LotteryFirst => WorkEventPresenter.LotteryWin(1, _lotteryPrize, close),
+                FinanceNews.LotterySecond => WorkEventPresenter.LotteryWin(2, _lotteryPrize, close),
+                _ => null,
+            };
         }
 
         // 소식 카드를 닫고 다음 소식을 이어서 띄워요. 칸 사이에 띄운 소식(엔딩 카드 앞)이면 NextSlot이 이어 가요.

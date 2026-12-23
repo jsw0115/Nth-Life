@@ -116,7 +116,7 @@ namespace NthLife.UI
         public void Flush()
         {
             SettingsData settings = _settings();
-            if (settings.sound_on)
+            if (settings.sound_on && _due.Count > 0)
             {
                 foreach (SfxId id in _due)
                 {

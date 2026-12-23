@@ -118,11 +118,13 @@ namespace NthLife.UI
             }
 
             Ui.Tag(card.Rect, data.GradeText, UiTheme.GoodSoft, UiTheme.Good);
-            Ui.Pressable(card).onClick.AddListener(() =>
-            {
-                SoundPlayer.Play(SfxId.Tap);
-                ShowUniversities(index);
-            });
+            Ui.Pressable(card).onClick.AddListener(() => OpenMajor(index));
+        }
+
+        private void OpenMajor(int index)
+        {
+            SoundPlayer.Play(SfxId.Tap);
+            ShowUniversities(index);
         }
 
         private void UniversityRow(UniversityRowData data)

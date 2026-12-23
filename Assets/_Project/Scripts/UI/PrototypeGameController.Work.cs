@@ -48,13 +48,13 @@ namespace NthLife.UI
             BeginFinance();
             TakeOverUniversityLove(); // 대학 연애를 이어받아요 (F3)
             Debug.Log($"[Prototype] 첫 출근: {_work.CompanyName} {_work.RankName}, 월급 {_work.MonthlyPay}원");
+            GoToWorkFirst();
+            PayMoment(CoinMoment.Hired, "취업"); // 첫 출근의 첫 저장에 코인도 함께 담겨요 (게시판 30)
             _grade.SetStatus(string.Empty);
             RefreshTown();
             ShowOnly(_grade);
-            GoToWorkFirst();
             NextSlot();
             ShowMoveCardIfDue(); // 첫 입사에만 "독립할까요?" (구현계획_주거 H7)
-            PayMoment(CoinMoment.Hired, "취업");
         }
 
         // 첫 칸은 회사("더 일하기")예요. 지쳤으면 시간이 멈추지 않게 있던 곳에 둬요 (게시판 55).
@@ -216,8 +216,10 @@ namespace NthLife.UI
         // 문항마다 답 바로 뒤, 정답을 보여 주기 전에 저장해요 (결정 386, 게시판 9). 코딩 테스트의 OnQuiz…와 같아요.
         private void OnExamAnswered(int index)
         {
+            int right = _examRun.CorrectCount;
             if (_examRun.TryAnswer(index))
             {
+                HearAnswer(_examRun, right);
                 SaveLifeIfAllowed();
                 AfterExamStep();
             }
@@ -341,7 +343,7 @@ namespace NthLife.UI
             }
 
             // 사건은 날마다 차례로 날짜를 넘겨요. 여행·입원 칸이면 줄에서 기다려요 (구현계획_직장말풍선 E1).
-            // 밤에도 기다렸다가 아침 첫날에 떠요 (결정 388, 달력 개편 1-3). 육아 칸의 사건은 버려요 (결정 472).
+            // 밤에도 기다렸다가 아침 첫날에 떠요 (결정 388, 달력 개편 1-3). 육아 칸의 사건은 사직서만 남겨요 (결정 472).
             int day = GameCalendar.DayOfYear(slotInYear, dayInSlot);
             bool open = WorkFlow.EventsOpen(_loop.Kind, _loop.Place) && !_loop.Asleep;
             _work.Events.PassDay(day, open, _loop.Kind == SlotKind.Parenting);

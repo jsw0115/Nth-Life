@@ -79,13 +79,16 @@ namespace NthLife.Life
             RetirePending = false;
         }
 
+        /// <summary>사직한 사람이 취준 해 끝에 은퇴할지: 예약이 있거나 정년 나이예요 (결정 491). 값은 안 바뀌어요.</summary>
+        public bool RetireDue => Resigned && !IsRetired && (RetirePending || _school.Age >= WorkRules.RetireAge);
+
         /// <summary>
         /// 사직한 사람의 취준 해 끝에 불러요. 예약이 있거나 정년 나이면 은퇴하고 true예요 (결정 491). 퇴직금은 사직 때
         /// 받아서 돈은 바뀌지 않아요.
         /// </summary>
         public bool RetireIfDue()
         {
-            if (!Resigned || IsRetired || !(RetirePending || _school.Age >= WorkRules.RetireAge))
+            if (!RetireDue)
             {
                 return false;
             }

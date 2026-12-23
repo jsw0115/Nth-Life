@@ -61,6 +61,43 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 사직 뒤 취준 해 끝에 은퇴할 사람은 "회사 지원"이 아니라 노후 앞이에요: NextSlot은 은퇴를 먼저 봐요 (게시판 79).
+        [TestCase(true, "노후 계획")]
+        [TestCase(false, "회사 지원")]
+        public void OfflineStopNamesOldAgeWhenRetiring(bool retire, string name)
+        {
+            JobPlay jobs = EndingFlowTests.Hired(out WorkSession work);
+            PrepSlots(jobs);
+            work.RequestResign();
+            work.Settle();
+            jobs.Job.Rejoin(work.TotalYears);
+            jobs.Job.ChooseCareer(Career.Office);
+            PrepSlots(jobs);
+            if (retire)
+            {
+                work.ReserveRetirement();
+            }
+
+            using (TownRig rig = EndingFlowTests.Rig(jobs, work))
+            {
+                Assert.That(EndingFlowTests.OfflineStopName(rig), Is.EqualTo(name));
+                Assert.That(work.IsRetired, Is.False, "이름만 정하고 은퇴시키지 않아요");
+            }
+        }
+
+        // 조기 종료로 끝났으면 뒤에 있는 화면(결산)의 이름을 대지 않아요 (게시판 79).
+        [Test]
+        public void OfflineStopHasNoNameAfterAnEarlyEnd()
+        {
+            JobPlay jobs = EndingFlowTests.Hired(out WorkSession work);
+            PrepSlots(jobs);
+            jobs.School.EndByDebt();
+            using (TownRig rig = EndingFlowTests.Rig(jobs, work))
+            {
+                Assert.That(EndingFlowTests.OfflineStopName(rig), Is.Empty);
+            }
+        }
+
         // 번아웃으로 쉬는 칸 앞에서 멈췄으면 요약도 선택 기록도 "입원"이 아니라 "휴직"이에요 (게시판 83-1).
         [Test]
         public void OfflineCallsBurnoutLeaveByItsName()

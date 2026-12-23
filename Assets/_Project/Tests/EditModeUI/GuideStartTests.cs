@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using NthLife.Characters;
 using NthLife.DataModels;
@@ -187,6 +188,89 @@ namespace NthLife.UI.Tests
                 Assert.That(data.life.life_coins.paid_level, Is.EqualTo(2));
                 Assert.That(coinOnly, Is.False);
             }
+        }
+
+        // 취업 코인은 첫 출근과 같은 저장에 담겨요: 첫 출근만 저장된 채 꺼지면 코인을 영영 못 받아요 (게시판 30).
+        [Test]
+        public void HiringCoinIsSavedWithTheFirstDay()
+        {
+            using (TownRig rig = HiredRig())
+            {
+                SaveData data = rig.Saves.Data;
+                bool workOnly = false;
+                rig.Files.WriteFilter = (name, text) =>
+                {
+                    bool paid = (data.life.life_coins.moments & (int)CoinMoment.Hired) != 0;
+                    workOnly |= data.life.career.attached && !paid;
+                    return text;
+                };
+                rig.Call("StartWork");
+                Assert.That(data.life.career.attached, Is.True);
+                Assert.That(workOnly, Is.False);
+                Card(rig).Hide(); // 이사 카드를 닫으면 머리 위에 글자가 떠요
+                Assert.That(FloatsOf(rig), Has.Some.Contains("취업 · 코인 +10"));
+            }
+        }
+
+        // 첫 출근의 첫 저장에서 꺼져도 회사에서 첫 칸을 시작하고 코인은 한 번이에요 (게시판 30·55).
+        [Test]
+        public void ResumingFromTheFirstHiringSaveStartsAtWork()
+        {
+            using (TownRig rig = HiredRig())
+            {
+                KeepFirstHiringSave(rig);
+                rig.Call("StartWork");
+                int coins = rig.Get<Closet>("_closet").Coins;
+                using (TownRig resumed = TownRig.Resumed(rig.Files))
+                {
+                    Assert.That(resumed.Loop.Slot, Is.Not.Null);
+                    Assert.That(resumed.Loop.Place, Is.EqualTo(Place.Work));
+                    Assert.That(resumed.Saves.Data.account.closet.coins, Is.EqualTo(coins));
+                    Assert.That(resumed.Get<LifeCoins>("_coins").ForMoment(CoinMoment.Hired), Is.EqualTo(0));
+                }
+            }
+        }
+
+        // 직장이 담긴 첫 저장 뒤의 저장은 버려요 (그 저장 바로 뒤에 꺼진 것과 같아요).
+        private static void KeepFirstHiringSave(TownRig rig)
+        {
+            var first = new Dictionary<string, string>();
+            rig.Files.WriteFilter = (name, text) =>
+            {
+                if (rig.Saves.Data.life.career.attached && !first.ContainsKey(name))
+                {
+                    first[name] = text;
+                }
+
+                return first.TryGetValue(name, out string kept) ? kept : text;
+            };
+        }
+
+        // 합격해서 입사 화면을 보고 있는 판이에요. 취준 해의 코인은 해 끝에 이미 받았어요.
+        private static TownRig HiredRig()
+        {
+            JobPlay jobs = JobPlay.Graduated("female");
+            jobs.ReachSeason(Career.Office);
+            Assert.That(jobs.ApplyAndDecide("E", true).Hired, Is.True);
+            TownRig rig = TownRig.WithPlay(jobs);
+            rig.Refill();
+            rig.Call("RefreshTown");
+            rig.Call("ShowJoin");
+            return rig;
+        }
+
+        // 머리 위에 차례로 뜨는 글자를 모두 모아요.
+        private static List<string> FloatsOf(TownRig rig)
+        {
+            var shown = new List<string>();
+            for (int i = 0; i < 8; i++)
+            {
+                rig.Frame(0f);
+                shown.Add(rig.Map.FloatText);
+                rig.Map.Step(TownMap.FloatSeconds);
+            }
+
+            return shown;
         }
 
         [Test]

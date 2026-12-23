@@ -185,8 +185,10 @@ namespace NthLife.UI
         // 문항마다 답 바로 뒤, 정답을 보여 주기 전에 저장해요: 꺼도 본 정답으로 답을 바꿀 수 없어요 (결정 386, 게시판 9).
         private void OnQuizAnswered(string title, int index)
         {
+            int right = _quizRun.CorrectCount;
             if (_quizRun.TryAnswer(index))
             {
+                HearAnswer(_quizRun, right);
                 SaveLifeIfAllowed();
                 AfterQuizStep(title);
             }

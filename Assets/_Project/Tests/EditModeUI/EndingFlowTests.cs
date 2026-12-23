@@ -321,7 +321,8 @@ namespace NthLife.UI.Tests
             {
                 Assert.That(OfflineStopName(rig), Is.EqualTo("엔딩"));
                 JobFlowTests.PrepSlots(jobs);
-                Assert.That(OfflineStopName(rig), Is.EqualTo(work.InboxReviewDue ? "업무함 정리" : "연말 결산"));
+                work.Miss(new WorkEvent(WorkEventKind.ForcedOvertime, 300));
+                Assert.That(OfflineStopName(rig), Is.EqualTo("업무함 정리"));
                 work.ClearInbox();
                 Assert.That(OfflineStopName(rig), Is.EqualTo("연말 결산"));
             }

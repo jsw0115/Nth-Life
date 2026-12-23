@@ -385,6 +385,18 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 버린 판에서 못 띄운 코인·업적 소식은 다음 인생의 마을에 뜨지 않아요 (게시판 30).
+        [Test]
+        public void DroppedLifeTakesItsNewsAway()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                rig.Get<List<string>>("_achievementNews").Add("취업 · 코인 +10");
+                rig.Call("AbandonLife");
+                Assert.That(rig.Get<List<string>>("_achievementNews"), Is.Empty);
+            }
+        }
+
         [Test]
         public void NextLifeCardWithoutAlbumHasNoButton()
         {
