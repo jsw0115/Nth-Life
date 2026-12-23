@@ -180,15 +180,19 @@ namespace NthLife.UI.Tests
         [Test]
         public void GraduateRunsAShopYear()
         {
-            using (TownRig rig = AtPick(Usual, out _, true))
+            using (TownRig rig = AtPick(Usual, out JobPlay jobs, true))
             {
+                jobs.Univ.Loan.Borrow(3_000_000);
                 Click(rig, "공방");
                 PlayUntil(rig, "올해 장사 결산");
                 Click(rig, "확인");
+                int left = rig.Get<ShopSession>("_shop").StudentLoan.Balance;
+                Assert.That(left, Is.LessThan(3_000_000), "결산 때 갚아요");
                 rig.Call("SaveLife");
                 using (TownRig again = TownRig.Resumed(rig.Files))
                 {
-                    Assert.That(again.Get<ShopSession>("_shop").State, Is.EqualTo(ShopState.Open));
+                    ShopSession shop = again.Get<ShopSession>("_shop");
+                    Assert.That((shop.State, shop.StudentLoan.Balance), Is.EqualTo((ShopState.Open, left)));
                 }
             }
         }
