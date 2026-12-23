@@ -115,6 +115,26 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 옛 세이브의 직장인에게는 학생 때의 말(올해 선택·성향)을 새로 풀어 주지 않아요 (게시판 18).
+        [Test]
+        public void WorkersAreNotTaughtStudentWords()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            play.Work.Events.Clear();
+            using (TownRig rig = TownRig.AtWork(play))
+            {
+                rig.Refill();
+                rig.Session.Tendency.Restore(5, 0);
+                rig.Saves.Data.account.seen_words = 0;
+                for (int i = 0; i < 3; i++)
+                {
+                    rig.Map.Bubble(string.Empty);
+                    rig.Frame(0f);
+                    Assert.That(new[] { UiText.ChoiceWord, UiText.TendencyWord }, Does.Not.Contain(rig.Map.BubbleText));
+                }
+            }
+        }
+
         [Test]
         public void OldSaveFieldsDefaultToNotYet()
         {

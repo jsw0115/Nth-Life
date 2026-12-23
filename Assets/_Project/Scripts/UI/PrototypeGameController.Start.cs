@@ -83,15 +83,19 @@ namespace NthLife.UI
             });
         }
 
+        private const int StudentWords = 0b00011; // 올해 선택·성향. 직장인에게는 본 것으로 쳐요 (옛 세이브에 쏟아지지 않게)
+        private const int AllWords = 0b11111; // NewWords의 비트 모두예요
+
+        // 말 풀이를 띄워도 되는지: 도착한 칸이고 말풍선도 팝업도 없는 마을이에요. 걷는 중에 띄우면 도착할 때 지워져요.
+        private bool TownQuiet => _loop.Slot != null && _loop.Arrived && _grade.gameObject.activeSelf && !PopupOpen()
+            && !_grade.Map.Sleeping && _grade.Map.BubbleText.Length == 0;
+
         // 처음 나오는 말은 그때 한 번 말풍선으로 풀어 줘요 (게시판 18). 하던 말이 있거나 마을이 가려지면 다음에요.
         private void ExplainNewWord()
         {
             AccountData account = _saves?.Data?.account;
-            TownMap map = _grade.Map;
-            bool settled = _loop.Slot != null && _loop.Arrived; // 걷는 중에 띄우면 도착할 때 지워져요
-            bool quiet = settled && _grade.gameObject.activeSelf && !PopupOpen() && !map.Sleeping
-                && map.BubbleText.Length == 0;
-            if (account == null || !quiet)
+            int seen = (account?.seen_words ?? AllWords) | (_work != null ? StudentWords : 0);
+            if (seen == AllWords || !TownQuiet)
             {
                 return;
             }
@@ -99,10 +103,10 @@ namespace NthLife.UI
             (bool met, string text)[] words = NewWords(account);
             for (int i = 0; i < words.Length; i++)
             {
-                if (words[i].met && (account.seen_words & (1 << i)) == 0)
+                if (words[i].met && (seen & (1 << i)) == 0)
                 {
                     account.seen_words |= 1 << i;
-                    map.Bubble(words[i].text);
+                    _grade.Map.Bubble(words[i].text);
                     return;
                 }
             }
