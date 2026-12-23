@@ -599,6 +599,19 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 구경 화면에는 앞 판의 날짜가 남지 않아요.
+        [Test]
+        public void TourShowsNoDate()
+        {
+            using (TownRig rig = WorkingRig())
+            {
+                rig.Map.SetDate("3월 1일 · 시험");
+                rig.Call("StartTour");
+                Assert.That(rig.Map.GetComponentsInChildren<TMPro.TMP_Text>().Select(t => t.text),
+                    Has.No.Member("3월 1일 · 시험"));
+            }
+        }
+
         private static void Meet(TownRig rig)
         {
             rig.Set("_familyRandom", new FakeRandom(0.0, 0.9)); // 만남, 사외
