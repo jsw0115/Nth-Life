@@ -652,6 +652,26 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // [돈] 메뉴를 못 여는 때(전세, 생활비 대출 없는 취준 해)에는 "집이 좁아졌어요"를 미뤄요 (게시판 3-3-7).
+        [Test]
+        public void CrowdedHomeWaitsForTheHouseTab()
+        {
+            using (TownRig rig = MarriedRig(33, child: true))
+            {
+                FinanceSession finance = rig.Get<FinanceSession>("_finance");
+                rig.Session.AddMoney(300_000_000);
+                Assert.That(finance.MoveHome(HomeStage.Jeonse), Is.True);
+                typeof(FamilyLedger).GetProperty(nameof(FamilyLedger.HomeDue)).SetValue(finance.Family, true);
+                WorkSession work = rig.Get<WorkSession>("_work");
+                var resigned = typeof(WorkSession).GetProperty(nameof(WorkSession.Resigned));
+                resigned.SetValue(work, true);
+                Assert.That((bool)rig.Call("ShowFamilyCardIfDue"), Is.False);
+                resigned.SetValue(work, false);
+                Assert.That((bool)rig.Call("ShowFamilyCardIfDue"), Is.True);
+                Assert.That(CardTitle(rig), Is.EqualTo("집이 좁아졌어요"));
+            }
+        }
+
         private static void Meet(TownRig rig)
         {
             rig.Set("_familyRandom", new FakeRandom(0.0, 0.9)); // 만남, 사외

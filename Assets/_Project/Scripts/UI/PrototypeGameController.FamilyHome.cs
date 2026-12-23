@@ -20,7 +20,9 @@ namespace NthLife.UI
             && _finance.Family.CanHaveChild(_session.Age);
 
         private bool HomeCardDue => _finance != null && _finance.Family.HomeDue
-            && _finance.Housing.Stage < HomeStage.Owned;
+            && _finance.Housing.Stage < HomeStage.Owned
+            // 전세는 [집] 탭에서 사야 해서 [돈] 메뉴를 못 여는 때(대출 없는 취준 해)에는 미뤄요 (HomeDue는 저장돼요)
+            && (_finance.Housing.Stage != HomeStage.Jeonse || MoneyOpen);
 
         private WorkCardData PlanCard(Action back) => LovePresenter.Plan(_finance.Family.Plan,
             plan => Guarded(() => OnPlanPicked(plan, back)), () => Guarded(() => OnPlanClosed(back)),
