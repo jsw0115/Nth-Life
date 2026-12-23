@@ -1,0 +1,2887 @@
+{
+ "bank": "exam",
+ "field": "researcher",
+ "version": 2,
+ "questions": [
+  {
+   "id": "eq_r_e01",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "같은 막대를 세 번 재니 12cm, 17cm, 13cm였어요. 세 값의 평균은?",
+   "options": [
+    "15cm",
+    "16cm",
+    "14cm",
+    "17cm",
+    "12cm"
+   ],
+   "answer_index": 2,
+   "explanation": "세 값의 합을 3으로 나눠 (12 + 17 + 13) ÷ 3 = 14cm예요.",
+   "template": "r_e_mean"
+  },
+  {
+   "id": "eq_r_e02",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "같은 막대를 세 번 재니 23cm, 24cm, 31cm였어요. 세 값의 평균은?",
+   "options": [
+    "25cm",
+    "22cm",
+    "24cm",
+    "23cm",
+    "26cm"
+   ],
+   "answer_index": 4,
+   "explanation": "세 값의 합을 3으로 나눠 (23 + 24 + 31) ÷ 3 = 26cm예요.",
+   "template": "r_e_mean"
+  },
+  {
+   "id": "eq_r_e03",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "같은 막대를 세 번 재니 40cm, 46cm, 49cm였어요. 세 값의 평균은?",
+   "options": [
+    "40cm",
+    "47cm",
+    "46cm",
+    "45cm",
+    "44cm"
+   ],
+   "answer_index": 3,
+   "explanation": "세 값의 합을 3으로 나눠 (40 + 46 + 49) ÷ 3 = 45cm예요.",
+   "template": "r_e_mean"
+  },
+  {
+   "id": "eq_r_e04",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "온도를 다섯 번 재니 21, 25, 19, 23, 22도였어요. 가장 큰 값과 가장 작은 값의 차는?",
+   "options": [
+    "5도",
+    "6도",
+    "19도",
+    "8도",
+    "7도"
+   ],
+   "answer_index": 1,
+   "explanation": "가장 큰 값에서 가장 작은 값을 빼서 25 - 19 = 6도예요.",
+   "template": "r_e_range"
+  },
+  {
+   "id": "eq_r_e05",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "길이를 다섯 번 재니 36, 31, 34, 39, 33cm였어요. 가장 큰 값과 가장 작은 값의 차는?",
+   "options": [
+    "9cm",
+    "7cm",
+    "8cm",
+    "3cm",
+    "6cm"
+   ],
+   "answer_index": 2,
+   "explanation": "가장 큰 값에서 가장 작은 값을 빼서 39 - 31 = 8cm예요.",
+   "template": "r_e_range"
+  },
+  {
+   "id": "eq_r_e06",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "질량을 다섯 번 재니 48, 57, 50, 44, 52g이었어요. 가장 큰 값과 가장 작은 값의 차는?",
+   "options": [
+    "44g",
+    "14g",
+    "15g",
+    "57g",
+    "13g"
+   ],
+   "answer_index": 4,
+   "explanation": "가장 큰 값에서 가장 작은 값을 빼서 57 - 44 = 13g예요.",
+   "template": "r_e_range"
+  },
+  {
+   "id": "eq_r_e07",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "관찰 지점까지의 거리는 2km 350m예요. 모두 몇 m예요?",
+   "options": [
+    "5,500m",
+    "352m",
+    "550m",
+    "2,350m",
+    "370m"
+   ],
+   "answer_index": 3,
+   "explanation": "1km는 1,000m라서 2 × 1000 + 350 = 2,350m예요.",
+   "template": "r_e_length"
+  },
+  {
+   "id": "eq_r_e08",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "관찰 지점까지의 거리는 4km 80m예요. 모두 몇 m예요?",
+   "options": [
+    "84m",
+    "4,800m",
+    "480m",
+    "4,180m",
+    "4,080m"
+   ],
+   "answer_index": 4,
+   "explanation": "1km는 1,000m라서 4 × 1000 + 80 = 4,080m예요.",
+   "template": "r_e_length"
+  },
+  {
+   "id": "eq_r_e09",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "관찰 지점까지의 거리는 1km 705m예요. 모두 몇 m예요?",
+   "options": [
+    "805m",
+    "1,705m",
+    "1,605m",
+    "715m",
+    "706m"
+   ],
+   "answer_index": 1,
+   "explanation": "1km는 1,000m라서 1 × 1000 + 705 = 1,705m예요.",
+   "template": "r_e_length"
+  },
+  {
+   "id": "eq_r_e10",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "시료 2kg에서 350g을 덜어 냈어요. 남은 시료는 몇 g이에요?",
+   "options": [
+    "1,550g",
+    "348g",
+    "1,650g",
+    "347g",
+    "2,650g"
+   ],
+   "answer_index": 2,
+   "explanation": "1kg은 1,000g이라 2 × 1000 - 350 = 1,650g이에요.",
+   "template": "r_e_mass"
+  },
+  {
+   "id": "eq_r_e11",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "시료 3kg에서 480g을 덜어 냈어요. 남은 시료는 몇 g이에요?",
+   "options": [
+    "2,420g",
+    "477g",
+    "3,520g",
+    "2,520g",
+    "2,410g"
+   ],
+   "answer_index": 3,
+   "explanation": "1kg은 1,000g이라 3 × 1000 - 480 = 2,520g이에요.",
+   "template": "r_e_mass"
+  },
+  {
+   "id": "eq_r_e12",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "시료 5kg에서 1,250g을 덜어 냈어요. 남은 시료는 몇 g이에요?",
+   "options": [
+    "6,250g",
+    "4,750g",
+    "3,650g",
+    "1,245g",
+    "3,750g"
+   ],
+   "answer_index": 4,
+   "explanation": "1kg은 1,000g이라 5 × 1000 - 1250 = 3,750g이에요.",
+   "template": "r_e_mass"
+  },
+  {
+   "id": "eq_r_e13",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "장난감 차가 120m를 8초에 갔어요. 평균 속력은 초속 몇 m예요?",
+   "options": [
+    "30m",
+    "13m",
+    "9m",
+    "15m",
+    "8m"
+   ],
+   "answer_index": 3,
+   "explanation": "간 거리를 걸린 시간으로 나눠 120 ÷ 8 = 15m예요.",
+   "template": "r_e_speed"
+  },
+  {
+   "id": "eq_r_e14",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "장난감 차가 252m를 12초에 갔어요. 평균 속력은 초속 몇 m예요?",
+   "options": [
+    "12m",
+    "21m",
+    "19m",
+    "42m",
+    "240m"
+   ],
+   "answer_index": 1,
+   "explanation": "간 거리를 걸린 시간으로 나눠 252 ÷ 12 = 21m예요.",
+   "template": "r_e_speed"
+  },
+  {
+   "id": "eq_r_e15",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "장난감 차가 144m를 16초에 갔어요. 평균 속력은 초속 몇 m예요?",
+   "options": [
+    "18m",
+    "128m",
+    "12m",
+    "10m",
+    "9m"
+   ],
+   "answer_index": 4,
+   "explanation": "간 거리를 걸린 시간으로 나눠 144 ÷ 16 = 9m예요.",
+   "template": "r_e_speed"
+  },
+  {
+   "id": "eq_r_e16",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "질량이 54g이고 부피가 20mL인 액체가 있어요. 1mL의 질량은?",
+   "options": [
+    "5.4g",
+    "2.7g",
+    "3.7g",
+    "2.5g",
+    "2.9g"
+   ],
+   "answer_index": 1,
+   "explanation": "질량을 부피로 나눠 54 ÷ 20 = 2.7g이에요.",
+   "template": "r_e_density"
+  },
+  {
+   "id": "eq_r_e17",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "질량이 120g이고 부피가 150mL인 액체가 있어요. 1mL의 질량은?",
+   "options": [
+    "0.8g",
+    "1.6g",
+    "1g",
+    "0.6g",
+    "1.8g"
+   ],
+   "answer_index": 0,
+   "explanation": "질량을 부피로 나눠 120 ÷ 150 = 0.8g이에요.",
+   "template": "r_e_density"
+  },
+  {
+   "id": "eq_r_e18",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "질량이 65g이고 부피가 50mL인 액체가 있어요. 1mL의 질량은?",
+   "options": [
+    "1.1g",
+    "0.77g",
+    "1.3g",
+    "2.3g",
+    "0.8g"
+   ],
+   "answer_index": 2,
+   "explanation": "질량을 부피로 나눠 65 ÷ 50 = 1.3g이에요.",
+   "template": "r_e_density"
+  },
+  {
+   "id": "eq_r_e19",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "주머니에 빨간 공 3개와 파란 공 7개가 있어요. 하나를 꺼낼 때 빨간 공일 확률은?",
+   "options": [
+    "30%",
+    "25%",
+    "40%",
+    "70%",
+    "35%"
+   ],
+   "answer_index": 0,
+   "explanation": "전체 10개 가운데 빨간 공이 3개라서 30%예요.",
+   "template": "r_e_ball"
+  },
+  {
+   "id": "eq_r_e20",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "주머니에 빨간 공 9개와 파란 공 11개가 있어요. 하나를 꺼낼 때 빨간 공일 확률은?",
+   "options": [
+    "90%",
+    "50%",
+    "40%",
+    "81%",
+    "45%"
+   ],
+   "answer_index": 4,
+   "explanation": "전체 20개 가운데 빨간 공이 9개라서 45%예요.",
+   "template": "r_e_ball"
+  },
+  {
+   "id": "eq_r_e21",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "주머니에 빨간 공 6개와 파란 공 19개가 있어요. 하나를 꺼낼 때 빨간 공일 확률은?",
+   "options": [
+    "60%",
+    "76%",
+    "34%",
+    "24%",
+    "31%"
+   ],
+   "answer_index": 3,
+   "explanation": "전체 25개 가운데 빨간 공이 6개라서 24%예요.",
+   "template": "r_e_ball"
+  },
+  {
+   "id": "eq_r_e22",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "소금 20g을 물 180g에 모두 녹였어요. 소금물의 농도는?",
+   "options": [
+    "15%",
+    "5%",
+    "10%",
+    "11%",
+    "12%"
+   ],
+   "answer_index": 2,
+   "explanation": "소금을 소금물 전체로 나눠 20 ÷ 200 = 0.1, 곧 10%예요.",
+   "template": "r_e_salt"
+  },
+  {
+   "id": "eq_r_e23",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "소금 45g을 물 255g에 모두 녹였어요. 소금물의 농도는?",
+   "options": [
+    "15%",
+    "20%",
+    "18%",
+    "30%",
+    "17%"
+   ],
+   "answer_index": 0,
+   "explanation": "소금을 소금물 전체로 나눠 45 ÷ 300 = 0.15, 곧 15%예요.",
+   "template": "r_e_salt"
+  },
+  {
+   "id": "eq_r_e24",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "소금 60g을 물 190g에 모두 녹였어요. 소금물의 농도는?",
+   "options": [
+    "32%",
+    "48%",
+    "29%",
+    "24%",
+    "60%"
+   ],
+   "answer_index": 3,
+   "explanation": "소금을 소금물 전체로 나눠 60 ÷ 250 = 0.24, 곧 24%예요.",
+   "template": "r_e_salt"
+  },
+  {
+   "id": "eq_r_e25",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "3x + 5 = 26일 때 x의 값은?",
+   "options": [
+    "9",
+    "8",
+    "10",
+    "7",
+    "21"
+   ],
+   "answer_index": 3,
+   "explanation": "양쪽에서 5를 빼고 3으로 나눠 (26 - 5) ÷ 3 = 7이에요.",
+   "template": "r_e_linear"
+  },
+  {
+   "id": "eq_r_e26",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "4x + 9 = 57일 때 x의 값은?",
+   "options": [
+    "12",
+    "14",
+    "13",
+    "48",
+    "11"
+   ],
+   "answer_index": 0,
+   "explanation": "양쪽에서 9를 빼고 4로 나눠 (57 - 9) ÷ 4 = 12예요.",
+   "template": "r_e_linear"
+  },
+  {
+   "id": "eq_r_e27",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "6x + 14 = 68일 때 x의 값은?",
+   "options": [
+    "8",
+    "9",
+    "13",
+    "10",
+    "7"
+   ],
+   "answer_index": 1,
+   "explanation": "양쪽에서 14를 빼고 6으로 나눠 (68 - 14) ÷ 6 = 9예요.",
+   "template": "r_e_linear"
+  },
+  {
+   "id": "eq_r_e28",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "2를 6번 곱한 값은?",
+   "options": [
+    "127",
+    "66",
+    "64",
+    "32",
+    "128"
+   ],
+   "answer_index": 2,
+   "explanation": "2 × 2 × 2 × 2 × 2 × 2 = 64예요.",
+   "template": "r_e_power"
+  },
+  {
+   "id": "eq_r_e29",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "3을 4번 곱한 값은?",
+   "options": [
+    "64",
+    "81",
+    "27",
+    "78",
+    "12"
+   ],
+   "answer_index": 1,
+   "explanation": "3 × 3 × 3 × 3 = 81이에요.",
+   "template": "r_e_power"
+  },
+  {
+   "id": "eq_r_e30",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "5를 3번 곱한 값은?",
+   "options": [
+    "24",
+    "25",
+    "15",
+    "125",
+    "120"
+   ],
+   "answer_index": 3,
+   "explanation": "5 × 5 × 5 = 125예요.",
+   "template": "r_e_power"
+  },
+  {
+   "id": "eq_r_e31",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "가로 24cm, 세로 15cm인 직사각형 판의 넓이는?",
+   "options": [
+    "384cm²",
+    "360cm²",
+    "720cm²",
+    "180cm²",
+    "345cm²"
+   ],
+   "answer_index": 1,
+   "explanation": "가로와 세로를 곱해 24 × 15 = 360cm²예요.",
+   "template": "r_e_area"
+  },
+  {
+   "id": "eq_r_e32",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "가로 18cm, 세로 35cm인 직사각형 판의 넓이는?",
+   "options": [
+    "106cm²",
+    "595cm²",
+    "1,260cm²",
+    "315cm²",
+    "630cm²"
+   ],
+   "answer_index": 4,
+   "explanation": "가로와 세로를 곱해 18 × 35 = 630cm²예요.",
+   "template": "r_e_area"
+  },
+  {
+   "id": "eq_r_e33",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "가로 45cm, 세로 12cm인 직사각형 판의 넓이는?",
+   "options": [
+    "1,080cm²",
+    "270cm²",
+    "585cm²",
+    "540cm²",
+    "1,070cm²"
+   ],
+   "answer_index": 3,
+   "explanation": "가로와 세로를 곱해 45 × 12 = 540cm²예요.",
+   "template": "r_e_area"
+  },
+  {
+   "id": "eq_r_e34",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "삼각형의 두 각이 50도와 60도예요. 나머지 한 각의 크기는?",
+   "options": [
+    "10도",
+    "50도",
+    "70도",
+    "60도",
+    "80도"
+   ],
+   "answer_index": 2,
+   "explanation": "세 각의 합이 180도라서 180 - 50 - 60 = 70도예요.",
+   "template": "r_e_angle"
+  },
+  {
+   "id": "eq_r_e35",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "삼각형의 두 각이 35도와 85도예요. 나머지 한 각의 크기는?",
+   "options": [
+    "120도",
+    "95도",
+    "60도",
+    "240도",
+    "145도"
+   ],
+   "answer_index": 2,
+   "explanation": "세 각의 합이 180도라서 180 - 35 - 85 = 60도예요.",
+   "template": "r_e_angle"
+  },
+  {
+   "id": "eq_r_e36",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "삼각형의 두 각이 28도와 47도예요. 나머지 한 각의 크기는?",
+   "options": [
+    "105도",
+    "133도",
+    "115도",
+    "285도",
+    "152도"
+   ],
+   "answer_index": 0,
+   "explanation": "세 각의 합이 180도라서 180 - 28 - 47 = 105도예요.",
+   "template": "r_e_angle"
+  },
+  {
+   "id": "eq_r_e37",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "A액과 B액을 2:3의 비율로 섞어 500mL를 만들어요. A액은 몇 mL가 필요해요?",
+   "options": [
+    "220mL",
+    "190mL",
+    "300mL",
+    "250mL",
+    "200mL"
+   ],
+   "answer_index": 4,
+   "explanation": "전체를 5칸으로 나눈 가운데 2칸이라 500 ÷ 5 × 2 = 200mL예요.",
+   "template": "r_e_ratio"
+  },
+  {
+   "id": "eq_r_e38",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "A액과 B액을 3:5의 비율로 섞어 640mL를 만들어요. A액은 몇 mL가 필요해요?",
+   "options": [
+    "80mL",
+    "240mL",
+    "400mL",
+    "230mL",
+    "250mL"
+   ],
+   "answer_index": 1,
+   "explanation": "전체를 8칸으로 나눈 가운데 3칸이라 640 ÷ 8 × 3 = 240mL예요.",
+   "template": "r_e_ratio"
+  },
+  {
+   "id": "eq_r_e39",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "A액과 B액을 1:4의 비율로 섞어 350mL를 만들어요. A액은 몇 mL가 필요해요?",
+   "options": [
+    "175mL",
+    "70mL",
+    "90mL",
+    "80mL",
+    "280mL"
+   ],
+   "answer_index": 1,
+   "explanation": "전체를 5칸으로 나눈 가운데 1칸이라 350 ÷ 5 × 1 = 70mL예요.",
+   "template": "r_e_ratio"
+  },
+  {
+   "id": "eq_r_e40",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "측정 결과가 7, 9, 8, 7, 6, 9, 7이에요. 가장 자주 나온 값(최빈값)은?",
+   "options": [
+    "7",
+    "9",
+    "3",
+    "6",
+    "8"
+   ],
+   "answer_index": 0,
+   "explanation": "7이 3번으로 가장 많이 나왔어요.",
+   "template": "r_e_mode"
+  },
+  {
+   "id": "eq_r_e41",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "측정 결과가 15, 12, 18, 12, 15, 15, 11이에요. 가장 자주 나온 값(최빈값)은?",
+   "options": [
+    "14",
+    "15",
+    "11",
+    "12",
+    "3"
+   ],
+   "answer_index": 1,
+   "explanation": "15가 3번으로 가장 많이 나왔어요.",
+   "template": "r_e_mode"
+  },
+  {
+   "id": "eq_r_e42",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "측정 결과가 3, 5, 4, 6, 5, 3, 5예요. 가장 자주 나온 값(최빈값)은?",
+   "options": [
+    "2",
+    "4",
+    "3",
+    "5",
+    "6"
+   ],
+   "answer_index": 3,
+   "explanation": "5가 3번으로 가장 많이 나왔어요.",
+   "template": "r_e_mode"
+  },
+  {
+   "id": "eq_r_e43",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "값 14, 9, 21, 11, 17을 크기순으로 놓았을 때 가운데 값(중앙값)은?",
+   "options": [
+    "9",
+    "10",
+    "11",
+    "14",
+    "21"
+   ],
+   "answer_index": 3,
+   "explanation": "9, 11, 14, 17, 21의 순서라서 가운데는 14예요.",
+   "template": "r_e_median"
+  },
+  {
+   "id": "eq_r_e44",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "값 33, 48, 29, 51, 40을 크기순으로 놓았을 때 가운데 값(중앙값)은?",
+   "options": [
+    "40",
+    "41",
+    "29",
+    "33",
+    "48"
+   ],
+   "answer_index": 0,
+   "explanation": "29, 33, 40, 48, 51의 순서라서 가운데는 40이에요.",
+   "template": "r_e_median"
+  },
+  {
+   "id": "eq_r_e45",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "값 8, 3, 12, 20, 5를 크기순으로 놓았을 때 가운데 값(중앙값)은?",
+   "options": [
+    "8",
+    "9",
+    "5",
+    "4",
+    "3"
+   ],
+   "answer_index": 0,
+   "explanation": "3, 5, 8, 12, 20의 순서라서 가운데는 8이에요.",
+   "template": "r_e_median"
+  },
+  {
+   "id": "eq_r_e46",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "절대 온도를 섭씨온도 + 273으로 어림해 계산해요. 섭씨 27도는 몇 K예요?",
+   "options": [
+    "290K",
+    "200K",
+    "273K",
+    "300K",
+    "27K"
+   ],
+   "answer_index": 3,
+   "explanation": "섭씨온도에 273을 더하므로 27 + 273 = 300K예요.",
+   "template": "r_e_kelvin"
+  },
+  {
+   "id": "eq_r_e47",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "절대 온도를 섭씨온도 + 273으로 어림해 계산해요. 섭씨 127도는 몇 K예요?",
+   "options": [
+    "146K",
+    "273K",
+    "400K",
+    "300K",
+    "500K"
+   ],
+   "answer_index": 2,
+   "explanation": "섭씨온도에 273을 더하므로 127 + 273 = 400K예요.",
+   "template": "r_e_kelvin"
+  },
+  {
+   "id": "eq_r_e48",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "절대 온도를 섭씨온도 + 273으로 어림해 계산해요. 섭씨 영하 23도는 몇 K예요?",
+   "options": [
+    "250K",
+    "150K",
+    "273K",
+    "240K",
+    "160K"
+   ],
+   "answer_index": 0,
+   "explanation": "섭씨온도에 273을 더하므로 273 - 23 = 250K예요.",
+   "template": "r_e_kelvin"
+  },
+  {
+   "id": "eq_r_e49",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "온도 3가지와 시간 4가지를 모두 짝지으면 실험 조건은 몇 가지예요?",
+   "options": [
+    "12가지",
+    "15가지",
+    "24가지",
+    "8가지",
+    "6가지"
+   ],
+   "answer_index": 0,
+   "explanation": "한쪽 값마다 다른 쪽을 모두 짝지어 3 × 4 = 12가지예요.",
+   "template": "r_e_conditions"
+  },
+  {
+   "id": "eq_r_e50",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "농도 5가지와 온도 6가지를 모두 짝지으면 실험 조건은 몇 가지예요?",
+   "options": [
+    "15가지",
+    "11가지",
+    "24가지",
+    "30가지",
+    "60가지"
+   ],
+   "answer_index": 3,
+   "explanation": "한쪽 값마다 다른 쪽을 모두 짝지어 5 × 6 = 30가지예요.",
+   "template": "r_e_conditions"
+  },
+  {
+   "id": "eq_r_e51",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "재료 7가지와 압력 4가지를 모두 짝지으면 실험 조건은 몇 가지예요?",
+   "options": [
+    "24가지",
+    "28가지",
+    "11가지",
+    "14가지",
+    "10가지"
+   ],
+   "answer_index": 1,
+   "explanation": "한쪽 값마다 다른 쪽을 모두 짝지어 7 × 4 = 28가지예요.",
+   "template": "r_e_conditions"
+  },
+  {
+   "id": "eq_r_e52",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "원액 5mL에 물을 더해 전체를 50mL로 만들었어요. 몇 배로 묽힌 거예요?",
+   "options": [
+    "10배",
+    "8배",
+    "20배",
+    "9배",
+    "5배"
+   ],
+   "answer_index": 0,
+   "explanation": "전체 부피를 원액 부피로 나눠 50 ÷ 5 = 10배예요.",
+   "template": "r_e_dilution"
+  },
+  {
+   "id": "eq_r_e53",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "원액 20mL에 물을 더해 전체를 500mL로 만들었어요. 몇 배로 묽힌 거예요?",
+   "options": [
+    "24배",
+    "27배",
+    "20배",
+    "25배",
+    "26배"
+   ],
+   "answer_index": 3,
+   "explanation": "전체 부피를 원액 부피로 나눠 500 ÷ 20 = 25배예요.",
+   "template": "r_e_dilution"
+  },
+  {
+   "id": "eq_r_e54",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "원액 15mL에 물을 더해 전체를 120mL로 만들었어요. 몇 배로 묽힌 거예요?",
+   "options": [
+    "16배",
+    "9배",
+    "10배",
+    "15배",
+    "8배"
+   ],
+   "answer_index": 4,
+   "explanation": "전체 부피를 원액 부피로 나눠 120 ÷ 15 = 8배예요.",
+   "template": "r_e_dilution"
+  },
+  {
+   "id": "eq_r_e55",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "반응이 2.5시간 동안 이어졌어요. 몇 분이에요?",
+   "options": [
+    "135분",
+    "250분",
+    "180분",
+    "165분",
+    "150분"
+   ],
+   "answer_index": 4,
+   "explanation": "1시간은 60분이라 2.5 × 60 = 150분이에요.",
+   "template": "r_e_hours"
+  },
+  {
+   "id": "eq_r_e56",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "반응이 1.25시간 동안 이어졌어요. 몇 분이에요?",
+   "options": [
+    "90분",
+    "70분",
+    "60분",
+    "75분",
+    "45분"
+   ],
+   "answer_index": 3,
+   "explanation": "1시간은 60분이라 1.25 × 60 = 75분이에요.",
+   "template": "r_e_hours"
+  },
+  {
+   "id": "eq_r_e57",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "반응이 3.75시간 동안 이어졌어요. 몇 분이에요?",
+   "options": [
+    "255분",
+    "240분",
+    "225분",
+    "180분",
+    "210분"
+   ],
+   "answer_index": 2,
+   "explanation": "1시간은 60분이라 3.75 × 60 = 225분이에요.",
+   "template": "r_e_hours"
+  },
+  {
+   "id": "eq_r_e58",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "1시간마다 수가 2배가 되는 세균이 100마리 있어요. 3시간 뒤에는 몇 마리예요?",
+   "options": [
+    "300마리",
+    "700마리",
+    "800마리",
+    "600마리",
+    "400마리"
+   ],
+   "answer_index": 2,
+   "explanation": "2배를 3번 해서 100 × 2 × 2 × 2 = 800마리예요.",
+   "template": "r_e_doubling"
+  },
+  {
+   "id": "eq_r_e59",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "1시간마다 수가 2배가 되는 세균이 50마리 있어요. 5시간 뒤에는 몇 마리예요?",
+   "options": [
+    "3,200마리",
+    "250마리",
+    "800마리",
+    "500마리",
+    "1,600마리"
+   ],
+   "answer_index": 4,
+   "explanation": "2배를 5번 해서 50 × 2 × 2 × 2 × 2 × 2 = 1,600마리예요.",
+   "template": "r_e_doubling"
+  },
+  {
+   "id": "eq_r_e60",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "1시간마다 수가 2배가 되는 세균이 30마리 있어요. 4시간 뒤에는 몇 마리예요?",
+   "options": [
+    "240마리",
+    "450마리",
+    "130마리",
+    "480마리",
+    "120마리"
+   ],
+   "answer_index": 3,
+   "explanation": "2배를 4번 해서 30 × 2 × 2 × 2 × 2 = 480마리예요.",
+   "template": "r_e_doubling"
+  },
+  {
+   "id": "eq_r_n01",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "시료 20개의 평균 질량은 50g, 다른 시료 30개의 평균은 60g이에요. 모든 시료의 평균은?",
+   "options": [
+    "53g",
+    "58g",
+    "54g",
+    "56g",
+    "55g"
+   ],
+   "answer_index": 3,
+   "explanation": "질량 합 2,800g을 50개로 나눠 56g이에요.",
+   "template": "r_n_weighted"
+  },
+  {
+   "id": "eq_r_n02",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "시료 15개의 평균 질량은 40g, 다른 시료 10개의 평균은 70g이에요. 모든 시료의 평균은?",
+   "options": [
+    "49g",
+    "52g",
+    "54g",
+    "58g",
+    "55g"
+   ],
+   "answer_index": 1,
+   "explanation": "질량 합 1,300g을 25개로 나눠 52g이에요.",
+   "template": "r_n_weighted"
+  },
+  {
+   "id": "eq_r_n03",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "시료 8개의 평균 질량은 25g, 다른 시료 12개의 평균은 30g이에요. 모든 시료의 평균은?",
+   "options": [
+    "30g",
+    "25g",
+    "27g",
+    "29g",
+    "28g"
+   ],
+   "answer_index": 4,
+   "explanation": "질량 합 560g을 20개로 나눠 28g이에요.",
+   "template": "r_n_weighted"
+  },
+  {
+   "id": "eq_r_n04",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "동전 3개를 한 번에 던질 때 앞면이 꼭 2개 나올 확률은?",
+   "options": [
+    "8분의 1",
+    "4분의 3",
+    "3분의 2",
+    "8분의 5",
+    "8분의 3"
+   ],
+   "answer_index": 4,
+   "explanation": "8가지 가운데 앞면이 2개인 경우는 3가지라서 8분의 3이에요.",
+   "template": "r_n_coin"
+  },
+  {
+   "id": "eq_r_n05",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "동전 4개를 한 번에 던질 때 앞면이 꼭 3개 나올 확률은?",
+   "options": [
+    "4분의 1",
+    "16분의 1",
+    "8분의 5",
+    "8분의 3",
+    "8분의 1"
+   ],
+   "answer_index": 0,
+   "explanation": "16가지 가운데 앞면이 3개인 경우는 4가지라서 4분의 1이에요.",
+   "template": "r_n_coin"
+  },
+  {
+   "id": "eq_r_n06",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "동전 5개를 한 번에 던질 때 앞면이 꼭 2개 나올 확률은?",
+   "options": [
+    "8분의 1",
+    "4분의 3",
+    "8분의 3",
+    "4분의 1",
+    "16분의 5"
+   ],
+   "answer_index": 4,
+   "explanation": "32가지 가운데 앞면이 2개인 경우는 10가지라서 16분의 5예요.",
+   "template": "r_n_coin"
+  },
+  {
+   "id": "eq_r_n07",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "참값이 200g인 추를 재니 196g이 나왔어요. 오차는 참값의 몇 %예요?",
+   "options": [
+    "2%",
+    "1%",
+    "3%",
+    "4%",
+    "5%"
+   ],
+   "answer_index": 0,
+   "explanation": "차이 4g을 참값 200g으로 나눠 2%예요.",
+   "template": "r_n_error"
+  },
+  {
+   "id": "eq_r_n08",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "참값이 500g인 추를 재니 515g이 나왔어요. 오차는 참값의 몇 %예요?",
+   "options": [
+    "6%",
+    "3%",
+    "2%",
+    "1.5%",
+    "15%"
+   ],
+   "answer_index": 1,
+   "explanation": "차이 15g을 참값 500g으로 나눠 3%예요.",
+   "template": "r_n_error"
+  },
+  {
+   "id": "eq_r_n09",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "참값이 80g인 추를 재니 76g이 나왔어요. 오차는 참값의 몇 %예요?",
+   "options": [
+    "2.5%",
+    "7%",
+    "4%",
+    "5%",
+    "10%"
+   ],
+   "answer_index": 3,
+   "explanation": "차이 4g을 참값 80g으로 나눠 5%예요.",
+   "template": "r_n_error"
+  },
+  {
+   "id": "eq_r_n10",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "10% 소금물 200g과 20% 소금물 300g을 섞었어요. 섞은 소금물의 농도는?",
+   "options": [
+    "13%",
+    "17%",
+    "14%",
+    "16%",
+    "15%"
+   ],
+   "answer_index": 3,
+   "explanation": "소금 80g이 소금물 500g에 들어 있어 16%예요.",
+   "template": "r_n_mix"
+  },
+  {
+   "id": "eq_r_n11",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "5% 소금물 300g과 15% 소금물 200g을 섞었어요. 섞은 소금물의 농도는?",
+   "options": [
+    "12%",
+    "11%",
+    "10%",
+    "20%",
+    "9%"
+   ],
+   "answer_index": 4,
+   "explanation": "소금 45g이 소금물 500g에 들어 있어 9%예요.",
+   "template": "r_n_mix"
+  },
+  {
+   "id": "eq_r_n12",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "8% 소금물 150g과 24% 소금물 50g을 섞었어요. 섞은 소금물의 농도는?",
+   "options": [
+    "14%",
+    "16%",
+    "20%",
+    "13%",
+    "12%"
+   ],
+   "answer_index": 4,
+   "explanation": "소금 24g이 소금물 200g에 들어 있어 12%예요.",
+   "template": "r_n_mix"
+  },
+  {
+   "id": "eq_r_n13",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "20% 소금물 100g에 물을 더해 5%로 묽혀요. 물은 몇 g 더해야 해요?",
+   "options": [
+    "325g",
+    "250g",
+    "400g",
+    "300g",
+    "100g"
+   ],
+   "answer_index": 3,
+   "explanation": "5%가 되는 전체는 400g이라 400 - 100 = 300g을 더해요.",
+   "template": "r_n_water"
+  },
+  {
+   "id": "eq_r_n14",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "15% 소금물 200g에 물을 더해 10%로 묽혀요. 물은 몇 g 더해야 해요?",
+   "options": [
+    "10g",
+    "50g",
+    "100g",
+    "200g",
+    "300g"
+   ],
+   "answer_index": 2,
+   "explanation": "10%가 되는 전체는 300g이라 300 - 200 = 100g을 더해요.",
+   "template": "r_n_water"
+  },
+  {
+   "id": "eq_r_n15",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "12% 소금물 250g에 물을 더해 8%로 묽혀요. 물은 몇 g 더해야 해요?",
+   "options": [
+    "375g",
+    "250g",
+    "125g",
+    "175g",
+    "150g"
+   ],
+   "answer_index": 2,
+   "explanation": "8%가 되는 전체는 375g이라 375 - 250 = 125g을 더해요.",
+   "template": "r_n_water"
+  },
+  {
+   "id": "eq_r_n16",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "x가 1 늘 때마다 y가 3씩 늘어요. x가 2일 때 y가 10이면, x가 6일 때 y는?",
+   "options": [
+    "14",
+    "18",
+    "22",
+    "20",
+    "19"
+   ],
+   "answer_index": 2,
+   "explanation": "x가 4 늘어 y는 10 + 3 × 4 = 22예요.",
+   "template": "r_n_predict"
+  },
+  {
+   "id": "eq_r_n17",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "x가 1 늘 때마다 y가 5씩 늘어요. x가 4일 때 y가 23이면, x가 11일 때 y는?",
+   "options": [
+    "54",
+    "58",
+    "55",
+    "53",
+    "30"
+   ],
+   "answer_index": 1,
+   "explanation": "x가 7 늘어 y는 23 + 5 × 7 = 58이에요.",
+   "template": "r_n_predict"
+  },
+  {
+   "id": "eq_r_n18",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "x가 1 늘 때마다 y가 7씩 늘어요. x가 3일 때 y가 30이면, x가 8일 때 y는?",
+   "options": [
+    "35",
+    "57",
+    "58",
+    "56",
+    "65"
+   ],
+   "answer_index": 4,
+   "explanation": "x가 5 늘어 y는 30 + 7 × 5 = 65예요.",
+   "template": "r_n_predict"
+  },
+  {
+   "id": "eq_r_n19",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "값 2, 5, 8의 분산은? (분산은 평균과의 차를 제곱한 값들의 평균)",
+   "options": [
+    "4",
+    "9",
+    "5",
+    "3",
+    "6"
+   ],
+   "answer_index": 4,
+   "explanation": "평균은 5, 차의 제곱 합은 18이라 18 ÷ 3 = 6이에요.",
+   "template": "r_n_variance"
+  },
+  {
+   "id": "eq_r_n20",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "값 1, 7, 7의 분산은? (분산은 평균과의 차를 제곱한 값들의 평균)",
+   "options": [
+    "5",
+    "12",
+    "10",
+    "6",
+    "8"
+   ],
+   "answer_index": 4,
+   "explanation": "평균은 5, 차의 제곱 합은 24라 24 ÷ 3 = 8이에요.",
+   "template": "r_n_variance"
+  },
+  {
+   "id": "eq_r_n21",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "값 3, 9, 15의 분산은? (분산은 평균과의 차를 제곱한 값들의 평균)",
+   "options": [
+    "26",
+    "72",
+    "36",
+    "24",
+    "22"
+   ],
+   "answer_index": 3,
+   "explanation": "평균은 9, 차의 제곱 합은 72라 72 ÷ 3 = 24예요.",
+   "template": "r_n_variance"
+  },
+  {
+   "id": "eq_r_n22",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "반감기가 8일인 물질 80g은 24일 뒤에 몇 g 남아요?",
+   "options": [
+    "10g",
+    "40g",
+    "20g",
+    "26g",
+    "70g"
+   ],
+   "answer_index": 0,
+   "explanation": "반감기가 3번 지나 80 ÷ 8 = 10g이 남아요.",
+   "template": "r_n_half_life"
+  },
+  {
+   "id": "eq_r_n23",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "반감기가 5일인 물질 96g은 25일 뒤에 몇 g 남아요?",
+   "options": [
+    "19g",
+    "93g",
+    "1g",
+    "48g",
+    "3g"
+   ],
+   "answer_index": 4,
+   "explanation": "반감기가 5번 지나 96 ÷ 32 = 3g이 남아요.",
+   "template": "r_n_half_life"
+  },
+  {
+   "id": "eq_r_n24",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "반감기가 6일인 물질 200g은 12일 뒤에 몇 g 남아요?",
+   "options": [
+    "51g",
+    "26g",
+    "25g",
+    "50g",
+    "150g"
+   ],
+   "answer_index": 3,
+   "explanation": "반감기가 2번 지나 200 ÷ 4 = 50g이 남아요.",
+   "template": "r_n_half_life"
+  },
+  {
+   "id": "eq_r_n25",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "20분마다 수가 2배가 되는 세균 10마리는 2시간 뒤에 몇 마리예요?",
+   "options": [
+    "40마리",
+    "320마리",
+    "640마리",
+    "120마리",
+    "60마리"
+   ],
+   "answer_index": 2,
+   "explanation": "2배가 6번 일어나 10 × 64 = 640마리예요.",
+   "template": "r_n_divide"
+  },
+  {
+   "id": "eq_r_n26",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "30분마다 수가 2배가 되는 세균 25마리는 3시간 뒤에 몇 마리예요?",
+   "options": [
+    "150마리",
+    "1,600마리",
+    "200마리",
+    "800마리",
+    "300마리"
+   ],
+   "answer_index": 1,
+   "explanation": "2배가 6번 일어나 25 × 64 = 1,600마리예요.",
+   "template": "r_n_divide"
+  },
+  {
+   "id": "eq_r_n27",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "15분마다 수가 2배가 되는 세균 40마리는 1시간 뒤에 몇 마리예요?",
+   "options": [
+    "320마리",
+    "80마리",
+    "640마리",
+    "600마리",
+    "160마리"
+   ],
+   "answer_index": 2,
+   "explanation": "2배가 4번 일어나 40 × 16 = 640마리예요.",
+   "template": "r_n_divide"
+  },
+  {
+   "id": "eq_r_n28",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "서로 다른 시료 5개 가운데 2개를 고르는 방법은 몇 가지예요? (순서는 상관없어요)",
+   "options": [
+    "7가지",
+    "8가지",
+    "6가지",
+    "10가지",
+    "20가지"
+   ],
+   "answer_index": 3,
+   "explanation": "차례로 고른 20가지를 2로 나눠 10가지예요.",
+   "template": "r_n_choose"
+  },
+  {
+   "id": "eq_r_n29",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "서로 다른 시료 8개 가운데 3개를 고르는 방법은 몇 가지예요? (순서는 상관없어요)",
+   "options": [
+    "24가지",
+    "53가지",
+    "56가지",
+    "10가지",
+    "11가지"
+   ],
+   "answer_index": 2,
+   "explanation": "차례로 고른 336가지를 6으로 나눠 56가지예요.",
+   "template": "r_n_choose"
+  },
+  {
+   "id": "eq_r_n30",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "서로 다른 시료 7개 가운데 2개를 고르는 방법은 몇 가지예요? (순서는 상관없어요)",
+   "options": [
+    "42가지",
+    "49가지",
+    "50가지",
+    "28가지",
+    "21가지"
+   ],
+   "answer_index": 4,
+   "explanation": "차례로 고른 42가지를 2로 나눠 21가지예요.",
+   "template": "r_n_choose"
+  },
+  {
+   "id": "eq_r_n31",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "서로 다른 비커 4개를 한 줄로 늘어놓는 방법은 몇 가지예요?",
+   "options": [
+    "6가지",
+    "5가지",
+    "16가지",
+    "12가지",
+    "24가지"
+   ],
+   "answer_index": 4,
+   "explanation": "4 × 3 × 2 × 1 = 24가지예요.",
+   "template": "r_n_arrange"
+  },
+  {
+   "id": "eq_r_n32",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "서로 다른 비커 5개를 한 줄로 늘어놓는 방법은 몇 가지예요?",
+   "options": [
+    "120가지",
+    "240가지",
+    "20가지",
+    "60가지",
+    "25가지"
+   ],
+   "answer_index": 0,
+   "explanation": "5 × 4 × 3 × 2 × 1 = 120가지예요.",
+   "template": "r_n_arrange"
+  },
+  {
+   "id": "eq_r_n33",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "서로 다른 비커 6개를 한 줄로 늘어놓는 방법은 몇 가지예요?",
+   "options": [
+    "720가지",
+    "30가지",
+    "120가지",
+    "360가지",
+    "64가지"
+   ],
+   "answer_index": 0,
+   "explanation": "6 × 5 × 4 × 3 × 2 × 1 = 720가지예요.",
+   "template": "r_n_arrange"
+  },
+  {
+   "id": "eq_r_n34",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "10을 몇 번 곱하면 10,000이 돼요?",
+   "options": [
+    "5번",
+    "7번",
+    "4번",
+    "6번",
+    "8번"
+   ],
+   "answer_index": 2,
+   "explanation": "10,000의 0의 수만큼, 곧 4번 곱하면 돼요.",
+   "template": "r_n_log"
+  },
+  {
+   "id": "eq_r_n35",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "10을 몇 번 곱하면 100,000이 돼요?",
+   "options": [
+    "7번",
+    "6번",
+    "5번",
+    "10번",
+    "8번"
+   ],
+   "answer_index": 2,
+   "explanation": "100,000의 0의 수만큼, 곧 5번 곱하면 돼요.",
+   "template": "r_n_log"
+  },
+  {
+   "id": "eq_r_n36",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "10을 몇 번 곱하면 10,000,000이 돼요?",
+   "options": [
+    "5번",
+    "8번",
+    "6번",
+    "7번",
+    "9번"
+   ],
+   "answer_index": 3,
+   "explanation": "10,000,000의 0의 수만큼, 곧 7번 곱하면 돼요.",
+   "template": "r_n_log"
+  },
+  {
+   "id": "eq_r_n37",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "전압 = 전류 × 저항이에요. 4옴 저항에 12V를 걸면 흐르는 전류는?",
+   "options": [
+    "8A",
+    "4A",
+    "48A",
+    "3A",
+    "6A"
+   ],
+   "answer_index": 3,
+   "explanation": "전압을 저항으로 나눠 12 ÷ 4 = 3A예요.",
+   "template": "r_n_ohm"
+  },
+  {
+   "id": "eq_r_n38",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "전압 = 전류 × 저항이에요. 15옴 저항에 90V를 걸면 흐르는 전류는?",
+   "options": [
+    "6A",
+    "5A",
+    "0.17A",
+    "1.17A",
+    "1,350A"
+   ],
+   "answer_index": 0,
+   "explanation": "전압을 저항으로 나눠 90 ÷ 15 = 6A예요.",
+   "template": "r_n_ohm"
+  },
+  {
+   "id": "eq_r_n39",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "전압 = 전류 × 저항이에요. 20옴 저항에 50V를 걸면 흐르는 전류는?",
+   "options": [
+    "0.4A",
+    "5A",
+    "2.5A",
+    "3.5A",
+    "30A"
+   ],
+   "answer_index": 2,
+   "explanation": "전압을 저항으로 나눠 50 ÷ 20 = 2.5A예요.",
+   "template": "r_n_ohm"
+  },
+  {
+   "id": "eq_r_n40",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "6옴과 3옴 저항을 병렬로 이으면 전체 저항은 몇 옴이에요?",
+   "options": [
+    "18옴",
+    "4옴",
+    "9옴",
+    "2옴",
+    "3옴"
+   ],
+   "answer_index": 3,
+   "explanation": "두 값의 곱을 합으로 나눠 18 ÷ 9 = 2옴이에요.",
+   "template": "r_n_parallel"
+  },
+  {
+   "id": "eq_r_n41",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "12옴과 4옴 저항을 병렬로 이으면 전체 저항은 몇 옴이에요?",
+   "options": [
+    "8옴",
+    "16옴",
+    "6옴",
+    "48옴",
+    "3옴"
+   ],
+   "answer_index": 4,
+   "explanation": "두 값의 곱을 합으로 나눠 48 ÷ 16 = 3옴이에요.",
+   "template": "r_n_parallel"
+  },
+  {
+   "id": "eq_r_n42",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "20옴과 30옴 저항을 병렬로 이으면 전체 저항은 몇 옴이에요?",
+   "options": [
+    "24옴",
+    "25옴",
+    "50옴",
+    "12옴",
+    "13옴"
+   ],
+   "answer_index": 3,
+   "explanation": "두 값의 곱을 합으로 나눠 600 ÷ 50 = 12옴이에요.",
+   "template": "r_n_parallel"
+  },
+  {
+   "id": "eq_r_n43",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "20N의 힘으로 물체를 힘의 방향으로 5m 옮겼어요. 한 일의 양은?",
+   "options": [
+    "200J",
+    "100J",
+    "25J",
+    "95J",
+    "50J"
+   ],
+   "answer_index": 1,
+   "explanation": "힘과 옮긴 거리를 곱해 20 × 5 = 100J이에요.",
+   "template": "r_n_work"
+  },
+  {
+   "id": "eq_r_n44",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "35N의 힘으로 물체를 힘의 방향으로 8m 옮겼어요. 한 일의 양은?",
+   "options": [
+    "560J",
+    "272J",
+    "140J",
+    "280J",
+    "315J"
+   ],
+   "answer_index": 3,
+   "explanation": "힘과 옮긴 거리를 곱해 35 × 8 = 280J이에요.",
+   "template": "r_n_work"
+  },
+  {
+   "id": "eq_r_n45",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "48N의 힘으로 물체를 힘의 방향으로 12m 옮겼어요. 한 일의 양은?",
+   "options": [
+    "624J",
+    "60J",
+    "4J",
+    "576J",
+    "564J"
+   ],
+   "answer_index": 3,
+   "explanation": "힘과 옮긴 거리를 곱해 48 × 12 = 576J이에요.",
+   "template": "r_n_work"
+  },
+  {
+   "id": "eq_r_n46",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "원자량은 H=1, C=12, O=16이에요. 물(H2O) 3몰의 질량은?",
+   "options": [
+    "21g",
+    "44g",
+    "27g",
+    "48g",
+    "54g"
+   ],
+   "answer_index": 4,
+   "explanation": "물 1몰이 18g이라 18 × 3 = 54g이에요.",
+   "template": "r_n_molar"
+  },
+  {
+   "id": "eq_r_n47",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "원자량은 H=1, C=12, O=16이에요. 이산화 탄소(CO2) 2몰의 질량은?",
+   "options": [
+    "46g",
+    "84g",
+    "78g",
+    "88g",
+    "44g"
+   ],
+   "answer_index": 3,
+   "explanation": "이산화 탄소 1몰이 44g이라 44 × 2 = 88g이에요.",
+   "template": "r_n_molar"
+  },
+  {
+   "id": "eq_r_n48",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "원자량은 H=1, C=12, O=16이에요. 메테인(CH4) 5몰의 질량은?",
+   "options": [
+    "21g",
+    "70g",
+    "16g",
+    "40g",
+    "80g"
+   ],
+   "answer_index": 4,
+   "explanation": "메테인 1몰이 16g이라 16 × 5 = 80g이에요.",
+   "template": "r_n_molar"
+  },
+  {
+   "id": "eq_r_n49",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "표본 200개 가운데 6개가 불량이었어요. 같은 비율이면 10,000개 가운데 불량은 몇 개로 예상돼요?",
+   "options": [
+    "600개",
+    "50개",
+    "306개",
+    "300개",
+    "60개"
+   ],
+   "answer_index": 3,
+   "explanation": "불량 비율 3%를 곱해 10,000 × 6 ÷ 200 = 300개예요.",
+   "template": "r_n_defect"
+  },
+  {
+   "id": "eq_r_n50",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "표본 250개 가운데 5개가 불량이었어요. 같은 비율이면 8,000개 가운데 불량은 몇 개로 예상돼요?",
+   "options": [
+    "80개",
+    "320개",
+    "160개",
+    "165개",
+    "1,600개"
+   ],
+   "answer_index": 2,
+   "explanation": "불량 비율 2%를 곱해 8,000 × 5 ÷ 250 = 160개예요.",
+   "template": "r_n_defect"
+  },
+  {
+   "id": "eq_r_n51",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "표본 400개 가운데 14개가 불량이었어요. 같은 비율이면 6,000개 가운데 불량은 몇 개로 예상돼요?",
+   "options": [
+    "240개",
+    "225개",
+    "224개",
+    "420개",
+    "210개"
+   ],
+   "answer_index": 4,
+   "explanation": "불량 비율 3.5%를 곱해 6,000 × 14 ÷ 400 = 210개예요.",
+   "template": "r_n_defect"
+  },
+  {
+   "id": "eq_r_n52",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "연못의 물고기 50마리에 표시해 풀어 줬어요. 고르게 섞인 뒤 40마리를 잡으니 8마리에 표시가 있었다면 전체는 몇 마리일까요?",
+   "options": [
+    "200마리",
+    "82마리",
+    "400마리",
+    "90마리",
+    "250마리"
+   ],
+   "answer_index": 4,
+   "explanation": "표시 비율이 같다고 보면 50 × 40 ÷ 8 = 250마리예요.",
+   "template": "r_n_recapture"
+  },
+  {
+   "id": "eq_r_n53",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "연못의 물고기 30마리에 표시해 풀어 줬어요. 고르게 섞인 뒤 60마리를 잡으니 9마리에 표시가 있었다면 전체는 몇 마리일까요?",
+   "options": [
+    "250마리",
+    "200마리",
+    "540마리",
+    "270마리",
+    "90마리"
+   ],
+   "answer_index": 1,
+   "explanation": "표시 비율이 같다고 보면 30 × 60 ÷ 9 = 200마리예요.",
+   "template": "r_n_recapture"
+  },
+  {
+   "id": "eq_r_n54",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "연못의 물고기 80마리에 표시해 풀어 줬어요. 고르게 섞인 뒤 45마리를 잡으니 6마리에 표시가 있었다면 전체는 몇 마리일까요?",
+   "options": [
+    "480마리",
+    "600마리",
+    "125마리",
+    "119마리",
+    "550마리"
+   ],
+   "answer_index": 1,
+   "explanation": "표시 비율이 같다고 보면 80 × 45 ÷ 6 = 600마리예요.",
+   "template": "r_n_recapture"
+  },
+  {
+   "id": "eq_r_n55",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "식물의 키가 80cm에서 92cm로 자랐어요. 처음보다 몇 % 자란 거예요?",
+   "options": [
+    "12%",
+    "13%",
+    "10%",
+    "15%",
+    "20%"
+   ],
+   "answer_index": 3,
+   "explanation": "자란 12cm를 처음 키 80cm로 나눠 15%예요.",
+   "template": "r_n_growth"
+  },
+  {
+   "id": "eq_r_n56",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "식물의 키가 45cm에서 54cm로 자랐어요. 처음보다 몇 % 자란 거예요?",
+   "options": [
+    "22%",
+    "25%",
+    "110%",
+    "120%",
+    "20%"
+   ],
+   "answer_index": 4,
+   "explanation": "자란 9cm를 처음 키 45cm로 나눠 20%예요.",
+   "template": "r_n_growth"
+  },
+  {
+   "id": "eq_r_n57",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "식물의 키가 64cm에서 80cm로 자랐어요. 처음보다 몇 % 자란 거예요?",
+   "options": [
+    "20%",
+    "27%",
+    "25%",
+    "10%",
+    "16%"
+   ],
+   "answer_index": 2,
+   "explanation": "자란 16cm를 처음 키 64cm로 나눠 25%예요.",
+   "template": "r_n_growth"
+  },
+  {
+   "id": "eq_r_n58",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "같은 길을 갈 때는 시속 60km, 올 때는 시속 40km로 달렸어요. 왕복 평균 속력은 시속 몇 km예요?",
+   "options": [
+    "48km",
+    "53km",
+    "51km",
+    "50km",
+    "42km"
+   ],
+   "answer_index": 0,
+   "explanation": "편도 120km라면 모두 5시간이라 240 ÷ 5 = 48km예요.",
+   "template": "r_n_speed"
+  },
+  {
+   "id": "eq_r_n59",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "같은 길을 갈 때는 시속 90km, 올 때는 시속 45km로 달렸어요. 왕복 평균 속력은 시속 몇 km예요?",
+   "options": [
+    "45km",
+    "60km",
+    "57km",
+    "47km",
+    "46km"
+   ],
+   "answer_index": 1,
+   "explanation": "편도 90km라면 모두 3시간이라 180 ÷ 3 = 60km예요.",
+   "template": "r_n_speed"
+  },
+  {
+   "id": "eq_r_n60",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "같은 길을 갈 때는 시속 30km, 올 때는 시속 20km로 달렸어요. 왕복 평균 속력은 시속 몇 km예요?",
+   "options": [
+    "10km",
+    "24km",
+    "20km",
+    "21km",
+    "22km"
+   ],
+   "answer_index": 1,
+   "explanation": "편도 60km라면 모두 5시간이라 120 ÷ 5 = 24km예요.",
+   "template": "r_n_speed"
+  },
+  {
+   "id": "eq_r_h01",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "값 5개의 평균이 70이었는데, 값 하나를 더하니 평균이 75가 됐어요. 더한 값은?",
+   "options": [
+    "70",
+    "75",
+    "100",
+    "95",
+    "80"
+   ],
+   "answer_index": 2,
+   "explanation": "새 합에서 옛 합을 빼면 450 - 350 = 100이에요.",
+   "template": "r_h_add_value"
+  },
+  {
+   "id": "eq_r_h02",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "값 4개의 평균이 32였는데, 값 하나를 더하니 평균이 36이 됐어요. 더한 값은?",
+   "options": [
+    "48",
+    "40",
+    "56",
+    "52",
+    "68"
+   ],
+   "answer_index": 3,
+   "explanation": "새 합에서 옛 합을 빼면 180 - 128 = 52예요.",
+   "template": "r_h_add_value"
+  },
+  {
+   "id": "eq_r_h03",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "값 9개의 평균이 50이었는데, 값 하나를 더하니 평균이 53이 됐어요. 더한 값은?",
+   "options": [
+    "89",
+    "103",
+    "77",
+    "90",
+    "80"
+   ],
+   "answer_index": 4,
+   "explanation": "새 합에서 옛 합을 빼면 530 - 450 = 80이에요.",
+   "template": "r_h_add_value"
+  },
+  {
+   "id": "eq_r_h04",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "값 6개의 평균이 40이었는데, 값 하나를 빼니 평균이 38이 됐어요. 뺀 값은?",
+   "options": [
+    "38",
+    "42",
+    "40",
+    "50",
+    "44"
+   ],
+   "answer_index": 3,
+   "explanation": "처음 합에서 남은 합을 빼면 240 - 190 = 50이에요.",
+   "template": "r_h_remove_value"
+  },
+  {
+   "id": "eq_r_h05",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "값 8개의 평균이 25였는데, 값 하나를 빼니 평균이 27이 됐어요. 뺀 값은?",
+   "options": [
+    "25",
+    "13",
+    "11",
+    "27",
+    "23"
+   ],
+   "answer_index": 2,
+   "explanation": "처음 합에서 남은 합을 빼면 200 - 189 = 11이에요.",
+   "template": "r_h_remove_value"
+  },
+  {
+   "id": "eq_r_h06",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "값 10개의 평균이 64였는데, 값 하나를 빼니 평균이 62가 됐어요. 뺀 값은?",
+   "options": [
+    "66",
+    "82",
+    "84",
+    "72",
+    "64"
+   ],
+   "answer_index": 1,
+   "explanation": "처음 합에서 남은 합을 빼면 640 - 558 = 82예요.",
+   "template": "r_h_remove_value"
+  },
+  {
+   "id": "eq_r_h07",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "값 2, 4, 4, 4, 5, 5, 7, 9의 표준편차는? (분산의 제곱근)",
+   "options": [
+    "7",
+    "3",
+    "2",
+    "1",
+    "5"
+   ],
+   "answer_index": 2,
+   "explanation": "평균 5에서 분산이 4라 제곱근은 2예요.",
+   "template": "r_h_std"
+  },
+  {
+   "id": "eq_r_h08",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "값 1, 1, 9, 9의 표준편차는? (분산의 제곱근)",
+   "options": [
+    "8",
+    "3",
+    "5",
+    "4",
+    "6"
+   ],
+   "answer_index": 3,
+   "explanation": "평균 5에서 분산이 16이라 제곱근은 4예요.",
+   "template": "r_h_std"
+  },
+  {
+   "id": "eq_r_h09",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "값 4, 10, 4, 10, 4, 10의 표준편차는? (분산의 제곱근)",
+   "options": [
+    "2",
+    "4",
+    "3",
+    "9",
+    "5"
+   ],
+   "answer_index": 2,
+   "explanation": "평균 7에서 분산이 9라 제곱근은 3이에요.",
+   "template": "r_h_std"
+  },
+  {
+   "id": "eq_r_h10",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "빨간 구슬 3개, 파란 구슬 2개에서 2개를 차례로 꺼내요(다시 안 넣음). 둘 다 빨강일 확률은?",
+   "options": [
+    "10분의 3",
+    "2분의 1",
+    "10분의 1",
+    "25분의 9",
+    "5분의 3"
+   ],
+   "answer_index": 0,
+   "explanation": "첫째 5분의 3에 둘째 4분의 2를 곱해 10분의 3이에요.",
+   "template": "r_h_two_red"
+  },
+  {
+   "id": "eq_r_h11",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "빨간 구슬 4개, 파란 구슬 3개에서 2개를 차례로 꺼내요(다시 안 넣음). 둘 다 빨강일 확률은?",
+   "options": [
+    "2분의 1",
+    "7분의 4",
+    "49분의 16",
+    "7분의 1",
+    "7분의 2"
+   ],
+   "answer_index": 4,
+   "explanation": "첫째 7분의 4에 둘째 6분의 3을 곱해 7분의 2예요.",
+   "template": "r_h_two_red"
+  },
+  {
+   "id": "eq_r_h12",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "빨간 구슬 5개, 파란 구슬 4개에서 2개를 차례로 꺼내요(다시 안 넣음). 둘 다 빨강일 확률은?",
+   "options": [
+    "9분의 5",
+    "2분의 1",
+    "18분의 5",
+    "6분의 1",
+    "81분의 25"
+   ],
+   "answer_index": 2,
+   "explanation": "첫째 9분의 5에 둘째 8분의 4를 곱해 18분의 5예요.",
+   "template": "r_h_two_red"
+  },
+  {
+   "id": "eq_r_h13",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "동전 3개를 던질 때 앞면이 적어도 1개 나올 확률은?",
+   "options": [
+    "2분의 1",
+    "8분의 3",
+    "8분의 1",
+    "8분의 7",
+    "4분의 3"
+   ],
+   "answer_index": 3,
+   "explanation": "모두 뒷면인 8가지 중 1가지를 빼면 8분의 7이에요.",
+   "template": "r_h_at_least"
+  },
+  {
+   "id": "eq_r_h14",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "동전 4개를 던질 때 앞면이 적어도 1개 나올 확률은?",
+   "options": [
+    "16분의 1",
+    "2분의 1",
+    "4분의 1",
+    "8분의 7",
+    "16분의 15"
+   ],
+   "answer_index": 4,
+   "explanation": "모두 뒷면인 16가지 중 1가지를 빼면 16분의 15예요.",
+   "template": "r_h_at_least"
+  },
+  {
+   "id": "eq_r_h15",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "동전 5개를 던질 때 앞면이 적어도 1개 나올 확률은?",
+   "options": [
+    "32분의 5",
+    "32분의 1",
+    "16분의 13",
+    "2분의 1",
+    "32분의 31"
+   ],
+   "answer_index": 4,
+   "explanation": "모두 뒷면인 32가지 중 1가지를 빼면 32분의 31이에요.",
+   "template": "r_h_at_least"
+  },
+  {
+   "id": "eq_r_h16",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "1,000명 중 환자는 20명이에요. 환자 18명과 환자 아닌 72명이 양성이면, 양성 가운데 환자의 비율은?",
+   "options": [
+    "2%",
+    "7%",
+    "20%",
+    "30%",
+    "90%"
+   ],
+   "answer_index": 2,
+   "explanation": "양성 90명 가운데 환자가 18명이라 20%예요.",
+   "template": "r_h_positive"
+  },
+  {
+   "id": "eq_r_h17",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "1,000명 중 환자는 50명이에요. 환자 45명과 환자 아닌 105명이 양성이면, 양성 가운데 환자의 비율은?",
+   "options": [
+    "90%",
+    "25%",
+    "40%",
+    "70%",
+    "30%"
+   ],
+   "answer_index": 4,
+   "explanation": "양성 150명 가운데 환자가 45명이라 30%예요.",
+   "template": "r_h_positive"
+  },
+  {
+   "id": "eq_r_h18",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "2,000명 중 환자는 40명이에요. 환자 36명과 환자 아닌 108명이 양성이면, 양성 가운데 환자의 비율은?",
+   "options": [
+    "2%",
+    "5%",
+    "35%",
+    "90%",
+    "25%"
+   ],
+   "answer_index": 4,
+   "explanation": "양성 144명 가운데 환자가 36명이라 25%예요.",
+   "template": "r_h_positive"
+  },
+  {
+   "id": "eq_r_h19",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "1 + 2 + 4 + … + 64의 값은? (앞의 수를 2배씩 해서 더해요)",
+   "options": [
+    "96",
+    "191",
+    "127",
+    "95",
+    "129"
+   ],
+   "answer_index": 2,
+   "explanation": "마지막 수의 2배에서 1을 빼면 64 × 2 - 1 = 127이에요.",
+   "template": "r_h_geometric"
+  },
+  {
+   "id": "eq_r_h20",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "1 + 2 + 4 + … + 256의 값은? (앞의 수를 2배씩 해서 더해요)",
+   "options": [
+    "384",
+    "511",
+    "382",
+    "383",
+    "513"
+   ],
+   "answer_index": 1,
+   "explanation": "마지막 수의 2배에서 1을 빼면 256 × 2 - 1 = 511이에요.",
+   "template": "r_h_geometric"
+  },
+  {
+   "id": "eq_r_h21",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "1 + 2 + 4 + … + 1,024의 값은? (앞의 수를 2배씩 해서 더해요)",
+   "options": [
+    "1,536",
+    "2,048",
+    "1,535",
+    "3,071",
+    "2,047"
+   ],
+   "answer_index": 4,
+   "explanation": "마지막 수의 2배에서 1을 빼면 1024 × 2 - 1 = 2,047이에요.",
+   "template": "r_h_geometric"
+  },
+  {
+   "id": "eq_r_h22",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "두 수의 합은 10, 차는 4예요. 두 수의 곱은?",
+   "options": [
+    "21",
+    "25",
+    "19",
+    "28",
+    "18"
+   ],
+   "answer_index": 0,
+   "explanation": "두 수는 7과 3이라 곱은 7 × 3 = 21이에요.",
+   "template": "r_h_sum_diff"
+  },
+  {
+   "id": "eq_r_h23",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "두 수의 합은 20, 차는 6이에요. 두 수의 곱은?",
+   "options": [
+    "100",
+    "97",
+    "91",
+    "104",
+    "120"
+   ],
+   "answer_index": 2,
+   "explanation": "두 수는 13과 7이라 곱은 13 × 7 = 91이에요.",
+   "template": "r_h_sum_diff"
+  },
+  {
+   "id": "eq_r_h24",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "두 수의 합은 25, 차는 7이에요. 두 수의 곱은?",
+   "options": [
+    "160",
+    "144",
+    "175",
+    "151",
+    "135"
+   ],
+   "answer_index": 1,
+   "explanation": "두 수는 16과 9라 곱은 16 × 9 = 144예요.",
+   "template": "r_h_sum_diff"
+  },
+  {
+   "id": "eq_r_h25",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "반감기가 5시간인 물질 160mg이 10mg이 되려면 몇 시간이 걸려요?",
+   "options": [
+    "4시간",
+    "3시간",
+    "15시간",
+    "20시간",
+    "16시간"
+   ],
+   "answer_index": 3,
+   "explanation": "반감기가 4번 지나야 해서 5 × 4 = 20시간이에요.",
+   "template": "r_h_decay"
+  },
+  {
+   "id": "eq_r_h26",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "반감기가 3시간인 물질 96mg이 3mg이 되려면 몇 시간이 걸려요?",
+   "options": [
+    "18시간",
+    "15시간",
+    "17시간",
+    "32시간",
+    "24시간"
+   ],
+   "answer_index": 1,
+   "explanation": "반감기가 5번 지나야 해서 3 × 5 = 15시간이에요.",
+   "template": "r_h_decay"
+  },
+  {
+   "id": "eq_r_h27",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "반감기가 8시간인 물질 200mg이 25mg이 되려면 몇 시간이 걸려요?",
+   "options": [
+    "3시간",
+    "26시간",
+    "24시간",
+    "8시간",
+    "16시간"
+   ],
+   "answer_index": 2,
+   "explanation": "반감기가 3번 지나야 해서 8 × 3 = 24시간이에요.",
+   "template": "r_h_decay"
+  },
+  {
+   "id": "eq_r_h28",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "용액을 10배로 묽히는 일을 3번 이어서 하면 농도는 처음의 몇 분의 1이에요?",
+   "options": [
+    "30분의 1",
+    "100분의 1",
+    "300분의 1",
+    "1,000분의 1",
+    "10,000분의 1"
+   ],
+   "answer_index": 3,
+   "explanation": "묽히는 배수를 곱해 10 × 10 × 10 = 1,000배로 묽어져요.",
+   "template": "r_h_series"
+  },
+  {
+   "id": "eq_r_h29",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "용액을 5배로 묽히는 일을 3번 이어서 하면 농도는 처음의 몇 분의 1이에요?",
+   "options": [
+    "75분의 1",
+    "15분의 1",
+    "25분의 1",
+    "625분의 1",
+    "125분의 1"
+   ],
+   "answer_index": 4,
+   "explanation": "묽히는 배수를 곱해 5 × 5 × 5 = 125배로 묽어져요.",
+   "template": "r_h_series"
+  },
+  {
+   "id": "eq_r_h30",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "용액을 4배로 묽히는 일을 4번 이어서 하면 농도는 처음의 몇 분의 1이에요?",
+   "options": [
+    "64분의 1",
+    "128분의 1",
+    "1,024분의 1",
+    "16분의 1",
+    "256분의 1"
+   ],
+   "answer_index": 4,
+   "explanation": "묽히는 배수를 곱해 4 × 4 × 4 × 4 = 256배로 묽어져요.",
+   "template": "r_h_series"
+  },
+  {
+   "id": "eq_r_h31",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "pH 3인 용액의 수소 이온 농도는 pH 6인 용액의 몇 배예요?",
+   "options": [
+    "10배",
+    "3배",
+    "1,000배",
+    "30배",
+    "60배"
+   ],
+   "answer_index": 2,
+   "explanation": "pH가 1 작아질 때마다 농도는 10배라서 1,000배예요.",
+   "template": "r_h_ph"
+  },
+  {
+   "id": "eq_r_h32",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "pH 2인 용액의 수소 이온 농도는 pH 4인 용액의 몇 배예요?",
+   "options": [
+    "20배",
+    "1,000배",
+    "100배",
+    "40배",
+    "2배"
+   ],
+   "answer_index": 2,
+   "explanation": "pH가 1 작아질 때마다 농도는 10배라서 100배예요.",
+   "template": "r_h_ph"
+  },
+  {
+   "id": "eq_r_h33",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "pH 5인 용액의 수소 이온 농도는 pH 9인 용액의 몇 배예요?",
+   "options": [
+    "10,000배",
+    "4배",
+    "40배",
+    "90배",
+    "100,000배"
+   ],
+   "answer_index": 0,
+   "explanation": "pH가 1 작아질 때마다 농도는 10배라서 10,000배예요.",
+   "template": "r_h_ph"
+  },
+  {
+   "id": "eq_r_h34",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "2H2 + O2 → 2H2O 반응에서 수소 8몰이 모두 반응하려면 산소는 몇 몰 필요해요?",
+   "options": [
+    "8몰",
+    "2몰",
+    "10몰",
+    "6몰",
+    "4몰"
+   ],
+   "answer_index": 4,
+   "explanation": "수소 2몰마다 산소 1몰이라 8 ÷ 2 = 4몰이에요.",
+   "template": "r_h_stoich"
+  },
+  {
+   "id": "eq_r_h35",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "2H2 + O2 → 2H2O 반응에서 산소 5몰이 모두 반응하면 물은 몇 몰 생겨요?",
+   "options": [
+    "7몰",
+    "5몰",
+    "10몰",
+    "6몰",
+    "2.5몰"
+   ],
+   "answer_index": 2,
+   "explanation": "산소 1몰마다 물 2몰이라 5 × 2 = 10몰이에요.",
+   "template": "r_h_stoich"
+  },
+  {
+   "id": "eq_r_h36",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "N2 + 3H2 → 2NH3 반응에서 수소 9몰이 모두 반응하면 암모니아는 몇 몰 생겨요?",
+   "options": [
+    "4.5몰",
+    "6몰",
+    "12몰",
+    "18몰",
+    "9몰"
+   ],
+   "answer_index": 1,
+   "explanation": "수소 3몰마다 암모니아 2몰이라 9 ÷ 3 × 2 = 6몰이에요.",
+   "template": "r_h_stoich"
+  },
+  {
+   "id": "eq_r_h37",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "떨어뜨린 물체가 t초 동안 내려간 거리(m)를 5 × t × t로 계산해요. 80m를 내려가는 데 걸리는 시간은?",
+   "options": [
+    "8초",
+    "4초",
+    "16초",
+    "6초",
+    "5초"
+   ],
+   "answer_index": 1,
+   "explanation": "t를 두 번 곱한 값이 80 ÷ 5 = 16이라 t는 4초예요.",
+   "template": "r_h_fall"
+  },
+  {
+   "id": "eq_r_h38",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "떨어뜨린 물체가 t초 동안 내려간 거리(m)를 5 × t × t로 계산해요. 125m를 내려가는 데 걸리는 시간은?",
+   "options": [
+    "10초",
+    "12초",
+    "5초",
+    "7초",
+    "4초"
+   ],
+   "answer_index": 2,
+   "explanation": "t를 두 번 곱한 값이 125 ÷ 5 = 25라 t는 5초예요.",
+   "template": "r_h_fall"
+  },
+  {
+   "id": "eq_r_h39",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "떨어뜨린 물체가 t초 동안 내려간 거리(m)를 5 × t × t로 계산해요. 245m를 내려가는 데 걸리는 시간은?",
+   "options": [
+    "49초",
+    "7초",
+    "9초",
+    "8초",
+    "24초"
+   ],
+   "answer_index": 1,
+   "explanation": "t를 두 번 곱한 값이 245 ÷ 5 = 49라 t는 7초예요.",
+   "template": "r_h_fall"
+  },
+  {
+   "id": "eq_r_h40",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "운동 에너지는 0.5 × 질량 × 속력 × 속력이에요. 질량 2kg, 초속 3m인 물체의 운동 에너지는?",
+   "options": [
+    "9J",
+    "36J",
+    "18J",
+    "3J",
+    "6J"
+   ],
+   "answer_index": 0,
+   "explanation": "0.5 × 2 × 3 × 3 = 9J이에요.",
+   "template": "r_h_kinetic"
+  },
+  {
+   "id": "eq_r_h41",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "운동 에너지는 0.5 × 질량 × 속력 × 속력이에요. 질량 4kg, 초속 5m인 물체의 운동 에너지는?",
+   "options": [
+    "200J",
+    "20J",
+    "100J",
+    "10J",
+    "50J"
+   ],
+   "answer_index": 4,
+   "explanation": "0.5 × 4 × 5 × 5 = 50J이에요.",
+   "template": "r_h_kinetic"
+  },
+  {
+   "id": "eq_r_h42",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "운동 에너지는 0.5 × 질량 × 속력 × 속력이에요. 질량 6kg, 초속 10m인 물체의 운동 에너지는?",
+   "options": [
+    "1,200J",
+    "300J",
+    "600J",
+    "306J",
+    "290J"
+   ],
+   "answer_index": 1,
+   "explanation": "0.5 × 6 × 10 × 10 = 300J이에요.",
+   "template": "r_h_kinetic"
+  },
+  {
+   "id": "eq_r_h43",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "장비 A는 6일마다, B는 8일마다 점검해요. 오늘 함께 점검했다면 다음에 함께 하는 것은 며칠 뒤예요?",
+   "options": [
+    "24일",
+    "12일",
+    "20일",
+    "14일",
+    "2일"
+   ],
+   "answer_index": 0,
+   "explanation": "6과 8의 최소공배수가 24라 24일 뒤예요.",
+   "template": "r_h_lcm"
+  },
+  {
+   "id": "eq_r_h44",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "장비 A는 9일마다, B는 12일마다 점검해요. 오늘 함께 점검했다면 다음에 함께 하는 것은 며칠 뒤예요?",
+   "options": [
+    "18일",
+    "36일",
+    "45일",
+    "21일",
+    "72일"
+   ],
+   "answer_index": 1,
+   "explanation": "9와 12의 최소공배수가 36이라 36일 뒤예요.",
+   "template": "r_h_lcm"
+  },
+  {
+   "id": "eq_r_h45",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "장비 A는 10일마다, B는 15일마다 점검해요. 오늘 함께 점검했다면 다음에 함께 하는 것은 며칠 뒤예요?",
+   "options": [
+    "15일",
+    "60일",
+    "40일",
+    "25일",
+    "30일"
+   ],
+   "answer_index": 4,
+   "explanation": "10과 15의 최소공배수가 30이라 30일 뒤예요.",
+   "template": "r_h_lcm"
+  },
+  {
+   "id": "eq_r_h46",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "8% 용액과 20% 용액을 섞어 12% 용액 600g을 만들어요. 8% 용액은 몇 g 써야 해요?",
+   "options": [
+    "200g",
+    "350g",
+    "300g",
+    "360g",
+    "400g"
+   ],
+   "answer_index": 4,
+   "explanation": "20%와의 차이 비율로 600 × 8 ÷ 12 = 400g이에요.",
+   "template": "r_h_mix_back"
+  },
+  {
+   "id": "eq_r_h47",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "5% 용액과 25% 용액을 섞어 10% 용액 400g을 만들어요. 5% 용액은 몇 g 써야 해요?",
+   "options": [
+    "100g",
+    "200g",
+    "160g",
+    "250g",
+    "300g"
+   ],
+   "answer_index": 4,
+   "explanation": "25%와의 차이 비율로 400 × 15 ÷ 20 = 300g이에요.",
+   "template": "r_h_mix_back"
+  },
+  {
+   "id": "eq_r_h48",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "10% 용액과 30% 용액을 섞어 15% 용액 800g을 만들어요. 10% 용액은 몇 g 써야 해요?",
+   "options": [
+    "533g",
+    "400g",
+    "550g",
+    "200g",
+    "600g"
+   ],
+   "answer_index": 4,
+   "explanation": "30%와의 차이 비율로 800 × 15 ÷ 20 = 600g이에요.",
+   "template": "r_h_mix_back"
+  },
+  {
+   "id": "eq_r_h49",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "측정값이 20% 늘었다가, 늘어난 값에서 다시 20% 줄었어요. 처음과 비교하면?",
+   "options": [
+    "4% 줄었어요",
+    "40% 줄었어요",
+    "4% 늘었어요",
+    "처음과 같아요",
+    "20% 줄었어요"
+   ],
+   "answer_index": 0,
+   "explanation": "1.2 × 0.8 = 0.96배라서 4% 줄었어요.",
+   "template": "r_h_up_down"
+  },
+  {
+   "id": "eq_r_h50",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "측정값이 30% 늘었다가, 늘어난 값에서 다시 30% 줄었어요. 처음과 비교하면?",
+   "options": [
+    "30% 줄었어요",
+    "9% 늘었어요",
+    "처음과 같아요",
+    "60% 줄었어요",
+    "9% 줄었어요"
+   ],
+   "answer_index": 4,
+   "explanation": "1.3 × 0.7 = 0.91배라서 9% 줄었어요.",
+   "template": "r_h_up_down"
+  },
+  {
+   "id": "eq_r_h51",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "측정값이 50% 늘었다가, 늘어난 값에서 다시 50% 줄었어요. 처음과 비교하면?",
+   "options": [
+    "25% 줄었어요",
+    "50% 줄었어요",
+    "25% 늘었어요",
+    "100% 줄었어요",
+    "처음과 같아요"
+   ],
+   "answer_index": 0,
+   "explanation": "1.5 × 0.5 = 0.75배라서 25% 줄었어요.",
+   "template": "r_h_up_down"
+  },
+  {
+   "id": "eq_r_h52",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "평균의 표준 오차는 표준편차 ÷ √(표본 수)예요. 표준편차가 12, 표본이 36개면 표준 오차는?",
+   "options": [
+    "4",
+    "3",
+    "2",
+    "6",
+    "1"
+   ],
+   "answer_index": 2,
+   "explanation": "√36은 6이라 12 ÷ 6 = 2예요.",
+   "template": "r_h_std_error"
+  },
+  {
+   "id": "eq_r_h53",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "평균의 표준 오차는 표준편차 ÷ √(표본 수)예요. 표준편차가 20, 표본이 25개면 표준 오차는?",
+   "options": [
+    "3",
+    "0.8",
+    "100",
+    "8",
+    "4"
+   ],
+   "answer_index": 4,
+   "explanation": "√25는 5라 20 ÷ 5 = 4예요.",
+   "template": "r_h_std_error"
+  },
+  {
+   "id": "eq_r_h54",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "평균의 표준 오차는 표준편차 ÷ √(표본 수)예요. 표준편차가 30, 표본이 100개면 표준 오차는?",
+   "options": [
+    "300",
+    "3",
+    "20",
+    "0.3",
+    "10"
+   ],
+   "answer_index": 1,
+   "explanation": "√100은 10이라 30 ÷ 10 = 3이에요.",
+   "template": "r_h_std_error"
+  },
+  {
+   "id": "eq_r_h55",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "장비 A는 시료 1개를 3분, B는 6분에 분석해요. 둘을 함께 돌려 90개를 분석하는 가장 짧은 시간은?",
+   "options": [
+    "198분",
+    "180분",
+    "270분",
+    "810분",
+    "405분"
+   ],
+   "answer_index": 1,
+   "explanation": "1분에 A는 3분의 1개, B는 6분의 1개라서 180분이에요.",
+   "template": "r_h_devices"
+  },
+  {
+   "id": "eq_r_h56",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "장비 A는 시료 1개를 4분, B는 12분에 분석해요. 둘을 함께 돌려 80개를 분석하는 가장 짧은 시간은?",
+   "options": [
+    "640분",
+    "240분",
+    "480분",
+    "320분",
+    "1,280분"
+   ],
+   "answer_index": 1,
+   "explanation": "1분에 A는 4분의 1개, B는 12분의 1개라서 240분이에요.",
+   "template": "r_h_devices"
+  },
+  {
+   "id": "eq_r_h57",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "장비 A는 시료 1개를 2분, B는 3분에 분석해요. 둘을 함께 돌려 60개를 분석하는 가장 짧은 시간은?",
+   "options": [
+    "120분",
+    "72분",
+    "78분",
+    "300분",
+    "150분"
+   ],
+   "answer_index": 1,
+   "explanation": "1분에 A는 2분의 1개, B는 3분의 1개라서 72분이에요.",
+   "template": "r_h_devices"
+  },
+  {
+   "id": "eq_r_h58",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "시료 40개 가운데 A 반응이 25개, B 반응이 20개, 둘 다 반응한 것이 10개예요. 어느 반응도 없는 것은?",
+   "options": [
+    "5개",
+    "35개",
+    "20개",
+    "30개",
+    "15개"
+   ],
+   "answer_index": 0,
+   "explanation": "하나라도 반응한 35개를 빼면 40 - 35 = 5개예요.",
+   "template": "r_h_neither"
+  },
+  {
+   "id": "eq_r_h59",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "시료 100개 가운데 A 반응이 60개, B 반응이 45개, 둘 다 반응한 것이 25개예요. 어느 반응도 없는 것은?",
+   "options": [
+    "80개",
+    "20개",
+    "5개",
+    "40개",
+    "45개"
+   ],
+   "answer_index": 1,
+   "explanation": "하나라도 반응한 80개를 빼면 100 - 80 = 20개예요.",
+   "template": "r_h_neither"
+  },
+  {
+   "id": "eq_r_h60",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "시료 75개 가운데 A 반응이 40개, B 반응이 38개, 둘 다 반응한 것이 19개예요. 어느 반응도 없는 것은?",
+   "options": [
+    "35개",
+    "59개",
+    "16개",
+    "56개",
+    "37개"
+   ],
+   "answer_index": 2,
+   "explanation": "하나라도 반응한 59개를 빼면 75 - 59 = 16개예요.",
+   "template": "r_h_neither"
+  }
+ ]
+}
