@@ -206,6 +206,30 @@ namespace NthLife.UI
             level >= LeadLevel ? new[] { Cell(s_front), Cell(s_rookie), Cell(s_window) }
             : new[] { Cell(s_front), Cell(level >= WindowLevel ? s_rookie : s_window), Cell(s_lead) };
 
+        /// <summary>책상 위에 쌓아 보이는 서류는 여기까지예요 (초안, 게시판 3-2-2).</summary>
+        public const int MaxPapers = 6;
+
+        private static readonly Dictionary<(Vector2, int), Sprite> s_papers = new Dictionary<(Vector2, int), Sprite>();
+
+        /// <summary>내 책상 위에 count장 쌓인 서류예요. 장면과 같은 크기라 책상 그림 위에 겹쳐 놓아요.</summary>
+        public static Sprite Papers(int level, int top, int count)
+        {
+            Vector2 desk = level >= top ? s_ceo : level >= LeadLevel ? s_lead
+                : level >= WindowLevel ? s_window : s_rookie;
+            count = Mathf.Clamp(count, 1, MaxPapers);
+            if (!s_papers.TryGetValue((desk, count), out Sprite sprite) || sprite == null)
+            {
+                var canvas = new PixelCanvas(Size, Size);
+                var sheet = new Rect(desk.x - 0.62f, desk.y + 0.62f, 0.35f, 0.4f); // 노트북 왼쪽, 내 몸을 안 가려요
+                PixelIso.Box(canvas, s_room + Vector2.down * 9f, sheet, 1f + count, // 책상 높이 위에
+                    Rgb(0xFFFFFF), Rgb(0xE9EDF3), Rgb(0xCDD4DF));
+
+                sprite = s_papers[(desk, count)] = Picture(canvas, "papers");
+            }
+
+            return sprite;
+        }
+
         /// <summary>대표실의 내 자리.</summary>
         public static Vector2 CeoSeat => Cell(s_ceo);
 

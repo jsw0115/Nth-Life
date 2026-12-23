@@ -1770,6 +1770,28 @@ namespace NthLife.UI.Tests
 
             WorkCardData card = play.Presenter().InboxCard(item => { }, () => { }, () => { });
             Assert.That(card.Message, Does.Contain("동료의 부탁은").And.Contain("남아요"), "[모두 정리]해도 빚은 남아요 (E-04)");
+            BossPresenter.Quote(card, play.Work, BossRemark); // 일을 끝내고 돌아온 카드예요 (게시판 3-2-4)
+            Assert.That(card.Face, Is.Null, "버튼이 꽉 차면 얼굴은 빼요");
+            AssertAllFit(card);
+        }
+
+        private const string BossRemark = "서 과장님: \"다음에도 부탁해요\"";
+
+        // 버튼에 여유가 있는 업무함 카드에는 상사 얼굴이 함께 떠요 (게시판 3-2-4).
+        [Test]
+        public void ShortInboxCardShowsTheBossFace()
+        {
+            WorkPlay play = WorkPlay.AtLevel(3);
+            play.Work.Events.Clear();
+            for (var i = 0; i < 4; i++)
+            {
+                play.Work.Miss(new WorkEvent(WorkEventKind.ForcedOvertime, 10 + i));
+            }
+
+            WorkCardData card = play.Presenter().InboxCard(item => { }, () => { }, () => { });
+            BossPresenter.Quote(card, play.Work, BossRemark);
+            Assert.That(card.Face, Is.Not.Null);
+            Assert.That(card.Message, Does.StartWith(BossRemark));
             AssertAllFit(card);
         }
 
@@ -2594,6 +2616,28 @@ namespace NthLife.UI.Tests
             AssertFits(view);
             AssertInside(view, AchievementView.HeaderName);
             AssertInside(view, AchievementView.CloseName);
+        }
+
+        // 일을 끝내면 상사의 얼굴과 한마디가 장면 안에 잠깐 떠요 (게시판 3-2-4).
+        [Test]
+        public void BossRemarkShowsAFaceInsideTheScene()
+        {
+            GradeView view = Build<GradeView>();
+            view.Bind(_presenter.Grade(false));
+            view.Remark(Texture2D.whiteTexture, "서 과장님: \"다음에도 부탁해요\"");
+            Canvas.ForceUpdateCanvases();
+            LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)view.transform);
+
+            AssertInside(view, "상사 말");
+            RawImage face = view.GetComponentsInChildren<RawImage>().First(i => i.name == "상사 얼굴 그림");
+            Assert.That(face.texture, Is.EqualTo(Texture2D.whiteTexture));
+            var box = view.GetComponentsInChildren<RectTransform>().First(r => r.name == "상사 말");
+            TMP_Text text = box.GetComponentInChildren<TMP_Text>();
+            text.ForceMeshUpdate();
+            Assert.That(text.renderedWidth, Is.LessThanOrEqualTo(text.rectTransform.rect.width + 1f));
+
+            view.Map.Step(TownMap.RemarkSeconds + 0.1f);
+            Assert.That(box.gameObject.activeSelf, Is.False, "잠깐 뜨고 사라져요");
         }
 
         private static void AssertInside(ScreenView view, string partName)

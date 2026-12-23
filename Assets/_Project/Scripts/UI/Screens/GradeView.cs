@@ -58,6 +58,9 @@ namespace NthLife.UI
         /// <summary>마을.</summary>
         public TownMap Map => _map;
 
+        /// <summary>상사의 얼굴과 한마디를 장면에 띄워요 (게시판 3-2-4).</summary>
+        public void Remark(Texture2D face, string text) => _map.Say(Ui, face, text);
+
         /// <summary>위쪽 칩 줄 (월급 글자가 돈 칩에서 떠올라요).</summary>
         public HudBar Hud => _hud;
 

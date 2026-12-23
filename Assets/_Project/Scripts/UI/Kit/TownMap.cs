@@ -100,6 +100,8 @@ namespace NthLife.UI
         private Vector2? _mySeat;
         // 앉는 책상 앞면들. 저장된 씬에도 생기게 처음 필요할 때 만들어요.
         private readonly List<Image> _desks = new List<Image>();
+        private Image _papers;
+        private float _papersDepth;
         private readonly List<(float y, RectTransform rect)> _order = new List<(float, RectTransform)>(); // SortDepth용
         private float _time;
         private float _floatLeft;
@@ -490,6 +492,8 @@ namespace NthLife.UI
             _arrivalPending = false;
             _floatLeft = 0f;
             _floats.Clear();
+            StepRemark(RemarkSeconds);
+            SetPapers(null, default);
             _dim = false;
             Bubble(string.Empty);
             _action = "idle";
@@ -668,10 +672,64 @@ namespace NthLife.UI
             _floatLeft = FloatSeconds;
         }
 
+        /// <summary>상사의 한마디가 떠 있는 시간(초)이에요 (초안, 게시판 3-2-4).</summary>
+        public const float RemarkSeconds = 3f;
+
+        private RectTransform _remarkBox; // 씬에 저장하지 않고 처음 쓸 때 만들어요
+        private RawImage _remarkFace;
+        private TextMeshProUGUI _remarkText;
+        private float _remarkLeft;
+
+        /// <summary>일을 끝낸 뒤 상사의 얼굴(대표면 null)과 한마디를 장면 아래에 잠깐 띄워요 (게시판 3-2-4).</summary>
+        public void Say(UiFactory ui, Texture2D face, string text)
+        {
+            if (_remarkBox == null)
+            {
+                BuildRemark(ui);
+            }
+
+            _remarkFace.texture = face;
+            _remarkFace.transform.parent.gameObject.SetActive(face != null);
+            _remarkText.text = text;
+            _remarkBox.gameObject.SetActive(true);
+            _remarkLeft = RemarkSeconds;
+        }
+
+        private void BuildRemark(UiFactory ui)
+        {
+            ClayBox box = ui.Box(_frameFill, "상사 말", BoxStyle.Pill(UiTheme.Surface));
+            _remarkBox = box.Rect;
+            _remarkBox.anchorMin = Vector2.zero;
+            _remarkBox.anchorMax = new Vector2(1f, 0f);
+            _remarkBox.pivot = new Vector2(0.5f, 0f);
+            _remarkBox.offsetMin = new Vector2(UiFactory.Px(8f), UiFactory.Px(6f));
+            _remarkBox.offsetMax = new Vector2(-UiFactory.Px(8f), UiFactory.Px(46f));
+            ui.Row(box, 6, 3, 8).childAlignment = TextAnchor.MiddleLeft;
+            RectTransform slot = ui.Node(box.Rect, "상사 얼굴");
+            UiFactory.Size(slot, 36f, 34f);
+            _remarkFace = ui.Node(slot, "상사 얼굴 그림").gameObject.AddComponent<RawImage>();
+            UiFactory.Stretch(_remarkFace.rectTransform, 0f);
+            _remarkFace.uvRect = new Rect(0.1f, 0.36f, 0.8f, 0.59f); // 얼굴 쪽만 (결정 657)
+            _remarkFace.raycastTarget = false;
+            _remarkText = ui.Text(box.Rect, string.Empty, TextStyle.Strong(12, UiTheme.Ink));
+            UiFactory.ShrinkToFit(_remarkText, LabelMinFontSize);
+            UiFactory.Flex(_remarkText, 1f, 0f);
+        }
+
+        private void StepRemark(float seconds)
+        {
+            _remarkLeft = Mathf.Max(0f, _remarkLeft - seconds);
+            if (_remarkLeft <= 0f && _remarkBox != null)
+            {
+                _remarkBox.gameObject.SetActive(false);
+            }
+        }
+
         /// <summary>시간을 흘려 걷기·사람들·떠오르는 글자를 움직여요.</summary>
         public void Step(float seconds)
         {
             _time += seconds;
+            StepRemark(seconds);
             _floatLeft = Mathf.Max(0f, _floatLeft - seconds);
             if (_floatLeft <= 0f && _floats.Count > 0)
             {
@@ -1045,6 +1103,7 @@ namespace NthLife.UI
 
             order.Add((_walker.anchorMin.y, _walker));
             AddDesks(order);
+            AddPapers(order);
             order.Sort((a, b) => b.y.CompareTo(a.y));
             for (int i = 0; i < order.Count; i++)
             {
@@ -1053,6 +1112,38 @@ namespace NthLife.UI
         }
 
         // 책상 앞면은 앉은 사람 바로 앞, 더 가까운 사람 뒤예요 (게시판 3).
+        /// <summary>내 책상 위의 서류 그림이에요 (null이면 숨겨요). seat는 내 자리예요 (게시판 3-2-2).</summary>
+        public void SetPapers(Sprite sprite, Vector2 seat)
+        {
+            if (sprite == null)
+            {
+                if (_papers != null)
+                {
+                    _papers.gameObject.SetActive(false);
+                }
+
+                return;
+            }
+
+            if (_papers == null)
+            {
+                _papers = NewDesk(); // 씬에 없어서 처음 쓸 때 만들어요
+                _papers.name = "서류";
+            }
+
+            SetPicture(_papers, sprite);
+            _papers.gameObject.SetActive(true);
+            _papersDepth = seat.y - 0.6f / PixelScenes.Size; // 내 책상 바로 앞
+        }
+
+        private void AddPapers(List<(float y, RectTransform rect)> order)
+        {
+            if (_papers != null && _papers.gameObject.activeSelf)
+            {
+                order.Add((_papersDepth, _papers.rectTransform));
+            }
+        }
+
         private void AddDesks(List<(float y, RectTransform rect)> order)
         {
             int count = _scene?.desks?.Length ?? 0;

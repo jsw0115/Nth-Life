@@ -447,6 +447,26 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 업무함에 쌓인 일은 사무실 내 책상 위의 서류로 보여요. 퇴근하면 사라져요 (게시판 3-2-2).
+        [Test]
+        public void InboxPilesPapersOnMyDesk()
+        {
+            WorkPlay play = WorkPlay.Begin(Career.Office);
+            using (TownRig rig = TownRig.AtWork(play))
+            {
+                rig.Frame(0f);
+                Assert.That(Papers(rig), Is.Null, "업무함이 비면 없어요");
+                play.Work.Miss(new WorkEvent(WorkEventKind.ForcedOvertime, 10));
+                rig.Frame(0f);
+                Assert.That(Papers(rig), Is.Not.Null);
+                rig.GoOffWork();
+                Assert.That(Papers(rig), Is.Null);
+            }
+        }
+
+        private static Image Papers(TownRig rig) =>
+            rig.Map.GetComponentsInChildren<Image>().FirstOrDefault(image => image.name == "서류");
+
         private static int Wearing(TownRig rig, string look) => rig.Map.GetComponentsInChildren<CharacterRig>(true)
             .Count(person => person.Look?.Key == look);
 

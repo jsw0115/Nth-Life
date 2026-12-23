@@ -144,6 +144,20 @@ namespace NthLife.UI
             return $"{Name(work)}: \"{s_remarks[band][work.TurnsTotal % 5]}\"";
         }
 
+        // 업무함 카드에서 얼굴까지 360×640에 들어가는 버튼 수예요.
+        private const int FaceButtons = 6;
+
+        /// <summary>
+        /// 업무함 카드에 상사의 한마디를 넣어요. 버튼이 꽉 찬 카드라 줄을 늘리지 않고 첫 안내 줄을 바꾸고, 얼굴은 버튼이
+        /// 6개 이하일 때만 넣어요 (게시판 3-2-4).
+        /// </summary>
+        public static void Quote(WorkCardData card, WorkSession work, string remark)
+        {
+            int end = card.Message.IndexOf('\n');
+            card.Message = remark + (end < 0 ? string.Empty : card.Message.Substring(end));
+            card.Face = card.Buttons.Count <= FaceButtons ? Face(work) : null;
+        }
+
         /// <summary>승진한 날, 신입 때 듣던 말 한 줄이에요 (설계 3-2-5). 상사가 하던 한마디라 후배에게 하는 말투가 맞아요.</summary>
         public static string OldWords(WorkSession work) => s_remarks[1][work.TurnsTotal % 5];
 
