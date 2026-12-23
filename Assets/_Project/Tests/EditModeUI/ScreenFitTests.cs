@@ -1872,6 +1872,37 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 값 줄은 마디가 쪼개져 숫자만 다음 줄로 가지 않아요: 카드의 값 줄은 저마다 한 줄이에요 (게시판 47).
+        [Test]
+        public void EventCardValuesStayOnTheirLine()
+        {
+            WorkSession work = WorkPlay.AtLevel(3, basePay: 10_000_000).Work;
+            Action none = () => { };
+            AssertOneLineEach(work, WorkEventKind.ServerOutage, WorkEventPresenter.Outage(none, null, none),
+                "바로 고치기:", "원인까지 찾기:", "멘탈 −3");
+            AssertOneLineEach(work, WorkEventKind.ForcedOvertime, WorkEventPresenter.Overtime(none, none),
+                "받기:", "택시비", "거절:");
+        }
+
+        private void AssertOneLineEach(WorkSession work, WorkEventKind kind, WorkCardData card, params string[] starts)
+        {
+            BossPresenter.Dress(card, work, kind);
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            popup.Bind(card);
+            AssertCardFits(popup);
+            TMP_Text body = popup.GetComponentsInChildren<TMP_Text>().First(t => t.text.Contains(starts[0]));
+            body.ForceMeshUpdate();
+            string shown = body.GetParsedText();
+            foreach (string start in starts)
+            {
+                int from = shown.IndexOf(start, StringComparison.Ordinal);
+                int end = shown.IndexOf('\n', from);
+                TMP_CharacterInfo[] letters = body.textInfo.characterInfo;
+                Assert.That(letters[(end < 0 ? shown.Length : end) - 1].lineNumber,
+                    Is.EqualTo(letters[from].lineNumber), start + "\n" + shown);
+            }
+        }
+
         private static InboxItem Missed(WorkSession work, WorkEventKind kind)
         {
             work.Miss(new WorkEvent(kind, 300));

@@ -105,11 +105,11 @@ namespace NthLife.UI.Tests
         public void TaxiFareReadsAsIncomeAndOutageCanDig()
         {
             Assert.That(WorkEventPresenter.Overtime(s_none, s_none).Message,
-                Does.Contain($"택시비 +{UiText.Money(WorkRules.TaxiFare)} 받음"));
+                Does.Contain($"\n택시비 +{UiText.Money(WorkRules.TaxiFare)} 받음\n"), "택시비는 자기 줄이에요");
             string log = string.Empty;
             WorkCardData card = WorkEventPresenter.Outage(() => log += "A", null, () => log += "D");
             Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "바로 고치기", "원인까지 찾기" }));
-            Assert.That(card.Message, Does.Contain("원인까지 찾기: 같은 보상 · 멘탈 −3 · 기술 부채 −5"));
+            Assert.That(card.Message, Does.Contain("\n원인까지 찾기: 보상은 같고\n멘탈 −3 · 기술 부채 −5"));
             card.Buttons.ForEach(b => b.Click());
             Assert.That(log, Is.EqualTo("AD"));
         }

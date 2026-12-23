@@ -60,7 +60,7 @@ namespace NthLife.UI
             bool late = later != null;
             string take = $"받기: 실적 {Gain(WorkRules.ForcedAcceptPerformance, late)}{Dot}"
                 + $"멘탈 {UiText.Signed(WorkRules.ForcedAcceptMental)}{Dot}"
-                + $"상사 호감 {Gain(WorkRules.ForcedAcceptFavor, late)}{Dot}"
+                + $"상사 호감 {Gain(WorkRules.ForcedAcceptFavor, late)}\n"
                 + $"택시비 +{UiText.Money(WorkRules.Gain(WorkRules.TaxiFare, late))} 받음";
             string refuse = $"거절: 상사 호감 {UiText.Signed(WorkRules.ForcedDeclineFavor)}{Dot}"
                 + $"워라밸 {UiText.Signed(WorkRules.DeclinedOvertimePoints)}";
@@ -107,7 +107,7 @@ namespace NthLife.UI
             var buttons = new List<CardButton> { Button("바로 고치기", handle) };
             if (dig != null)
             {
-                fix += $"\n원인까지 찾기: 같은 보상{Dot}멘탈 {UiText.Signed(WorkRules.RootCauseMental)}{Dot}"
+                fix += $"\n원인까지 찾기: 보상은 같고\n멘탈 {UiText.Signed(WorkRules.RootCauseMental)}{Dot}"
                     + $"기술 부채 {UiText.Signed(-WorkRules.RootCauseDebt)}";
                 buttons.Add(Button("원인까지 찾기", dig));
             }
