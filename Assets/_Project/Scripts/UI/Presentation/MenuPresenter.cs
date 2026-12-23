@@ -101,7 +101,7 @@ namespace NthLife.UI
         }
 
         /// <summary>
-        /// 설정 카드: 소리·진동·놓친 강제 야근·글자 크기 버튼 넷과 [닫기]. 꺼진 것은 보통 색이에요 (게시판 37). 버튼을 누르면 그 키를 toggle로 넘겨요
+        /// 설정 카드: 소리·진동·글자 크기 버튼 셋과 [닫기]. 꺼진 것은 보통 색이에요 (게시판 37). 버튼을 누르면 그 키를 toggle로 넘겨요
         /// (값은 SettingsData 한 곳에만 있어요, 결정 352). 안내 문장은 제안 문구예요.
         /// </summary>
         public static WorkCardData Settings(SettingsData s, Action<SettingKey> toggle, Action close,
@@ -119,7 +119,7 @@ namespace NthLife.UI
             return new WorkCardData
             {
                 Title = "설정",
-                Message = $"누르면 켜고 꺼요\n놓친 강제 야근: 답하지 않고 넘어가면 이 대답이에요\n버전 {version}",
+                Message = $"누르면 켜고 꺼요\n버전 {version}",
                 Buttons = buttons,
             };
         }

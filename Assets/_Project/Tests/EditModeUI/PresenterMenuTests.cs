@@ -133,7 +133,7 @@ namespace NthLife.UI.Tests
                 SettingKey.TextSize }.Select(k => UiText.SettingLabel(k, s)).Concat(new[] { "닫기" }).ToArray();
             Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(expected), "알림은 아직 숨겨요");
             Assert.That(card.Buttons.All(b => b.Enabled), Is.True);
-            Assert.That(card.Message, Does.Contain("버전 1.2.3").And.Contain("놓친 강제 야근:"));
+            Assert.That(card.Message, Does.Contain("버전 1.2.3").And.Not.Contain("강제 야근"), "없어진 설정이에요");
         }
 
         // 켜진 것만 주요 색이고 꺼진 것은 보통 색이에요 (게시판 37).
