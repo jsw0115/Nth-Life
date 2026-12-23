@@ -73,6 +73,50 @@ namespace NthLife.Tests
             Assert.That(_loop.Pick, Is.Not.Null);
         }
 
+        [Test] // 해마다 시작 보기가 달라서, 늘 같은 보기만 나오거나 안 나오지 않아요 (게시판 1, 91차 666)
+        public void SchoolPlanOptionsDifferEachYear()
+        {
+            PrototypeRulesData rules = TestData.Rules(); // 외고 입학금을 낼 형편이 있어요
+            var session = new SchoolLifeSession(TestData.Choices(), TestData.Schools(), rules, new FakeRandom());
+            session.Start(4, "male", "school_foreign_language_high");
+            session.AddMoney(10_000_000);
+            var loop = new TownLoop(session, rules);
+            var shown = new List<List<string>>();
+            foreach (int slot in new[] { 2, 6, 10 })
+            {
+                PassSlots(session, loop, slot);
+                loop.Tap(Place.School);
+                shown.Add(loop.PlanOptions(Place.School).ConvertAll(choice => choice.id));
+            }
+
+            Assert.That(shown.TrueForAll(ids => ids.Count == 3), Is.True);
+            Assert.That(shown.Exists(ids => !ids.Contains("choice_high_reading")), Is.True);
+            Assert.That(shown.Exists(ids => ids.Contains("choice_high_coding_club")), Is.True);
+        }
+
+        // slot번 칸 앞까지 지나요. 게이지는 입원하지 않게 채워 둬요.
+        private static void PassSlots(SchoolLifeSession session, TownLoop loop, int slot)
+        {
+            while (session.SlotsDone < slot)
+            {
+                session.Gauges.Set(GaugeType.Stamina, 100);
+                session.Gauges.Set(GaugeType.Mental, 100);
+                session.Gauges.Set(GaugeType.Health, 100);
+                SlotKind kind = loop.Begin();
+                if (kind == SlotKind.Choice)
+                {
+                    session.Choose(loop.Slot.Affordable[0]);
+                    loop.Finish(Place.Home);
+                    continue;
+                }
+
+                loop.Arrive();
+                while (!loop.Tick(TownLoop.MaxStep))
+                {
+                }
+            }
+        }
+
         [Test]
         public void ChoiceComesOnceAYear()
         {

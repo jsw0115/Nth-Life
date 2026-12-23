@@ -229,9 +229,12 @@ namespace NthLife.Life
             }
 
             List<ChoiceData> pool = _session.OptionsAt(place, slot);
-            for (int i = 0; pool.Count > 1 && i < Math.Min(PlanCount, pool.Count); i++)
+            int count = pool.Count;
+            for (int i = 0; count > 1 && i < Math.Min(PlanCount, count); i++)
             {
-                options.Add(pool[(slot + i) % pool.Count]);
+                // 칸 번호로만 돌리면 한 해 안 같은 자리의 칸은 늘 같은 셋이 나와서, 해마다 하나씩 밀어요.
+                int turn = slot % _rules.slots_per_year - slot / _rules.slots_per_year;
+                options.Add(pool[((turn + i) % count + count) % count]);
             }
 
             return options;
