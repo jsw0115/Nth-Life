@@ -443,7 +443,8 @@ namespace NthLife.Life
         public SlotStart BeginSlot()
         {
             EnsurePlayable();
-            int allowance = GetsAllowance ? _rules.allowance_per_slot[WealthTier] : 0;
+            int factor = Stage == "university" ? UniversityRules.AllowanceFactor : 1; // 결정 660
+            int allowance = GetsAllowance ? _rules.allowance_per_slot[WealthTier] * factor : 0;
             SlotAllowance = SlotWeight.ApplyMoney(allowance, SlotInYear, ref _carry[_carry.Length - 1]);
             Money += SlotAllowance;
             Array.Clear(_slotDecay, 0, _slotDecay.Length);

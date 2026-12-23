@@ -134,7 +134,7 @@ namespace NthLife.UI
         public static WorkCardData HireConfirm(WorkSession work, Action hire, Action cancel) => new WorkCardData
         {
             Title = "팀원을 뽑을까요?",
-            Message = $"월급 {TeamRules.HireMonths}달치 {UiText.Money(work.HireCost)}이 들어요",
+            Message = $"월급 {TeamRules.HireMonths}달치 {UiText.Won(work.HireCost)}이 들어요",
             Buttons = new List<CardButton>
             {
                 WorkEventPresenter.Button("뽑기", hire), WorkEventPresenter.Button("그만두기", cancel),
@@ -168,14 +168,14 @@ namespace NthLife.UI
         private static CardButton EquipmentButton(WorkSession work, Equipment equipment, Action<Equipment> buy)
         {
             string name = UiText.EquipmentName(equipment);
-            string tail = work.Team.Has(equipment) ? "산 것" : UiText.Money(work.EquipmentCost(equipment));
+            string tail = work.Team.Has(equipment) ? "산 것" : UiText.Won(work.EquipmentCost(equipment));
             return WorkEventPresenter.Button($"{name}{Dot}{tail}", () => buy(equipment), work.CanBuy(equipment));
         }
 
         // 막혔으면 까닭을 버튼 글자에 바로 적어요 (직급 → 가득 → 돈 차례). 안내 줄을 늘리지 않아 여덟 버튼이 찬 카드도 한 화면에 들어가요.
         private static string HireLabel(WorkSession work)
         {
-            return work.CanHire ? $"고용{Dot}{UiText.Money(work.HireCost)}" : $"고용 불가{Dot}{HireReason(work)}";
+            return work.CanHire ? $"고용{Dot}{UiText.Won(work.HireCost)}" : $"고용 불가{Dot}{HireReason(work)}";
         }
 
         private static string HireReason(WorkSession work)
@@ -222,7 +222,7 @@ namespace NthLife.UI
             }
             else if (!work.CanHire && work.Team.Members.Count < TeamRules.MaxMembers)
             {
-                lines.Add($"고용 비용 {UiText.Money(work.HireCost)}");
+                lines.Add($"고용 비용 {UiText.Won(work.HireCost)}");
             }
         }
 

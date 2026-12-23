@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using NthLife.DataModels;
 using NthLife.Gauges;
 using NthLife.Life;
@@ -53,20 +54,33 @@ namespace NthLife.UI
         public TermBillScreenData TermBill(Action<bool, bool> settle, Action<bool> mix = null)
         {
             TermBill bill = _campus.CurrentBill();
+            bool covered = bill.NetTuition == 0; // 집에서 다 내 주면 고를 것이 없어 [확인] 하나예요 (결정 659)
             var data = new TermBillScreenData
             {
-                Hud = Hud("등록금"), Title = "등록금을 낼 시간이에요", CashOk = !bill.MustBorrowTuition,
+                Hud = Hud("등록금"), Title = covered ? "등록금은 집에서 내 줘요" : "등록금을 낼 시간이에요",
+                CashOk = !bill.MustBorrowTuition,
                 CashNotice = bill.MustBorrowTuition ? "돈이 모자라 대출로 내요" : string.Empty,
-                LoanLabel = "등록금 대출로 내기", CashLabel = "현금으로 내기",
-                LivingLabel = $"생활비 대출 {ManWon(bill.MaxLivingLoan)} 받기", Settle = settle,
+                LoanLabel = covered ? string.Empty : "등록금 대출로 내기", CashLabel = covered ? "확인" : "현금으로 내기",
+                LivingLabel = $"생활비 대출 {Won(bill.MaxLivingLoan)} 받기",
+                LivingOffLabel = $"생활비 대출 {Won(bill.MaxLivingLoan)} 안 받기", Settle = settle,
                 MixLabel = bill.MustBorrowTuition && _session.Money > 0 ? "섞어 내기 · 나머지만 대출" : string.Empty,
                 LoanNote = $"대출은 연 {UniversityRules.LoanRate * 100:0.0}% 이자 · 취업한 뒤 해마다 연봉에서 갚아요",
                 Mix = mix ?? (living => { }),
             };
-            data.Lines.Add(Line("등록금", bill.Tuition));
-            data.Lines.Add(Line("국가장학금", bill.Scholarship));
-            data.Lines.Add(Line("낼 돈", bill.NetTuition));
+            AddBillLines(data.Lines, bill);
             return data;
+        }
+
+        private static void AddBillLines(List<BillLine> lines, TermBill bill)
+        {
+            lines.Add(Line("등록금", bill.Tuition));
+            lines.Add(Line("국가장학금", bill.Scholarship));
+            if (bill.FamilyHelp > 0)
+            {
+                lines.Add(Line("집에서 내 줘요", bill.FamilyHelp));
+            }
+
+            lines.Add(Line("낼 돈", bill.NetTuition));
         }
 
         /// <summary>휴학을 고른 뒤 보여 줄 안내. 한 해가 지나가고 무엇이 바뀌었는지 한 줄로 알려 줘요.</summary>
@@ -225,15 +239,13 @@ namespace NthLife.UI
             }
         }
 
-        private static BillLine Line(string name, int amount)
-        {
-            return new BillLine { Name = name, Amount = amount, Text = UiText.Number(amount) + "원" };
-        }
+        private static BillLine Line(string name, int amount) =>
+            new BillLine { Name = name, Amount = amount, Text = Won(amount) };
 
-        // 1,305만 원 (만 원 미만은 버려요).
-        private static string ManWon(int won) => UiText.Number(won / 10000) + "만 원";
+        // 화면의 돈은 "13,050,000원" 한 가지예요 (게시판 39). 0도 "0원"이에요 (UiText.Won은 "무료").
+        private static string Won(int won) => UiText.Number(won) + "원";
 
-        private static string WonChange(int won) => (won < 0 ? "−" : "+") + ManWon(Math.Abs(won));
+        private static string WonChange(int won) => (won < 0 ? "−" : "+") + Won(Math.Abs(won));
 
         private HudData Hud(string time)
         {

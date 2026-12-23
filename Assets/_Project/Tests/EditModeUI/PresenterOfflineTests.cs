@@ -43,7 +43,7 @@ namespace NthLife.UI.Tests
             Assert.That(popup.Title, Is.EqualTo("꺼 둔 동안"));
             string[] lines = popup.Message.Split('\n');
             Assert.That(lines[0], Is.EqualTo("꺼 둔 시간 2시간 5분 · 12일 지났어요"));
-            Assert.That(lines[1], Is.EqualTo("번 돈 +₩ 52,000"));
+            Assert.That(lines[1], Is.EqualTo("번 돈 +52,000원"));
             Assert.That(lines[2], Is.EqualTo("월급 1번"));
             Assert.That(lines[3], Is.EqualTo("3월 2일 강제 야근 · 업무함에 넣었어요"));
             Assert.That(lines[4], Is.EqualTo("3월 5일 서버 장애 · 업무함에 넣었어요"));

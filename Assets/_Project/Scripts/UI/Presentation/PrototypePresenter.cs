@@ -177,7 +177,14 @@ namespace NthLife.UI
                 parts.Add($"{change.Name} {change.DeltaText}");
             }
 
-            return UiText.SlotFloat(string.Join(" · ", parts), JustInterned ? $"인턴 {InternReview}" : string.Empty);
+            // 한 줄에 셋까지예요. 인턴처럼 게이지 셋에 돈과 합격률이 붙으면 글자 칸을 넘어요 (게시판 8).
+            var lines = new List<string>();
+            for (var i = 0; i < parts.Count; i += 3)
+            {
+                lines.Add(string.Join(" · ", parts.GetRange(i, Math.Min(3, parts.Count - i))));
+            }
+
+            return UiText.SlotFloat(string.Join("\n", lines), JustInterned ? $"인턴 {InternReview}" : string.Empty);
         }
 
         /// <summary>
@@ -526,7 +533,7 @@ namespace NthLife.UI
             return new ChoiceCardData
             {
                 Title = choice.title,
-                CategoryKey = choice.category,
+                CategoryKey = UiText.CategoryOf(choice),
                 Cost = UiText.Won(-_session.SlotMoney(-choice.cost.money)),
                 Effect = CardEffect(choice),
                 Enabled = enabled,

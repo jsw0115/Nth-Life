@@ -1,5 +1,9 @@
 using System;
+using NthLife.Characters;
+using NthLife.Core;
+using NthLife.DataModels;
 using NthLife.Life;
+using UnityEngine;
 
 namespace NthLife.UI
 {
@@ -15,6 +19,25 @@ namespace NthLife.UI
                 Title = "소꿉친구",
                 Message = $"{r.Name} · {sex} · 같은 동네에서 자랐어요\n\"고등학교에서도 지지 않을 거야.\"",
             };
+        }
+
+        /// <summary>
+        /// 친구의 얼굴(도트 그림)이에요 (게시판 18). 이름·성별로 정해 늘 같고, 게임의 무작위는 뽑지 않아요. 옷장이 없으면 null이에요.
+        /// </summary>
+        public static Texture2D Face(CharacterParts parts, Rival r)
+        {
+            Wardrobe wardrobe = parts != null ? parts.Wardrobe : null;
+            if (wardrobe == null)
+            {
+                return null;
+            }
+
+            var random = new SystemRandom(unchecked((int)BossPresenter.Hash(r.Name + r.Gender)));
+            Appearance look = Appearance.Roll(wardrobe.Table, r.Gender, random);
+            OutfitData outfit = wardrobe.DefaultFor(r.Gender, "high", null);
+            var layers = CharacterLayers.For(wardrobe.Table, look, outfit, r.Gender, "high");
+            var pose = new PixelPose(new CharacterPose { Yaw = CharacterPose.StandYaw, Eyes = 1f });
+            return PixelFigure.Draw(PixelLook.From(layers, parts.Rig.Stage("high")), pose).ToTexture("친구 얼굴");
         }
 
         /// <summary>고3 모의고사 카드. 마지막 줄은 누가 높은지에 따라 달라요.</summary>

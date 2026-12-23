@@ -178,6 +178,15 @@ namespace NthLife.UI
         /// <summary>직장에서 놀러가는 칸의 갈래예요. 버튼·예약처럼 "여행"이라고 해요 (게시판 62).</summary>
         public const string TripKey = "trip";
 
+        /// <summary>
+        /// 돈을 버는 보기의 갈래예요 (근로장학·알바·인턴, 게시판 20). 데이터의 category는 뽑기에 쓰여서 화면에서만 바꿔요.
+        /// 판 저장(result_category)에 이 글자가 남으니 바꾸지 않아요.
+        /// </summary>
+        public const string PaidKey = "paid";
+
+        /// <summary>화면에 보이는 보기의 갈래예요. 버는 돈이 있으면 "일"이고, 그 밖에는 데이터의 category예요.</summary>
+        public static string CategoryOf(ChoiceData choice) => choice.earn_money > 0 ? PaidKey : choice.category;
+
         /// <summary>계열 이름. rest는 강제 휴식, hospital은 입원, leave는 번아웃 휴직이에요.</summary>
         public static string Category(string key)
         {
@@ -186,6 +195,7 @@ namespace NthLife.UI
                 case "study": return "공부";
                 case "play": return "놀기";
                 case "arts": return "예체능";
+                case PaidKey: return "일";
                 case "hospital": return "입원";
                 case LeaveKey: return "휴직";
                 default: return "휴식";
@@ -202,6 +212,7 @@ namespace NthLife.UI
                 case "study": Set(0x8EC9FF, 0xDDEFFF, 0x2E6DA8, out tile, out tagFill, out tagInk); break;
                 case "play": Set(0xFFD45C, 0xFFF3C4, 0x8A5D00, out tile, out tagFill, out tagInk); break;
                 case "arts": Set(0xFFB3C7, 0xFFE1EA, 0xB23A63, out tile, out tagFill, out tagInk); break;
+                case PaidKey: Set(0xC9B79C, 0xF1E8DA, 0x6B4F2A, out tile, out tagFill, out tagInk); break;
                 case LeaveKey:
                 case "hospital": Set(0xA8E6CF, 0xDDF5E8, 0x1E7A4C, out tile, out tagFill, out tagInk); break;
                 default: Set(0xFF9C9C, 0xFFE1E1, 0xC62828, out tile, out tagFill, out tagInk); break;
@@ -410,7 +421,7 @@ namespace NthLife.UI
                 case WorkNews.StackFull: return "스택 카드를 다 모았어요";
                 case WorkNews.Blog: return $"블로그 · 평판 {Signed(WorkRules.BlogReputation)}";
                 case WorkNews.AppProgress: return $"앱 만드는 중 {work.AppProgress}/{WorkRules.AppSlots}";
-                case WorkNews.AppHit: return $"앱 대박! 매달 +{WorkRules.AppMonthly / 10000}만 원";
+                case WorkNews.AppHit: return $"앱 대박! 매달 +{Won(WorkRules.AppMonthly)}";
                 case WorkNews.AppFlop: return "앱 출시… 반응이 없어요";
                 default: return string.Empty;
             }
@@ -750,7 +761,8 @@ namespace NthLife.UI
 
         /// <summary>
         /// 지금 하는 일 문구. 입원은 "입원 중", 번아웃 휴직은 "휴직 중", 강제 휴식(rest)은 "푹 쉬는 중",
-        /// 놀러가는 곳은 "{title}에서 노는 중", 육아 칸은 "육아 중", 계절학기는 "계절학기 듣는 중", 그 밖에는 "{title} 하는 중".
+        /// 놀러가는 곳은 "{title}에서 노는 중", 육아 칸은 "육아 중", 계절학기는 "계절학기 듣는 중", "-기"로 끝나는 일은
+        /// "-는 중", 그 밖에는 "{title} 하는 중".
         /// </summary>
         public static string DoingPhrase(string title, string categoryKey)
         {
@@ -772,7 +784,20 @@ namespace NthLife.UI
                 return $"{title}에서 노는 중";
             }
 
-            return title == UniversityRules.SeasonalTitle ? $"{title} 듣는 중" : $"{title} 하는 중";
+            return title == UniversityRules.SeasonalTitle ? $"{title} 듣는 중" : Verb(title);
+        }
+
+        // "집에서 쉬기 하는 중"은 어색해요 (게시판 시뮬레이터 확인). "-기"를 떼고 "-는 중", ㄹ 받침은 떨어져요 (놀기 → 노는 중).
+        private static string Verb(string title)
+        {
+            if (title == null || title.Length < 2 || title[title.Length - 1] != '기')
+            {
+                return $"{title} 하는 중";
+            }
+
+            char stem = title[title.Length - 2];
+            bool rieul = stem >= '가' && stem <= '힣' && (stem - '가') % 28 == 8;
+            return $"{title.Substring(0, title.Length - 2)}{(char)(rieul ? stem - 8 : stem)}는 중";
         }
 
         /// <summary>

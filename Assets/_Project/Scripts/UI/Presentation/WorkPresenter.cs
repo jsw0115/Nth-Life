@@ -47,7 +47,8 @@ namespace NthLife.UI
             var data = new YearEndScreenData
             {
                 Hud = Hud("연말 결산"),
-                Title = $"{_session.Age}세 결산", RepayPercent = _work.RepayPercent, ShowRepay = hasLoan,
+                // 지난 한 해의 결산이에요. 칸 수로 센 나이는 이미 다음 해라 1을 빼요 (게시판 53).
+                Title = $"{_session.Age - 1}세 결산", RepayPercent = _work.RepayPercent, ShowRepay = hasLoan,
                 PickRepay = pickRepay, Confirm = confirm, Highlights = Highlights(report), Note = Note(report),
             };
             data.Lines.Add(BonusLine(report));
@@ -403,12 +404,15 @@ namespace NthLife.UI
         }
 
         /// <summary>이직 제안 카드 (승진에서 두 번 연속 누락한 결산 뒤). [남기]는 다음 누락 때 다시 떠요 (인생 초안 3-2).</summary>
-        public WorkCardData TransferOffer(Action interview, Action stay)
+        public WorkCardData TransferOffer(string grade, int newPay, Action interview, Action stay)
         {
+            string company = UiText.CompanyTitle(Companies.Of(grade).Name, grade);
             return new WorkCardData
             {
                 Title = "이직 제안",
-                Message = "다른 회사에서 같이 일하자는 제안이 왔어요\n면접을 볼까요?",
+                // 어느 회사에서 얼마를 주는지 보여 줘요 (게시판 49). 연봉은 월급 12달치예요.
+                Message = $"{company}에서 같이 일하자는 제안이 왔어요\n지금 연봉 {UiText.Number(_work.MonthlyPay * 12L)}원\n"
+                    + $"새 연봉 {UiText.Number(newPay * 12L)}원\n면접을 볼까요?",
                 Buttons = new List<CardButton>
                 {
                     WorkEventPresenter.Button("면접 보기", interview), WorkEventPresenter.Button("남기", stay),

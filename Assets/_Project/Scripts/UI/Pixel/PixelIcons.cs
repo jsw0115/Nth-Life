@@ -24,7 +24,8 @@ namespace NthLife.UI
         /// <summary>보기 분류의 도트 그림이에요: 책, 공, 팔레트, 병원 십자, 그 밖(쉼·휴학)은 달 (게시판 42).</summary>
         public static Sprite Category(string key)
         {
-            string name = key == "study" || key == "play" || key == "arts" || key == "hospital" ? key : "rest";
+            bool known = key == "study" || key == "play" || key == "arts" || key == "hospital" || key == UiText.PaidKey;
+            string name = known ? key : "rest";
             if (!s_categories.TryGetValue(name, out Sprite sprite) || sprite == null)
             {
                 var c = new PixelCanvas(CategorySize, CategorySize);
@@ -42,6 +43,7 @@ namespace NthLife.UI
                 case "study": Book(c); break;
                 case "play": Ball(c); break;
                 case "arts": Palette(c); break;
+                case UiText.PaidKey: Briefcase(c); break;
                 case "hospital": Cross(c); break;
                 default: Moon(c); break;
             }
@@ -76,6 +78,17 @@ namespace NthLife.UI
             c.Ellipse(9f, 5f, 1.5f, 1.5f, PixelCanvas.Rgb(0x3E7BD6));
             c.Ellipse(11.5f, 8f, 1.5f, 1.5f, PixelCanvas.Rgb(0x58A85C));
             c.Ellipse(6f, 10.5f, 1.8f, 1.8f, s_line);
+        }
+
+        // 서류 가방: 위 손잡이, 가운데 띠와 잠금쇠예요 (돈을 버는 일, 게시판 20).
+        private static void Briefcase(PixelCanvas c)
+        {
+            c.Rect(5, 2, 6, 3, s_line);
+            c.Rect(6, 3, 4, 2, default);
+            c.Rect(1, 5, 14, 10, s_line);
+            c.Rect(2, 6, 12, 8, s_shade);
+            c.Rect(2, 9, 12, 1, s_line);
+            c.Rect(7, 8, 2, 3, s_white);
         }
 
         private static void Cross(PixelCanvas c)

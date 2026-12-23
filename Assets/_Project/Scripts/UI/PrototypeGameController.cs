@@ -941,16 +941,24 @@ namespace NthLife.UI
         }
 
         // 입학 줄 아래에 대학을 끝까지 다닌 판만 졸업 요약을 이어 붙이고, 끝에 지금 가족을 적어요 (게시판 68).
-        // 조기 종료한 판에는 붙이지 않아요.
+        // 조기 종료한 판에는 붙이지 않아요. 노후에 생활비 빚으로 끝난 판은 다 산 인생이라 붙여요 (시뮬레이터 확인).
         private string EnrollmentLine()
         {
-            if (_session.IsEarlyEnded)
+            if (_session.IsEarlyEnded && !_session.EndedByDebt)
+            {
+                return string.Empty;
+            }
+
+            // 진학을 정하기 전의 판은 적을 것이 없어요.
+            if (!_admissionSession.SkippedCollege && _admissionSession.EnrolledUniversityId == null)
             {
                 return string.Empty;
             }
 
             string line = _admissionPresenter.EnrollSummary();
-            string study = _university.IsGraduated ? "\n" + _universityPresenter.GraduationSummary() : string.Empty;
+            // IsGraduated는 조기 종료를 빼서, 빚으로 끝난 판은 대학을 다 다녔는지를 직접 봐요.
+            bool graduated = _university.Started && _session.UniversityComplete;
+            string study = graduated ? "\n" + _universityPresenter.GraduationSummary() : string.Empty;
             return $"{line}{study}\n{FamilyText()}";
         }
 

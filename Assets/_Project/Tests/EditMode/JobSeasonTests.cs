@@ -474,6 +474,7 @@ namespace NthLife.Tests
         public void HireRecordFields()
         {
             Graduated("female", 2, false, "univ_c", new double[0]);
+            _univ.Loan.Borrow(3_500_000); // 넉넉한 집은 등록금을 집에서 내서, 대출 잔액을 보려고 빌려요 (결정 659)
             Assert.That(_job.UniversityGrade, Is.EqualTo("C"));
             ReachSeason(Career.Office);
             Assert.That(ApplyAndDecide("C", true).Hired, Is.True);

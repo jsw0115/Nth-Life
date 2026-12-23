@@ -18,6 +18,9 @@ namespace NthLife.Life
         /// <summary>학기 등록금(원).</summary>
         public const int TuitionPerTerm = 3500000;
 
+        /// <summary>대학생 용돈은 고등학생의 몇 배인지예요 (결정 660).</summary>
+        public const int AllowanceFactor = 2;
+
         /// <summary>학기당 받을 수 있는 생활비 대출 상한(원).</summary>
         public const int LivingLoanPerTerm = 2000000;
 
@@ -122,6 +125,13 @@ namespace NthLife.Life
 
             return s_scholarshipPerYear[wealthTier] / 2;
         }
+
+        // 국가장학금을 빼고 남은 등록금 가운데 집에서 내 주는 비율(%)이에요. 형편 1~5단계 순서예요 (결정 659).
+        private static readonly int[] s_familyPercent = { 0, 0, 20, 50, 100 };
+
+        /// <summary>집에서 내 주는 등록금(원)이에요 (게시판 21, 결정 659). rest는 장학금을 뺀 남은 등록금이에요.</summary>
+        public static int FamilyHelp(int wealthTier, int rest) =>
+            (int)((long)rest * s_familyPercent[wealthTier] / 100);
 
         /// <summary>
         /// 입학한 대학·전공에 맞춘 전공 공부 보기를 만들어요 (구현 계획 R8). 전문대는 등급 E와 같아요.

@@ -1115,6 +1115,54 @@ namespace NthLife.UI.Tests
             AssertFits(result);
         }
 
+        // 등록금 화면이 가장 긴 경우예요: 집에서 내 주는 줄, 모자람 안내, 생활비 대출, 섞어 내기가 다 있어요 (게시판 21).
+        [Test]
+        public void TermBillWithFamilyHelpFits()
+        {
+            _session.Start(2, "male", TestData.GeneralHigh);
+            AfterSchool(80);
+            _admission.ContinueToPath();
+            MajorOption option = _admission.MajorOptions()[0];
+            _admission.Apply(option.Universities[0].id, option.Major.id);
+            var campus = new UniversitySession(_session, _admission, TestData.Universities(), new FakeRandom());
+            campus.Begin();
+            _session.AddMoney(1000 - _session.Money);
+            var presenter = new UniversityPresenter(_session, campus, TestData.Rules());
+            TermBillScreenData data = presenter.TermBill((tuition, living) => { });
+            Assert.That((data.Lines.Count, data.MixLabel.Length > 0), Is.EqualTo((4, true)));
+            TermBillView bill = Build<TermBillView>();
+            bill.Bind(data);
+            AssertFits(bill);
+            bill.GetComponentsInChildren<ClayButton>() // 생활비 대출을 켜면 버튼 글자가 길어져요
+                .First(b => b.GetComponentInChildren<TMP_Text>().text == data.LivingLabel)
+                .GetComponent<Button>().onClick.Invoke();
+            AssertFits(bill);
+        }
+
+        // 인턴이 월급을 받으면서 카드와 떠오르는 글자가 길어졌어요 (게시판 8). 4달 칸(가장 큰 돈)에서 봐요.
+        [Test]
+        public void InternCardAndFloatFit()
+        {
+            JobPlay play = JobPlay.HighSchoolOnly("female");
+            play.Job.ChooseCareer(Career.Office);
+            var town = new PrototypePresenter(play.School, play.Rules, TestData.Schools());
+            ChoiceData intern = play.School.FindChoice(JobPrepRules.InternId);
+            var slot = new SlotStart { Options = { intern }, Affordable = { intern } };
+            ChoiceView choice = Build<ChoiceView>();
+            choice.Bind(town.Choice(slot, picked => { }, () => { }));
+            AssertFits(choice);
+            play.School.AddMoney(100_000_000); // Do가 돈을 채우면 그 돈까지 뜨니 먼저 채워요
+            town.Snapshot();
+            play.Do(JobPrepRules.InternId);
+            string text = town.FloatText();
+            Assert.That(text, Does.Contain("돈 +8,").Or.Contain("돈 +9,"));
+            GradeView view = Build<GradeView>();
+            view.Bind(town.Grade(false));
+            TMP_Text label = RisenFloat(view, text).GetComponentInChildren<TMP_Text>();
+            Assert.That(label.preferredWidth, Is.LessThanOrEqualTo(label.rectTransform.rect.width + 1f), text);
+            Assert.That(label.preferredHeight, Is.LessThanOrEqualTo(label.rectTransform.rect.height + 1f), text);
+        }
+
         [Test]
         public void UniversityScreensFit()
         {
@@ -1968,7 +2016,7 @@ namespace NthLife.UI.Tests
             popup.Bind(card);
             AssertCardFits(popup);
             var texts = popup.GetComponentsInChildren<TMP_Text>().Select(t => t.text).ToList();
-            Assert.That(texts, Does.Contain("인체공학 의자 · " + UiText.Money(play.Work.EquipmentCost(Equipment.Chair))));
+            Assert.That(texts, Does.Contain("인체공학 의자 · " + UiText.Won(play.Work.EquipmentCost(Equipment.Chair))));
             Assert.That(texts, Does.Contain("고용 불가 · 팀원 가득"));
         }
 
@@ -2074,7 +2122,7 @@ namespace NthLife.UI.Tests
         {
             WorkPlay play = WorkPlay.Tenured(7);
             WorkCardPopup popup = Build<WorkCardPopup>();
-            popup.Bind(play.Presenter().TransferOffer(() => { }, () => { }));
+            popup.Bind(play.Presenter().TransferOffer("D", 99_999_999, () => { }, () => { }));
             AssertCardFits(popup);
             int oldPay = play.Work.MonthlyPay;
             int severance = play.MoveToBrightLabs();

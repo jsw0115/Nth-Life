@@ -32,11 +32,18 @@ namespace NthLife.UI
             }
 
             SaveLifeIfAllowed(); // 카드를 띄운 채 꺼도 다시 뜨게, 본 것으로 적기 전의 판을 저장해요
-            _familyEvent.Bind(_rival.Seen == 0 ? RivalPresenter.Intro(_rival)
-                : RivalPresenter.Mock(_rival, RivalMyScore));
+            _familyEvent.Bind(_rival.Seen == 0 ? IntroCard() : RivalPresenter.Mock(_rival, RivalMyScore));
             _afterPopup = OnRivalConfirmed;
             _familyEvent.Show();
             return true;
+        }
+
+        // 소개 카드에는 친구의 얼굴을 붙여요 (게시판 18).
+        private FamilyPopupData IntroCard()
+        {
+            FamilyPopupData card = RivalPresenter.Intro(_rival);
+            card.Face = RivalPresenter.Face(_assets.Parts, _rival);
+            return card;
         }
 
         private void OnRivalConfirmed()

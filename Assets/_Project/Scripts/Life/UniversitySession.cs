@@ -41,10 +41,12 @@ namespace NthLife.Life
         /// <summary>
         /// 값을 받아 만들어요.
         /// </summary>
-        public TermBill(int tuition, int scholarship, int netTuition, int maxLivingLoan, bool mustBorrowTuition)
+        public TermBill(int tuition, int scholarship, int familyHelp, int netTuition, int maxLivingLoan,
+            bool mustBorrowTuition)
         {
             Tuition = tuition;
             Scholarship = scholarship;
+            FamilyHelp = familyHelp;
             NetTuition = netTuition;
             MaxLivingLoan = maxLivingLoan;
             MustBorrowTuition = mustBorrowTuition;
@@ -54,7 +56,9 @@ namespace NthLife.Life
         public int Tuition { get; }
         /// <summary>국가장학금.</summary>
         public int Scholarship { get; }
-        /// <summary>낼 돈 (등록금 − 장학금).</summary>
+        /// <summary>집에서 내 주는 돈 (결정 659).</summary>
+        public int FamilyHelp { get; }
+        /// <summary>낼 돈 (등록금 − 장학금 − 집에서 주는 돈).</summary>
         public int NetTuition { get; }
         /// <summary>받을 수 있는 생활비 대출 상한.</summary>
         public int MaxLivingLoan { get; }
@@ -205,9 +209,11 @@ namespace NthLife.Life
         public TermBill CurrentBill()
         {
             int scholarship = UniversityRules.ScholarshipPerTerm(_school.WealthTier);
-            int net = Math.Max(0, UniversityRules.TuitionPerTerm - scholarship);
-            return new TermBill(UniversityRules.TuitionPerTerm, scholarship, net, UniversityRules.LivingLoanPerTerm,
-                _school.Money < net);
+            int rest = Math.Max(0, UniversityRules.TuitionPerTerm - scholarship);
+            int family = UniversityRules.FamilyHelp(_school.WealthTier, rest);
+            int net = rest - family;
+            return new TermBill(UniversityRules.TuitionPerTerm, scholarship, family, net,
+                UniversityRules.LivingLoanPerTerm, net > 0 && _school.Money < net); // 낼 돈이 없으면 빚이 있어도 빌리지 않아요
         }
 
         /// <summary>

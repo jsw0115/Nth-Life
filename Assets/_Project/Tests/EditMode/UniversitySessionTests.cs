@@ -186,14 +186,15 @@ namespace NthLife.Tests
             _univ.DeclineLeave();
             TermBill rich = _univ.CurrentBill();
             Assert.That(rich.Scholarship, Is.EqualTo(0));
-            Assert.That(rich.NetTuition, Is.EqualTo(3500000));
+            Assert.That(rich.FamilyHelp, Is.EqualTo(3500000)); // 결정 659: 가장 넉넉한 집은 다 내 줘요
+            Assert.That(rich.NetTuition, Is.EqualTo(0));
             Assert.That(rich.MaxLivingLoan, Is.EqualTo(2000000));
         }
 
         [Test]
         public void PayingCashReducesMoney()
         {
-            Enroll();
+            Enroll(tier: 3); // 낼 돈이 있는 형편이에요 (결정 659)
             _univ.DeclineLeave();
             SetMoney(10000000);
             TermBill bill = _univ.CurrentBill();
@@ -207,7 +208,7 @@ namespace NthLife.Tests
         [Test]
         public void MixedPaymentUsesCashFirst()
         {
-            Enroll(tier: 4);
+            Enroll(tier: 3); // 낼 돈이 있는 형편이에요 (결정 659)
             _univ.DeclineLeave();
             SetMoney(1000000);
             TermBill bill = _univ.CurrentBill();
@@ -220,7 +221,7 @@ namespace NthLife.Tests
         [Test]
         public void BorrowingTuitionLeavesMoney()
         {
-            Enroll();
+            Enroll(tier: 3); // 낼 돈이 있는 형편이에요 (결정 659)
             _univ.DeclineLeave();
             SetMoney(10000000);
             TermBill bill = _univ.CurrentBill();
@@ -232,7 +233,7 @@ namespace NthLife.Tests
         [Test]
         public void ShortCashForcesTuitionLoan()
         {
-            Enroll();
+            Enroll(tier: 3); // 낼 돈이 있는 형편이에요 (결정 659)
             _univ.DeclineLeave();
             SetMoney(0);
             TermBill bill = _univ.CurrentBill();
