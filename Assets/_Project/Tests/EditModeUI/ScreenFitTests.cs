@@ -690,6 +690,31 @@ namespace NthLife.UI.Tests
             AssertFits(view);
         }
 
+        // 카드가 적으면 남는 자리에 지금 장소의 작은 장면이 들어가고, 다섯 장이면 없어요 (게시판 42).
+        [TestCase(3)]
+        [TestCase(4)]
+        [TestCase(5)]
+        public void ChoiceSceneFillsTheFreeRoom(int cards)
+        {
+            _session.BeginSlot();
+            ChoiceData[] all = _choices.choices;
+            var slot = new SlotStart
+            {
+                Options = new List<ChoiceData> { all[0], all[1], all[2] },
+                Affordable = cards == 5 ? new List<ChoiceData> { all[3] } : new List<ChoiceData>(),
+                ForcedRestAvailable = cards > 3,
+            };
+            ChoiceScreenData data = _presenter.Choice(slot, choice => { }, () => { });
+            Assert.That(data.Cards.Count, Is.EqualTo(cards));
+            data.Scene = PixelScenes.Find("school").back;
+            ChoiceView view = Build<ChoiceView>();
+            view.Bind(data);
+            AssertFits(view);
+            Image[] scenes = view.GetComponentsInChildren<Image>().Where(image => image.name == "작은 장면").ToArray();
+            Assert.That(scenes.Length, Is.EqualTo(cards < 5 ? 1 : 0));
+            Assert.That(scenes.All(image => image.sprite == data.Scene && image.rectTransform.rect.height > 100f));
+        }
+
         [Test]
         public void ResultFits()
         {

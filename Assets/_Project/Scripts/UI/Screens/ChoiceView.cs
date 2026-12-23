@@ -10,6 +10,10 @@ namespace NthLife.UI
     /// </summary>
     public sealed class ChoiceView : ScreenView
     {
+        private const int FullCards = 5; // 가장 작은 화면(360×640)에 들어가는 카드 수예요
+        private const float CardRoom = 85f; // 카드 한 장과 그 사이의 자리 (초안, 게시판 42)
+        private const float CardGap = 10f;
+
         [SerializeField] private HudBar _hud;
         [SerializeField] private ClayBox[] _pills;
         [SerializeField] private TextMeshProUGUI[] _pillTexts;
@@ -33,6 +37,22 @@ namespace NthLife.UI
             {
                 Ui.Text(_cards, data.Footnote, TextStyle.Body(11, UiTheme.Muted).Aligned(TextAlignmentOptions.Center));
             }
+
+            ShowScene(data.Scene, FullCards - data.Cards.Count);
+        }
+
+        // 카드가 다섯 장보다 적으면 모자란 카드의 자리에 지금 장소의 작은 장면을 보여요 (게시판 42). 틀은 마을처럼 그림 바탕색이에요.
+        private void ShowScene(Sprite scene, int freeCards)
+        {
+            if (scene == null || freeCards <= 0)
+            {
+                return;
+            }
+
+            Color edge = scene.texture.GetPixel(1, PixelScenes.Size - 2);
+            ClayBox frame = Ui.Box(_cards, "장면 틀", BoxStyle.Flat(edge, 14));
+            UiFactory.Size(frame, -1f, freeCards * CardRoom - CardGap);
+            UiFactory.Stretch(Ui.Picture(frame.Rect, "작은 장면", scene).rectTransform, 0f);
         }
 
         /// <inheritdoc />
@@ -42,7 +62,7 @@ namespace NthLife.UI
             _hud = HudBar.Create(ui, column);
             ScreenParts.Heading(ui, column, "이번 학기엔 뭘 할까?", "계열마다 하나씩, 셋 중 하나를 골라요");
             BuildPills(ui, column);
-            _cards = ui.ColumnNode(column, "Cards", 10);
+            _cards = ui.ColumnNode(column, "Cards", CardGap);
             ui.Spacer(column);
         }
 

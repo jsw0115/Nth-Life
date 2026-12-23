@@ -122,6 +122,8 @@ namespace NthLife.UI
         /// <summary>카드.</summary>
         public List<ChoiceCardData> Cards { get; set; } = new List<ChoiceCardData>();
         public string Footnote { get; set; } = string.Empty;
+        /// <summary>지금 장소의 그림. 카드가 적어 자리가 남을 때만 보여요 (게시판 42). 없으면 null.</summary>
+        public Sprite Scene { get; set; }
     }
 
     /// <summary>SCR-04의 바뀐 값 한 줄.</summary>

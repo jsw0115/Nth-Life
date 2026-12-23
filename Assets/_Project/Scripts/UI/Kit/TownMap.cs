@@ -148,6 +148,9 @@ namespace NthLife.UI
         /// <summary>지금 보이는 장면 이름 (street, school, company 등). 집은 모두 home으로 시작해요.</summary>
         public string CurrentScene { get; private set; }
 
+        /// <summary>지금 장면의 그림이에요. 다른 화면이 작게 보여 줄 때 써요 (게시판 42).</summary>
+        public Sprite ScenePicture => _scene?.back;
+
         /// <summary>거리에서의 캐릭터 비율 위치. 도착하면 그 장소의 위치예요.</summary>
         public Vector2 Position => _position;
 
