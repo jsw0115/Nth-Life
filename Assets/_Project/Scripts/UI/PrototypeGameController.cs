@@ -318,12 +318,33 @@ namespace NthLife.UI
 
         private const int LowGaugeMargin = 10; // 멈춤 기준보다 이만큼 위부터 미리 알려요 (초안, 게시판 54)
 
-        // 게이지가 멈춤 기준에 가까우면 그 말을, 진행 중인 칸이면 어느 칸을 고르는지를 적어요 (게시판 19·54).
+        private (int low, GaugeType type, int stop, string next) _hintFor; // _chooseHint를 만든 값
+        private string _chooseHint;
+
+        // 매 프레임 불려요. 글자에 드는 값(가장 낮은 게이지, 멈춤 기준, 고르는 칸)이 바뀔 때만 글자를 새로 만들어요.
         private string ChooseHint()
         {
-            int stop = _rules.warning_threshold;
-            int low = _session.Gauges.LowestSurvival();
+            GaugeType type = GaugeTypes.Survival[0];
+            foreach (GaugeType other in GaugeTypes.Survival)
+            {
+                type = _session.Gauges.Get(other) < _session.Gauges.Get(type) ? other : type;
+            }
+
             string next = _loop.SlotLocked ? TargetTerm() : string.Empty;
+            var now = (_session.Gauges.Get(type), type, _rules.warning_threshold, next);
+            if (_chooseHint == null || _hintFor != now)
+            {
+                _hintFor = now;
+                _chooseHint = HintFor(now);
+            }
+
+            return _chooseHint;
+        }
+
+        // 게이지가 멈춤 기준에 가까우면 그 말을, 진행 중인 칸이면 어느 칸을 고르는지를 적어요 (게시판 19·54).
+        private static string HintFor((int low, GaugeType type, int stop, string next) now)
+        {
+            (int low, GaugeType type, int stop, string next) = now;
             if (low < stop && next.Length > 0)
             {
                 return UiText.RestNextHint(next);
@@ -331,7 +352,7 @@ namespace NthLife.UI
 
             if (low < stop + LowGaugeMargin)
             {
-                return UiText.LowGaugeHint(GaugeTypes.Survival.First(t => _session.Gauges.Get(t) == low), stop, next);
+                return UiText.LowGaugeHint(type, stop, next);
             }
 
             return next.Length > 0 ? UiText.NextSlotHint(next) : "다음에 할 일을 아래에서 골라 주세요";
