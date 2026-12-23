@@ -311,6 +311,25 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 꺼 둔 진행이 멈춘 곳의 이름도 같은 차례예요: 결산을 기다리면 엔딩을 채웠어도 결산이에요 (결정 506, 게시판 79).
+        [Test]
+        public void OfflineStopNamesTheYearEndBeforeTheEnding()
+        {
+            JobPlay jobs = Hired(out WorkSession work);
+            jobs.School.AddMoney(FireMoney);
+            using (TownRig rig = Rig(jobs, work))
+            {
+                Assert.That(OfflineStopName(rig), Is.EqualTo("엔딩"));
+                JobFlowTests.PrepSlots(jobs);
+                Assert.That(OfflineStopName(rig), Is.EqualTo(work.InboxReviewDue ? "업무함 정리" : "연말 결산"));
+                work.ClearInbox();
+                Assert.That(OfflineStopName(rig), Is.EqualTo("연말 결산"));
+            }
+        }
+
+        internal static string OfflineStopName(TownRig rig) =>
+            (((OfflineReport, Action))rig.Call("RunOffline", 60000L)).Item1.StopName;
+
         // 한 해의 마지막 칸 뒤에는 결산이 먼저고, 엔딩 카드는 결산 바로 뒤예요 (결정 506).
         [Test]
         public void EndingWaitsForYearEnd()

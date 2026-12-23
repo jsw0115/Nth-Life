@@ -180,7 +180,7 @@ namespace NthLife.UI
             return (report, () => ShowOfflineStop(resultDue, family));
         }
 
-        // 어느 화면 앞에서 멈췄는지 이름이에요. StageStepDue와 같은 차례예요 (게시판 79).
+        // 어느 화면 앞에서 멈췄는지 이름이에요. NextSlot과 같은 차례예요 (게시판 79). 결산을 기다리면 엔딩은 그 뒤예요 (결정 506).
         private string StopName(bool resultDue)
         {
             if (resultDue)
@@ -188,13 +188,11 @@ namespace NthLife.UI
                 return "선택 결과";
             }
 
-            if (EndingDue)
-            {
-                return UiText.StageName(WorkStep.Ending);
-            }
-
-            return Employed != null ? UiText.StageName(WorkFlow.BeforeSlot(_work))
+            string step = WorkFlow.BeforeSlot(_work, EndingDue) == WorkStep.Ending ? UiText.StageName(WorkStep.Ending)
+                : Employed != null ? UiText.StageName(WorkFlow.BeforeSlot(_work))
                 : UiText.StageName(JobFlow.BeforeSlot(_job), _university.NextStep());
+            return step.Length > 0 || !_session.IsSchoolLifeComplete ? step
+                : _university.Started ? "대학 졸업" : "수능 준비"; // ShowSchoolLifeEnd와 같아요
         }
 
         // 멈춘 곳의 화면: 끝난 선택·입원 칸이면 결과 화면, 아니면 이어 하기와 같은 규칙(S5)으로 정하고 가족 팝업을 얹어요.

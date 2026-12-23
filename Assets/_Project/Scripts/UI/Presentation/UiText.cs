@@ -664,6 +664,7 @@ namespace NthLife.UI
             {
                 case WorkStep.Ending: return "엔딩";
                 case WorkStep.OldAge: return "노후 계획";
+                case WorkStep.Inbox: return "업무함 정리";
                 case WorkStep.Exam: return "승진 시험";
                 case WorkStep.Track: return "트랙 선택";
                 case WorkStep.Servers: return "서버 증설";

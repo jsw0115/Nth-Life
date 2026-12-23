@@ -39,6 +39,28 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 고교·대학이 끝나 멈췄을 때도 무엇을 기다리는지 적어요 (게시판 79).
+        [TestCase(false, "수능 준비")]
+        [TestCase(true, "대학 졸업")]
+        public void OfflineStopNamesTheEndOfSchool(bool university, string name)
+        {
+            using (TownRig rig = TownRig.Build())
+            {
+                if (university)
+                {
+                    EnterUniversity(rig, "female");
+                    Graduate(rig);
+                }
+                else
+                {
+                    EnterAfterHighSchool(rig, "female");
+                }
+
+                rig.Set("_loop", rig.Call("NewLoop"));
+                Assert.That(EndingFlowTests.OfflineStopName(rig), Is.EqualTo(name));
+            }
+        }
+
         // 꺼 둔 진행이 도는 동안 컨트롤러의 하루 처리(OnWorkDay)는 쉬어요: 월급은 한 번만 들어와요 (같은 날수를 화면에서
         // 흘린 판과 돈이 같아요).
         [Test]
