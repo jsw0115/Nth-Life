@@ -67,12 +67,15 @@ namespace NthLife.UI
             return page.Button(Count("할 일", todo), () => open(PhoneApp.Todo));
         }
 
+        /// <summary>답을 기다리는 마지막 글이에요. 없으면 null이에요.</summary>
+        public static PhoneMessage Waiting(Phone phone) => phone.Messages.LastOrDefault(
+            m => m.Reply == PhoneMessage.NoReply && PhoneTexts.Replies(m.Text) != null);
+
         /// <summary>새 글이 위예요. 답 버튼은 답을 기다리는 마지막 글에만 있어요.</summary>
         public static PhonePage Messenger(Phone phone, Action<PhoneMessage, int> reply)
         {
             var page = new PhonePage { Title = "메신저" };
-            PhoneMessage waiting = phone.Messages.LastOrDefault(
-                m => m.Reply == PhoneMessage.NoReply && PhoneTexts.Replies(m.Text) != null);
+            PhoneMessage waiting = Waiting(phone);
             if (waiting != null)
             {
                 string[] replies = PhoneTexts.Replies(waiting.Text);

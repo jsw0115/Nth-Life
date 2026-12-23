@@ -128,6 +128,7 @@ namespace NthLife.UI
 
         private void ShowCard(WorkCardData data)
         {
+            _confirming = false; // 다른 카드가 덮으면 접을 것이 아니에요
             _workCard.Bind(data);
             _workCard.Show();
         }

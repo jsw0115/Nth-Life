@@ -1107,7 +1107,7 @@ namespace NthLife.UI.Tests
         }
 
         // 돈 메뉴에서 그 글자로 시작하는 버튼을 눌러요.
-        private static void ClickMenu(TownRig rig, string labelStart)
+        internal static void ClickMenu(TownRig rig, string labelStart)
         {
             ClayButton button = rig.Get<MoneyMenuView>("_moneyMenu").GetComponentsInChildren<ClayButton>()
                 .First(b => b.GetComponentInChildren<TMP_Text>().text.StartsWith(labelStart));
@@ -2509,6 +2509,65 @@ namespace NthLife.UI.Tests
                 rig.Set("_loveNote", FamilyNote.Met);
                 rig.Call("Update");
                 Assert.That(CardTitle(rig), Is.Not.Null);
+            }
+        }
+
+        // [돈] 메뉴의 주식 사고팔기는 확인 카드를 거쳐요. 그 카드에서만 시간이 멈춰요 (E-10).
+        [Test]
+        public void StockTradesAskFirst()
+        {
+            using (TownRig rig = WorkingRig())
+            {
+                rig.Session.AddMoney(1_000_000);
+                rig.Call("OpenMoneyMenu", MoneyTab.Stock);
+                var finance = rig.Get<FinanceSession>("_finance");
+                Assert.That((bool)rig.Call("TimeRuns"), Is.True, "메뉴를 보는 동안은 흘러요");
+                rig.Set("_locked", false);
+                MoneyFlowTests.ClickMenu(rig, "10만 사기");
+                Assert.That(finance.Market.Shares(0), Is.EqualTo(0));
+                Assert.That((bool)rig.Call("TimeRuns"), Is.False);
+                EndingFlowTests.Click(rig, "사기");
+                int shares = finance.Market.Shares(0);
+                Assert.That(shares, Is.GreaterThan(0));
+                rig.Set("_locked", false);
+                MoneyFlowTests.ClickMenu(rig, "모두 팔기");
+                Assert.That(finance.Market.Shares(0), Is.EqualTo(shares));
+                EndingFlowTests.Click(rig, "팔기");
+                Assert.That(finance.Market.Shares(0), Is.EqualTo(0));
+            }
+        }
+
+        // 고르는 중에 앱을 내려도 꺼 둔 시간은 흘러요. 핸드폰과 확인 카드를 접고 진행해요 (결정 586, E-10).
+        [Test]
+        public void OfflineTimePassesWhileReplying()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                var phone = rig.Get<Phone>("_phone");
+                for (int i = 0; i < Phone.MessageGap; i++)
+                {
+                    phone.PassDay(PhoneStage.High, false, false);
+                }
+
+                rig.Call("ShowPhone", PhoneApp.Messenger);
+                int day = rig.Loop.DayIndex;
+                BackgroundFor(rig, (long)(3 * GameCalendar.DaySeconds * 1000f));
+                Assert.That(rig.Loop.DayIndex, Is.GreaterThan(day));
+                Assert.That(rig.Get<PhoneView>("_phoneView").IsOpen, Is.False);
+            }
+        }
+
+        [Test]
+        public void OfflineTimePassesWhileAConfirmCardIsUp()
+        {
+            using (TownRig rig = WorkingRig())
+            {
+                rig.Call("OnMoneyJoin", 100_000);
+                Assert.That(CardTitle(rig), Is.EqualTo("적금"));
+                int day = rig.Loop.DayIndex;
+                BackgroundFor(rig, (long)(3 * GameCalendar.DaySeconds * 1000f));
+                Assert.That(rig.Loop.DayIndex, Is.GreaterThan(day));
+                Assert.That(CardTitle(rig), Is.Not.EqualTo("적금"));
             }
         }
 

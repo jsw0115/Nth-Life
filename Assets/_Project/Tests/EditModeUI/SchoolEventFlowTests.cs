@@ -86,8 +86,8 @@ namespace NthLife.UI.Tests
             }
         }
 
-        [Test] // 핸드폰은 시간을 멈추지 않고, 글에 답하고, 가짜 돈으로 사고, 10초 누르기를 해요 (게시판 3-5)
-        public void PhoneOpensAppsWithoutStoppingTime()
+        [Test] // 핸드폰에서 글에 답하고, 확인하고 가짜 돈으로 사고, 10초 누르기를 해요 (게시판 3-5)
+        public void PhoneAppsWork()
         {
             using (TownRig rig = TownRig.AtAcademy())
             {
@@ -105,6 +105,7 @@ namespace NthLife.UI.Tests
                 Assert.That(phone.Messages[0].Reply, Is.Not.EqualTo(PhoneMessage.NoReply));
                 rig.Call("ShowPhone", PhoneApp.Stock);
                 Press(view, "사기");
+                EndingFlowTests.Click(rig, "사기");
                 Assert.That(phone.Traded, Is.True);
                 rig.Call("ShowPhone", PhoneApp.Game);
                 ClayButton tap = Find(view, "누르기!");
@@ -168,6 +169,58 @@ namespace NthLife.UI.Tests
                 rig.PassDaysUntil(() => phone.Messages.Count > count);
                 Assert.That(phone.Unread, Is.EqualTo(0), "보고 있는 글은 읽은 글이에요");
                 Assert.That(rig.Reload().Data.life.phone_messages.Count, Is.EqualTo(saved));
+            }
+        }
+
+        // 답장을 고를 때와 10초 누르기가 도는 동안에만 시간이 멈춰요 (결정 586).
+        [Test]
+        public void PhoneChoicesStopTime()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                PassMessageDays(rig.Get<Phone>("_phone"));
+                rig.Call("ShowPhone", PhoneApp.Messenger);
+                var view = rig.Get<PhoneView>("_phoneView");
+                Assert.That((bool)rig.Call("TimeRuns"), Is.False, "답장 고르기");
+                Press(view, "에게:");
+                Assert.That((bool)rig.Call("TimeRuns"), Is.True);
+                rig.Call("ShowPhone", PhoneApp.Game);
+                Assert.That((bool)rig.Call("TimeRuns"), Is.True);
+                Press(view, "누르기!");
+                Assert.That((bool)rig.Call("TimeRuns"), Is.False, "10초 누르기");
+                view.Close();
+                Assert.That((bool)rig.Call("TimeRuns"), Is.True);
+            }
+        }
+
+        // 가짜 돈으로 사고팔 때도 한 번 물어요. 묻는 동안 시간이 멈춰요 (결정 586).
+        [Test]
+        public void MockTradesAskFirst()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                var phone = rig.Get<Phone>("_phone");
+                rig.Call("ShowPhone", PhoneApp.Stock);
+                var view = rig.Get<PhoneView>("_phoneView");
+                Press(view, "사기");
+                Assert.That(phone.Traded, Is.False, "아직 안 샀어요");
+                Assert.That((bool)rig.Call("TimeRuns"), Is.False);
+                EndingFlowTests.Click(rig, "사기");
+                Assert.That(phone.Shares(0), Is.GreaterThan(0));
+                Assert.That(CardShown(rig), Is.False);
+                Assert.That(view.IsOpen, Is.True, "주식 화면으로 돌아와요");
+                Press(view, "팔기");
+                EndingFlowTests.Click(rig, "돌아가기");
+                Assert.That(phone.Shares(0), Is.GreaterThan(0));
+                Assert.That(view.IsOpen, Is.True);
+            }
+        }
+
+        private static void PassMessageDays(Phone phone)
+        {
+            for (int i = 0; i < Phone.MessageGap; i++)
+            {
+                phone.PassDay(PhoneStage.High, false, false);
             }
         }
 

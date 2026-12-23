@@ -64,7 +64,13 @@ namespace NthLife.UI
         private void RunOfflineSince(long settledUntil)
         {
             long millis = OfflineRules.Elapsed(settledUntil, _clock.UtcNow, out bool clockBack);
-            if (!LifeStarted || !TimeRuns() || (millis <= 0 && !clockBack))
+            if (!LifeStarted || (millis <= 0 && !clockBack))
+            {
+                return;
+            }
+
+            DropChoices(); // 고르는 중에 내렸어도 꺼 둔 시간은 사라지지 않게 접고 진행해요
+            if (!TimeRuns())
             {
                 return;
             }

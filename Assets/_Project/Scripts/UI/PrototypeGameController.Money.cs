@@ -170,8 +170,8 @@ namespace NthLife.UI
                 Join = monthly => Guarded(() => OnMoneyJoin(monthly)),
                 Cancel = () => Guarded(OnMoneyCancel),
                 Select = stock => Guarded(() => OnMoneySelect(stock)),
-                Buy = budget => Guarded(() => OnMoneyBuy(budget)),
-                SellHalfOrAll = all => Guarded(() => OnMoneySell(all)),
+                Buy = budget => Guarded(() => ConfirmBuy(budget)),
+                SellHalfOrAll = all => Guarded(() => ConfirmSell(all)),
                 Newspaper = on => Guarded(() => OnMoneyNewspaper(on)),
                 Ticket = () => Guarded(OnMoneyTicket),
                 Move = stage => Guarded(() => OnHouseMove(stage)),
@@ -193,19 +193,50 @@ namespace NthLife.UI
         private void OnMoneyTake(long amount) => AfterMoneyAction(_finance.TakeDeposit(amount));
 
         // 적금은 달마다 나가는 돈이라 한 번 더 물어요 (게시판 57).
-        private void OnMoneyJoin(int monthly) => ShowCard(new WorkCardData
+        private void OnMoneyJoin(int monthly) => ShowConfirm("적금", $"다달이 {UiText.Number(monthly)}원씩 넣을까요?",
+            "가입하기", () => AfterMoneyAction(_finance.JoinSaving(monthly)));
+
+        // 주식 사고팔기도 한 번 더 물어요. 메뉴를 보는 동안 흐르던 시간이 이 카드에서는 멈춰요 (결정 586, E-10).
+        private void ConfirmBuy(long budget) => ShowConfirm("주식",
+            $"{SelectedStockName} 주식을 {UiText.Won(budget)}어치 살까요?", "사기", () => OnMoneyBuy(budget));
+
+        private void ConfirmSell(bool all) => ShowConfirm("주식",
+            $"{SelectedStockName} 주식을 {(all ? "모두" : "절반")} 팔까요?", "팔기", () => OnMoneySell(all));
+
+        private string SelectedStockName => _finance.Market.Stocks[_moneyPresenter.SelectedStock].Name;
+
+        private bool _confirming; // 지금 카드가 확인 카드예요. 접어도 잃는 것이 없어요
+
+        private void ShowConfirm(string title, string message, string label, Action confirm, Action back = null)
         {
-            Title = "적금", Message = $"다달이 {UiText.Number(monthly)}원씩 넣을까요?",
-            Buttons = new List<CardButton>
+            ShowCard(new WorkCardData
             {
-                WorkEventPresenter.Button("가입하기", () => Guarded(() =>
+                Title = title, Message = message,
+                Buttons = new List<CardButton>
                 {
-                    _workCard.Hide();
-                    AfterMoneyAction(_finance.JoinSaving(monthly));
-                })),
-            },
-            Footer = "돌아가기", FooterTap = () => Guarded(_workCard.Hide),
-        });
+                    WorkEventPresenter.Button(label, () => Guarded(() => CloseConfirm(confirm))),
+                },
+                Footer = "돌아가기", FooterTap = () => Guarded(() => CloseConfirm(back)),
+            });
+            _confirming = true;
+        }
+
+        private void CloseConfirm(Action then)
+        {
+            _confirming = false;
+            _workCard.Hide();
+            then?.Invoke();
+        }
+
+        // 고르는 중이라 시간이 멈춘 것(핸드폰, 확인 카드)을 접어요.
+        private void DropChoices()
+        {
+            ClosePhone();
+            if (_confirming)
+            {
+                CloseConfirm(null);
+            }
+        }
 
         private void OnMoneyCancel() => AfterMoneyAction(_finance.CancelSaving() > 0);
 

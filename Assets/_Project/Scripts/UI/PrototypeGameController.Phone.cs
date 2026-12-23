@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace NthLife.UI
 {
-    // 핸드폰이에요 (게시판 3-5). 보는 동안 시간은 흘러요 (결정 586). 규칙은 Phone에 있어요.
+    // 핸드폰이에요 (게시판 3-5). 보는 동안 시간은 흐르고 고를 때만 멈춰요 (결정 586). 규칙은 Phone에 있어요.
     public sealed partial class PrototypeGameController
     {
         private const float TapGameSeconds = 10f;
@@ -129,6 +129,10 @@ namespace NthLife.UI
 
         private bool PhoneOpen => _phoneView != null && _phoneView.IsOpen;
 
+        // 고르는 순간(답장, 10초 누르기)이에요. 사고팔기는 확인 카드가 멈춰요.
+        private bool PhoneChoosing => PhoneOpen && (_tapStartedAt >= 0f
+            || _phoneApp == PhoneApp.Messenger && PhonePresenter.Waiting(_phone) != null);
+
         private void ClosePhone()
         {
             if (_phoneView != null)
@@ -171,8 +175,8 @@ namespace NthLife.UI
                 case PhoneApp.Bank:
                     return PhonePresenter.Bank(_phone, _session.Money, student, MoneyFromPhone(MoneyTab.Saving));
                 case PhoneApp.Stock:
-                    return PhonePresenter.Stock(_phone, student, i => OnMockTrade(_phone.Buy(i)),
-                        i => OnMockTrade(_phone.Sell(i)), MoneyFromPhone(MoneyTab.Stock));
+                    return PhonePresenter.Stock(_phone, student, i => ConfirmMockTrade(i, true),
+                        i => ConfirmMockTrade(i, false), MoneyFromPhone(MoneyTab.Stock));
                 case PhoneApp.Game: return PhonePresenter.Game(_phone, _taps, _tapStartedAt >= 0f, student, OnPhoneTap);
                 case PhoneApp.Album: return PhonePresenter.Album(_phone);
                 case PhoneApp.Todo: return PhonePresenter.Todo(_schoolEvents.Missed, OnPhoneTodo, WorkTodo());
@@ -188,6 +192,13 @@ namespace NthLife.UI
             _phone.Reply(message, option);
             SaveLifeIfAllowed();
             ShowPhone(PhoneApp.Messenger);
+        }
+
+        private void ConfirmMockTrade(int stock, bool buy)
+        {
+            string name = _phone.Market.Stocks[stock].Name;
+            ShowConfirm("모의 투자", buy ? $"{name} 주식을 살까요?" : $"{name} 주식을 모두 팔까요?", buy ? "사기" : "팔기",
+                () => OnMockTrade(buy ? _phone.Buy(stock) : _phone.Sell(stock)), () => ShowPhone(PhoneApp.Stock));
         }
 
         private void OnMockTrade(bool traded)
