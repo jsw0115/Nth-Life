@@ -125,7 +125,7 @@ namespace NthLife.UI
             return new WorkCardData
             {
                 Title = "누구에게 맡길까요?",
-                Message = "맡기면 그 후배 피로가 +1이에요\n맞는 부서면 보상을 다 받아요",
+                Message = "맡기면 그 후배 피로가 +1이에요\n맞는 부서면 보상의 4분의 3을 받아요",
                 Buttons = buttons,
             };
         }
@@ -144,7 +144,7 @@ namespace NthLife.UI
         private static string JuniorLabel(TeamMember member, WorkEventKind kind)
         {
             string dept = member.Dept == Dept.None ? "부서 없음" : UiText.DeptName(member.Dept);
-            string share = TeamRules.Matches(member.Dept, kind) ? "전액" : "절반";
+            string share = TeamRules.Matches(member.Dept, kind) ? "4분의 3" : "절반";
             return $"{member.Name}{Dot}{dept}{Dot}피로 {member.Fatigue}{Dot}{share}";
         }
 

@@ -78,6 +78,9 @@ namespace NthLife.Life
             || (dept == Dept.Planning && kind == WorkEventKind.DeadlineOvertime)
             || (dept == Dept.Sales && kind == WorkEventKind.ForcedOvertime);
 
+        /// <summary>맡긴 일의 보상 비율(%)이에요: 부서가 맞으면 4분의 3, 아니면 절반이에요 (결정 662, 초안).</summary>
+        public static int DelegatePercent(Dept dept, WorkEventKind kind) => Matches(dept, kind) ? 75 : 50;
+
         /// <summary>고용 비용이에요. 월급(MonthlyPay)이 int라 long으로 계산해요 (결정 355).</summary>
         public static long HireCost(int monthlyPay) => (long)monthlyPay * HireMonths;
 

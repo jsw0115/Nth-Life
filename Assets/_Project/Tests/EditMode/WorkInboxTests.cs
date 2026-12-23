@@ -189,30 +189,30 @@ namespace NthLife.Tests
             Assert.That(_work.Delegate(item, junior.NameIndex), Is.False, "두 번 맡기지 못해요");
         }
 
-        // E-03: 개발 = 서버 장애, 기획 = 마감, 영업 = 야근. 부서가 맞으면 늦었어도 전액이에요.
+        // E-03: 개발 = 서버 장애, 기획 = 마감, 영업 = 야근. 부서가 맞으면 4분의 3이에요 (소수는 버려요, 결정 662).
         [TestCase(Dept.Dev, WorkEventKind.ServerOutage)]
         [TestCase(Dept.Planning, WorkEventKind.DeadlineOvertime)]
         [TestCase(Dept.Sales, WorkEventKind.ForcedOvertime)]
-        public void MatchingDeptPaysInFull(Dept dept, WorkEventKind kind)
+        public void MatchingDeptPaysThreeQuarters(Dept dept, WorkEventKind kind)
         {
             TeamMember junior = Junior(dept);
             var expected = Ledger();
             Assert.That(_work.Delegate(Missed(_work, kind), junior.NameIndex), Is.True);
             if (kind == WorkEventKind.ServerOutage)
             {
-                expected.performance += WorkRules.OutageFixPerformance;
-                expected.reputation += WorkRules.OutageFixReputation;
+                expected.performance += WorkRules.OutageFixPerformance * 3 / 4;
+                expected.reputation += WorkRules.OutageFixReputation * 3 / 4;
             }
             else
             {
                 bool deadline = kind == WorkEventKind.DeadlineOvertime;
                 expected.performance +=
-                    deadline ? WorkRules.DeadlinePassPerformance : WorkRules.ForcedAcceptPerformance;
-                expected.favor += deadline ? WorkRules.DeadlinePassFavor : WorkRules.ForcedAcceptFavor;
-                expected.money += WorkRules.TaxiFare + (deadline ? WorkRules.DeadlineReward : 0);
+                    (deadline ? WorkRules.DeadlinePassPerformance : WorkRules.ForcedAcceptPerformance) * 3 / 4;
+                expected.favor += (deadline ? WorkRules.DeadlinePassFavor : WorkRules.ForcedAcceptFavor) * 3 / 4;
+                expected.money += (WorkRules.TaxiFare + (deadline ? WorkRules.DeadlineReward : 0)) * 3 / 4;
             }
 
-            Assert.That(Ledger(), Is.EqualTo(expected), "돈·호감·평판도 전액이고 내 멘탈은 그대로예요");
+            Assert.That(Ledger(), Is.EqualTo(expected), "돈·호감·평판도 4분의 3이고 내 멘탈은 그대로예요");
         }
 
         [Test]

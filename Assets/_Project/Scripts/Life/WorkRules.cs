@@ -261,6 +261,9 @@ namespace NthLife.Life
         /// </summary>
         public static int Gain(int value, bool late) => late ? value / 2 : value;
 
+        /// <summary>값의 percent%예요. 소수는 버려요.</summary>
+        public static int Share(int value, int percent) => value * percent / 100;
+
         /// <summary>야근 한 번의 실적 변화예요. 제안값.</summary>
         public const int OvertimePerformance = 5;
 
