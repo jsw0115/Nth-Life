@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using NthLife.Gauges;
 using NthLife.Life;
 using NthLife.Tests;
@@ -87,6 +88,44 @@ namespace NthLife.UI.Tests
         private static ShopSession Shop(TownRig rig) => rig.Get<ShopSession>("_shop");
 
         private static FinanceSession Finance(TownRig rig) => rig.Get<FinanceSession>("_finance");
+
+        [Test]
+        public void NewAndResumedLivesCanChooseTheShop()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                Assert.That(rig.Get<JobSearchSession>("_job").CanChoose(Career.Shop), Is.True);
+                rig.Call("SaveLife");
+                using (TownRig again = TownRig.Resumed(rig.Files))
+                {
+                    Assert.That(again.Get<JobSearchSession>("_job").CanChoose(Career.Shop), Is.True);
+                }
+            }
+        }
+
+        // 못 고를 때는 까닭을 적어요: 병역 전이거나, 가게를 이미 한 번 열었어요.
+        [Test]
+        public void CareerPickSaysWhyTheShopIsClosed()
+        {
+            JobPlay male = JobPlay.HighSchoolOnly("male");
+            male.Job.ShopUnlocked = true;
+            Assert.That(Locked(male), Does.Contain("자영업 · 병역을 마치면 열려요"));
+
+            JobPlay again = JobPlay.HighSchoolOnly("female");
+            again.Job.ShopUnlocked = true;
+            again.Job.ChooseCareer(Career.Shop);
+            for (var i = 0; i < GameCalendar.SlotsPerYear; i++)
+            {
+                again.Do(JobPrepRules.RestId);
+            }
+
+            again.Job.OpenShop();
+            again.Job.LeaveShop();
+            Assert.That(Locked(again), Does.Contain("자영업 · 가게는 한 번만 열 수 있어요"));
+        }
+
+        private static List<string> Locked(JobPlay play) =>
+            play.Presenter().CareerPick(career => { }, () => { }).Locked;
 
         [Test]
         public void PickCardListsShopsAndNextYearGoesBackToCareers()

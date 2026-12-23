@@ -67,7 +67,10 @@ namespace NthLife.UI
             ClearWork();
             ClearShop();
             _job?.Detach();
-            _job = new JobSearchSession(_session, _admissionSession, _university, _quizBank, _random);
+            _job = new JobSearchSession(_session, _admissionSession, _university, _quizBank, _random)
+            {
+                ShopUnlocked = true,
+            };
             _jobPresenter = new JobPresenter(_session, _job, _rules);
             _quizRun = null;
         }

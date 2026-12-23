@@ -280,7 +280,7 @@ namespace NthLife.Life
             ? ShopUnlocked && !HadShop && !NeedsMilitary
             : Qualifies(career) && (_bank == null || _bank.Has(career));
 
-        /// <summary>자영업을 고를 수 있게 열었는지예요. 가게 화면이 다 갖춰질 때까지 닫아 둬요 (게시판 13). 저장하지 않아요.</summary>
+        /// <summary>자영업을 고를 수 있게 열었는지예요. 게임은 판을 만들 때 열어요 (게시판 13). 저장하지 않아요.</summary>
         public bool ShopUnlocked { get; set; }
 
         /// <summary>가게를 연 적이 있는 판인지예요. 가게는 한 판에 한 번이에요.</summary>

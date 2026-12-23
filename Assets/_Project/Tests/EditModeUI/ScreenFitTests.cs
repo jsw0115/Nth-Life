@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using NthLife.Characters;
+using NthLife.Core;
 using NthLife.DataModels;
 using NthLife.Life;
 using NthLife.Tests;
@@ -2073,6 +2074,31 @@ namespace NthLife.UI.Tests
             data.Locked.Clear();
             view.Bind(data);
             AssertFits(view);
+        }
+
+        // 자영업 카드 넷도 큰 금액으로 들어가요 (게시판 13).
+        [Test]
+        public void ShopCardsFit()
+        {
+            var school = new SchoolLifeSession(
+                TestData.Choices(), TestData.Schools(), TestData.Rules(), new SystemRandom(1));
+            var shop = new ShopSession(school, new LoanLedger(), new ConstantRandom(0.5));
+            shop.Restore(new LifeData
+            {
+                shop_state = (int)ShopState.Left, shop_kind = (int)ShopKind.Workshop, shop_place_ppb = 1_000_000_000,
+                shop_stage = 3, shop_year_profit = 999_999_999, shop_years = { 999_999_999L },
+                shop_loan_balance = 99_999_999, shop_loan_months = 1, shop_debt = 999_999_999,
+            });
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            foreach (WorkCardData card in new[]
+            {
+                ShopPresenter.Pick(999_999_999L, kind => { }, () => { }), ShopPresenter.YearEnd(shop, () => { }),
+                ShopPresenter.Age(shop, () => { }, () => { }), ShopPresenter.Loss(shop, () => { }, () => { }),
+            })
+            {
+                popup.Bind(card);
+                AssertCardFits(popup);
+            }
         }
 
         // 새 직업의 상황 글도 가장 긴 카드에 들어가요 (게시판 13). 진로 고르기와 일터 고르기도 함께 재요.

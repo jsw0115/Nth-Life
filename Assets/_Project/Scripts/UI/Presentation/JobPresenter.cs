@@ -302,7 +302,9 @@ namespace NthLife.UI
                 return;
             }
 
-            string why = _job.Qualifies(info.Career) ? "준비 중이에요" : info.Condition;
+            string why = info.Career == Career.Shop && _job.HadShop ? "가게는 한 번만 열 수 있어요"
+                : info.Career == Career.Shop && _job.ShopUnlocked && _job.NeedsMilitary ? "병역을 마치면 열려요"
+                : _job.Qualifies(info.Career) ? "준비 중이에요" : info.Condition;
             data.Locked.Add($"{info.Name} · {why}");
         }
 
