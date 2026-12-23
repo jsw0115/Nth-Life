@@ -981,7 +981,7 @@ namespace NthLife.UI
         {
             if (target != _grade)
             {
-                _grade.Hud.ClearFloat(); // 숨은 동안 남은 월급 글자가 돌아올 때 다시 뜨지 않게 해요
+                _grade.Hud.ClearFloat(); // 떠 있던 월급 글자는 돌아올 때 다시 안 떠요. 아직 안 뜬 아랫줄만 떠요
             }
 
             foreach (ScreenView view in Views())
