@@ -48,13 +48,13 @@ namespace NthLife.UI
             BeginFinance();
             TakeOverUniversityLove(); // 대학 연애를 이어받아요 (F3)
             Debug.Log($"[Prototype] 첫 출근: {_work.CompanyName} {_work.RankName}, 월급 {_work.MonthlyPay}원");
+            GoToWorkFirst();
+            PayMoment(CoinMoment.Hired, "취업"); // 첫 출근의 첫 저장에 코인도 함께 담겨요 (게시판 30)
             _grade.SetStatus(string.Empty);
             RefreshTown();
             ShowOnly(_grade);
-            GoToWorkFirst();
             NextSlot();
             ShowMoveCardIfDue(); // 첫 입사에만 "독립할까요?" (구현계획_주거 H7)
-            PayMoment(CoinMoment.Hired, "취업");
         }
 
         // 첫 칸은 회사("더 일하기")예요. 지쳤으면 시간이 멈추지 않게 있던 곳에 둬요 (게시판 55).
