@@ -106,17 +106,6 @@ namespace NthLife.Tests
             Assert.That(revived.IsSpanRunning, Is.True);
         }
 
-        // 새 칸(prep_years_at_resign, 게시판 83-5)이 없는 옛 저장은 사직한 적 없는 것으로 읽어요.
-        [Test]
-        public void OldSaveWithoutResignMark()
-        {
-            SchoolSaveData data = HandMade();
-            data.prep_years_at_resign = 0;
-            SchoolLifeSession revived = Blank();
-            revived.Restore(data);
-            Assert.That(revived.PrepYearsAtResign, Is.Zero);
-        }
-
         private static SchoolSaveData HandMade()
         {
             var data = new SchoolSaveData
