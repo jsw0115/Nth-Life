@@ -1801,6 +1801,7 @@ namespace NthLife.UI.Tests
             Assert.That(late.Buttons.Last().Label, Is.EqualTo("나중에"));
             AssertAllFit(late, TeamPresenter.PickJunior(play.Work, item, i => { }, none),
                 TeamPresenter.HireConfirm(play.Work, none, none), WorkEventPresenter.Favor(none, none),
+                TeamPresenter.PickDept(play.Work, 0, dept => { }, none),
                 WorkEventPresenter.Resignation("김하늘", true, 123_456_789L, none, none, none,
                     UiText.ResignReason(new TeamMember(0, Dept.Planning))));
         }

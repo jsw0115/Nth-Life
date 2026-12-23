@@ -31,7 +31,7 @@ namespace NthLife.UI.Tests
                 ["승진 시험 도중"] = (PromotionExamRig, new[] { "recent_questions" }),
                 ["직장 칸 중간"] = (BusyWorkRig, new[]
                 {
-                    "inbox_kinds", "inbox_days", "inbox_assignees", "situation_turns", "members_delegated",
+                    "inbox_kinds", "inbox_days", "inbox_assignees", "situation_turns", "members_delegated", "members_moved",
                     "queue_days", "active_day", "large_text", "moments", "paid_level", "seen_words",
                 }),
                 ["사직 뒤 취준"] = (() => ResignedRig(false), new[] { "prep_years_at_resign" }),
@@ -255,6 +255,8 @@ namespace NthLife.UI.Tests
             var overtime = new InboxItem(WorkEventKind.ForcedOvertime, 5);
             work.Inbox.Add(overtime);
             Assert.That(work.Delegate(overtime, junior), Is.True);
+            work.Team.Assign(0, Dept.Planning); // 올해 바꾼 후배도 저장해요 (부서 없음이면 어느 직급이든 맞아요)
+            work.Team.Assign(0, Dept.None);
             work.Inbox.Add(new InboxItem(WorkEventKind.DeadlineOvertime, 7, junior));
             work.Events.Clear();
             work.Events.Restore(new WorkEventsSaveData

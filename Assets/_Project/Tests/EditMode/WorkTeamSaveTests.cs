@@ -128,6 +128,22 @@ namespace NthLife.Tests
             LifeSaveAssert.AreSame(snap.Life.team, revived.Team.ToSave());
         }
 
+        // 올해 부서를 바꾼 것은 저장해요. 칸이 없는 옛 세이브는 안 바꾼 거예요 (결정 664).
+        [Test]
+        public void MovedDeptRoundTripsAndOldSavesStartUnmoved()
+        {
+            Snap snap = AtLevel(3, work =>
+            {
+                FullTeam(work);
+                Assert.That(work.Assign(0, Dept.Sales), Is.True);
+            });
+            Assert.That(snap.Life.team.members_moved, Is.EqualTo(new[] { 1, 0, 0 }));
+            Assert.That(Revive(snap).Team.Members[0].Moved, Is.True);
+
+            snap.Life.team.members_moved = null;
+            Assert.That(Revive(snap).Team.Members.Any(member => member.Moved), Is.False);
+        }
+
         [Test]
         public void TeamRoundTripsThroughJson()
         {

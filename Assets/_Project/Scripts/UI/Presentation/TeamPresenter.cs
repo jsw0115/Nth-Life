@@ -66,10 +66,10 @@ namespace NthLife.UI
 
         /// <summary>
         /// 팀 카드예요. 안내 줄은 팀원 수·해 시작 실적 보너스, 장비(산 것은 ✓)예요. 고용이 막히면 까닭을 [고용 불가 · …] 버튼 글자에 적어요.
-        /// 팀원 버튼은 누르면 부서가 없음 → 기획 → 개발 → 영업 → 없음으로 돌아요 (부서는 과장·시니어부터).
+        /// 팀원 버튼은 누르면 부서를 고르는 카드예요 (부서는 과장·시니어부터).
         /// </summary>
         public static WorkCardData Card(
-            WorkSession work, Action hire, Action<int> cycle, Action<Equipment> buy, Action close)
+            WorkSession work, Action hire, Action<int> dept, Action<Equipment> buy, Action close)
         {
             var buttons = new List<CardButton>
             {
@@ -79,7 +79,7 @@ namespace NthLife.UI
             {
                 int index = i;
                 buttons.Add(WorkEventPresenter.Button(
-                    MemberLabel(work, index), () => cycle(index), work.CanAssign(index)));
+                    MemberLabel(work, index), () => dept(index), work.CanAssign(index)));
             }
 
             foreach (Equipment equipment in Enum.GetValues(typeof(Equipment)))
@@ -150,11 +150,21 @@ namespace NthLife.UI
             return $"{member.Name}{Dot}{dept}{Dot}피로 {member.Fatigue}{Dot}{share}";
         }
 
-        /// <summary>팀원 버튼을 눌렀을 때 다음 부서예요: 없음 → 기획 → 개발 → 영업 → 없음.</summary>
-        public static Dept NextDept(Dept dept)
+        /// <summary>부서를 고르는 카드예요 (결정 664). 올해 이미 바꿨으면 다른 부서를 끄고 까닭을 적어요.</summary>
+        public static WorkCardData PickDept(WorkSession work, int index, Action<Dept> pick, Action back)
         {
-            int count = Enum.GetValues(typeof(Dept)).Length;
-            return (Dept)(((int)dept + 1) % count);
+            TeamMember member = work.Team.Members[index];
+            List<CardButton> buttons = new[] { Dept.Planning, Dept.Dev, Dept.Sales }.Select(dept =>
+                WorkEventPresenter.Button(dept == member.Dept ? UiText.DeptName(dept) + Dot + "지금" : UiText.DeptName(dept),
+                    () => pick(dept), dept != member.Dept && !member.Moved)).ToList();
+            buttons.Add(WorkEventPresenter.Button("뒤로", back));
+            return new WorkCardData
+            {
+                Title = $"{member.Name}의 부서",
+                Message = member.Moved ? "올해는 이미 한 번 바꿨어요\n내년에 다시 바꿀 수 있어요"
+                    : "부서는 한 해에 한 번 바꿀 수 있어요\n처음 정할 때는 세지 않아요",
+                Buttons = buttons,
+            };
         }
 
         // 팀원 버튼 글자: "민지 · 개발 › 피로 2". 부서 직급 전에는 언제 정하는지 적어요 (게시판 74). 피로가 가득 차면 사직서가 와요.
