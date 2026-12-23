@@ -48,7 +48,7 @@ namespace NthLife.UI
         public HudData Hud { get; set; } = new HudData();
         /// <summary>제목.</summary>
         public string Title { get; set; } = string.Empty;
-        /// <summary>등록금, 국가장학금, 낼 돈.</summary>
+        /// <summary>등록금, 국가장학금, (성적 장학금), 낼 돈.</summary>
         public List<BillLine> Lines { get; set; } = new List<BillLine>();
         /// <summary>현금으로 낼 수 있는지 (모자라면 대출로만 내요).</summary>
         public bool CashOk { get; set; }

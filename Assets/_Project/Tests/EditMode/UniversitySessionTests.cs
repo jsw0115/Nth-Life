@@ -343,6 +343,32 @@ namespace NthLife.Tests
             Assert.That(_univ.Grade, Is.Not.Null);
         }
 
+        [Test] // 바로 앞 학기가 A면 성적 장학금 50만 원이 따로 붙고, 아니면 안 붙어요 (91차 668)
+        public void MeritScholarshipFollowsTheLastTermOnly()
+        {
+            Enroll("female");
+            TermBill plain = _univ.CurrentBill();
+            UniversitySaveData data = _univ.ToSave();
+            data.grade_points = UniversityRules.GradeAPoints;
+            data.grade_terms = 1;
+            data.grade_last = UniversityRules.GradeAPoints;
+            TermBill merit = Resumed(data).CurrentBill();
+            Assert.That(merit.Merit, Is.EqualTo(500_000));
+            Assert.That(merit.Scholarship, Is.EqualTo(plain.Scholarship), "국가장학금은 그대로예요");
+            Assert.That(merit.NetTuition, Is.EqualTo(plain.NetTuition - 500_000));
+            data.grade_last = UniversityRules.GradeAPoints - 1;
+            TermBill other = Resumed(data).CurrentBill();
+            Assert.That(other.Merit, Is.EqualTo(0));
+            Assert.That(other.NetTuition, Is.EqualTo(plain.NetTuition));
+        }
+
+        private UniversitySession Resumed(UniversitySaveData data)
+        {
+            var univ = new UniversitySession(_school, _admission, TestData.Universities(), new FakeRandom());
+            univ.Restore(data);
+            return univ;
+        }
+
         [Test] // 전공 공부 A, 다른 공부 B, 그 밖 C. 평균 3.5부터 A, 2.5부터 B (91차 668)
         public void TermPointsAndLetters()
         {

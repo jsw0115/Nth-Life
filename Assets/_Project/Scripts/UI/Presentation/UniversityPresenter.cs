@@ -65,6 +65,11 @@ namespace NthLife.UI
             };
             data.Lines.Add(Line("등록금", bill.Tuition));
             data.Lines.Add(Line("국가장학금", bill.Scholarship));
+            if (bill.Merit > 0)
+            {
+                data.Lines.Add(Line("성적 장학금", bill.Merit));
+            }
+
             data.Lines.Add(Line("낼 돈", bill.NetTuition));
             return data;
         }
@@ -221,7 +226,8 @@ namespace NthLife.UI
                         + WonChange(-UniversityRules.StudyAbroadCost);
                 default:
                     return $"알바 1년 · {WonChange(UniversityRules.PartTimeYearPay)} · "
-                        + $"체력 {UiText.Signed(UniversityRules.PartTimeYearStamina)}";
+                        + $"체력 {UiText.Signed(UniversityRules.PartTimeYearStamina)} · "
+                        + $"경력 +{HiringRules.PartTimeYearCareer}%p";
             }
         }
 

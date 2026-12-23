@@ -41,8 +41,10 @@ namespace NthLife.Life
         /// <summary>
         /// 값을 받아 만들어요.
         /// </summary>
-        public TermBill(int tuition, int scholarship, int netTuition, int maxLivingLoan, bool mustBorrowTuition)
+        public TermBill(
+            int tuition, int scholarship, int netTuition, int maxLivingLoan, bool mustBorrowTuition, int merit = 0)
         {
+            Merit = merit;
             Tuition = tuition;
             Scholarship = scholarship;
             NetTuition = netTuition;
@@ -54,6 +56,8 @@ namespace NthLife.Life
         public int Tuition { get; }
         /// <summary>국가장학금.</summary>
         public int Scholarship { get; }
+        /// <summary>바로 앞 학기가 A면 붙는 성적 장학금. 없으면 0이에요 (91차 668).</summary>
+        public int Merit { get; }
         /// <summary>낼 돈 (등록금 − 장학금).</summary>
         public int NetTuition { get; }
         /// <summary>받을 수 있는 생활비 대출 상한.</summary>
@@ -259,11 +263,11 @@ namespace NthLife.Life
         /// </summary>
         public TermBill CurrentBill()
         {
-            int scholarship = UniversityRules.ScholarshipPerTerm(_school.WealthTier)
-                + (_lastPoints == UniversityRules.GradeAPoints ? UniversityRules.MeritScholarship : 0);
-            int net = Math.Max(0, UniversityRules.TuitionPerTerm - scholarship);
+            int scholarship = UniversityRules.ScholarshipPerTerm(_school.WealthTier);
+            int merit = _lastPoints == UniversityRules.GradeAPoints ? UniversityRules.MeritScholarship : 0;
+            int net = Math.Max(0, UniversityRules.TuitionPerTerm - scholarship - merit);
             return new TermBill(UniversityRules.TuitionPerTerm, scholarship, net, UniversityRules.LivingLoanPerTerm,
-                _school.Money < net);
+                _school.Money < net, merit);
         }
 
         /// <summary>

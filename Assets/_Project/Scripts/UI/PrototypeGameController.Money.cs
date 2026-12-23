@@ -290,7 +290,8 @@ namespace NthLife.UI
         private bool TownOpen(bool jobSeeking = false)
         {
             return (Employed != null || jobSeeking) && _finance != null && _loop != null && _grade.gameObject.activeSelf
-                && !PopupOpen() && _loop.Slot != null && _loop.DayIndex < _loop.DaysInSlot;
+                && !PopupOpen() && !_moneyMenu.gameObject.activeSelf // 메뉴를 보는 동안 시간은 흘러도 소식은 기다려요
+                && _loop.Slot != null && _loop.DayIndex < _loop.DaysInSlot;
         }
 
         // 쌓인 돈 소식을 하나 꺼내 카드로 띄워요. 카드를 닫으면 다음 소식이 이어서 떠요. 다른 팝업이 떠 있거나 마을이 안 보이거나

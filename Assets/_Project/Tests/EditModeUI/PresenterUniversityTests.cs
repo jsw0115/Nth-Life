@@ -20,6 +20,7 @@ namespace NthLife.UI.Tests
     {
         private SchoolLifeSession _school;
         private UniversitySession _univ;
+        private AdmissionSession _admission;
         private UniversityPresenter _presenter;
         private PrototypeRulesData _rules;
 
@@ -34,13 +35,13 @@ namespace NthLife.UI.Tests
                 _school.Choose(_school.BeginSlot().Affordable[0]);
             }
 
-            var admission = new AdmissionSession(_school, TestData.Schools(), TestData.Universities(),
+            _admission = new AdmissionSession(_school, TestData.Schools(), TestData.Universities(),
                 new FakeRandom(0.0), new PlayRandom());
-            admission.ChooseTrack("science");
-            admission.ContinueToPath();
-            MajorOption option = admission.MajorOptions()[0];
-            admission.Apply(option.Universities[0].id, option.Major.id);
-            _univ = new UniversitySession(_school, admission, TestData.Universities(), new FakeRandom());
+            _admission.ChooseTrack("science");
+            _admission.ContinueToPath();
+            MajorOption option = _admission.MajorOptions()[0];
+            _admission.Apply(option.Universities[0].id, option.Major.id);
+            _univ = new UniversitySession(_school, _admission, TestData.Universities(), new FakeRandom());
             _univ.Begin();
             _presenter = new UniversityPresenter(_school, _univ, _rules);
         }
@@ -123,7 +124,7 @@ namespace NthLife.UI.Tests
                 "어학연수 · 언어 +30 · −1,000만 원",
                 "워킹홀리데이 · 언어 +10 · +1,305만 원",
                 "유학 · 언어 +40 · −2,000만 원",
-                "알바 1년 · +1,305만 원 · 체력 −15",
+                "알바 1년 · +1,305만 원 · 체력 −15 · 경력 +2%p",
             }));
         }
 
@@ -143,6 +144,22 @@ namespace NthLife.UI.Tests
             Assert.That(data.LivingLabel, Is.EqualTo("생활비 대출 200만 원 받기"));
             SetMoney(30000000);
             Assert.That(_presenter.TermBill((tuition, living) => { }).CashOk, Is.True);
+        }
+
+        [Test] // 성적 장학금은 국가장학금과 따로 한 줄이에요 (91차 668)
+        public void TermBillShowsTheMeritScholarship()
+        {
+            Enroll("female");
+            UniversitySaveData save = _univ.ToSave();
+            save.grade_points = save.grade_last = UniversityRules.GradeAPoints;
+            save.grade_terms = 1;
+            var graded = new UniversitySession(_school, _admission, TestData.Universities(), new FakeRandom());
+            graded.Restore(save);
+            var presenter = new UniversityPresenter(_school, graded, _rules);
+            TermBillScreenData data = presenter.TermBill((tuition, living) => { });
+            Assert.That(data.Lines.Select(line => line.Name),
+                Is.EqualTo(new[] { "등록금", "국가장학금", "성적 장학금", "낼 돈" }));
+            Assert.That(data.Lines[2].Amount, Is.EqualTo(UniversityRules.MeritScholarship));
         }
 
         [Test]

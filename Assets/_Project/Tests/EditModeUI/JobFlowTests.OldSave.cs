@@ -90,6 +90,22 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 옛 세이브의 어른은 지난 일(입학·졸업·첫 출근)의 사진이 지금 나이로 생기지 않아요 (게시판 3-5-5).
+        [Test]
+        public void OldAdultSaveDoesNotBackdatePhotos()
+        {
+            using (TownRig saved = BusyWorkRig())
+            {
+                SavedJson(saved);
+                Assert.That(saved.Get<Phone>("_phone").Photos, Is.Not.Empty, "지난 일이 있는 판이에요");
+                using (TownRig old = TownRig.Resumed(OldFiles(saved.Saves.Data)))
+                {
+                    old.Call("SaveLife");
+                    Assert.That(old.Get<Phone>("_phone").Photos, Is.Empty);
+                }
+            }
+        }
+
         // 기본값이 0이 아닌 칸이에요: 날을 모르는 사건(-1)은 0일이 아니고, 놓쳐서 업무함에 넣고 다시 저장해도 판이 남아요.
         [Test]
         public void OldSaveKeepsUnknownDays()
@@ -330,7 +346,7 @@ namespace NthLife.UI.Tests
             var phone = rig.Get<Phone>("_phone");
             for (int i = 0; i < Phone.MarketMonthDays; i++)
             {
-                phone.PassDay(true, false, false);
+                phone.PassDay(PhoneStage.High, false, false);
             }
 
             phone.AddAllowance(1000);

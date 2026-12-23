@@ -462,22 +462,28 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 메뉴를 보는 동안에도 날이 흐르고 월급날에 다시 그려요. 적금 확인 카드에서만 멈춰요 (E-10, 결정 370을 바꿔요).
         [Test]
-        public void MoneyMenuStopsTime()
+        public void MoneyMenuKeepsTimeRunning()
         {
             WorkPlay play = WorkPlay.Begin();
             using (TownRig rig = AtWorkWith(play, Finance(play, Draws(0.5, 0.0, 0.5))))
             {
+                rig.Call("OpenMoneyMenu", MoneyTab.Saving);
                 Assert.That((bool)rig.Call("TimeRuns"), Is.True);
-                rig.Call("OpenMoneyMenu", MoneyTab.Stock);
-                Assert.That(rig.Get<MoneyMenuView>("_moneyMenu").gameObject.activeSelf, Is.True);
-                Assert.That((bool)rig.Call("PopupOpen"), Is.True);
-                Assert.That((bool)rig.Call("TimeRuns"), Is.False, "메뉴가 떠 있으면 날짜·돈이 안 흘러요");
-                Assert.That(rig.Get<MoneyTab>("_moneyTab"), Is.EqualTo(MoneyTab.Stock));
-                rig.Call("CloseMoneyMenu");
-                Assert.That((bool)rig.Call("TimeRuns"), Is.True);
+                var menu = rig.Get<MoneyMenuView>("_moneyMenu");
+                string before = MenuText(menu);
+                long money = play.School.Money;
+                rig.PassDaysUntil(() => play.School.Money != money);
+                Assert.That(menu.gameObject.activeSelf, Is.True);
+                Assert.That(MenuText(menu), Is.Not.EqualTo(before), "월급날에 다시 그려요");
+                rig.Call("OnMoneyJoin", 100_000);
+                Assert.That((bool)rig.Call("TimeRuns"), Is.False);
             }
         }
+
+        private static string MenuText(MoneyMenuView menu) =>
+            string.Join("|", menu.GetComponentsInChildren<TMP_Text>().Select(text => text.text));
 
         // 돈 칩을 누르면 [돈] 메뉴가 열려요. 처음에는 [예금·적금] 탭이고, 화면이 바뀌면 닫혀요 (결정 370).
         [Test]
@@ -2278,6 +2284,24 @@ namespace NthLife.UI.Tests
             }
         }
 
+        [Test] // 알바 휴학 도중에 켜도 한 해 뒤 같은 돈을 받고 경력으로 남아요 (게시판 23)
+        public void PartTimeLeaveResumesMidYear()
+        {
+            using (TownRig whole = AfterLeaveRig())
+            using (TownRig saved = LeaveRig())
+            {
+                SpanDays(saved, 100);
+                saved.Call("SaveLife");
+                using (TownRig resumed = TownRig.Resumed(saved.Files))
+                {
+                    SpanDays(resumed, SpanLoop.DaysInSpan - 100);
+                    resumed.Call("OnPopupConfirmed");
+                    Assert.That(resumed.Session.Money, Is.EqualTo(whole.Session.Money));
+                    Assert.That(resumed.Get<UniversitySession>("_university").PartTimeYearTaken, Is.True);
+                }
+            }
+        }
+
         // 대학 첫 해의 휴학 제안에서 아르바이트 휴학을 골라요.
         private static TownRig LeaveRig()
         {
@@ -2445,6 +2469,20 @@ namespace NthLife.UI.Tests
         }
 
         // 고졸로 E급 회사에 들어가 첫 직장 칸에 있는 판이에요. 돈 세션은 소문이 있는 해(폭락 아님)로 다시 붙여요.
+        // 메뉴를 연 채로 날이 지나면 넣은 돈이 저장돼요. 닫지 않고 화면이 바뀌어도 남아요 (E-10).
+        [Test]
+        public void MoneyMovedInTheOpenMenuIsSavedAsDaysPass()
+        {
+            using (TownRig rig = WorkingRig())
+            {
+                rig.Session.AddMoney(1_000_000);
+                rig.Call("OpenMoneyMenu", MoneyTab.Saving);
+                Assert.That(rig.Get<MoneyMenuView>("_moneyMenu").gameObject.activeSelf, Is.True);
+                rig.Call("OnMoneyPut", 100_000L);
+                rig.PassDaysUntil(() => rig.Saves.Data.life.finance.deposit.balance >= 100_000);
+            }
+        }
+
         private static TownRig WorkingRig()
         {
             TownRig rig = HiredRig();

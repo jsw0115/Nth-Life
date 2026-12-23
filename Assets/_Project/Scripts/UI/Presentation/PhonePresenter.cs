@@ -17,11 +17,25 @@ namespace NthLife.UI
         Todo,
     }
 
-    /// <summary>핸드폰 화면 한 장이에요: 제목, 글 줄, 버튼이에요.</summary>
+    /// <summary>사진첩의 그림 한 장이에요. 그림은 장면을 다시 그려요 (설계 12장).</summary>
+    public readonly struct PhonePicture
+    {
+        public PhonePicture(string scene, string caption)
+        {
+            Scene = scene;
+            Caption = caption;
+        }
+
+        public string Scene { get; }
+        public string Caption { get; }
+    }
+
+    /// <summary>핸드폰 화면 한 장이에요: 제목, 글 줄, 그림, 버튼이에요.</summary>
     public sealed class PhonePage
     {
         public string Title { get; set; } = string.Empty;
         public List<string> Lines { get; } = new List<string>();
+        public List<PhonePicture> Pictures { get; } = new List<PhonePicture>();
         public List<CardButton> Buttons { get; } = new List<CardButton>();
 
         public PhonePage Button(string label, Action click, ButtonKind kind = ButtonKind.Secondary)
@@ -38,6 +52,9 @@ namespace NthLife.UI
 
         private static readonly string[] s_photoNames =
             { "입학", "축제", "졸업", "첫 출근", "결혼", "아기", "승진" };
+
+        private static readonly string[] s_photoScenes =
+            { "school", "festival", "school", "company", "home", "home", "company" };
 
         public static PhonePage Home(int unread, int todo, Action<PhoneApp> open)
         {
@@ -132,12 +149,13 @@ namespace NthLife.UI
         public static PhonePage Album(Phone phone)
         {
             var page = new PhonePage { Title = "사진첩" };
-            page.Lines.AddRange(phone.Photos.Select(PhotoLine));
+            page.Pictures.AddRange(
+                phone.Photos.Select(photo => new PhonePicture(s_photoScenes[(int)photo.Kind], PhotoLine(photo))));
             return Fill(page, "아직 사진이 없어요");
         }
 
         /// <summary>마무리 화면의 사진 세 장이에요. 없으면 빈 글자예요.</summary>
-        public static string AlbumLine(Phone phone) => phone.Photos.Count == 0 ? string.Empty
+        public static string AlbumLine(Phone phone) => phone == null || phone.Photos.Count == 0 ? string.Empty
             : "사진첩: " + string.Join(" · ", phone.Photos.Reverse().Take(3).Reverse().Select(PhotoLine));
 
         /// <summary>놓친 학교 사건은 여기서 해내고(보상 절반), 직장의 일은 보기만 해요.</summary>
@@ -188,7 +206,7 @@ namespace NthLife.UI
 
         private static PhonePage Fill(PhonePage page, string empty)
         {
-            if (page.Lines.Count == 0 && page.Buttons.Count == 0)
+            if (page.Lines.Count == 0 && page.Buttons.Count == 0 && page.Pictures.Count == 0)
             {
                 page.Lines.Add(empty);
             }

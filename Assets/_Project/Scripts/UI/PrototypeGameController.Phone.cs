@@ -11,6 +11,7 @@ namespace NthLife.UI
     public sealed partial class PrototypeGameController
     {
         private const float TapGameSeconds = 10f;
+        private const float TapRestSeconds = 1f; // 끝난 바로 뒤의 누름이 새 판을 시작하지 않게 해요
 
         private IRandom _phoneRandom; // 모의 투자 씨앗은 다른 뽑기와 따로 써요
         private Phone _phone;
@@ -18,6 +19,8 @@ namespace NthLife.UI
         private PhoneApp _phoneApp;
         private float _tapStartedAt = -1f;
         private int _taps;
+        private float _tapEndedAt = -TapRestSeconds;
+        private readonly HashSet<PhotoKind> _pastPhotos = new HashSet<PhotoKind>(); // 켜기 전에 이미 지난 일
 
         private void NewPhone()
         {
@@ -25,6 +28,7 @@ namespace NthLife.UI
             _phone = new Phone(_phoneRandom);
             _tapStartedAt = -1f;
             _taps = 0;
+            _pastPhotos.Clear();
             if (_phoneView != null)
             {
                 _phoneView.Close();
@@ -36,27 +40,47 @@ namespace NthLife.UI
             FamilyLedger family = _finance?.Family;
             bool partner = (_university != null && _university.Dating)
                 || family?.Relation == Relation.Dating || family?.Relation == Relation.Married;
-            _phone.PassDay(Studying, partner, family != null && family.Children.Count > 0);
+            _phone.PassDay(CurrentPhoneStage, partner, family != null && family.Children.Count > 0);
             RecordPhotos();
         }
 
-        // 지금 상태를 보고 처음 한 번씩 남겨요. 축제는 카드를 고를 때 남겨요.
+        private PhoneStage CurrentPhoneStage => _session.Stage == "high" ? PhoneStage.High
+            : _session.Stage == "university" ? PhoneStage.University
+            : Employed != null && !Retired ? PhoneStage.Working : PhoneStage.Free;
+
+        // 새로 생긴 일만 처음 한 번씩 남겨요. 하루가 지날 때와 저장하기 전에 불러요. 축제는 카드를 고를 때 남겨요.
         private void RecordPhotos()
         {
-            FamilyLedger family = _finance?.Family;
-            Photo(_session.EnrolledSchoolId != null, PhotoKind.Entrance);
-            Photo(_session.SlotsDone >= _session.HighSchoolSlots, PhotoKind.Graduation);
-            Photo(Employed != null, PhotoKind.FirstWork);
-            Photo(family?.Relation == Relation.Married, PhotoKind.Wedding);
-            Photo(family != null && family.Children.Count > 0, PhotoKind.Baby);
-            Photo(_work != null && _work.Level > 1, PhotoKind.Promotion);
+            foreach (PhotoKind kind in PhotoFacts())
+            {
+                if (!_pastPhotos.Contains(kind))
+                {
+                    _phone?.AddPhoto(kind, _session.Age);
+                }
+            }
         }
 
-        private void Photo(bool happened, PhotoKind kind)
+        // 이어 하는 판에서 이미 지난 일은 그때 나이를 몰라서 지금 나이로 남기지 않아요.
+        private void SkipPastPhotos() => _pastPhotos.UnionWith(PhotoFacts());
+
+        private List<PhotoKind> PhotoFacts()
+        {
+            FamilyLedger family = _finance?.Family;
+            var facts = new List<PhotoKind>();
+            Fact(facts, _session.EnrolledSchoolId != null, PhotoKind.Entrance);
+            Fact(facts, _session.SlotsDone >= _session.HighSchoolSlots, PhotoKind.Graduation);
+            Fact(facts, Employed != null, PhotoKind.FirstWork);
+            Fact(facts, family?.Relation == Relation.Married, PhotoKind.Wedding);
+            Fact(facts, family != null && family.Children.Count > 0, PhotoKind.Baby);
+            Fact(facts, _work != null && _work.Level > 1, PhotoKind.Promotion);
+            return facts;
+        }
+
+        private static void Fact(List<PhotoKind> facts, bool happened, PhotoKind kind)
         {
             if (happened)
             {
-                _phone.AddPhoto(kind, _session.Age);
+                facts.Add(kind);
             }
         }
 
@@ -112,7 +136,7 @@ namespace NthLife.UI
             _phoneView.Show(PhonePageOf(app));
         }
 
-        private bool Studying => _session.TownStage == "high" || _session.TownStage == "university";
+        private bool Studying => _session.Stage == "high" || _session.Stage == "university";
 
         private PhonePage PhonePageOf(PhoneApp app)
         {
@@ -173,15 +197,21 @@ namespace NthLife.UI
             ShowCard(SchoolEventPresenter.Card(missed, option => Guarded(() => OnSchoolEventPicked(missed, option))));
         }
 
-        // 첫 번째 누름이 10초를 시작해요. 시간이 지난 뒤의 누름은 결과를 남기고 끝내요.
+        // 첫 번째 누름이 10초를 시작해요. 누를 때마다 화면을 다시 만들면 누르던 버튼이 사라져서 글만 바꿔요.
         private void OnPhoneTap()
         {
+            float now = Time.unscaledTime;
             if (_tapStartedAt < 0f)
             {
-                _tapStartedAt = Time.unscaledTime;
+                if (now - _tapEndedAt < TapRestSeconds)
+                {
+                    return;
+                }
+
+                _tapStartedAt = now;
                 _taps = 1;
             }
-            else if (Time.unscaledTime - _tapStartedAt < TapGameSeconds)
+            else if (now - _tapStartedAt < TapGameSeconds)
             {
                 _taps++;
             }
@@ -191,17 +221,23 @@ namespace NthLife.UI
                 return;
             }
 
-            ShowPhone(PhoneApp.Game);
+            RefreshTaps();
         }
 
         private void FinishTaps()
         {
             _tapStartedAt = -1f;
+            _tapEndedAt = Time.unscaledTime;
             _phone.RecordTaps(_taps);
             SaveLifeIfAllowed();
+            RefreshTaps();
+        }
+
+        private void RefreshTaps()
+        {
             if (_phoneView != null && _phoneView.IsOpen && _phoneApp == PhoneApp.Game)
             {
-                ShowPhone(PhoneApp.Game);
+                _phoneView.SetLines(PhonePageOf(PhoneApp.Game).Lines);
             }
         }
 

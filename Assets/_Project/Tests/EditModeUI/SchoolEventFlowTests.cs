@@ -94,7 +94,7 @@ namespace NthLife.UI.Tests
                 var phone = rig.Get<Phone>("_phone");
                 for (int i = 0; i < Phone.MessageGap; i++)
                 {
-                    phone.PassDay(true, false, false);
+                    phone.PassDay(PhoneStage.High, false, false);
                 }
 
                 rig.Call("ShowPhone", PhoneApp.Messenger);
@@ -107,9 +107,15 @@ namespace NthLife.UI.Tests
                 Press(view, "사기");
                 Assert.That(phone.Traded, Is.True);
                 rig.Call("ShowPhone", PhoneApp.Game);
+                ClayButton tap = Find(view, "누르기!");
                 Press(view, "누르기!");
                 Press(view, "누르기!");
                 Assert.That(rig.Get<int>("_taps"), Is.EqualTo(2));
+                Assert.That(tap != null, Is.True, "누르는 버튼은 다시 만들지 않아요");
+                rig.Call("SaveLife");
+                rig.Call("ShowPhone", PhoneApp.Album);
+                Assert.That(phone.Photos.Select(photo => photo.Kind), Is.EqualTo(new[] { PhotoKind.Entrance }));
+                Assert.That(view.GetComponentsInChildren<UnityEngine.UI.Image>().Any(i => i.name.StartsWith("입학")));
                 foreach (PhoneApp app in new[] { PhoneApp.Home, PhoneApp.Bank, PhoneApp.Album, PhoneApp.Todo })
                 {
                     rig.Call("ShowPhone", app);
@@ -118,11 +124,11 @@ namespace NthLife.UI.Tests
             }
         }
 
-        private static void Press(PhoneView view, string label)
-        {
-            ClayButton button = view.GetComponentsInChildren<ClayButton>()
+        private static ClayButton Find(PhoneView view, string label) =>
+            view.GetComponentsInChildren<ClayButton>()
                 .First(b => b.GetComponentInChildren<TMPro.TMP_Text>().text.Contains(label));
-            button.GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
-        }
+
+        private static void Press(PhoneView view, string label) =>
+            Find(view, label).GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
     }
 }

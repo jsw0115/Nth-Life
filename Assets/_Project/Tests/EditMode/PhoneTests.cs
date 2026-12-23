@@ -11,13 +11,16 @@ namespace NthLife.Tests
     {
         private static Phone NewPhone() => new Phone(new SystemRandom(7));
 
-        private static void Pass(Phone phone, int days, bool student = true)
+        private static void Pass(Phone phone, int days, PhoneStage stage = PhoneStage.High)
         {
             for (int i = 0; i < days; i++)
             {
-                phone.PassDay(student, false, false);
+                phone.PassDay(stage, false, false);
             }
         }
+
+        private static string[] Senders(PhoneStage stage, bool family = false) =>
+            PhoneTexts.Pool(stage, family, family).Select(PhoneTexts.From).ToArray();
 
         [Test] // 사흘 동안 답이 없으면 "읽씹이야?"가 한 번만 와요. 벌점은 없어요
         public void MessagesArriveAndNagOnce()
@@ -51,13 +54,33 @@ namespace NthLife.Tests
             Assert.That(phone.Allowance[0], Is.EqualTo(4));
         }
 
-        [Test] // 연인·아이 글은 있을 때만 와요
+        [Test] // 연인·아이 글은 있을 때만 와요. 대학생에게 아이 글은 없어요
         public void PartnerAndChildTextsNeedThem()
         {
-            Assert.That(PhoneTexts.Pool(false, false, false).Select(PhoneTexts.From),
-                Has.No.Member("연인").And.No.Member("아이"));
-            Assert.That(PhoneTexts.Pool(false, true, true).Select(PhoneTexts.From),
-                Has.Member("연인").And.Member("아이"));
+            Assert.That(Senders(PhoneStage.Working), Has.No.Member("연인").And.No.Member("아이"));
+            Assert.That(Senders(PhoneStage.Working, true), Has.Member("연인").And.Member("아이"));
+            Assert.That(Senders(PhoneStage.Free, true), Has.Member("연인").And.Member("아이"));
+            Assert.That(Senders(PhoneStage.University, true), Has.Member("연인").And.No.Member("아이"));
+        }
+
+        [Test] // 고교 글은 고교에서만, 상사 글은 직장에서만 와요
+        public void EachStageHasItsOwnSenders()
+        {
+            Assert.That(Senders(PhoneStage.High), Has.Member("반 단톡방").And.No.Member("상사"));
+            Assert.That(Senders(PhoneStage.University), Has.Member("과 단톡방").And.No.Member("반 단톡방")
+                .And.No.Member("상사"));
+            Assert.That(PhoneTexts.Pool(PhoneStage.University, false, false).Select(PhoneTexts.Body),
+                Has.None.Contains("수능"));
+            Assert.That(Senders(PhoneStage.Working), Has.Member("상사").And.No.Member("과 단톡방"));
+            Assert.That(Senders(PhoneStage.Free), Has.No.Member("상사").And.No.Member("동기 단톡방"));
+        }
+
+        [Test] // 상사는 "읽씹이야?"를 보내지 않아요
+        public void BossNeverNags()
+        {
+            Phone phone = NewPhone();
+            Pass(phone, Phone.MessageGap + Phone.NagAfter * 3, PhoneStage.Working);
+            Assert.That(phone.Messages.Select(m => PhoneTexts.From(m.Text)), Is.EqualTo(new[] { "상사" }));
         }
 
         [Test] // 가짜 돈 100만 원. 시장은 씨앗과 지난 달 수로 같게 다시 만들어요
@@ -68,7 +91,7 @@ namespace NthLife.Tests
             Assert.That(phone.Cash, Is.LessThan(Phone.MockStart));
             Pass(phone, Phone.MarketMonthDays * 14);
             long value = phone.Value;
-            Pass(phone, Phone.MarketMonthDays * 2, student: false);
+            Pass(phone, Phone.MarketMonthDays * 2, PhoneStage.Working);
             Assert.That(phone.Value, Is.EqualTo(value), "어른이 되면 멈춰요");
 
             var life = new LifeData();

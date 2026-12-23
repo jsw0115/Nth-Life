@@ -330,9 +330,9 @@ namespace NthLife.Tests
             _school.Gauges.Set(GaugeType.Coding, 50); // 능력치 보정 0
             HireProfile profile = _job.Profile();
             Assert.That(profile.Ability, Is.EqualTo(50));
-            int grade = profile.GradeA ? HiringRules.GradeABonus : 0; // 학점 A면 +2 (게시판 22)
-            Assert.That(HiringRules.ShownRate(profile, "E", null), Is.EqualTo(85 - 10 + grade));
-            Assert.That(HiringRules.ShownRate(profile, "C", null), Is.EqualTo(50 - 10 + grade));
+            Assert.That(profile.GradeA, Is.True, "첫 보기만 골라도 A인 판이에요");
+            Assert.That(HiringRules.ShownRate(profile, "E", null), Is.EqualTo(77)); // 85 − 10 + 학점 2
+            Assert.That(HiringRules.ShownRate(profile, "C", null), Is.EqualTo(42));
             Assert.That(HiringRules.LockedForFirstJob(profile.Education, "S", profile.CareerYears), Is.False);
             Assert.That(HiringRules.LockedForFirstJob(profile.Education, "A", profile.CareerYears), Is.False);
         }

@@ -35,6 +35,13 @@ namespace NthLife.UI.Tests
             Assert.That(data.Lines.Count(l => l.Done), Is.EqualTo(1));
         }
 
+        [Test] // "학교의 인싸"는 이번 판의 사건 수를 보여 줘요 (게시판 34)
+        public void SchoolStarShowsProgress()
+        {
+            var data = AchievementPresenter.Screen(_account, null, schoolEvents: 2);
+            Assert.That(data.Lines.Single(l => l.Name == "학교의 인싸").Progress, Is.EqualTo("2/5"));
+        }
+
         // 셀 수 있는 업적은 지금 값을 보여 줘요. 받은 줄과 셀 수 없는 줄은 비어요 (게시판 34).
         [Test]
         public void CountableLinesShowProgress()

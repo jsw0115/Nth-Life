@@ -2,6 +2,18 @@ using System.Collections.Generic;
 
 namespace NthLife.Life
 {
+    /// <summary>메신저에 오는 글을 고르는 지금 처지예요. 저장하지 않아요.</summary>
+    public enum PhoneStage
+    {
+        /// <summary>고교 (재수 해 포함).</summary>
+        High,
+        University,
+        /// <summary>직장에 다니는 중.</summary>
+        Working,
+        /// <summary>취준, 무직, 은퇴.</summary>
+        Free,
+    }
+
     /// <summary>
     /// 메신저 글 표예요 (게시판 3-5-1). 저장에는 번호만 남겨서 표의 순서를 바꾸지 않고 맨 끝에만 더해요. 글은 초안이에요.
     /// </summary>
@@ -13,6 +25,12 @@ namespace NthLife.Life
 
         private const int Partner = 8;
         private const int Child = 9;
+        private const string Boss = "상사";
+
+        private static readonly int[] s_high = { 0, 1, 2, 3, 4, 5 };
+        private static readonly int[] s_university = { 12, 13, 1, 14, 3 };
+        private static readonly int[] s_working = { 6, 7, 10, 11 };
+        private static readonly int[] s_free = { 15, 16, 17 };
 
         // 보낸 사람, 글, 답 두 가지
         private static readonly string[][] s_texts =
@@ -29,29 +47,39 @@ namespace NthLife.Life
             new[] { "아이", "언제 와요?", "금방 갈게", "오늘은 늦어" },
             new[] { "부모님", "건강 챙기면서 일해라.", "네, 걱정 마세요", "요즘 바빠요" },
             new[] { "동기 단톡방", "주말에 볼 사람?", "나!", "이번엔 패스" },
+            new[] { "과 단톡방", "조별 과제 같이 할 사람?", "저요!", "다른 조 갈게" },
+            new[] { "소꿉친구", "대학 생활 어때?", "재밌어!", "정신없어" },
+            new[] { "선배", "시험 족보 필요해?", "네, 주세요!", "괜찮아요" },
+            new[] { "부모님", "밥은 잘 챙겨 먹니?", "네, 잘 먹어요", "대충이요" },
+            new[] { "소꿉친구", "요즘 어떻게 지내?", "잘 지내!", "그럭저럭" },
+            new[] { "동네 친구", "주말에 산책 갈래?", "좋아!", "다음에" },
         };
 
-        /// <summary>지금 받을 수 있는 글 번호예요. 연인·아이 글은 있을 때만이에요.</summary>
-        public static int[] Pool(bool student, bool partner, bool child)
+        /// <summary>지금 받을 수 있는 글 번호예요. 연인 글은 고교 뒤에, 아이 글은 어른에게만, 있을 때만이에요.</summary>
+        public static int[] Pool(PhoneStage stage, bool partner, bool child)
         {
-            if (student)
+            if (stage == PhoneStage.High)
             {
-                return new[] { 0, 1, 2, 3, 4, 5 };
+                return s_high;
             }
 
-            var pool = new List<int> { 6, 7, 10, 11 };
+            var pool = new List<int>(stage == PhoneStage.University ? s_university
+                : stage == PhoneStage.Working ? s_working : s_free);
             if (partner)
             {
                 pool.Add(Partner);
             }
 
-            if (child)
+            if (child && stage != PhoneStage.University)
             {
                 pool.Add(Child);
             }
 
             return pool.ToArray();
         }
+
+        /// <summary>답이 없으면 "읽씹이야?"를 보내는 글인지예요. 상사는 재촉하지 않아요.</summary>
+        public static bool Nags(int text) => Replies(text) != null && From(text) != Boss;
 
         public static int NagOf(int text) => NagBase + text;
 

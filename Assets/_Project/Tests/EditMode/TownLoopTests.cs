@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using NUnit.Framework;
 using NthLife.DataModels;
 using NthLife.Gauges;
@@ -49,6 +50,27 @@ namespace NthLife.Tests
             }
 
             return false;
+        }
+
+        [Test] // 고른 할 일은 다음 장소 칸에서 해요. 못 하는 보기를 골라 두었으면 알아서 골라요 (게시판 1)
+        public void ReservedPlanIsDoneInTheNextPlaceSlot()
+        {
+            _session.AddMoney(10_000_000);
+            StartPlaceSlot(Place.Academy);
+            _loop.TickDay(); // 하루가 흐른 칸은 지금 고른 것을 바꾸지 않아요
+            List<ChoiceData> options = _loop.PlanOptions(Place.Academy);
+            Assert.That(options.Count, Is.GreaterThan(1));
+            _loop.Reserve(options[options.Count - 1]);
+            Assert.That(Wait(_loop.SlotLength + 1f), Is.True);
+            Assert.That(_loop.Begin(), Is.EqualTo(SlotKind.Place));
+            _loop.Arrive();
+            Assert.That(_loop.Pick.id, Is.EqualTo(options[options.Count - 1].id));
+            _loop.TickDay();
+            _loop.Reserve(new ChoiceData { id = "choice_none" });
+            Assert.That(Wait(_loop.SlotLength + 1f), Is.True);
+            Assert.That(_loop.Begin(), Is.EqualTo(SlotKind.Place));
+            _loop.Arrive();
+            Assert.That(_loop.Pick, Is.Not.Null);
         }
 
         [Test]

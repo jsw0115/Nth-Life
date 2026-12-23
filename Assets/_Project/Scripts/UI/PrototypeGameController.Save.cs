@@ -96,6 +96,7 @@ namespace NthLife.UI
         {
             try
             {
+                RecordPhotos();
                 var life = new LifeData();
                 LifeSectionsFor().CaptureAll(life);
                 CaptureExtras(life);
@@ -160,6 +161,7 @@ namespace NthLife.UI
                     return false;
                 }
 
+                SkipPastPhotos(); // 첫 화면이 저장하기 전이에요
                 StampAttendance(); // 직장·노후를 되살린 뒤, 첫 화면(노후 카드)이 뜨기 전에 찍어요 (게시판 83-7)
                 _lifeActive = true; // 첫 화면이 곧바로 마무리(정년)로 가면 ShowFinal이 다시 꺼요
                 ShowResumed(life);

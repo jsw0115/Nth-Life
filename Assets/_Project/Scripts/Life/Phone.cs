@@ -102,16 +102,17 @@ namespace NthLife.Life
         public long Value => Cash + Enumerable.Range(0, _shares.Length).Sum(i => _shares[i] * Market.Price(i));
 
         /// <summary>하루를 보내요. 글이 오고, 학생이면 모의 시장이 흘러요.</summary>
-        public void PassDay(bool student, bool partner, bool child)
+        public void PassDay(PhoneStage stage, bool partner, bool child)
         {
             _days++;
             Nag();
             if (_days % MessageGap == 0)
             {
-                int[] pool = PhoneTexts.Pool(student, partner, child);
+                int[] pool = PhoneTexts.Pool(stage, partner, child);
                 Add(pool[(_days / MessageGap - 1) % pool.Length]);
             }
 
+            bool student = stage == PhoneStage.High || stage == PhoneStage.University;
             if (student && _days % MarketMonthDays == 0)
             {
                 StockMarket market = Market;
@@ -259,7 +260,8 @@ namespace NthLife.Life
         private void Nag()
         {
             PhoneMessage last = _messages.FindLast(m => PhoneTexts.Replies(m.Text) != null);
-            if (last != null && last.Reply == PhoneMessage.NoReply && !last.Nagged && _days - last.Day >= NagAfter)
+            if (last != null && PhoneTexts.Nags(last.Text) && last.Reply == PhoneMessage.NoReply && !last.Nagged
+                && _days - last.Day >= NagAfter)
             {
                 last.Nagged = true;
                 Add(PhoneTexts.NagOf(last.Text));

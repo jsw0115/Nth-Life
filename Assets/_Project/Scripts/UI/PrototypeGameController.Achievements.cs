@@ -167,7 +167,7 @@ namespace NthLife.UI
         private void BindAchievements()
         {
             _achievements.Bind(AchievementPresenter.Screen(
-                _saves.Data.account, title => Guarded(() => OnTitleTapped(title)), _work));
+                _saves.Data.account, title => Guarded(() => OnTitleTapped(title)), _work, _schoolEvents?.Done ?? 0));
         }
 
         // 칭호 칩: 단 칭호를 누르면 벗고, 다른 칭호를 누르면 갈아 달아요 (A15, 결정 381). 저장하고 칩 줄 아래 칭호 줄을 맞춰요.
