@@ -98,8 +98,7 @@ namespace NthLife.UI
                 return;
             }
 
-            _remaining = remaining;
-            _icon.sprite = picture != null ? picture : PixelIcons.NoteBubble();
+            (_remaining, _icon.sprite) = (remaining, picture != null ? picture : PixelIcons.NoteBubble());
             if (_label.text != label)
             {
                 _label.text = label;

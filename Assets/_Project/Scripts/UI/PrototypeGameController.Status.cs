@@ -1,5 +1,6 @@
 using System.Linq;
 using NthLife.Life;
+using UnityEngine;
 
 namespace NthLife.UI
 {
@@ -32,6 +33,16 @@ namespace NthLife.UI
             }
 
             return _celebrate > 0f ? StatusMark.Celebrate : LoveMark();
+        }
+
+        // 반짝이 3초는 마을이 보이고 카드가 없을 때만 흘러요. 합격·승진 카드를 닫은 뒤에 보여요.
+        private void TickCelebration(float seconds)
+        {
+            if (_celebrate > 0f && TimeRuns())
+            {
+                _celebrate = Mathf.Max(0f, _celebrate - seconds);
+                ShowHeadMark();
+            }
         }
 
         private void ShowHeadMark()

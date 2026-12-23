@@ -157,6 +157,24 @@ namespace NthLife.UI.Tests
             Assert.That(pictures.Distinct().Count(), Is.EqualTo(5));
         }
 
+        // 합격·승진 반짝이는 카드가 떠 있는 동안 기다렸다가 닫힌 뒤에 보이고 사라져요 (게시판 3-4-5).
+        [Test]
+        public void CelebrationWaitsForTheCard()
+        {
+            using (TownRig rig = AgedRig(30))
+            {
+                rig.Set("_celebrate", 3f);
+                rig.Call("OpenFamilyMenu");
+                rig.Call("Advance", 5f);
+                Assert.That(rig.Get<float>("_celebrate"), Is.EqualTo(3f));
+                rig.Call("CloseWorkCard");
+                rig.Call("Advance", 0.1f);
+                Assert.That(rig.Map.Mark, Is.EqualTo(StatusMark.Celebrate));
+                rig.Call("Advance", 5f);
+                Assert.That(rig.Map.Mark, Is.EqualTo(StatusMark.None));
+            }
+        }
+
         private static StatusMark MarkAfterRefresh(TownRig rig)
         {
             rig.Set("_celebrate", 0f); // 첫 출근 반짝이는 3초예요

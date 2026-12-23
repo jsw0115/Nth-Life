@@ -44,7 +44,8 @@ namespace NthLife.UI
         /// 집에 함께 사는 가족이에요 (배우자 먼저, 그다음 태어난 차례). null이면 없어요. 0살이 있으면 crib, 1살이면 crawl,
         /// 2~7살이면 toys를 켜요 (게시판 3-3-6).
         /// </summary>
-        public void SetFamily(IEnumerable<FamilyMember> family, bool crib = false, bool crawl = false, bool toys = false)
+        public void SetFamily(
+            IEnumerable<FamilyMember> family, bool crib = false, bool crawl = false, bool toys = false)
         {
             _babyThings = (crib, crawl, toys);
             _household.Clear();
@@ -62,7 +63,8 @@ namespace NthLife.UI
 
         private IReadOnlyList<PixelScenes.Person> Compose(string scene)
         {
-            IReadOnlyList<PixelScenes.Person> own = _companions != null && scene == _away ? _companions : _scene?.people;
+            bool companions = _companions != null && scene == _away;
+            IReadOnlyList<PixelScenes.Person> own = companions ? _companions : _scene?.people;
             bool home = scene != _away && PixelScenes.IsHome(scene);
             (bool crib, bool crawl, bool toys) = _babyThings;
             _things = home ? PixelScenes.FamilyThings(scene, crib, crawl, toys) : new List<PixelScenes.Desk>();
@@ -103,7 +105,8 @@ namespace NthLife.UI
 
         private PixelScenes.Person Stand(FamilyMember member, Vector2 spot) => new PixelScenes.Person
         {
-            who = CharacterKeys.For(member.Gender, member.Stage), name = member.Name, spot = spot, look = LookOf(member),
+            who = CharacterKeys.For(member.Gender, member.Stage), name = member.Name, spot = spot,
+            look = LookOf(member),
         };
 
         /// <summary>
@@ -120,12 +123,14 @@ namespace NthLife.UI
             Appearance look = Appearance.Roll(wardrobe.Table, member.Gender, new SystemRandom(Seed(member.Name, 0)));
             look.Skin = member.MySkin ? _look.Skin : look.Skin;
             OutfitData outfit = Wardrobe.InSeason(wardrobe.DefaultFor(member.Gender, member.Stage, null), Weather);
-            CharacterParts.StageScale stage = _parts.Rig.Stage(member.Stage);
-            var scale = new Vector3(stage.legs * member.Size, stage.torso * member.Size,
-                stage.head * (1f + member.Size) / 2f); // 작아도 머리는 덜 줄어요
+            return PixelLook.From(Parts(wardrobe.Table, look, outfit, member), Scale(member));
+        }
+
+        private static List<KeyValuePair<string, string>> Parts(
+            OutfitTable table, Appearance look, OutfitData outfit, FamilyMember member)
+        {
             var parts = new List<KeyValuePair<string, string>>();
-            foreach (CharacterLayer layer in CharacterLayers.For(
-                wardrobe.Table, look, outfit, member.Gender, member.Stage))
+            foreach (CharacterLayer layer in CharacterLayers.For(table, look, outfit, member.Gender, member.Stage))
             {
                 if (member.Size >= 1f || !layer.Part.StartsWith("backpack")) // 작은 아이는 가방을 안 메요
                 {
@@ -133,7 +138,14 @@ namespace NthLife.UI
                 }
             }
 
-            return PixelLook.From(parts, scale);
+            return parts;
+        }
+
+        private Vector3 Scale(FamilyMember member)
+        {
+            CharacterParts.StageScale stage = _parts.Rig.Stage(member.Stage);
+            return new Vector3(stage.legs * member.Size, stage.torso * member.Size,
+                stage.head * (1f + member.Size) / 2f); // 작아도 머리는 덜 줄어요
         }
     }
 }
