@@ -75,7 +75,8 @@ namespace NthLife.UI.Tests
             var session = new SchoolLifeSession(table, TestData.Schools(), TestData.Rules(), new FakeRandom());
             session.Start(2, "male", TestData.GeneralHigh);
             var presenter = new PrototypePresenter(session, TestData.Rules(), TestData.Schools());
-            string effect = ArtsCard(presenter, session.BeginSlot()).Effect;
+            // 버는 보기는 분류가 "일"이에요 (게시판 20). 카드는 분류가 아니라 자리로 골라요.
+            string effect = presenter.Choice(session.BeginSlot(), pick => { }, () => { }).Cards[0].Effect;
             Assert.That(effect, Does.EndWith($" · 벌이 +{UiText.Number(session.SlotMoney(1000000))}원"));
         }
 

@@ -41,8 +41,8 @@ namespace NthLife.Characters
     }
 
     /// <summary>
-    /// 업적 18개 표예요. 콘텐츠 목록 4장(표는 0.4.0에서 정함)과 같게 맞췄어요 (결정 6, 32).
-    /// 환생석은 한 줄에 1~5개, 합이 52예요 (인생 초안 7장).
+    /// 업적 20개 표예요. 콘텐츠 목록 4장(표는 0.4.0에서 정함)과 같게 맞췄어요 (결정 6, 32).
+    /// 환생석은 한 줄에 1~5개, 합이 54예요 (인생 초안 7장의 52에 학생 업적 2개, 게시판 34).
     /// </summary>
     public static class AchievementTable
     {
@@ -100,6 +100,12 @@ namespace NthLife.Characters
         /// <summary>노후를 즐기는 사람: 엔딩 카드에서 끝내지 않기를 처음 고름 (결정 494·504).</summary>
         public const string EnjoyRetirement = "ACH-18";
 
+        /// <summary>학교 사건을 5번 함 (게시판 34).</summary>
+        public const string SchoolStar = "ACH-19";
+
+        /// <summary>고등학교 한 학기를 쉬거나 입원 없이 마침 (게시판 34).</summary>
+        public const string TermAttendance = "ACH-20";
+
         private static readonly AchievementRow[] Rows =
         {
             Row(CompanyLamp, "회사의 등불", "누적 야근 50번", 5, true, null),
@@ -120,9 +126,11 @@ namespace NthLife.Characters
             Row(FirstOutage, "첫 장애", "서버 장애에 처음으로 바로 대응함", 2, false, null),
             Row(Centenarian, "백세 인생", "100세 정산까지 삶", 5, true, null),
             Row(EnjoyRetirement, "노후를 즐기는 사람", "엔딩 조건을 채우고 끝내지 않기를 처음 고름", 2, false, null),
+            Row(SchoolStar, "학교의 인싸", "학교 사건 5번 하기", 1, false, null), // 환생석 1개는 초안
+            Row(TermAttendance, "학기 개근", "고등학교 한 학기를 쉬거나 입원 없이 마치기", 1, false, null),
         };
 
-        /// <summary>18줄 전부 (ACH-01부터 차례로).</summary>
+        /// <summary>20줄 전부 (ACH-01부터 차례로).</summary>
         public static IReadOnlyList<AchievementRow> All
         {
             get { return Rows; }

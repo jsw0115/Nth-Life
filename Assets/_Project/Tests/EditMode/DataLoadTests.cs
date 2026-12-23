@@ -74,6 +74,14 @@ namespace NthLife.Tests
             Assert.That(Find(job, "choice_job_intern").cost.money, Is.EqualTo(0));
         }
 
+        // 고교 자격증 공부는 미술 카드와 크기를 맞춰요 (91차 667).
+        [Test]
+        public void HighCertificateStudyGain()
+        {
+            ChoiceData study = TestData.Choices().choices.Single(c => c.id == "choice_high_certificate_study");
+            Assert.That((study.effects.technical, study.effects.mental), Is.EqualTo((12, -6)));
+        }
+
         [Test]
         public void OutingsExistForJobPrep()
         {

@@ -38,6 +38,13 @@ namespace NthLife.UI
         public string Footer { get; set; } = string.Empty;
         /// <summary>제목 밑에 보이는 시킨 사람의 얼굴이에요. 없으면 null이에요 (게시판 47).</summary>
         public Texture2D Face { get; set; }
+        /// <summary>승진 카드의 새 자리로 옮기는 장면이에요. 없으면 null이에요 (게시판 3-2-5).</summary>
+        public SeatMoveData Move { get; set; }
+        /// <summary>상점 상품 카드의 옷 그림을 입혀요. 없으면 null이에요 (게시판 29).</summary>
+        public Action<CharacterRig> Dress { get; set; }
+
+        /// <summary>글 위에 통째로 보이는 장면 그림이에요 (결혼식·출산·송별회). 없으면 null이에요.</summary>
+        public Texture2D Picture { get; set; }
         /// <summary>맨 아래 줄을 눌렀을 때.</summary>
         public Action FooterTap { get; set; } = () => { };
     }
@@ -55,13 +62,14 @@ namespace NthLife.UI
         /// 강제 야근 카드: [받기][거절]. later가 있으면 업무함에서 늦게 연 카드라 이로운 값이 절반이고 [나중에]가 있어요
         /// (E-02). 아래 마감·장애·사직서 카드도 같아요.
         /// </summary>
-        public static WorkCardData Overtime(Action accept, Action decline, Action later = null)
+        public static WorkCardData Overtime(
+            Action accept, Action decline, Action later = null, int mental = WorkRules.ForcedAcceptMental)
         {
             bool late = later != null;
             string take = $"받기: 실적 {Gain(WorkRules.ForcedAcceptPerformance, late)}{Dot}"
-                + $"멘탈 {UiText.Signed(WorkRules.ForcedAcceptMental)}{Dot}"
+                + $"멘탈 {UiText.Signed(mental)}{Dot}"
                 + $"상사 호감 {Gain(WorkRules.ForcedAcceptFavor, late)}\n"
-                + $"택시비 +{UiText.Money(WorkRules.Gain(WorkRules.TaxiFare, late))} 받음";
+                + $"택시비 +{UiText.Won(WorkRules.Gain(WorkRules.TaxiFare, late))} 받음";
             string refuse = $"거절: 상사 호감 {UiText.Signed(WorkRules.ForcedDeclineFavor)}{Dot}"
                 + $"워라밸 {UiText.Signed(WorkRules.DeclinedOvertimePoints)}";
             return EventCard(WorkEventKind.ForcedOvertime, take + "\n" + refuse, later,
@@ -90,7 +98,7 @@ namespace NthLife.UI
         {
             bool late = later != null;
             string win = $"성공: 실적 {Gain(WorkRules.DeadlinePassPerformance, late)}{Dot}"
-                + $"{UiText.Money(WorkRules.Gain(WorkRules.DeadlineReward, late))}{Dot}"
+                + $"{UiText.Won(WorkRules.Gain(WorkRules.DeadlineReward, late))}{Dot}"
                 + $"상사 호감 {Gain(WorkRules.DeadlinePassFavor, late)}";
             string lose = $"실패: 실적 {UiText.Signed(WorkRules.DeadlineFailPerformance)}{Dot}"
                 + $"평판 {UiText.Signed(WorkRules.DeadlineFailReputation)}";
@@ -146,12 +154,12 @@ namespace NthLife.UI
         {
             string talk = $"면담: 내 멘탈 {UiText.Signed(TeamRules.InterviewMental)}{Dot}"
                 + $"피로 {UiText.Signed(TeamRules.InterviewFatigue)}, 팀에 남아요";
-            string party = $"송별회: {UiText.Money(farewellCost)}{Dot}"
+            string party = $"송별회: {UiText.Won(farewellCost)}{Dot}"
                 + $"평판 {Gain(TeamRules.FarewellReputation, later != null)}";
             return EventCard(WorkEventKind.TeamResignation,
                 $"팀원 {name}, 지쳐서 사직서를 냈어요\n{Line(reason)}{talk}\n{party}", later,
                 Button($"면담{Dot}멘탈 {UiText.Signed(TeamRules.InterviewMental)}", interview),
-                Button(canFarewell ? $"송별회{Dot}{UiText.Money(farewellCost)}" : $"송별회 불가{Dot}돈 부족",
+                Button(canFarewell ? $"송별회{Dot}{UiText.Won(farewellCost)}" : $"송별회 불가{Dot}돈 부족",
                     farewell, canFarewell));
         }
 
@@ -312,7 +320,7 @@ namespace NthLife.UI
 
         // "오피스텔: 매달 800,000원 · 보증금 1,000만 · 쉬기 회복 +5%", 못 고르면 "오피스텔: 보증금이 300만 원 모자라요".
         // 모자란 돈은 만 원 단위로 올려요 (버리면 그만큼 모아도 또 모자라요).
-        private static string MoveLine(HomeStage stage, long shortage)
+        internal static string MoveLine(HomeStage stage, long shortage)
         {
             if (shortage > 0)
             {

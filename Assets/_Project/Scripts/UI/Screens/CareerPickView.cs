@@ -26,6 +26,11 @@ namespace NthLife.UI
                 Card(option);
             }
 
+            foreach (string line in data.Locked)
+            {
+                LockedCard(line);
+            }
+
             _serve.gameObject.SetActive(data.CanServe);
             _serve.SetLabel(data.ServeLabel);
             _serve.OnClick(() => data.Serve());
@@ -46,6 +51,15 @@ namespace NthLife.UI
         /// <inheritdoc />
         protected override void Wire()
         {
+        }
+
+        // 못 고르는 직업은 누를 수 없는 흐린 줄이에요.
+        private void LockedCard(string line)
+        {
+            ClayBox card = Ui.Box(_list, "Locked", BoxStyle.Card(UiTheme.Surface));
+            Ui.Row(card, 8, 14, 8);
+            TextMeshProUGUI label = Ui.Text(card.Rect, line, TextStyle.Body(14, UiTheme.Muted));
+            UiFactory.Flex(label, 1f, 0f);
         }
 
         private void Card(CareerOptionData data)

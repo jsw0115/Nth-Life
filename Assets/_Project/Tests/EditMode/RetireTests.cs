@@ -110,7 +110,7 @@ namespace NthLife.Tests
             WorkSessionTests.ChooseCards(work, track);
             if (work.ExamDue)
             {
-                work.RecordExam(0, new FakeRandom(WorkSessionTests.NeverSpecial));
+                work.RecordExam(0);
             }
 
             Assert.That(work.Settle().Retired, Is.True);
@@ -202,7 +202,7 @@ namespace NthLife.Tests
 
         private static YearEndReport SettleWithFullExam(WorkSession work)
         {
-            work.RecordExam(100, new FakeRandom(WorkSessionTests.NeverSpecial));
+            work.RecordExam(100);
             return work.Settle();
         }
 

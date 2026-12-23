@@ -1,6 +1,7 @@
 using System.Linq;
 using NthLife.Characters;
 using NthLife.DataModels;
+using NthLife.Tests;
 using NUnit.Framework;
 
 namespace NthLife.UI.Tests
@@ -98,18 +99,49 @@ namespace NthLife.UI.Tests
         }
 
         [Test]
-        public void ShopCardPointsToTheCloset()
+        public void ShopCardListsProductsHistoryRestoreAndCloset()
         {
             string log = string.Empty;
-            WorkCardData card = MenuPresenter.Shop(() => log += "C", () => log += "X");
+            OutfitData[] products = new Wardrobe(TestData.Outfits()).Products.ToArray();
+            WorkCardData card = StorePresenter.Shop(products, p => log += p.id + ";", () => log += "H",
+                () => log += "R", () => log += "C", () => log += "X");
             Assert.That(card.Title, Is.EqualTo("상점"));
             Assert.That(card.Message, Does.Contain("옷장"));
-            Assert.That(card.Message, Does.Contain("준비 중"));
-            Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "옷장 열기", "닫기" }));
-            card.Buttons[0].Click();
-            card.Buttons[1].Click();
-            Assert.That(log, Is.EqualTo("CX"));
+            Assert.That(card.Buttons.Select(b => b.Label),
+                Is.EqualTo(new[] { "화이트 정장", "캠퍼스 룩", "구매 내역", "구매 복원", "옷장 열기", "닫기" }));
+            Assert.That(card.Buttons.Count, Is.LessThanOrEqualTo(WorkCardData.MaxButtons), "카드 버튼 칸 수");
+            card.Buttons.ForEach(button => button.Click());
+            Assert.That(log, Is.EqualTo("premium_white_suit;premium_campus;HRCX"));
         }
+
+        // 스토어가 없으면(출시 빌드) 복원도 "결제 준비 중"이에요 (결정 649).
+        [Test]
+        public void ShopWithoutAStoreCannotRestore()
+        {
+            WorkCardData card = StorePresenter.Shop(new OutfitData[0], p => { }, s_none, null, s_none, s_none);
+            CardButton restore = card.Buttons.Single(b => b.Label == "구매 복원 · 결제 준비 중");
+            Assert.That(restore.Enabled, Is.False);
+            Assert.That(card.Message, Does.Contain("준비 중"));
+        }
+
+        // 구매 버튼은 못 사는 까닭을 말해요: 이미 가짐, 결제 없음, 지금 못 입음(결정 606), 저장 못 함.
+        [Test]
+        public void BuyButtonSaysWhyItCannotSell()
+        {
+            var data = new ClosetData();
+            var closet = new Closet(data);
+            OutfitData suit = new Wardrobe(TestData.Outfits()).FindProduct("outfit_premium_white_suit");
+            Assert.That(Buy(suit, closet, "high", true, true), Is.EqualTo(("사기", true)));
+            Assert.That(Buy(suit, closet, "high", false, true), Is.EqualTo(("결제 준비 중", false)));
+            Assert.That(Buy(suit, closet, "elementary", false, true), Is.EqualTo(("결제 준비 중", false)));
+            Assert.That(Buy(suit, closet, "elementary", true, true), Is.EqualTo(("고등학교부터 입어요", false)));
+            Assert.That(Buy(suit, closet, "high", true, false), Is.EqualTo(("지금은 살 수 없어요", false)));
+            data.owned.Add(suit.id);
+            Assert.That(Buy(suit, closet, "high", false, true), Is.EqualTo(("이미 가졌어요", false)));
+        }
+
+        private static (string, bool) Buy(OutfitData outfit, Closet closet, string stage, bool store, bool canWrite) =>
+            StorePresenter.BuyButton(outfit, closet, "female", stage, store, canWrite);
 
         [Test]
         public void SaveNoticeCardShowsTheMessageWithOneOkButton()

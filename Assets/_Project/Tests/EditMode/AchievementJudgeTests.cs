@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using NUnit.Framework;
 using NthLife.Characters;
 using NthLife.Core;
@@ -63,6 +64,22 @@ namespace NthLife.Tests
             {
                 Assert.That(work.WorkWeekend(day, false), Is.True);
             }
+        }
+
+        [Test] // 학교 사건 5번, 쉬거나 입원 없이 마친 고교 학기 (게시판 34)
+        public void SchoolAchievements()
+        {
+            var history = new List<SlotRecord>
+            {
+                new SlotRecord { SlotIndex = 0, Label = "입원" },
+                new SlotRecord { SlotIndex = 1, Label = "방학 알바" },
+                new SlotRecord { SlotIndex = 2, Label = "강제 휴식" },
+            };
+            Assert.That(AchievementJudge.School(4, history, 12), Is.Empty);
+            history.Add(new SlotRecord { SlotIndex = 4, Label = "국어 공부" });
+            Assert.That(AchievementJudge.School(5, history, 12),
+                Is.EqualTo(new[] { AchievementTable.SchoolStar, AchievementTable.TermAttendance }));
+            Assert.That(AchievementJudge.School(0, history, 4), Is.Empty, "고교 칸만 세요");
         }
 
         [Test]

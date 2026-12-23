@@ -19,9 +19,7 @@ namespace NthLife.UI
                 () => Guarded(OnInboxCleared), () => Guarded(ShowCompanyCard));
             if (_remark != null)
             {
-                // 버튼이 꽉 찬 카드라 줄을 늘리지 않고 첫 안내 줄을 한마디로 바꿔요.
-                int end = card.Message.IndexOf('\n');
-                card.Message = _remark + (end < 0 ? string.Empty : card.Message.Substring(end));
+                BossPresenter.Quote(card, _work, _remark);
                 _remark = null;
             }
 
@@ -109,7 +107,7 @@ namespace NthLife.UI
             CloseWorkCard();
             if (_remark != null)
             {
-                _grade.Map.Float(_remark);
+                _grade.Remark(BossPresenter.Face(_work), _remark);
             }
 
             if (late != null)

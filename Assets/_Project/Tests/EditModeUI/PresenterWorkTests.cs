@@ -140,7 +140,7 @@ namespace NthLife.UI.Tests
             int picked = 0;
             var confirmed = 0;
             YearEndScreenData data = play.Presenter().YearEnd(p => picked = p, () => confirmed++);
-            Assert.That(data.Title, Is.EqualTo($"{play.School.Age}세 결산"));
+            Assert.That(data.Title, Is.EqualTo($"{play.School.Age - 1}세 결산"));
             Assert.That(data.Hud.Money, Is.EqualTo(moneyBefore));
             Assert.That(data.RepayPercent, Is.EqualTo(10));
             data.PickRepay(20);
@@ -423,7 +423,7 @@ namespace NthLife.UI.Tests
             Assert.That(UiText.WorkNewsText(WorkNews.StackFull, stacked), Is.EqualTo("스택 카드를 다 모았어요"));
             Assert.That(UiText.WorkNewsText(WorkNews.Blog, stacked), Is.EqualTo("블로그 · 평판 +2"));
             Assert.That(UiText.WorkNewsText(WorkNews.AppProgress, building), Is.EqualTo("앱 만드는 중 3/6"));
-            Assert.That(UiText.WorkNewsText(WorkNews.AppHit, stacked), Is.EqualTo("앱 대박! 매달 +30만 원"));
+            Assert.That(UiText.WorkNewsText(WorkNews.AppHit, stacked), Is.EqualTo("앱 대박! 매달 +300,000원"));
             Assert.That(UiText.WorkNewsText(WorkNews.AppFlop, stacked), Is.EqualTo("앱 출시… 반응이 없어요"));
             Assert.That(UiText.WorkNewsText(WorkNews.None, stacked), Is.Empty);
             Assert.That(Enum.GetValues(typeof(StackKind)).Cast<StackKind>().Select(UiText.StackName),
@@ -620,10 +620,10 @@ namespace NthLife.UI.Tests
             YearEndReport plain = play.Work.Preview();
             string plainLine = play.Presenter().YearEnd(p => { }, () => { }).Lines[0];
             Assert.That(plainLine, Is.EqualTo($"성과급 {Won(plain.Bonus)} (실적 {play.Work.Performance})"));
-            play.Work.RecordExam(0, new FakeRandom(0.99));
+            play.Work.RecordExam(0);
             Assert.That(play.Work.Settle().Promotion, Is.EqualTo(PromotionOutcome.Missed));
             play.Year();
-            play.Work.RecordExam(50, new FakeRandom(0.99));
+            play.Work.RecordExam(50);
             YearEndReport report = play.Work.Preview();
             int boosted = WorkRules.WithGrit(play.Work.Performance);
             Assert.That(report.Grit, Is.True);
@@ -647,7 +647,7 @@ namespace NthLife.UI.Tests
             Assert.That(line, Is.EqualTo(expected));
         }
 
-        // 특급 해의 시험 안내에만 특급 조건과 학력별 확률이 있어요 (결정 149, 게시판 50).
+        // 특급 해의 시험 안내에만 특급 조건이 있어요 (결정 661, 게시판 50).
         [TestCase(2, true)]
         [TestCase(1, false)]
         public void ExamIntroTellsTheSpecialChance(int firstYears, bool special)
@@ -656,7 +656,7 @@ namespace NthLife.UI.Tests
             play.Year();
             Assert.That(play.Work.ExamDue, Is.True);
             string message = play.Presenter().ExamIntro(() => { }).Message;
-            Assert.That(message.Contains("특급승진: 승진 점수 90점 이상이면 30% 확률"), Is.EqualTo(special), message);
+            Assert.That(message.Contains("특급승진: 승진 점수 78점 이상이면 확정"), Is.EqualTo(special), message);
         }
 
         // 연속으로 누락하면 단톡방 대화가 달라져요. 첫 대화는 그대로예요 (게시판 52).
@@ -668,7 +668,7 @@ namespace NthLife.UI.Tests
             for (var year = 0; year < 4; year++)
             {
                 play.Year();
-                play.Work.RecordExam(0, new FakeRandom(0.99));
+                play.Work.RecordExam(0);
                 Assert.That(play.Work.Settle().Promotion, Is.EqualTo(PromotionOutcome.Missed));
                 chats.Add(play.Presenter().GroupChat(() => { }).Message);
             }
@@ -676,6 +676,54 @@ namespace NthLife.UI.Tests
             Assert.That(chats[0], Does.StartWith("김동기: 나 대리 됐다!!\n이동기: 와 축하해~ 다음은 너야\n"));
             Assert.That(chats.Distinct().Count(), Is.EqualTo(3), "세 번째부터는 같은 대화예요");
             Assert.That(chats, Is.All.Contains("다음 심사까지 실적 +20%"));
+        }
+
+        // 가장 높은 직급 말은 한 번만 하고, 그 뒤 해는 그 직급의 햇수를 알려요 (게시판 75).
+        [Test]
+        public void TopRankIsAnnouncedOnceThenCountsYears()
+        {
+            var top = new YearEndReport { Promotion = PromotionOutcome.Top, NewRank = "사원" };
+            WorkPlay play = WorkPlay.Begin(firstYears: 4);
+            string first = play.Presenter().PromotionLines(top).Single();
+            Assert.That(first, Is.EqualTo("승진 · 가장 높은 직급이에요"));
+            play.Year();
+            play.Work.Settle();
+            string next = play.Presenter().PromotionLines(top).Single();
+            Assert.That(next, Is.EqualTo($"승진 · {play.Work.RankName} 2년째"));
+        }
+
+        // 마감의 두드리는 단추는 직급에 맞는 말이에요 (게시판 75).
+        [Test]
+        public void DeadlinePaperFollowsTheRank()
+        {
+            EndingFlowTests.Ceo(out WorkSession ceo);
+            Assert.That(BossPresenter.PaperLabel(WorkPlay.AtLevel(3).Work), Is.EqualTo("서류 쓰기!"));
+            Assert.That(BossPresenter.PaperLabel(WorkPlay.AtLevel(4).Work), Is.EqualTo("결재하기!"));
+            Assert.That(BossPresenter.PaperLabel(ceo), Is.EqualTo("서명하기!"));
+        }
+
+        // 승진으로 자리가 바뀌면 옮기는 장면이 있고, 안 바뀌면(2→3단계) 없어요. 맨 위 직급은 대표실이에요 (게시판 3-2-5).
+        [TestCase(2, "company", true)]
+        [TestCase(3, "company", false)]
+        [TestCase(4, "company", true)]
+        public void PromotionShowsTheSeatMove(int level, string scene, bool moves)
+        {
+            WorkCardData card = BossPresenter.Promoted(WorkPlay.AtLevel(level).Work, () => { });
+            Assert.That(card.Move != null, Is.EqualTo(moves));
+            if (moves)
+            {
+                Assert.That(card.Move.Scene, Is.EqualTo(scene));
+                Assert.That(card.Move.From, Is.Not.EqualTo(card.Move.To));
+            }
+        }
+
+        [Test]
+        public void TopPromotionWalksIntoTheCeoRoom()
+        {
+            EndingFlowTests.Ceo(out WorkSession ceo);
+            WorkCardData card = BossPresenter.Promoted(ceo, () => { });
+            Assert.That(card.Move.Scene, Is.EqualTo("company_ceo"));
+            Assert.That(card.Move.To, Is.EqualTo(PixelScenes.CeoSeat));
         }
 
         [Test]
@@ -1259,9 +1307,12 @@ namespace NthLife.UI.Tests
         public void TransferOfferCard()
         {
             var clicks = new List<string>();
-            WorkCardData card = WorkPlay.Tenured(2).Presenter()
-                .TransferOffer(() => clicks.Add("interview"), () => clicks.Add("stay"));
+            WorkPlay play = WorkPlay.Tenured(2);
+            WorkCardData card = play.Presenter()
+                .TransferOffer("D", 2_000_000, () => clicks.Add("interview"), () => clicks.Add("stay"));
             Assert.That(card.Title, Is.EqualTo("이직 제안"));
+            Assert.That(card.Message, Is.EqualTo("꿈틀소프트 D급에서 같이 일하자는 제안이 왔어요\n"
+                + $"지금 연봉 {UiText.Number(play.Work.MonthlyPay * 12L)}원\n새 연봉 24,000,000원\n면접을 볼까요?"));
             Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "면접 보기", "남기" }));
             card.Buttons.ForEach(b => b.Click());
             Assert.That(clicks, Is.EqualTo(new[] { "interview", "stay" }));
@@ -1636,7 +1687,7 @@ namespace NthLife.UI.Tests
                 Year();
                 if (Work.ExamDue)
                 {
-                    Work.RecordExam(100, new FakeRandom(0.99));
+                    Work.RecordExam(100);
                 }
 
                 Work.Settle();

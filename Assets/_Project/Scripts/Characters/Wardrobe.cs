@@ -36,6 +36,16 @@ namespace NthLife.Characters
             }
         }
 
+        /// <summary>결제 상품 (목록 순서대로).</summary>
+        public IEnumerable<OutfitData> Products => Array.FindAll(Table.outfits, IsPaid);
+
+        /// <summary>그 상품 이름의 옷. 없으면 null.</summary>
+        public OutfitData FindProduct(string product)
+        {
+            return string.IsNullOrEmpty(product) ? null
+                : Array.Find(Table.outfits, outfit => outfit.product == product);
+        }
+
         /// <summary>가격도 상품 이름도 없으면 기본 착장이에요.</summary>
         public static bool IsDefault(OutfitData outfit) => outfit.price <= 0 && string.IsNullOrEmpty(outfit.product);
 
@@ -55,19 +65,26 @@ namespace NthLife.Characters
         }
 
         /// <summary>"단계:계열" 기본 착장, 없으면 "단계" 기본 착장. 둘 다 없으면 null.</summary>
-        public OutfitData DefaultFor(string gender, string stage, string track)
+        public OutfitData DefaultFor(string gender, string stage, string track, bool onBreak = false)
         {
+            // 방학에는 중·고등학생이 교복 대신 사복이에요 (게시판 31).
+            if (onBreak && (stage == "middle" || stage == "high"))
+            {
+                return FindDefault(gender, "university", "university:casual");
+            }
+
             OutfitData exact = string.IsNullOrEmpty(track) ? null : FindDefault(gender, stage, stage + ":" + track);
             return exact ?? FindDefault(gender, stage, stage);
         }
 
         /// <summary>입은 옷이 가진 옷이고 지금 맞으면 그 옷, 아니면 그 계절의 기본 착장이에요.</summary>
         public OutfitData Wear(
-            string gender, string stage, string track, Closet closet, Season season = Season.Spring)
+            string gender, string stage, string track, Closet closet, Season season = Season.Spring,
+            bool onBreak = false)
         {
             OutfitData chosen = closet != null && closet.Owns(closet.Equipped) ? Find(closet.Equipped) : null;
             return chosen != null && Fits(chosen, gender, stage) ? chosen
-                : InSeason(DefaultFor(gender, stage, track), season);
+                : InSeason(DefaultFor(gender, stage, track, onBreak), season);
         }
 
         /// <summary>

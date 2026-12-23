@@ -18,6 +18,9 @@ namespace NthLife.Life
         /// <summary>학기 등록금(원).</summary>
         public const int TuitionPerTerm = 3500000;
 
+        /// <summary>대학생 용돈은 고등학생의 몇 배인지예요 (결정 660).</summary>
+        public const int AllowanceFactor = 2;
+
         /// <summary>학기당 받을 수 있는 생활비 대출 상한(원).</summary>
         public const int LivingLoanPerTerm = 2000000;
 
@@ -51,8 +54,30 @@ namespace NthLife.Life
         /// <summary>유학 비용(원). 제안값 (TBD-005, 오너 확인 필요).</summary>
         public const int StudyAbroadCost = 20000000;
 
-        /// <summary>알바 1년 휴학으로 번 돈(원). 제안값 (칸당 알바 3번분).</summary>
-        public const int PartTimeYearPay = 3000000;
+        /// <summary>알바 1년 휴학으로 번 돈(원). 초안 (게시판 23, 91차 668).</summary>
+        public const int PartTimeYearPay = 13050000;
+
+        /// <summary>학점 점수: 전공 공부 A, 다른 공부 B, 그 밖 C예요. 초안 (게시판 22, 91차 668).</summary>
+        public const int GradeAPoints = 4;
+        public const int GradeBPoints = 3;
+        public const int GradeCPoints = 2;
+
+        /// <summary>졸업 학점: 학기 평균이 3.5 이상이면 A, 2.5 이상이면 B예요. 초안 (게시판 22).</summary>
+        public const double GradeACut = 3.5;
+        public const double GradeBCut = 2.5;
+
+        /// <summary>A를 받은 다음 학기의 성적 장학금(원). 초안 (게시판 22).</summary>
+        public const int MeritScholarship = 500000;
+
+        /// <summary>한 학기의 학점 점수예요. choice가 null이면 쉬었거나 입원한 학기예요.</summary>
+        public static int TermPoints(ChoiceData choice) =>
+            choice?.id == "choice_univ_major_reading" ? GradeAPoints
+            : choice?.category == "study" ? GradeBPoints
+            : GradeCPoints;
+
+        /// <summary>학점 점수 평균의 글자예요.</summary>
+        public static char GradeLetter(double average) =>
+            average >= GradeACut ? 'A' : average >= GradeBCut ? 'B' : 'C';
 
         /// <summary>알바 1년 휴학의 체력 변화. 제안값.</summary>
         public const int PartTimeYearStamina = -15;
@@ -122,6 +147,13 @@ namespace NthLife.Life
 
             return s_scholarshipPerYear[wealthTier] / 2;
         }
+
+        // 국가장학금을 빼고 남은 등록금 가운데 집에서 내 주는 비율(%)이에요. 형편 1~5단계 순서예요 (결정 659).
+        private static readonly int[] s_familyPercent = { 0, 0, 20, 50, 100 };
+
+        /// <summary>집에서 내 주는 등록금(원)이에요 (게시판 21, 결정 659). rest는 장학금을 뺀 남은 등록금이에요.</summary>
+        public static int FamilyHelp(int wealthTier, int rest) =>
+            (int)((long)rest * s_familyPercent[wealthTier] / 100);
 
         /// <summary>
         /// 입학한 대학·전공에 맞춘 전공 공부 보기를 만들어요 (구현 계획 R8). 전문대는 등급 E와 같아요.

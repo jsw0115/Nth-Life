@@ -146,6 +146,61 @@ namespace NthLife.UI
             c.Set(Mathf.RoundToInt(p.x) - 2, Mathf.RoundToInt(p.y) - 2, Rgb(0xFFB59E));
         }
 
+        // ---- 학교 축제 (게시판 3-1-4) ----------------------------------------------------------
+
+        // 내 가게예요 (게시판 13): 메뉴판, 선반의 병, 계산대, 손님 탁자와 손님 하나. 종류 셋이 같은 가게예요.
+        private static Scene Shop()
+        {
+            var c = new PixelCanvas(Size, Size);
+            Shell(c, Rgb(0xF3E1C7), Rgb(0xF8E9D2), Rgb(0xE9D2B0), Rgb(0xC9A377), Rgb(0xBD976B));
+            OnWall(c, true, new Vector2(1.2f, 4.4f), new Vector2(13f, 34f), Rgb(0x8A5A3B));
+            OnWall(c, true, new Vector2(1.4f, 4.2f), new Vector2(15f, 32f), Rgb(0x2F5D50));
+            OnWall(c, true, new Vector2(1.9f, 3.8f), new Vector2(26f, 27f), Rgb(0xF4F0E6));
+            OnWall(c, true, new Vector2(1.9f, 3.2f), new Vector2(21f, 22f), Rgb(0xF4F0E6));
+            OnWall(c, true, new Vector2(4.9f, 7.2f), new Vector2(17f, 19f), Rgb(0x8A5A3B));
+            Picture(c, true, new Vector2(5.1f, 5.6f), new Vector2(19f, 25f), Rgb(0xF2F4F8), Rgb(0xF2C14E));
+            Picture(c, true, new Vector2(5.9f, 6.4f), new Vector2(19f, 27f), Rgb(0xF2F4F8), Rgb(0xD9604C));
+            Picture(c, true, new Vector2(6.6f, 7.1f), new Vector2(19f, 24f), Rgb(0xF2F4F8), Rgb(0x4FB6A5));
+            Window(c, false, new Vector2(1.6f, 3.6f), new Vector2(14f, 33f), OfficeSky());
+            Box(c, 0.3f, 1.4f, 1.1f, 3.2f, 11f, Rgb(0xB5503C)); // 계산대
+            Atop(c, 11f, new Rect(0.5f, 1.8f, 0.6f, 0.6f), 6f, Rgb(0x8E99A8));
+            Atop(c, 11f, new Rect(0.6f, 3.4f, 0.5f, 0.5f), 4f, Rgb(0xF6D5CC));
+            Box(c, 5.4f, 1.2f, 1.2f, 1.2f, 8f, Rgb(0xDDB68A)); // 손님 탁자
+            Box(c, 5.6f, 5.6f, 1.2f, 1.2f, 8f, Rgb(0xDDB68A));
+            Plant(c, 7.1f, 0.2f);
+            return Finish("shop", c, Cell(3.4f, 4.4f), Folk("peer", 6.4f, 3.2f));
+        }
+
+        private static Scene Festival()
+        {
+            var c = new PixelCanvas(Size, Size);
+            c.Rect(0, 0, Size, Size, Sky(0xC4E9F6));
+            Clouds(c);
+            PixelIso.Checker(c, s_room, Cells, Cells, Lawn(), LawnDark());
+            Slab(c, Lawn());
+            Fence(c);
+            Flags(c);
+            Box(c, 0.4f, 2f, 1.4f, 3f, 6f, Rgb(0xB5503C)); // 무대
+            Box(c, 6f, 0.6f, 1.6f, 1.1f, 12f, Rgb(0xF6F0D8)); // 음식 가판
+            Atop(c, 12f, new Rect(6f, 0.6f, 1.6f, 1.1f), 3f, Rgb(0xE4572E));
+            Balloons(c, PixelIso.P(s_room, 0.8f, 1.6f));
+            Balloons(c, PixelIso.P(s_room, 7.4f, 4.4f));
+            return Finish("festival", c, Cell(3.4f, 4.6f), Folk("peer", 1f, 5.4f), Folk("peer2", 6.6f, 2f),
+                Folk("peer", 5.6f, 3.8f));
+        }
+
+        // 두 벽 위를 따라 건 색 깃발.
+        private static void Flags(PixelCanvas c)
+        {
+            Color32[] colors = { Rgb(0xE4572E), Rgb(0xF2C14E), Rgb(0x3F86C9), Rgb(0x4F9E44) };
+            for (int k = 0; k < Cells * 2; k++)
+            {
+                var g = new Vector2(k * 0.5f + 0.05f, k * 0.5f + 0.4f);
+                OnWall(c, true, g, new Vector2(20f, 26f), colors[k % colors.Length]);
+                OnWall(c, false, g, new Vector2(20f, 26f), colors[(k + 2) % colors.Length]);
+            }
+        }
+
         // ---- 학원·체육관 ---------------------------------------------------------------------
 
         private static Scene Academy()
@@ -206,6 +261,30 @@ namespace NthLife.UI
             level >= LeadLevel ? new[] { Cell(s_front), Cell(s_rookie), Cell(s_window) }
             : new[] { Cell(s_front), Cell(level >= WindowLevel ? s_rookie : s_window), Cell(s_lead) };
 
+        /// <summary>책상 위에 쌓아 보이는 서류는 여기까지예요 (초안, 게시판 3-2-2).</summary>
+        public const int MaxPapers = 6;
+
+        private static readonly Dictionary<(Vector2, int), Sprite> s_papers = new Dictionary<(Vector2, int), Sprite>();
+
+        /// <summary>내 책상 위에 count장 쌓인 서류예요. 장면과 같은 크기라 책상 그림 위에 겹쳐 놓아요.</summary>
+        public static Sprite Papers(int level, int top, int count)
+        {
+            Vector2 desk = level >= top ? s_ceo : level >= LeadLevel ? s_lead
+                : level >= WindowLevel ? s_window : s_rookie;
+            count = Mathf.Clamp(count, 1, MaxPapers);
+            if (!s_papers.TryGetValue((desk, count), out Sprite sprite) || sprite == null)
+            {
+                var canvas = new PixelCanvas(Size, Size);
+                var sheet = new Rect(desk.x - 0.62f, desk.y + 0.62f, 0.35f, 0.4f); // 노트북 왼쪽, 내 몸을 안 가려요
+                PixelIso.Box(canvas, s_room + Vector2.down * 9f, sheet, 1f + count, // 책상 높이 위에
+                    Rgb(0xFFFFFF), Rgb(0xE9EDF3), Rgb(0xCDD4DF));
+
+                sprite = s_papers[(desk, count)] = Picture(canvas, "papers");
+            }
+
+            return sprite;
+        }
+
         /// <summary>대표실의 내 자리.</summary>
         public static Vector2 CeoSeat => Cell(s_ceo);
 
@@ -217,19 +296,61 @@ namespace NthLife.UI
         private static Scene Company()
         {
             var c = new PixelCanvas(Size, Size);
-            var desks = new List<Desk>();
             Shell(c, Rgb(0xE4EAF2), Rgb(0xDCE4EE), Rgb(0xC9D5E5), Rgb(0xB8C4D8), Rgb(0xAEBBD0));
             Skyline(c);
             Picture(c, false, new Vector2(1.5f, 3.5f), new Vector2(18f, 32f), Rgb(0x6C7A93), Rgb(0xF2F4F8));
             Box(c, 0.3f, 3.2f, 0.7f, 0.7f, 18f, Rgb(0x6FB7D8));
             Plant(c, 7.1f, 0.2f);
+            return Workroom("company", c);
+        }
+
+        // 연구원의 실험실이에요 (게시판 13): 식 적은 칠판과 플라스크를 올린 실험대.
+        private static Scene Lab()
+        {
+            var c = new PixelCanvas(Size, Size);
+            Shell(c, Rgb(0xE3F0EC), Rgb(0xEEF5F3), Rgb(0xDBE9E6), Rgb(0xC3CDD1), Rgb(0xB7C2C7));
+            OnWall(c, true, new Vector2(1.2f, 6.6f), new Vector2(11f, 34f), Rgb(0x8E99A8));
+            OnWall(c, true, new Vector2(1.4f, 6.4f), new Vector2(13f, 32f), Rgb(0xFBFDFF));
+            OnWall(c, true, new Vector2(1.9f, 4.2f), new Vector2(26f, 27f), Rgb(0x3F6EA5));
+            OnWall(c, true, new Vector2(2.4f, 5.6f), new Vector2(21f, 22f), Rgb(0x3F6EA5));
+            OnWall(c, true, new Vector2(1.9f, 3.2f), new Vector2(17f, 18f), Rgb(0xD9604C));
+            Window(c, false, new Vector2(1.6f, 3.6f), new Vector2(14f, 33f), OfficeSky());
+            Box(c, 0.2f, 2.6f, 0.9f, 2.3f, 10f, Rgb(0xDDE3E8));
+            Atop(c, 10f, new Rect(0.4f, 2.9f, 0.3f, 0.3f), 7f, Rgb(0x4FB6A5));
+            Atop(c, 10f, new Rect(0.4f, 3.6f, 0.3f, 0.3f), 10f, Rgb(0xD97BA6));
+            Atop(c, 10f, new Rect(0.4f, 4.3f, 0.3f, 0.3f), 5f, Rgb(0xF2C14E));
+            Plant(c, 7.1f, 0.2f);
+            return Workroom("lab", c);
+        }
+
+        // 공무원의 관공서예요 (게시판 13): 안내판과 서류장.
+        private static Scene GovOffice()
+        {
+            var c = new PixelCanvas(Size, Size);
+            Shell(c, Rgb(0xEFEBE0), Rgb(0xF4F0E6), Rgb(0xE5DECD), Rgb(0xBFB29A), Rgb(0xB5A88F));
+            OnWall(c, true, new Vector2(1.2f, 6.6f), new Vector2(14f, 33f), Rgb(0x8A5A3B));
+            OnWall(c, true, new Vector2(1.4f, 6.4f), new Vector2(16f, 31f), Rgb(0x2F5D50));
+            Picture(c, true, new Vector2(1.8f, 3f), new Vector2(19f, 28f), Rgb(0xF2F4F8), Rgb(0xFFF3C4));
+            Picture(c, true, new Vector2(3.4f, 4.6f), new Vector2(19f, 28f), Rgb(0xF2F4F8), Rgb(0xCFE3F5));
+            Picture(c, true, new Vector2(5f, 6.2f), new Vector2(19f, 28f), Rgb(0xF2F4F8), Rgb(0xF6D5CC));
+            Window(c, false, new Vector2(1.6f, 3.6f), new Vector2(14f, 33f), OfficeSky());
+            Box(c, 0.2f, 2.4f, 0.8f, 1.2f, 22f, Rgb(0x8E99A8));
+            Box(c, 0.2f, 3.8f, 0.8f, 1.2f, 22f, Rgb(0x8E99A8));
+            Plant(c, 7.1f, 0.2f);
+            return Workroom("gov_office", c);
+        }
+
+        // 일하는 방의 자리 배치는 직업마다 같아요. 그래야 직급 자리·서류·팀원이 그대로 맞아요.
+        private static Scene Workroom(string name, PixelCanvas c)
+        {
+            var desks = new List<Desk>();
             foreach (Vector2 at in new[] { s_lead, s_boss, s_window, s_front, s_rookie }) // 먼 것부터
             {
                 SeatDesk(c, desks, at.x, at.y, true);
             }
 
             Person boss = Typing("female_worker", s_boss);
-            Scene office = Finish("company", c, Cell(5.75f, 5.75f), boss, Typing("male_worker", s_front));
+            Scene office = Finish(name, c, Cell(5.75f, 5.75f), boss, Typing("male_worker", s_front));
             return Seated(office, desks, s_rookie.x, s_rookie.y);
         }
 

@@ -1,0 +1,487 @@
+{
+ "bank": "job_interview",
+ "field": "researcher",
+ "version": 2,
+ "questions": [
+  {
+   "id": "JI-RES-E-01",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "실험 결과를 견주려고, 알아보려는 조건을 주지 않고 두는 집단은?",
+   "options": [
+    "실험군",
+    "모집단",
+    "대조군",
+    "표본 전체",
+    "추적 집단"
+   ],
+   "answer_index": 2,
+   "explanation": "대조군은 조건을 준 집단과 견줄 기준이 되는 집단이에요.",
+   "template": "ji_res_e_01"
+  },
+  {
+   "id": "JI-RES-E-02",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "실험에서 효과를 알아보려고 연구자가 일부러 바꾸는 변수는?",
+   "options": [
+    "종속 변수",
+    "통제 변수",
+    "잡음 변수",
+    "독립 변수",
+    "결과 변수"
+   ],
+   "answer_index": 3,
+   "explanation": "연구자가 바꾸는 원인 쪽이 독립 변수예요.",
+   "template": "ji_res_e_02"
+  },
+  {
+   "id": "JI-RES-E-03",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "물의 온도를 바꿔 가며 설탕이 녹는 시간을 재요. 종속 변수는?",
+   "options": [
+    "설탕이 녹는 시간",
+    "물의 온도",
+    "넣는 설탕의 종류",
+    "비커의 크기",
+    "처음에 넣은 물의 양"
+   ],
+   "answer_index": 0,
+   "explanation": "바꾼 온도에 따라 달라지는 설탕이 녹는 시간이 종속 변수예요.",
+   "template": "ji_res_e_03"
+  },
+  {
+   "id": "JI-RES-E-04",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "실험한 날짜, 조건, 결과를 그때그때 적어 남기는 것은?",
+   "options": [
+    "특허 명세서",
+    "논문 초록",
+    "견적서",
+    "참고 문헌 목록",
+    "연구 노트"
+   ],
+   "answer_index": 4,
+   "explanation": "연구 노트는 실험 과정과 결과를 그때그때 남기는 기록이에요.",
+   "template": "ji_res_e_04"
+  },
+  {
+   "id": "JI-RES-E-05",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "논문 앞머리에서 연구 내용을 짧게 간추려 보여 주는 부분은?",
+   "options": [
+    "참고 문헌",
+    "초록",
+    "부록",
+    "감사의 글",
+    "저자 약력"
+   ],
+   "answer_index": 1,
+   "explanation": "초록은 논문의 목적과 방법, 결과를 짧게 간추린 글이에요.",
+   "template": "ji_res_e_05"
+  },
+  {
+   "id": "JI-RES-E-06",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "남의 글이나 연구 결과를 출처 없이 자기 것처럼 쓰는 일은?",
+   "options": [
+    "직접 인용",
+    "간접 요약",
+    "각주 달기",
+    "동료 검토",
+    "표절"
+   ],
+   "answer_index": 4,
+   "explanation": "출처를 밝히지 않고 자기 것처럼 쓰면 표절이에요.",
+   "template": "ji_res_e_06"
+  },
+  {
+   "id": "JI-RES-E-07",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "실험을 하기 전에 \"이럴 것이다\" 하고 세워 두는 잠정적인 답은?",
+   "options": [
+    "결론",
+    "측정 자료",
+    "가설",
+    "관찰 기록",
+    "실험 오차"
+   ],
+   "answer_index": 2,
+   "explanation": "가설은 실험으로 확인하려고 미리 세운 잠정적인 답이에요.",
+   "template": "ji_res_e_07"
+  },
+  {
+   "id": "JI-RES-E-08",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "같은 방법으로 다시 실험해도 비슷한 결과가 나오는 성질은?",
+   "options": [
+    "재현성",
+    "독창성",
+    "경제성",
+    "휘발성",
+    "다양성"
+   ],
+   "answer_index": 0,
+   "explanation": "다시 해도 비슷한 결과가 나오면 재현성이 있다고 해요.",
+   "template": "ji_res_e_08"
+  },
+  {
+   "id": "JI-RES-E-09",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "처음 쓰는 화학 약품을 다루기 전에 가장 먼저 할 일은?",
+   "options": [
+    "냄새를 가까이 맡아 확인해요",
+    "맨손으로 조금 만져 봐요",
+    "이름표 없는 병에 옮겨 담아요",
+    "위험 정보와 취급법을 확인해요",
+    "다른 약품에 먼저 섞어 봐요"
+   ],
+   "answer_index": 3,
+   "explanation": "약품은 다루기 전에 위험 정보와 취급법부터 확인해야 안전해요.",
+   "template": "ji_res_e_09"
+  },
+  {
+   "id": "JI-RES-E-10",
+   "career": "researcher",
+   "difficulty": "easy",
+   "text": "몸에 해로운 기체가 나오는 실험을 하기에 알맞은 곳은?",
+   "options": [
+    "창문을 닫은 작은 방",
+    "배기가 되는 흄 후드 안",
+    "약품을 넣어 두는 냉장고 안",
+    "여럿이 쓰는 사무실 책상 위",
+    "사람이 오가는 복도"
+   ],
+   "answer_index": 1,
+   "explanation": "흄 후드는 해로운 기체를 밖으로 빼내 들이마시지 않게 해 줘요.",
+   "template": "ji_res_e_10"
+  },
+  {
+   "id": "JI-RES-N-01",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "아이스크림 판매량과 물놀이 사고가 함께 늘었어요. 알맞은 해석은?",
+   "options": [
+    "아이스크림이 사고를 일으켜요",
+    "물놀이 사고가 아이스크림을 팔아요",
+    "더위 같은 다른 원인이 있을 수 있어요",
+    "아이스크림을 안 팔면 사고가 없어져요",
+    "두 값은 우연이라 더 볼 필요가 없어요"
+   ],
+   "answer_index": 2,
+   "explanation": "함께 늘었다고 원인과 결과는 아니고, 더위가 둘 다 늘릴 수 있어요.",
+   "template": "ji_res_n_01"
+  },
+  {
+   "id": "JI-RES-N-02",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "약 효과를 시험할 때 누가 진짜 약을 받는지 참가자가 모르게 하는 까닭은?",
+   "options": [
+    "참가자 수를 절반으로 줄이려고",
+    "기대하는 마음이 섞이는 걸 막으려고",
+    "약을 만드는 비용을 아끼려고",
+    "실험 기간을 더 짧게 끝내려고",
+    "측정 기구의 오차를 모두 없애려고"
+   ],
+   "answer_index": 1,
+   "explanation": "모르게 해야 기대 때문에 생기는 차이를 걸러낼 수 있어요.",
+   "template": "ji_res_n_02"
+  },
+  {
+   "id": "JI-RES-N-03",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "어떤 조건 하나의 효과를 알아보는 바른 실험 방법은?",
+   "options": [
+    "여러 조건을 한꺼번에 바꿔 가며 비교해요",
+    "좋은 결과가 나온 시도만 남겨 비교해요",
+    "집단마다 재는 방법을 다르게 해서 비교해요",
+    "그 조건만 바꾸고 나머지는 같게 해요",
+    "한 번만 재고 바로 결론을 내려요"
+   ],
+   "answer_index": 3,
+   "explanation": "한 조건만 바꿔야 달라진 결과가 그 조건 때문인지 알 수 있어요.",
+   "template": "ji_res_n_03"
+  },
+  {
+   "id": "JI-RES-N-04",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "저울이 늘 실제보다 2g 크게 나와요. 이런 오차를 뭐라고 해요?",
+   "options": [
+    "우연 오차",
+    "표본 오차",
+    "반올림 오차",
+    "상대 오차",
+    "계통 오차"
+   ],
+   "answer_index": 4,
+   "explanation": "늘 같은 쪽으로 치우치는 오차는 계통 오차예요.",
+   "template": "ji_res_n_04"
+  },
+  {
+   "id": "JI-RES-N-05",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "다섯 번 잰 값이 서로 아주 비슷한데 참값과는 멀어요. 알맞은 말은?",
+   "options": [
+    "정확하지만 정밀하지 않아요",
+    "정밀하지만 정확하지 않아요",
+    "정확하면서 정밀하기도 해요",
+    "정확하지도 정밀하지도 않아요",
+    "값이 비슷하니 참값이라고 봐요"
+   ],
+   "answer_index": 1,
+   "explanation": "값끼리 모인 정도가 정밀도, 참값에 가까운 정도가 정확도예요.",
+   "template": "ji_res_n_05"
+  },
+  {
+   "id": "JI-RES-N-06",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "설문 대상을 고를 때 치우침을 줄이는 방법은?",
+   "options": [
+    "답하고 싶은 사람만 스스로 참여하게 해요",
+    "연구자와 친한 사람들에게만 물어봐요",
+    "모집단에서 무작위로 뽑아요",
+    "원하는 답을 할 것 같은 사람을 골라요",
+    "한 동네의 한 시간대에서만 모아요"
+   ],
+   "answer_index": 2,
+   "explanation": "무작위로 뽑으면 고르는 사람의 뜻이 끼어들지 않아 덜 치우쳐요.",
+   "template": "ji_res_n_06"
+  },
+  {
+   "id": "JI-RES-N-07",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "논문을 싣기 전에 같은 분야 전문가가 읽고 평가하는 절차는?",
+   "options": [
+    "동료 심사",
+    "특허 출원",
+    "품질 인증",
+    "임상 시험",
+    "내부 결재"
+   ],
+   "answer_index": 0,
+   "explanation": "동료 심사는 같은 분야 전문가가 방법과 결론을 살피는 절차예요.",
+   "template": "ji_res_n_07"
+  },
+  {
+   "id": "JI-RES-N-08",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "값이 10, 11, 12, 13, 94예요. 튀는 값에 덜 흔들리는 대푯값은?",
+   "options": [
+    "평균",
+    "최댓값",
+    "범위",
+    "합계",
+    "중앙값"
+   ],
+   "answer_index": 4,
+   "explanation": "중앙값은 가운데 순서의 값이라 튀는 값 하나에 덜 흔들려요.",
+   "template": "ji_res_n_08"
+  },
+  {
+   "id": "JI-RES-N-09",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "다른 값과 크게 다른 측정값이 하나 나왔어요. 바른 태도는?",
+   "options": [
+    "말없이 지우고 남은 값으로 보고해요",
+    "예상한 값에 가깝게 고쳐 적어요",
+    "결과가 잘 나온 시도만 골라 보고해요",
+    "원인을 살피고 처리 기준을 기록해요",
+    "지난 실험의 값을 복사해 채워 넣어요"
+   ],
+   "answer_index": 3,
+   "explanation": "원인을 확인하고 어떻게 처리했는지 남겨야 믿을 수 있어요.",
+   "template": "ji_res_n_09"
+  },
+  {
+   "id": "JI-RES-N-10",
+   "career": "researcher",
+   "difficulty": "normal",
+   "text": "하지도 않은 실험의 자료를 지어내는 연구 부정행위는?",
+   "options": [
+    "변조",
+    "위조",
+    "표절",
+    "인용",
+    "교정"
+   ],
+   "answer_index": 1,
+   "explanation": "없는 자료를 만들면 위조, 있는 자료를 바꾸면 변조예요.",
+   "template": "ji_res_n_10"
+  },
+  {
+   "id": "JI-RES-H-01",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "통계 검정에서 \"p값이 아주 작다\"를 바르게 풀이한 것은?",
+   "options": [
+    "가설이 틀릴 확률이 바로 p값이에요",
+    "효과가 크고 실제로도 중요하다는 뜻이에요",
+    "실험 과정에 실수가 없었다는 뜻이에요",
+    "다시 해도 꼭 같은 값이 나온다는 뜻이에요",
+    "귀무가설이 맞다면 드문 결과예요"
+   ],
+   "answer_index": 4,
+   "explanation": "p값은 귀무가설이 맞을 때 이만큼 치우친 결과가 나올 확률이에요.",
+   "template": "ji_res_h_01"
+  },
+  {
+   "id": "JI-RES-H-02",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "드문 병을 검사하면 양성 가운데 실제 환자가 적을 수 있는 까닭은?",
+   "options": [
+    "건강한 사람이 많아 거짓 양성이 쌓여요",
+    "드문 병은 검사가 환자를 모두 놓쳐요",
+    "드문 병의 양성은 음성과 같은 뜻이에요",
+    "검사를 많이 할수록 환자 수가 줄어들어요",
+    "환자에게는 양성이 두 번 나오지 않아요"
+   ],
+   "answer_index": 0,
+   "explanation": "건강한 사람이 훨씬 많아 거짓 양성이 진짜 환자보다 많아질 수 있어요.",
+   "template": "ji_res_h_02"
+  },
+  {
+   "id": "JI-RES-H-03",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "1,000명 중 환자는 10명이에요. 검사에서 환자 10명 모두와\n건강한 40명이 양성이에요. 양성 중 환자의 비율은?",
+   "options": [
+    "1%",
+    "25%",
+    "20%",
+    "80%",
+    "96%"
+   ],
+   "answer_index": 2,
+   "explanation": "양성 50명 가운데 환자가 10명이라 10 ÷ 50 = 0.2, 20%예요.",
+   "template": "ji_res_h_03"
+  },
+  {
+   "id": "JI-RES-H-04",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "여러 조건의 실험 순서를 무작위로 섞는 까닭은?",
+   "options": [
+    "전체 측정 횟수를 크게 줄일 수 있어서",
+    "원하는 결과를 먼저 확인할 수 있어서",
+    "비싼 장비를 덜 써도 되어서",
+    "환경 변화가 한 조건에 몰리지 않아서",
+    "조건을 따로 기록하지 않아도 되어서"
+   ],
+   "answer_index": 3,
+   "explanation": "순서를 섞으면 장비나 환경의 변화가 여러 조건에 고르게 퍼져요.",
+   "template": "ji_res_h_04"
+  },
+  {
+   "id": "JI-RES-H-05",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "온도 3가지와 농도 4가지의 모든 조합을 2번씩 실험해요. 총 몇 번이에요?",
+   "options": [
+    "9번",
+    "12번",
+    "14번",
+    "48번",
+    "24번"
+   ],
+   "answer_index": 4,
+   "explanation": "조합 12가지를 2번씩 하므로 3 × 4 × 2 = 24번이에요.",
+   "template": "ji_res_h_05"
+  },
+  {
+   "id": "JI-RES-H-06",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "이미 세상에 알려진 것과 같지 않아야 한다는 특허 요건은?",
+   "options": [
+    "경제성",
+    "신규성",
+    "심미성",
+    "대중성",
+    "안전성"
+   ],
+   "answer_index": 1,
+   "explanation": "신규성은 이미 알려지거나 쓰인 발명이 아니어야 한다는 요건이에요.",
+   "template": "ji_res_h_06"
+  },
+  {
+   "id": "JI-RES-H-07",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "평균이 같은 두 자료에서 A의 표준편차가 B보다 커요. 알맞은 말은?",
+   "options": [
+    "A의 값을 모두 더하면 B보다 늘 커요",
+    "A가 B보다 자료 수가 반드시 많아요",
+    "B의 값은 모두 A의 값보다 커요",
+    "A의 값들이 평균에서 더 넓게 퍼졌어요",
+    "A를 잰 방법이 늘 더 정확해요"
+   ],
+   "answer_index": 3,
+   "explanation": "표준편차가 크면 값들이 평균에서 더 멀리 퍼져 있어요.",
+   "template": "ji_res_h_07"
+  },
+  {
+   "id": "JI-RES-H-08",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "무작위로 뽑는 표본의 크기를 늘리면 일반적으로 어떻게 돼요?",
+   "options": [
+    "모든 측정 오차가 완전히 0이 돼요",
+    "평균 추정값의 흔들림이 줄어요",
+    "치우친 저울의 눈금이 저절로 고쳐져요",
+    "결과의 차이가 늘 유의하지 않게 돼요",
+    "모집단 값들의 퍼짐이 점점 사라져요"
+   ],
+   "answer_index": 1,
+   "explanation": "표본이 클수록 평균 추정값이 덜 흔들려요.",
+   "template": "ji_res_h_08"
+  },
+  {
+   "id": "JI-RES-H-09",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "10~30도에서 얻은 직선 관계를 100도에도 그대로 쓰면 어떨까요?",
+   "options": [
+    "직선 관계라서 어느 온도에서나 정확해요",
+    "온도가 높아질수록 오차가 0에 가까워져요",
+    "계산한 값은 직접 잰 값과 똑같이 쳐요",
+    "관계가 있으니 인과도 함께 증명돼요",
+    "잰 범위 밖이라 맞는다고 할 수 없어요"
+   ],
+   "answer_index": 4,
+   "explanation": "재 보지 않은 범위에서는 관계가 달라질 수 있어 확인이 필요해요.",
+   "template": "ji_res_h_09"
+  },
+  {
+   "id": "JI-RES-H-10",
+   "career": "researcher",
+   "difficulty": "hard",
+   "text": "끝까지 살아남은 사례만 모아 분석할 때 생기는 치우침은?",
+   "options": [
+    "확증 편향",
+    "위약 효과",
+    "생존자 편향",
+    "관찰자 효과",
+    "반올림 오차"
+   ],
+   "answer_index": 2,
+   "explanation": "사라진 사례가 빠져 결과가 치우치는 것이 생존자 편향이에요.",
+   "template": "ji_res_h_10"
+  }
+ ]
+}

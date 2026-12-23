@@ -49,6 +49,7 @@ namespace NthLife.UI
         private UniversityPresenter _universityPresenter;
         private PrototypeRulesData _rules;
         private IRandom _random;
+        private IRandom _delegateRandom; // 수능 [맡기기] 점수. 기존 무작위 순서가 바뀌지 않게 따로 써요 (91차 670)
         private TownLoop _loop;
         private bool _touring;
         private float _delay;
@@ -73,10 +74,10 @@ namespace NthLife.UI
         /// </summary>
         public void BuildViews()
         {
-            var ui = new UiFactory(_assets);
+            _ui ??= new UiFactory(_assets);
             foreach (ScreenView view in Views())
             {
-                view.EnsureBuilt(ui);
+                view.EnsureBuilt(_ui);
             }
         }
 
@@ -160,6 +161,7 @@ namespace NthLife.UI
             _random = new SystemRandom(Environment.TickCount);
             _familyRandom = _familyRandom ?? _random; // 가족 굴림도 같은 무작위예요 (F14). 테스트가 먼저 넣었으면 그것이에요
             _rivalRandom = _rivalRandom ?? new SystemRandom(Environment.TickCount + 1);
+            _delegateRandom = _delegateRandom ?? new SystemRandom(Environment.TickCount + 3);
             _schools = schools;
             _choices = choices;
             NewSchoolSession();
@@ -263,7 +265,7 @@ namespace NthLife.UI
             _grade.Map.Teleport(Place.Home);
             ShowOnly(_grade);
             NextSlot();
-            _heardMoney = _session.Money; // 시작 돈과 첫 용돈은 학교 카드에서 번 돈이 아니라서 조용해요 (게시판 7)
+            _heardMoney = HeardMoneyNow; // 시작 돈과 첫 용돈은 학교 카드에서 번 돈이 아니라서 조용해요 (게시판 7)
             ShowSaveNoticeOnce(); // 앱을 켜고 첫 인생에서만 (결정 426)
         }
 
@@ -271,12 +273,15 @@ namespace NthLife.UI
         // 시작하거나(Start) 칸을 시작하지(NextSlot) 않아요: 새 판(BeginLife)과 이어 하기(TryResumeLife)가 같이 써요.
         private void BuildSessions()
         {
-            _admissionSession = new AdmissionSession(_session, _schools, _universities, _random);
+            _admissionSession = new AdmissionSession(_session, _schools, _universities, _random, _delegateRandom);
             _admissionPresenter = new AdmissionPresenter(_session, _admissionSession, _rules, _schools, _universities);
             _university = new UniversitySession(_session, _admissionSession, _universities, _random);
+            _university.TermGraded += letter => _grade.Map.Float($"이번 학기 학점 {letter}");
             _universityPresenter = new UniversityPresenter(_session, _university, _rules);
             _presenter.SetUniversity(_university);
             NewJob(); // 직장·돈을 비우고 발표자의 직장도 비워요
+            NewSchoolEvents();
+            _grade.Hud.DropFloat();
             _loop = NewLoop();
             ClearSpan();
             ClearNight();
@@ -286,8 +291,7 @@ namespace NthLife.UI
             _delay = 0f;
             _afterPopup = null; // 앞 판(깨진 이어 하기 포함)의 팝업·이직 시즌 동작을 남기지 않아요 (최종 리뷰)
             _afterTransfer = null;
-            _loveNote = FamilyNote.None; // 앞 판에서 못 띄운 연애 쪽지를 남기지 않아요
-            _familyFloats.Clear();
+            ClearFamily();
         }
 
         // 아래 버튼 위 안내: 다음에 할 일을 고르라고 하고, 예약한 뒤에는 무엇이 예약됐는지 알려 줘요 (결정 310).
@@ -372,10 +376,12 @@ namespace NthLife.UI
             }
         }
 
-        private bool PopupOpen() =>
+        private bool PopupOpen() => CardOpen() || _moneyMenu.gameObject.activeSelf;
+
+        // [돈] 메뉴를 뺀 창이에요. 메뉴를 보는 동안에는 시간이 흘러서 (E-10), 날이 가는지는 이것으로 봐요.
+        private bool CardOpen() =>
             _hospital.gameObject.activeSelf || _earlyEnd.gameObject.activeSelf || _closetView.gameObject.activeSelf
             || _familyEvent.gameObject.activeSelf || _workCard.gameObject.activeSelf || _tapRush.gameObject.activeSelf
-            || _moneyMenu.gameObject.activeSelf // [돈] 메뉴가 떠 있으면 시간이 멈춰요 (결정 370)
             || _achievements.gameObject.activeSelf; // 업적·출석 화면도 옷장처럼 시간이 멈춰요
 
         private void NextSlot()
@@ -559,7 +565,7 @@ namespace NthLife.UI
 
             ChoiceScreenData data = _presenter.Choice(_loop.Slot, OnChoicePicked, OnForcedRestPicked);
             _grade.Map.SetClock(ClockNow); // 마을 시계는 마을이 보일 때만 가서 앞 칸의 마지막 밤이에요 (게시판 42)
-            _grade.Map.SetSeason(SeasonNow);
+            _grade.Map.SetSeason(SeasonNow, OnBreak);
             data.Scene = _grade.Map.PlacePicture;
             _choice.Bind(data);
             ShowOnly(_choice);
@@ -611,7 +617,8 @@ namespace NthLife.UI
             _grade.SetStatus(yearOver ? "한 해가 지났어요" + coins : string.Empty);
             _grade.Map.SetNext(null);
             _delay = RestSeconds;
-            ShowFamilyEvent(RollFamilyAtSlotEnd()); // 칸마다 한 번 (결과 화면을 거치는 칸은 OnResultConfirmed에서)
+            RollFamilyAtSlotEnd(); // 칸마다 한 번 (결과 화면을 거치는 칸은 OnResultConfirmed에서)
+            ShowFamilyCards();
         }
 
         // 칸이 끝난 직후에는 끝난 해를, 진행 중에는 지금 해를 보여 줘요.
@@ -633,12 +640,19 @@ namespace NthLife.UI
             town.Hud = _presenter.Grade(false).Hud;
             _grade.Bind(town);
             _grade.Map.SetAffordable(_loop, Employed); // 직장의 [취미]는 닫혀 보이지 않아요 (구현계획_직장말풍선 E4)
+            ShowFamilyAtHome();
+            ShowHeadMark();
             ShowOffice(true);
         }
 
         // 직장의 [취미] 버튼은 워라밸 카드를 열어요 (구현계획_직장말풍선 E4). 그 밖에는 그 장소로 가요.
         private void OnPlaceTapped(Place place)
         {
+            if (!_touring && (Retired || PhoneOpen))
+            {
+                return; // 노후나 핸드폰 뒤의 장소 단추는 안 눌려요 (게시판 3-5)
+            }
+
             SoundPlayer.Play(SfxId.Tap);
             if (Employed != null && place == Place.Playground && _span == null && !_touring)
             {
@@ -658,6 +672,7 @@ namespace NthLife.UI
             }
 
             _grade.Map.Bubble(string.Empty);
+            ShowPlanBar(place);
             if (queue)
             {
                 _grade.Map.SetNext(_loop.Queued);
@@ -750,9 +765,13 @@ namespace NthLife.UI
         private void StartTour()
         {
             _touring = true;
+            _grade.Hud.DropFloat();
             ClearNight();
             LeaveOffice();
             _grade.Map.SetPerson(_look, null); // 구경하는 동안은 옷장 옷이 아니라 고교 교복이에요 (게시판 83-4)
+            _grade.Map.SetFamily(null);
+            _grade.Map.SetSweetheart(null);
+            _grade.Map.SetMark(StatusMark.None, string.Empty);
             _grade.Bind(_presenter.Tour());
             _grade.SetStatus("장소를 눌러 고교 생활을 구경해요");
             _grade.Map.SetDate(null);
@@ -772,28 +791,14 @@ namespace NthLife.UI
         // 선택·입원 칸은 날짜가 모두 지난 뒤 결과 화면을 보여 줘요. [확인]하면 마을에서 잠깐 쉬고 다음 칸이에요.
         private void OnResultConfirmed()
         {
-            FamilyEvent family = RollFamilyAtSlotEnd();
+            RollFamilyAtSlotEnd();
             RefreshTown();
             _grade.SetStatus(string.Empty);
             ShowOnly(_grade);
             _grade.Map.SetAction(_atOffice ? "type" : "idle");
             _delay = RestSeconds;
             SaveLifeIfAllowed(); // 칸 쉬는 시간 시작 (S3 ③)
-            ShowFamilyEvent(family);
-        }
-
-        // 연애를 시작하거나 헤어지면 팝업을 띄우고, 확인할 때까지 시간이 멈춰요 (대학 4년 설계 4-7). 대학 사건이 없으면
-        // 직장 가족 카드(연애·청혼)를 띄워요 (구현계획_가족 Task 5).
-        private void ShowFamilyEvent(FamilyEvent family)
-        {
-            if (family == FamilyEvent.None)
-            {
-                ShowFamilyCards();
-                return;
-            }
-
-            _familyEvent.Bind(_universityPresenter.FamilyPopup(family));
-            _familyEvent.Show();
+            ShowFamilyCards();
         }
 
         // 고교 3년(또는 재수 한 해)이 끝나면 진로 성향 고르기부터 이어가요 (수능·대학 입학 설계 4-1).
@@ -811,6 +816,14 @@ namespace NthLife.UI
         // 수능을 시작해요. 고른 성향을 바로 저장해요 (S3 ③).
         private void OnTrackPicked(string track)
         {
+            if (track == AdmissionPresenter.WorkKey)
+            {
+                _admissionSession.GoStraightToWork();
+                SaveLifeIfAllowed();
+                ShowEnrollResult();
+                return;
+            }
+
             _admissionSession.StartExam(track);
             SaveLifeIfAllowed();
             ShowExamArea();
@@ -934,6 +947,8 @@ namespace NthLife.UI
             MarkWork(summary);
             MarkEnding(summary);
             int bonus = SettleLife(summary, (long)Math.Max(0f, seconds));
+            summary.Record = string.Join("\n",
+                new[] { summary.Record, PhonePresenter.AlbumLine(_phone) }.Where(line => !string.IsNullOrEmpty(line)));
             _final.Bind(summary);
             _grade.SetCoins(_closet.Coins);
             _final.ShowCoins(bonus > 0 ? $"엔딩 코인 +{bonus} · 모은 코인 {_closet.Coins}" : string.Empty);
@@ -941,16 +956,24 @@ namespace NthLife.UI
         }
 
         // 입학 줄 아래에 대학을 끝까지 다닌 판만 졸업 요약을 이어 붙이고, 끝에 지금 가족을 적어요 (게시판 68).
-        // 조기 종료한 판에는 붙이지 않아요.
+        // 조기 종료한 판에는 붙이지 않아요. 노후에 생활비 빚으로 끝난 판은 다 산 인생이라 붙여요 (시뮬레이터 확인).
         private string EnrollmentLine()
         {
-            if (_session.IsEarlyEnded)
+            if (_session.IsEarlyEnded && !_session.EndedByDebt)
+            {
+                return string.Empty;
+            }
+
+            // 진학을 정하기 전의 판은 적을 것이 없어요.
+            if (!_admissionSession.SkippedCollege && _admissionSession.EnrolledUniversityId == null)
             {
                 return string.Empty;
             }
 
             string line = _admissionPresenter.EnrollSummary();
-            string study = _university.IsGraduated ? "\n" + _universityPresenter.GraduationSummary() : string.Empty;
+            // IsGraduated는 조기 종료를 빼서, 빚으로 끝난 판은 대학을 다 다녔는지를 직접 봐요.
+            bool graduated = _university.Started && _session.UniversityComplete;
+            string study = graduated ? "\n" + _universityPresenter.GraduationSummary() : string.Empty;
             return $"{line}{study}\n{FamilyText()}";
         }
 
@@ -958,7 +981,7 @@ namespace NthLife.UI
         {
             if (target != _grade)
             {
-                _grade.Hud.ClearFloat(); // 숨은 동안 남은 월급 글자가 돌아올 때 다시 뜨지 않게 해요
+                _grade.Hud.ClearFloat(); // 떠 있던 월급 글자는 돌아올 때 다시 안 떠요. 아직 안 뜬 아랫줄만 떠요
             }
 
             foreach (ScreenView view in Views())

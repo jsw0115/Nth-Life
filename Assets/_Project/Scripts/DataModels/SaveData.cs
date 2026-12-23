@@ -63,6 +63,20 @@ namespace NthLife.DataModels
         public List<AlbumEntry> life_album = new List<AlbumEntry>();
         /// <summary>다음 인생에 남긴 유산 (결정 239·442). 예전 세이브에 없으면 없는 상태예요.</summary>
         public LegacyData legacy = new LegacyData();
+        /// <summary>산 결제 상품 내역 (게시판 29, 결정 649). 뒤에 붙여요. 예전 세이브에 없으면 빈 목록이에요.</summary>
+        public List<PurchaseData> purchases = new List<PurchaseData>();
+    }
+
+    /// <summary>구매 내역 한 줄이에요. 같은 거래 번호는 한 번만 적어요.</summary>
+    [Serializable]
+    public sealed class PurchaseData
+    {
+        /// <summary>스토어의 거래 번호.</summary>
+        public string transaction_id = "";
+        /// <summary>상품 이름 (outfits.json의 product).</summary>
+        public string product_id = "";
+        /// <summary>받은 때 (UTC 밀리초).</summary>
+        public long bought_at;
     }
 
     /// <summary>인생 앨범 한 줄이에요.</summary>
@@ -212,6 +226,43 @@ namespace NthLife.DataModels
         public RetirementSaveData retirement = new RetirementSaveData();
         /// <summary>소꿉친구 라이벌 (WU-21, 예전 세이브엔 없어요).</summary>
         public RivalSaveData rival = new RivalSaveData();
+        /// <summary>학교 사건 (게시판 2). 사건 하나가 종류·날·과목·놓침 네 숫자예요. 예전 세이브엔 없어요.</summary>
+        public List<int> school_events = new List<int>();
+        /// <summary>고른 학교 사건 수 (게시판 34). 예전 세이브는 0이에요.</summary>
+        public int school_events_done;
+        /// <summary>핸드폰 (게시판 3-5): 지난 날, 글(번호·날·읽음·답·재촉), 용돈 12줄, 사진(종류·나이), 10초 누르기 최고,
+        /// 모의 투자 씨앗·지난 달·쓴 돈·주 수. 예전 세이브는 모두 0이나 빈 목록이에요.</summary>
+        public int phone_days;
+        public List<int> phone_messages = new List<int>();
+        public List<int> phone_allowance = new List<int>();
+        public List<int> phone_photos = new List<int>();
+        public int phone_tap_best;
+        public int phone_seed;
+        public int phone_months;
+        public long phone_spent;
+        public List<int> phone_shares = new List<int>();
+
+        /// <summary>
+        /// 자영업 가게 (게시판 13): 상태(0은 가게 없음), 종류, 자리 운(10억분의 1), 단계, 단골, 올해 순이익, 불경기, 이어진 적자,
+        /// 카드, 해마다 순이익, 창업 대출, 가게 빚, 문 연 칸, 지난 달 수, 60세에 계속하기, 넘기기 예약. 예전 세이브는 모두 0이나 빈 목록이에요.
+        /// </summary>
+        public int shop_state;
+        public int shop_kind;
+        public int shop_place_ppb;
+        public int shop_stage;
+        public int shop_regulars;
+        public long shop_year_profit;
+        public bool shop_slump;
+        public int shop_loss_streak;
+        public bool shop_loss_card;
+        public List<long> shop_years = new List<long>();
+        public long shop_loan_balance;
+        public int shop_loan_months;
+        public long shop_debt;
+        public int shop_start_slot;
+        public int shop_months;
+        public bool shop_kept;
+        public bool shop_sale;
 
         /// <summary>
         /// 모든 칸을 새 기본값으로 되돌려요 (S10: 새 판·엔딩·조기 종료). 예전 칸도 같이 되돌려요.
@@ -228,7 +279,45 @@ namespace NthLife.DataModels
             retirement = fresh.retirement;
             name = fresh.name;
             rival = fresh.rival;
+            school_events = fresh.school_events;
+            school_events_done = fresh.school_events_done;
+            ResetPhone(fresh);
+            ResetShop(fresh);
             ResetSlots(fresh);
+        }
+
+        private void ResetPhone(LifeData fresh)
+        {
+            phone_days = fresh.phone_days;
+            phone_messages = fresh.phone_messages;
+            phone_allowance = fresh.phone_allowance;
+            phone_photos = fresh.phone_photos;
+            phone_tap_best = fresh.phone_tap_best;
+            phone_seed = fresh.phone_seed;
+            phone_months = fresh.phone_months;
+            phone_spent = fresh.phone_spent;
+            phone_shares = fresh.phone_shares;
+        }
+
+        private void ResetShop(LifeData fresh)
+        {
+            shop_state = fresh.shop_state;
+            shop_kind = fresh.shop_kind;
+            shop_place_ppb = fresh.shop_place_ppb;
+            shop_stage = fresh.shop_stage;
+            shop_regulars = fresh.shop_regulars;
+            shop_year_profit = fresh.shop_year_profit;
+            shop_slump = fresh.shop_slump;
+            shop_loss_streak = fresh.shop_loss_streak;
+            shop_loss_card = fresh.shop_loss_card;
+            shop_years = fresh.shop_years;
+            shop_loan_balance = fresh.shop_loan_balance;
+            shop_loan_months = fresh.shop_loan_months;
+            shop_debt = fresh.shop_debt;
+            shop_start_slot = fresh.shop_start_slot;
+            shop_months = fresh.shop_months;
+            shop_kept = fresh.shop_kept;
+            shop_sale = fresh.shop_sale;
         }
 
         private void ResetSlots(LifeData fresh)
@@ -343,7 +432,7 @@ namespace NthLife.DataModels
         public bool exam_taken;
         /// <summary>승진 시험 점수.</summary>
         public int exam_score;
-        /// <summary>특급 주사위에 이겼는지 (<c>_specialWon</c>).</summary>
+        /// <summary>옛 특급 주사위 결과예요. 이제 안 써요 (결정 661). 옛 저장 모양 때문에 칸은 남겨요.</summary>
         public bool special_won;
         /// <summary>올해 이직을 알아봤는지 (<c>_soughtThisYear</c>, S12).</summary>
         public bool sought_this_year;

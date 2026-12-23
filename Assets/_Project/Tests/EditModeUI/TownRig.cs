@@ -31,7 +31,8 @@ namespace NthLife.UI.Tests
         private static readonly (string Name, bool IsMethod)[] s_members =
         {
             ("_grade", false), ("_result", false), ("_loop", false), ("_session", false), ("_rules", false), ("_presenter", false),
-            ("_work", false), ("_workPresenter", false), ("_speed", false), ("_locked", false),
+            ("_work", false), ("_shop", false),
+            ("_shopRandom", false), ("_workPresenter", false), ("_speed", false), ("_locked", false),
             ("_workCard", false), ("_moneyMenu", false), ("_moneyTab", false), ("_moneyPresenter", false),
             ("_finance", false), ("_job", false),
             ("Start", true), ("BeginLife", true), ("OnChoicePicked", true), ("NewLoop", true), ("ShowOnly", true),
@@ -68,23 +69,35 @@ namespace NthLife.UI.Tests
             ("OnApplied", true), ("RefreshTown", true), ("_afterTransfer", false),
             ("RunOffline", true), ("_yearEnd", false), ("_offlineRunning", false), ("_choice", false),
             ("_hospital", false), ("_delay", false), ("_resultCategory", false), ("OnLeaveDeclined", true),
+            ("OnBubbleTapped", true), ("OnPlaceTapped", true), ("_planBar", false),
+            ("_phone", false), ("_phoneView", false), ("_taps", false), ("ShowPhone", true),
+            ("OnMoneyJoin", true), ("OnMoneyPut", true), ("OnPhoneDay", true),
             ("OnTermSettled", true), ("OnMovePicked", true), ("OnHospitalConfirmed", true), ("Update", true),
             ("OnHouseBuy", true), ("OnHouseSell", true), ("OnHouseBought", true), ("AddHousingLines", true),
             ("ClearSpan", true), ("_atOffice", false), ("_offlineRepaid", false),
-            ("_offlineSubsidy", false), ("_familyRandom", false), ("_loveNote", false), ("RollFamilyAtSlotEnd", true),
+            ("_offlineSubsidy", false), ("_familyRandom", false),
+            ("_delegateRandom", false), ("_loveNote", false), ("RollFamilyAtSlotEnd", true),
             ("_endings", false), ("_earlyEnd", false), ("NewRetirement", true),
             ("_final", false), ("CloseWorkCard", true),
             ("_enrollResult", false), ("OnGradeAction", true), ("OnDeadlineSnack", true),
             ("OnSchoolPicked", true), ("_admission", false), ("_name", false), ("AbandonLife", true),
             ("ShowAlbum", true), ("_suneungPlay", false), ("ShowExamArea", true),
-            ("_rival", false), ("_rivalNames", false), ("_saveNotice", false), ("ShowRivalStep", true),
+            ("_rival", false), ("_rivalNames", false), ("_partner", false), ("_cryRandom", false),
+            ("OnSleepChanged", true), ("OnBubbleTapped", true), ("ShowHeadMark", true), ("_celebrate", false),
+            ("OpenFamilyMenu", true), ("ShowFamilyCardIfDue", true), ("ShowFamilyCards", true),
+            ("_familyFloats", false), ("ShowOldAge", true),
+            ("_loveRandom", false), ("_saveNotice", false), ("ShowRivalStep", true),
+            ("_schoolEventsOff", false), ("_schoolEvents", false),
+            ("OnWithdraw", true), ("StartInterviewQuiz", true), ("OnNextYear", true),
+            ("OnSchoolDay", true), ("ConfirmMockTrade", true),
+            ("OnProposeMenu", true), ("OnProposed", true), ("ShowFamilyAtHome", true),
             ("OnQuizNext", true), ("OnQuizHelp", true), ("OnExamNext", true), ("OnExamHelp", true),
             ("OnWorkDay", true), ("get_JobSeekingYear", true), ("PassJobSeekingDayOffline", true),
             ("OpenCompanyCard", true), ("OpenLifePoints", true), ("SyncTeamRest", true), ("ShowInbox", true),
             ("OnRushFinished", true), ("_sound", false), ("LateUpdate", true), ("ShowYearEnd", true),
             ("ShowFamilyFloats", true), ("ShowAchievementNews", true),
             ("_pendingTier", false), ("OnGenderChosen", true), ("ShowGraduation", true),
-            ("_termBill", false), ("_assets", false), ("_coins", false), ("ShowWaitingSlot", true),
+            ("_termBill", false), ("_assets", false), ("_coins", false), ("ShowWaitingSlot", true), ("_store", false),
         };
 
         /// <summary>시계를 따로 주지 않을 때 쓰는 날짜예요 (2026-12-09 수요일). 테스트가 실제 날짜에 기대지 않게 해요.</summary>
@@ -140,8 +153,10 @@ namespace NthLife.UI.Tests
             rig.Set("_clock", clock ?? new FakeClock { Today = DefaultDay, UtcNow = DefaultDay }); // 실제 날짜는 안 써요
             // 가족 굴림은 늘 "아무 일 없음"이에요: 가족 테스트만 바꿔요. Start(켤 때 꺼 둔 진행 포함)보다 먼저 넣어요.
             rig.Set("_familyRandom", new ConstantRandom(0.99));
+            rig.Set("_delegateRandom", new PlayRandom()); // 수능 [맡기기]의 놀이 점수는 늘 65예요
             // 흐름 테스트는 라이벌 없이 돌려요 (카드가 끼지 않게). RivalFlowTests만 이름 목록을 되돌려요.
             rig.Set("_rivalNames", Array.Empty<string>());
+            rig.Set("_schoolEventsOff", true); // 학교 사건도 끄고 돌려요. SchoolEventFlowTests만 켜요
             rig.Controller.BuildViews();
             rig._canvas = rig.Get<GradeView>("_grade").transform.root.gameObject;
             rig.Call("Start");

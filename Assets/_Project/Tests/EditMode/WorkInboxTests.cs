@@ -189,30 +189,30 @@ namespace NthLife.Tests
             Assert.That(_work.Delegate(item, junior.NameIndex), Is.False, "두 번 맡기지 못해요");
         }
 
-        // E-03: 개발 = 서버 장애, 기획 = 마감, 영업 = 야근. 부서가 맞으면 늦었어도 전액이에요.
+        // E-03: 개발 = 서버 장애, 기획 = 마감, 영업 = 야근. 부서가 맞으면 4분의 3이에요 (소수는 버려요, 결정 662).
         [TestCase(Dept.Dev, WorkEventKind.ServerOutage)]
         [TestCase(Dept.Planning, WorkEventKind.DeadlineOvertime)]
         [TestCase(Dept.Sales, WorkEventKind.ForcedOvertime)]
-        public void MatchingDeptPaysInFull(Dept dept, WorkEventKind kind)
+        public void MatchingDeptPaysThreeQuarters(Dept dept, WorkEventKind kind)
         {
             TeamMember junior = Junior(dept);
             var expected = Ledger();
             Assert.That(_work.Delegate(Missed(_work, kind), junior.NameIndex), Is.True);
             if (kind == WorkEventKind.ServerOutage)
             {
-                expected.performance += WorkRules.OutageFixPerformance;
-                expected.reputation += WorkRules.OutageFixReputation;
+                expected.performance += WorkRules.OutageFixPerformance * 3 / 4;
+                expected.reputation += WorkRules.OutageFixReputation * 3 / 4;
             }
             else
             {
                 bool deadline = kind == WorkEventKind.DeadlineOvertime;
                 expected.performance +=
-                    deadline ? WorkRules.DeadlinePassPerformance : WorkRules.ForcedAcceptPerformance;
-                expected.favor += deadline ? WorkRules.DeadlinePassFavor : WorkRules.ForcedAcceptFavor;
-                expected.money += WorkRules.TaxiFare + (deadline ? WorkRules.DeadlineReward : 0);
+                    (deadline ? WorkRules.DeadlinePassPerformance : WorkRules.ForcedAcceptPerformance) * 3 / 4;
+                expected.favor += (deadline ? WorkRules.DeadlinePassFavor : WorkRules.ForcedAcceptFavor) * 3 / 4;
+                expected.money += (WorkRules.TaxiFare + (deadline ? WorkRules.DeadlineReward : 0)) * 3 / 4;
             }
 
-            Assert.That(Ledger(), Is.EqualTo(expected), "돈·호감·평판도 전액이고 내 멘탈은 그대로예요");
+            Assert.That(Ledger(), Is.EqualTo(expected), "돈·호감·평판도 4분의 3이고 내 멘탈은 그대로예요");
         }
 
         [Test]
@@ -227,40 +227,37 @@ namespace NthLife.Tests
             Assert.That(_work.Inbox.Count, Is.EqualTo(1));
         }
 
-        // 맡기다 피로가 4가 되면 그 자리에서 사직서 한 건이 업무함에 와요. 일의 날짜가 아니라 날짜는 비워요.
+        // 맡겨서는 피로가 3까지만 올라요. 3이면 더 못 맡기고 사직서도 안 와요 (결정 663).
         [Test]
-        public void DelegatingToFourLeadsToAResignation()
+        public void DelegationStopsAtThree()
         {
             TeamMember junior = Junior();
-            for (var i = 0; i < TeamRules.FatigueMax; i++)
-            {
-                Assert.That(_work.Inbox.Count, Is.EqualTo(0), $"피로 {i}");
-                Assert.That(_work.Delegate(Missed(_work, WorkEventKind.ServerOutage, i), junior.NameIndex), Is.True);
-            }
-
-            Assert.That(_work.ResigningIndex, Is.EqualTo(0));
-            Assert.That(_work.Inbox.Items.Select(i => (i.Kind, i.Day)),
-                Is.EqualTo(new[] { (WorkEventKind.TeamResignation, WorkEvents.UnknownDay) }));
-            Assert.That(_work.Interview(_work.Inbox.Items.Single()), Is.True);
-            Assert.That((junior.Fatigue, _work.Inbox.Count),
-                Is.EqualTo((TeamRules.FatigueMax + TeamRules.InterviewFatigue, 0)));
+            DelegateToLimit(junior);
+            InboxItem more = Missed(_work, WorkEventKind.ServerOutage, 9);
+            Assert.That(_work.Delegate(more, junior.NameIndex), Is.False, "피로 3");
+            Assert.That((junior.Fatigue, _work.Inbox.Count), Is.EqualTo((TeamRules.MaxDelegatedFatigue, 1)));
+            Assert.That(_work.ResigningIndex, Is.EqualTo(-1));
         }
 
-        // 그 사직서에 답하지 않은 채 해가 바뀌어도 새해에 오는 사직서는 한 건뿐이에요.
+        // 3까지 맡긴 후배는 해가 지나 4가 되면 사직서를 한 건 보내요 (결정 663·572).
         [Test]
-        public void AnUnansweredLetterDoesNotComeTwiceNextYear()
+        public void DelegatedToThreeResignsAfterTheYear()
         {
             TeamMember junior = Junior();
-            for (var i = 0; i < TeamRules.FatigueMax; i++)
-            {
-                _work.Delegate(Missed(_work, WorkEventKind.ServerOutage, i), junior.NameIndex);
-            }
-
+            DelegateToLimit(junior);
             WorkSessionTests.Year(_school, Place.Work);
             WorkSessionTests.SettleWithExam(_work);
             Assert.That(_work.Team.Members.Single(), Is.SameAs(junior));
             Assert.That(_work.Inbox.Count, Is.EqualTo(0));
             Assert.That(_work.Events.TakeAll().Count(e => e.Kind == WorkEventKind.TeamResignation), Is.EqualTo(1));
+        }
+
+        private void DelegateToLimit(TeamMember junior)
+        {
+            for (var i = 0; i < TeamRules.MaxDelegatedFatigue; i++)
+            {
+                Assert.That(_work.Delegate(Missed(_work, WorkEventKind.ServerOutage, i), junior.NameIndex), Is.True);
+            }
         }
 
         [Test]

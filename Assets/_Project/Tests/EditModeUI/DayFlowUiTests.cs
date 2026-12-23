@@ -58,9 +58,9 @@ namespace NthLife.UI.Tests
         public void DoingLineCountsDaysLeftInsteadOfSeconds()
         {
             Assert.That(UiText.Doing("문제집 풀기", 37),
-                Is.EqualTo(StatusLineExpect.Of("문제집 풀기 하는 중", "37일 남음")));
+                Is.EqualTo(StatusLineExpect.Of("문제집 푸는 중", "37일 남음")));
             Assert.That(UiText.Doing("문제집 풀기", 1),
-                Is.EqualTo(StatusLineExpect.Of("문제집 풀기 하는 중", "1일 남음")), "다음 일은 초록 띠에만 (게시판 63)");
+                Is.EqualTo(StatusLineExpect.Of("문제집 푸는 중", "1일 남음")), "다음 일은 초록 띠에만 (게시판 63)");
         }
 
         [Test]
@@ -69,8 +69,8 @@ namespace NthLife.UI.Tests
             Assert.That(UiText.DoingPhrase("입원", "hospital"), Is.EqualTo("입원 중"));
             Assert.That(UiText.DoingPhrase("휴직", "leave"), Is.EqualTo("휴직 중"), "게시판 83-1");
             Assert.That(UiText.DoingPhrase("강제 휴식", "rest"), Is.EqualTo("푹 쉬는 중"));
-            Assert.That(UiText.DoingPhrase("문제집 풀기", "study"), Is.EqualTo("문제집 풀기 하는 중"));
-            Assert.That(UiText.DoingPhrase("문제집 풀기", null), Is.EqualTo("문제집 풀기 하는 중"));
+            Assert.That(UiText.DoingPhrase("문제집 풀기", "study"), Is.EqualTo("문제집 푸는 중"));
+            Assert.That(UiText.DoingPhrase("문제집 풀기", null), Is.EqualTo("문제집 푸는 중"));
             Assert.That(UiText.DoingPhrase("카페", null), Is.EqualTo("카페에서 노는 중"), "게시판 44");
             Assert.That(UiText.DoingPhrase("카페", UiText.TripKey), Is.EqualTo("카페 여행 중"), "직장 여행 (게시판 62)");
             Assert.That(UiText.DoingPhrase("놀이공원", null), Is.EqualTo("놀이공원에서 노는 중"));
@@ -447,6 +447,26 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 업무함에 쌓인 일은 사무실 내 책상 위의 서류로 보여요. 퇴근하면 사라져요 (게시판 3-2-2).
+        [Test]
+        public void InboxPilesPapersOnMyDesk()
+        {
+            WorkPlay play = WorkPlay.Begin(Career.Office);
+            using (TownRig rig = TownRig.AtWork(play))
+            {
+                rig.Frame(0f);
+                Assert.That(Papers(rig), Is.Null, "업무함이 비면 없어요");
+                play.Work.Miss(new WorkEvent(WorkEventKind.ForcedOvertime, 10));
+                rig.Frame(0f);
+                Assert.That(Papers(rig), Is.Not.Null);
+                rig.GoOffWork();
+                Assert.That(Papers(rig), Is.Null);
+            }
+        }
+
+        private static Image Papers(TownRig rig) =>
+            rig.Map.GetComponentsInChildren<Image>().FirstOrDefault(image => image.name == "서류");
+
         private static int Wearing(TownRig rig, string look) => rig.Map.GetComponentsInChildren<CharacterRig>(true)
             .Count(person => person.Look?.Key == look);
 
@@ -693,6 +713,38 @@ namespace NthLife.UI.Tests
             view.Hud.SetMoneyButton(true);
             view.Hud.GetComponentsInChildren<Button>(true)[1].onClick.Invoke();
             Assert.That(taps, Is.EqualTo(1), "두 번 이어도 한 번 누르면 한 번이에요");
+        }
+
+        // 두 줄 월급 글자는 같은 크기로 한 줄씩 차례로 떠요 (결정 651).
+        [Test]
+        public void HudTwoLineMoneyFloatsOneLineAtATime()
+        {
+            GradeView view = BuildGrade();
+            view.Hud.FloatMoney("+₩300,000\n생활비 대출 −₩10,000");
+            TextMeshProUGUI label = view.Hud.GetComponentsInChildren<TextMeshProUGUI>(true)
+                .First(t => t.text == "+₩300,000");
+            Assert.That(label.fontSize, Is.EqualTo(UiFactory.Px(11f)));
+            view.Hud.Step(TownMap.FloatSeconds);
+            Assert.That(view.Hud.MoneyFloatShown, Is.True, "아랫줄이 이어 떠요");
+            Assert.That(view.Hud.MoneyFloatText, Is.EqualTo("생활비 대출 −₩10,000"));
+            Assert.That(label.fontSize, Is.EqualTo(UiFactory.Px(11f)));
+            view.Hud.Step(TownMap.FloatSeconds);
+            Assert.That(view.Hud.MoneyFloatShown, Is.False);
+        }
+
+        [Test]
+        public void HudClearFloatKeepsTheUnseenSecondLine() // 아직 안 뜬 아랫줄은 마을이 다시 보일 때 떠요 (결정 651)
+        {
+            GradeView view = BuildGrade();
+            view.Hud.FloatMoney("+₩1\n+₩2");
+            view.Hud.ClearFloat();
+            Assert.That(view.Hud.MoneyFloatShown, Is.False);
+            view.Hud.Step(0.1f);
+            Assert.That(view.Hud.MoneyFloatShown, Is.True);
+            Assert.That(view.Hud.MoneyFloatText, Is.EqualTo("+₩2"));
+            view.Hud.ClearFloat();
+            view.Hud.Step(0.1f);
+            Assert.That(view.Hud.MoneyFloatShown, Is.False, "뜬 줄은 다시 안 떠요");
         }
 
         [Test]

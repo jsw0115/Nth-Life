@@ -16,9 +16,10 @@ namespace NthLife.Life
         /// 한 칸 굴려요. 만나면 멘탈 +10, 헤어지면 멘탈 −15를 바로 적용하고 쪽지를 돌려줘요. 사내 이별이면 부르는 쪽이
         /// <see cref="WorkSession.OfficeBreakup"/>을 불러요 (결정 471). atWork가 거짓(취준 해)이면 사내 연애가 없어요 (결정 475).
         /// </summary>
-        public FamilyNote RollFamilySlot(IRandom random, bool atWork = true)
+        public FamilyNote RollFamilySlot(
+            IRandom random, bool atWork = true, bool hold = false, double breakupFactor = 1.0)
         {
-            FamilyNote note = Family.RollSlot(random, atWork);
+            FamilyNote note = Family.RollSlot(random, atWork, hold, breakupFactor);
             bool met = note == FamilyNote.Met || note == FamilyNote.MetOffice;
             bool broke = note == FamilyNote.BrokeUp || note == FamilyNote.BrokeUpOffice;
             if (met || broke)
@@ -29,18 +30,32 @@ namespace NthLife.Life
             return note;
         }
 
+        /// <summary>헤어져요 (위기 결판, 게시판 3-3-2). 사내 이별이면 부르는 쪽이 OfficeBreakup을 불러요.</summary>
+        public FamilyNote BreakUp(bool atWork)
+        {
+            FamilyNote note = Family.BreakUp(atWork);
+            _school.AddGauge(GaugeType.Mental, FamilyRules.BreakupMental);
+            return note;
+        }
+
+        /// <summary>[괜찮아요]: 사귀지 않고, 만났을 때 오른 멘탈을 되돌려요 (게시판 3-3-1).</summary>
+        public void DeclinePartner(int gained)
+        {
+            Family.Decline();
+            _school.AddGauge(GaugeType.Mental, -gained);
+        }
+
         /// <summary>올해 청혼 카드를 굴려요 (지금 나이로). 떴으면 true예요.</summary>
         public bool RollProposal(IRandom random) => Family.RollProposal(_school.Age, random);
 
         /// <summary>
-        /// 청혼을 받아들여요. 배우자 직업에 따라 능력치 +5(개발자는 코딩, 사무직은 언어)를 받고 쉬기 덤이 합쳐져요.
+        /// 청혼을 받아들여요. 배우자 직업에 따라 능력치 +5(배우자 직업의 진로 능력치)를 받고 쉬기 덤이 합쳐져요.
         /// 신혼 이사를 할 수 있으면 결혼 카드(신혼집 고르기)가 남았다고 적어요 (결정 476).
         /// </summary>
         public void Marry(WorkSession work, IRandom random)
         {
-            Family.Marry(work.Career, random);
-            _school.AddGauge(Family.Spouse == SpouseJob.Developer ? GaugeType.Coding : GaugeType.Language,
-                FamilyRules.SpouseAbility);
+            Family.Marry(work?.Career ?? Career.Shop, random); // 가게 주인은 직장이 없어요
+            _school.AddGauge(CareerTable.SpouseAbility(Family.Spouse), FamilyRules.SpouseAbility);
             ApplyRestBonus();
             Family.SetHoneymoonDue(CanHoneymoonMove);
         }
@@ -52,7 +67,11 @@ namespace NthLife.Life
         public void StayUnmarried(WorkSession work)
         {
             Family.StayUnmarried();
-            work.HobbyCostCut = FamilyRules.UnmarriedHobbyCostCut;
+            if (work != null)
+            {
+                work.HobbyCostCut = FamilyRules.UnmarriedHobbyCostCut;
+            }
+
             ApplyRestBonus();
         }
 
@@ -98,6 +117,7 @@ namespace NthLife.Life
         public int AcceptBirth(string name)
         {
             int voucher = Family.AddChild(name, _school.SlotsDone);
+            ApplyRestBonus(); // 출산 카드 전에 "둘이 살래요"를 골랐어도 덤이 빠져요
             _school.AddMoney(voucher);
             return voucher;
         }
@@ -140,7 +160,10 @@ namespace NthLife.Life
         {
             bool family = Family.Relation == Relation.Married || Family.Relation == Relation.Unmarried;
             int home = HousingRules.RestBonusPercent[(int)Housing.Stage];
-            int total = home + (family ? FamilyRules.RestBonusPercent : 0) + TeamRestPercent;
+            bool twoOnly = Family.Relation == Relation.Married && Family.Plan == BabyPlan.TwoOnly
+                && Family.Children.Count == 0; // 아이를 낳은 뒤에는 둘이 사는 게 아니에요
+            int total = home + (family ? FamilyRules.RestBonusPercent : 0) + TeamRestPercent
+                + (twoOnly ? FamilyRules.TwoOnlyRestPercent : 0);
             _school.SetRecoveryBonus(WorkSession.RestId, total);
         }
     }

@@ -78,7 +78,7 @@ namespace NthLife.UI.Tests
             WorkCardData card = WorkEventPresenter.Deadline(() => log += "S", () => log += "K");
             Assert.That(card.Title, Is.EqualTo("마감 임박!"));
             Assert.That(card.Message, Does.Contain("20번"));
-            Assert.That(card.Message, Does.Contain("실적 +8 · ₩ 500,000 · 상사 호감 +3"));
+            Assert.That(card.Message, Does.Contain("실적 +8 · 500,000원 · 상사 호감 +3"));
             Assert.That(card.Message, Does.Contain("실적 −5 · 평판 −3"));
             Assert.That(card.Buttons.Count, Is.EqualTo(2));
             card.Buttons[0].Click();
@@ -105,7 +105,7 @@ namespace NthLife.UI.Tests
         public void TaxiFareReadsAsIncomeAndOutageCanDig()
         {
             Assert.That(WorkEventPresenter.Overtime(s_none, s_none).Message,
-                Does.Contain($"\n택시비 +{UiText.Money(WorkRules.TaxiFare)} 받음\n"), "택시비는 자기 줄이에요");
+                Does.Contain($"\n택시비 +{UiText.Won(WorkRules.TaxiFare)} 받음\n"), "택시비는 자기 줄이에요");
             string log = string.Empty;
             WorkCardData card = WorkEventPresenter.Outage(() => log += "A", null, () => log += "D");
             Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "바로 고치기", "원인까지 찾기" }));

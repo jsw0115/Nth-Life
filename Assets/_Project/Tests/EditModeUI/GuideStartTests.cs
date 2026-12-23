@@ -65,6 +65,24 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 연애 상대 성별은 이름 카드에서 함께 골라요. 바꿔도 이름 후보는 그대로예요 (게시판 69, 결정 630).
+        [Test]
+        public void PartnerGenderIsChosenWithTheName()
+        {
+            using (TownRig rig = TownRig.Build())
+            {
+                PressGender(rig);
+                string[] names = Buttons(rig).Take(3).ToArray();
+                Press(Card(rig), rig, "연애 상대: 여자");
+                Assert.That(Buttons(rig).Take(3), Is.EqualTo(names));
+                Assert.That(Buttons(rig), Does.Contain("연애 상대: 남자"));
+                Press(Card(rig), rig, names[0]);
+                Press(rig.Get<AdmissionView>("_admission"), rig, "일반고");
+                Press(Card(rig), rig, "이 학교로");
+                Assert.That(rig.Get<Partner>("_partner").Preference, Is.EqualTo("male"));
+            }
+        }
+
         [Test]
         public void GoingBackKeepsTheSameHouse()
         {
@@ -169,7 +187,7 @@ namespace NthLife.UI.Tests
         {
             JobPlay jobs = EndingFlowTests.Hired(out WorkSession work, firstYears: 1);
             JobFlowTests.PrepSlots(jobs);
-            work.RecordExam(100, new FakeRandom(0.99));
+            work.RecordExam(100);
             work.ClearInbox();
             using (TownRig rig = TownRig.WithPlay(jobs, work))
             {

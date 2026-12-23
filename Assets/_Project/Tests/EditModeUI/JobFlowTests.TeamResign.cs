@@ -47,7 +47,7 @@ namespace NthLife.UI.Tests
                 Assert.That(EndingFlowTests.Message(rig), Does.Contain(work.Team.Members[0].Name));
                 Assert.That(EndingFlowTests.Buttons(rig), Is.EqualTo(new[]
                 {
-                    "면담 · 멘탈 −8", "송별회 · " + UiText.Money(work.FarewellCost),
+                    "면담 · 멘탈 −8", "송별회 · " + UiText.Won(work.FarewellCost),
                 }));
                 Assert.That(rig.Get<int>("_claimedEvent"), Is.EqualTo((int)WorkEventKind.TeamResignation));
             }
@@ -80,7 +80,7 @@ namespace NthLife.UI.Tests
                 long money = rig.Session.Money;
                 int reputation = work.Reputation;
                 rig.Call("ClaimWorkEvent");
-                EndingFlowTests.Click(rig, "송별회 · " + UiText.Money(work.FarewellCost));
+                EndingFlowTests.Click(rig, "송별회 · " + UiText.Won(work.FarewellCost));
                 Assert.That(money - rig.Session.Money, Is.EqualTo(TeamRules.FarewellCost(work.MonthlyPay)));
                 Assert.That(work.Reputation, Is.EqualTo(reputation + TeamRules.FarewellReputation));
                 Assert.That(work.Team.Members.Count, Is.EqualTo(1));

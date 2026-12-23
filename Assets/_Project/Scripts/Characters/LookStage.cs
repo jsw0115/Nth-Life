@@ -26,7 +26,7 @@ namespace NthLife.Characters
             switch (sessionStage)
             {
                 case "work":
-                    return ("worker", career == Career.Office ? "office" : "developer");
+                    return ("worker", CareerTable.Of(career).Outfit);
                 case "high" when !schoolOver:
                     return ("high", Places.TrackOf(schoolId));
                 case "university":

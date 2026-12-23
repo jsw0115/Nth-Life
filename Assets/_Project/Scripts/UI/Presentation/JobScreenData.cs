@@ -23,8 +23,10 @@ namespace NthLife.UI
         public HudData Hud { get; set; } = new HudData();
         /// <summary>제목.</summary>
         public string Title { get; set; } = string.Empty;
-        /// <summary>진로 두 개.</summary>
+        /// <summary>고를 수 있는 진로.</summary>
         public List<CareerOptionData> Options { get; set; } = new List<CareerOptionData>();
+        /// <summary>아직 못 고르는 직업과 여는 조건 ("연구원 · 준비 중이에요", 게시판 13).</summary>
+        public List<string> Locked { get; set; } = new List<string>();
         /// <summary>지금 병역을 갈 수 있는지 (해 시작의 남성 미필, R2).</summary>
         public bool CanServe { get; set; }
         /// <summary>[병역 가기] 글자.</summary>

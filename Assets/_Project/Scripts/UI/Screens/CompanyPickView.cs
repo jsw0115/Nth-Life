@@ -68,7 +68,7 @@ namespace NthLife.UI
             Ui.Column(card, 2, 10, 12);
             RectTransform top = Ui.RowNode(card.Rect, "Top", 6);
             TextMeshProUGUI line = Ui.Text(top, data.Line, TextStyle.Heading(16));
-            UiFactory.Flex(line, 1f, 0f);
+            UiFactory.EqualWidth(line); // 긴 이름(… 연구소)은 줄을 바꾸고 합격률은 잘리지 않아요 (게시판 13)
             UiFactory.NoWrap(Ui.Text(top, data.RateText, TextStyle.Strong(13, UiTheme.Primary)));
             Ui.Text(card.Rect, data.Hint, TextStyle.Body(12, UiTheme.SubInk));
             Ui.Text(card.Rect, data.PayText, TextStyle.Strong(12, UiTheme.Ink));

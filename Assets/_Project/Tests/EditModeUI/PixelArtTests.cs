@@ -1,3 +1,4 @@
+using System.Linq;
 using NthLife.Life;
 using NUnit.Framework;
 using UnityEngine;
@@ -219,14 +220,43 @@ namespace NthLife.UI.Tests
             }
         }
 
+        private static readonly string[] s_deskRooms =
+        {
+            "school", "company", "company_ceo", "lab", "gov_office", "academy_class", "library", "dorm",
+        };
+
+        // 집의 가족 자리도 나와 가족끼리 18점 넘게 떨어져요 (게시판 69).
+        [Test]
+        public void FamilyStandsApartAtHome()
+        {
+            foreach (string name in PixelScenes.Names)
+            {
+                if (!PixelScenes.IsHome(name))
+                {
+                    continue;
+                }
+
+                Vector2 me = PixelScenes.Find(name).spot;
+                Vector2[] spots = PixelScenes.FamilySpots(name);
+                Assert.That(spots.Length, Is.EqualTo(4), name);
+                for (int i = 0; i < spots.Length; i++)
+                {
+                    Assert.That(Gap(spots[i].x, me.x), Is.GreaterThanOrEqualTo(18f), $"{name}: 나와 {i}번");
+                    for (int j = 0; j < i; j++)
+                    {
+                        Assert.That(Gap(spots[i].x, spots[j].x), Is.GreaterThanOrEqualTo(18f), $"{name}: {j}와 {i}");
+                    }
+                }
+            }
+        }
+
         // 책상이 있는 방은 책상 뒤에 앉는 자리가 있고 책상 앞면이 다리를 덮어요 (게시판 3).
         [Test]
         public void DeskRoomsHaveASeatBehindTheDesk()
         {
             foreach (string name in PixelScenes.Names)
             {
-                bool desk = PixelScenes.IsHome(name)
-                    || name is "school" or "company" or "company_ceo" or "academy_class" or "library" or "dorm";
+                bool desk = PixelScenes.IsHome(name) || System.Array.IndexOf(s_deskRooms, name) >= 0;
                 PixelScenes.Scene scene = PixelScenes.Find(name);
                 Assert.That(scene.seat.HasValue, Is.EqualTo(desk), name);
                 if (!desk)
@@ -243,6 +273,18 @@ namespace NthLife.UI.Tests
                     Assert.That(Gap(person.spot.x, scene.seat.Value.x), Is.GreaterThanOrEqualTo(18f), name);
                 }
             }
+        }
+
+        // 책상 위의 서류는 업무함이 쌓일수록 높아져요 (게시판 3-2-2).
+        [TestCase(1, 5)]
+        [TestCase(2, 5)]
+        [TestCase(4, 5)]
+        [TestCase(5, 5)]
+        public void PapersGrowWithTheInbox(int level, int top)
+        {
+            int Painted(int count) => PixelScenes.Papers(level, top, count).texture.GetPixels32().Count(p => p.a > 0);
+            Assert.That(Painted(1), Is.GreaterThan(0));
+            Assert.That(Painted(PixelScenes.MaxPapers), Is.GreaterThan(Painted(1)));
         }
 
         // 사무실의 직급별 자리와 후배 자리마다 책상이 있고, 함께 앉는 사람끼리 겹치지 않아요 (게시판 3-2-1).

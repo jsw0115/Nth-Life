@@ -435,11 +435,11 @@ namespace NthLife.Tests
             AnswerQuiz(app.Interview, app.Company.Style, 2, true);
             InterviewSession revived = Revive(control).Job.Current.Interview;
             AssertSameQuiz(app.Interview, revived);
-            QuizItem style = revived.Items[revived.Items.Count - 1];
+            QuizItem style = revived.Items[0]; // 기록 질문이 성향 문항이에요 (결정 652)
             Assert.That(style.IsStyle && style.AnswerIndex == -1 && style.Styles.Count == style.Options.Count, Is.True);
             AnswerQuiz(app.Interview, app.Company.Style, -1, true);
             AnswerQuiz(revived, app.Company.Style, -1, true);
-            Assert.That(revived.Tally.StyleMatch, Is.EqualTo(2), "회사 성향을 그대로 기억해요");
+            Assert.That(revived.Tally.StyleMatch, Is.EqualTo(1), "회사 성향을 그대로 기억해요");
             AssertSameQuiz(app.Interview, revived);
         }
 

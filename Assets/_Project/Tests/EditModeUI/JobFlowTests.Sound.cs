@@ -112,6 +112,22 @@ namespace NthLife.UI.Tests
             return string.Join(",", HeardNow(rig));
         }
 
+        // 시간이 흐르는 [돈] 메뉴에서도 돈 나가는 소리와 닫는 소리가 나요 (게시판 7, E-10).
+        [Test]
+        public void MoneyMenuStillSounds()
+        {
+            using (TownRig rig = WorkingRig())
+            {
+                rig.Session.AddMoney(1_000_000);
+                rig.Call("OpenMoneyMenu", MoneyTab.Saving);
+                HeardNow(rig);
+                rig.Call("OnMoneyPut", 100_000L);
+                Assert.That(HeardNow(rig), Does.Contain("MoneyOut"));
+                rig.Call("CloseMoneyMenu");
+                Assert.That(HeardNow(rig), Does.Contain("Close"));
+            }
+        }
+
         // 학교 확인 카드가 떠 있다가 새 인생이 시작되면, 시작 돈을 "들어온 돈"으로 듣지 않아요 (게시판 7).
         [Test]
         public void StartingMoneyIsQuiet()
@@ -134,7 +150,7 @@ namespace NthLife.UI.Tests
         {
             WorkPlay play = WorkPlay.Begin(ability: 84, firstYears: 1);
             play.Year();
-            play.Work.RecordExam(100, new FakeRandom(0.99));
+            play.Work.RecordExam(100);
             play.Work.ClearInbox(); // 업무함 정리가 먼저예요 (결정 580)
             Assert.That(play.Work.Preview().Promotion, Is.EqualTo(PromotionOutcome.Promoted));
             using (TownRig rig = TownRig.AtYearEnd(play, null))

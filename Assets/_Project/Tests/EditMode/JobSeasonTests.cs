@@ -64,7 +64,7 @@ namespace NthLife.Tests
             _school.Start(4, gender, TestData.GeneralHigh);
             PlaySlots(3 * GameCalendar.SlotsPerYear);
             _admission = new AdmissionSession(_school, TestData.Schools(), TestData.Universities(),
-                new FakeRandom(0.5, 0.5, 0.5, 0.5, 0.0));
+                new FakeRandom(0.0), new PlayRandom());
             _admission.ChooseTrack("science");
             _admission.ContinueToPath();
         }
@@ -105,6 +105,44 @@ namespace NthLife.Tests
             PlaySlots((junior ? 2 : 4) * GameCalendar.SlotsPerYear);
             Assert.That(_univ.IsGraduated, Is.True);
             NewJob(rolls);
+        }
+
+        // 자영업은 가게 화면이 갖춰질 때까지 닫혀 있고, 병역을 안 마친 남자는 못 골라요 (게시판 13).
+        [TestCase("female", true)]
+        [TestCase("male", false)]
+        public void ShopOpensOnlyWhenUnlockedAndServed(string gender, bool open)
+        {
+            HighSchoolOnly(gender);
+            Assert.That(_job.CanChoose(Career.Shop), Is.False);
+
+            _job.ShopUnlocked = true;
+
+            Assert.That(_job.CanChoose(Career.Shop), Is.EqualTo(open));
+        }
+
+        // 가게는 지원 시즌 없이 열고, 접으면 어느 진로든 다시 골라요. 가게는 한 판에 한 번이에요 (결정 655).
+        [Test]
+        public void ShopSkipsTheSeasonAndReturnsToAnyCareer()
+        {
+            HighSchoolOnly("female");
+            _job.ShopUnlocked = true;
+            _job.ChooseCareer(Career.Shop);
+            for (var i = 0; i < GameCalendar.SlotsPerYear; i++)
+            {
+                Do(JobPrepRules.RestId);
+            }
+
+            _job.OpenShop();
+            Assert.That(_school.FindChoice(JobPrepRules.RestId), Is.Not.Null);
+            Assert.That(_job.ToSave().attached, Is.False, "가게의 보기 거르기가 덮이지 않게 떼요");
+            var restored = new JobSearchSession(_school, _admission, _univ, TestData.Bank(), new FakeRandom());
+            restored.Restore(_job.ToSave());
+            Assert.That((restored.Phase, restored.HadShop), Is.EqualTo((JobPhase.Shop, true)));
+
+            _job.LeaveShop();
+
+            Assert.That((_job.Phase, _job.CareerFixed, _job.CanChoose(Career.Shop), _job.CanChoose(Career.Developer)),
+                Is.EqualTo((JobPhase.PickCareer, false, false, true)));
         }
 
         private void GraduatedFemale(params double[] rolls) => Graduated("female", 0, false, null, rolls);
@@ -246,8 +284,8 @@ namespace NthLife.Tests
             Assert.Throws<InvalidOperationException>(() => _job.FinishCodingTest());
             _job.StartInterview();
             Assert.That(app.Interview, Is.Not.Null);
-            Assert.That(app.Interview.Items.Count, Is.EqualTo(HiringRules.InterviewQuestions("C") + 1),
-                "내 기록 질문 1개 (게시판 10)");
+            Assert.That(app.Interview.Items.Count, Is.EqualTo(HiringRules.InterviewQuestions("C")),
+                "내 기록 질문이 성향 문항 자리예요 (결정 652)");
             Assert.Throws<InvalidOperationException>(() => _job.StartInterview());
             Assert.Throws<InvalidOperationException>(() => _job.Withdraw()); // 면접을 시작하면 물릴 수 없어요
         }
@@ -318,7 +356,7 @@ namespace NthLife.Tests
             Assert.That(result.ShownRate, Is.EqualTo(HiringRules.ShownRate(_job.Profile(), "C", null)));
             Assert.That(result.FinalRate, Is.EqualTo(HiringRules.FinalRate(result.ShownRate, result.Tally)));
             Assert.That(result.Tally.KnownRight, Is.EqualTo(HiringRules.InterviewQuestions("C") - 1));
-            Assert.That(result.Tally.StyleMatch, Is.EqualTo(2), "내 기록 질문과 성향 질문 (게시판 10)");
+            Assert.That(result.Tally.StyleMatch, Is.EqualTo(1), "내 기록 질문 (결정 652)");
             Assert.That(_job.Phase, Is.EqualTo(JobPhase.Hired));
             Assert.That(_job.HiredCompany.Grade, Is.EqualTo("C"));
             Assert.Throws<InvalidOperationException>(() => _job.Decide()); // 두 번 눌러도 한 번만
@@ -471,9 +509,41 @@ namespace NthLife.Tests
         }
 
         [Test]
+        public void ResearcherNeedsAFourYearDegree()
+        {
+            HighSchoolOnly("female");
+            Assert.That(_job.CanChoose(Career.Researcher), Is.False);
+            Assert.Throws<ArgumentException>(() => _job.ChooseCareer(Career.Researcher));
+
+            Graduated("female", 1, true, null, new double[0]);
+            Assert.That(_job.CanChoose(Career.Researcher), Is.False, "전문대졸은 안 돼요");
+        }
+
+        [Test]
+        public void ResearcherIsHiredByALabAfterAnInterview()
+        {
+            Graduated("female", 1, false, "univ_c", new double[0]);
+            ReachSeason(Career.Researcher);
+            Assert.That(_job.Profile().MajorMatch, Is.True, "자연과학 전공이에요");
+            JobApplication app = _job.Apply("C");
+            Assert.That(app.CodingTest, Is.Null, "필기 없이 면접이에요");
+            Assert.That(app.Interview.Items.Count, Is.EqualTo(HiringRules.InterviewQuestions("C")));
+            AnswerAll(app.Interview, true);
+            Assert.That(_job.Decide().Hired, Is.True);
+
+            HireRecord hire = _job.ConfirmHire();
+
+            Assert.That(hire.CompanyName, Is.EqualTo("다솜테크 연구소"));
+            Assert.That(hire.Rank, Is.EqualTo("연구원"));
+            Assert.That(hire.Career, Is.EqualTo(Career.Researcher));
+            Assert.That(hire.MonthlyPay, Is.EqualTo(2_951_916), "첫 월급은 회사원과 같은 식이에요 (결정 653)");
+        }
+
+        [Test]
         public void HireRecordFields()
         {
             Graduated("female", 2, false, "univ_c", new double[0]);
+            _univ.Loan.Borrow(3_500_000); // 넉넉한 집은 등록금을 집에서 내서, 대출 잔액을 보려고 빌려요 (결정 659)
             Assert.That(_job.UniversityGrade, Is.EqualTo("C"));
             ReachSeason(Career.Office);
             Assert.That(ApplyAndDecide("C", true).Hired, Is.True);

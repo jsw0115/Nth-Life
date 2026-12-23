@@ -48,6 +48,15 @@ namespace NthLife.Characters
         /// <summary>가진 옷인지.</summary>
         public bool Owns(string id) => !string.IsNullOrEmpty(id) && _data.owned.Contains(id);
 
+        /// <summary>값 없이 가진 옷에 넣어요 (결제 지급). 이미 있거나 이름이 비면 그대로예요. 입히지는 않아요.</summary>
+        public void Give(string id)
+        {
+            if (!string.IsNullOrEmpty(id) && !Owns(id))
+            {
+                _data.owned.Add(id);
+            }
+        }
+
         /// <summary>코인으로 사요. 사면 바로 입어요.</summary>
         public BuyResult Buy(OutfitData outfit)
         {

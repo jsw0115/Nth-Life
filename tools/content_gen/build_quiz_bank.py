@@ -55,6 +55,14 @@ SPECS = {
     'high_admission': spec('high_admission', 'none', r'(?!)', 0),
 }
 
+# v2에서 새로 생긴 직업의 파일이에요 (게시판 13). v1에는 없어요
+V2_NEW_SPECS = {
+    'exam_researcher': spec('exam', 'researcher', r'eq_r_(?P<level>[enh])\d\d', 180, 5, 60),
+    'job_researcher': spec('job_interview', 'researcher', leveled('JI-RES'), 30, 5, 10),
+    'exam_civil': spec('exam', 'civil', r'eq_c_(?P<level>[enh])\d\d', 180, 5, 60),
+    'job_civil': spec('job_interview', 'civil', leveled('JI-CIV'), 30, 5, 10),
+}
+
 
 def specs_for(version):
     if version < 2:
@@ -63,7 +71,7 @@ def specs_for(version):
     for want in specs.values():
         if want['bank'] == 'exam':
             want.update(per_level=V2_EXAM_PER_LEVEL, count=V2_EXAM_PER_LEVEL * len(LEVELS))
-    return specs
+    return {**specs, **V2_NEW_SPECS}
 
 
 def parse_bank(text):

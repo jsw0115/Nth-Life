@@ -22,7 +22,7 @@ namespace NthLife.UI
         private static readonly string[] s_workIds =
         {
             WorkSession.RestId, WorkSession.OvertimeId, WorkSession.StudyCodingId,
-            WorkSession.StudyLanguageId, WorkSession.StudyTechnicalId, WorkSession.SideJobId,
+            WorkSession.StudyLanguageId, WorkSession.StudyTechnicalId, WorkSession.StudyMathId, WorkSession.SideJobId,
             WorkSession.RefactorId, WorkSession.BlogId, WorkSession.AppId,
         };
 

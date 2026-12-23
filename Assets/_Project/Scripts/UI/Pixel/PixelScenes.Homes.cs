@@ -17,6 +17,26 @@ namespace NthLife.UI
             return boxes ? name + BoxesSuffix : name;
         }
 
+        /// <summary>
+        /// 그 집에서 가족(배우자, 태어난 차례의 자녀)이 서는 자리예요 (게시판 69, 최대 4명). 가로로 나·가족끼리 18점 넘게 떨어져요.
+        /// </summary>
+        public static Vector2[] FamilySpots(string scene)
+        {
+            string home = scene.EndsWith(BoxesSuffix, System.StringComparison.Ordinal)
+                ? scene.Substring(0, scene.Length - BoxesSuffix.Length) : scene;
+            switch (home)
+            {
+                case "home_oneroom":
+                    return new[] { Cell(3.25f, 6f), Cell(6f, 1.2f), Cell(6f, 3.6f), Cell(0.9f, 6f) };
+                case "home_rental":
+                    return new[] { Cell(4.2f, 7f), Cell(8f, 3.2f), Cell(2.5f, 7.6f), Cell(8f, 0.9f) };
+                case "home_owned":
+                    return new[] { Cell(4f, 6.6f), Cell(6.5f, 4f), Cell(3f, 8f), Cell(8f, 1.2f) };
+                default:
+                    return new[] { Cell(7f, 4f), Cell(5f, 7.9f), Cell(8f, 2.7f), Cell(2.8f, 8f) };
+            }
+        }
+
         /// <summary>집 장면인지.</summary>
         public static bool IsHome(string name) =>
             name != null && name.StartsWith("home", System.StringComparison.Ordinal);

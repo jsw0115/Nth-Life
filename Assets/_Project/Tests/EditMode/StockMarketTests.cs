@@ -202,6 +202,17 @@ namespace NthLife.Tests
             Assert.That(crashes, Is.InRange(900, 1100));
         }
 
+        // 연구원은 회사 이름에 일터 말이 붙어요 ("큰별그룹 연구소"). 그래도 내 회사예요 (게시판 13, 결정 242).
+        [Test]
+        public void WorkplaceSuffixStillCountsAsEmployer()
+        {
+            var market = new StockMarket();
+            string lab = "큰별그룹" + CareerTable.Of(Career.Researcher).Workplace;
+
+            Assert.That(market.EmployerIndex(lab), Is.EqualTo(market.EmployerIndex("큰별그룹")));
+            Assert.That(market.EmployerIndex("큰별그룹랩"), Is.EqualTo(-1));
+        }
+
         [Test]
         public void EmployerMove()
         {

@@ -121,11 +121,11 @@ namespace NthLife.UI
             long gain = r.MoneyAfter - r.MoneyBefore;
             if (gain > 0)
             {
-                lines.Add("번 돈 +" + UiText.Money(gain));
+                lines.Add("번 돈 +" + UiText.Won(gain));
             }
             else if (gain < 0)
             {
-                lines.Add("쓴 돈 −" + UiText.Money(-gain));
+                lines.Add("쓴 돈 −" + UiText.Won(-gain));
             }
 
             if (r.Pays > 0)

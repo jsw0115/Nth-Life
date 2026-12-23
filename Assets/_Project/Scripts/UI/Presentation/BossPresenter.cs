@@ -80,6 +80,71 @@ namespace NthLife.UI
             },
         };
 
+        // 진로마다 다른 상황 글이에요 (게시판 13): 직급 묶음 × (야근, 마감) × 5. 없는 진로는 위의 글을 써요.
+        // 장애는 개발자만 있고, 대표가 되는 새 직업은 없어요. 초안.
+        private static readonly Dictionary<Career, string[][][]> s_careerSituations =
+            new Dictionary<Career, string[][][]>
+            {
+                [Career.Researcher] = new[]
+                {
+                    new[]
+                    {
+                        new[]
+                        {
+                            "실험이 실패해서 오늘 다시 돌려야 한대요", "장비 예약이 밤에만 비어 있대요", "시료가 상해서 새로 만들래요",
+                            "특허 자료를 내일까지 고쳐 달래요", "측정값이 안 맞아 다시 재 보래요",
+                        },
+                        new[]
+                        {
+                            "논문 마감이 오늘 밤이에요", "특허 출원을 오늘 해야 해요", "학회 발표 자료를 내일 아침까지 달래요",
+                            "과제 보고서를 오늘 내야 해요", "논문 심사 의견에 오늘 답해야 해요",
+                        },
+                    },
+                    new[]
+                    {
+                        new[]
+                        {
+                            "팀 실험이 또 실패해서 같이 봐 달래요", "장비가 멈춰서 팀 일정이 밀렸어요", "후배의 실험 결과가 이상하대요",
+                            "특허 다툼 자료를 급히 찾아 달래요", "과제 점검이 내일로 당겨졌대요",
+                        },
+                        new[]
+                        {
+                            "과제 계획서 마감이 오늘이에요", "팀 논문을 오늘 내야 해요", "특허 명세서를 오늘 확정해야 해요",
+                            "연구비 정산이 오늘까지예요", "학회에 낼 초록을 오늘 골라야 해요",
+                        },
+                    },
+                },
+                [Career.Civil] = new[]
+                {
+                    new[]
+                    {
+                        new[]
+                        {
+                            "민원이 밀려서 오늘 다 답해야 한대요", "감사 자료를 내일까지 찾아 달래요", "명절에 당직을 바꿔 달래요",
+                            "비가 많이 와서 비상 근무래요", "행사 준비에 손이 모자란대요",
+                        },
+                        new[]
+                        {
+                            "민원 답변 기한이 오늘이에요", "감사 답변서를 오늘 내야 해요", "예산 요청서를 오늘 올려야 해요",
+                            "보도 자료를 내일 아침까지 달래요", "회의 자료를 오늘 확정해야 해요",
+                        },
+                    },
+                    new[]
+                    {
+                        new[]
+                        {
+                            "큰 민원이 들어와 직접 봐 달래요", "감사가 내일로 당겨졌대요", "명절 비상 근무를 챙겨 달래요",
+                            "장관 보고가 갑자기 잡혔어요", "팀 업무가 밀려 같이 봐 달래요",
+                        },
+                        new[]
+                        {
+                            "국회 답변 자료를 오늘 내야 해요", "내년 예산안을 오늘 확정해야 해요", "감사 지적에 오늘 답해야 해요",
+                            "새 제도 안내문을 오늘 내야 해요", "부처 회의 안건을 오늘 정해야 해요",
+                        },
+                    },
+                },
+            };
+
         // 상사 호감이 높음·보통·낮음일 때의 한마디예요.
         private static readonly string[][] s_remarks =
         {
@@ -111,7 +176,8 @@ namespace NthLife.UI
 
         // 두 단계 위가 상사예요. 이미 맨 위 직급이면 상사는 대표예요.
         private static string BossRank(WorkSession work) => work.Level >= work.TopLevel
-            ? "대표" : WorkRules.RankName(work.Career, work.Track, Math.Min(work.Level + 2, work.TopLevel));
+            ? CareerTable.Of(work.Career).TopBoss
+            : WorkRules.RankName(work.Career, work.Track, Math.Min(work.Level + 2, work.TopLevel));
 
         /// <summary>상사의 얼굴(도트 그림)이에요. 대표는 얼굴이 없어요.</summary>
         public static Texture2D Face(WorkSession work)
@@ -134,14 +200,34 @@ namespace NthLife.UI
         }
 
         /// <summary>그 일의 지금 상황 글이에요. 그 일을 한 번 끝낼 때마다 다음 글로 넘어가요.</summary>
-        public static string Situation(WorkSession work, WorkEventKind kind) =>
-            s_situations[Tier(work)][(int)kind][work.TurnsOf(kind) % 5];
+        public static string Situation(WorkSession work, WorkEventKind kind)
+        {
+            string[][][] own = s_careerSituations.TryGetValue(work.Career, out string[][][] found)
+                ? found : s_situations;
+            string[][] kinds = own[Math.Min(Tier(work), own.Length - 1)];
+            kinds = (int)kind < kinds.Length ? kinds : s_situations[Tier(work)]; // 그 진로에 없는 종류
+            return kinds[(int)kind][work.TurnsOf(kind) % 5];
+        }
 
         /// <summary>일을 끝낸 뒤의 한마디예요 ("서 과장님: \"수고했어요\"").</summary>
         public static string Remark(WorkSession work)
         {
             int band = work.BossFavor >= HighFavor ? 0 : work.BossFavor >= LowFavor ? 1 : 2;
             return $"{Name(work)}: \"{s_remarks[band][work.TurnsTotal % 5]}\"";
+        }
+
+        // 업무함 카드에서 얼굴까지 360×640에 들어가는 버튼 수예요.
+        private const int FaceButtons = 6;
+
+        /// <summary>
+        /// 업무함 카드에 상사의 한마디를 넣어요. 버튼이 꽉 찬 카드라 줄을 늘리지 않고 첫 안내 줄을 바꾸고, 얼굴은 버튼이
+        /// 6개 이하일 때만 넣어요 (게시판 3-2-4).
+        /// </summary>
+        public static void Quote(WorkCardData card, WorkSession work, string remark)
+        {
+            int end = card.Message.IndexOf('\n');
+            card.Message = remark + (end < 0 ? string.Empty : card.Message.Substring(end));
+            card.Face = card.Buttons.Count <= FaceButtons ? Face(work) : null;
         }
 
         /// <summary>승진한 날, 신입 때 듣던 말 한 줄이에요 (설계 3-2-5). 상사가 하던 한마디라 후배에게 하는 말투가 맞아요.</summary>
@@ -153,14 +239,33 @@ namespace NthLife.UI
         /// </summary>
         public static WorkCardData Promoted(WorkSession work, Action close)
         {
-            string seat = TeamPresenter.SeatName(work.Level, work.TopLevel);
-            string now = seat == TeamPresenter.SeatName(work.Level - 1, work.TopLevel) ? "계속" : "이제";
+            string room = CareerTable.Of(work.Career).TopRoom;
+            string seat = TeamPresenter.SeatName(work.Level, work.TopLevel, room);
+            string now = seat == TeamPresenter.SeatName(work.Level - 1, work.TopLevel, room) ? "계속" : "이제";
             string unlock = work.Level == TeamRules.HireLevel ? "이제 팀원을 뽑고 일을 맡길 수 있어요\n" : string.Empty;
             return new WorkCardData
             {
                 Title = $"승진! {work.RankName}",
                 Message = $"{now} {seat}에서 일해요\n{unlock}후배에게 한마디: \"{OldWords(work)}\"",
+                Move = SeatMove(work),
                 Buttons = new List<CardButton> { WorkEventPresenter.Button("확인", close) },
+            };
+        }
+
+        // 앞 직급의 자리에서 새 자리로 걸어가요. 대표실은 앞 자리가 다른 방이라 방에 서 있던 곳에서 들어가요.
+        private static SeatMoveData SeatMove(WorkSession work)
+        {
+            (int level, int top) = (work.Level, work.TopLevel);
+            if (TeamPresenter.SeatName(level, top) == TeamPresenter.SeatName(level - 1, top))
+            {
+                return null;
+            }
+
+            return new SeatMoveData
+            {
+                Scene = TeamPresenter.OfficeScene(level, top, work.Career),
+                From = level >= top ? PixelScenes.CeoSpots[0] : TeamPresenter.OfficeSeat(level - 1, top),
+                To = TeamPresenter.OfficeSeat(level, top),
             };
         }
 
@@ -183,6 +288,11 @@ namespace NthLife.UI
                 + $"지금 {FavorName(work)} {work.BossFavor}\n{card.Message}";
             card.Face = Face(work);
         }
+
+        /// <summary>마감 연타의 단추 글자예요: 직급이 오르면 서류를 쓰지 않고 결재·서명해요 (게시판 75, 초안).</summary>
+        public static string PaperLabel(WorkSession work) => s_papers[Tier(work)];
+
+        private static readonly string[] s_papers = { "서류 쓰기!", "결재하기!", "서명하기!" };
 
         // 사원~과장 0, 부장~이사 1, 대표 2 (게시판 75의 표: 보상은 같고 글과 고르기만 달라요).
         private static int Tier(WorkSession work) => work.IsCeo ? 2 : work.Level >= 4 ? 1 : 0;
@@ -228,12 +338,14 @@ namespace NthLife.UI
             }
         }
 
-        // 회사와 상사의 직급으로 정해서 대표는 회사마다 한 사람이에요. string.GetHashCode는 실행 환경마다 달라질 수 있어서 직접
-        // 섞어요 (FNV-1a).
-        private static uint Seed(WorkSession work)
+        // 회사와 상사의 직급으로 정해서 대표는 회사마다 한 사람이에요.
+        private static uint Seed(WorkSession work) => Hash($"{work.CompanyName}:{BossRank(work)}");
+
+        // string.GetHashCode는 실행 환경마다 달라질 수 있어서 직접 섞어요 (FNV-1a). 얼굴을 늘 같게 만들 때 써요.
+        internal static uint Hash(string text)
         {
             uint hash = 2166136261;
-            foreach (char c in $"{work.CompanyName}:{BossRank(work)}")
+            foreach (char c in text)
             {
                 hash = unchecked((hash ^ c) * 16777619);
             }

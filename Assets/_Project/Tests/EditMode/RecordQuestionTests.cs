@@ -71,7 +71,60 @@ namespace NthLife.Tests
             TestData.Bank(), Career.Office, company, new SystemRandom(3), 0,
             record == null ? null : RecordQuestions.Item(record, company, new SystemRandom(4)));
 
-        // 문항·합격 굴림의 무작위는 그대로라, 뒤의 문항은 기록 질문이 없을 때와 같아요.
+        // 기록 질문이 성향 문항 자리를 맡아서 S·A 5, B·C 4, D·E 3문항이에요 (결정 652).
+        [Test]
+        public void RecordQuestionTakesTheStyleSlot()
+        {
+            foreach (Company company in Companies.All)
+            {
+                InterviewSession run = Interview(company, Full());
+                Assert.That(run.Items.Count, Is.EqualTo(HiringRules.InterviewQuestions(company.Grade)), company.Name);
+                Assert.That(run.Items.Count(i => i.IsStyle), Is.EqualTo(1), company.Name);
+                Assert.That(run.Items[0].IsStyle, Is.True, company.Name);
+            }
+        }
+
+        // 결정 652 전에 저장한 면접(기록 + 지식 + 마지막 성향)도 남은 문항을 그대로 풀어요.
+        [Test]
+        public void OldInterviewWithTrailingStyleStillPlays()
+        {
+            Company company = Companies.Of("S");
+            QuizSaveData save = Interview(company, Full()).ToSave();
+            save.items.Add(Interview(company, null).ToSave().items.Last());
+            InterviewSession old = InterviewSession.Restore(save);
+            Assert.That(old.Items.Count, Is.EqualTo(HiringRules.InterviewQuestions("S") + 1));
+            while (!old.Done)
+            {
+                QuizItem item = old.Current;
+                old.Answer(item.IsStyle ? item.Styles.ToList().IndexOf(company.Style) : item.AnswerIndex);
+                old.Next();
+            }
+
+            Assert.That(old.Tally.StyleMatch, Is.EqualTo(2));
+            Assert.That(old.Tally.KnownRight, Is.EqualTo(HiringRules.InterviewQuestions("S") - 1));
+        }
+
+        // 면접이 지식 문항으로 끝나니 마지막 정답을 보다가 껐다 켜도 [다음]에서 결과로 가요 (결정 652, 게시판 9).
+        [Test]
+        public void ResumingOnTheLastRevealedAnswerStillShowsIt()
+        {
+            InterviewSession run = Interview(Companies.Of("C"), Full());
+            while (run.Index < run.Items.Count)
+            {
+                run.Answer(0);
+                if (run.Index < run.Items.Count)
+                {
+                    run.Next();
+                }
+            }
+
+            InterviewSession revived = InterviewSession.Restore(run.ToSave());
+            Assert.That(revived.Done && revived.Showing, Is.True);
+            revived.Next();
+            Assert.That(revived.Showing, Is.False);
+        }
+
+        // 문항·합격 굴림의 무작위는 그대로라, 지식 문항은 기록 질문이 없을 때와 같아요.
         [Test]
         public void RecordQuestionComesFirstAndKeepsTheRest()
         {
@@ -83,7 +136,8 @@ namespace NthLife.Tests
                 Assert.That(first.Options.Count, Is.EqualTo(HiringRules.OptionCount(company.Grade)));
                 Assert.That(first.Styles.Count(s => s == company.Style), Is.EqualTo(1), company.Name);
                 Assert.That(run.Items.Skip(1).Select(i => i.QuestionId + string.Join("|", i.Options)),
-                    Is.EqualTo(Interview(company, null).Items.Select(i => i.QuestionId + string.Join("|", i.Options))));
+                    Is.EqualTo(Interview(company, null).Items.Take(run.Items.Count - 1)
+                        .Select(i => i.QuestionId + string.Join("|", i.Options))));
             }
         }
 

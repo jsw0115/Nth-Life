@@ -8,6 +8,12 @@ namespace NthLife.Life
     {
         Developer,
         Office,
+        /// <summary>연구원이에요 (게시판 13). 저장은 번호라 새 값은 맨 끝에만 더해요.</summary>
+        Researcher,
+        Civil,
+
+        /// <summary>자영업이에요 (게시판 13). 월급·직급 대신 가게를 꾸려요 (<see cref="ShopSession"/>).</summary>
+        Shop,
     }
 
     /// <summary>학력이에요 (취업 설계 6-1).</summary>
@@ -35,6 +41,10 @@ namespace NthLife.Life
         public int Ability;
         public int CareerYears;
         public bool Intern;
+        /// <summary>알바 1년 휴학을 했는지 (게시판 23).</summary>
+        public bool PartTimeYear;
+        /// <summary>대학 졸업 학점이 A인지 (게시판 22).</summary>
+        public bool GradeA;
         public int Certificates;
         public bool InterviewStudy;
         public bool Suit;
@@ -66,6 +76,12 @@ namespace NthLife.Life
         public const int CareerPerYear = 2;
         public const int CareerMax = 10;
         public const int InternCareer = 2;
+
+        /// <summary>알바 1년 휴학의 경력 보정. 초안 (게시판 23, 91차 668).</summary>
+        public const int PartTimeYearCareer = 2;
+
+        /// <summary>졸업 학점 A의 합격률 보정. 초안 (게시판 22, 91차 668).</summary>
+        public const int GradeABonus = 2;
         public const int CertificateEach = 3;
         public const int CertificateMax = 9;
 
@@ -177,18 +193,23 @@ namespace NthLife.Life
 
         /// <summary>
         /// 표시 합격률의 항목별 값이에요 (게시판 12). 순서: 기본, 대학, 취업학교, 능력, 경력, 자격증, 코딩, 전공,
-        /// 면접 스터디, 정장, 회사원 연습 (뒤의 셋은 이 구현에서 새로 더한 제안값).
+        /// 면접 스터디, 정장, 회사원 연습 (뒤의 셋은 이 구현에서 새로 더한 제안값), 학점.
         /// </summary>
         public static int[] RateParts(HireProfile p, string companyGrade, int? codingScore)
         {
+            CareerInfo career = CareerTable.Of(p.Career);
+            bool fixedRate = career.FixedRate > 0; // 공채는 기본 합격률이 같고 대학을 안 봐요 (결정 654)
+            bool scored = career.CodingTest && career.PassLine == 0 && codingScore.HasValue;
             return new[]
             {
-                BaseRate(companyGrade), UniversityBonus(p.UniversityGrade),
+                fixedRate ? career.FixedRate : BaseRate(companyGrade),
+                fixedRate ? 0 : UniversityBonus(p.UniversityGrade),
                 p.VocationalPreferred ? VocationalPreferred : 0, Adjust(p.Ability),
-                CareerBonus(p.CareerYears, p.Intern), Math.Min(p.Certificates * CertificateEach, CertificateMax),
-                p.Career == Career.Developer && codingScore.HasValue ? Adjust(codingScore.Value) : 0,
+                CareerBonus(p.CareerYears, p.Intern, p.PartTimeYear),
+                Math.Min(p.Certificates * CertificateEach, CertificateMax),
+                scored ? Adjust(codingScore.Value) : 0,
                 p.MajorMatch ? MajorMatchBonus : 0, p.InterviewStudy ? InterviewStudyBonus : 0,
-                p.Suit ? SuitBonus : 0, p.Career == Career.Office ? p.PracticeLevel * OfficePracticeBonus : 0,
+                p.Suit ? SuitBonus : 0, p.PracticeLevel * career.PracticeRate, p.GradeA ? GradeABonus : 0,
             };
         }
 
@@ -207,7 +228,7 @@ namespace NthLife.Life
         /// </summary>
         public static int HelpCount(int ability) => Math.Max(0, Math.Min(MaxHelps, ability / AbilityPerHelp));
 
-        /// <summary>문제 은행에서 내는 면접 문항 수 (결정 251). 성향 문제 1개를 포함하고, 내 기록 질문 1개(게시판 10)는 따로예요.</summary>
+        /// <summary>면접 문항 수 (결정 251·652). 성향 문제 1개를 포함하고, 그 자리는 내 기록 질문(게시판 10)이 맡아요.</summary>
         public static int InterviewQuestions(string grade) => s_questions[IndexOf(grade)];
 
         /// <summary>면접 지식 문제의 난이도 목록. 길이는 면접 문항 수 − 1이에요 (면접 설계 2장).</summary>
@@ -246,6 +267,14 @@ namespace NthLife.Life
             return (int)Math.Round(pay);
         }
 
+        /// <summary>그 직업의 첫 월급이에요. 공무원은 회사·대학 등급과 상관없이 같아요 (결정 654).</summary>
+        public static int StartingPay(Career career, string companyGrade, Education education, string universityGrade)
+        {
+            double start = CareerTable.Of(career).PayStart;
+            return start > 0 ? (int)Math.Round(MinWageHourly * MonthlyHours * start)
+                : StartingPay(companyGrade, education, universityGrade);
+        }
+
         /// <summary>첫 승진(1→2단계)까지 걸리는 해 (결정 123).</summary>
         public static int FirstPromotionYears(Education education)
         {
@@ -253,8 +282,21 @@ namespace NthLife.Life
         }
 
         // 경력 보정: 경력 연수 × 2 + 인턴 2, 최대 10 (구현 계획 R17).
-        private static int CareerBonus(int years, bool intern) =>
-            Math.Min(years * CareerPerYear + (intern ? InternCareer : 0), CareerMax);
+        // shortcut: ChoiceBonus의 인턴 표시는 알바 휴학 경력을 안 봐서 상한(10) 근처에서만 2 크게 보여요.
+        private static int CareerBonus(int years, bool intern, bool partTime = false) =>
+            Math.Min(years * CareerPerYear + (intern ? InternCareer : 0) + (partTime ? PartTimeYearCareer : 0),
+                CareerMax);
+
+        /// <summary>
+        /// 이직 제안이 오는 회사 등급이에요 (게시판 49): 지금보다 한 등급 위예요. 맨 위(S)이거나 고졸이라 아직 지원할 수 없으면
+        /// 한 등급 아래예요. 뽑지 않고 정해서 제안 카드와 면접이 같아요.
+        /// </summary>
+        public static string OfferedGrade(string currentGrade, Education education, int careerYears)
+        {
+            int at = IndexOf(currentGrade);
+            bool up = at > 0 && !LockedForFirstJob(education, Grades[at - 1].ToString(), careerYears);
+            return Grades[up ? at - 1 : at + 1].ToString();
+        }
 
         private static int IndexOf(string grade)
         {

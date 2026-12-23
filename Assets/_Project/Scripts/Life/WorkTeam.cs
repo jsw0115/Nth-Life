@@ -44,6 +44,9 @@ namespace NthLife.Life
 
         /// <summary>지금까지 맡긴 일의 수예요. 사직서 글이 달라져요 (게시판 74).</summary>
         public int Delegated { get; internal set; }
+
+        /// <summary>올해 부서를 바꿨는지예요. 해가 바뀌면 다시 바꿀 수 있어요 (결정 664).</summary>
+        public bool Moved { get; internal set; }
     }
 
     /// <summary>일터 팀의 값 모델이에요: 팀원, 부서, 장비. WorkSession을 몰라요 (결정 561~564).</summary>
@@ -92,7 +95,9 @@ namespace NthLife.Life
                 throw new ArgumentOutOfRangeException(nameof(dept));
             }
 
-            _members[index].Dept = dept;
+            TeamMember member = _members[index];
+            member.Moved |= member.Dept != Dept.None && member.Dept != dept;
+            member.Dept = dept;
         }
 
         /// <summary>index번 팀원에게 일을 맡겨요: 피로 +1(가득 차면 그대로)이고 맡긴 수를 세요. 번호가 틀리면 예외예요.</summary>
@@ -136,6 +141,7 @@ namespace NthLife.Life
                 return;
             }
 
+            _members.ForEach(m => m.Moved = false);
             if (Has(Equipment.Coffee) && ++CoffeeTick < TeamRules.CoffeeYears)
             {
                 return;
@@ -182,11 +188,12 @@ namespace NthLife.Life
             members_fatigue = _members.ConvertAll(m => m.Fatigue).ToArray(),
             members_name_index = _members.ConvertAll(m => m.NameIndex).ToArray(),
             members_delegated = _members.ConvertAll(m => m.Delegated).ToArray(),
+            members_moved = _members.ConvertAll(m => m.Moved ? 1 : 0).ToArray(),
         };
 
         /// <summary>
         /// 저장 값이 맞는지 봐요: 팀원 수 0~최대, 부서와 장비 비트가 정해진 값, 이름 번호가 이름 목록 안, 커피 카운트 범위.
-        /// 피로·이름 번호 배열은 null이나 빈 배열이면 예전 세이브라 괜찮고, 있으면 팀원 수와 같고 범위 안이어야 해요.
+        /// 피로·이름 번호·부서 바꿈 배열은 null이나 빈 배열이면 예전 세이브라 괜찮고, 있으면 팀원 수와 같고 범위 안이어야 해요.
         /// 맡긴 수는 글에만 쓰여서 보지 않아요. null은 팀 없음이에요.
         /// </summary>
         public static bool IsValid(TeamSaveData save)
@@ -202,7 +209,8 @@ namespace NthLife.Life
                 && save.coffee_tick >= 0 && save.coffee_tick < TeamRules.CoffeeYears;
             return shaped && Array.TrueForAll(save.members_dept, dept => Enum.IsDefined(typeof(Dept), dept))
                 && Fits(save.members_fatigue, save.members_dept.Length, TeamRules.FatigueMax)
-                && Fits(save.members_name_index, save.members_dept.Length, TeamRules.s_names.Length - 1);
+                && Fits(save.members_name_index, save.members_dept.Length, TeamRules.s_names.Length - 1)
+                && Fits(save.members_moved, save.members_dept.Length, 1);
         }
 
         // 빈 배열(예전 세이브)이거나, 팀원 수와 같은 길이에 값이 0~max예요.
@@ -271,6 +279,7 @@ namespace NthLife.Life
             var member = new TeamMember(name, (Dept)save.members_dept[k], At(save.members_fatigue, k, 0));
             int[] delegated = save.members_delegated;
             member.Delegated = delegated != null && k < delegated.Length ? Math.Max(0, delegated[k]) : 0;
+            member.Moved = At(save.members_moved, k, 0) > 0;
             return member;
         }
 

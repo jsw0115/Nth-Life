@@ -115,8 +115,8 @@ namespace NthLife.Life
         /// <summary>관리 트랙의 가장 높은 직급 단계예요 (대표). 인생 초안 3-1, 결정 23·31·125.</summary>
         public const int ManagementTopLevel = 6;
 
-        /// <summary>특급승진 점수선이에요 (90.0 이상). 결정 149.</summary>
-        public const int SpecialScore = 90;
+        /// <summary>특급승진 점수선이에요 (78.0 이상이면 확정, 초안). 결정 661.</summary>
+        public const int SpecialScore = 78;
 
         /// <summary>독기 보너스 비율(%)이에요. 승진에서 누락된 다음 결산의 실적 × 1.2. 결정 361.</summary>
         public const int GritPercent = 20;
@@ -261,6 +261,9 @@ namespace NthLife.Life
         /// </summary>
         public static int Gain(int value, bool late) => late ? value / 2 : value;
 
+        /// <summary>값의 percent%예요. 소수는 버려요.</summary>
+        public static int Share(int value, int percent) => value * percent / 100;
+
         /// <summary>야근 한 번의 실적 변화예요. 제안값.</summary>
         public const int OvertimePerformance = 5;
 
@@ -316,22 +319,12 @@ namespace NthLife.Life
         private const int BonusSpan = 40;
         private const int MonthsPerYear = 12;
 
-        // 직급 배율 (인생 초안 3-1). 회사원 5단계 이사 2.4에서 끝, 개발자 기술 트랙 5단계 CTO 3.0.
-        // 관리 트랙은 4 팀장 1.9 · 5 본부장 2.4 · 6 대표 3.0 (인생 초안 3-1, 결정 23·31·125, 콘텐츠 목록 3-1 제안).
-        private static readonly double[] s_officeMultipliers = { 1.0, 1.25, 1.5, 1.9, 2.4 };
-        private static readonly double[] s_techMultipliers = { 1.0, 1.25, 1.5, 1.9, 3.0 };
-        private static readonly double[] s_managementMultipliers = { 1.0, 1.25, 1.5, 1.9, 2.4, 3.0 };
-
-        private static readonly string[] s_officeRanks = { "사원", "대리", "과장", "부장", "이사" };
-        private static readonly string[] s_techRanks = { "신입", "주니어", "시니어", "테크리드", "CTO" };
-        private static readonly string[] s_managementRanks = { "신입", "주니어", "시니어", "팀장", "본부장", "대표" };
-
         /// <summary>
         /// 그 직군·트랙에서 가장 높은 직급 단계예요. 개발자 관리 트랙만 6, 나머지는 5 (인생 초안 3-1, 결정 23·31·125).
         /// </summary>
         public static int TopLevelOf(Career career, WorkTrack track)
         {
-            return career == Career.Developer && track == WorkTrack.Management ? ManagementTopLevel : TopLevel;
+            return RankTable(career, track).Length;
         }
 
         /// <summary>
@@ -365,10 +358,14 @@ namespace NthLife.Life
             return PayMultiplier(career, WorkTrack.None, level);
         }
 
-        /// <summary>기본 월급에 직급 배율을 곱한 월급(원)이에요. 한 번에 오가는 금액이라 int예요 (구현계획_직장후속 F2).</summary>
-        public static int MonthlyPay(int basePay, Career career, WorkTrack track, int level)
+        /// <summary>
+        /// 기본 월급에 직급 배율을 곱한 월급(원)이에요. 한 번에 오가는 금액이라 int예요 (구현계획_직장후속 F2).
+        /// years는 근속이에요. 해마다 오르는 직업(공무원)만 더해져요 (결정 654).
+        /// </summary>
+        public static int MonthlyPay(int basePay, Career career, WorkTrack track, int level, int years = 0)
         {
-            return (int)Math.Round(basePay * PayMultiplier(career, track, level));
+            double raise = 1 + CareerTable.Of(career).YearlyRaise * years;
+            return (int)Math.Round(basePay * PayMultiplier(career, track, level) * raise);
         }
 
         /// <summary>트랙 없이 부르는 예전 판이에요 (WorkTrack.None으로 넘겨요).</summary>
@@ -389,6 +386,19 @@ namespace NthLife.Life
                 case 5: return 4; // 본부장 → 대표 (관리 트랙만 닿아요). 인생 초안 3-1, 결정 23·31·125.
                 default: return int.MaxValue;
             }
+        }
+
+        /// <summary>진로마다의 최소 햇수예요. 첫 승진이 늦는 학력은 직급 표가 따로인 직업에서도 그만큼 늦어요.</summary>
+        public static int MinYears(Career career, int level, int firstPromotionYears)
+        {
+            int[] stay = CareerTable.Of(career).StayYears;
+            if (stay == null)
+            {
+                return MinYears(level, firstPromotionYears);
+            }
+
+            int late = firstPromotionYears - HiringRules.FirstPromotionYears(Education.University); // 결정 123
+            return level > stay.Length ? int.MaxValue : stay[level - 1] + (level == 1 ? late : 0);
         }
 
         /// <summary>월 생활비(원)예요. 월급의 70%.</summary>
@@ -431,21 +441,10 @@ namespace NthLife.Life
             return score >= PassScore;
         }
 
-        /// <summary>특급승진 점수 조건이에요. 90.0 이상 (결정 149). 확률 주사위는 따로 굴려요.</summary>
+        /// <summary>특급승진 조건이에요. 78.0 이상이면 학력과 상관없이 돼요 (결정 661).</summary>
         public static bool SpecialPasses(double score)
         {
             return score >= SpecialScore;
-        }
-
-        /// <summary>특급승진 확률(%)이에요. 대졸 30·전문대 20·고졸 15 (결정 149).</summary>
-        public static int SpecialChancePercent(Education education)
-        {
-            switch (education)
-            {
-                case Education.University: return 30;
-                case Education.JuniorCollege: return 20;
-                default: return 15;
-            }
         }
 
         /// <summary>독기를 얹은 실적이에요. 실적 × 12 ÷ 10을 버림하고 100에서 잘라요 (결정 361, 구현계획_승진시험 Q1).</summary>
@@ -465,12 +464,8 @@ namespace NthLife.Life
         /// </summary>
         public static int OutageCount(Career career, bool expanded)
         {
-            if (career != Career.Developer)
-            {
-                return 0;
-            }
-
-            return expanded ? OutageExpanded : OutagePerYear;
+            int outages = CareerTable.Of(career).Outages;
+            return expanded && outages > 0 ? OutageExpanded : outages;
         }
 
         /// <summary>앱이 대박인지예요. roll(0 이상 1 미만) × 100이 20 미만이면 대박 (인생 초안 3-6, 결정 138).</summary>
@@ -614,12 +609,8 @@ namespace NthLife.Life
 
         private static string[] RankTable(Career career, WorkTrack track)
         {
-            if (career != Career.Developer)
-            {
-                return s_officeRanks;
-            }
-
-            return track == WorkTrack.Management ? s_managementRanks : s_techRanks;
+            CareerInfo info = CareerTable.Of(career);
+            return track == WorkTrack.Management && info.ManagementRanks != null ? info.ManagementRanks : info.Ranks;
         }
 
         /// <summary>
@@ -648,12 +639,8 @@ namespace NthLife.Life
 
         private static double[] MultiplierTable(Career career, WorkTrack track)
         {
-            if (career != Career.Developer)
-            {
-                return s_officeMultipliers;
-            }
-
-            return track == WorkTrack.Management ? s_managementMultipliers : s_techMultipliers;
+            CareerInfo info = CareerTable.Of(career);
+            return track == WorkTrack.Management && info.ManagementPay != null ? info.ManagementPay : info.Pay;
         }
 
         private static int ClampLevel(Career career, WorkTrack track, int level)

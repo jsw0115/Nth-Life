@@ -4,6 +4,7 @@ using System.Linq;
 using NthLife.Characters;
 using NthLife.Gauges;
 using NthLife.Life;
+using UnityEngine;
 
 namespace NthLife.UI
 {
@@ -18,7 +19,7 @@ namespace NthLife.UI
         private bool _endedByCard; // [여기서 끝내기]로 끝낸 판
         private int _bundleEnd; // 대출 카드로 멈춘 묶음의 끝 나이예요. 0이면 새 묶음이에요 (day_flow.bundle_end, C9)
 
-        private bool Retired => _work != null && _work.IsRetired;
+        private bool Retired => (_work != null && _work.IsRetired) || ShopRetired;
 
         // 끝난 판(100세·두 번째 0·빚)은 묻지 않고 정산에서 적어요 (RecordFinalEndings).
         private bool LifeOver => Retired
@@ -35,14 +36,24 @@ namespace NthLife.UI
         }
 
         // 지금의 엔딩 판정 값이에요. 정년퇴직은 예약·취준 해·대표가 아닌 정년 은퇴에 그 회사 10년이어야 해요 (G6, 결정 491·507).
-        private EndingFacts Facts() => new EndingFacts(_work.Career, _work.Track, _work.Level, _session.Age,
-            _finance.NetWorth(_work.Loan.Balance), _finance.Market.RealizedGain + _finance.Market.UnrealizedGain,
-            _work.IsRetired && !_work.Resigned && !_work.RetirePending && !_work.IsCeo && _work.FullTenure);
+        private EndingFacts Facts() => _work != null
+            ? Facts(_work.Career, _work.Track, _work.Level,
+                _work.IsRetired && !_work.Resigned && !_work.RetirePending && !_work.IsCeo && _work.FullTenure)
+            : Facts(Career.Shop, default, _shop.State == ShopState.Left ? 0 : _shop.Books.Stage + 1, false);
+
+        private EndingFacts Facts(Career career, WorkTrack track, int level, bool fullTenure) => new EndingFacts(
+            career, track, level, _session.Age, _finance.NetWorth(Owed),
+            _finance.Market.RealizedGain + _finance.Market.UnrealizedGain, fullTenure);
 
         // 직장·취업 화면보다 먼저 보는 화면이에요: 엔딩 카드 → 노후. 재직 중이든 취준 해든 같아요 (G3·G5). 결산을 기다리는
         // 중이면 결산이 먼저예요 (결정 506).
         private bool ShowLifeStep()
         {
+            if (ShopOwner)
+            {
+                return ShowShopStep();
+            }
+
             RetireAfterPrepYear();
             WorkStep step = WorkFlow.BeforeSlot(_work, EndingDue);
             bool due = step == WorkStep.Ending || step == WorkStep.OldAge;
@@ -63,7 +74,11 @@ namespace NthLife.UI
         {
             if (RetireAfterPrepDue)
             {
-                _work.RetireIfDue();
+                if (_work.RetireIfDue())
+                {
+                    SettleCrisisNow();
+                }
+
                 RefreshMoneyChip(); // 취준 해에 칩이 꺼져 있었다면 은퇴로 켜져요 (MoneyOpen)
                 SaveLifeIfAllowed();
             }
@@ -78,7 +93,7 @@ namespace NthLife.UI
             }
 
             IReadOnlyList<EndingKind> kinds = _endings.NewlyMet(Facts());
-            bool fire = kinds.Contains(EndingKind.Fire) && !_work.IsRetired;
+            bool fire = kinds.Contains(EndingKind.Fire) && _work != null && !_work.IsRetired; // 가게는 60세에 넘겨요
             ShowCard(EndingPresenter.Card(kinds, fire, () => Guarded(() => OnStopHere(kinds)),
                 () => Guarded(() => OnEndingAnswered(kinds)), () => Guarded(() => OnRetireFromCard(kinds))));
         }
@@ -169,8 +184,10 @@ namespace NthLife.UI
 
         // 노후 세션은 가진 상태가 없어서 쓸 때마다 만들어요. 은퇴 월급이 없는 예전 세이브는 지금 월급이에요.
         private RetirementSession NewRetirement() => new RetirementSession(_session, _finance,
-            _work.LastPay > 0 ? _work.LastPay : _work.MonthlyPay, _session.FindChoice(WorkSession.RestId),
+            RetiredPay, _session.FindChoice(WorkSession.RestId),
             _familyRandom);
+
+        private int RetiredPay => ShopRetired ? _shop.LastPay : _work.LastPay > 0 ? _work.LastPay : _work.MonthlyPay;
 
         // 칸 버튼은 고를 수 있는 다음 일로 바꿔요. 손주는 열렸을 때만이에요.
         private void OnPickCycled(int slot)
@@ -205,7 +222,7 @@ namespace NthLife.UI
                 return;
             }
 
-            ShowCard(EndingPresenter.Result(report, () => Guarded(next)));
+            ShowCard(EndingPresenter.Result(report, () => Guarded(next), HobbyPicture()));
         }
 
         // 멈춘 칸을 다시 묻지 않는 것은 [대출 받기] 바로 뒤뿐이에요. 다시 켜서 멈춘 묶음을 이어 가면 첫 칸부터 물어요 (C9).
@@ -282,7 +299,26 @@ namespace NthLife.UI
             }
 
             ShowCard(EndingPresenter.Farewell(_work.TotalYears, _work.RankName, report.Juniors,
-                () => Guarded(OnFarewellClosed)));
+                () => Guarded(OnFarewellClosed), FarewellPicture(report.Juniors)));
+        }
+
+        // 꽃다발 옆에 나와 후배 셋까지 서요 (게시판 76).
+        private Texture2D FarewellPicture(IReadOnlyList<string> juniors) => CardPictures.Group("송별회",
+            new[] { _grade.Map.Look }.Concat(juniors.Take(3)
+                .Select((name, i) => Look(name, i % 2 == 0 ? "female" : "male", "worker"))), "flowers");
+
+        // 취미를 고른 노후 묶음이면 결과 카드에 직장에서 연 취미(악기·독서)를, 없으면 여행을 보여 줘요 (게시판 76).
+        private Texture2D HobbyPicture()
+        {
+            if (!_picks.Contains(RetireActivity.Hobby))
+            {
+                return null;
+            }
+
+            string hobby = _work == null ? "suitcase"
+                : _work.Hobbies.Contains(WorkSession.HobbyInstrumentId) ? "guitar"
+                : _work.Hobbies.Contains(WorkSession.HobbyReadingId) ? "book" : "suitcase";
+            return CardPictures.Group("취미", new[] { _grade.Map.Look }, hobby);
         }
 
         private void OnFarewellClosed()
@@ -303,10 +339,17 @@ namespace NthLife.UI
             OpenMoneyMenu(_moneyTab);
         }
 
-        // [돈]·[메뉴]·옷장·업적을 닫아 노후에 아무 팝업도 없으면 노후 화면을 다시 띄워요 (결정 496). Update가 불러요.
+        // 카드를 접고 핸드폰을 열어요. 카드의 어두운 배경이 핸드폰 버튼을 가려요.
+        private void OpenPhoneFromOldAge()
+        {
+            _workCard.Hide();
+            ShowPhone(PhoneApp.Home);
+        }
+
+        // [돈]·[메뉴]·옷장·업적·핸드폰을 닫아 노후에 아무 팝업도 없으면 노후 화면을 다시 띄워요 (결정 496). Update가 불러요.
         private void ReturnToOldAge()
         {
-            if (Retired && LifeStarted && _grade.gameObject.activeSelf && !PopupOpen())
+            if (Retired && LifeStarted && _grade.gameObject.activeSelf && !PopupOpen() && !PhoneOpen)
             {
                 NextSlot();
             }
@@ -315,7 +358,12 @@ namespace NthLife.UI
         // [메뉴]의 은퇴 버튼이에요: 예약했으면(파이어족 예약도) [은퇴 취소], 대표면 [은퇴하기] (결정 161·439·499).
         private CardButton RetireMenuButton()
         {
-            if (!LifeStarted || _work == null || _work.IsRetired)
+            if (_work == null)
+            {
+                return ShopSaleButton();
+            }
+
+            if (!LifeStarted || _work.IsRetired)
             {
                 return null;
             }

@@ -67,7 +67,13 @@ namespace NthLife.Tests
         [Test]
         public void SchoolChoiceInAVacationSlotStartsAtHome()
         {
-            RunSchoolChoice();
+            // 지난 카드 칸의 보기는 빠져요 (게시판 6). 첫 해 공부 카드를 학교가 아닌 보기로 뽑아 다음 해에 책 읽기가 나오게 해요.
+            _session = new SchoolLifeSession(TestData.Choices(), TestData.Schools(), _rules, new FakeRandom(0.99));
+            _session.Start(2, "male", TestData.GeneralHigh);
+            _loop = new TownLoop(_session, _rules, new FakeRandom());
+            Assert.That(_loop.Begin(), Is.EqualTo(SlotKind.Choice));
+            _loop.StartChosen(_loop.Slot.Affordable[0]);
+            FinishSlot();
             for (int i = 1; i < _rules.slots_per_year; i++)
             {
                 _loop.Begin();

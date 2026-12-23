@@ -22,6 +22,9 @@ namespace NthLife.Life
         private OfflineReport _report;
         private long _left;
 
+        /// <summary>새 칸을 시작해 용돈과 줄어든 몫을 넣은 바로 뒤예요. 화면은 여기서부터 바뀐 값을 재요.</summary>
+        public event Action SlotBegan;
+
         /// <summary>work는 직장 전이면 null이에요.</summary>
         public OfflineRun(TownLoop loop, SchoolLifeSession school, WorkSession work, IOfflineHost host)
         {
@@ -186,6 +189,7 @@ namespace NthLife.Life
                 ApplyFloor(); // 시간이 흐를 칸만: 칸을 시작하며 줄어든 몫도 바닥 아래로 가지 않게 해요
             }
 
+            SlotBegan?.Invoke();
             return null;
         }
 

@@ -109,9 +109,11 @@ namespace NthLife.Life
         /// 정하는 진로 능력치예요 (게시판 9, 승진 시험·면접도 같아요). recent는 빼고 낼 최근 문항 id들(오래된 것부터)이에요.
         /// </summary>
         public static InterviewSession CodingTest(
-            QuizBank bank, string companyGrade, IRandom random, int ability = 0, IReadOnlyList<string> recent = null)
+            QuizBank bank, string companyGrade, IRandom random, int ability = 0, IReadOnlyList<string> recent = null,
+            Career career = Career.Developer)
         {
-            List<QuizQuestionData> pool = bank.Coding(HiringRules.CodingDifficulty(companyGrade));
+            // 필기는 그 직업의 시험 묶음에서 뽑아요. 개발자의 묶음은 코딩 테스트 문항이에요 (게시판 13).
+            List<QuizQuestionData> pool = bank.Exam(career, HiringRules.CodingDifficulty(companyGrade));
             return Exam(pool, companyGrade, random, ability, recent);
         }
 
@@ -163,9 +165,14 @@ namespace NthLife.Life
             return picked;
         }
 
+        // 회사 특화 문항이 들어갈 자리예요. 공채처럼 회사가 아닌 곳은 없어서 모두 직무 문항이에요 (게시판 13).
+        private static int CompanySlot(Career career, string grade, IReadOnlyList<string> difficulties) =>
+            CareerTable.Of(career).Employer != null ? -1
+                : difficulties.ToList().IndexOf(HiringRules.CompanyDifficulty(grade));
+
         /// <summary>
-        /// 회사 면접을 만들어요. 지식 문항 가운데 1문항은 회사 특화, 나머지는 직무이고 성향 문항 1개가 마지막에 와요.
-        /// first가 있으면 맨 앞에 내요 (내 기록에서 뽑은 질문, 게시판 10).
+        /// 회사 면접을 만들어요. 지식 문항 가운데 1문항은 회사 특화, 나머지는 직무예요. 성향 문항은 늘 1개예요: first(내 기록에서
+        /// 뽑은 질문, 게시판 10)가 있으면 맨 앞에서 그 자리를 맡고, 없으면 은행의 성향 문항이 마지막에 와요 (결정 652).
         /// </summary>
         public static InterviewSession Interview(
             QuizBank bank, Career career, Company company, IRandom random, int ability = 0,
@@ -173,7 +180,7 @@ namespace NthLife.Life
         {
             string grade = company.Grade;
             IReadOnlyList<string> difficulties = HiringRules.KnowledgeDifficulties(grade);
-            int slot = difficulties.ToList().IndexOf(HiringRules.CompanyDifficulty(grade));
+            int slot = CompanySlot(career, grade, difficulties);
             List<QuizQuestionData> companyPool = bank.CompanySpecific(grade);
             var jobPools = new Dictionary<string, List<QuizQuestionData>>();
             int options = HiringRules.OptionCount(grade);
@@ -185,7 +192,11 @@ namespace NthLife.Life
                 items.Add(BuildKnowledge(Draw(pool, random), options, random));
             }
 
-            items.Add(BuildStyle(Draw(bank.Style(career), random), company.Style, options, random));
+            if (first == null)
+            {
+                items.Add(BuildStyle(Draw(bank.Style(career), random), company.Style, options, random));
+            }
+
             return new InterviewSession(items, company.Style, HiringRules.HelpCount(ability));
         }
 

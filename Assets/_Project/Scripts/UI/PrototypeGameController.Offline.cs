@@ -14,6 +14,7 @@ namespace NthLife.UI
     public sealed partial class PrototypeGameController
     {
         private long _pausedAtUtc; // 백그라운드로 간 때(유닉스 밀리초). 0이면 간 적이 없어요
+        private bool _familyCardOpen; // 지금 카드는 앱을 내렸다 오면 접는 가족·연애 카드예요
         private bool _offlineRunning; // 꺼 둔 진행이 하루를 처리하는 동안 OnWorkDay가 쉬어요
         private long _offlineRepaid; // 꺼 둔 진행에서 낸 대출 상환액 합계 (끝에 요약 줄 하나로 보여요)
         private long _offlineLiving; // 꺼 둔 진행에서 낸 생활비 대출 납입액 합계 (결정 544)
@@ -64,12 +65,14 @@ namespace NthLife.UI
         private void RunOfflineSince(long settledUntil)
         {
             long millis = OfflineRules.Elapsed(settledUntil, _clock.UtcNow, out bool clockBack);
-            if (!LifeStarted || !TimeRuns() || (millis <= 0 && !clockBack))
+            if (!LifeStarted || (millis <= 0 && !clockBack))
             {
                 return;
             }
 
-            if (ShowMoveCardIfDue() || ShowFamilyCardIfDue())
+            DropChoices(); // 고르는 중에 내렸어도 꺼 둔 시간은 사라지지 않게 접고 진행해요
+            FoldFamilyCard();
+            if (!TimeRuns() || ShowMoveCardIfDue() || (FamilyStopsDue && ShowFamilyCardIfDue()))
             {
                 return; // 이사·가족 카드를 못 본 채면 진행하지 않고 카드부터 띄워요 (이어 하기와 같아요, H7)
             }
@@ -79,17 +82,41 @@ namespace NthLife.UI
             FinishOffline(report, showStop);
         }
 
+        // 칸 사이에 단계 화면(결산·휴학·졸업)만 남았으면 진행할 시간이 없어요. 이때 카드를 접거나 넘기면 답하기 전에 화면이
+        // 넘어가서, 은퇴·휴학에서 답 없는 이별이 돼요 (게시판 3-3-2).
+        private bool NothingLeftToRun => _span == null && _loop != null && _loop.Slot == null
+            && (StageStepDue() || _session.IsSchoolLifeComplete);
+
+        // 연애·아기 계획·좁아진 집 카드는 꺼 둔 진행을 안 멈춰요 (E-08). 접고 진행하면 남은 것은 Update가 다시 띄워요.
+        // CloseWorkCard는 저장 때를 지금으로 바꿔서 여기서 쓰지 않아요.
+        private void FoldFamilyCard()
+        {
+            if (_familyCardOpen && !FamilyStopsDue && !NothingLeftToRun && _workCard.gameObject.activeSelf)
+            {
+                _workCard.Hide();
+                _familyCardOpen = false;
+            }
+        }
+
+        private OfflineRun NewOfflineRun(IOfflineHost host)
+        {
+            var run = new OfflineRun(_loop, _session, _work, host);
+            run.SlotBegan += _presenter.Snapshot; // 화면처럼 용돈을 받은 뒤부터 바뀐 값을 재요 (StartSlot)
+            return run;
+        }
+
         // 꺼 둔 시간만큼 마을(또는 한 해 기간)을 진행해요. 칸 사이 쉬는 시간은 건너뛰어요 (O8). 결과와 멈춘 곳의 화면을
         // 띄울 동작을 돌려줘요 (화면은 아직 띄우지 않아요).
         private (OfflineReport, Action) RunOffline(long millis)
         {
             var host = new ControllerOfflineHost(this);
-            var run = new OfflineRun(_loop, _session, _work, host);
+            OfflineRun run = NewOfflineRun(host);
             _offlineRunning = true;
             _offlineRepaid = 0;
             _offlineLiving = 0;
             _offlineSubsidy = 0;
             _offlineBenefit = 0;
+            _offlineShop = 0;
             try
             {
                 (OfflineReport report, Action showStop) =
@@ -110,6 +137,11 @@ namespace NthLife.UI
         private void AddHousingLines(OfflineReport report)
         {
             InsertLivingLine(report);
+            if (_offlineShop != 0)
+            {
+                report.Lines.Insert(0, ShopPresenter.ProfitLine(_offlineShop));
+            }
+
             if (_offlineRepaid > 0)
             {
                 HomeLoan loan = _finance.Housing.Loan;
@@ -176,8 +208,7 @@ namespace NthLife.UI
             }
 
             bool resultDue = host.ResultDue;
-            FamilyEvent family = host.Family;
-            return (report, () => ShowOfflineStop(resultDue, family));
+            return (report, () => ShowOfflineStop(resultDue));
         }
 
         // 어느 화면 앞에서 멈췄는지 이름이에요. NextSlot과 같은 차례예요 (게시판 79). 결산을 기다리면 엔딩은 그 뒤예요 (결정 506).
@@ -199,6 +230,11 @@ namespace NthLife.UI
         // 칸을 시작하기 전에 뜰 화면의 이름이에요: 엔딩 → 은퇴 → 직장 → 취업·대학 → 학교의 끝.
         private string StepName()
         {
+            if (ShopOwner)
+            {
+                return UiText.StageName(ShopFlow.BeforeSlot(_shop, EndingDue));
+            }
+
             string step = WorkFlow.BeforeSlot(_work, EndingDue) == WorkStep.Ending ? UiText.StageName(WorkStep.Ending)
                 : RetireAfterPrepDue ? UiText.StageName(WorkStep.OldAge)
                 : Employed != null ? UiText.StageName(WorkFlow.BeforeSlot(_work))
@@ -207,8 +243,8 @@ namespace NthLife.UI
                 : _university.Started ? "대학 졸업" : "수능 준비"; // ShowSchoolLifeEnd와 같아요
         }
 
-        // 멈춘 곳의 화면: 끝난 선택·입원 칸이면 결과 화면, 아니면 이어 하기와 같은 규칙(S5)으로 정하고 가족 팝업을 얹어요.
-        private void ShowOfflineStop(bool resultDue, FamilyEvent family)
+        // 멈춘 곳의 화면: 끝난 선택·입원 칸이면 결과 화면, 아니면 이어 하기와 같은 규칙(S5)으로 정하고 가족 카드를 얹어요.
+        private void ShowOfflineStop(bool resultDue)
         {
             if (resultDue)
             {
@@ -217,7 +253,7 @@ namespace NthLife.UI
             }
 
             ShowResumePoint(ResumeRules.PointOf(ResumeStateOf(_claimedEvent >= 0)));
-            ShowFamilyEvent(family);
+            ShowFamilyCards();
         }
 
         // 업적을 한 번 살피고 저장해요. 하루라도 지났거나 시계가 거꾸로 갔으면 요약 팝업을 띄우고, 닫으면 멈춘 곳이에요 (O10).
@@ -241,9 +277,11 @@ namespace NthLife.UI
 
         // 칸 사이 단계 화면이 있는지예요 (NextSlot의 ShowStageStep과 같은 차례, 화면은 띄우지 않아요).
         // 라이벌 카드는 빼요: 꺼 둔 진행에서는 안 띄우고 돌아온 뒤 NextSlot에서 떠요.
-        private bool StageStepDue() => EndingDue || (Employed != null
-            ? WorkFlow.BeforeSlot(_work) != WorkStep.None
-            : JobFlow.BeforeSlot(_job) != JobStep.None || _university.NextStep() != CampusStep.None);
+        private bool StageStepDue() => ShopOwner
+            ? ShopFlow.BeforeSlot(_shop, EndingDue) != ShopStep.None
+            : EndingDue || (Employed != null
+                ? WorkFlow.BeforeSlot(_work) != WorkStep.None
+                : JobFlow.BeforeSlot(_job) != JobStep.None || _university.NextStep() != CampusStep.None);
 
         // 진행이 끝난 뒤 지난 해만큼 해마다 코인을 줘요 (ForYears는 이미 준 해를 빼요). 판과 함께 저장해요. 진행 중에 주면
         // 오류로 판을 다시 되살릴 때 계정의 코인만 남아 같은 해를 또 받아요.
@@ -257,7 +295,7 @@ namespace NthLife.UI
         // 직장이 없는 취준 해는 PassJobSeekingDayOffline이 생활비 대출만 봐요 (결정 548).
         private void PassFinanceDayOffline(bool payday, OfflineReport report)
         {
-            if (Employed == null || _span != null)
+            if ((Employed == null && !ShopRunning) || _span != null)
             {
                 return;
             }
@@ -335,14 +373,13 @@ namespace NthLife.UI
             public bool ResultDue { get; private set; }
 
             // 칸이 끝나며 굴린 대학 가족 사건이에요 (없으면 None). 직장 연애 쪽지·청혼은 컨트롤러가 들고 있어요.
-            public FamilyEvent Family { get; private set; } = FamilyEvent.None;
 
             // 진행 중에 새 칸을 시작했는지예요 (그러면 끝난 뒤 마을을 다시 그려요).
             public bool Began { get; private set; }
 
             // 결과 화면·가족 팝업·단계 화면이 기다리면 멈춰요 (화면 흐름과 같은 차례: 가족 팝업 뒤 쉬는 시간이 끝나야 NextSlot이
-            // 단계 화면을 띄워요). 아니면 쉬는 시간을 건너뛰고 StartSlot처럼 앞 칸의 이름·결과 계열을 비우고 새 칸의 효과 기준을
-            // 잡아요 (앞 진행이 결과 화면 전에 끝나 남은 값이 새 칸의 결과로 뜨지 않게).
+            // 단계 화면을 띄워요). 아니면 쉬는 시간을 건너뛰고 StartSlot처럼 앞 칸의 이름·결과 계열을 비워요 (앞 진행이 결과 화면
+            // 전에 끝나 남은 값이 새 칸의 결과로 뜨지 않게). 새 칸의 효과 기준은 SlotBegan에서 잡아요.
             public OfflineStop BeforeNextSlot()
             {
                 if (ResultDue)
@@ -350,7 +387,7 @@ namespace NthLife.UI
                     return OfflineStop.StageStep;
                 }
 
-                if (Family != FamilyEvent.None || _c.FamilyCardsWaiting) // 대학 사건이나 직장 가족 카드
+                if (_c.FamilyStopsDue) // 청혼·결혼·아기·휴직 카드. 연애 카드는 멈추지 않아요 (E-08)
                 {
                     return OfflineStop.Popup;
                 }
@@ -363,7 +400,6 @@ namespace NthLife.UI
                 _c._delay = 0f;
                 _c._runningTitle = null;
                 _c._resultCategory = null;
-                _c._presenter.Snapshot();
                 Began = true;
                 return OfflineStop.TimeUsed;
             }
@@ -379,7 +415,7 @@ namespace NthLife.UI
                     return;
                 }
 
-                Family = _c.RollFamilyAtSlotEnd();
+                _c.RollFamilyAtSlotEnd();
                 while (_c._familyFloats.Count > 0)
                 {
                     report.Lines.Add(_c._familyFloats.Dequeue());
@@ -391,8 +427,10 @@ namespace NthLife.UI
             {
                 bool payday = report.Pays > _pays;
                 _pays = report.Pays;
-                _c.PassFinanceDayOffline(payday, report);
+                ShopMonth? shopMonth = _c.PassShopDayOffline();
+                _c.PassFinanceDayOffline(_c.ShopRunning ? shopMonth.HasValue : payday, report);
                 _c.PassJobSeekingDayOffline(report);
+                _c.SettleShopDebt(shopMonth);
             }
         }
     }

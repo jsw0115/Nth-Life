@@ -21,6 +21,9 @@ namespace NthLife.Life
         Hired,
         /// <summary>입사했어요.</summary>
         Joined,
+
+        /// <summary>가게를 하는 중이에요 (게시판 13). 저장은 번호라 새 값은 맨 끝에만 더해요.</summary>
+        Shop,
     }
 
     /// <summary>
@@ -29,7 +32,6 @@ namespace NthLife.Life
     /// </summary>
     public sealed partial class JobSearchSession : IDisposable
     {
-        private const string VocationalSchoolId = "school_vocational_high";
 
         private readonly SchoolLifeSession _school;
         private readonly AdmissionSession _admission;
@@ -269,6 +271,55 @@ namespace NthLife.Life
             _servedHere = true;
         }
 
+        /// <summary>그 직업의 여는 조건을 채웠는지예요 (게시판 13). 저장한 진로를 되살릴 때는 안 봐요.</summary>
+        public bool Qualifies(Career career) =>
+            !CareerTable.Of(career).FourYearOnly || Education == Education.University;
+
+        /// <summary>조건을 채웠고 그 직업의 문제 묶음도 있어서 지금 고를 수 있는지예요.</summary>
+        public bool CanChoose(Career career) => career == Career.Shop
+            ? ShopUnlocked && !HadShop && !NeedsMilitary
+            : Qualifies(career) && (_bank == null || _bank.Has(career));
+
+        /// <summary>자영업을 고를 수 있게 열었는지예요. 게임은 판을 만들 때 열어요 (게시판 13). 저장하지 않아요.</summary>
+        public bool ShopUnlocked { get; set; }
+
+        /// <summary>가게를 연 적이 있는 판인지예요. 가게는 한 판에 한 번이에요.</summary>
+        public bool HadShop { get; private set; }
+
+        /// <summary>취준 해를 마치고 가게를 여는 판으로 넘어가요. 지원 시즌은 없어요.</summary>
+        public void OpenShop()
+        {
+            RequireShopReady();
+            InterviewStudyPending = false;
+            HadShop = true;
+            Phase = JobPhase.Shop;
+            Detach(); // 가게가 자기 보기 거르기를 붙여요
+        }
+
+        /// <summary>가게를 열 돈이 없거나 미루면 진로를 다시 골라요.</summary>
+        public void PassShop()
+        {
+            RequireShopReady();
+            InterviewStudyPending = false;
+            Phase = JobPhase.PickCareer;
+        }
+
+        /// <summary>가게를 접은 해가 끝났어요. 어느 진로든 다시 골라요 (결정 655).</summary>
+        public void LeaveShop()
+        {
+            RequirePhase(JobPhase.Shop);
+            Reattach();
+            Phase = JobPhase.PickCareer;
+        }
+
+        private void RequireShopReady()
+        {
+            if (!SeasonReady || Career != Career.Shop)
+            {
+                throw new InvalidOperationException("지금은 가게를 고를 수 없어요.");
+            }
+        }
+
         /// <summary>
         /// 진로를 고르고 취업 준비 해(칸 4개)를 시작해요. 진로 고르기에서만 돼요. 진로가 바뀌면 연습 레벨이 0이에요.
         /// 재취업(CareerFixed)에서 다른 진로를 고르면 ArgumentException이에요.
@@ -278,6 +329,11 @@ namespace NthLife.Life
             if (Phase != JobPhase.PickCareer || _school.IsSpanRunning)
             {
                 throw new InvalidOperationException("지금은 진로를 고를 수 없어요.");
+            }
+
+            if (!CanChoose(career))
+            {
+                throw new ArgumentException("아직 고를 수 없는 진로예요: " + career, nameof(career));
             }
 
             SwitchCareer(career);
@@ -335,6 +391,7 @@ namespace NthLife.Life
             attached = _attached,
             practice_carry = _practiceCarry,
             certificate_carry = _certificateCarry,
+            shop_had = HadShop,
             season = SeasonToSave(),
             recent_questions = new List<string>(_recentQuestions),
         };
@@ -366,7 +423,8 @@ namespace NthLife.Life
         // 막 만든 세션인지 (Begin도, 진로도, 시즌도 아직 없어요).
         private bool IsFresh => Phase == JobPhase.NotStarted && !_attached && !HasCareer && !_servedHere
             && PrepYears == 0 && CertificateProgress == 0 && Certificates == 0 && PracticeLevel == 0
-            && !InterviewStudyPending && !HasSuit && !InternDone && _practiceCarry == 0 && _certificateCarry == 0
+            && !InterviewStudyPending && !HasSuit && !InternDone && !HadShop
+            && _practiceCarry == 0 && _certificateCarry == 0
             && UniversityGrade == null && Education == Education.HighSchool
             && _recentQuestions.Count == 0 && IsSeasonFresh;
 
@@ -421,6 +479,7 @@ namespace NthLife.Life
             InterviewStudyPending = data.interview_study_pending;
             HasSuit = data.has_suit;
             InternDone = data.intern_done;
+            HadShop = data.shop_had;
             _servedHere = data.served_here;
             _practiceCarry = data.practice_carry;
             _certificateCarry = data.certificate_carry;
@@ -452,11 +511,13 @@ namespace NthLife.Life
                 VocationalPreferred = VocationalPreferred,
                 Ability = _school.Gauges.Get(JobPrepRules.CareerAbility(Career, Education)),
                 CareerYears = CareerYears, Intern = InternDone, Certificates = Certificates,
+                PartTimeYear = UniversityStarted && _university.PartTimeYearTaken,
+                GradeA = UniversityStarted && Education != Education.HighSchool && _university.Grade == 'A',
                 InterviewStudy = InterviewStudyPending, Suit = HasSuit, PracticeLevel = PracticeLevel,
             };
         }
 
-        // 전공 일치는 4년제(전문대 아님)의 공대→개발자, 인문·사회→회사원뿐이에요 (결정 111, R16).
+        // 전공 일치는 4년제(전문대 아님)에서 직업 표의 전공일 때뿐이에요 (결정 111, R16).
         private bool MajorMatch
         {
             get
@@ -466,13 +527,12 @@ namespace NthLife.Life
                     return false;
                 }
 
-                string major = _university.Major?.id;
-                return Career == Career.Developer ? major == "major_engineering" : major == "major_humanities";
+                return _university.Major?.id == CareerTable.Of(Career).Major;
             }
         }
 
         // 취업학교를 기술 70 이상으로 졸업했는지 (결정 90, R15).
-        private bool VocationalPreferred => _school.EnrolledSchoolId == VocationalSchoolId
+        private bool VocationalPreferred => _school.EnrolledSchoolId == AdmissionSession.VocationalSchoolId
             && _school.TechnicalAtGraduation >= HiringRules.VocationalTechnicalMin;
 
         // 취준 칸의 보기를 마쳤을 때 준비 상태를 올려요.

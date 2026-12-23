@@ -21,7 +21,7 @@ namespace NthLife.UI
         // 돌아올 때(RunOfflineSince)가 다시 불러서 팝업이 닫히면 곧바로 떠요.
         private bool ShowMoveCardIfDue()
         {
-            if (!MoveCardDue || Employed == null || !_grade.gameObject.activeSelf || PopupOpen())
+            if (!MoveCardDue || Employed == null || !_grade.gameObject.activeSelf || CardOpen())
             {
                 return false;
             }
@@ -100,7 +100,7 @@ namespace NthLife.UI
         // 기다렸다가 ShowDay가 다시 불러요 (쪽지는 장부에 남아 있어요).
         private void ShowHousingNotes()
         {
-            if (_finance == null || !_finance.Housing.HasNotes || !TownOpen() || _grade.Hud.MoneyFloatShown)
+            if (_finance == null || !_finance.Housing.HasNotes || !TownOpen() || _grade.Hud.MoneyFloatBusy)
             {
                 return;
             }
