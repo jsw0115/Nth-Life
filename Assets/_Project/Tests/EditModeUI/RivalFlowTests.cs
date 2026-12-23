@@ -6,6 +6,8 @@ using NthLife.Life;
 using NthLife.Tests;
 using NUnit.Framework;
 using TMPro;
+using UnityEditor;
+using UnityEngine;
 
 namespace NthLife.UI.Tests
 {
@@ -17,6 +19,16 @@ namespace NthLife.UI.Tests
         private const string IntroTitle = "소꿉친구";
         private const string MockTitle = "고3 모의고사";
         private const int SchoolSlots = 12;
+
+        [Test] // 친구 얼굴 그림은 한 번만 만들어요. 카드를 띄울 때마다 새 텍스처가 쌓이지 않게요 (게시판 18).
+        public void RivalFaceIsDrawnOnce()
+        {
+            var parts = AssetDatabase.LoadAssetAtPath<CharacterParts>("Assets/_Project/Art/UI/CharacterParts.asset");
+            Rival rival = Rival.From(new RivalSaveData { name = "민지", gender = "female" });
+            Texture2D face = RivalPresenter.Face(parts, rival);
+            Assert.That(face, Is.Not.Null);
+            Assert.That(RivalPresenter.Face(parts, rival), Is.SameAs(face));
+        }
 
         [Test]
         public void IntroThenMockThenExamLine()

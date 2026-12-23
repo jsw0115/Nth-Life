@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using NthLife.Life;
 using NUnit.Framework;
+using TMPro;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
@@ -30,6 +31,19 @@ namespace NthLife.UI.Tests
 
         [TearDown]
         public void TearDown() => Object.DestroyImmediate(_root);
+
+        [Test] // 글자 크기 [크게]면 머리 위 말풍선 글자도 커요. 칸 높이 때문에 다시 줄지 않아요 (결정 650).
+        public void SpeechBubbleKeepsTheLargeTextSize()
+        {
+            _map.Bubble("너무 힘들어...");
+            TMP_Text text = _root.GetComponentsInChildren<TMP_Text>().Single(t => t.text == "너무 힘들어...");
+            UiFactory.Rescale(text, UiTheme.LargeTextScale);
+            _map.Bubble("너무 힘들어...");
+            _map.Step(0f);
+            LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)text.transform.parent.parent);
+            text.ForceMeshUpdate();
+            Assert.That(text.fontSize, Is.EqualTo(UiFactory.Px(11f) * UiTheme.LargeTextScale).Within(0.2f));
+        }
 
         [Test]
         public void WalksThereAndReportsArrivalOnce()

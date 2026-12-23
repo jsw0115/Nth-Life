@@ -11,6 +11,8 @@ namespace NthLife.UI
     /// <summary>소꿉친구 라이벌의 카드와 수능 결과 한 줄을 만들어요 (구현계획_라이벌장면, 문구는 제안).</summary>
     public static class RivalPresenter
     {
+        private static readonly Dictionary<string, Texture2D> s_faces = new Dictionary<string, Texture2D>();
+
         /// <summary>고1 입학의 소개 카드.</summary>
         public static FamilyPopupData Intro(Rival r)
         {
@@ -33,6 +35,18 @@ namespace NthLife.UI
                 return null;
             }
 
+            string key = r.Name + r.Gender;
+            if (!s_faces.TryGetValue(key, out Texture2D face) || face == null)
+            {
+                face = Draw(parts, wardrobe, r);
+                s_faces[key] = face;
+            }
+
+            return face;
+        }
+
+        private static Texture2D Draw(CharacterParts parts, Wardrobe wardrobe, Rival r)
+        {
             var random = new SystemRandom(unchecked((int)BossPresenter.Hash(r.Name + r.Gender)));
             Appearance look = Appearance.Roll(wardrobe.Table, r.Gender, random);
             OutfitData outfit = wardrobe.DefaultFor(r.Gender, "high", null);

@@ -193,7 +193,7 @@ namespace NthLife.Life
 
         /// <summary>
         /// 저장 값이 맞는지 봐요: 팀원 수 0~최대, 부서와 장비 비트가 정해진 값, 이름 번호가 이름 목록 안, 커피 카운트 범위.
-        /// 피로·이름 번호 배열은 null이나 빈 배열이면 예전 세이브라 괜찮고, 있으면 팀원 수와 같고 범위 안이어야 해요.
+        /// 피로·이름 번호·부서 바꿈 배열은 null이나 빈 배열이면 예전 세이브라 괜찮고, 있으면 팀원 수와 같고 범위 안이어야 해요.
         /// 맡긴 수는 글에만 쓰여서 보지 않아요. null은 팀 없음이에요.
         /// </summary>
         public static bool IsValid(TeamSaveData save)
@@ -209,7 +209,8 @@ namespace NthLife.Life
                 && save.coffee_tick >= 0 && save.coffee_tick < TeamRules.CoffeeYears;
             return shaped && Array.TrueForAll(save.members_dept, dept => Enum.IsDefined(typeof(Dept), dept))
                 && Fits(save.members_fatigue, save.members_dept.Length, TeamRules.FatigueMax)
-                && Fits(save.members_name_index, save.members_dept.Length, TeamRules.s_names.Length - 1);
+                && Fits(save.members_name_index, save.members_dept.Length, TeamRules.s_names.Length - 1)
+                && Fits(save.members_moved, save.members_dept.Length, 1);
         }
 
         // 빈 배열(예전 세이브)이거나, 팀원 수와 같은 길이에 값이 0~max예요.
