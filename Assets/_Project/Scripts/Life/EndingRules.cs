@@ -17,6 +17,8 @@ namespace NthLife.Life
         LabDirector,
         /// <summary>국장: 공무원의 맨 위 직급이에요 (결정 656).</summary>
         Bureau,
+        /// <summary>우리 동네 브랜드: 가게의 맨 위 단계예요 (결정 656).</summary>
+        LocalBrand,
         /// <summary>파이어족.</summary>
         Fire,
         /// <summary>정년퇴직.</summary>
@@ -78,7 +80,7 @@ namespace NthLife.Life
         private static readonly EndingKind[] s_asked =
         {
             EndingKind.InvestGod, EndingKind.Ceo, EndingKind.Cto, EndingKind.LabDirector, EndingKind.Bureau,
-            EndingKind.Fire,
+            EndingKind.LocalBrand, EndingKind.Fire,
             EndingKind.FullRetirement,
         };
 
@@ -118,6 +120,7 @@ namespace NthLife.Life
                 EndingKind.Cto => developer && f.Track == WorkTrack.Tech && f.Level >= WorkRules.TopLevel,
                 EndingKind.LabDirector => IsPeak(kind, f),
                 EndingKind.Bureau => IsPeak(kind, f),
+                EndingKind.LocalBrand => IsPeak(kind, f),
                 EndingKind.Fire => f.Age <= FireMaxAge && f.NetWorth >= FinanceRules.FireGoal,
                 EndingKind.FullRetirement => f.FullTenureRetired,
                 _ => false,

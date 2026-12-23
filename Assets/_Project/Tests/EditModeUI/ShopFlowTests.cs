@@ -74,6 +74,16 @@ namespace NthLife.UI.Tests
             Assert.That(done(), Is.True);
         }
 
+        // 카드를 띄운 채 저장하고 다시 켜면 같은 카드가 떠요.
+        private static void AssertCardComesBack(TownRig rig, string title)
+        {
+            rig.Call("SaveLife");
+            using (TownRig again = TownRig.Resumed(rig.Files))
+            {
+                PlayUntil(again, title);
+            }
+        }
+
         private static ShopSession Shop(TownRig rig) => rig.Get<ShopSession>("_shop");
 
         private static FinanceSession Finance(TownRig rig) => rig.Get<FinanceSession>("_finance");
@@ -137,9 +147,16 @@ namespace NthLife.UI.Tests
                 Assert.That(finance.PutDeposit(1_000_000), Is.True);
 
                 PlayUntil(rig, LossTitle);
+                AssertCardComesBack(rig, LossTitle);
                 Click(rig, "가게 접기");
                 Assert.That(Shop(rig).State, Is.EqualTo(ShopState.Closed));
+                using (TownRig again = TownRig.Resumed(rig.Files))
+                {
+                    Assert.That(Shop(again).State, Is.EqualTo(ShopState.Closed));
+                }
+
                 PlayUntil(rig, YearTitle);
+                AssertCardComesBack(rig, YearTitle);
                 Click(rig, "확인");
 
                 Assert.That((Shop(rig).State, jobs.Job.Phase), Is.EqualTo((ShopState.Left, JobPhase.PickCareer)));
@@ -171,17 +188,23 @@ namespace NthLife.UI.Tests
         }
 
         [Test]
-        public void SellingAtSixtyEndsInOldAge()
+        public void BrandEndingThenSellingAtSixtyEndsInOldAge()
         {
             using (TownRig rig = AtPick(Usual, out _))
             {
                 Click(rig, "카페");
+                Shop(rig).Books.Stage = 3; // 브랜드
+                PlayUntil(rig, "엔딩 조건을 채웠어요");
+                Assert.That(Message(rig), Does.StartWith("우리 동네 브랜드"));
+                Assert.That(Buttons(rig), Is.EqualTo(new[] { "여기서 끝내기", "더 살아 보기" }));
+                Click(rig, "더 살아 보기");
                 while (rig.Session.Age < 60)
                 {
                     rig.Session.AddLeaveYear();
                 }
 
                 PlayUntil(rig, AgeTitle);
+                AssertCardComesBack(rig, AgeTitle);
                 Click(rig, "가게 넘기기");
                 PlayUntil(rig, YearTitle);
                 Click(rig, "확인");

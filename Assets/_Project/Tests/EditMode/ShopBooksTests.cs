@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using NthLife.Gauges;
+using NthLife.Characters;
 using NthLife.Life;
 using NUnit.Framework;
 
@@ -215,6 +216,17 @@ namespace NthLife.Tests
             books.YearProfit = 43_200_000;
             Assert.That(books.CloseYear(20_000_000), Is.EqualTo(20_000_000));
             Assert.That((books.Stage, books.Years.Count), Is.EqualTo((2, 3)));
+        }
+
+        // 맨 위 단계가 자영업의 정점 엔딩이에요. 새 직업의 정점이라 "엔딩 수집가"에는 안 세요 (결정 656).
+        [Test]
+        public void BrandStageIsThePeakEnding()
+        {
+            var brand = new EndingFacts(Career.Shop, default, 4, 40, 0, 0, false);
+
+            Assert.That(string.Join(" ", EndingRules.Met(brand)), Is.EqualTo("LocalBrand"));
+            Assert.That(EndingRules.Met(new EndingFacts(Career.Shop, default, 3, 40, 0, 0, false)), Is.Empty);
+            Assert.That(AchievementJudge.CollectorEndings, Does.Not.Contain("LocalBrand"));
         }
     }
 }
