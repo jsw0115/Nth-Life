@@ -233,6 +233,7 @@ namespace NthLife.UI.Tests
 
                 PlayUntil(rig, YearTitle);
                 AssertCardComesBack(rig, YearTitle);
+                Assert.That(Message(rig), Does.Contain("가게 문을 닫았어요"));
                 Click(rig, "확인");
 
                 Assert.That((Shop(rig).State, jobs.Job.Phase), Is.EqualTo((ShopState.Left, JobPhase.PickCareer)));
@@ -290,6 +291,82 @@ namespace NthLife.UI.Tests
                 {
                     Assert.That((Shop(again).State, Title(again)), Is.EqualTo((ShopState.Retired, "노후")));
                 }
+            }
+        }
+
+        // 결산 바로 뒤에 접으면 접은 해의 남은 달이 없어요. 바로 취업 준비예요 (결정 655).
+        [Test]
+        public void ClosingRightAfterTheYearEndGoesStraightToJobs()
+        {
+            using (TownRig rig = AtPick(Usual, out JobPlay jobs))
+            {
+                Click(rig, "카페");
+                PlayUntil(rig, YearTitle);
+                ShopBooks books = Shop(rig).Books;
+                books.Restore(false, 0, true, false, new List<long>(books.Years));
+                Click(rig, "확인");
+                Assert.That(Title(rig), Is.EqualTo(LossTitle));
+                int slots = rig.Session.SlotsDone;
+
+                Click(rig, "가게 접기");
+
+                Assert.That((Shop(rig).State, jobs.Job.Phase, rig.Session.SlotsDone),
+                    Is.EqualTo((ShopState.Left, JobPhase.PickCareer, slots)));
+                using (TownRig again = TownRig.Resumed(rig.Files))
+                {
+                    Assert.That(Shop(again).State, Is.EqualTo(ShopState.Left));
+                }
+            }
+        }
+
+        // 결산 때 59세 이상이면 바로 은퇴해요. 해 중간에 접으면 결산 때 한 살 더 먹어요.
+        [TestCase(58, false, "다시 취업")]
+        [TestCase(59, false, "은퇴")]
+        [TestCase(57, true, "다시 취업")]
+        [TestCase(58, true, "은퇴")]
+        public void LossCardSaysWhatClosingLeadsTo(int age, bool midYear, string expected)
+        {
+            using (TownRig rig = AtPick(Usual, out _))
+            {
+                Click(rig, "카페");
+                if (midYear)
+                {
+                    PlayUntil(rig, () => !rig.Session.IsYearComplete);
+                }
+
+                while (rig.Session.Age < age)
+                {
+                    rig.Session.AddLeaveYear();
+                }
+
+                Assert.That(ShopPresenter.Loss(Shop(rig), () => { }, () => { }).Message, Does.Contain(expected));
+            }
+        }
+
+        // 은퇴하면 월급날이 없어요. 자산을 돈으로 바꾼 자리에서 남은 가게 빚을 갚아요.
+        [Test]
+        public void RetiredOwnerRepaysShopDebtFromTheDeposit()
+        {
+            using (TownRig rig = AtPick(Slump, out _))
+            {
+                Click(rig, "카페");
+                Assert.That(Finance(rig).PutDeposit(30_000_000), Is.True);
+                rig.Session.AddMoney(-rig.Session.Money);
+                PlayUntil(rig, LossTitle);
+                while (rig.Session.Age < 59)
+                {
+                    rig.Session.AddLeaveYear();
+                }
+
+                Click(rig, "가게 접기");
+                PlayUntil(rig, () => Shop(rig).State == ShopState.Retired);
+                long debt = Shop(rig).Debt;
+                Assert.That((debt > 0, rig.Session.Money), Is.EqualTo((true, 0L)), "빚이 남고 현금은 없어요");
+
+                rig.Call("OnMoneyTake", 30_000_000L);
+
+                Assert.That(Shop(rig).Debt, Is.EqualTo(Math.Max(0, debt - 30_000_000)));
+                Assert.That(rig.Session.Money, Is.EqualTo(Math.Max(0, 30_000_000 - debt)));
             }
         }
 

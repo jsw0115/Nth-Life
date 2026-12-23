@@ -190,7 +190,7 @@ namespace NthLife.UI
 
         private void OnMoneyPut(long amount) => AfterMoneyAction(_finance.PutDeposit(amount));
 
-        private void OnMoneyTake(long amount) => AfterMoneyAction(_finance.TakeDeposit(amount));
+        private void OnMoneyTake(long amount) => AfterCashIn(_finance.TakeDeposit(amount));
 
         // 적금은 달마다 나가는 돈이라 한 번 더 물어요 (게시판 57).
         private void OnMoneyJoin(int monthly) => ShowConfirm("적금", $"다달이 {UiText.Number(monthly)}원씩 넣을까요?",
@@ -238,7 +238,7 @@ namespace NthLife.UI
             }
         }
 
-        private void OnMoneyCancel() => AfterMoneyAction(_finance.CancelSaving() > 0);
+        private void OnMoneyCancel() => AfterCashIn(_finance.CancelSaving() > 0);
 
         private void OnMoneyBuy(long budget) =>
             AfterMoneyAction(_finance.BuyStock(_moneyPresenter.SelectedStock, budget) > 0);
@@ -249,7 +249,7 @@ namespace NthLife.UI
             int stock = _moneyPresenter.SelectedStock;
             int shares = _finance.Market.Shares(stock);
             int count = all ? shares : MoneyPresenter.HalfShares(shares);
-            AfterMoneyAction(shares > 0 && _finance.SellStock(stock, count) > 0);
+            AfterCashIn(shares > 0 && _finance.SellStock(stock, count) > 0);
         }
 
         private void OnMoneyNewspaper(bool on)
@@ -262,6 +262,13 @@ namespace NthLife.UI
         private void OnMoneyPayLiving(long amount) => AfterMoneyAction(_finance.PayOffLivingLoan(amount) > 0);
 
         private void OnMoneyTicket() => AfterMoneyAction(_finance.BuyTicket());
+
+        // 예금·적금·주식·보증금을 돈으로 바꾼 뒤예요.
+        private void AfterCashIn(bool changed)
+        {
+            RepayShopDebtAfterRetiring();
+            AfterMoneyAction(changed);
+        }
 
         // 돈이 움직였으면 HUD 돈 칩과 메뉴를 새로 그려요. 안 됐으면 메뉴만 그대로 둬요 (버튼이 꺼져 있어야 해서 누를 일이 없어요).
         private void AfterMoneyAction(bool changed)
@@ -383,6 +390,7 @@ namespace NthLife.UI
         private void OnCrashSold()
         {
             _finance.SellAllStocks();
+            RepayShopDebtAfterRetiring();
             CloseNewsCard();
         }
 

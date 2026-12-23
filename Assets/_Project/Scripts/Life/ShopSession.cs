@@ -185,6 +185,16 @@ namespace NthLife.Life
             Repay();
         }
 
+        /// <summary>지금 접으면 다시 취업하지 않고 은퇴하는지예요. 해 중간에 접으면 결산 때 한 살 더 먹어요.</summary>
+        public bool ClosingRetires => _school.Age + (_school.IsYearComplete ? 0 : 1) >= WorkRules.RetireAge - 1;
+
+        /// <summary>결산을 마친 해 끝에 접었으면 남은 달이 없어요. 바로 취업 준비(은퇴 나이면 은퇴)예요 (결정 655).</summary>
+        public void LeaveAtYearEnd()
+        {
+            Require(State == ShopState.Closed && _school.IsYearComplete && !YearEndPending, "해 끝에 접은 가게가 아니에요.");
+            Leave();
+        }
+
         /// <summary>한 해를 결산해요. 접은 해면 일하는 해를 끝내고, 100세면 가게를 넘겨요.</summary>
         public ShopYearReport Settle()
         {
@@ -315,7 +325,7 @@ namespace NthLife.Life
             int balance = StudentLoan.Balance + interest;
             int wanted = WorkRules.RepayAmount(LastPay, WorkRules.DefaultRepayPercent);
             var report = new YearEndReport { Interest = interest };
-            report.Repaid = (int)Math.Min(Math.Min(wanted, balance), _school.Money);
+            report.Repaid = (int)Math.Min(Math.Min(wanted, balance), Math.Max(0L, _school.Money));
             report.LoanLeft = balance - report.Repaid;
             report.RepayShort = report.Repaid < Math.Min(wanted, balance);
             StudentLoan.AddInterest(StudentLoan.Rate);
@@ -334,7 +344,7 @@ namespace NthLife.Life
         // 접은 해가 끝났어요. 다음 취준 해가 끝나면 60세가 되는 나이면 다시 취업하지 않고 바로 은퇴해요.
         private void Leave()
         {
-            if (_school.Age >= WorkRules.RetireAge - 1)
+            if (ClosingRetires)
             {
                 Retire();
                 return;

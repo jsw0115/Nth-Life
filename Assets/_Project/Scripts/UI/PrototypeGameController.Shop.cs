@@ -113,6 +113,13 @@ namespace NthLife.UI
             _finance.StudentLoanSettled(report.Student);
             _finance.Settle(string.Empty, 0);
             _finance.YearEndHobby();
+            FollowShopExit();
+            CloseShopCard();
+        }
+
+        // 가게가 끝났으면 진로를 다시 고르거나 노후예요.
+        private void FollowShopExit()
+        {
             if (_shop.State == ShopState.Left)
             {
                 _job.LeaveShop();
@@ -123,7 +130,6 @@ namespace NthLife.UI
             }
 
             CheckWorkAchievements();
-            CloseShopCard();
         }
 
         private void OnShopKept()
@@ -158,7 +164,22 @@ namespace NthLife.UI
         private void OnShopClosed()
         {
             _shop.Close();
+            if (_session.IsYearComplete && !_shop.YearEndPending)
+            {
+                _shop.LeaveAtYearEnd(); // 결산 바로 뒤라 접은 해의 남은 달이 없어요
+                FollowShopExit();
+            }
+
             CloseShopCard();
+        }
+
+        // 은퇴하면 월급날이 없어요. 자산을 돈으로 바꾼 자리에서 남은 가게 빚을 갚아요.
+        private void RepayShopDebtAfterRetiring()
+        {
+            if (Retired)
+            {
+                _shop?.SettleDebt();
+            }
         }
 
         // 직장이 없는 날이에요: 장사 중이면 가게 월급날, 아니면 취준 해예요 (가게를 접은 뒤에는 남은 창업 대출도 갚아요).

@@ -10,6 +10,9 @@ namespace NthLife.Life
         // 자리 운은 10억분의 1 정수로 담아요. 정수라 값이 없는 예전 저장은 0이에요.
         private const double PlaceScale = 1_000_000_000d;
 
+        // 저장 검사의 느슨한 상한이에요. 초안 수치를 줄여도 저장한 판이 버려지지 않아요 (남은 대출 달은 HomeLoan이 봐요).
+        private const int MaxSavedLossStreak = 1200;
+
         /// <summary>지금 가게를 판에 담아요.</summary>
         public void ToSave(LifeData life)
         {
@@ -77,8 +80,7 @@ namespace NthLife.Life
                 && Enum.IsDefined(typeof(ShopKind), life.shop_kind) && life.shop_years != null
                 && life.shop_place_ppb > 0 && life.shop_stage >= 0 && life.shop_stage < ShopRules.StageCount;
             bool counts = life.shop_regulars >= 0 && life.shop_loss_streak >= 0
-                && life.shop_loss_streak < ShopRules.AskMonths && life.shop_debt >= 0 && life.shop_months >= 0
-                && life.shop_loan_months <= ShopRules.LoanMonths
+                && life.shop_loss_streak <= MaxSavedLossStreak && life.shop_debt >= 0 && life.shop_months >= 0
                 && life.shop_start_slot >= 0 && life.shop_start_slot <= _school.SlotsDone;
             bool working = life.shop_state != (int)ShopState.Left;
             return shape && counts && (!working || _school.IsWorkPhase);

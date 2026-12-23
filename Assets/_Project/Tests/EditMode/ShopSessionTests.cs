@@ -373,6 +373,36 @@ namespace NthLife.Tests
                 Is.EqualTo((shop.LossCard, shop.LastPay, shop.Liabilities)));
         }
 
+        // 나중에 적자 달 수나 대출 달 수를 줄여도 저장한 판은 버리지 않아요.
+        [Test]
+        public void SaveBoundsDoNotFollowTheDraftNumbers()
+        {
+            ShopSession shop = Opened(ShopKind.Cafe, 0.5, 10_000_000, out SchoolLifeSession school);
+            var life = new LifeData();
+            shop.ToSave(life);
+            life.shop_loss_streak = ShopRules.AskMonths;
+            life.shop_loan_months = ShopRules.LoanMonths + 1;
+            var restored = new ShopSession(school, shop.StudentLoan, new ConstantRandom(0.5));
+
+            restored.Restore(life);
+
+            Assert.That(restored.Startup.MonthsLeft, Is.EqualTo(ShopRules.LoanMonths + 1));
+        }
+
+        [Test]
+        public void YearEndNeverRepaysANegativeAmount()
+        {
+            var loan = new LoanLedger();
+            loan.Borrow(10_000_000);
+            ShopSession shop = Opened(ShopKind.Cafe, 0.5, 30_000_000, out SchoolLifeSession school, loan);
+            Year(school);
+            school.AddMoney(-school.Money - 1_000_000);
+
+            YearEndReport student = shop.Settle().Student;
+
+            Assert.That((student.Repaid, school.Money), Is.EqualTo((0, -1_000_000L)));
+        }
+
         [Test]
         public void SaveWithoutShopRestoresNothingAndBadValuesAreRefused()
         {

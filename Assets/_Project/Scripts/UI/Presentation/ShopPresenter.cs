@@ -40,7 +40,10 @@ namespace NthLife.UI
         public static string Summary(ShopSession shop) =>
             $"{KindName(shop.Books.Kind)} {StageName(shop.Books)} · 장사 {shop.Books.Years.Count}년";
 
-        public static WorkCardData YearEnd(ShopSession shop, Action confirm)
+        public static WorkCardData YearEnd(ShopSession shop, Action confirm) =>
+            Card("올해 장사 결산", YearLines(shop), WorkEventPresenter.Button("확인", confirm));
+
+        private static List<string> YearLines(ShopSession shop)
         {
             var lines = new List<string>
             {
@@ -53,7 +56,12 @@ namespace NthLife.UI
                 lines.Add($"가게 빚 {Money(shop.Debt)}");
             }
 
-            return Card("올해 장사 결산", lines, WorkEventPresenter.Button("확인", confirm));
+            if (shop.State == ShopState.Closed)
+            {
+                lines.Add("가게 문을 닫았어요"); // 빚으로 닫히면 따로 뜨는 카드가 없어요
+            }
+
+            return lines;
         }
 
         public static WorkCardData Age(ShopSession shop, Action keep, Action sell) => Card("60세가 됐어요",
@@ -61,8 +69,10 @@ namespace NthLife.UI
             WorkEventPresenter.Button("계속하기", keep), WorkEventPresenter.Button("가게 넘기기", sell));
 
         public static WorkCardData Loss(ShopSession shop, Action keep, Action close) => Card("여섯 달 이어 적자예요",
-            new List<string> { $"가게 빚 {Money(shop.Debt)}", "접으면 창업 자금의 30%를 돌려받고 다시 취업을 준비해요" },
+            new List<string> { $"가게 빚 {Money(shop.Debt)}", "접으면 창업 자금의 30%를 돌려받고 " + AfterClosing(shop) },
             WorkEventPresenter.Button("더 버티기", keep), WorkEventPresenter.Button("가게 접기", close));
+
+        private static string AfterClosing(ShopSession shop) => shop.ClosingRetires ? "은퇴해요" : "다시 취업을 준비해요";
 
         private static WorkCardData Card(string title, List<string> lines, params CardButton[] buttons) =>
             new WorkCardData
