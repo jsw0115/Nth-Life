@@ -45,6 +45,21 @@ namespace NthLife.Life
         /// <summary>결혼 카드(신혼집 고르기)가 남았는지. 결혼했을 때만 참이에요 (결정 476).</summary>
         public bool HoneymoonDue { get; private set; }
 
+        /// <summary>아기 계획. 나중에·둘이면 아기를 뽑지 않아요 (게시판 3-3-5).</summary>
+        public BabyPlan Plan { get; private set; }
+
+        /// <summary>결혼 뒤 아기 계획 카드가 남았는지.</summary>
+        public bool PlanDue { get; private set; }
+
+        /// <summary>식구가 넷이 돼서 "집이 좁아졌어요" 카드가 남았는지 (게시판 3-3-7).</summary>
+        public bool HomeDue { get; private set; }
+
+        /// <summary>아기 계획을 골라요. 결혼 뒤 카드도 끝나요.</summary>
+        public void Choose(BabyPlan plan) => (Plan, PlanDue) = (plan, false);
+
+        /// <summary>집 카드를 끝내요.</summary>
+        public void CloseHomeCard() => HomeDue = false;
+
         /// <summary>대학에서 이어받아요 (F3). 연애 중이면 사외 연애로 시작해요.</summary>
         public void TakeOver(bool dating, int breakups)
         {
@@ -143,6 +158,7 @@ namespace NthLife.Life
             Relation = Relation.Married;
             Office = false;
             ProposalDue = false;
+            PlanDue = true;
         }
 
         /// <summary>결혼 카드(신혼집 고르기)가 남았다고 적거나 지워요. 결혼 전에 켜면 InvalidOperationException이에요 (결정 476).</summary>
@@ -187,6 +203,9 @@ namespace NthLife.Life
                 spouse = (int)Spouse,
                 proposal_due = ProposalDue,
                 honeymoon_due = HoneymoonDue,
+                baby_plan = (int)Plan,
+                plan_due = PlanDue,
+                home_due = HomeDue,
             };
             ChildrenToSave(data);
             return data;
@@ -219,6 +238,15 @@ namespace NthLife.Life
             Spouse = (SpouseJob)data.spouse;
             ProposalDue = data.proposal_due;
             HoneymoonDue = data.honeymoon_due;
+            RestorePlans(data);
+        }
+
+        // 결혼 뒤 새 칸은 이상해도 판을 버리지 않고 기본값으로 읽어요.
+        private void RestorePlans(FamilySaveData data)
+        {
+            Plan = Enum.IsDefined(typeof(BabyPlan), data.baby_plan) ? (BabyPlan)data.baby_plan : BabyPlan.Unset;
+            PlanDue = data.plan_due && Relation == Relation.Married;
+            HomeDue = data.home_due && Relation == Relation.Married;
         }
 
         private static void Check(FamilySaveData data, int slotsDone)

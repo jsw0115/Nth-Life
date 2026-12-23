@@ -156,7 +156,9 @@ namespace NthLife.Life
         {
             bool family = Family.Relation == Relation.Married || Family.Relation == Relation.Unmarried;
             int home = HousingRules.RestBonusPercent[(int)Housing.Stage];
-            int total = home + (family ? FamilyRules.RestBonusPercent : 0) + TeamRestPercent;
+            bool twoOnly = Family.Relation == Relation.Married && Family.Plan == BabyPlan.TwoOnly;
+            int total = home + (family ? FamilyRules.RestBonusPercent : 0) + TeamRestPercent
+                + (twoOnly ? FamilyRules.TwoOnlyRestPercent : 0);
             _school.SetRecoveryBonus(WorkSession.RestId, total);
         }
     }

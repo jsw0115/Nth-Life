@@ -25,7 +25,10 @@ namespace NthLife.UI
         [SerializeField] private ClayButton[] _buttons;
         [SerializeField] private ClayButton _footer;
 
+        private const float PictureWidth = 260f; // 장면 그림의 가장 큰 너비 (디자인 px)
+
         private RectTransform _gap; // 위험한 버튼 위의 틈 (실행할 때 만들어요)
+        private RawImage _picture; // 장면 그림 (실행할 때 만들어요)
 
         /// <summary>
         /// 값을 보여 줘요. 버튼은 필요한 만큼만 보이고, 맨 아래 줄은 글자가 있을 때만 보여요.
@@ -36,6 +39,7 @@ namespace NthLife.UI
             _title.text = data.Title;
             _message.text = data.Message;
             BindFace(data.Face);
+            BindPicture(data.Picture);
             for (int i = 0; i < _buttons.Length; i++)
             {
                 BindButton(_buttons[i], i < data.Buttons.Count ? data.Buttons[i] : null);
@@ -89,6 +93,42 @@ namespace NthLife.UI
 
             _face.texture = face;
             _face.transform.parent.gameObject.SetActive(face != null);
+        }
+
+        // 제목 바로 밑에 그림 전체를 두 배 안에서 보여요. 씬을 다시 만들지 않아도 보여요.
+        private void BindPicture(Texture2D picture)
+        {
+            if (_picture == null && picture != null)
+            {
+                _picture = NewPicture();
+            }
+
+            if (_picture == null)
+            {
+                return;
+            }
+
+            _picture.transform.parent.gameObject.SetActive(picture != null);
+            if (picture != null)
+            {
+                float scale = Mathf.Min(2f, PictureWidth / picture.width);
+                _picture.texture = picture;
+                _picture.rectTransform.sizeDelta = new Vector2(
+                    UiFactory.Px(picture.width * scale), UiFactory.Px(picture.height * scale));
+                UiFactory.Size(_picture.transform.parent, -1f, picture.height * scale);
+            }
+        }
+
+        private RawImage NewPicture()
+        {
+            var frame = new GameObject("장면", typeof(RectTransform));
+            frame.transform.SetParent(_title.transform.parent, false);
+            frame.transform.SetSiblingIndex(_title.transform.GetSiblingIndex() + 1);
+            var image = new GameObject("그림", typeof(RectTransform), typeof(RawImage));
+            image.transform.SetParent(frame.transform, false);
+            var picture = image.GetComponent<RawImage>();
+            picture.raycastTarget = false;
+            return picture;
         }
 
         /// <inheritdoc />

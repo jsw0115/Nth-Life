@@ -84,7 +84,7 @@ namespace NthLife.UI.Tests
             SetChild(family, rig.Session.SlotsDone - age * GameCalendar.SlotsPerYear);
             AtHomeNames(rig);
             string who = rig.Map.Standing.Where(p => p.name == "하늘").Select(p => p.who).FirstOrDefault() ?? "";
-            return (who, rig.Map.Things.Count);
+            return (who, rig.Map.Things.Count - 1); // 결혼한 집의 베개·컵 하나를 빼요 (3-3-4)
         }
 
         private static void SetChild(FamilyLedger family, int bornSlot)
@@ -400,6 +400,53 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 결혼 뒤 아기 계획을 한 번 물어요. 둘이 살면 쉬기 회복이 늘고 아기를 뽑지 않아요 (게시판 3-3-5).
+        [Test]
+        public void PlanCardFollowsTheWedding()
+        {
+            using (TownRig rig = DatingRig(30))
+            {
+                rig.Set("_loveRandom", new ConstantRandom(0.0));
+                rig.Call("OpenFamilyMenu");
+                ClickCard(rig, "청혼하기");
+                ClickCard(rig, "집에서");
+                FinanceSession finance = rig.Get<FinanceSession>("_finance");
+                int rest = rig.Session.RecoveryBonusPercent;
+                ClickCard(rig, CardButtons(rig).Contains("확인") ? "확인" : "지금 집에 살기");
+                rig.Call("ShowFamilyCardIfDue");
+                Assert.That(CardTitle(rig), Is.EqualTo("아기 계획"));
+                ClickCard(rig, "둘이 살래요");
+                Assert.That(rig.Session.RecoveryBonusPercent, Is.EqualTo(rest + FamilyRules.TwoOnlyRestPercent));
+                Assert.That(finance.Family.RollBirth(30, new ConstantRandom(0.0)), Is.False);
+            }
+        }
+
+        // 둘째부터는 글이 달라요. 식구가 넷이 되면 "집이 좁아졌어요"를 한 번 띄워요 (게시판 70·3-3-7).
+        [Test]
+        public void SecondChildCrowdsTheHome()
+        {
+            using (TownRig rig = MarriedRig(33, child: true))
+            {
+                FinanceSession finance = rig.Get<FinanceSession>("_finance");
+                Assert.That(finance.Family.RollBirth(33, new FakeRandom(0.0, 0.0)), Is.True);
+                rig.Call("ShowFamilyCardIfDue");
+                Assert.That(CardText(rig), Does.Contain("둘째가 찾아왔어요"));
+                finance.AcceptBirth("바다");
+                Assert.That(finance.Family.HomeDue, Is.True);
+                rig.Call("CloseWorkCard");
+                rig.Call("ShowFamilyCardIfDue");
+                Assert.That(CardTitle(rig), Is.EqualTo("집이 좁아졌어요"));
+                ClickCard(rig, "지금 집에 살기");
+                Assert.That(finance.Family.HomeDue, Is.False);
+            }
+        }
+
+        [TestCase(2, 1, true)]
+        [TestCase(9, 15, true)]
+        [TestCase(9, 17, false)]
+        public void HolidaysAreSeollalAndChuseok(int month, int day, bool holiday) =>
+            Assert.That(PrototypeGameController.IsHolidayDate(month, day), Is.EqualTo(holiday));
+
         private static void Meet(TownRig rig)
         {
             rig.Set("_familyRandom", new FakeRandom(0.0, 0.9)); // 만남, 사외
@@ -409,6 +456,17 @@ namespace NthLife.UI.Tests
 
         private static void SetSlotsDone(TownRig rig, int slots) =>
             typeof(SchoolLifeSession).GetProperty(nameof(SchoolLifeSession.SlotsDone)).SetValue(rig.Session, slots);
+
+        // 결혼 뒤 새 칸에 모두 값이 있는 판이에요 (옛 저장 시험).
+        private static TownRig WeddedRig()
+        {
+            TownRig rig = MarriedRig(34, child: true);
+            FamilyLedger family = rig.Get<FinanceSession>("_finance").Family;
+            family.Choose(BabyPlan.Later);
+            typeof(FamilyLedger).GetProperty(nameof(FamilyLedger.PlanDue)).SetValue(family, true);
+            typeof(FamilyLedger).GetProperty(nameof(FamilyLedger.HomeDue)).SetValue(family, true);
+            return rig;
+        }
 
         private static TownRig PartnerRig()
         {

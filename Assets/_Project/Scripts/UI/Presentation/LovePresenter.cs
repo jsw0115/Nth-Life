@@ -61,6 +61,21 @@ namespace NthLife.UI
             Buttons = new List<CardButton> { Button("알겠어요", close) },
         };
 
+        /// <summary>아기 계획 카드 (게시판 3-3-5). 결혼 뒤 한 번, 그 뒤로는 [가족] 메뉴에서 떠요.</summary>
+        public static WorkCardData Plan(BabyPlan current, Action<BabyPlan> pick, Action close) => new WorkCardData
+        {
+            Title = "아기 계획",
+            Message = $"둘이 살면 쉬기 회복 +{FamilyRules.TwoOnlyRestPercent}%예요\n지금: {PlanName(current)}",
+            Buttons = new List<CardButton>
+            {
+                Button("갖고 싶어요", () => pick(BabyPlan.Want)), Button("나중에", () => pick(BabyPlan.Later)),
+                Button("둘이 살래요", () => pick(BabyPlan.TwoOnly)), Button("닫기", close),
+            },
+        };
+
+        private static string PlanName(BabyPlan plan) => plan == BabyPlan.Want ? "갖고 싶어요"
+            : plan == BabyPlan.Later ? "나중에" : plan == BabyPlan.TwoOnly ? "둘이 살래요" : "아직 안 골랐어요";
+
         private static CardButton Button(string label, Action click) => WorkEventPresenter.Button(label, click);
     }
 }

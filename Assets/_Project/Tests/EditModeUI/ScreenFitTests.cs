@@ -1461,6 +1461,11 @@ namespace NthLife.UI.Tests
             AssertCardFits(popup);
             popup.Bind(LovePresenter.ProposalPlace("가나다라마바사아", face, x => { }, none));
             AssertCardFits(popup);
+            popup.Bind(LovePresenter.Plan(BabyPlan.Unset, x => { }, none));
+            AssertCardFits(popup);
+            popup.Bind(FamilyPresenter.WeddingCard(
+                SpouseJob.Developer, true, none, none, new Texture2D(140, 52)));
+            AssertCardFits(popup);
             var family = new FamilyLedger();
             family.TakeOver(true, 0);
             popup.Bind(FamilyPresenter.FamilyMenu(family, 29, () => { }, () => { }));

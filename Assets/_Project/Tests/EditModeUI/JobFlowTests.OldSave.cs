@@ -37,6 +37,7 @@ namespace NthLife.UI.Tests
                 ["사직 뒤 취준"] = (() => ResignedRig(false), new[] { "prep_years_at_resign" }),
                 ["노후"] = (OldAgeRig, new[] { "spending_level", "child_helped" }),
                 ["연애 상대"] = (PartnerRig, new[] { "partner_name", "partner_gender", "broke_slot" }),
+                ["결혼 뒤"] = (WeddedRig, new[] { "baby_plan", "plan_due", "home_due" }),
                 ["연애 사정"] = (CourtingRig, new[]
                 {
                     "partner_since", "partner_place", "meet_wait", "crisis_slot", "crisis_answer", "date_mood",

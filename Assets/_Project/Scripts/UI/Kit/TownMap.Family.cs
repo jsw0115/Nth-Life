@@ -33,7 +33,7 @@ namespace NthLife.UI
         private readonly List<Image> _thingImages = new List<Image>();
         private IReadOnlyList<PixelScenes.Person> _standing;
         private List<PixelScenes.Desk> _things = new List<PixelScenes.Desk>();
-        private (bool crib, bool crawl, bool toys) _babyThings;
+        private (bool crib, bool crawl, bool toys, bool couple) _babyThings;
         private FamilyMember _date; // 사귀는 상대 (카페·거리에 함께 서요)
 
         /// <summary>지금 장면에 선 사람들이에요 (나 말고, 앞에서부터 PeopleSlots명이 보여요).</summary>
@@ -47,9 +47,10 @@ namespace NthLife.UI
         /// 2~7살이면 toys를 켜요 (게시판 3-3-6).
         /// </summary>
         public void SetFamily(
-            IEnumerable<FamilyMember> family, bool crib = false, bool crawl = false, bool toys = false)
+            IEnumerable<FamilyMember> family, bool crib = false, bool crawl = false, bool toys = false,
+            bool couple = false)
         {
-            _babyThings = (crib, crawl, toys);
+            _babyThings = (crib, crawl, toys, couple);
             _household.Clear();
             if (family != null)
             {
@@ -92,18 +93,20 @@ namespace NthLife.UI
             bool companions = _companions != null && scene == _away;
             IReadOnlyList<PixelScenes.Person> own = companions ? _companions : _scene?.people;
             bool home = scene != _away && PixelScenes.IsHome(scene);
-            (bool crib, bool crawl, bool toys) = _babyThings;
-            _things = home ? PixelScenes.FamilyThings(scene, crib, crawl, toys) : new List<PixelScenes.Desk>();
+            (bool crib, bool crawl, bool toys, bool couple) = _babyThings;
+            _things = home
+                ? PixelScenes.FamilyThings(scene, crib, crawl, toys, couple) : new List<PixelScenes.Desk>();
             if (_date != null && scene != _away && DateScene(scene) && own != null && own.Count > 0)
             {
                 return WithDate(scene, own);
             }
 
-            if (_household.Count == 0 || !home)
-            {
-                return own;
-            }
+            return _household.Count == 0 || !home ? own : WithHousehold(scene, own);
+        }
 
+        // 가족을 앞에 세우고 그 뒤에 붙박이 사람들이에요. 집의 가족 자리(4곳)까지만 서요.
+        private IReadOnlyList<PixelScenes.Person> WithHousehold(string scene, IReadOnlyList<PixelScenes.Person> own)
+        {
             Vector2[] spots = PixelScenes.FamilySpots(scene);
             var all = new List<PixelScenes.Person>();
             for (int i = 0; i < _household.Count && i < spots.Length; i++)

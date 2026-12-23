@@ -10,9 +10,21 @@ namespace NthLife.UI
         private static readonly Dictionary<string, Desk> s_things = new Dictionary<string, Desk>();
 
         /// <summary>그 집의 아기 침대(crib)·기는 아기(crawl)·장난감(toys)이에요. seat는 발끝, front는 겹치는 그림이에요.</summary>
-        public static List<Desk> FamilyThings(string scene, bool crib, bool crawl, bool toys)
+        public static List<Desk> FamilyThings(
+            string scene, bool crib, bool crawl, bool toys, bool couple = false)
         {
             var things = new List<Desk>();
+            if (couple)
+            {
+                things.Add(CoupleThing(scene));
+            }
+
+            AddBabyThings(things, scene, crib, crawl, toys);
+            return things;
+        }
+
+        private static void AddBabyThings(List<Desk> things, string scene, bool crib, bool crawl, bool toys)
+        {
             Vector2[] at = ThingCells(scene);
             if (crib)
             {
@@ -28,8 +40,6 @@ namespace NthLife.UI
             {
                 things.Add(Thing("toys", at[2], Toys));
             }
-
-            return things;
         }
 
         // 침대, 기는 아기, 장난감 자리(칸)예요.
@@ -48,6 +58,37 @@ namespace NthLife.UI
             return scene.StartsWith("home_owned", System.StringComparison.Ordinal)
                 ? new[] { new Vector2(4.2f, 5.4f), new Vector2(5.4f, 4.4f), new Vector2(3.6f, 7.2f) }
                 : new[] { new Vector2(6.2f, 6.4f), new Vector2(7.6f, 5.4f), new Vector2(3.4f, 6.8f) };
+        }
+
+        // 둘째 베개와 컵 둘이 놓인 탁자예요 (게시판 3-3-4). 뒤쪽이라 사람들 뒤에 그려요.
+        private static Desk CoupleThing(string scene)
+        {
+            (Vector2 table, Rect pillow, float top) = CoupleSpots(scene);
+            return Thing($"couple{scene}", table, (c, gx, gy) =>
+            {
+                Atop(c, top, pillow, 2f, Rgb(0xF2B5C4));
+                Box(c, gx, gy, 0.7f, 0.6f, 6f, Rgb(0xC99767));
+                Atop(c, 6f, new Rect(gx + 0.08f, gy + 0.2f, 0.2f, 0.2f), 4f, Rgb(0xE4572E));
+                Atop(c, 6f, new Rect(gx + 0.42f, gy + 0.25f, 0.2f, 0.2f), 4f, Rgb(0x4F8CC9));
+            });
+        }
+
+        // 집마다 탁자 자리(칸), 둘째 베개(칸), 침대 윗면 높이예요.
+        private static (Vector2 table, Rect pillow, float top) CoupleSpots(string scene)
+        {
+            if (scene.StartsWith("home_oneroom", System.StringComparison.Ordinal))
+            {
+                return (new Vector2(0.4f, 6f), new Rect(1.1f, 2.75f, 0.7f, 0.6f), 5f);
+            }
+
+            if (scene.StartsWith("home_rental", System.StringComparison.Ordinal))
+            {
+                return (new Vector2(7.3f, 3.3f), new Rect(4.8f, 1.6f, 0.8f, 0.9f), 9f);
+            }
+
+            return scene.StartsWith("home_owned", System.StringComparison.Ordinal)
+                ? (new Vector2(3.5f, 0.3f), new Rect(0.5f, 1.7f, 0.8f, 0.9f), 10f)
+                : (new Vector2(3.1f, 0.3f), new Rect(1.7f, 0.75f, 0.75f, 0.8f), 10f);
         }
 
         private static Desk Thing(string kind, Vector2 cell, System.Action<PixelCanvas, float, float> draw)

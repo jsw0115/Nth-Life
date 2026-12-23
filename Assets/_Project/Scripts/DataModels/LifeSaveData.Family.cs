@@ -31,6 +31,12 @@ namespace NthLife.DataModels
         public int birth_sex;
         /// <summary>육아휴직 카드가 떠 있는지 (F21 ①, 예전 세이브는 거짓).</summary>
         public bool leave_due;
+        /// <summary>아기 계획 (<c>BabyPlan</c> 값, 0 안 고름, 게시판 3-3-5).</summary>
+        public int baby_plan;
+        /// <summary>결혼 뒤 아기 계획 카드가 남았는지.</summary>
+        public bool plan_due;
+        /// <summary>"집이 좁아졌어요" 카드가 남았는지 (게시판 3-3-7).</summary>
+        public bool home_due;
         /// <summary>자녀 목록 (태어난 차례, 많아야 3명, 예전 세이브는 빈 목록).</summary>
         public List<ChildSaveData> children = new List<ChildSaveData>();
         // 연애 상대 칸은 돈 세션이 없는 대학에서도 담아요 (컨트롤러가 CaptureExtras에서 써요, 게시판 69).

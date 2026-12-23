@@ -73,7 +73,8 @@ namespace NthLife.UI
             SyncPartner();
             List<int> ages = ChildAges();
             _grade.Map.SetFamily(Household(), ages.Contains(0), ages.Contains(1),
-                ages.Any(age => age >= BabyUntil && age < ToddlerUntil));
+                ages.Any(age => age >= BabyUntil && age < ToddlerUntil),
+                _finance?.Family.Relation == Relation.Married);
             _grade.Map.SetSweetheart(DatingNow ? PartnerMember() : null); // 카페와 거리에 함께 서요 (3-3-1)
         }
 
@@ -96,6 +97,7 @@ namespace NthLife.UI
             home.AddRange(_finance.Family.Children
                 .Where(c => c.AgeAt(_session.SlotsDone) >= BabyUntil && c.AgeAt(_session.SlotsDone) < AdultAge)
                 .Select(ChildMember));
+            home.AddRange(Visitors());
             return home;
         }
 
@@ -112,6 +114,15 @@ namespace NthLife.UI
         private FamilyMember ChildMember(Child child)
         {
             int age = child.AgeAt(_session.SlotsDone);
+            if (age >= AdultAge) // 명절에 온 어른 자녀
+            {
+                return new FamilyMember
+                {
+                    Name = child.Name, Gender = child.Sex == Sex.Girl ? "female" : "male", MySkin = true,
+                    Stage = "worker",
+                };
+            }
+
             return new FamilyMember
             {
                 Name = child.Name, Gender = child.Sex == Sex.Girl ? "female" : "male", MySkin = true,

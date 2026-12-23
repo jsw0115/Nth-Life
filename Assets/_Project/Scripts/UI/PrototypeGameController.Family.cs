@@ -42,7 +42,7 @@ namespace NthLife.UI
         private bool FamilyStopsDue => FamilyCardDue || WeddingCardDue || BirthCardDue || LeaveCardDue;
 
         // 띄울 가족 카드가 있어요.
-        private bool FamilyCardsWaiting => FamilyStopsDue || LoveCardsWaiting;
+        private bool FamilyCardsWaiting => FamilyStopsDue || LoveCardsWaiting || PlanCardDue || HomeCardDue;
 
         // 막 만났거나 위기인 칸에는 청혼을 굴리지 않아요 (결정 479).
         // 칸 끝 가족 굴림이에요. 헤어질 위기가 있었으면 이번 칸에 결판나고 연애를 굴리지 않아요 (게시판 3-3-2). 아니면 대학이나
@@ -119,7 +119,8 @@ namespace NthLife.UI
             }
 
             ShowCard(LoveCardsWaiting ? NextLoveCard() : FamilyCardDue ? ProposalCard()
-                : WeddingCardDue ? WeddingCard() : BirthCardDue ? BirthCard() : LeaveCard());
+                : WeddingCardDue ? WeddingCard() : PlanCardDue ? PlanCard(CloseWorkCard)
+                : BirthCardDue ? BirthCard() : LeaveCardDue ? LeaveCard() : CrowdedHomeCard());
 
             return true;
         }
@@ -129,7 +130,7 @@ namespace NthLife.UI
             () => Guarded(() => AskUnmarried(() => ShowCard(ProposalCard()))), _partner.Name);
 
         private WorkCardData WeddingCard() => FamilyPresenter.WeddingCard(_finance.Family.Spouse,
-            _finance.CanHoneymoonMove, () => Guarded(OnHoneymoonMove), () => Guarded(OnStayHome));
+            _finance.CanHoneymoonMove, () => Guarded(OnHoneymoonMove), () => Guarded(OnStayHome), WeddingPicture());
 
         // [결혼하기]: 결혼하고 결혼 카드로 바꿔요. 신혼 이사를 할 수 있으면 장부에 결혼 카드가 남아 저장되므로, 고르기 전에
         // 꺼져도 켤 때 결혼 카드부터 다시 떠요 (결정 476).
@@ -189,13 +190,15 @@ namespace NthLife.UI
         {
             SyncPartner();
             Action propose = CanPropose ? () => Guarded(OnProposeMenu) : (Action)null;
+            Action plan = _finance.Family.Relation == Relation.Married
+                ? () => Guarded(() => ShowCard(PlanCard(OpenFamilyMenu))) : (Action)null;
             ShowCard(FamilyPresenter.FamilyMenu(_finance.Family, _session.Age,
                 () => Guarded(() => AskUnmarried(OpenFamilyMenu)), () => Guarded(CloseWorkCard),
-                _session.SlotsDone, _work?.ParentalSlotsLeft ?? 0, HasPartner ? _partner.Name : null, propose));
+                _session.SlotsDone, _work?.ParentalSlotsLeft ?? 0, HasPartner ? _partner.Name : null, propose, plan));
         }
 
-        private WorkCardData BirthCard() =>
-            FamilyPresenter.BirthCard(() => Guarded(ShowNameCard), () => Guarded(OnBirthDeclined));
+        private WorkCardData BirthCard() => FamilyPresenter.BirthCard(() => Guarded(ShowNameCard),
+            () => Guarded(OnBirthDeclined), _finance.Family.Children.Count, BirthPicture());
 
         // [아이를 맞이하기]·[다시 뽑기]: 이름 세 개를 뽑아 이름 카드를 띄워요. 이름 카드는 저장하지 않아요: 켤 때는 BirthDue로
         // 아기 소식 카드부터예요 (결정 473).
