@@ -67,7 +67,7 @@
 | [`../tools/content_gen/make_exam_v2.py`](../tools/content_gen/make_exam_v2.py) | 문제 은행 v2의 승진 시험 markdown 생성 (v1에 새 틀과 해설을 더함, `--check`로 같은지 확인) | CONTENT_DESIGN 보조 도구 |
 | [`../tools/content_gen/verify_quiz_bank.py`](../tools/content_gen/verify_quiz_bank.py) | 문제 은행 v2 JSON의 정답·해설 검사와 v1 비교 | CONTENT_DESIGN 보조 도구 |
 | [`../data/quiz_bank/v1/`](../data/quiz_bank/v1/) | 문제 은행 게임용 JSON (스크립트 출력, 508문항. 게임은 이 가운데 수능 4개만 읽음) | CONTENT_DESIGN |
-| [`../data/quiz_bank/v2/`](../data/quiz_bank/v2/) | 문제 은행 게임용 JSON v2 (스크립트 출력, 588문항, 결정 617). 게임이 읽는 폴더 이름은 `v1`이에요 (`PROJECT_PROFILE.md` MISMATCH-106) | CONTENT_DESIGN |
+| [`../data/quiz_bank/v2/`](../data/quiz_bank/v2/) | 문제 은행 게임용 JSON v2 (스크립트 출력, 1008문항, 결정 617). 게임이 읽는 폴더 이름은 `v1`이에요 (`PROJECT_PROFILE.md` MISMATCH-106) | CONTENT_DESIGN |
 | [`../tools/figma_screens/`](../tools/figma_screens/) | Figma 화면 시안 로컬 플러그인 | SCREEN_SPECIFICATION 보조 도구 |
 | [`../data/mvp_draft/`](../data/mvp_draft/) | MVP 콘텐츠 초안 (`exam_questions.json` 180문항, `interview_questions.json` 30개, 모두 제안) | CONTENT_DESIGN |
 | `prototype_code/` | **지움 (2026-12-14, 결정 524, git 이력에는 남음).** 프로토타입 로직과 Edit Mode 테스트는 `Assets/_Project/`에 있음 | — |

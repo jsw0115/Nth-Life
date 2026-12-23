@@ -87,7 +87,7 @@ Nth Life: Idle Life Simulator
 | [tools/data_export](tools/data_export/) | 수치 초안 → 게임 데이터 변환(`convert_prototype.py`), 결과 확인(`verify_prototype.py`) |
 | [tools/content_gen](tools/content_gen/) | 문제 은행·면접 질문 초안 생성 (`python3 -I make_question_bank.py ../../data/mvp_draft`), 문제 은행 검사·변환 (`python3 -I build_quiz_bank.py ../../docs/quiz_bank/v2 ../../data/quiz_bank/v2`. v1도 같은 방법), v2 승진 시험 생성 (`make_exam_v2.py`), v2 정답 검사 (`verify_quiz_bank.py`) |
 | [data/mvp_draft](data/mvp_draft/) | MVP 콘텐츠 초안 JSON (문제 은행 180문항, 면접 질문 30개, 모두 제안) |
-| [data/quiz_bank](data/quiz_bank/) | 문제 은행 게임용 JSON (v1 508문항, v2 588문항. 스크립트 출력) |
+| [data/quiz_bank](data/quiz_bank/) | 문제 은행 게임용 JSON (v1 508문항, v2 1008문항. 스크립트 출력) |
 | [tools/figma_screens](tools/figma_screens/) | Figma 화면 시안 로컬 플러그인 (Figma 데스크톱에서 manifest를 가져와 실행) |
 | [data/prototype](data/prototype/) | 프로토타입 게임 데이터 JSON (Unity 프로젝트의 `Assets/_Project/Data/Prototype/`로 내보냄) |
 
