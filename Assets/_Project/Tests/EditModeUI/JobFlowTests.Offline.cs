@@ -288,7 +288,7 @@ namespace NthLife.UI.Tests
             }
         }
 
-        // 연애 카드는 꺼 둔 진행을 멈추지 않아요 (게시판 3-3-1, E-08). 요약을 닫으면 만남 카드예요.
+        // 연애 카드는 꺼 둔 진행을 멈추지 않아요 (E-08). 만남 뒤에 칸이 더 지나면 답 없이 사귀는 중이라 만남 카드는 없어요.
         [Test]
         public void OfflineDoesNotStopAtLove()
         {
@@ -302,8 +302,10 @@ namespace NthLife.UI.Tests
                 Assert.That(FamilyTitle(rig), Is.EqualTo(OfflinePresenter.Title), "요약이 먼저예요");
                 Assert.That(rig.Session.SlotsDone, Is.GreaterThan(slots + 1), "만남에서 멈추지 않았어요");
                 rig.Call("OnPopupConfirmed");
-                Assert.That(CardTitle(rig), Is.EqualTo("새 인연"));
+                rig.Call("Update");
+                Assert.That(CardTitle(rig), Is.Not.EqualTo("새 인연"));
                 Assert.That(rig.Get<FinanceSession>("_finance").Family.Relation, Is.EqualTo(Relation.Dating));
+                Assert.That(rig.Get<Partner>("_partner").MeetMental, Is.EqualTo(-1));
             }
         }
 

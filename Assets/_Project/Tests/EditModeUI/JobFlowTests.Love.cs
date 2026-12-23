@@ -307,9 +307,9 @@ namespace NthLife.UI.Tests
             }
         }
 
-        // 위기를 푼 칸이 해의 마지막 칸이어도 청혼은 굴리지 않아요.
+        // 해의 마지막 칸에 붙잡았으면 상대의 청혼도 그대로 굴려요. 붙잡았다고 짧게 알려요 (게시판 3-3-2).
         [Test]
-        public void NoProposalWhenACrisisEndsTheYear()
+        public void HeldCrisisAtYearEndStillRollsTheProposal()
         {
             using (TownRig rig = DatingRig(27))
             {
@@ -322,8 +322,9 @@ namespace NthLife.UI.Tests
                 rig.PassDaysUntil(() => rig.Loop.Slot == null);
                 FinanceSession finance = rig.Get<FinanceSession>("_finance");
                 Assert.That(finance.Family.Relation, Is.EqualTo(Relation.Dating));
-                Assert.That(finance.Family.ProposalDue, Is.False);
+                Assert.That(finance.Family.ProposalDue, Is.True);
                 Assert.That(partner.CrisisSlot, Is.LessThan(0));
+                Assert.That(rig.Get<Queue<string>>("_familyFloats"), Has.Some.Contains("다시 가까워졌어요"));
             }
         }
 
@@ -609,6 +610,45 @@ namespace NthLife.UI.Tests
                 rig.Call("StartTour");
                 Assert.That(rig.Map.GetComponentsInChildren<TMPro.TMP_Text>().Select(t => t.text),
                     Has.No.Member("3월 1일 · 시험"));
+            }
+        }
+
+        // 조기 종료한 인생은 위기와 데이트를 더 건드리지 않아요.
+        [Test]
+        public void EndedLifeLeavesLoveAlone()
+        {
+            using (TownRig rig = DatingRig(30))
+            {
+                Partner partner = rig.Get<Partner>("_partner");
+                partner.Meet("지우");
+                partner.Keep();
+                partner.StartCrisis(rig.Session.SlotsDone - 1);
+                rig.Session.EndByDebt();
+                rig.Set("_familyRandom", new ConstantRandom(0.99));
+                rig.Call("RollFamilyAtSlotEnd");
+                FamilyLedger family = rig.Get<FinanceSession>("_finance").Family;
+                Assert.That((family.Relation, family.Breakups), Is.EqualTo((Relation.Dating, 0)));
+                partner.EndCrisis();
+                SetSlotsDone(rig, rig.Session.SlotsDone / 4 * 4 + 1);
+                rig.Call("RollFamilyAtSlotEnd");
+                Assert.That(partner.DateDue, Is.False);
+            }
+        }
+
+        // 답 없는 만남은 다음 칸 끝이면 사귀는 걸로 정해요. 나중에 [괜찮아요]로 지우지 못해요 (E-08).
+        [Test]
+        public void UnansweredMeetSettlesAtTheNextSlot()
+        {
+            using (TownRig rig = AgedRig(30))
+            {
+                Meet(rig);
+                Partner partner = rig.Get<Partner>("_partner");
+                rig.Call("CloseWorkCard");
+                SetSlotsDone(rig, rig.Session.SlotsDone + 1);
+                rig.Set("_familyRandom", new ConstantRandom(0.99));
+                rig.Call("RollFamilyAtSlotEnd");
+                Assert.That(partner.MeetMental, Is.EqualTo(-1));
+                Assert.That(partner.Name, Is.Not.Empty);
             }
         }
 

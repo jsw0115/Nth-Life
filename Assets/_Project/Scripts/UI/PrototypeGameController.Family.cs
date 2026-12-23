@@ -10,11 +10,12 @@ namespace NthLife.UI
     /// <summary>
     /// 직장 시기 연애·청혼·결혼·비혼을 컨트롤러에 이어요 (구현계획_가족 Task 5, 결정 436·446·451·469~471·474~479,
     /// F2·F4·F14). 돈 세션이 있으면(사직한 뒤 취준 해 포함, 사내 연애는 직장일 때만) 칸이 끝날 때마다 연애·이별을 한 번,
-    /// 한 해 마지막 칸이면 청혼을 한 번 굴려요. 카드는 마을 위에 떠서 날이 멈추고 연애 → 청혼 → 결혼(신혼집) 카드 차례예요.
+    /// 한 해 마지막 칸이면 청혼을 한 번 굴려요. 카드는 마을 위에 떠서 날이 멈추고, 차례는 ShowFamilyCardIfDue에 있어요.
     /// 다른 팝업이 떠 있으면 덮지 않고 기다려요. 직장 단계 화면(결산 등)은 카드를 닫고 쉬는 시간이 지난 뒤예요 (결정 451).
-    /// 연애 카드는 저장하지 않고, 청혼·결혼 카드는 장부(ProposalDue·HoneymoonDue)에 저장돼 켤 때·돌아올 때 꺼 둔 진행보다
-    /// 먼저 다시 떠요. 묶음 B(Task 8): 결혼 카드 뒤에 아기 소식(→ 이름) → 육아휴직 카드가 이어지고(BirthDue·LeaveDue로
-    /// 저장, F21 ①), 자녀 나이 장면·손주 열림은 칸 끝에 돈 칩 글자로 떠요 (결정 437·446·472·473·480, F10·F14).
+    /// 만남·위기·데이트 카드는 Partner의 저장 칸에 남고 꺼 둔 진행을 안 멈춰요 (E-08). 청혼·결혼 카드는
+    /// 장부(ProposalDue·HoneymoonDue)에 저장돼 켤 때·돌아올 때 꺼 둔 진행보다 먼저 다시 떠요. 묶음 B(Task 8): 결혼 카드
+    /// 뒤에 아기 소식(→ 이름) → 육아휴직 카드가 이어지고(BirthDue·LeaveDue로 저장, F21 ①), 자녀 나이 장면·손주 열림은
+    /// 칸 끝에 돈 칩 글자로 떠요 (결정 437·446·472·473·480, F10·F14).
     /// </summary>
     public sealed partial class PrototypeGameController
     {
@@ -44,32 +45,42 @@ namespace NthLife.UI
         // 띄울 가족 카드가 있어요.
         private bool FamilyCardsWaiting => FamilyStopsDue || LoveCardsWaiting || PlanCardDue || HomeCardDue;
 
-        // 막 만났거나 위기인 칸에는 청혼을 굴리지 않아요 (결정 479).
         // 칸 끝 가족 굴림이에요. 헤어질 위기가 있었으면 이번 칸에 결판나고 연애를 굴리지 않아요 (게시판 3-3-2). 아니면 대학이나
-        // 직장의 연애를 한 번 굴리고, 돈 세션이 있으면 한 해 마지막 칸에 청혼, 그 뒤 출산·자녀 나이예요 (F14 차례). 사직한 뒤
-        // 취준 해에도 굴리지만 사내 연애는 없어요 (결정 475).
+        // 직장의 연애를 한 번 굴리고, 돈 세션이 있으면 청혼, 그 뒤 출산·자녀 나이예요 (F14 차례). 사직한 뒤 취준 해에도
+        // 굴리지만 사내 연애는 없어요 (결정 475). 조기 종료한 인생의 위기·데이트는 안 건드려요.
         private void RollFamilyAtSlotEnd()
         {
             bool crisis = CrisisPending;
-            if (crisis)
+            if (crisis && !_session.IsEarlyEnded)
             {
                 ResolveCrisis();
             }
 
+            _partner.Keep(); // 답 없는 만남은 다음 칸 끝이면 사귀는 걸로 정해요 (E-08)
             bool met = !crisis && RollLove();
-            // 한 해의 첫째·셋째 칸 끝에 데이트 카드예요(초안). 안 연 카드는 다음 칸에 끝나서 청혼 카드를 안 가려요.
-            _partner.DateDue = !crisis && !met && _partner.CrisisSlot < 0 && DatingNow && _session.SlotsDone % 2 == 1;
-            if (_finance != null && !_session.IsEarlyEnded)
-            {
-                if (_session.IsYearComplete && !met && !crisis && _partner.CrisisSlot < 0)
-                {
-                    _finance.RollProposal(_familyRandom);
-                }
+            _partner.DateDue = !crisis && !met && DateSlot;
+            RollMarriageAtSlotEnd(met);
+            ShowFamilyAtHome(); // 만남·이별·자녀 나이를 이름과 집에 바로 보여요
+        }
 
-                RollChildrenAtSlotEnd();
+        // 한 해의 첫째·셋째 칸 끝에 데이트 카드예요(초안). 안 연 카드는 다음 칸에 끝나서 청혼 카드를 안 가려요.
+        private bool DateSlot => !_session.IsEarlyEnded && DatingNow && _partner.CrisisSlot < 0
+            && _session.SlotsDone % 2 == 1;
+
+        // 한 해 마지막 칸의 청혼과 출산·자녀 나이예요. 막 만난 칸(결정 479)과 위기가 남은 칸에는 청혼을 안 굴려요.
+        private void RollMarriageAtSlotEnd(bool met)
+        {
+            if (_finance == null || _session.IsEarlyEnded)
+            {
+                return;
             }
 
-            ShowFamilyAtHome(); // 만남·이별·자녀 나이를 이름과 집에 바로 보여요
+            if (_session.IsYearComplete && !met && _partner.CrisisSlot < 0)
+            {
+                _finance.RollProposal(_familyRandom);
+            }
+
+            RollChildrenAtSlotEnd();
         }
 
         // 한 해 마지막 칸이면 출산 한 번(→ 성별), 그리고 칸마다 자녀 나이를 한 번 넘겨요 (F14·결정 480). 취준 해에도 해요.
@@ -108,9 +119,9 @@ namespace NthLife.UI
             }
         }
 
-        // 남은 가족 카드 하나를 마을 위에 띄우고 true예요: 연애 → 청혼 → 결혼(신혼집) → 아기 소식 → 육아휴직 차례예요. 마을이 안 보이거나 다른
-        // 팝업(돈 소식 카드 등)이 떠 있으면 덮지 않고 false이고, 이어 하기·매 프레임(Update)·돌아올 때(RunOfflineSince)가
-        // 다시 불러요 (이사 카드와 같아요).
+        // 남은 가족 카드 하나를 마을 위에 띄우고 true예요: 연애 → 청혼 → 결혼(신혼집) → 아기 계획 → 아기 소식 → 육아휴직
+        // → 좁아진 집 차례예요. 마을이 안 보이거나 다른 팝업(돈 소식 카드 등)이 떠 있으면 덮지 않고 false이고, 이어 하기·
+        // 매 프레임(Update)·돌아올 때(RunOfflineSince)가 다시 불러요 (이사 카드와 같아요).
         private bool ShowFamilyCardIfDue()
         {
             if (!FamilyCardsWaiting || !_grade.gameObject.activeSelf || PopupOpen())
