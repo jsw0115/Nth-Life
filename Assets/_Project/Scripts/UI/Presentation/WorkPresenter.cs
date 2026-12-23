@@ -412,7 +412,8 @@ namespace NthLife.UI
         /// <summary>이직 제안 카드 (승진에서 두 번 연속 누락한 결산 뒤). [남기]는 다음 누락 때 다시 떠요 (인생 초안 3-2).</summary>
         public WorkCardData TransferOffer(string grade, int newPay, Action interview, Action stay)
         {
-            string company = UiText.CompanyTitle(Companies.Of(grade).Name, grade);
+            string workplace = Companies.Of(grade).Name + CareerTable.Of(_work.Career).Workplace; // … 연구소
+            string company = UiText.CompanyTitle(workplace, grade);
             return new WorkCardData
             {
                 Title = "이직 제안",

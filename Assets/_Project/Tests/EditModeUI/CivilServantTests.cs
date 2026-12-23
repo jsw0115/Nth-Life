@@ -126,6 +126,16 @@ namespace NthLife.UI.Tests
             Assert.That(WorkEventPresenter.Overtime(() => { }, () => { }, null, -4).Message, Does.Contain("멘탈 −4"));
         }
 
+        [Test]
+        public void ReachingTheBureauMakesTheEnding()
+        {
+            var top = new EndingFacts(Career.Civil, WorkTrack.None, 5, 50, 0, 0, true);
+            var below = new EndingFacts(Career.Civil, WorkTrack.None, 4, 50, 0, 0, false);
+
+            Assert.That(string.Join(" ", EndingRules.Met(top)), Is.EqualTo("Bureau FullRetirement"));
+            Assert.That(EndingRules.Met(below), Is.Empty);
+        }
+
         // 필기와 승진 시험이 다른 직업의 문제를 빌려 쓰지 않아요 (게시판 13).
         [Test]
         public void ExamQuestionsComeFromTheCareersOwnBank()
