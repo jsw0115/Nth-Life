@@ -612,9 +612,11 @@ def print_game(picked):
     rules = proto.Rules(os.path.join(HERE, '..', '..', 'data', 'prototype_high'))
     # 과학고 공부 카드 가중치 13 가운데 수리·과학 4 (게시판 15의 손 계산 약 33%)
     assert abs(never_shown(game_cards(rules, {}), ['math_science'], None, []) - (9 / 13) ** 3) < 1e-9
+    cuts = H['game']['cuts']
     for number, (label, rule) in enumerate(H['game']['rules']):
         if picked and number not in picked:
             continue
+        H['game']['cuts'] = (rule or {}).get('cuts', cuts)
         cards = game_cards(rules, (rule or {}).get('eff', {}))
         print(f'[{number}. {label}]')
         print_cut_check(rules, cards, rule)
