@@ -228,12 +228,14 @@ namespace NthLife.UI
             }
         }
 
-        // 회사와 상사의 직급으로 정해서 대표는 회사마다 한 사람이에요. string.GetHashCode는 실행 환경마다 달라질 수 있어서 직접
-        // 섞어요 (FNV-1a).
-        private static uint Seed(WorkSession work)
+        // 회사와 상사의 직급으로 정해서 대표는 회사마다 한 사람이에요.
+        private static uint Seed(WorkSession work) => Hash($"{work.CompanyName}:{BossRank(work)}");
+
+        // string.GetHashCode는 실행 환경마다 달라질 수 있어서 직접 섞어요 (FNV-1a). 얼굴을 늘 같게 만들 때 써요.
+        internal static uint Hash(string text)
         {
             uint hash = 2166136261;
-            foreach (char c in $"{work.CompanyName}:{BossRank(work)}")
+            foreach (char c in text)
             {
                 hash = unchecked((hash ^ c) * 16777619);
             }

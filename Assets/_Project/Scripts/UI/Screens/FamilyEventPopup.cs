@@ -1,6 +1,7 @@
 using System;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace NthLife.UI
 {
@@ -14,6 +15,7 @@ namespace NthLife.UI
 
         [SerializeField] private TextMeshProUGUI _title;
         [SerializeField] private TextMeshProUGUI _message;
+        [SerializeField] private RawImage _face;
         [SerializeField] private ClayButton _confirm;
 
         /// <summary>버튼([확인], POP-20은 [병역 가기])을 눌렀을 때.</summary>
@@ -26,6 +28,7 @@ namespace NthLife.UI
         {
             _title.text = data.Title;
             _message.text = data.Message;
+            BindFace(_face, data.Face);
             _confirm.SetLabel(data.ButtonLabel);
         }
 
@@ -34,6 +37,7 @@ namespace NthLife.UI
         {
             RectTransform modal = ModalColumn(ui);
             _title = ui.Text(modal, string.Empty, TextStyle.Heading(26).Aligned(s_center));
+            _face = BuildFace(ui, modal);
             _message = ui.Text(modal, string.Empty, TextStyle.Body(14, UiTheme.SubInk).Aligned(s_center));
             _confirm = ui.ActionButton(modal, "확인", ButtonKind.Primary, "check");
         }

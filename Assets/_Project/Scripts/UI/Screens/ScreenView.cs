@@ -201,5 +201,31 @@ namespace NthLife.UI
             SetEntrance(gameObject.AddComponent<CanvasGroup>(), modal.Rect);
             return modal.Rect;
         }
+
+        /// <summary>팝업 가운데의 얼굴 칸을 만들어요. 그림의 위쪽(머리와 어깨)만 잘라 보여요.</summary>
+        protected static RawImage BuildFace(UiFactory ui, Transform modal)
+        {
+            RectTransform frame = ui.Node(modal, "Face");
+            UiFactory.Size(frame, -1f, 52f);
+            RectTransform picture = ui.Node(frame, "Picture");
+            picture.sizeDelta = new Vector2(UiFactory.Px(64f), UiFactory.Px(52f));
+            var image = picture.gameObject.AddComponent<RawImage>();
+            image.uvRect = new Rect(0f, 0.36f, 1f, 0.59f);
+            image.raycastTarget = false;
+            return image;
+        }
+
+        /// <summary>얼굴을 보여 줘요. 얼굴이 없으면 칸을 숨겨요.</summary>
+        protected static void BindFace(RawImage picture, Texture2D face)
+        {
+            // shortcut: 얼굴 칸이 생기기 전에 저장된 씬에는 칸이 없어요. 씬을 다시 만들면 보여요.
+            if (picture == null)
+            {
+                return;
+            }
+
+            picture.texture = face;
+            picture.transform.parent.gameObject.SetActive(face != null);
+        }
     }
 }

@@ -326,6 +326,9 @@ namespace NthLife.UI.Tests
             Assert.That(Title(rig), Is.EqualTo(IntroTitle));
             Assert.That(Text(rig, 1),
                 Is.EqualTo($"{rival.Name} · {sex} · 같은 동네에서 자랐어요\n\"고등학교에서도 지지 않을 거야.\""));
+            var popup = rig.Get<FamilyEventPopup>("_familyEvent");
+            Assert.That(popup.GetComponentsInChildren<UnityEngine.UI.RawImage>().Count(i => i.texture != null),
+                Is.EqualTo(1), "친구의 얼굴 (게시판 18)");
         }
 
         private static void AssertMock(TownRig rig, Rival rival)
