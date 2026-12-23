@@ -23,12 +23,12 @@ namespace NthLife.UI.Tests
         private UniversityPresenter _presenter;
         private PrototypeRulesData _rules;
 
-        private void Enroll(string gender)
+        private void Enroll(string gender, int tier = 4)
         {
             _rules = TestData.Rules();
             var effects = new GaugeValues { stamina = 5, mental = 5, health = 5 };
             _school = new SchoolLifeSession(TestTables.Uniform(0, effects), TestData.Schools(), _rules, new FakeRandom());
-            _school.Start(4, gender, TestData.GeneralHigh);
+            _school.Start(tier, gender, TestData.GeneralHigh);
             for (var i = 0; i < 3 * GameCalendar.SlotsPerYear; i++)
             {
                 _school.Choose(_school.BeginSlot().Affordable[0]);
@@ -119,18 +119,18 @@ namespace NthLife.UI.Tests
             Assert.That(data.DeclineLabel, Is.EqualTo("그대로 다니기"));
             Assert.That(data.Options.Select(option => option.Label), Is.EqualTo(new[]
             {
-                "병역 · 체력 최대치 +10 · +1,305만 원",
-                "어학연수 · 언어 +30 · −1,000만 원",
-                "워킹홀리데이 · 언어 +10 · +1,305만 원",
-                "유학 · 언어 +40 · −2,000만 원",
-                "알바 1년 · +300만 원 · 체력 −15",
+                "병역 · 체력 최대치 +10 · +13,050,000원",
+                "어학연수 · 언어 +30 · −10,000,000원",
+                "워킹홀리데이 · 언어 +10 · +13,050,000원",
+                "유학 · 언어 +40 · −20,000,000원",
+                "알바 1년 · +3,000,000원 · 체력 −15",
             }));
         }
 
         [Test]
         public void TermBillLinesMatchSession()
         {
-            Enroll("female");
+            Enroll("female", 0); // 집에서 내 주는 돈이 없는 형편이에요 (결정 659)
             TermBill bill = _univ.CurrentBill();
             SetMoney(0);
             TermBillScreenData data = _presenter.TermBill((tuition, living) => { });
@@ -140,7 +140,7 @@ namespace NthLife.UI.Tests
             Assert.That(data.CashNotice, Is.EqualTo("돈이 모자라 대출로 내요"));
             Assert.That(data.LoanLabel, Is.EqualTo("등록금 대출로 내기"));
             Assert.That(data.CashLabel, Is.EqualTo("현금으로 내기"));
-            Assert.That(data.LivingLabel, Is.EqualTo("생활비 대출 200만 원 받기"));
+            Assert.That(data.LivingLabel, Is.EqualTo("생활비 대출 2,000,000원 받기"));
             SetMoney(30000000);
             Assert.That(_presenter.TermBill((tuition, living) => { }).CashOk, Is.True);
         }
@@ -163,7 +163,7 @@ namespace NthLife.UI.Tests
             Enroll("male");
             FamilyPopupData data = _presenter.LeavePopup(LeaveKind.LanguageStudy);
             Assert.That(data.Title, Is.EqualTo("한 해를 쉬었어요"));
-            Assert.That(data.Message, Is.EqualTo("어학연수 · 언어 +30 · −1,000만 원"));
+            Assert.That(data.Message, Is.EqualTo("어학연수 · 언어 +30 · −10,000,000원"));
         }
 
         // 워킹홀리데이는 번 돈과 배운 언어로 정리해요 (게시판 4). 병역의 끝은 전역 카드예요 (게시판 71).

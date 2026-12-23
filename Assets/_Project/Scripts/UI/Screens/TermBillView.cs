@@ -43,6 +43,7 @@ namespace NthLife.UI
             _living.OnClick(() =>
             {
                 _takeLiving = !_takeLiving;
+                _living.SetLabel(_takeLiving ? data.LivingOffLabel : data.LivingLabel);
                 ShowLiving();
             });
             BindPayment(data);
@@ -53,6 +54,7 @@ namespace NthLife.UI
         {
             bool cashFirst = data.CashOk;
             Payment(_loan, cashFirst ? data.CashLabel : data.LoanLabel, () => data.Settle(!cashFirst, _takeLiving));
+            _cash.gameObject.SetActive(!string.IsNullOrEmpty(data.LoanLabel)); // 낼 돈이 없으면 버튼 하나예요
             if (cashFirst)
             {
                 Payment(_cash, data.LoanLabel, () => data.Settle(true, _takeLiving));
