@@ -44,12 +44,12 @@ Nth Life: Idle Life Simulator
 | [구현계획_노후생활비정리.md](docs/구현계획_노후생활비정리.md) | WU-14 후속 정리: 묶음 C-1·C-2가 미룬 작은 지적 가운데 시험 5개와 `Pass` endAge 검사를 고치는 구현 계획 (Approved, 2026-12-19, 구현함(PR #50·#51 머지, 월급 글자 넷은 결정 558로 두 줄 나눔(PR #52 머지), 직접 확인 안 함), 결정 555~558) |
 | [구현계획_팀부서장비.md](docs/구현계획_팀부서장비.md) | WU-05 나머지 팀원 고용·부서 3개·장비 3종·팀원 사직 구현 계획 (Approved, 결정 561~572·577, 2026-12-19, 묶음 A PR #56·묶음 B PR #57 머지, 직접 확인 안 함) |
 | [구현계획_미뤄둔정리.md](docs/구현계획_미뤄둔정리.md) | 미뤄 둔 정리 3건(20줄 넘는 시험 7개, 육아휴직 직후 마을 멈춤, 표시 문제 둘) 구현 계획 (Approved, 2026-12-19, Task 1~5 구현함, PR #58 머지 2026-12-20, 직접 확인 안 함, 결정 573~576·578·579) |
-| [구현설계_고객게시판.md](docs/구현설계_고객게시판.md) | 고객 게시판 123개 항목별 구현 설계와 묶음 순서 (Approved, 2026-12-23, 구현 중, 결정 580~587) |
-| [구현계획_고객게시판화면.md](docs/구현계획_고객게시판화면.md) | 고객 게시판 CB-01~04 구현 계획 (Approved, 2026-12-23) |
-| [구현계획_고객게시판그림.md](docs/구현계획_고객게시판그림.md) | 고객 게시판 CB-05·06 구현 계획 (Approved, 2026-12-23) |
-| [구현계획_고객게시판시험.md](docs/구현계획_고객게시판시험.md) | 고객 게시판 CB-12~14 구현 계획 (Approved, 2026-12-23) |
-| [구현계획_고객게시판사건.md](docs/구현계획_고객게시판사건.md) | 고객 게시판 CB-07~09 구현 계획 (Approved, 2026-12-23) |
-| [구현계획_고객게시판가족노후.md](docs/구현계획_고객게시판가족노후.md) | 고객 게시판 CB-10·11 구현 계획 (Approved, 2026-12-23) |
+| [구현설계_고객게시판.md](docs/구현설계_고객게시판.md) | 고객 게시판 123개 항목별 구현 설계와 묶음 순서 (Approved, 2026-12-23, 86개 구현함(PR 전)·37개 다음 세션, 결정 580~587) |
+| [구현계획_고객게시판화면.md](docs/구현계획_고객게시판화면.md) | 고객 게시판 CB-01~04 구현 계획 (Approved, 2026-12-23, 구현함) |
+| [구현계획_고객게시판그림.md](docs/구현계획_고객게시판그림.md) | 고객 게시판 CB-05·06 구현 계획 (Approved, 2026-12-23, CB-05 구현함) |
+| [구현계획_고객게시판시험.md](docs/구현계획_고객게시판시험.md) | 고객 게시판 CB-12~14 구현 계획 (Approved, 2026-12-23, 구현함. 배경 음악·알림은 남음) |
+| [구현계획_고객게시판사건.md](docs/구현계획_고객게시판사건.md) | 고객 게시판 CB-07~09 구현 계획 (Approved, 2026-12-23, CB-07 구현함) |
+| [구현계획_고객게시판가족노후.md](docs/구현계획_고객게시판가족노후.md) | 고객 게시판 CB-10·11 구현 계획 (Approved, 2026-12-23, CB-11 구현함) |
 | [소리_목록.md](docs/소리_목록.md) | 효과음 파일의 출처, 이용 조건, 쓰는 곳 (Draft, 2026-12-23) |
 | [구현계획_라이벌장면.md](docs/구현계획_라이벌장면.md) | WU-21 소꿉친구 라이벌 장면 구현 계획 (Approved, 2026-12-14 구현함, 결정 514~518) |
 | [구현계획_달력개편.md](docs/구현계획_달력개편.md) | 달력 개편: 한 해 4칸·240초, 한 달 = 하루, 밤에는 잠, 하늘·어둡기, 대학 계절학기 (결정 385·387~404) 구현 계획 (구현함, 2026-12-09, feature/calendar-4slots) |
@@ -64,7 +64,7 @@ Nth Life: Idle Life Simulator
 | [기술설계_로드맵1단계.md](docs/기술설계_로드맵1단계.md) | 로드맵 1단계(프로토타입) 코드 구조, 데이터 읽기, 테스트, 작업 순서 |
 | [기술설계_로드맵2단계.md](docs/기술설계_로드맵2단계.md) | 로드맵 2단계(서버 시간, 나이 시계, 방치 수입, 오프라인 보상, 저장) 구조, 처리 순서, 테스트, 작업 순서 |
 | [MVP_수치초안_고교_취업.md](docs/MVP_수치초안_고교_취업.md) | 고등학교~취업 수치 초안 v4와 시뮬레이션 결과 |
-| [MVP_수치초안_인생전체.md](docs/MVP_수치초안_인생전체.md) | 대학 이후~인생 끝 수치 초안 v5와 계산 예, D-20 비교 v6 (연봉, 직장, 돈·가족, 재테크, 엔딩, 환생석) |
+| [MVP_수치초안_인생전체.md](docs/MVP_수치초안_인생전체.md) | 대학 이후~인생 끝 수치 초안 v5와 계산 예, D-20 비교 v6, 노후 생활비 단계 v7 (연봉, 직장, 돈·가족, 재테크, 엔딩, 환생석) |
 | [콘텐츠_목록.md](docs/콘텐츠_목록.md) | 면접 질문, 승진 시험 문제, 업적 목록 초안 (제안) |
 | [면접_시험_등급_설계.md](docs/면접_시험_등급_설계.md) | 학과·회사 면접의 등급별 출제, 월급·학습 차등, 문제 은행 규칙 |
 | [character-redesign-analysis.md](docs/character-redesign-analysis.md) | 지금 캐릭터와 Unity 에셋 분석, 캐릭터 디자인 방향 3가지 비교 (모두 제안) |
@@ -83,11 +83,11 @@ Nth Life: Idle Life Simulator
 ## 도구
 | 도구 | 내용 |
 |---|---|
-| [tools/prototype_sim](tools/prototype_sim/) | 프로토타입 수치 시뮬레이터 (`python3 sim.py params_draft_v2.json`), 고교~취업 시뮬레이터 (`python3 -I sim_high.py params_high_draft_v4.json`), 대학 이후 계산 예 (`python3 -I life_calc.py params_life_draft_v6.json`), 노후 생활비 대출 경계 계산 (`python3 -I living_loan_calc.py params_life_draft_v6.json`) |
+| [tools/prototype_sim](tools/prototype_sim/) | 프로토타입 수치 시뮬레이터 (`python3 sim.py params_draft_v2.json`), 고교~취업 시뮬레이터 (`python3 -I sim_high.py params_high_draft_v4.json`), 대학 이후 계산 예 (`python3 -I life_calc.py params_life_draft_v6.json`), 노후 생활비 대출 경계와 생활비 단계 계산 (`python3 -I living_loan_calc.py params_life_draft_v7.json`) |
 | [tools/data_export](tools/data_export/) | 수치 초안 → 게임 데이터 변환(`convert_prototype.py`), 결과 확인(`verify_prototype.py`) |
-| [tools/content_gen](tools/content_gen/) | 문제 은행·면접 질문 초안 생성 (`python3 -I make_question_bank.py ../../data/mvp_draft`), 문제 은행 검사·변환 (`python3 -I build_quiz_bank.py ../../docs/quiz_bank/v1 ../../data/quiz_bank/v1`) |
+| [tools/content_gen](tools/content_gen/) | 문제 은행·면접 질문 초안 생성 (`python3 -I make_question_bank.py ../../data/mvp_draft`), 문제 은행 검사·변환 (`python3 -I build_quiz_bank.py ../../docs/quiz_bank/v2 ../../data/quiz_bank/v2`. v1도 같은 방법), v2 승진 시험 생성 (`make_exam_v2.py`), v2 정답 검사 (`verify_quiz_bank.py`) |
 | [data/mvp_draft](data/mvp_draft/) | MVP 콘텐츠 초안 JSON (문제 은행 180문항, 면접 질문 30개, 모두 제안) |
-| [data/quiz_bank](data/quiz_bank/) | 문제 은행 게임용 JSON (v1 508문항, 스크립트 출력) |
+| [data/quiz_bank](data/quiz_bank/) | 문제 은행 게임용 JSON (v1 508문항, v2 588문항. 스크립트 출력) |
 | [tools/figma_screens](tools/figma_screens/) | Figma 화면 시안 로컬 플러그인 (Figma 데스크톱에서 manifest를 가져와 실행) |
 | [data/prototype](data/prototype/) | 프로토타입 게임 데이터 JSON (Unity 프로젝트의 `Assets/_Project/Data/Prototype/`로 내보냄) |
 
