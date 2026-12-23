@@ -60,6 +60,23 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 잠든 밤에는 말풍선을 숨기니까 24일에 세지 않아요 (게시판 2, 결정 580).
+        [Test]
+        public void NightDaysDoNotCount()
+        {
+            using (TownRig rig = WithEvent(SchoolEventKind.Class))
+            {
+                int night = Enumerable.Range(0, GameCalendar.DaysInYear).First(day => Night(rig, day));
+                Events(rig).Restore(new List<int> { (int)SchoolEventKind.Class, night, (int)GaugeType.Language, 0 });
+                rig.Call("OnSchoolDay", night);
+
+                Assert.That(Events(rig).ToSave()[1], Is.EqualTo(night + 1));
+            }
+        }
+
+        private static bool Night(TownRig rig, int day) =>
+            GameCalendar.IsNight(GameCalendar.DayOfYear(rig.Session.SlotInYear, day));
+
         // 학원 칸의 첫 달에 그 사건 하나가 떠 있는 판이에요.
         private static TownRig WithEvent(SchoolEventKind kind)
         {
@@ -305,11 +322,13 @@ namespace NthLife.UI.Tests
                 Assert.That(Events(rig).Missed, Is.Empty);
                 Assert.That(Events(rig).Shown(day), Is.Not.Null, "말풍선이 사라지면 보여요");
                 Assert.That(rig.Loop.ClaimBubble(), Is.True);
-                for (int end = day + SchoolEvents.ShowDays; day < end; day++)
+                for (int seen = 0; seen < SchoolEvents.ShowDays; day++)
                 {
                     rig.Call("OnSchoolDay", day);
+                    seen += Night(rig, day) ? 0 : 1; // 잠든 밤은 세지 않아요
                 }
 
+                Assert.That(day, Is.LessThan(GameCalendar.DaysIn(rig.Session.SlotInYear)), "학기 끝 때문이 아니에요");
                 Assert.That(Events(rig).Missed.Count, Is.EqualTo(1), "안 가려진 24일이 지나면 할 일이에요");
             }
         }

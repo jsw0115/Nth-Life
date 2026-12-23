@@ -110,7 +110,9 @@ namespace NthLife.UI
         {
             if (!_schoolEventsOff)
             {
-                _schoolEvents.PassDay(passed, _session, _loop.Kind, _loop.Bubble != null);
+                // 잠든 밤에는 말풍선을 숨기니까 그날도 가려진 날이에요.
+                bool night = GameCalendar.IsNight(GameCalendar.DayOfYear(_session.SlotInYear, passed));
+                _schoolEvents.PassDay(passed, _session, _loop.Kind, night || _loop.Bubble != null);
             }
         }
     }
