@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Reflection;
+using NthLife.DataModels;
 using NthLife.Gauges;
 using NthLife.Life;
 using NthLife.Tests;
@@ -190,6 +191,25 @@ namespace NthLife.UI.Tests
                     Assert.That(Corners(news)[0].y, Is.GreaterThanOrEqualTo(Corners(chip)[0].y - 0.5f), "칩 아래로 안 내려와요");
                     hud.Step(0.5f);
                 }
+            }
+        }
+
+        // 말 풀이는 오전에만 떠요: 오후에 뜨면 퇴근·밤에 지워져서 읽기 전에 사라지고 다시 안 떠요 (게시판 18).
+        [Test]
+        public void NewWordsWaitForTheMorning()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                AccountData account = rig.Saves.Data.account;
+                rig.PassDaysUntil(() => rig.Loop.ClockMinutes >= TimeOfDay.NoonMinutes);
+                account.seen_words = 0;
+                rig.Session.Tendency.Restore(5, 0);
+                rig.Map.Bubble(string.Empty);
+                rig.Frame(0f);
+                Assert.That((account.seen_words, rig.Map.BubbleText), Is.EqualTo((0, string.Empty)), "오후에는 기다려요");
+                rig.PassDaysUntil(() => account.seen_words != 0);
+                Assert.That(rig.Loop.ClockMinutes, Is.LessThan(TimeOfDay.NoonMinutes));
+                Assert.That(rig.Map.BubbleText, Is.EqualTo(UiText.TendencyWord));
             }
         }
 

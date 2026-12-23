@@ -86,9 +86,10 @@ namespace NthLife.UI
         private const int StudentWords = 0b00011; // 올해 선택·성향. 직장인에게는 본 것으로 쳐요 (옛 세이브에 쏟아지지 않게)
         private const int AllWords = 0b11111; // NewWords의 비트 모두예요
 
-        // 말 풀이를 띄워도 되는지: 도착한 칸이고 말풍선도 팝업도 없는 마을이에요. 걷는 중에 띄우면 도착할 때 지워져요.
+        // 말 풀이를 띄워도 되는지: 도착한 칸이고 말풍선도 팝업도 없는 마을의 오전이에요. 걷는 중에 띄우면 도착할 때, 오후에
+        // 띄우면 퇴근과 밤에 다 읽기 전에 지워져요 (게시판 18).
         private bool TownQuiet => _loop.Slot != null && _loop.Arrived && _grade.gameObject.activeSelf && !PopupOpen()
-            && !_grade.Map.Sleeping && _grade.Map.BubbleText.Length == 0;
+            && !_grade.Map.Sleeping && _grade.Map.BubbleText.Length == 0 && ClockNow < TimeOfDay.NoonMinutes;
 
         // 처음 나오는 말은 그때 한 번 말풍선으로 풀어 줘요 (게시판 18). 하던 말이 있거나 마을이 가려지면 다음에요.
         private void ExplainNewWord()
