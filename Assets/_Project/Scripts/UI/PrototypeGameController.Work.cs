@@ -216,8 +216,10 @@ namespace NthLife.UI
         // 문항마다 답 바로 뒤, 정답을 보여 주기 전에 저장해요 (결정 386, 게시판 9). 코딩 테스트의 OnQuiz…와 같아요.
         private void OnExamAnswered(int index)
         {
+            int right = _examRun.CorrectCount;
             if (_examRun.TryAnswer(index))
             {
+                HearAnswer(_examRun, right);
                 SaveLifeIfAllowed();
                 AfterExamStep();
             }

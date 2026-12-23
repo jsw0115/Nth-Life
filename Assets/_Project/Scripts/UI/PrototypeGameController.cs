@@ -263,6 +263,7 @@ namespace NthLife.UI
             _grade.Map.Teleport(Place.Home);
             ShowOnly(_grade);
             NextSlot();
+            _heardMoney = _session.Money; // 시작 돈과 첫 용돈은 학교 카드에서 번 돈이 아니라서 조용해요 (게시판 7)
             ShowSaveNoticeOnce(); // 앱을 켜고 첫 인생에서만 (결정 426)
         }
 

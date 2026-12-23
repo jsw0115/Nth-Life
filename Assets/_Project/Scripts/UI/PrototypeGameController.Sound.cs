@@ -84,6 +84,15 @@ namespace NthLife.UI
             _heardStop = stopped;
         }
 
+        // 답한 바로 뒤의 맞음·틀림 소리예요. 정답을 보여 주지 않는 성향 문항은 회사 성향이 드러나지 않게 조용해요 (결정 134).
+        private static void HearAnswer(InterviewSession run, int rightBefore)
+        {
+            if (run.Revealed)
+            {
+                SoundPlayer.Play(run.CorrectCount > rightBefore ? SfxId.Right : SfxId.Wrong);
+            }
+        }
+
         // 대학 합격·취업 합격·승진이면 소리와 진동이에요. 떨어졌으면 아무것도 없어요.
         private static void HearSuccess(bool passed)
         {
