@@ -56,11 +56,21 @@ namespace NthLife.UI
                 ResolveCrisis();
             }
 
-            _partner.Keep(); // 답 없는 만남은 다음 칸 끝이면 사귀는 걸로 정해요 (E-08)
+            KeepUnansweredMeet();
             bool met = !crisis && RollLove();
             _partner.DateDue = !crisis && !met && DateSlot;
             RollMarriageAtSlotEnd(met);
             ShowFamilyAtHome(); // 만남·이별·자녀 나이를 이름과 집에 바로 보여요
+        }
+
+        // 답 없는 만남은 다음 칸 끝이면 사귀는 걸로 정해요 (E-08). 꺼 둔 동안이면 카드 대신 요약 줄로 알아요.
+        private void KeepUnansweredMeet()
+        {
+            if (MeetDue)
+            {
+                _familyFloats.Enqueue(UiText.MetKeptText(_partner.Name));
+                _partner.Keep();
+            }
         }
 
         // 한 해의 첫째·셋째 칸 끝에 데이트 카드예요(초안). 안 연 카드는 다음 칸에 끝나서 청혼 카드를 안 가려요.

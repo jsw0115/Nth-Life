@@ -494,7 +494,7 @@ namespace NthLife.UI.Tests
             }
         }
 
-        // 연애 카드를 띄운 채 백그라운드로 가도 꺼 둔 시간은 흘러요. 껐다 켠 것과 같아요 (E-08).
+        // 연애 카드를 띄운 채 백그라운드로 가도 꺼 둔 시간은 흘러요 (E-08).
         [Test]
         public void LoveCardDoesNotEatOfflineTime()
         {
@@ -635,7 +635,7 @@ namespace NthLife.UI.Tests
             }
         }
 
-        // 답 없는 만남은 다음 칸 끝이면 사귀는 걸로 정해요. 나중에 [괜찮아요]로 지우지 못해요 (E-08).
+        // 답 없는 만남은 다음 칸 끝이면 사귀는 걸로 정하고 한 줄로 알려요. 나중에 [괜찮아요]로 지우지 못해요 (E-08).
         [Test]
         public void UnansweredMeetSettlesAtTheNextSlot()
         {
@@ -649,6 +649,7 @@ namespace NthLife.UI.Tests
                 rig.Call("RollFamilyAtSlotEnd");
                 Assert.That(partner.MeetMental, Is.EqualTo(-1));
                 Assert.That(partner.Name, Is.Not.Empty);
+                Assert.That(rig.Get<Queue<string>>("_familyFloats"), Has.Some.Contains("사귀고 있어요"));
             }
         }
 
