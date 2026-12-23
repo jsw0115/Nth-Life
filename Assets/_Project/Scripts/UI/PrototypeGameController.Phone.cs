@@ -53,7 +53,7 @@ namespace NthLife.UI
             bool stale = newMessage && _phoneApp == PhoneApp.Messenger || newPrice && _phoneApp == PhoneApp.Stock;
             if (stale && _phoneView != null && _phoneView.IsOpen)
             {
-                ShowPhone(_phoneApp);
+                DrawPhone(_phoneApp);
             }
         }
 
@@ -137,12 +137,21 @@ namespace NthLife.UI
 
         private void ShowPhone(PhoneApp app)
         {
+            DrawPhone(app);
+            if (app == PhoneApp.Messenger)
+            {
+                SaveLifeIfAllowed(); // 읽음을 남겨요
+            }
+        }
+
+        // 저장은 하지 않아요. 날이 지나며 다시 그릴 때 저장하면, 칸의 마지막 날 값이 남아 다음에 판을 못 읽어요.
+        private void DrawPhone(PhoneApp app)
+        {
             ShowPhoneButton();
             _phoneApp = app;
             if (app == PhoneApp.Messenger)
             {
                 _phone.MarkRead();
-                SaveLifeIfAllowed();
                 _phoneView.SetBadge(0);
             }
 

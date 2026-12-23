@@ -155,6 +155,22 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 날이 지나며 메신저를 다시 그릴 때는 저장하지 않아요. 칸의 마지막 날 값으로 저장하면 다음에 판을 못 읽어요.
+        [Test]
+        public void RedrawWhileADayPassesDoesNotSave()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                var phone = rig.Get<Phone>("_phone");
+                rig.Call("ShowPhone", PhoneApp.Messenger);
+                int count = phone.Messages.Count;
+                int saved = rig.Reload().Data.life.phone_messages.Count;
+                rig.PassDaysUntil(() => phone.Messages.Count > count);
+                Assert.That(phone.Unread, Is.EqualTo(0), "보고 있는 글은 읽은 글이에요");
+                Assert.That(rig.Reload().Data.life.phone_messages.Count, Is.EqualTo(saved));
+            }
+        }
+
         private static ClayButton Find(PhoneView view, string label) =>
             view.GetComponentsInChildren<ClayButton>()
                 .First(b => b.GetComponentInChildren<TMPro.TMP_Text>().text.Contains(label));
