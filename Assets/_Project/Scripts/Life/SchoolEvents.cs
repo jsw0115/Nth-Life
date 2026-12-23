@@ -128,12 +128,13 @@ namespace NthLife.Life
             Age(passed, termEnd, covered);
         }
 
-        // 능력치 말풍선에 가려진 날은 그 사건의 24일에 세지 않아요 (게시판 2, 결정 580).
+        // 24일은 마을에 보인 날만 세요. 능력치 말풍선이나 앞 사건에 가려진 날은 하루 밀려요 (게시판 2, 결정 580).
         private void Age(int passed, bool termEnd, bool covered)
         {
+            SchoolEvent visible = covered ? null : Shown(passed);
             foreach (SchoolEvent e in _events)
             {
-                if (covered && !e.Missed && e.Day <= passed && passed < e.Day + ShowDays)
+                if (e != visible && !e.Missed && e.Day <= passed && passed < e.Day + ShowDays)
                 {
                     e.Day++;
                 }

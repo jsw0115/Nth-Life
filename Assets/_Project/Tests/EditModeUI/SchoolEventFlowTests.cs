@@ -261,7 +261,7 @@ namespace NthLife.UI.Tests
             using (TownRig rig = TownRig.AtAcademy())
             {
                 rig.Call("ShowPhone", PhoneApp.Home);
-                rig.Call("OnPlaceTapped", Place.Academy);
+                rig.Call("TapPlace", Place.Academy); // 핸드폰이 열리면 장소 단추는 안 눌려요. 줄이 뜨는 길만 불러요
                 Transform bar = rig.Get<PlacePlanBar>("_planBar").transform;
                 Transform phone = rig.Get<PhoneView>("_phoneView").transform;
                 Assert.That(bar.parent, Is.SameAs(phone.parent));
@@ -295,7 +295,7 @@ namespace NthLife.UI.Tests
             using (TownRig rig = WithEvent(SchoolEventKind.Class))
             {
                 ShowAbilityBubble(rig);
-                int day = rig.Loop.DayIndex;
+                int day = 1; // 0일은 학기 첫날이라 새 사건을 정해요
                 int covered = day + SchoolEvents.ShowDays * 2;
                 for (; day < covered; day++)
                 {

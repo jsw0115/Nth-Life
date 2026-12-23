@@ -71,6 +71,15 @@ namespace NthLife.Tests
             Assert.That(_events.Missed.Single().Kind, Is.EqualTo(SchoolEventKind.Class));
         }
 
+        [Test] // 말풍선에 밀린 첫 사건이 시험을 덮어도, 시험의 24일은 보이기 시작한 날부터 세요 (게시판 2, 결정 580).
+        public void HiddenExamWaitsForTheEarlierEvent()
+        {
+            _events.Restore(new List<int> { (int)SchoolEventKind.Class, 80, 0, 0, (int)SchoolEventKind.Exam, 90, 0, 0 });
+            PassDays(School(0), 80, 103); // 수업이 80~103일에 보여요
+            SchoolEvent shown = _events.Shown(104);
+            Assert.That((shown.Kind, shown.Day), Is.EqualTo((SchoolEventKind.Exam, 104)));
+        }
+
         [Test]
         public void TermEndFlushesAndYearEndClears()
         {
