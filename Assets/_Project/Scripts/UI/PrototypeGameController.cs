@@ -379,7 +379,6 @@ namespace NthLife.UI
         private bool PopupOpen() =>
             _hospital.gameObject.activeSelf || _earlyEnd.gameObject.activeSelf || _closetView.gameObject.activeSelf
             || _familyEvent.gameObject.activeSelf || _workCard.gameObject.activeSelf || _tapRush.gameObject.activeSelf
-            || _moneyMenu.gameObject.activeSelf // [돈] 메뉴가 떠 있으면 시간이 멈춰요 (결정 370)
             || _achievements.gameObject.activeSelf; // 업적·출석 화면도 옷장처럼 시간이 멈춰요
 
         private void NextSlot()
@@ -947,6 +946,8 @@ namespace NthLife.UI
             MarkWork(summary);
             MarkEnding(summary);
             int bonus = SettleLife(summary, (long)Math.Max(0f, seconds));
+            summary.Record = string.Join("\n",
+                new[] { summary.Record, PhonePresenter.AlbumLine(_phone) }.Where(line => !string.IsNullOrEmpty(line)));
             _final.Bind(summary);
             _grade.SetCoins(_closet.Coins);
             _final.ShowCoins(bonus > 0 ? $"엔딩 코인 +{bonus} · 모은 코인 {_closet.Coins}" : string.Empty);

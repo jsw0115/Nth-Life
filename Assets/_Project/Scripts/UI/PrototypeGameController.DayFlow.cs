@@ -29,6 +29,7 @@ namespace NthLife.UI
         private void Update()
         {
             ReturnToOldAge();
+            UpdatePhone();
             if (!TimeRuns())
             {
                 HideBubbleUnderPopup();
@@ -167,6 +168,7 @@ namespace NthLife.UI
             loop.DayPassed += _ => _dayPassed = _daySaveDue = true;
             loop.DayPassed += OnWorkDay; // 직장이면 25일마다 월급 (직장 뼈대 설계 3-3)
             loop.DayPassed += OnSchoolDay;
+            loop.DayPassed += OnPhoneDay;
             loop.SleepChanged += OnSleepChanged; // 밤에는 집에 가서 자요 (결정 388)
             _grade.SetSpeed(_speed);
             return loop;

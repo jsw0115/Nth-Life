@@ -16,6 +16,7 @@ namespace NthLife.UI
         {
             _schoolRandom = _schoolRandom ?? new SystemRandom(Environment.TickCount + 2);
             _schoolEvents = new SchoolEvents(_schoolRandom);
+            NewPhone();
         }
 
         // 마을에 띄울 사건. 걷는 구경·기간·잠·위험 멈춤·입원·육아 때는 띄우지 않아요.
@@ -75,6 +76,11 @@ namespace NthLife.UI
             if (!_schoolEvents.Choose(e, option, _session))
             {
                 return;
+            }
+
+            if (e.Kind == SchoolEventKind.Festival)
+            {
+                _phone.AddPhoto(PhotoKind.Festival, _session.Age);
             }
 
             _grade.Map.Float(reward);

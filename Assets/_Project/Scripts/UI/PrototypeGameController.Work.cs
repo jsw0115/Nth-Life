@@ -342,6 +342,11 @@ namespace NthLife.UI
                 PassFinanceDay(slotInYear, dayInSlot, net);
             }
 
+            if (net > 0 && _moneyMenu.gameObject.activeSelf)
+            {
+                RefreshMoneyMenu(); // 메뉴를 보는 동안에도 월급이 들어와요 (E-10)
+            }
+
             // 사건은 날마다 차례로 날짜를 넘겨요. 여행·입원 칸이면 줄에서 기다려요 (구현계획_직장말풍선 E1).
             // 밤에도 기다렸다가 아침 첫날에 떠요 (결정 388, 달력 개편 1-3). 육아 칸의 사건은 사직서만 남겨요 (결정 472).
             int day = GameCalendar.DayOfYear(slotInYear, dayInSlot);

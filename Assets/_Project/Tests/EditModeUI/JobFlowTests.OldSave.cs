@@ -42,6 +42,11 @@ namespace NthLife.UI.Tests
                 ["휴학 거절"] = (RefusedLeaveRig, new[] { "refused_slot" }),
                 ["할 일 예약"] = (ReservedRig, new[] { "reserved_id" }),
                 ["학점"] = (GradedRig, new[] { "grade_points", "grade_terms", "grade_last" }),
+                ["핸드폰"] = (PhoneRig, new[]
+                {
+                    "phone_days", "phone_messages", "phone_allowance", "phone_photos", "phone_tap_best", "phone_seed",
+                    "phone_months", "phone_spent", "phone_shares",
+                }),
             };
 
         private static readonly string[] s_newKeys = s_oldSaves.Values.SelectMany(s => s.Keys).ToArray();
@@ -316,6 +321,22 @@ namespace NthLife.UI.Tests
         {
             TownRig rig = TownRig.AtAcademy();
             rig.Loop.Reserve(rig.Session.OptionsAt(Place.Academy, rig.Session.SlotsDone + 1)[0]);
+            return rig;
+        }
+
+        private static TownRig PhoneRig()
+        {
+            TownRig rig = TownRig.AtAcademy();
+            var phone = rig.Get<Phone>("_phone");
+            for (int i = 0; i < Phone.MarketMonthDays; i++)
+            {
+                phone.PassDay(true, false, false);
+            }
+
+            phone.AddAllowance(1000);
+            phone.AddPhoto(PhotoKind.Entrance, 17);
+            phone.RecordTaps(3);
+            phone.Buy(0);
             return rig;
         }
 

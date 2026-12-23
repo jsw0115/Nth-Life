@@ -30,6 +30,26 @@ namespace NthLife.Save
         public void Restore(LifeData life) => _session.Restore(life.school);
     }
 
+    /// <summary>핸드폰을 담고 되살려요 (게시판 3-5, <c>life.phone_*</c>).</summary>
+    public sealed class PhoneSection : ILifeSection
+    {
+        private readonly Phone _phone;
+
+        public PhoneSection(Phone phone)
+        {
+            _phone = phone ?? throw new ArgumentNullException(nameof(phone));
+        }
+
+        /// <inheritdoc />
+        public string Name => "핸드폰";
+
+        /// <inheritdoc />
+        public void Capture(LifeData life) => _phone.Save(life);
+
+        /// <inheritdoc />
+        public void Restore(LifeData life) => _phone.Restore(life);
+    }
+
     /// <summary>학교 사건을 담고 되살려요 (게시판 2, <c>life.school_events</c>). 직장 사건 섹션과 따로예요.</summary>
     public sealed class SchoolEventsSection : ILifeSection
     {

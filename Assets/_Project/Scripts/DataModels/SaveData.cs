@@ -216,6 +216,17 @@ namespace NthLife.DataModels
         public List<int> school_events = new List<int>();
         /// <summary>고른 학교 사건 수 (게시판 34). 예전 세이브는 0이에요.</summary>
         public int school_events_done;
+        /// <summary>핸드폰 (게시판 3-5): 지난 날, 글(번호·날·읽음·답·재촉), 용돈 12줄, 사진(종류·나이), 10초 누르기 최고,
+        /// 모의 투자 씨앗·지난 달·쓴 돈·주 수. 예전 세이브는 모두 0이나 빈 목록이에요.</summary>
+        public int phone_days;
+        public List<int> phone_messages = new List<int>();
+        public List<int> phone_allowance = new List<int>();
+        public List<int> phone_photos = new List<int>();
+        public int phone_tap_best;
+        public int phone_seed;
+        public int phone_months;
+        public long phone_spent;
+        public List<int> phone_shares = new List<int>();
 
         /// <summary>
         /// 모든 칸을 새 기본값으로 되돌려요 (S10: 새 판·엔딩·조기 종료). 예전 칸도 같이 되돌려요.
@@ -234,7 +245,21 @@ namespace NthLife.DataModels
             rival = fresh.rival;
             school_events = fresh.school_events;
             school_events_done = fresh.school_events_done;
+            ResetPhone(fresh);
             ResetSlots(fresh);
+        }
+
+        private void ResetPhone(LifeData fresh)
+        {
+            phone_days = fresh.phone_days;
+            phone_messages = fresh.phone_messages;
+            phone_allowance = fresh.phone_allowance;
+            phone_photos = fresh.phone_photos;
+            phone_tap_best = fresh.phone_tap_best;
+            phone_seed = fresh.phone_seed;
+            phone_months = fresh.phone_months;
+            phone_spent = fresh.phone_spent;
+            phone_shares = fresh.phone_shares;
         }
 
         private void ResetSlots(LifeData fresh)

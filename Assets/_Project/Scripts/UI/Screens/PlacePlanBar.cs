@@ -27,7 +27,9 @@ namespace NthLife.UI
             row.anchorMax = new Vector2(1f, 0f);
             row.pivot = new Vector2(0.5f, 0f);
             row.offsetMin = new Vector2(UiFactory.Px(Margin), UiFactory.Px(Margin));
-            row.offsetMax = new Vector2(-UiFactory.Px(Margin), UiFactory.Px(Margin + Height));
+            // 오른쪽 아래 핸드폰 버튼 자리는 비워요
+            row.offsetMax = new Vector2(
+                -UiFactory.Px(Margin * 2 + PhoneView.ButtonSize), UiFactory.Px(Margin + Height));
             var bar = row.gameObject.AddComponent<PlacePlanBar>();
             for (int i = 0; i < Max; i++)
             {

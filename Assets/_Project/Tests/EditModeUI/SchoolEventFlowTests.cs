@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using NthLife.Gauges;
 using NthLife.Life;
@@ -83,6 +84,45 @@ namespace NthLife.UI.Tests
                 Assert.That(rig.Loop.Reserved, Is.Not.Empty);
                 Assert.That(bar.gameObject.activeSelf, Is.False);
             }
+        }
+
+        [Test] // 핸드폰은 시간을 멈추지 않고, 글에 답하고, 가짜 돈으로 사고, 10초 누르기를 해요 (게시판 3-5)
+        public void PhoneOpensAppsWithoutStoppingTime()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                var phone = rig.Get<Phone>("_phone");
+                for (int i = 0; i < Phone.MessageGap; i++)
+                {
+                    phone.PassDay(true, false, false);
+                }
+
+                rig.Call("ShowPhone", PhoneApp.Messenger);
+                var view = rig.Get<PhoneView>("_phoneView");
+                Assert.That(view.IsOpen, Is.True);
+                Assert.That(phone.Unread, Is.EqualTo(0));
+                Press(view, "에게:");
+                Assert.That(phone.Messages[0].Reply, Is.Not.EqualTo(PhoneMessage.NoReply));
+                rig.Call("ShowPhone", PhoneApp.Stock);
+                Press(view, "사기");
+                Assert.That(phone.Traded, Is.True);
+                rig.Call("ShowPhone", PhoneApp.Game);
+                Press(view, "누르기!");
+                Press(view, "누르기!");
+                Assert.That(rig.Get<int>("_taps"), Is.EqualTo(2));
+                foreach (PhoneApp app in new[] { PhoneApp.Home, PhoneApp.Bank, PhoneApp.Album, PhoneApp.Todo })
+                {
+                    rig.Call("ShowPhone", app);
+                    Assert.That(view.IsOpen, Is.True, app.ToString());
+                }
+            }
+        }
+
+        private static void Press(PhoneView view, string label)
+        {
+            ClayButton button = view.GetComponentsInChildren<ClayButton>()
+                .First(b => b.GetComponentInChildren<TMPro.TMP_Text>().text.Contains(label));
+            button.GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
         }
     }
 }

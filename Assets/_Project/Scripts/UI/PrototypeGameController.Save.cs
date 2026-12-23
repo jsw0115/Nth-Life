@@ -51,6 +51,7 @@ namespace NthLife.UI
             sections.Add(new FamilySection(() => _finance, _university));
             sections.Add(new RetirementSection(() => _endings, endings => _endings = endings));
             sections.Add(new SchoolEventsSection(_schoolEvents));
+            sections.Add(new PhoneSection(_phone));
             AddSlotAndFlowSections(sections);
             return sections;
         }
@@ -238,6 +239,7 @@ namespace NthLife.UI
         {
             _session = new SchoolLifeSession(_choices, _schools, _rules, _random);
             _presenter = new PrototypePresenter(_session, _rules, _schools);
+            _session.SlotCompleted += _ => _phone?.AddAllowance(_session.SlotAllowance);
         }
 
         private void RestorePlaySeconds(long seconds)
