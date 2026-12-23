@@ -149,17 +149,32 @@ namespace NthLife.UI.Tests
         [Test] // 성적 장학금은 국가장학금과 따로 한 줄이에요 (91차 668)
         public void TermBillShowsTheMeritScholarship()
         {
+            Enroll("female", 1); // 낼 돈이 남고 집에서 주는 돈은 없어요 (결정 659)
+            TermBillScreenData data = GradedBill();
+            Assert.That(data.Lines.Select(line => line.Name),
+                Is.EqualTo(new[] { "등록금", "국가장학금", "성적 장학금", "낼 돈" }));
+            Assert.That(data.Lines[2].Amount, Is.EqualTo(UniversityRules.MeritScholarship));
+        }
+
+        [Test] // 장학금만으로 다 낸 학기는 집에서 냈다고 하지 않아요 (결정 659, 91차 668)
+        public void TermBillPaidByScholarshipsDoesNotThankTheFamily()
+        {
+            Enroll("female", 0);
+            TermBillScreenData data = GradedBill();
+            Assert.That((data.Title, data.CashLabel), Is.EqualTo(("등록금은 장학금으로 다 내요", "확인")));
             Enroll("female");
+            Assert.That(_presenter.TermBill((tuition, living) => { }).Title, Is.EqualTo("등록금은 집에서 내 줘요"));
+        }
+
+        // 바로 앞 학기가 A였던 대학의 청구서예요.
+        private TermBillScreenData GradedBill()
+        {
             UniversitySaveData save = _univ.ToSave();
             save.grade_points = save.grade_last = UniversityRules.GradeAPoints;
             save.grade_terms = 1;
             var graded = new UniversitySession(_school, _admission, TestData.Universities(), new FakeRandom());
             graded.Restore(save);
-            var presenter = new UniversityPresenter(_school, graded, _rules);
-            TermBillScreenData data = presenter.TermBill((tuition, living) => { });
-            Assert.That(data.Lines.Select(line => line.Name),
-                Is.EqualTo(new[] { "등록금", "국가장학금", "성적 장학금", "낼 돈" }));
-            Assert.That(data.Lines[2].Amount, Is.EqualTo(UniversityRules.MeritScholarship));
+            return new UniversityPresenter(_school, graded, _rules).TermBill((tuition, living) => { });
         }
 
         [Test]

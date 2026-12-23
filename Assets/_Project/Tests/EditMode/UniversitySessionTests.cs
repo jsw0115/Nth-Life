@@ -347,7 +347,7 @@ namespace NthLife.Tests
         [Test] // 바로 앞 학기가 A면 성적 장학금 50만 원이 따로 붙고, 아니면 안 붙어요 (91차 668)
         public void MeritScholarshipFollowsTheLastTermOnly()
         {
-            Enroll("female");
+            Enroll("female", tier: 3); // 낼 돈이 남는 형편이에요 (결정 659)
             TermBill plain = _univ.CurrentBill();
             UniversitySaveData data = _univ.ToSave();
             data.grade_points = UniversityRules.GradeAPoints;
@@ -361,6 +361,20 @@ namespace NthLife.Tests
             TermBill other = Resumed(data).CurrentBill();
             Assert.That(other.Merit, Is.EqualTo(0));
             Assert.That(other.NetTuition, Is.EqualTo(plain.NetTuition));
+        }
+
+        // 집에서 내 주는 몫을 먼저 빼고, 성적 장학금은 남은 돈까지만 붙어요 (결정 659·668).
+        [TestCase(0, 0, 500_000, 0)]
+        [TestCase(3, 1_500_000, 500_000, 1_000_000)]
+        [TestCase(4, 3_500_000, 0, 0)]
+        public void FamilyShareComesBeforeTheMeritScholarship(int tier, int family, int merit, int net)
+        {
+            Enroll("female", tier: tier);
+            UniversitySaveData data = _univ.ToSave();
+            data.grade_points = data.grade_last = UniversityRules.GradeAPoints;
+            data.grade_terms = 1;
+            TermBill bill = Resumed(data).CurrentBill();
+            Assert.That((bill.FamilyHelp, bill.Merit, bill.NetTuition), Is.EqualTo((family, merit, net)));
         }
 
         private UniversitySession Resumed(UniversitySaveData data)
