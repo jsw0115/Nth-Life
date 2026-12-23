@@ -1,0 +1,262 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Text.RegularExpressions;
+using NthLife.DataModels;
+using NthLife.Gauges;
+using NthLife.Life;
+using NthLife.Save;
+using NthLife.Tests;
+using NUnit.Framework;
+
+namespace NthLife.UI.Tests
+{
+    // 고객 게시판 묶음 앞의 앱이 쓴 세이브(새 칸의 키가 아예 없는 JSON)를 실제 직렬화기로 읽어 판을 이어 해요. 되살리기 검사가
+    // 하나라도 실패하면 판을 통째로 버려서(S9), 새 칸마다 값이 있는 판을 저장하고 키를 지워서 봐요.
+    public sealed partial class JobFlowTests
+    {
+        // 묶음 앞(2832654)의 저장 칸 수예요. 칸을 더하면 이 수가 아니라 아래 목록을 고쳐요.
+        private const int OldFieldCount = 415;
+
+        // 새 칸의 이름은 여기에만 적어요: 그 칸에 값이 있는 판과, 거기서 확인할 새 칸들이에요.
+        private static readonly Dictionary<string, (Func<TownRig> Build, string[] Keys)> s_oldSaves =
+            new Dictionary<string, (Func<TownRig> Build, string[] Keys)>
+            {
+                ["수능 도중"] = (SuneungRig, new[] { "talents", "exam_scores", "area_starts" }),
+                ["휴학 뒤"] = (AfterLeaveRig, new[] { "new_cuts", "leave_kinds" }),
+                ["코딩 테스트 도중"] = (CodingTestRig,
+                    new[] { "helps_left", "revealed", "picked", "explanation", "removed" }),
+                ["승진 시험 도중"] = (PromotionExamRig, new[] { "recent_questions" }),
+                ["직장 칸 중간"] = (BusyWorkRig, new[]
+                {
+                    "inbox_kinds", "inbox_days", "inbox_assignees", "situation_turns", "members_delegated",
+                    "queue_days", "active_day", "large_text",
+                }),
+                ["사직 뒤 취준"] = (() => ResignedRig(false), new[] { "prep_years_at_resign" }),
+                ["노후"] = (OldAgeRig, new[] { "spending_level", "child_helped" }),
+            };
+
+        private static readonly string[] s_newKeys = s_oldSaves.Values.SelectMany(s => s.Keys).ToArray();
+
+        private static IEnumerable<string> OldSaveNames => s_oldSaves.Keys;
+
+        // 옛 세이브에서 온 새 칸의 값이에요: 없음, 모르는 날(-1), 팀원 둘과 사건 세 종류의 0.
+        private static readonly string[] s_asBefore =
+            { "0", "false", "\"\"", "[]", "-1", "[-1]", "[0,0]", "[0,0,0]" };
+
+        // JSON 값 하나: 목록, 글자(따옴표를 품을 수 있어요), 숫자·참거짓.
+        private const string JsonValue = "(\\[[^\\]]*\\]|\"(?:\\\\.|[^\"\\\\])*\"|[^,}\\]]+)";
+
+        [TestCaseSource(nameof(OldSaveNames))]
+        public void OldSaveWithoutNewKeysResumes(string name)
+        {
+            using (TownRig saved = s_oldSaves[name].Build())
+            {
+                string before = SavedJson(saved);
+                foreach (string key in s_oldSaves[name].Keys)
+                {
+                    Assert.That(ValuesOf(before, key).Except(s_asBefore), Is.Not.Empty, key + "에 값이 있는 판이에요");
+                }
+
+                AssertResumesAsBefore(OldFiles(saved.Saves.Data), saved.Files);
+            }
+        }
+
+        // 키가 없는 세이브로 켠 판은 새 세이브로 켠 판과 예전 칸이 모두 같고, 새 칸은 예전처럼이에요.
+        private static void AssertResumesAsBefore(MemorySaveStore oldFiles, MemorySaveStore newFiles)
+        {
+            using (TownRig old = TownRig.Resumed(oldFiles))
+            using (TownRig full = TownRig.Resumed(newFiles))
+            {
+                string json = SavedJson(old);
+                Assert.That(WithoutNewKeys(json), Is.EqualTo(WithoutNewKeys(SavedJson(full))), "예전 칸은 그대로예요");
+                foreach (string key in s_newKeys)
+                {
+                    Assert.That(ValuesOf(json, key).Except(s_asBefore), Is.Empty, key + "은 예전과 같아요");
+                }
+            }
+        }
+
+        // 기본값이 0이 아닌 칸이에요: 날을 모르는 사건(-1)은 0일이 아니고, 놓쳐서 업무함에 넣고 다시 저장해도 판이 남아요.
+        [Test]
+        public void OldSaveKeepsUnknownDays()
+        {
+            using (TownRig saved = BusyWorkRig())
+            {
+                saved.Call("SaveLife");
+                MemorySaveStore files = OldFiles(saved.Saves.Data);
+                using (TownRig resumed = TownRig.Resumed(files))
+                {
+                    WorkSession work = WorkOf(resumed);
+                    Assert.That(work.Events.Active.Day, Is.EqualTo(WorkEvents.UnknownDay));
+                    Assert.That(work.Events.ToSave().queue_days, Is.EqualTo(new[] { WorkEvents.UnknownDay }));
+                    Assert.That(work.Miss(work.Events.Active), Is.True);
+                    resumed.Call("SaveLife");
+                }
+
+                using (TownRig again = TownRig.Resumed(files))
+                {
+                    InboxItem item = WorkOf(again).Inbox.Items.Single();
+                    Assert.That((item.Day, item.Assignee), Is.EqualTo((WorkEvents.UnknownDay, InboxItem.Nobody)));
+                }
+            }
+        }
+
+        [Test]
+        public void OldSaveListHasEveryNewField()
+        {
+            var names = new List<string>();
+            CollectFields(typeof(SaveData), new HashSet<Type>(), names);
+            foreach (string key in s_newKeys)
+            {
+                Assert.That(names.Count(name => name == key), Is.EqualTo(1), key + ": 저장 칸 하나만의 이름이에요");
+            }
+
+            Assert.That(names.Count - s_newKeys.Length, Is.EqualTo(OldFieldCount),
+                "저장 칸을 더했으면 s_oldSaves에 그 이름과 값이 있는 판을 적어요");
+        }
+
+        private static void CollectFields(Type type, HashSet<Type> seen, List<string> names)
+        {
+            Type item = type.IsArray ? type.GetElementType()
+                : type.IsGenericType ? type.GetGenericArguments()[0] : type;
+            if (item.Namespace != typeof(SaveData).Namespace || !seen.Add(item))
+            {
+                return;
+            }
+
+            foreach (FieldInfo field in item.GetFields(BindingFlags.Public | BindingFlags.Instance))
+            {
+                names.Add(field.Name);
+                CollectFields(field.FieldType, seen, names);
+            }
+        }
+
+        // 판을 저장한 JSON이에요. 저장할 때마다 달라지는 저장 횟수·때(머리)와 플레이 초는 비워요.
+        private static string SavedJson(TownRig rig)
+        {
+            rig.Call("SaveLife");
+            var serializer = new UnitySaveSerializer();
+            SaveData data = serializer.FromJson(serializer.ToJson(rig.Saves.Data));
+            data.header = new SaveHeader();
+            data.life.play_seconds = 0;
+            return serializer.ToJson(data);
+        }
+
+        private static IEnumerable<string> ValuesOf(string json, string key) =>
+            Regex.Matches(json, $"\"{key}\":{JsonValue}").Cast<Match>().Select(match => match.Groups[1].Value);
+
+        private static string WithoutNewKeys(string json)
+        {
+            string old = Regex.Replace(json, $",\"(?:{string.Join("|", s_newKeys)})\":{JsonValue}", string.Empty);
+            foreach (string key in s_newKeys)
+            {
+                Assert.That(old, Does.Not.Contain($"\"{key}\""), "키가 정말 없어요");
+            }
+
+            return old;
+        }
+
+        // 새 칸을 모르는 앱이 쓴 세이브 파일이에요. 읽는 쪽은 게임의 직렬화기 그대로예요.
+        private static MemorySaveStore OldFiles(SaveData data)
+        {
+            var files = new MemorySaveStore();
+            new SaveSystem(files, new OldAppSerializer(), SaveKeys.App).Save(data);
+            return files;
+        }
+
+        private sealed class OldAppSerializer : ISaveSerializer
+        {
+            private readonly UnitySaveSerializer _game = new UnitySaveSerializer();
+
+            public string ToJson(SaveData data) => WithoutNewKeys(_game.ToJson(data));
+
+            public SaveData FromJson(string json) => _game.FromJson(json);
+        }
+
+        // ---- 새 칸에 값이 있는 판 ----
+
+        // 재능 카드로 시작해 국어를 끝내고 수학을 시작했어요.
+        private static TownRig SuneungRig()
+        {
+            TownRig rig = TownRig.Build();
+            EnterAfterHighSchool(rig, "female", GaugeType.Language);
+            var admission = rig.Get<AdmissionSession>("_admissionSession");
+            admission.StartExam(SuneungRules.Science);
+            admission.FinishArea(0, 60);
+            admission.StartArea();
+            rig.Call("ShowExamArea");
+            return rig;
+        }
+
+        // 알바 휴학 한 해를 마치고 대학으로 돌아왔어요. 휴학 종류는 기간이 끝날 때 적어요.
+        private static TownRig AfterLeaveRig()
+        {
+            TownRig rig = LeaveRig();
+            SpanDays(rig, SpanLoop.DaysInSpan);
+            rig.Call("OnPopupConfirmed");
+            return rig;
+        }
+
+        // 첫 문항에서 보기 하나를 지우고 답해 정답이 보이는 채예요. E급은 보기가 2개라 지울 것이 없어요.
+        private static TownRig CodingTestRig()
+        {
+            JobPlay jobs = JobPlay.HighSchoolOnly("female");
+            jobs.ReachSeason(Career.Developer);
+            jobs.School.Gauges.Set(JobPrepRules.CareerAbility(Career.Developer, Education.HighSchool), 100);
+            TownRig rig = TownRig.WithPlay(jobs);
+            rig.Call("ShowCompanyPick");
+            rig.Call("OnCompanyApply", "C");
+            rig.Call("OnQuizHelp", JobPresenter.CodingTitle);
+            rig.Call("OnQuizAnswered", JobPresenter.CodingTitle, LeftOption(jobs.Job.Current.CodingTest));
+            return rig;
+        }
+
+        private static TownRig PromotionExamRig()
+        {
+            JobPlay jobs = JobPlay.HighSchoolOnly("female");
+            TownRig rig = TownRig.WithPlay(jobs, ExamYearWork(jobs));
+            rig.Call("NextSlot"); // 승진 시험 안내 카드
+            rig.Call("StartExam");
+            rig.Call("OnExamAnswered", 1);
+            return rig;
+        }
+
+        // 지우지 않은 보기예요. 첫 보기(0)는 picked의 기본값과 같아서 빼요.
+        private static int LeftOption(InterviewSession run) => Enumerable.Range(1, run.Current.Options.Count - 1)
+            .First(option => !run.Current.Removed.Contains(option));
+
+        // 맡긴 일이 있는 팀원 둘, 업무함의 일, 떠 있는 사건과 줄 선 사건, 큰 글자가 모두 있어요.
+        private static TownRig BusyWorkRig()
+        {
+            TownRig rig = WorkingRig();
+            WorkSession work = WorkOf(rig);
+            work.Team.Hire();
+            int junior = work.Team.Hire().NameIndex;
+            var overtime = new InboxItem(WorkEventKind.ForcedOvertime, 5);
+            work.Inbox.Add(overtime);
+            Assert.That(work.Delegate(overtime, junior), Is.True);
+            work.Inbox.Add(new InboxItem(WorkEventKind.DeadlineOvertime, 7, junior));
+            work.Events.Clear();
+            work.Events.Restore(new WorkEventsSaveData
+            {
+                has_active = true, active_kind = (int)WorkEventKind.ForcedOvertime, active_day = 9,
+                active_remaining = WorkEvents.LifeSeconds,
+                queue = { (int)WorkEventKind.DeadlineOvertime }, queue_days = { 10 },
+            });
+            rig.Saves.Data.account.settings.large_text = true;
+            return rig;
+        }
+
+        private static TownRig OldAgeRig()
+        {
+            TownRig rig = EndingFlowTests.Retired(out _, out _);
+            var finance = rig.Get<FinanceSession>("_finance");
+            finance.SetSpending(2);
+            finance.TakeChildHelp();
+            rig.Call("NextSlot");
+            return rig;
+        }
+    }
+}
