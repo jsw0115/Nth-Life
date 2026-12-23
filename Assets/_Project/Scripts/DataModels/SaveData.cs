@@ -243,6 +243,27 @@ namespace NthLife.DataModels
         public List<int> phone_shares = new List<int>();
 
         /// <summary>
+        /// 자영업 가게 (게시판 13): 상태(0은 가게 없음), 종류, 자리 운(10억분의 1), 단계, 단골, 올해 순이익, 불경기, 이어진 적자,
+        /// 카드, 해마다 순이익, 창업 대출, 가게 빚, 문 연 칸, 지난 달 수, 60세에 계속하기. 예전 세이브는 모두 0이나 빈 목록이에요.
+        /// </summary>
+        public int shop_state;
+        public int shop_kind;
+        public int shop_place_ppb;
+        public int shop_stage;
+        public int shop_regulars;
+        public long shop_year_profit;
+        public bool shop_slump;
+        public int shop_loss_streak;
+        public bool shop_loss_card;
+        public List<long> shop_years = new List<long>();
+        public long shop_loan_balance;
+        public int shop_loan_months;
+        public long shop_debt;
+        public int shop_start_slot;
+        public int shop_months;
+        public bool shop_kept;
+
+        /// <summary>
         /// 모든 칸을 새 기본값으로 되돌려요 (S10: 새 판·엔딩·조기 종료). 예전 칸도 같이 되돌려요.
         /// 칸을 더하면 여기도 더해요 (<c>LifeSectionsTests.ClearResets</c>가 확인해요).
         /// </summary>
@@ -260,6 +281,7 @@ namespace NthLife.DataModels
             school_events = fresh.school_events;
             school_events_done = fresh.school_events_done;
             ResetPhone(fresh);
+            ResetShop(fresh);
             ResetSlots(fresh);
         }
 
@@ -274,6 +296,26 @@ namespace NthLife.DataModels
             phone_months = fresh.phone_months;
             phone_spent = fresh.phone_spent;
             phone_shares = fresh.phone_shares;
+        }
+
+        private void ResetShop(LifeData fresh)
+        {
+            shop_state = fresh.shop_state;
+            shop_kind = fresh.shop_kind;
+            shop_place_ppb = fresh.shop_place_ppb;
+            shop_stage = fresh.shop_stage;
+            shop_regulars = fresh.shop_regulars;
+            shop_year_profit = fresh.shop_year_profit;
+            shop_slump = fresh.shop_slump;
+            shop_loss_streak = fresh.shop_loss_streak;
+            shop_loss_card = fresh.shop_loss_card;
+            shop_years = fresh.shop_years;
+            shop_loan_balance = fresh.shop_loan_balance;
+            shop_loan_months = fresh.shop_loan_months;
+            shop_debt = fresh.shop_debt;
+            shop_start_slot = fresh.shop_start_slot;
+            shop_months = fresh.shop_months;
+            shop_kept = fresh.shop_kept;
         }
 
         private void ResetSlots(LifeData fresh)

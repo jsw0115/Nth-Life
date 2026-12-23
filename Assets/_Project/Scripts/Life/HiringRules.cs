@@ -11,6 +11,9 @@ namespace NthLife.Life
         /// <summary>연구원이에요 (게시판 13). 저장은 번호라 새 값은 맨 끝에만 더해요.</summary>
         Researcher,
         Civil,
+
+        /// <summary>자영업이에요 (게시판 13). 월급·직급 대신 가게를 꾸려요 (<see cref="ShopSession"/>).</summary>
+        Shop,
     }
 
     /// <summary>학력이에요 (취업 설계 6-1).</summary>

@@ -974,6 +974,25 @@
         "min_age": 19,
         "max_age": 60
       }
+    },
+    {
+      "id": "choice_work_study_art",
+      "category": "study",
+      "stage": "work",
+      "slot": "any",
+      "title": "미술 공부",
+      "cost": {
+        "money": 0
+      },
+      "effects": {
+        "art": 2
+      },
+      "tendency": "diligent",
+      "weight": 1,
+      "conditions": {
+        "min_age": 19,
+        "max_age": 60
+      }
     }
   ]
 }

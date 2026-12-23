@@ -52,7 +52,8 @@ namespace NthLife.Life
         public static ShopBooks Open(ShopKind kind, IRandom random)
         {
             double place = ShopRules.Of(kind).Place;
-            return new ShopBooks(kind, 1 + place * (2 * random.NextDouble() - 1));
+            // 저장에 담는 자리(10억분의 1)까지만 써서 되살린 판과 같게 해요.
+            return new ShopBooks(kind, Math.Round(1 + place * (2 * random.NextDouble() - 1), 9));
         }
 
         /// <summary>한 달 장사를 해요. 난수는 불경기, 흔들림 차례로 두 번 뽑아요. 순이익(적자는 음수)을 돌려줘요.</summary>
@@ -70,6 +71,17 @@ namespace NthLife.Life
             }
 
             return profit;
+        }
+
+        /// <summary>저장한 값을 되살려요. 단계·단골·올해 순이익은 속성으로 넣어요.</summary>
+        public void Restore(bool slump, int lossStreak, bool lossCard, bool closed, IEnumerable<long> years)
+        {
+            Slump = slump;
+            LossStreak = lossStreak;
+            LossCard = lossCard;
+            Closed = closed;
+            _years.Clear();
+            _years.AddRange(years);
         }
 
         /// <summary>[더 버티기]예요. 적자 달을 처음부터 다시 세요.</summary>

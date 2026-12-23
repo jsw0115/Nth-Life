@@ -107,6 +107,42 @@ namespace NthLife.Tests
             NewJob(rolls);
         }
 
+        // 자영업은 가게 화면이 갖춰질 때까지 닫혀 있고, 병역을 안 마친 남자는 못 골라요 (게시판 13).
+        [TestCase("female", true)]
+        [TestCase("male", false)]
+        public void ShopOpensOnlyWhenUnlockedAndServed(string gender, bool open)
+        {
+            HighSchoolOnly(gender);
+            Assert.That(_job.CanChoose(Career.Shop), Is.False);
+
+            _job.ShopUnlocked = true;
+
+            Assert.That(_job.CanChoose(Career.Shop), Is.EqualTo(open));
+        }
+
+        // 가게는 지원 시즌 없이 열고, 접으면 어느 진로든 다시 골라요. 가게는 한 판에 한 번이에요 (결정 655).
+        [Test]
+        public void ShopSkipsTheSeasonAndReturnsToAnyCareer()
+        {
+            HighSchoolOnly("female");
+            _job.ShopUnlocked = true;
+            _job.ChooseCareer(Career.Shop);
+            for (var i = 0; i < GameCalendar.SlotsPerYear; i++)
+            {
+                Do(JobPrepRules.RestId);
+            }
+
+            _job.OpenShop();
+            var restored = new JobSearchSession(_school, _admission, _univ, TestData.Bank(), new FakeRandom());
+            restored.Restore(_job.ToSave());
+            Assert.That((restored.Phase, restored.HadShop), Is.EqualTo((JobPhase.Shop, true)));
+
+            _job.LeaveShop();
+
+            Assert.That((_job.Phase, _job.CareerFixed, _job.CanChoose(Career.Shop), _job.CanChoose(Career.Developer)),
+                Is.EqualTo((JobPhase.PickCareer, false, false, true)));
+        }
+
         private void GraduatedFemale(params double[] rolls) => Graduated("female", 0, false, null, rolls);
 
         // 진로를 고르고 한 해 칸 4개를 쉬기로 지나 지원 시즌을 열어요 (Task 5 도우미와 같은 칸 진행).

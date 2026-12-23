@@ -147,6 +147,13 @@ namespace NthLife.Life
                 },
                 Ranks = new[] { "9급", "7급", "6급", "5급", "국장" }, Pay = new[] { 1.0, 1.2, 1.4, 1.7, 2.1 },
             },
+            new CareerInfo // 초안, 결정 655. 월급·승진이 없어요. 직급 이름은 가게 단계이고 장사는 ShopSession이 해요.
+            {
+                Career = Career.Shop, Name = "자영업", Key = "shop", Ability = GaugeType.Technical,
+                Major = string.Empty, Practice = new[] { "장사 공부", "가게 자리 보기" }, Outfit = "office",
+                Spouse = SpouseJob.Office, FirstRank = "작은 가게",
+                Ranks = new[] { "작은 가게", "단골집", "2호점", "브랜드" }, Pay = new[] { 1.0, 1.0, 1.0, 1.0 },
+            },
         };
 
         /// <summary>표의 모든 줄이에요 (<see cref="Career"/> 값 순서).</summary>

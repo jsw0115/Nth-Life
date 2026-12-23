@@ -31,7 +31,7 @@ namespace NthLife.UI.Tests
         private static readonly (string Name, bool IsMethod)[] s_members =
         {
             ("_grade", false), ("_result", false), ("_loop", false), ("_session", false), ("_rules", false), ("_presenter", false),
-            ("_work", false), ("_workPresenter", false), ("_speed", false), ("_locked", false),
+            ("_work", false), ("_shop", false), ("_workPresenter", false), ("_speed", false), ("_locked", false),
             ("_workCard", false), ("_moneyMenu", false), ("_moneyTab", false), ("_moneyPresenter", false),
             ("_finance", false), ("_job", false),
             ("Start", true), ("BeginLife", true), ("OnChoicePicked", true), ("NewLoop", true), ("ShowOnly", true),

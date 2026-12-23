@@ -567,7 +567,7 @@ namespace NthLife.Life
             }
 
             if (choice.id == StudyCodingId || choice.id == StudyLanguageId || choice.id == StudyTechnicalId
-                || choice.id == StudyMathId)
+                || choice.id == StudyMathId || choice.id == ShopSession.StudyArtId)
             {
                 return choice.id == StudyId;
             }

@@ -258,6 +258,37 @@ namespace NthLife.Save
     }
 
     /// <summary>
+    /// 자영업 가게를 담고 되살려요 (<c>life.shop_*</c>). 학교·학자금 장부·취준 다음 차례예요. 가게가 없는 판은 아무것도 안 해요.
+    /// </summary>
+    public sealed class ShopSection : ILifeSection
+    {
+        private readonly Func<ShopSession> _current;
+        private readonly Func<ShopSession> _create;
+
+        /// <summary>지금 가게(없으면 null)와, 빈 가게를 만들어 붙이는 동작을 받아요.</summary>
+        public ShopSection(Func<ShopSession> current, Func<ShopSession> create)
+        {
+            _current = current ?? throw new ArgumentNullException(nameof(current));
+            _create = create ?? throw new ArgumentNullException(nameof(create));
+        }
+
+        /// <inheritdoc />
+        public string Name => "가게";
+
+        /// <inheritdoc />
+        public void Capture(LifeData life) => _current()?.ToSave(life);
+
+        /// <inheritdoc />
+        public void Restore(LifeData life)
+        {
+            if (life.shop_state != (int)ShopState.NotOpened)
+            {
+                _create().Restore(life);
+            }
+        }
+    }
+
+    /// <summary>
     /// 직장 세션(입사 값·뼈대·승진·워라밸·주말·개발자·승진 시험 문항)을 담고 되살려요 (<c>life.work_start</c>·<c>career</c>·
     /// <c>work_life</c>·<c>dev</c>). 직장은 있을 때만 있어서(<c>work_start.has_start</c>) 지금 직장(없으면 null)을 돌려주는 함수와,
     /// 입사 값으로 막 만든 세션을 컨트롤러에 붙여 돌려주는 함수를 받아요. 만드는 쪽은 대학을 시작했으면 대학의 장부와 같은

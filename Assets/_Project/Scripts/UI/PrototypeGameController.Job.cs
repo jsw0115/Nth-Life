@@ -65,6 +65,7 @@ namespace NthLife.UI
         private void NewJob()
         {
             ClearWork();
+            ClearShop();
             _job?.Detach();
             _job = new JobSearchSession(_session, _admissionSession, _university, _quizBank, _random);
             _jobPresenter = new JobPresenter(_session, _job, _rules);

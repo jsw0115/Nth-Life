@@ -45,6 +45,7 @@ namespace NthLife.UI
             sections.Add(new LoanSection(loan));
             sections.Add(new JobSection(_job));
             sections.Add(new WorkSection(() => _work, start => NewWork(start, loan)));
+            sections.Add(new ShopSection(() => _shop, NewShop));
             sections.Add(new EventsSection(() => _work));
             sections.Add(new FinanceSection(_session, _random, () => _finance, AttachSavedFinance));
             sections.Add(new HousingSection(_session, () => _finance));

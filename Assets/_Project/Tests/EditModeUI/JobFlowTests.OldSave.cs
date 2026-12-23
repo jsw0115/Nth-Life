@@ -50,6 +50,13 @@ namespace NthLife.UI.Tests
                 ["휴학 거절"] = (RefusedLeaveRig, new[] { "refused_slot" }),
                 ["할 일 예약"] = (ReservedRig, new[] { "reserved_id" }),
                 ["학점"] = (GradedRig, new[] { "grade_points", "grade_terms", "grade_last" }),
+                ["가게를 접은 뒤"] = (LeftShopRig, new[]
+                {
+                    "shop_had", "shop_state", "shop_kind", "shop_place_ppb", "shop_stage", "shop_regulars",
+                    "shop_year_profit", "shop_slump", "shop_loss_streak", "shop_loss_card", "shop_years",
+                    "shop_loan_balance", "shop_loan_months", "shop_debt", "shop_start_slot", "shop_months",
+                    "shop_kept",
+                }),
                 ["핸드폰"] = (PhoneRig, new[]
                 {
                     "phone_days", "phone_messages", "phone_allowance", "phone_photos", "phone_tap_best", "phone_seed",
@@ -395,6 +402,32 @@ namespace NthLife.UI.Tests
             phone.AddPhoto(PhotoKind.Entrance, 17);
             phone.RecordTaps(3);
             phone.Buy(0);
+            return rig;
+        }
+
+        // 가게를 열었다가 접고 진로를 다시 고르는 해예요. 가게 칸마다 값이 있어요 (게시판 13).
+        private static TownRig LeftShopRig()
+        {
+            JobPlay jobs = JobPlay.HighSchoolOnly("female");
+            jobs.Job.ShopUnlocked = true;
+            jobs.Job.ChooseCareer(Career.Shop);
+            for (var i = 0; i < GameCalendar.SlotsPerYear; i++)
+            {
+                jobs.Do(JobPrepRules.RestId);
+            }
+
+            jobs.Job.OpenShop();
+            jobs.Job.LeaveShop();
+            TownRig rig = TownRig.WithPlay(jobs);
+            var shop = new ShopSession(rig.Session, new LoanLedger(), new ConstantRandom(0.5));
+            shop.Restore(new LifeData
+            {
+                shop_state = (int)ShopState.Left, shop_kind = (int)ShopKind.Cafe, shop_place_ppb = 1_040_000_000,
+                shop_stage = 1, shop_regulars = 5, shop_year_profit = 7, shop_slump = true, shop_loss_streak = 2,
+                shop_loss_card = true, shop_years = { 5L }, shop_loan_balance = 1000, shop_loan_months = 30,
+                shop_debt = 9, shop_start_slot = 3, shop_months = 4, shop_kept = true,
+            });
+            rig.Set("_shop", shop);
             return rig;
         }
 
