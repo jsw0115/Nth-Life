@@ -233,6 +233,8 @@ namespace NthLife.UI.Editor
             so.FindProperty("_jobOfficeJson").objectReferenceValue = Quiz("job_office.json");
             so.FindProperty("_companyInterviewJson").objectReferenceValue = Quiz("company_interview.json");
             so.FindProperty("_styleInterviewJson").objectReferenceValue = Quiz("style_interview.json");
+            so.FindProperty("_examResearcherJson").objectReferenceValue = Quiz("exam_researcher.json");
+            so.FindProperty("_jobResearcherJson").objectReferenceValue = Quiz("job_researcher.json");
             so.FindProperty("_suneungKoreanJson").objectReferenceValue = Quiz("suneung_korean.json");
             so.FindProperty("_suneungMathJson").objectReferenceValue = Quiz("suneung_math.json");
             so.FindProperty("_suneungEnglishJson").objectReferenceValue = Quiz("suneung_english.json");

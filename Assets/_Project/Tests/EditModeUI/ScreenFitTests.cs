@@ -1915,7 +1915,9 @@ namespace NthLife.UI.Tests
             var assets = AssetDatabase.LoadAssetAtPath<UiAssets>("Assets/_Project/Art/UI/UiAssets.asset");
             string all = string.Concat((string[])BossField("s_surnames"))
                 + string.Concat(((string[][])BossField("s_remarks")).SelectMany(line => line))
-                + string.Concat(((string[][][])BossField("s_situations")).SelectMany(t => t).SelectMany(line => line));
+                + string.Concat(((string[][][])BossField("s_situations")).SelectMany(t => t).SelectMany(line => line))
+                + string.Concat(((Dictionary<Career, string[][][]>)BossField("s_careerSituations")).Values
+                    .SelectMany(c => c).SelectMany(t => t).SelectMany(line => line));
             AssertGlyphs(assets.BodyFont, all);
             MethodInfo look = typeof(BossPresenter).GetMethod("Look", BindingFlags.Static | BindingFlags.NonPublic);
             for (uint i = 0; i < 10; i++)
@@ -1948,6 +1950,31 @@ namespace NthLife.UI.Tests
             }
 
             AssertAllFit(BossPresenter.Promoted(junior.Work, () => { }), BossPresenter.Promoted(ceo, () => { }));
+        }
+
+        // 새 직업의 상황 글도 가장 긴 카드에 들어가요 (게시판 13). 진로 고르기와 일터 고르기도 함께 재요.
+        [Test]
+        public void ResearcherScreensFit()
+        {
+            foreach (int level in new[] { 3, 4 })
+            {
+                WorkSession work = WorkPlay.AtLevel(level, Career.Researcher, 10_000_000).Work;
+                work.Team.Hire();
+                InboxItem item = Missed(work, WorkEventKind.ForcedOvertime);
+                for (var turn = 0; turn < 5; turn++)
+                {
+                    AssertDressedFit(work, item);
+                }
+            }
+
+            JobPlay play = JobPlay.Graduated("female");
+            CareerPickView career = Build<CareerPickView>();
+            career.Bind(play.Presenter().CareerPick(c => { }, () => { }));
+            AssertFits(career);
+            play.ReachSeason(Career.Researcher);
+            CompanyPickView labs = Build<CompanyPickView>();
+            labs.Bind(play.Presenter().CompanyPick(g => { }, () => { }));
+            AssertFits(labs);
         }
 
         private void AssertDressedFit(WorkSession work, InboxItem item)

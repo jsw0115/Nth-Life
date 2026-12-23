@@ -74,9 +74,6 @@ namespace NthLife.Life
     /// </summary>
     public sealed partial class JobSearchSession
     {
-        /// <summary>첫 직급 (인생전체 3-1).</summary>
-        public const string FirstRank = "사원";
-
         private readonly HashSet<string> _appliedThisSeason = new HashSet<string>();
         private string _currentGrade;
 
@@ -478,11 +475,15 @@ namespace NthLife.Life
             FirstHire = state.FirstHire;
         }
 
+        /// <summary>그 진로의 일터 이름이에요 (연구원은 "큰별그룹 연구소").</summary>
+        public string WorkplaceName(Company company) => company.Name + CareerTable.Of(Career).Workplace;
+
         private HireRecord BuildRecord(Company company)
         {
             return new HireRecord
             {
-                CompanyGrade = company.Grade, CompanyName = company.Name, Rank = FirstRank,
+                CompanyGrade = company.Grade, CompanyName = WorkplaceName(company),
+                Rank = CareerTable.Of(Career).FirstRank,
                 MonthlyPay = HiringRules.StartingPay(company.Grade, Education, UniversityGrade),
                 AgeAtHire = _school.Age, Education = Education, Career = Career,
                 FirstPromotionYears = HiringRules.FirstPromotionYears(Education),

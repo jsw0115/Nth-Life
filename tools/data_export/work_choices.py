@@ -34,4 +34,6 @@ WORK_CHOICES = [
     {'slug': 'study_refactor', 'name': '리팩토링', 'cat': 'study', 'cost': 0, 'eff': {}},
     {'slug': 'side_job_blog', 'name': '기술 블로그', 'cat': 'play', 'cost': 0, 'earn': 10, 'eff': {}},
     {'slug': 'side_job_app', 'name': '앱 만들기', 'cat': 'play', 'cost': 0, 'eff': {}},
+    # 게시판 13, 결정 653: 연구원의 공부는 수리·과학 +2 (코딩·언어 공부와 같은 값). 기존 첫 뽑기가 바뀌지 않게 끝에 더해요.
+    {'slug': 'study_math', 'name': '수리·과학 공부', 'cat': 'study', 'cost': 0, 'eff': {'math_science': 2}},
 ]

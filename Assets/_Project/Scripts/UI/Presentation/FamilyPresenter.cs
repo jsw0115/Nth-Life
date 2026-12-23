@@ -39,7 +39,7 @@ namespace NthLife.UI
         /// </summary>
         public static WorkCardData WeddingCard(SpouseJob spouse, bool canMove, Action move, Action skip)
         {
-            GaugeType gauge = spouse == SpouseJob.Developer ? GaugeType.Coding : GaugeType.Language;
+            GaugeType gauge = CareerTable.SpouseAbility(spouse);
             string message = $"배우자 · {UiText.SpouseJobName(spouse)} · "
                 + $"{UiText.GaugeName(gauge)} {UiText.Signed(FamilyRules.SpouseAbility)}";
             var buttons = new List<CardButton>();

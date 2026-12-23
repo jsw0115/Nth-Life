@@ -28,11 +28,18 @@ namespace NthLife.Characters
         /// <summary>수능 최고 등급 (수능 S).</summary>
         public const string SuneungTopGrade = "S";
 
+        /// <summary>"엔딩 수집가"가 모으는 엔딩 이름이에요. 새 직업의 정점은 안 넣어요 (결정 656).</summary>
+        public static readonly string[] CollectorEndings =
+        {
+            nameof(EndingKind.InvestGod), nameof(EndingKind.Ceo), nameof(EndingKind.Cto), nameof(EndingKind.Fire),
+            nameof(EndingKind.FullRetirement), nameof(EndingKind.HappyOld), nameof(EndingKind.EarlyEnd),
+        };
+
         /// <summary>인생 정산에서 채운 업적이에요 (ACH-14·17). badges는 정산을 마친 계정의 뱃지예요.</summary>
         public static IReadOnlyList<string> LifeEnd(List<string> badges, int age)
         {
             var met = new List<string>();
-            Check(met, Array.TrueForAll(Enum.GetNames(typeof(EndingKind)), badges.Contains),
+            Check(met, Array.TrueForAll(CollectorEndings, badges.Contains),
                 AchievementTable.EndingCollector);
             Check(met, age >= RetirementRules.EndAge, AchievementTable.Centenarian);
             return met;

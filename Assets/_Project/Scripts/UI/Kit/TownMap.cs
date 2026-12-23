@@ -230,6 +230,9 @@ namespace NthLife.UI
             return map;
         }
 
+        /// <summary>일하는 곳(Place.Work)에 들어가면 보이는 장면이에요. 직업마다 달라요 (게시판 13).</summary>
+        public string WorkScene { get; set; } = "company";
+
         /// <summary>거리에서 그 장소 앞에 서는 위치.</summary>
         public static Vector2 Stand(Place place) => PixelScenes.StreetStand(Places.StopOf(place));
 
@@ -241,7 +244,8 @@ namespace NthLife.UI
                 return _away;
             }
 
-            string scene = place == Place.Outing ? _venue : Places.SceneOf(place, null);
+            string scene = place == Place.Outing ? _venue
+                : place == Place.Work ? WorkScene : Places.SceneOf(place, null);
             if (scene == "academy" && _studyRoom) // 앉아서 하는 공부는 체육관이 아니라 교실·도서관이에요 (게시판 3)
             {
                 return _townStage == "university" ? "library" : "academy_class";

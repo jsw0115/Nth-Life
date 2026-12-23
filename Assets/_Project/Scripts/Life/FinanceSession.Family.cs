@@ -33,14 +33,13 @@ namespace NthLife.Life
         public bool RollProposal(IRandom random) => Family.RollProposal(_school.Age, random);
 
         /// <summary>
-        /// 청혼을 받아들여요. 배우자 직업에 따라 능력치 +5(개발자는 코딩, 사무직은 언어)를 받고 쉬기 덤이 합쳐져요.
+        /// 청혼을 받아들여요. 배우자 직업에 따라 능력치 +5(배우자 직업의 진로 능력치)를 받고 쉬기 덤이 합쳐져요.
         /// 신혼 이사를 할 수 있으면 결혼 카드(신혼집 고르기)가 남았다고 적어요 (결정 476).
         /// </summary>
         public void Marry(WorkSession work, IRandom random)
         {
             Family.Marry(work.Career, random);
-            _school.AddGauge(Family.Spouse == SpouseJob.Developer ? GaugeType.Coding : GaugeType.Language,
-                FamilyRules.SpouseAbility);
+            _school.AddGauge(CareerTable.SpouseAbility(Family.Spouse), FamilyRules.SpouseAbility);
             ApplyRestBonus();
             Family.SetHoneymoonDue(CanHoneymoonMove);
         }

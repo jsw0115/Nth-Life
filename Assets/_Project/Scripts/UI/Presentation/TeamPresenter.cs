@@ -22,7 +22,8 @@ namespace NthLife.UI
         };
 
         /// <summary>가장 높은 직급은 대표실, 그 밖은 사무실이에요 (게시판 3-2-1).</summary>
-        public static string OfficeScene(int level, int top) => level >= top ? "company_ceo" : "company";
+        public static string OfficeScene(int level, int top, Career career = Career.Office) =>
+            level >= top ? "company_ceo" : CareerTable.Of(career).Scene;
 
         /// <summary>직급에 따른 내 자리.</summary>
         public static Vector2 OfficeSeat(int level, int top) =>

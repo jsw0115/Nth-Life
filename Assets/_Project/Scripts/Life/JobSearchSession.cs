@@ -269,6 +269,13 @@ namespace NthLife.Life
             _servedHere = true;
         }
 
+        /// <summary>그 직업의 여는 조건을 채웠는지예요 (게시판 13). 저장한 진로를 되살릴 때는 안 봐요.</summary>
+        public bool Qualifies(Career career) =>
+            !CareerTable.Of(career).FourYearOnly || Education == Education.University;
+
+        /// <summary>조건을 채웠고 그 직업의 문제 묶음도 있어서 지금 고를 수 있는지예요.</summary>
+        public bool CanChoose(Career career) => Qualifies(career) && (_bank == null || _bank.Has(career));
+
         /// <summary>
         /// 진로를 고르고 취업 준비 해(칸 4개)를 시작해요. 진로 고르기에서만 돼요. 진로가 바뀌면 연습 레벨이 0이에요.
         /// 재취업(CareerFixed)에서 다른 진로를 고르면 ArgumentException이에요.
@@ -278,6 +285,11 @@ namespace NthLife.Life
             if (Phase != JobPhase.PickCareer || _school.IsSpanRunning)
             {
                 throw new InvalidOperationException("지금은 진로를 고를 수 없어요.");
+            }
+
+            if (!CanChoose(career))
+            {
+                throw new ArgumentException("아직 고를 수 없는 진로예요: " + career, nameof(career));
             }
 
             SwitchCareer(career);

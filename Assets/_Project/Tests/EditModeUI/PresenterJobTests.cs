@@ -57,8 +57,18 @@ namespace NthLife.UI.Tests
 
             Assert.That(data.Locked, Is.EqualTo(new[]
             {
-                "연구원 · 준비 중이에요", "공무원 · 준비 중이에요", "자영업 · 준비 중이에요",
+                "연구원 · 4년제 대학을 졸업하면 열려요", "공무원 · 준비 중이에요", "자영업 · 준비 중이에요",
             }));
+        }
+
+        [Test]
+        public void GraduatesCanPickTheResearcher()
+        {
+            JobPlay play = JobPlay.Graduated("female");
+
+            CareerPickScreenData data = play.Presenter().CareerPick(c => { }, () => { });
+
+            Assert.That(data.Options.Select(o => o.Label), Does.Contain("연구원 · 수리·과학 실력이 중요해요"));
         }
 
         [Test]

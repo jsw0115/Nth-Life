@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using NthLife.Gauges;
 
 namespace NthLife.Life
@@ -33,6 +34,9 @@ namespace NthLife.Life
         /// <summary>연습 한 단계가 합격률에 더하는 %p예요.</summary>
         public int PracticeRate;
 
+        /// <summary>입사 기록의 첫 직급이에요 (인생전체 3-1).</summary>
+        public string FirstRank = "사원";
+
         /// <summary>직급 이름과 월급 배율이에요 (인생 초안 3-1).</summary>
         public string[] Ranks;
 
@@ -51,6 +55,21 @@ namespace NthLife.Life
 
         /// <summary>이 직업의 배우자예요.</summary>
         public SpouseJob Spouse;
+
+        /// <summary>4년제 대학을 졸업해야 고를 수 있는지예요 (결정 653).</summary>
+        public bool FourYearOnly;
+
+        /// <summary>못 고를 때 보여 주는 여는 조건이에요.</summary>
+        public string Condition = string.Empty;
+
+        /// <summary>회사 이름 뒤에 붙는 일터 이름이에요 (" 연구소").</summary>
+        public string Workplace = string.Empty;
+
+        /// <summary>낮에 보이는 사무실 장면이에요. 맨 위 직급은 모두 대표실이에요 (결정 598).</summary>
+        public string Scene = "company";
+
+        /// <summary>트랙 없는 직업의 맨 위 직급 엔딩이에요. 없으면 null이에요 (결정 656).</summary>
+        public EndingKind? Peak;
     }
 
     /// <summary>직업 표예요. 줄 순서는 <see cref="Career"/> 값 순서예요.</summary>
@@ -75,7 +94,22 @@ namespace NthLife.Life
                 PracticeRate = HiringRules.OfficePracticeBonus, Outfit = "office", Spouse = SpouseJob.Office,
                 Ranks = new[] { "사원", "대리", "과장", "부장", "이사" }, Pay = new[] { 1.0, 1.25, 1.5, 1.9, 2.4 },
             },
+            new CareerInfo // 초안, 결정 653 (인생전체 수치 초안 8-1장 B안). 첫 월급은 회사원과 같은 식이에요.
+            {
+                Career = Career.Researcher, Name = "연구원", Key = "researcher", Ability = GaugeType.MathScience,
+                Major = "major_natural_science", Practice = new[] { "논문 읽기", "실험 보고서 쓰기" },
+                PracticeRate = HiringRules.OfficePracticeBonus, Outfit = "researcher", Spouse = SpouseJob.Researcher,
+                FourYearOnly = true, Condition = "4년제 대학을 졸업하면 열려요", Workplace = " 연구소",
+                Scene = "lab", Peak = EndingKind.LabDirector, FirstRank = "연구원",
+                Ranks = new[] { "연구원", "선임", "책임", "수석", "연구소장" }, Pay = new[] { 1.0, 1.3, 1.6, 2.0, 2.6 },
+            },
         };
+
+        /// <summary>표의 모든 줄이에요 (<see cref="Career"/> 값 순서).</summary>
+        public static IReadOnlyList<CareerInfo> All => s_all;
+
+        /// <summary>그 직업의 배우자가 +5를 주는 능력치예요 (구현계획_가족 Task 3).</summary>
+        public static GaugeType SpouseAbility(SpouseJob job) => Array.Find(s_all, c => c.Spouse == job).Ability;
 
         /// <summary>진로의 표 줄이에요. 모르는 값은 예외예요.</summary>
         public static CareerInfo Of(Career career)

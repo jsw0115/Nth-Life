@@ -566,6 +566,7 @@ namespace NthLife.UI
         // refresh면 회사에 있는 동안 직급·팀을 다시 읽어요 (날이 바뀔 때).
         private void ShowOffice(bool refresh)
         {
+            _grade.Map.WorkScene = CareerTable.Of(Employed?.Career ?? Career.Office).Scene; // 퇴근 뒤 야근 장면
             bool office = AtOffice;
             if (office == _atOffice && !(office && refresh))
             {
@@ -584,7 +585,7 @@ namespace NthLife.UI
             PixelScenes.Person[] people = TeamPresenter.Office(
                 level, top, _work.Team.Members, BossPresenter.Look(_work));
             _grade.Map.SetCompanions(people, TeamPresenter.OfficeSeat(level, top));
-            _grade.Map.SetAway(TeamPresenter.OfficeScene(level, top));
+            _grade.Map.SetAway(TeamPresenter.OfficeScene(level, top, _work.Career));
             _grade.Map.SetAction(_loop.Paused ? "tired" : "type");
         }
 

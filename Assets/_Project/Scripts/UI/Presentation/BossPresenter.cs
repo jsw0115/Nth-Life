@@ -80,6 +80,42 @@ namespace NthLife.UI
             },
         };
 
+        // 진로마다 다른 상황 글이에요 (게시판 13): 직급 묶음 × (야근, 마감) × 5. 없는 진로는 위의 글을 써요.
+        // 장애는 개발자만 있고, 대표가 되는 새 직업은 없어요. 초안.
+        private static readonly Dictionary<Career, string[][][]> s_careerSituations =
+            new Dictionary<Career, string[][][]>
+            {
+                [Career.Researcher] = new[]
+                {
+                    new[]
+                    {
+                        new[]
+                        {
+                            "실험이 실패해서 오늘 다시 돌려야 한대요", "장비 예약이 밤에만 비어 있대요", "시료가 상해서 새로 만들래요",
+                            "특허 자료를 내일까지 고쳐 달래요", "측정값이 안 맞아 다시 재 보래요",
+                        },
+                        new[]
+                        {
+                            "논문 마감이 오늘 밤이에요", "특허 출원을 오늘 해야 해요", "학회 발표 자료를 내일 아침까지 달래요",
+                            "과제 보고서를 오늘 내야 해요", "논문 심사 의견에 오늘 답해야 해요",
+                        },
+                    },
+                    new[]
+                    {
+                        new[]
+                        {
+                            "팀 실험이 또 실패해서 같이 봐 달래요", "장비가 멈춰서 팀 일정이 밀렸어요", "후배의 실험 결과가 이상하대요",
+                            "특허 다툼 자료를 급히 찾아 달래요", "과제 점검이 내일로 당겨졌대요",
+                        },
+                        new[]
+                        {
+                            "과제 계획서 마감이 오늘이에요", "팀 논문을 오늘 내야 해요", "특허 명세서를 오늘 확정해야 해요",
+                            "연구비 정산이 오늘까지예요", "학회에 낼 초록을 오늘 골라야 해요",
+                        },
+                    },
+                },
+            };
+
         // 상사 호감이 높음·보통·낮음일 때의 한마디예요.
         private static readonly string[][] s_remarks =
         {
@@ -134,8 +170,14 @@ namespace NthLife.UI
         }
 
         /// <summary>그 일의 지금 상황 글이에요. 그 일을 한 번 끝낼 때마다 다음 글로 넘어가요.</summary>
-        public static string Situation(WorkSession work, WorkEventKind kind) =>
-            s_situations[Tier(work)][(int)kind][work.TurnsOf(kind) % 5];
+        public static string Situation(WorkSession work, WorkEventKind kind)
+        {
+            string[][][] own = s_careerSituations.TryGetValue(work.Career, out string[][][] found)
+                ? found : s_situations;
+            string[][] kinds = own[Math.Min(Tier(work), own.Length - 1)];
+            kinds = (int)kind < kinds.Length ? kinds : s_situations[Tier(work)]; // 그 진로에 없는 종류
+            return kinds[(int)kind][work.TurnsOf(kind) % 5];
+        }
 
         /// <summary>일을 끝낸 뒤의 한마디예요 ("서 과장님: \"수고했어요\"").</summary>
         public static string Remark(WorkSession work)
@@ -190,7 +232,7 @@ namespace NthLife.UI
 
             return new SeatMoveData
             {
-                Scene = TeamPresenter.OfficeScene(level, top),
+                Scene = TeamPresenter.OfficeScene(level, top, work.Career),
                 From = level >= top ? PixelScenes.CeoSpots[0] : TeamPresenter.OfficeSeat(level - 1, top),
                 To = TeamPresenter.OfficeSeat(level, top),
             };

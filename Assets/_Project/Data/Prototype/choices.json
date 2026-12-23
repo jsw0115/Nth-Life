@@ -955,6 +955,25 @@
         "min_age": 19,
         "max_age": 60
       }
+    },
+    {
+      "id": "choice_work_study_math",
+      "category": "study",
+      "stage": "work",
+      "slot": "any",
+      "title": "수리·과학 공부",
+      "cost": {
+        "money": 0
+      },
+      "effects": {
+        "math_science": 2
+      },
+      "tendency": "diligent",
+      "weight": 1,
+      "conditions": {
+        "min_age": 19,
+        "max_age": 60
+      }
     }
   ]
 }

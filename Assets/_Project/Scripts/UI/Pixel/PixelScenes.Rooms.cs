@@ -241,19 +241,44 @@ namespace NthLife.UI
         private static Scene Company()
         {
             var c = new PixelCanvas(Size, Size);
-            var desks = new List<Desk>();
             Shell(c, Rgb(0xE4EAF2), Rgb(0xDCE4EE), Rgb(0xC9D5E5), Rgb(0xB8C4D8), Rgb(0xAEBBD0));
             Skyline(c);
             Picture(c, false, new Vector2(1.5f, 3.5f), new Vector2(18f, 32f), Rgb(0x6C7A93), Rgb(0xF2F4F8));
             Box(c, 0.3f, 3.2f, 0.7f, 0.7f, 18f, Rgb(0x6FB7D8));
             Plant(c, 7.1f, 0.2f);
+            return Workroom("company", c);
+        }
+
+        // 연구원의 실험실이에요 (게시판 13): 식 적은 칠판과 플라스크를 올린 실험대.
+        private static Scene Lab()
+        {
+            var c = new PixelCanvas(Size, Size);
+            Shell(c, Rgb(0xE3F0EC), Rgb(0xEEF5F3), Rgb(0xDBE9E6), Rgb(0xC3CDD1), Rgb(0xB7C2C7));
+            OnWall(c, true, new Vector2(1.2f, 6.6f), new Vector2(11f, 34f), Rgb(0x8E99A8));
+            OnWall(c, true, new Vector2(1.4f, 6.4f), new Vector2(13f, 32f), Rgb(0xFBFDFF));
+            OnWall(c, true, new Vector2(1.9f, 4.2f), new Vector2(26f, 27f), Rgb(0x3F6EA5));
+            OnWall(c, true, new Vector2(2.4f, 5.6f), new Vector2(21f, 22f), Rgb(0x3F6EA5));
+            OnWall(c, true, new Vector2(1.9f, 3.2f), new Vector2(17f, 18f), Rgb(0xD9604C));
+            Window(c, false, new Vector2(1.6f, 3.6f), new Vector2(14f, 33f), OfficeSky());
+            Box(c, 0.2f, 2.6f, 0.9f, 2.3f, 10f, Rgb(0xDDE3E8));
+            Atop(c, 10f, new Rect(0.4f, 2.9f, 0.3f, 0.3f), 7f, Rgb(0x4FB6A5));
+            Atop(c, 10f, new Rect(0.4f, 3.6f, 0.3f, 0.3f), 10f, Rgb(0xD97BA6));
+            Atop(c, 10f, new Rect(0.4f, 4.3f, 0.3f, 0.3f), 5f, Rgb(0xF2C14E));
+            Plant(c, 7.1f, 0.2f);
+            return Workroom("lab", c);
+        }
+
+        // 일하는 방의 자리 배치는 직업마다 같아요. 그래야 직급 자리·서류·팀원이 그대로 맞아요.
+        private static Scene Workroom(string name, PixelCanvas c)
+        {
+            var desks = new List<Desk>();
             foreach (Vector2 at in new[] { s_lead, s_boss, s_window, s_front, s_rookie }) // 먼 것부터
             {
                 SeatDesk(c, desks, at.x, at.y, true);
             }
 
             Person boss = Typing("female_worker", s_boss);
-            Scene office = Finish("company", c, Cell(5.75f, 5.75f), boss, Typing("male_worker", s_front));
+            Scene office = Finish(name, c, Cell(5.75f, 5.75f), boss, Typing("male_worker", s_front));
             return Seated(office, desks, s_rookie.x, s_rookie.y);
         }
 

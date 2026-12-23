@@ -208,6 +208,9 @@ namespace NthLife.Life
         /// <summary>고졸 직원 [공부] 보기 id (결정 356).</summary>
         public const string StudyTechnicalId = "choice_work_study_technical";
 
+        /// <summary>연구원 [공부] 보기 id (게시판 13).</summary>
+        public const string StudyMathId = "choice_work_study_math";
+
         /// <summary>개발자 [부업] 보기 id.</summary>
         public const string SideJobId = "choice_work_side_job";
 
@@ -296,7 +299,8 @@ namespace NthLife.Life
             {
                 GaugeType ability = CareerAbility;
                 return ability == GaugeType.Technical ? StudyTechnicalId
-                    : ability == GaugeType.Coding ? StudyCodingId : StudyLanguageId;
+                    : ability == GaugeType.Coding ? StudyCodingId
+                    : ability == GaugeType.MathScience ? StudyMathId : StudyLanguageId;
             }
         }
 
@@ -562,7 +566,8 @@ namespace NthLife.Life
                 return _hobbies.Contains(choice.id);
             }
 
-            if (choice.id == StudyCodingId || choice.id == StudyLanguageId || choice.id == StudyTechnicalId)
+            if (choice.id == StudyCodingId || choice.id == StudyLanguageId || choice.id == StudyTechnicalId
+                || choice.id == StudyMathId)
             {
                 return choice.id == StudyId;
             }

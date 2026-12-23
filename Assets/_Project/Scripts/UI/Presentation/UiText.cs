@@ -909,7 +909,15 @@ namespace NthLife.UI
         /// <summary>배우자 직업 이름이에요 ("개발자", "회사원"). 결혼 전이면 빈 글자예요 (구현계획_가족 Task 3, 글자는 제안).</summary>
         public static string SpouseJobName(SpouseJob job)
         {
-            return job == SpouseJob.Developer ? "개발자" : job == SpouseJob.Office ? "회사원" : string.Empty;
+            foreach (CareerInfo info in CareerTable.All)
+            {
+                if (info.Spouse == job)
+                {
+                    return info.Name;
+                }
+            }
+
+            return string.Empty;
         }
 
         /// <summary>[가족] 메뉴 첫 줄의 관계 글자예요 (구현계획_가족 Task 3, 글자는 제안).</summary>
@@ -967,14 +975,14 @@ namespace NthLife.UI
 
         private static readonly string[] s_endings =
         {
-            "투자의 신", "대표", "CTO", "파이어족", "정년퇴직", "행복한 노후", "조기 종료",
+            "투자의 신", "대표", "CTO", "연구소장", "파이어족", "정년퇴직", "행복한 노후", "조기 종료",
         };
 
         // 엔딩마다 설명 한 줄이에요 (s_endings 차례). 행복한 노후·조기 종료는 카드 없이 정산해요.
         private static readonly string[] s_endingNotes =
         {
-            "투자로 큰 부를 이뤘어요", "회사의 대표가 됐어요", "기술 책임자가 됐어요", "일찍 은퇴할 돈을 모았어요",
-            "한 회사에서 정년을 맞았어요", "건강하고 평온하게 노후를 보냈어요", "인생이 일찍 끝났어요",
+            "투자로 큰 부를 이뤘어요", "회사의 대표가 됐어요", "기술 책임자가 됐어요", "연구소를 이끌게 됐어요",
+            "일찍 은퇴할 돈을 모았어요", "한 회사에서 정년을 맞았어요", "건강하고 평온하게 노후를 보냈어요", "인생이 일찍 끝났어요",
         };
 
         private static readonly string[] s_activities = { "건강 관리", "취미", "손주", "집 쉬기" };

@@ -18,6 +18,8 @@ namespace NthLife.UI
         [SerializeField] private TextAsset _jobOfficeJson;
         [SerializeField] private TextAsset _companyInterviewJson;
         [SerializeField] private TextAsset _styleInterviewJson;
+        [SerializeField] private TextAsset _examResearcherJson;
+        [SerializeField] private TextAsset _jobResearcherJson;
         [SerializeField] private CareerPickView _careerPick;
         [SerializeField] private CompanyPickView _companyPick;
         [SerializeField] private QuizView _quiz;
@@ -34,13 +36,23 @@ namespace NthLife.UI
 
         private ScreenView[] JobViews() => new ScreenView[] { _careerPick, _companyPick, _quiz, _applyResult, _hire };
 
-        // 문제 은행 6개를 읽어요. 오류가 있으면 그 문구를, 정상이면 null을 돌려줘요.
+        // 문제 은행을 읽어요. 오류가 있으면 그 문구를, 정상이면 null을 돌려줘요.
         private string LoadQuizBank()
         {
             _quizBank = new QuizBank(
                 Bank(_examDeveloperJson), Bank(_jobDeveloperJson), Bank(_jobOfficeJson),
                 Bank(_companyInterviewJson), Bank(_styleInterviewJson), Bank(_examOfficeJson));
+            AddBank(Career.Researcher, _examResearcherJson, _jobResearcherJson);
             return _quizBank.Validate();
+        }
+
+        // 새 직업 묶음은 씬에 연결돼 있을 때만 더해요. 없으면 그 직업이 잠겨요 (게시판 13).
+        private void AddBank(Career career, TextAsset exam, TextAsset job)
+        {
+            if (exam != null && job != null)
+            {
+                _quizBank.Add(career, Bank(exam), Bank(job));
+            }
         }
 
         private static QuizBankData Bank(TextAsset json) => JsonUtility.FromJson<QuizBankData>(json.text);

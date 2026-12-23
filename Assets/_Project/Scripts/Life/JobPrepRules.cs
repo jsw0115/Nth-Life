@@ -71,7 +71,8 @@ namespace NthLife.Life
         {
             GaugeType ability = CareerAbility(career, education);
             string title = ability == GaugeType.Technical ? "기술 공부"
-                : ability == GaugeType.Coding ? "코딩 공부" : "언어 공부";
+                : ability == GaugeType.Coding ? "코딩 공부"
+                : ability == GaugeType.MathScience ? "수리·과학 공부" : "언어 공부";
             ChoiceData data = NewChoice(AbilityStudyId, title, AbilityStudyCost);
             SetGauge(data.effects, ability, AbilityStudyGain);
             data.effects.mental = AbilityStudyMental;
@@ -113,6 +114,7 @@ namespace NthLife.Life
                 case GaugeType.Coding: effects.coding = amount; break;
                 case GaugeType.Language: effects.language = amount; break;
                 case GaugeType.Technical: effects.technical = amount; break;
+                case GaugeType.MathScience: effects.math_science = amount; break;
                 default: throw new ArgumentException("진로 능력치가 아니에요.", nameof(type));
             }
         }

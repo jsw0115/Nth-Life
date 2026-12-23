@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using NthLife.DataModels;
@@ -38,6 +39,16 @@ namespace NthLife.Life
             _exams[Career.Developer] = exam;
             _exams[Career.Office] = examOffice;
         }
+
+        /// <summary>새 직업의 승진 시험과 직무 면접 묶음을 더해요 (게시판 13). <see cref="Validate"/> 앞에 불러요.</summary>
+        public void Add(Career career, QuizBankData exam, QuizBankData job)
+        {
+            _exams[career] = exam ?? throw new ArgumentNullException(nameof(exam));
+            _jobs[career] = job ?? throw new ArgumentNullException(nameof(job));
+        }
+
+        /// <summary>그 직업의 문제 묶음이 있는지예요. 없으면 그 직업은 고를 수 없어요.</summary>
+        public bool Has(Career career) => _jobs.ContainsKey(career);
 
         /// <summary>코딩 테스트 문항 중 그 난이도의 것.</summary>
         public List<QuizQuestionData> Coding(string difficulty)

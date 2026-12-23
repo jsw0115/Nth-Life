@@ -471,6 +471,37 @@ namespace NthLife.Tests
         }
 
         [Test]
+        public void ResearcherNeedsAFourYearDegree()
+        {
+            HighSchoolOnly("female");
+            Assert.That(_job.CanChoose(Career.Researcher), Is.False);
+            Assert.Throws<ArgumentException>(() => _job.ChooseCareer(Career.Researcher));
+
+            Graduated("female", 1, true, null, new double[0]);
+            Assert.That(_job.CanChoose(Career.Researcher), Is.False, "전문대졸은 안 돼요");
+        }
+
+        [Test]
+        public void ResearcherIsHiredByALabAfterAnInterview()
+        {
+            Graduated("female", 1, false, "univ_c", new double[0]);
+            ReachSeason(Career.Researcher);
+            Assert.That(_job.Profile().MajorMatch, Is.True, "자연과학 전공이에요");
+            JobApplication app = _job.Apply("C");
+            Assert.That(app.CodingTest, Is.Null, "필기 없이 면접이에요");
+            Assert.That(app.Interview.Items.Count, Is.EqualTo(HiringRules.InterviewQuestions("C")));
+            AnswerAll(app.Interview, true);
+            Assert.That(_job.Decide().Hired, Is.True);
+
+            HireRecord hire = _job.ConfirmHire();
+
+            Assert.That(hire.CompanyName, Is.EqualTo("다솜테크 연구소"));
+            Assert.That(hire.Rank, Is.EqualTo("연구원"));
+            Assert.That(hire.Career, Is.EqualTo(Career.Researcher));
+            Assert.That(hire.MonthlyPay, Is.EqualTo(2_951_916), "첫 월급은 회사원과 같은 식이에요 (결정 653)");
+        }
+
+        [Test]
         public void HireRecordFields()
         {
             Graduated("female", 2, false, "univ_c", new double[0]);

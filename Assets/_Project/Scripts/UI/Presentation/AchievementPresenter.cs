@@ -118,7 +118,7 @@ namespace NthLife.UI
                 case AchievementTable.PerfectAttendance:
                     return Of(new Attendance(account).Streak, AchievementJudge.AttendanceGoal);
                 case AchievementTable.EndingCollector:
-                    string[] endings = Enum.GetNames(typeof(EndingKind));
+                    string[] endings = AchievementJudge.CollectorEndings;
                     return Of(endings.Count(account.badges.Contains), endings.Length);
                 default: return string.Empty;
             }

@@ -61,7 +61,7 @@ namespace NthLife.UI
         public static string InterviewTitle(Company company) => company.Name + " 면접";
 
         // 아직 만들지 않은 직업이에요 (게시판 13). 하나씩 만들 때마다 여기서 빼요.
-        private static readonly string[] s_notReady = { "연구원", "공무원", "자영업" };
+        private static readonly string[] s_notReady = { "공무원", "자영업" };
 
         /// <summary>SCR-35 진로 고르기. 병역은 해 시작의 남성 미필만 갈 수 있어요 (R2).</summary>
         public CareerPickScreenData CareerPick(Action<Career> pick, Action serve)
@@ -71,8 +71,11 @@ namespace NthLife.UI
                 Hud = Hud("진로"), Title = "어떤 일을 해 볼까요?", CanServe = _job.CanServeMilitaryNow,
                 ServeLabel = "병역 가기", Serve = serve,
             };
-            data.Options.Add(CareerOption(Career.Developer, "코딩 테스트를 봐요", pick));
-            data.Options.Add(CareerOption(Career.Office, AbilityNote(Career.Office), pick));
+            foreach (CareerInfo info in CareerTable.All)
+            {
+                AddCareer(data, info, pick);
+            }
+
             foreach (string name in s_notReady)
             {
                 data.Locked.Add($"{name} · 준비 중이에요");
@@ -249,6 +252,20 @@ namespace NthLife.UI
             code = text.Substring(open + Fence.Length, close - open - Fence.Length).Trim('\r', '\n');
         }
 
+        // 고를 수 있으면 버튼, 아니면 여는 조건을 적은 줄이에요 (게시판 13). 문제 묶음이 없으면 준비 중이에요.
+        private void AddCareer(CareerPickScreenData data, CareerInfo info, Action<Career> pick)
+        {
+            if (_job.CanChoose(info.Career))
+            {
+                string note = info.CodingTest ? "코딩 테스트를 봐요" : AbilityNote(info.Career);
+                data.Options.Add(CareerOption(info.Career, note, pick));
+                return;
+            }
+
+            string why = _job.Qualifies(info.Career) ? "준비 중이에요" : info.Condition;
+            data.Locked.Add($"{info.Name} · {why}");
+        }
+
         // 진로 능력치를 학력으로 읽어요: 고졸은 진로와 상관없이 기술이에요 (설계 4-3, 결정 110).
         private string AbilityNote(Career career)
         {
@@ -270,7 +287,7 @@ namespace NthLife.UI
             string grade = company.Grade;
             return new CompanyCardData
             {
-                Grade = grade, Line = $"{company.Name} · {company.Kind}", Hint = company.Hint,
+                Grade = grade, Line = $"{_job.WorkplaceName(company)} · {company.Kind}", Hint = company.Hint,
                 RateText = $"합격률 {offer.ShownRate}%", Open = offer.State == OfferState.Open,
                 PayText = PayLine(offer, work), RateDetail = RateDetail(grade),
                 Notice = NoticeOf(offer.State), Apply = () => apply(grade),
