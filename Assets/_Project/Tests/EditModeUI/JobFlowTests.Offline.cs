@@ -715,6 +715,8 @@ namespace NthLife.UI.Tests
         [TestCase("reply")]
         [TestCase("stock")]
         [TestCase("money")]
+        [TestCase("propose")]
+        [TestCase("rejected")]
         public void OfflineSummaryComesAloneOverAnOpenScreen(string open)
         {
             using (TownRig rig = DatingRig(30))
@@ -741,6 +743,19 @@ namespace NthLife.UI.Tests
                 rig.Call("RollFamilyAtSlotEnd");
                 rig.Call("ShowFamilyCards");
                 Assert.That(CardTitle(rig), Is.EqualTo("데이트"));
+            }
+            else if (open == "propose")
+            {
+                rig.Call("ShowFamilyAtHome"); // 상대 이름은 마을을 그릴 때 정해져요
+                rig.Call("OnProposeMenu");
+                Assert.That(CardTitle(rig), Is.Not.Null, "청혼 장소 카드");
+            }
+            else if (open == "rejected")
+            {
+                rig.Call("ShowFamilyAtHome");
+                rig.Set("_loveRandom", new ConstantRandom(0.99));
+                rig.Call("OnProposed");
+                Assert.That(CardTitle(rig), Is.EqualTo("아직은 아니래요"));
             }
             else if (open == "reply")
             {

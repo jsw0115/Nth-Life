@@ -88,6 +88,7 @@ namespace NthLife.UI.Tests
             ("_loveRandom", false), ("_saveNotice", false), ("ShowRivalStep", true),
             ("_schoolEventsOff", false), ("_schoolEvents", false),
             ("OnSchoolDay", true), ("ConfirmMockTrade", true),
+            ("OnProposeMenu", true), ("OnProposed", true), ("ShowFamilyAtHome", true),
             ("OnQuizNext", true), ("OnQuizHelp", true), ("OnExamNext", true), ("OnExamHelp", true),
             ("OnWorkDay", true), ("get_JobSeekingYear", true), ("PassJobSeekingDayOffline", true),
             ("OpenCompanyCard", true), ("OpenLifePoints", true), ("SyncTeamRest", true), ("ShowInbox", true),
