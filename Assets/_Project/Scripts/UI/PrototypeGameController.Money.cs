@@ -8,7 +8,7 @@ namespace NthLife.UI
 {
     /// <summary>
     /// [돈] 메뉴와 돈 소식을 직장 마을에 이어요 (구현계획_돈메뉴 Task 6, 결정 140·141·143·354·370). 직장을 시작하면 돈 세션이
-    /// 생기고, HUD 돈 칩을 누르면 메뉴가 열려요. 메뉴와 소식 카드가 떠 있는 동안은 PopupOpen이라 날짜가 흐르지 않아요.
+    /// 생기고, HUD 돈 칩을 누르면 메뉴가 열려요. 소식 카드가 떠 있는 동안은 날짜가 흐르지 않고, 메뉴를 보는 동안은 흘러요 (E-10).
     /// 소식(폭락·적금 만기·복권 1·2등)은 카드로 한 장씩 차례로 떠요. 돈 메뉴 버튼은 모두 Guarded로 한 번만 처리해요.
     /// </summary>
     public sealed partial class PrototypeGameController
@@ -290,7 +290,7 @@ namespace NthLife.UI
         private bool TownOpen(bool jobSeeking = false)
         {
             return (Employed != null || jobSeeking) && _finance != null && _loop != null && _grade.gameObject.activeSelf
-                && !PopupOpen() && !_moneyMenu.gameObject.activeSelf // 메뉴를 보는 동안 시간은 흘러도 소식은 기다려요
+                && !PopupOpen() // [돈] 메뉴를 보는 동안 시간은 흘러도 소식은 기다려요
                 && _loop.Slot != null && _loop.DayIndex < _loop.DaysInSlot;
         }
 

@@ -115,6 +115,18 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 노후의 [돈] 메뉴는 닫히지 않아요. 카드를 다시 띄우는 Update가 메뉴를 창으로 봐야 해요.
+        [Test]
+        public void MoneyMenuStaysOpenInOldAge()
+        {
+            using (TownRig rig = Retired(out _, out _))
+            {
+                Click(rig, "돈 관리");
+                rig.Call("Update");
+                Assert.That(rig.Get<MoneyMenuView>("_moneyMenu").gameObject.activeSelf, Is.True);
+            }
+        }
+
         [Test]
         public void RetireAt60OpensOldAgeNotFinal()
         {

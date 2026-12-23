@@ -47,9 +47,10 @@ namespace NthLife.UI
             ShowHint();
         }
 
-        // 날짜가 흐르는지: 마을이 보이고 팝업(카드·[돈] 메뉴 포함)이 없을 때만이에요. 노후에는 흐르지 않아요 (결정 488).
+        // 날짜가 흐르는지: 마을이 보이고 카드가 없을 때만이에요. [돈] 메뉴는 보는 동안 흘러요 (E-10). 노후에는 흐르지
+        // 않아요 (결정 488).
         private bool TimeRuns() =>
-            _loop != null && !_touring && !Retired && _grade.gameObject.activeSelf && !PopupOpen();
+            _loop != null && !_touring && !Retired && _grade.gameObject.activeSelf && !CardOpen();
 
         private void HideBubbleUnderPopup()
         {

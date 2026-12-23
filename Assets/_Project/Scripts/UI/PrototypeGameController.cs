@@ -376,7 +376,10 @@ namespace NthLife.UI
             }
         }
 
-        private bool PopupOpen() =>
+        private bool PopupOpen() => CardOpen() || _moneyMenu.gameObject.activeSelf;
+
+        // [돈] 메뉴를 뺀 창이에요. 메뉴를 보는 동안에는 시간이 흘러서 (E-10), 날이 가는지는 이것으로 봐요.
+        private bool CardOpen() =>
             _hospital.gameObject.activeSelf || _earlyEnd.gameObject.activeSelf || _closetView.gameObject.activeSelf
             || _familyEvent.gameObject.activeSelf || _workCard.gameObject.activeSelf || _tapRush.gameObject.activeSelf
             || _achievements.gameObject.activeSelf; // 업적·출석 화면도 옷장처럼 시간이 멈춰요

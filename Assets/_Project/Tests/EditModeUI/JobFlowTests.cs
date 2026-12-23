@@ -2499,6 +2499,19 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // [돈] 메뉴를 보는 동안 시간은 흘러도, 밀린 가족 카드는 날보다 먼저예요 (E-10).
+        [Test]
+        public void DueFamilyCardComesUpOverTheMoneyMenu()
+        {
+            using (TownRig rig = WorkingRig())
+            {
+                rig.Call("OpenMoneyMenu", MoneyTab.Saving);
+                rig.Set("_loveNote", FamilyNote.Met);
+                rig.Call("Update");
+                Assert.That(CardTitle(rig), Is.Not.Null);
+            }
+        }
+
         private static TownRig WorkingRig()
         {
             TownRig rig = HiredRig();

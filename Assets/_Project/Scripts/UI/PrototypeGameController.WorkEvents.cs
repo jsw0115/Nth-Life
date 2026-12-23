@@ -42,7 +42,7 @@ namespace NthLife.UI
         // 뜬 사건의 남은 시간을 줄여요(실제 시간, E5). 마을이 가려졌거나 팝업이 떠 있으면 멈춰요 (E6).
         private void TickWorkEvents(float seconds)
         {
-            if (ShownWorkEvent() == null || !_grade.gameObject.activeSelf || PopupOpen())
+            if (ShownWorkEvent() == null || !_grade.gameObject.activeSelf || CardOpen())
             {
                 return;
             }
