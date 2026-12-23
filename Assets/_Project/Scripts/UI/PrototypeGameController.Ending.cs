@@ -54,11 +54,16 @@ namespace NthLife.UI
             return due;
         }
 
-        // 사직한 사람의 취준 해가 끝났으면(지원 시즌 앞) 예약·정년 나이를 보고 은퇴해요 (결정 491).
+        // 사직한 사람의 취준 해가 끝나(지원 시즌 앞) 은퇴할 차례인지예요. 꺼 둔 진행이 멈춘 곳의 이름도 이것을 봐요.
+        private bool RetireAfterPrepDue =>
+            _work != null && JobFlow.BeforeSlot(_job) == JobStep.OpenSeason && _work.RetireDue;
+
+        // 사직한 사람의 취준 해가 끝났으면 예약·정년 나이를 보고 은퇴해요 (결정 491).
         private void RetireAfterPrepYear()
         {
-            if (_work != null && JobFlow.BeforeSlot(_job) == JobStep.OpenSeason && _work.RetireIfDue())
+            if (RetireAfterPrepDue)
             {
+                _work.RetireIfDue();
                 RefreshMoneyChip(); // 취준 해에 칩이 꺼져 있었다면 은퇴로 켜져요 (MoneyOpen)
                 SaveLifeIfAllowed();
             }

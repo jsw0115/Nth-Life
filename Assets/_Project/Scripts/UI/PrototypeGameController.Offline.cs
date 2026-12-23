@@ -193,7 +193,14 @@ namespace NthLife.UI
                 return "선택 결과";
             }
 
+            return _session.IsEarlyEnded ? string.Empty : StepName(); // 조기 종료 팝업은 이름이 없어요
+        }
+
+        // 칸을 시작하기 전에 뜰 화면의 이름이에요: 엔딩 → 은퇴 → 직장 → 취업·대학 → 학교의 끝.
+        private string StepName()
+        {
             string step = WorkFlow.BeforeSlot(_work, EndingDue) == WorkStep.Ending ? UiText.StageName(WorkStep.Ending)
+                : RetireAfterPrepDue ? UiText.StageName(WorkStep.OldAge)
                 : Employed != null ? UiText.StageName(WorkFlow.BeforeSlot(_work))
                 : UiText.StageName(JobFlow.BeforeSlot(_job), _university.NextStep());
             return step.Length > 0 || !_session.IsSchoolLifeComplete ? step
