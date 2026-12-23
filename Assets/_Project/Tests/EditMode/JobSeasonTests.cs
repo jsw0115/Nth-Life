@@ -133,6 +133,8 @@ namespace NthLife.Tests
             }
 
             _job.OpenShop();
+            Assert.That(_school.FindChoice(JobPrepRules.RestId), Is.Not.Null);
+            Assert.That(_job.ToSave().attached, Is.False, "가게의 보기 거르기가 덮이지 않게 떼요");
             var restored = new JobSearchSession(_school, _admission, _univ, TestData.Bank(), new FakeRandom());
             restored.Restore(_job.ToSave());
             Assert.That((restored.Phase, restored.HadShop), Is.EqualTo((JobPhase.Shop, true)));

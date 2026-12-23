@@ -244,7 +244,7 @@ namespace NthLife.DataModels
 
         /// <summary>
         /// 자영업 가게 (게시판 13): 상태(0은 가게 없음), 종류, 자리 운(10억분의 1), 단계, 단골, 올해 순이익, 불경기, 이어진 적자,
-        /// 카드, 해마다 순이익, 창업 대출, 가게 빚, 문 연 칸, 지난 달 수, 60세에 계속하기. 예전 세이브는 모두 0이나 빈 목록이에요.
+        /// 카드, 해마다 순이익, 창업 대출, 가게 빚, 문 연 칸, 지난 달 수, 60세에 계속하기, 넘기기 예약. 예전 세이브는 모두 0이나 빈 목록이에요.
         /// </summary>
         public int shop_state;
         public int shop_kind;
@@ -262,6 +262,7 @@ namespace NthLife.DataModels
         public int shop_start_slot;
         public int shop_months;
         public bool shop_kept;
+        public bool shop_sale;
 
         /// <summary>
         /// 모든 칸을 새 기본값으로 되돌려요 (S10: 새 판·엔딩·조기 종료). 예전 칸도 같이 되돌려요.
@@ -316,6 +317,7 @@ namespace NthLife.DataModels
             shop_start_slot = fresh.shop_start_slot;
             shop_months = fresh.shop_months;
             shop_kept = fresh.shop_kept;
+            shop_sale = fresh.shop_sale;
         }
 
         private void ResetSlots(LifeData fresh)

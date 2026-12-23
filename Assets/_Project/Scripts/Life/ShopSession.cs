@@ -101,6 +101,9 @@ namespace NthLife.Life
         public bool YearEndPending => IsRunning && _school.IsYearComplete
             && Books.Years.Count < (_school.SlotsDone - _startSlot) / GameCalendar.SlotsPerYear;
 
+        /// <summary>해 중간에 넘기기로 해 둬서 올해 결산에 넘기는지예요.</summary>
+        public bool SalePending { get; private set; }
+
         /// <summary>60세가 넘어 [계속하기]·[가게 넘기기]를 처음 골라야 하는지예요.</summary>
         public bool AgeCard => CanSell && !_keptAfterSixty && !YearEndPending;
 
@@ -135,7 +138,8 @@ namespace NthLife.Life
         }
 
         /// <summary>
-        /// 하루가 지났어요. 월급날(25일)이면 장사·생활비·창업 대출을 셈하고 돌려줘요. 아니거나 은퇴했으면 null이에요.
+        /// 하루가 지났어요. 월급날(25일)이면 장사·생활비·창업 대출을 셈하고 돌려줘요. 아니거나 은퇴했으면 null이에요. 월급날이면
+        /// 돈 세션의 월급날까지 지난 뒤 <see cref="SettleDebt"/>를 불러요.
         /// </summary>
         public ShopMonth? PassDay(int slotInYear, int dayInSlot)
         {
@@ -155,13 +159,17 @@ namespace NthLife.Life
             }
 
             month.Installment = PayStartup(Startup.Due);
+            return month;
+        }
+
+        /// <summary>월급날의 마지막이에요: 남은 돈으로 가게 빚을 갚고, 빚이 창업 자금만큼 남으면 접어요.</summary>
+        public void SettleDebt()
+        {
             Repay();
             if (State == ShopState.Open && ShopRules.OverDebt(Books.Kind, Debt))
             {
                 Close();
             }
-
-            return month;
         }
 
         /// <summary>[더 버티기]예요.</summary>
@@ -188,9 +196,9 @@ namespace NthLife.Life
             {
                 Leave();
             }
-            else if (_school.Age >= RetirementRules.EndAge)
+            else if (SalePending || _school.Age >= RetirementRules.EndAge)
             {
-                Sell();
+                SellNow();
             }
 
             return report;
@@ -199,12 +207,18 @@ namespace NthLife.Life
         /// <summary>[계속하기]예요. 그 뒤로는 메뉴에서 넘겨요.</summary>
         public void KeepAfterSixty() => _keptAfterSixty = true;
 
-        /// <summary>가게를 넘기고 은퇴해요.</summary>
+        /// <summary>해가 끝나고 결산을 마친 자리에서 가게를 넘기고 은퇴해요 (60세 카드).</summary>
         public void Sell()
         {
+            Require(CanSell && _school.IsYearComplete && !YearEndPending, "결산을 마친 해 끝에 넘겨요.");
+            SellNow();
+        }
+
+        /// <summary>해 중간의 [가게 넘기기]예요. 올해를 결산하고 넘겨요.</summary>
+        public void ReserveSale()
+        {
             Require(CanSell, "가게는 60세부터 넘겨요.");
-            _school.AddMoney(SalePrice);
-            Retire();
+            SalePending = true;
         }
 
         /// <inheritdoc />
@@ -308,19 +322,28 @@ namespace NthLife.Life
             return report;
         }
 
-        // 접은 해가 끝났어요. 다음 취준 해가 끝나면 60세가 되는 나이면 바로 은퇴해요.
+        private void SellNow()
+        {
+            _school.AddMoney(SalePrice);
+            SalePending = false;
+            Retire();
+        }
+
+        // 접은 해가 끝났어요. 다음 취준 해가 끝나면 60세가 되는 나이면 다시 취업하지 않고 바로 은퇴해요.
         private void Leave()
         {
-            _school.EndWork();
-            Detach();
-            State = ShopState.Left;
             if (_school.Age >= WorkRules.RetireAge - 1)
             {
                 Retire();
+                return;
             }
+
+            _school.EndWork();
+            Detach();
+            State = ShopState.Left;
         }
 
-        // 은퇴하면 월급날이 없으니 남은 창업 대출을 한 번에 갚아요.
+        // 직장 은퇴처럼 일하는 해에 남아요. 월급날이 없으니 남은 창업 대출을 한 번에 갚아요.
         private void Retire()
         {
             long left = Startup.Balance;

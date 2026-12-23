@@ -63,6 +63,7 @@ namespace NthLife.Tests
             {
                 (int slot, int day) = s_paydays[_month++ % s_paydays.Length];
                 Assert.That(shop.PassDay(slot, day), Is.Not.Null);
+                shop.SettleDebt(); // 게임은 그 사이에 돈 세션의 월급날을 해요
             }
         }
 
@@ -245,6 +246,71 @@ namespace NthLife.Tests
             Assert.That((shop.State, shop.Startup.Balance), Is.EqualTo((ShopState.Retired, 0L)));
             Assert.That(school.Money, Is.EqualTo(money + 3_350_000 - loan));
             Assert.That(shop.PassDay(s_paydays[0].slot, s_paydays[0].day), Is.Null);
+        }
+
+        // 빚 갚기는 돈 세션의 월급날 뒤예요. 먼저 갚으면 대출·적금을 낼 돈이 없어져요.
+        [Test]
+        public void PaydayLeavesMoneyForOtherBillsBeforeRepayingDebt()
+        {
+            ShopSession shop = Opened(ShopKind.Cafe, 0.0, CafeOwn, out SchoolLifeSession school);
+            Months(shop, 3);
+            shop.Close();
+            long debt = shop.Debt;
+            school.AddMoney(100_000_000);
+
+            (int slot, int day) = s_paydays[3];
+            shop.PassDay(slot, day);
+            Assert.That(shop.Debt, Is.EqualTo(debt), "아직 안 갚아요");
+            shop.SettleDebt();
+
+            Assert.That(shop.Debt, Is.Zero);
+        }
+
+        // 해 중간에 넘기기로 하면 그해를 결산하고 넘겨요 (학자금·올해 순이익을 빼먹지 않아요).
+        [Test]
+        public void ReservedSaleHappensAtYearEnd()
+        {
+            ShopSession shop = Opened(ShopKind.Cafe, 0.5, 30_000_000, out SchoolLifeSession school);
+            Assert.Throws<InvalidOperationException>(() => shop.ReserveSale(), "60세부터예요");
+            Age(school, 60);
+            Months(shop, 1);
+            shop.ReserveSale();
+            Assert.That((shop.State, shop.SalePending), Is.EqualTo((ShopState.Open, true)));
+            Year(school);
+
+            shop.Settle();
+
+            Assert.That((shop.State, shop.Books.Years.Count, shop.Startup.Balance),
+                Is.EqualTo((ShopState.Retired, 1, 0L)));
+        }
+
+        // 어떻게 은퇴하든 직장 은퇴처럼 일하는 해에 남고 보기 거르기도 같아요. 되살려도 그대로예요.
+        [TestCase(true)]
+        [TestCase(false)]
+        public void RetiredShopRestoresTheSameWay(bool sold)
+        {
+            ShopSession shop = Opened(ShopKind.Cafe, 0.5, 100_000_000, out SchoolLifeSession school);
+            Age(school, sold ? 60 : 59);
+            if (!sold)
+            {
+                shop.Close();
+            }
+
+            Year(school);
+            shop.Settle();
+            if (sold)
+            {
+                shop.Sell();
+            }
+
+            Assert.That((shop.State, school.IsWorkPhase), Is.EqualTo((ShopState.Retired, true)));
+            var life = new LifeData();
+            shop.ToSave(life);
+            var restored = new ShopSession(school, shop.StudentLoan, new ConstantRandom(0.5));
+            restored.Restore(life);
+            Assert.That(restored.State, Is.EqualTo(ShopState.Retired));
+            Assert.That(school.OptionsAt(Place.Home, school.SlotsDone).Select(c => c.id),
+                Is.EqualTo(new[] { WorkSession.RestId }));
         }
 
         [Test]

@@ -34,6 +34,7 @@ namespace NthLife.Life
             life.shop_start_slot = _startSlot;
             life.shop_months = _months;
             life.shop_kept = _keptAfterSixty;
+            life.shop_sale = SalePending;
         }
 
         /// <summary>
@@ -63,7 +64,8 @@ namespace NthLife.Life
             _startSlot = life.shop_start_slot;
             _months = life.shop_months;
             _keptAfterSixty = life.shop_kept;
-            if (IsRunning)
+            SalePending = life.shop_sale;
+            if (IsRunning || state == ShopState.Retired)
             {
                 Attach();
             }
@@ -78,7 +80,7 @@ namespace NthLife.Life
                 && life.shop_loss_streak < ShopRules.AskMonths && life.shop_debt >= 0 && life.shop_months >= 0
                 && life.shop_loan_months <= ShopRules.LoanMonths
                 && life.shop_start_slot >= 0 && life.shop_start_slot <= _school.SlotsDone;
-            bool working = life.shop_state == (int)ShopState.Open || life.shop_state == (int)ShopState.Closed;
+            bool working = life.shop_state != (int)ShopState.Left;
             return shape && counts && (!working || _school.IsWorkPhase);
         }
     }

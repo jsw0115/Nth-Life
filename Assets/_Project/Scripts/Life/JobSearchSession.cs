@@ -293,6 +293,7 @@ namespace NthLife.Life
             InterviewStudyPending = false;
             HadShop = true;
             Phase = JobPhase.Shop;
+            Detach(); // 가게가 자기 보기 거르기를 붙여요
         }
 
         /// <summary>가게를 열 돈이 없거나 미루면 진로를 다시 골라요.</summary>
