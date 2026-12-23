@@ -152,7 +152,7 @@ namespace NthLife.UI
         /// <summary>
         /// 동적으로 만든 자식을 지워요.
         /// </summary>
-        protected static void Clear(Transform container)
+        protected internal static void Clear(Transform container)
         {
             for (int i = container.childCount - 1; i >= 0; i--)
             {

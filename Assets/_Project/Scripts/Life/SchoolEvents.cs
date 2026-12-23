@@ -98,6 +98,9 @@ namespace NthLife.Life
             _random = random ?? throw new ArgumentNullException(nameof(random));
         }
 
+        /// <summary>고른 사건 수예요 (게시판 34).</summary>
+        public int Done { get; private set; }
+
         /// <summary>"할 일"에 남은 사건이에요.</summary>
         public IReadOnlyList<SchoolEvent> Missed => _events.FindAll(e => e.Missed);
 
@@ -142,6 +145,7 @@ namespace NthLife.Life
                 school.ClaimBubble(reward.Ability.Value);
             }
 
+            Done++;
             WorkRules.AddSurvival(school, GaugeType.Stamina, reward.Stamina);
             WorkRules.AddSurvival(school, GaugeType.Mental, reward.Mental);
             school.AddMoney(reward.Money);
@@ -163,8 +167,9 @@ namespace NthLife.Life
             _events.SelectMany(e => new[] { (int)e.Kind, e.Day, (int)e.Subject, e.Missed ? 1 : 0 }).ToList();
 
         /// <summary>저장한 값으로 되살려요. 읽을 수 없는 사건은 버려요 (사건 때문에 판을 버리지 않아요).</summary>
-        public void Restore(List<int> data)
+        public void Restore(List<int> data, int done = 0)
         {
+            Done = Math.Max(0, done);
             _events.Clear();
             for (int i = 0; data != null && i + SavedFields <= data.Count; i += SavedFields)
             {

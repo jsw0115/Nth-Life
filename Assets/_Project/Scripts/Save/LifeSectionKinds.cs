@@ -45,10 +45,14 @@ namespace NthLife.Save
         public string Name => "학교 사건";
 
         /// <inheritdoc />
-        public void Capture(LifeData life) => life.school_events = _events.ToSave();
+        public void Capture(LifeData life)
+        {
+            life.school_events = _events.ToSave();
+            life.school_events_done = _events.Done;
+        }
 
         /// <inheritdoc />
-        public void Restore(LifeData life) => _events.Restore(life.school_events);
+        public void Restore(LifeData life) => _events.Restore(life.school_events, life.school_events_done);
     }
 
     /// <summary>

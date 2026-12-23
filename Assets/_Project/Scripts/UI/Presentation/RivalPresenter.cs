@@ -18,6 +18,13 @@ namespace NthLife.UI
             };
         }
 
+        /// <summary>취업학교의 고3은 모의고사 대신 현장 실습 카드예요 (게시판 82).</summary>
+        public static FamilyPopupData Practice(Rival r) => new FamilyPopupData
+        {
+            Title = "현장 실습",
+            Message = $"공장과 회사에 실습을 나갔어요\n{r.Name}은 모의고사를 봤대요\n\"나도 곧 따라갈게.\"",
+        };
+
         /// <summary>모의고사 앞의 내기 카드예요 (게시판 3-1-6). 받기·피하기를 골라요.</summary>
         public static WorkCardData Bet(Rival r, Action accept, Action skip)
         {

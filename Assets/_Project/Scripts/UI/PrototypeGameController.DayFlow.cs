@@ -32,6 +32,7 @@ namespace NthLife.UI
             if (!TimeRuns())
             {
                 HideBubbleUnderPopup();
+                HidePlanBar();
                 return;
             }
 
@@ -60,6 +61,7 @@ namespace NthLife.UI
         private void Advance(float seconds)
         {
             TickTown(seconds);
+            HideStalePlanBar();
 
             // 직장 사건 말풍선은 배속과 관계없이 실제 시간으로 줄어요 (구현계획_직장말풍선 E5). 멈칫하거나 앱으로 돌아온
             // 프레임에 말풍선이 한꺼번에 사라지지 않게 한 번에 MaxStep까지만 흘려요.

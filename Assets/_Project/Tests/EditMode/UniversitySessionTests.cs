@@ -315,7 +315,7 @@ namespace NthLife.Tests
             long money = _school.Money;
             int stamina = _school.Gauges.Get(GaugeType.Stamina);
             _univ.TakeLeave(LeaveKind.PartTimeYear);
-            Assert.That(_school.Money, Is.EqualTo(money + 3000000));
+            Assert.That(_school.Money, Is.EqualTo(money + UniversityRules.PartTimeYearPay));
             Assert.That(_school.Gauges.Get(GaugeType.Stamina), Is.EqualTo(stamina - 15));
         }
 
@@ -332,6 +332,28 @@ namespace NthLife.Tests
             }
 
             Assert.That(asked, Is.EqualTo(new[] { false, true, false, true }));
+        }
+
+        [Test] // 1학기·2학기만 학점을 세요 (게시판 22)
+        public void OnlyTermSlotsAreGraded()
+        {
+            Enroll("female");
+            PlaySlots(GameCalendar.SlotsPerYear);
+            Assert.That(_univ.ToSave().grade_terms, Is.EqualTo(2));
+            Assert.That(_univ.Grade, Is.Not.Null);
+        }
+
+        [Test] // 전공 공부 A, 다른 공부 B, 그 밖 C. 평균 3.5부터 A, 2.5부터 B (91차 668)
+        public void TermPointsAndLetters()
+        {
+            var major = new ChoiceData { id = "choice_univ_major_reading", category = "study" };
+            Assert.That(UniversityRules.TermPoints(major), Is.EqualTo(UniversityRules.GradeAPoints));
+            var other = new ChoiceData { category = "study" };
+            Assert.That(UniversityRules.TermPoints(other), Is.EqualTo(UniversityRules.GradeBPoints));
+            Assert.That(UniversityRules.TermPoints(null), Is.EqualTo(UniversityRules.GradeCPoints));
+            Assert.That(UniversityRules.GradeLetter(3.5), Is.EqualTo('A'));
+            Assert.That(UniversityRules.GradeLetter(2.5), Is.EqualTo('B'));
+            Assert.That(UniversityRules.GradeLetter(2.4), Is.EqualTo('C'));
         }
 
         [Test]

@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using NUnit.Framework;
 using NthLife.DataModels;
@@ -160,6 +161,26 @@ namespace NthLife.Tests
             {
                 admission.FinishArea(area, 0);
             }
+        }
+
+        [Test] // 취업학교만 수능 없이 [바로 취업]으로 가고, 저장해도 이어져요 (게시판 82)
+        public void VocationalSchoolCanGoStraightToWork()
+        {
+            AdmissionSession general = Admission(FinishedSchool(TestData.GeneralHigh));
+            Assert.That(general.CanGoStraightToWork, Is.False);
+            Assert.Throws<InvalidOperationException>(() => general.GoStraightToWork());
+
+            SchoolLifeSession school = FinishedSchool(AdmissionSession.VocationalSchoolId);
+            AdmissionSession admission = Admission(school);
+            admission.GoStraightToWork();
+            Assert.That(admission.Phase, Is.EqualTo(AdmissionPhase.Result));
+            Assert.That(admission.SkippedCollege, Is.True);
+            Assert.That(admission.Exam, Is.Null);
+
+            AdmissionSession resumed = Admission(school);
+            resumed.Restore(admission.ToSave());
+            Assert.That(resumed.Phase, Is.EqualTo(AdmissionPhase.Result));
+            Assert.That(resumed.SkippedCollege, Is.True);
         }
 
         [Test]

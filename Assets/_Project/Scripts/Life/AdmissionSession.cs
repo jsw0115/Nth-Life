@@ -111,6 +111,26 @@ namespace NthLife.Life
         /// <summary>진학 안 함을 골랐는지.</summary>
         public bool SkippedCollege { get; private set; }
 
+        /// <summary>취업학교 id예요 (결정 90).</summary>
+        public const string VocationalSchoolId = "school_vocational_high";
+
+        /// <summary>고3 겨울에 수능 없이 바로 취업 준비로 갈 수 있는지예요. 취업학교만이에요 (게시판 82).</summary>
+        public bool CanGoStraightToWork => Phase == AdmissionPhase.PickTrack && RetakeCount == 0
+            && _school.IsSchoolLifeComplete && !_school.IsEarlyEnded
+            && _school.EnrolledSchoolId == VocationalSchoolId;
+
+        /// <summary>수능 없이 입학 결과(진학 안 함)로 가요 (게시판 82).</summary>
+        public void GoStraightToWork()
+        {
+            if (!CanGoStraightToWork)
+            {
+                throw new InvalidOperationException("지금은 바로 취업할 수 없어요.");
+            }
+
+            SkippedCollege = true;
+            Phase = AdmissionPhase.Result;
+        }
+
         /// <summary>전문대에 떨어졌는지. 재수 전까지 다시 지원할 수 없어요 (화면 명세 11-3, 결정 254).</summary>
         public bool JuniorCollegeRejected => _rejected.Contains(RejectKey(_universities.JuniorCollege.id, null));
 
@@ -389,7 +409,8 @@ namespace NthLife.Life
         {
             bool valid = Enum.IsDefined(typeof(AdmissionPhase), data.phase) && data.retake_count >= 0
                 && data.rejected != null && !data.rejected.Contains(null)
-                && data.has_exam == (data.phase != (int)AdmissionPhase.PickTrack && !InExam(data))
+                && (WentStraightToWork(data)
+                    || data.has_exam == (data.phase != (int)AdmissionPhase.PickTrack && !InExam(data)))
                 && ExamScoresFit(data) && data.area_starts >= 0
                 && (!data.has_exam || (_school.EnrolledSchoolId != null && IsKnownExam(data)))
                 && IsKnownEnrollment(data);
@@ -398,6 +419,10 @@ namespace NthLife.Life
                 throw new ArgumentException("입시 세이브의 값이 맞지 않아요.", nameof(data));
             }
         }
+
+        // [바로 취업]은 수능 없이 입학 결과에 있어요 (게시판 82).
+        private static bool WentStraightToWork(AdmissionSaveData data) =>
+            data.phase == (int)AdmissionPhase.Result && data.skipped_college && !data.has_exam;
 
         private static bool InExam(AdmissionSaveData data) => data.phase == (int)AdmissionPhase.Exam;
 

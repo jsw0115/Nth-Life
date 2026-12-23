@@ -655,12 +655,18 @@ namespace NthLife.UI
             return _session.Gauges.LowestSurvival() <= 0 ? "쓰러졌어요. 다음 칸은 입원해요" : string.Empty;
         }
 
+        // 취업학교는 우대 조건을 함께 적어요 (게시판 82).
+        private static string SchoolBonusText(SchoolData school) =>
+            school.id != AdmissionSession.VocationalSchoolId ? school.bonus_text
+            : $"{school.bonus_text} · 기술 {HiringRules.VocationalTechnicalMin}이면 합격률 "
+                + $"+{HiringRules.VocationalPreferred}%p";
+
         private static SchoolCardData SchoolCard(SchoolData school, bool affordable, Action<string> pick)
         {
             return new SchoolCardData
             {
                 Name = school.name,
-                Bonus = school.bonus_text,
+                Bonus = SchoolBonusText(school),
                 Condition = school.tuition == 0 ? "입학금 무료" : "입학금 " + UiText.Won(school.tuition),
                 Eligible = affordable,
                 State = affordable ? "입학 가능" : "돈 부족",
@@ -673,7 +679,7 @@ namespace NthLife.UI
             SchoolData school = Array.Find(_schools.schools, item => item.id == _session.EnrolledSchoolId);
             data.Headline = "고교 졸업!";
             data.Title = school != null ? $"{school.name} 졸업" : "졸업";
-            data.Bonus = school?.bonus_text ?? string.Empty;
+            data.Bonus = school == null ? string.Empty : SchoolBonusText(school);
             data.Preferred = school != null ? Preferred(school) : string.Empty;
             data.CanTour = school != null;
         }

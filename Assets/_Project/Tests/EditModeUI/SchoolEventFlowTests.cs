@@ -69,5 +69,20 @@ namespace NthLife.UI.Tests
         private static SchoolEvents Events(TownRig rig) => rig.Get<SchoolEvents>("_schoolEvents");
 
         private static bool CardShown(TownRig rig) => rig.Get<WorkCardPopup>("_workCard").gameObject.activeSelf;
+
+        [Test] // 장소를 누르면 다음에 할 일을 고를 수 있고, 고르면 예약돼요 (게시판 1)
+        public void TappingAPlaceOffersWhatToDoNext()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                rig.Call("OnPlaceTapped", Place.Academy);
+                var bar = rig.Get<PlacePlanBar>("_planBar");
+                Assert.That(bar, Is.Not.Null);
+                Assert.That(bar.gameObject.activeSelf, Is.True);
+                bar.GetComponentInChildren<UnityEngine.UI.Button>().onClick.Invoke();
+                Assert.That(rig.Loop.Reserved, Is.Not.Empty);
+                Assert.That(bar.gameObject.activeSelf, Is.False);
+            }
+        }
     }
 }

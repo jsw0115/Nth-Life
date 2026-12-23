@@ -36,11 +36,12 @@ namespace NthLife.UI.Tests
                 }),
                 ["사직 뒤 취준"] = (() => ResignedRig(false), new[] { "prep_years_at_resign" }),
                 ["노후"] = (OldAgeRig, new[] { "spending_level", "child_helped" }),
-                ["학교 사건"] = (SchoolEventRig, new[] { "school_events" }),
+                ["학교 사건"] = (SchoolEventRig, new[] { "school_events", "school_events_done" }),
                 ["지난 카드"] = (() => TownRig.AtAcademy(), new[] { "card_year", "last_cards" }),
                 ["수능 본 뒤"] = (ExamDoneRig, new[] { "cut_version", "delegate_play" }),
                 ["휴학 거절"] = (RefusedLeaveRig, new[] { "refused_slot" }),
                 ["할 일 예약"] = (ReservedRig, new[] { "reserved_id" }),
+                ["학점"] = (GradedRig, new[] { "grade_points", "grade_terms", "grade_last" }),
             };
 
         private static readonly string[] s_newKeys = s_oldSaves.Values.SelectMany(s => s.Keys).ToArray();
@@ -288,7 +289,10 @@ namespace NthLife.UI.Tests
         private static TownRig SchoolEventRig()
         {
             TownRig rig = TownRig.AtAcademy();
-            rig.Get<SchoolEvents>("_schoolEvents").Restore(new List<int> { (int)SchoolEventKind.Class, 20, 0, 1 });
+            var events = rig.Get<SchoolEvents>("_schoolEvents");
+            int kind = (int)SchoolEventKind.Class;
+            events.Restore(new List<int> { kind, 20, 0, 1, kind, 40, 0, 1 });
+            events.Choose(events.Missed[0], 0, rig.Session);
             return rig;
         }
 
@@ -297,6 +301,14 @@ namespace NthLife.UI.Tests
             TownRig rig = TownRig.Build();
             EnterUniversity(rig, "female");
             rig.Call("OnLeaveDeclined");
+            return rig;
+        }
+
+        private static TownRig GradedRig()
+        {
+            TownRig rig = RefusedLeaveRig();
+            rig.Session.Choose(rig.Session.BeginSlot().Affordable[0]); // 2학년 1학기 칸
+            rig.Call("NextSlot"); // 다음 칸의 카드를 저장해서 옛 세이브도 같은 카드예요
             return rig;
         }
 

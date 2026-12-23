@@ -35,6 +35,10 @@ namespace NthLife.Life
         public int Ability;
         public int CareerYears;
         public bool Intern;
+        /// <summary>알바 1년 휴학을 했는지 (게시판 23).</summary>
+        public bool PartTimeYear;
+        /// <summary>대학 졸업 학점이 A인지 (게시판 22).</summary>
+        public bool GradeA;
         public int Certificates;
         public bool InterviewStudy;
         public bool Suit;
@@ -66,6 +70,12 @@ namespace NthLife.Life
         public const int CareerPerYear = 2;
         public const int CareerMax = 10;
         public const int InternCareer = 2;
+
+        /// <summary>알바 1년 휴학의 경력 보정. 초안 (게시판 23, 91차 668).</summary>
+        public const int PartTimeYearCareer = 2;
+
+        /// <summary>졸업 학점 A의 합격률 보정. 초안 (게시판 22, 91차 668).</summary>
+        public const int GradeABonus = 2;
         public const int CertificateEach = 3;
         public const int CertificateMax = 9;
 
@@ -177,7 +187,7 @@ namespace NthLife.Life
 
         /// <summary>
         /// 표시 합격률의 항목별 값이에요 (게시판 12). 순서: 기본, 대학, 취업학교, 능력, 경력, 자격증, 코딩, 전공,
-        /// 면접 스터디, 정장, 회사원 연습 (뒤의 셋은 이 구현에서 새로 더한 제안값).
+        /// 면접 스터디, 정장, 회사원 연습 (뒤의 셋은 이 구현에서 새로 더한 제안값), 학점.
         /// </summary>
         public static int[] RateParts(HireProfile p, string companyGrade, int? codingScore)
         {
@@ -185,10 +195,11 @@ namespace NthLife.Life
             {
                 BaseRate(companyGrade), UniversityBonus(p.UniversityGrade),
                 p.VocationalPreferred ? VocationalPreferred : 0, Adjust(p.Ability),
-                CareerBonus(p.CareerYears, p.Intern), Math.Min(p.Certificates * CertificateEach, CertificateMax),
+                CareerBonus(p.CareerYears, p.Intern, p.PartTimeYear), Math.Min(p.Certificates * CertificateEach, CertificateMax),
                 p.Career == Career.Developer && codingScore.HasValue ? Adjust(codingScore.Value) : 0,
                 p.MajorMatch ? MajorMatchBonus : 0, p.InterviewStudy ? InterviewStudyBonus : 0,
                 p.Suit ? SuitBonus : 0, p.Career == Career.Office ? p.PracticeLevel * OfficePracticeBonus : 0,
+                p.GradeA ? GradeABonus : 0,
             };
         }
 
@@ -253,8 +264,10 @@ namespace NthLife.Life
         }
 
         // 경력 보정: 경력 연수 × 2 + 인턴 2, 최대 10 (구현 계획 R17).
-        private static int CareerBonus(int years, bool intern) =>
-            Math.Min(years * CareerPerYear + (intern ? InternCareer : 0), CareerMax);
+        // shortcut: ChoiceBonus의 인턴 표시는 알바 휴학 경력을 안 봐서 상한(10) 근처에서만 2 크게 보여요.
+        private static int CareerBonus(int years, bool intern, bool partTime = false) =>
+            Math.Min(years * CareerPerYear + (intern ? InternCareer : 0) + (partTime ? PartTimeYearCareer : 0),
+                CareerMax);
 
         private static int IndexOf(string grade)
         {

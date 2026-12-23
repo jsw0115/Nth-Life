@@ -276,6 +276,7 @@ namespace NthLife.UI
             _admissionSession = new AdmissionSession(_session, _schools, _universities, _random, _delegateRandom);
             _admissionPresenter = new AdmissionPresenter(_session, _admissionSession, _rules, _schools, _universities);
             _university = new UniversitySession(_session, _admissionSession, _universities, _random);
+            _university.TermGraded += letter => _grade.Map.Float($"이번 학기 학점 {letter}");
             _universityPresenter = new UniversityPresenter(_session, _university, _rules);
             _presenter.SetUniversity(_university);
             NewJob(); // 직장·돈을 비우고 발표자의 직장도 비워요
@@ -661,6 +662,7 @@ namespace NthLife.UI
             }
 
             _grade.Map.Bubble(string.Empty);
+            ShowPlanBar(place);
             if (queue)
             {
                 _grade.Map.SetNext(_loop.Queued);
@@ -814,6 +816,14 @@ namespace NthLife.UI
         // 수능을 시작해요. 고른 성향을 바로 저장해요 (S3 ③).
         private void OnTrackPicked(string track)
         {
+            if (track == AdmissionPresenter.WorkKey)
+            {
+                _admissionSession.GoStraightToWork();
+                SaveLifeIfAllowed();
+                ShowEnrollResult();
+                return;
+            }
+
             _admissionSession.StartExam(track);
             SaveLifeIfAllowed();
             ShowExamArea();

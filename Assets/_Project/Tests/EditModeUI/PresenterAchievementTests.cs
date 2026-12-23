@@ -16,10 +16,10 @@ namespace NthLife.UI.Tests
         public void SetUp() => _account = new AccountData();
 
         [Test]
-        public void ScreenHasEighteenLinesInOrder()
+        public void ScreenHasNineteenLinesInOrder()
         {
             AchievementScreenData data = AchievementPresenter.Screen(_account);
-            Assert.That(data.Lines.Count, Is.EqualTo(17), "켜지지 않은 업적은 빼요 (게시판 33)");
+            Assert.That(data.Lines.Count, Is.EqualTo(19), "켜지지 않은 업적은 빼요 (게시판 33)");
             Assert.That(data.Lines[0].Name, Is.EqualTo("회사의 등불"));
             Assert.That(data.Lines[0].Condition, Is.EqualTo("누적 야근 50번"));
             Assert.That(data.Lines.Any(l => l.Done), Is.False);

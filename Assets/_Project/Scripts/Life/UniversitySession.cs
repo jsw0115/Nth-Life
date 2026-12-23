@@ -77,6 +77,9 @@ namespace NthLife.Life
         private int _offerSlot = -1;
         private int _billSlot = -1;
         private int _refusedSlot = -1; // 휴학을 거절한 칸 (게시판 6)
+        private int _gradePoints; // 학기 학점 점수 합 (게시판 22)
+        private int _gradeTerms;
+        private int _lastPoints; // 바로 앞 학기 점수. A면 다음 학기에 장학금이 더해져요
         private readonly List<LeaveKind> _leaveKinds = new List<LeaveKind>();
 
         /// <summary>
@@ -91,6 +94,29 @@ namespace NthLife.Life
             // 칸마다 굴리는 확률은 한 해 4칸에 맞춰 줄여서 한 해 확률을 3칸 때와 같게 해요 (결정 406).
             _family = new FamilyEventDirector(random, SlotWeight.PerSlotChance(UniversityRules.MeetChance),
                 SlotWeight.PerSlotChance(UniversityRules.BreakupChance));
+            _school.SlotCompleted += GradeTerm;
+        }
+
+        /// <summary>학기 칸이 끝나 학점이 매겨질 때 불러요 (학점 글자).</summary>
+        public event Action<char> TermGraded;
+
+        /// <summary>졸업 학점 글자예요. 학기를 아직 하나도 안 마쳤으면 null이에요.</summary>
+        public char? Grade =>
+            _gradeTerms == 0 ? (char?)null : UniversityRules.GradeLetter((double)_gradePoints / _gradeTerms);
+
+        // 1학기·2학기 칸만 세요. 방학·휴학·계절학기는 안 세요 (게시판 22).
+        private void GradeTerm(ChoiceData choice)
+        {
+            int inYear = (_school.SlotsDone - 1) % GameCalendar.SlotsPerYear;
+            if (!Started || _school.Stage != UniversityStage || (inYear != 0 && inYear != 2))
+            {
+                return;
+            }
+
+            _lastPoints = UniversityRules.TermPoints(choice);
+            _gradePoints += _lastPoints;
+            _gradeTerms++;
+            TermGraded?.Invoke(UniversityRules.GradeLetter(_lastPoints));
         }
 
         /// <summary>시작했는지.</summary>
@@ -124,6 +150,9 @@ namespace NthLife.Life
         // 종류를 모르는 휴학 가운데 병역이 아닌 수예요. 옛 세이브는 병역을 마쳤으면 그중 하나를 병역으로 쳐요 (게시판 10).
         private int UnknownOwnLeaves => LeaveCount - _leaveKinds.Count
             - (MilitaryServed && !_leaveKinds.Contains(LeaveKind.Military) ? 1 : 0);
+
+        /// <summary>알바 1년 휴학을 한 적이 있는지. 취업 합격률의 경력으로 쳐요 (게시판 23).</summary>
+        public bool PartTimeYearTaken => _leaveKinds.Contains(LeaveKind.PartTimeYear);
 
         /// <summary>병역을 마쳤는지.</summary>
         public bool MilitaryServed { get; private set; }
@@ -230,7 +259,8 @@ namespace NthLife.Life
         /// </summary>
         public TermBill CurrentBill()
         {
-            int scholarship = UniversityRules.ScholarshipPerTerm(_school.WealthTier);
+            int scholarship = UniversityRules.ScholarshipPerTerm(_school.WealthTier)
+                + (_lastPoints == UniversityRules.GradeAPoints ? UniversityRules.MeritScholarship : 0);
             int net = Math.Max(0, UniversityRules.TuitionPerTerm - scholarship);
             return new TermBill(UniversityRules.TuitionPerTerm, scholarship, net, UniversityRules.LivingLoanPerTerm,
                 _school.Money < net);
@@ -407,6 +437,9 @@ namespace NthLife.Life
                 offer_slot = _offerSlot,
                 refused_slot = _refusedSlot,
                 bill_slot = _billSlot,
+                grade_points = _gradePoints,
+                grade_terms = _gradeTerms,
+                grade_last = _lastPoints,
                 dating = Dating,
                 breakups = Breakups,
             };
@@ -438,6 +471,10 @@ namespace NthLife.Life
             _offerSlot = data.offer_slot;
             _refusedSlot = data.refused_slot;
             _billSlot = data.bill_slot;
+            // 학점은 덤이라 이상한 값은 버리고 0부터 다시 세요. 옛 세이브도 불러온 뒤 학기부터 세요.
+            _gradeTerms = Math.Max(0, data.grade_terms);
+            _gradePoints = _gradeTerms > 0 ? Math.Max(0, data.grade_points) : 0;
+            _lastPoints = Math.Max(0, data.grade_last);
             _family.Restore(data.dating, data.breakups);
         }
 

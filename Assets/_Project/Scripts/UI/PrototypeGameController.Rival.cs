@@ -39,6 +39,10 @@ namespace NthLife.UI
             {
                 ShowRivalCard(RivalPresenter.Intro(_rival));
             }
+            else if (_session.EnrolledSchoolId == AdmissionSession.VocationalSchoolId)
+            {
+                ShowRivalCard(RivalPresenter.Practice(_rival));
+            }
             else
             {
                 ShowCard(RivalPresenter.Bet(_rival, () => Guarded(() => OnRivalBet(true)),

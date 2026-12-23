@@ -319,6 +319,11 @@ namespace NthLife.DataModels
         public List<int> leave_kinds = new List<int>();
         /// <summary>휴학을 거절한 칸 (없으면 -1, 게시판 6).</summary>
         public int refused_slot = -1;
+
+        /// <summary>학기 학점 점수 합, 매긴 학기 수, 바로 앞 학기 점수 (게시판 22). 옛 세이브는 0이에요.</summary>
+        public int grade_points;
+        public int grade_terms;
+        public int grade_last;
     }
 
     /// <summary>

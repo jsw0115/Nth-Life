@@ -66,6 +66,16 @@ namespace NthLife.UI
             return any;
         }
 
+        // 학생 업적은 학교를 다니는 동안 지금 값을 보고 살펴요. 이미 받았으면 아무것도 안 해요 (게시판 34).
+        private void CheckSchoolAchievements()
+        {
+            bool student = _session?.TownStage == "high" || _session?.TownStage == "university";
+            if (student && _book != null && _schoolEvents != null)
+            {
+                GrantAll(AchievementJudge.School(_schoolEvents.Done, _session.History, _session.HighSchoolSlots));
+            }
+        }
+
         // 직장 세션 숫자와 가진 주식·집으로 채운 업적을 받아요. 월급날·사건 뒤·결산 뒤에 불러요. 없는 세션은 건너뛰어요.
         private void CheckWorkAchievements()
         {
@@ -90,6 +100,7 @@ namespace NthLife.UI
         // 칸이 끝난 사이에는 기다려요: 칸 끝 효과 글자를 덮지 않게 다음 칸에서 떠요.
         private void ShowAchievementNews()
         {
+            CheckSchoolAchievements();
             bool none = _attendanceNews.Length == 0 && _achievementNews.Count == 0;
             bool townOpen = _loop != null && _loop.Slot != null && _grade.gameObject.activeSelf && !PopupOpen();
             if (none || !townOpen)

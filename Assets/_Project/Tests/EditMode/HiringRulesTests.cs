@@ -62,6 +62,11 @@ namespace NthLife.Tests
         {
             HireProfile first = Profile("S", 80, 0, 0, false, true, true);
             Assert.That(HiringRules.ShownRate(first, "S", 80), Is.EqualTo(37));
+            first.GradeA = true;
+            first.PartTimeYear = true;
+            Assert.That(HiringRules.ShownRate(first, "S", 80), Is.EqualTo(41), "학점 A +2, 알바 휴학 경력 +2");
+            first.GradeA = false;
+            first.PartTimeYear = false;
             first.InterviewStudy = true;
             first.Suit = true;
             Assert.That(HiringRules.ShownRate(first, "S", 80), Is.EqualTo(40));

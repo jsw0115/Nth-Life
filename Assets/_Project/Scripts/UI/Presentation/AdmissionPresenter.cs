@@ -67,8 +67,22 @@ namespace NthLife.UI
                 });
             }
 
+            if (_admission.CanGoStraightToWork)
+            {
+                data.Tracks.Add(new TrackCardData
+                {
+                    Key = WorkKey, Name = "바로 취업",
+                    Description = $"수능 없이 취업 준비로 가요 · 기술 {HiringRules.VocationalTechnicalMin}이면 "
+                        + $"합격률 +{HiringRules.VocationalPreferred}%p",
+                    Pick = () => pick(WorkKey),
+                });
+            }
+
             return data;
         }
+
+        /// <summary>[바로 취업] 카드의 키예요. 수능 성향이 아니에요 (게시판 82).</summary>
+        public const string WorkKey = "work";
 
         /// <summary>등급 기준 한 줄이에요. 모의고사와 수능 결과가 같은 줄을 써요 (게시판 14).</summary>
         public static string CutLine(bool artsMajor, int cutVersion)
