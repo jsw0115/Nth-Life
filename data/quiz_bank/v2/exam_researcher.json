@@ -96,7 +96,7 @@
     "13g"
    ],
    "answer_index": 4,
-   "explanation": "가장 큰 값에서 가장 작은 값을 빼서 57 - 44 = 13g예요.",
+   "explanation": "가장 큰 값에서 가장 작은 값을 빼서 57 - 44 = 13g이에요.",
    "template": "r_e_range"
   },
   {
@@ -727,7 +727,7 @@
    "id": "eq_r_e46",
    "career": "researcher",
    "difficulty": "easy",
-   "text": "절대 온도를 섭씨온도 + 273으로 어림해 계산해요. 섭씨 27도는 몇 K예요?",
+   "text": "절대 온도를 섭씨온도 + 273으로 어림해 계산해요. 섭씨 27도는 몇 K이에요?",
    "options": [
     "290K",
     "200K",
@@ -736,14 +736,14 @@
     "27K"
    ],
    "answer_index": 3,
-   "explanation": "섭씨온도에 273을 더하므로 27 + 273 = 300K예요.",
+   "explanation": "섭씨온도에 273을 더하므로 27 + 273 = 300K이에요.",
    "template": "r_e_kelvin"
   },
   {
    "id": "eq_r_e47",
    "career": "researcher",
    "difficulty": "easy",
-   "text": "절대 온도를 섭씨온도 + 273으로 어림해 계산해요. 섭씨 127도는 몇 K예요?",
+   "text": "절대 온도를 섭씨온도 + 273으로 어림해 계산해요. 섭씨 127도는 몇 K이에요?",
    "options": [
     "146K",
     "273K",
@@ -752,14 +752,14 @@
     "500K"
    ],
    "answer_index": 2,
-   "explanation": "섭씨온도에 273을 더하므로 127 + 273 = 400K예요.",
+   "explanation": "섭씨온도에 273을 더하므로 127 + 273 = 400K이에요.",
    "template": "r_e_kelvin"
   },
   {
    "id": "eq_r_e48",
    "career": "researcher",
    "difficulty": "easy",
-   "text": "절대 온도를 섭씨온도 + 273으로 어림해 계산해요. 섭씨 영하 23도는 몇 K예요?",
+   "text": "절대 온도를 섭씨온도 + 273으로 어림해 계산해요. 섭씨 영하 23도는 몇 K이에요?",
    "options": [
     "250K",
     "150K",
@@ -768,7 +768,7 @@
     "160K"
    ],
    "answer_index": 0,
-   "explanation": "섭씨온도에 273을 더하므로 273 - 23 = 250K예요.",
+   "explanation": "섭씨온도에 273을 더하므로 273 - 23 = 250K이에요.",
    "template": "r_e_kelvin"
   },
   {

@@ -352,6 +352,18 @@ RESEARCH = {
 }
 
 
+# ---- 공무원 시험: 국어·헌법·행정은 계산할 수 없어 사람이 읽어 확인하는 틀이에요 ----
+
+HAND_CHECKED = {f'c_{level}_{name}' for level, names in (
+    ('e', 'spell_word spell_adverb spell_noun spacing synonym antonym meaning days date_word proverb idiom '
+          'honorific sentence reading const_basic powers rights duty admin_word logic'),
+    ('n', 'spell spell2 confuse_answer confuse_context confuse_grammar idiom proverb loanword loanword_goods vocab '
+          'sentence reading lawmaking court election local budget principle ethics counter'),
+    ('h', 'spell spell2 confuse law_word idiom_person idiom_old vocab_native vocab_sino loanword sentence reading '
+          'order logic admin_act remedy theory public_good limit review analogy'),
+) for name in names.split()}
+
+
 # ---- 면접: 계산할 수 있는 문항만 문항 번호로 적어요 ----
 
 def preorder(values):
@@ -687,7 +699,11 @@ def main():
             for level, questions in levels.items():
                 errors += template_errors(f'{name} {level}', questions)
                 print(f'{name} {level}: {len(questions)}문항, 틀 {len({q["template"] for q in questions})}개')
-            errors += [f'{q["id"]}: 정답을 계산하지 못함' for q in bank['questions'] if q['id'] not in solved]
+            hand = {q['id'] for q in bank['questions'] if q['template'] in HAND_CHECKED}
+            errors += [f'{q["id"]}: 정답을 계산하지 못함'
+                       for q in bank['questions'] if q['id'] not in solved and q['id'] not in hand]
+            if hand:
+                print(f'{name}: 사람이 읽어 확인하는 시험 문항 {len(hand)}개')
             errors += [f'{q["id"]}: 개발자 시험인데 코드 블록이 없음 (PresenterJobTests)' for q in bank['questions']
                        if bank['field'] == 'developer' and not split_code(q['text'])[1]]
         print(f'{name}: {len(bank["questions"])}문항, 정답 계산 {len(solved)}개, 정답이 가장 긴 문항 {longest}개')

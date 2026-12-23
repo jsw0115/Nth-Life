@@ -59,6 +59,8 @@ SPECS = {
 V2_NEW_SPECS = {
     'exam_researcher': spec('exam', 'researcher', r'eq_r_(?P<level>[enh])\d\d', 180, 5, 60),
     'job_researcher': spec('job_interview', 'researcher', leveled('JI-RES'), 30, 5, 10),
+    'exam_civil': spec('exam', 'civil', r'eq_c_(?P<level>[enh])\d\d', 180, 5, 60),
+    'job_civil': spec('job_interview', 'civil', leveled('JI-CIV'), 30, 5, 10),
 }
 
 
