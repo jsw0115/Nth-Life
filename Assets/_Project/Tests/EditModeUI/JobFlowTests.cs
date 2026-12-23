@@ -3236,6 +3236,20 @@ namespace NthLife.UI.Tests
             return rig;
         }
 
+        // 결혼 코인은 판을 저장할 수 있을 때만 줘요: 받은 기록 없이 코인만 계정에 남지 않게요 (게시판 30).
+        [TestCase(false, LifeCoins.MarriageBonus)]
+        [TestCase(true, 0)]
+        public void MarriageCoinComesWithTheSave(bool blocked, int coins)
+        {
+            using (TownRig rig = ProposalRig())
+            {
+                rig.Set("_afterPopup", blocked ? (System.Action)(() => { }) : null);
+                int before = rig.Saves.Data.account.closet.coins;
+                rig.Call("OnMarry");
+                Assert.That(rig.Saves.Data.account.closet.coins, Is.EqualTo(before + coins));
+            }
+        }
+
         // 고졸 직장 판을 그 나이까지 늘리고(휴직 해) 연애 중으로 둬요.
         private static TownRig DatingRig(int age)
         {

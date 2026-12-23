@@ -147,7 +147,11 @@ namespace NthLife.UI
         private void OnMarry()
         {
             _finance.Marry(_work, _familyRandom);
-            PayCoins(_coins.ForMoment(CoinMoment.Married), "결혼");
+            if (CanSaveLife) // 받은 기록을 못 남기면 코인도 주지 않아요 (게시판 30)
+            {
+                PayCoins(_coins.ForMoment(CoinMoment.Married), "결혼");
+            }
+
             SaveLifeIfAllowed();
             ShowCard(WeddingCard());
         }

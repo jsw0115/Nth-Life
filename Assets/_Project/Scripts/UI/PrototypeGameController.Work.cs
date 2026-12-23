@@ -129,10 +129,10 @@ namespace NthLife.UI
             (string company, int performance) = BeforeWorkSettle();
             YearEndReport report = _work.Settle();
             AfterWorkSettle(company, performance, report);
-            PayPromotion(report);
             SyncTeamRest(); // 사직·정년퇴직 결산이면 팀이 비어서 의자 덤도 0이에요
             CheckWorkAchievements(); // 승진·첫 배포·완납은 결산에서 정해져요
             RejoinJobSearchIfResigned(report);
+            PayPromotion(report); // 업적이 계정만 저장한 뒤, 판과 함께 저장하기 바로 앞이에요 (게시판 30)
             SaveLifeIfAllowed(); // 결산 확인 (S3 ③)
             Debug.Log($"[Prototype] 연말 결산: {report.Promotion}, {_work.RankName}, 근속 {_work.TotalYears}년, "
                 + $"승진 점수 {report.Score:F1}");

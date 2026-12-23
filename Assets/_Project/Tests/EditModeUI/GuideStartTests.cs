@@ -142,6 +142,33 @@ namespace NthLife.UI.Tests
             Assert.That(again.ForPromotion(3), Is.EqualTo(10));
         }
 
+        // 승진 코인은 받은 기록과 같은 저장에 담겨요: 그사이 업적이 계정만 저장해도 코인만 남지 않아요 (게시판 30).
+        [Test]
+        public void PromotionCoinIsSavedWithItsRecord()
+        {
+            JobPlay jobs = EndingFlowTests.Hired(out WorkSession work, firstYears: 1);
+            JobFlowTests.PrepSlots(jobs);
+            work.RecordExam(100, new FakeRandom(0.99));
+            work.ClearInbox();
+            using (TownRig rig = TownRig.WithPlay(jobs, work))
+            {
+                rig.Call("ShowYearEnd");
+                SaveData data = rig.Saves.Data;
+                int before = data.account.closet.coins;
+                bool coinOnly = false;
+                rig.Files.WriteFilter = (name, text) =>
+                {
+                    coinOnly |= data.account.closet.coins > before && data.life.life_coins.paid_level == 0;
+                    return text;
+                };
+                rig.Call("OnYearEndConfirmed");
+                Assert.That(work.Level, Is.EqualTo(2), "승진했어요");
+                Assert.That(data.account.closet.coins, Is.GreaterThanOrEqualTo(before + LifeCoins.MomentBonus));
+                Assert.That(data.life.life_coins.paid_level, Is.EqualTo(2));
+                Assert.That(coinOnly, Is.False);
+            }
+        }
+
         [Test]
         public void GraduationPaysCoinsOnce()
         {
