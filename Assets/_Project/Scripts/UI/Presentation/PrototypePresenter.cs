@@ -107,7 +107,7 @@ namespace NthLife.UI
         /// <summary>저장한 칸 시작 값으로 되돌려요. 직장을 붙인 뒤(<see cref="SetWork"/> 뒤)에 불러요.</summary>
         public void RestoreSlotStart(DayFlowSaveData data)
         {
-            if (data.before == null || data.before.Length != _before.Length || data.paid_before < 0)
+            if (data.before == null || data.before.Length != _before.Length)
             {
                 throw new ArgumentException("칸 시작 값의 꼴이 맞지 않아요.", nameof(data));
             }
@@ -134,6 +134,7 @@ namespace NthLife.UI
                 Stage = stage,
                 Campus = campus,
                 TownStage = _session.TownStage,
+                ShopOwner = _shop != null && _shop.IsRunning,
                 Track = track,
                 Home = _finance?.Housing.Stage ?? HomeStage.Parents,
                 Survival = Lines(s_survival, true),
@@ -287,6 +288,9 @@ namespace NthLife.UI
             AddHireRate(changes);
             return changes;
         }
+
+        /// <summary>가게 월급날에 움직인 돈이에요. 칸 끝 글자에서 직장 월급처럼 빼요 (결정 411).</summary>
+        public void AddShopPay(long amount) => _paidBefore -= amount; // 저장하는 값이라 이어 해도 맞아요
 
         // 직장 단계에서 월급날에 받은 돈 합계예요. 칸 끝 글자는 이만큼을 빼서 월급을 보이지 않아요 (결정 411).
         private long PaidSoFar() => _work != null ? _work.PaidTotal : 0;

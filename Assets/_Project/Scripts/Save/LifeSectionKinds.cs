@@ -665,7 +665,7 @@ namespace NthLife.Save
         {
             DayFlowSaveData data = life.day_flow ?? throw new ArgumentNullException(nameof(life));
             bool shaped = data.before != null && data.before.Length == LifeSaveSizes.Gauges
-                && data.running_title != null && data.result_category != null && data.paid_before >= 0;
+                && data.running_title != null && data.result_category != null;
             bool timed = data.delay >= 0f && !float.IsInfinity(data.delay) && !float.IsNaN(data.delay);
             if (!shaped || !timed || !Enum.IsDefined(typeof(LeaveKind), data.span_kind))
             {

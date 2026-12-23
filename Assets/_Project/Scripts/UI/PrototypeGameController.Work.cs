@@ -494,6 +494,7 @@ namespace NthLife.UI
             CloseWorkCard();
             ShowPay(_heldPay);
             _heldPay = 0;
+            ShowShopPay();
             ShowFinanceNews();
             RefreshOpenMoneyMenu();
         }

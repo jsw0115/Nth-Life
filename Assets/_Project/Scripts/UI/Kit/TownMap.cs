@@ -317,6 +317,15 @@ namespace NthLife.UI
             }
         }
 
+        /// <summary>가게 주인에게 늘 닫히는 더 일하기·부업·워라밸 버튼을 감춰요. 남은 버튼이 폭을 나눠 써요.</summary>
+        public void SetShopOwner(bool owner)
+        {
+            foreach (Place place in new[] { Place.School, Place.Academy, Place.Playground })
+            {
+                _places[ButtonOf(place)].gameObject.SetActive(!owner);
+            }
+        }
+
         /// <summary>
         /// 지금 돈으로 할 수 있는 장소를 알려요. can이 null이면 모두 할 수 있어요.
         /// 할 수 없는 곳은 흐리게, 설명은 "돈 부족"으로 바뀌어요. closed로 알린 쉬는 곳은 이유에 따라 방학의 학교면

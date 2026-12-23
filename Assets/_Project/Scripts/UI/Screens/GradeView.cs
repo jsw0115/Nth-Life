@@ -72,6 +72,7 @@ namespace NthLife.UI
             _hud.Show(data.Hud);
             _map.SetLook(data.Gender, data.Stage, data.Track);
             _map.SetStage(data.TownStage);
+            _map.SetShopOwner(data.ShopOwner);
             _map.SetHome(data.Home);
             _warningHint.text = data.WarningHint;
             ShowGauges(_survival, data.Survival);

@@ -137,7 +137,7 @@ namespace NthLife.UI
             1 => (_session.Tendency.Score != 0, UiText.TendencyWord),
             2 => (_closet.Coins > 0, UiText.CoinWord),
             3 => (account.rebirth_stones > 0, UiText.StoneWord),
-            _ => (_work != null && _work.PayCount >= 1, UiText.MoneyEntryWord),
+            _ => (_work?.PayCount >= 1 || (_shop != null && _shop.HadPayday), UiText.MoneyEntryWord),
         };
 
         // 판에 한 번인 때의 코인을 주고, 받았으면 저장해요.

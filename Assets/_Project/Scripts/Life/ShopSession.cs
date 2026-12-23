@@ -94,6 +94,9 @@ namespace NthLife.Life
         /// <summary>학교 세션이 가게에서 해를 보내는 중인지예요.</summary>
         public bool IsRunning => State == ShopState.Open || State == ShopState.Closed;
 
+        /// <summary>가게 월급날을 한 번이라도 지났는지예요 ([돈] 말풀이).</summary>
+        public bool HadPayday => _months > 0;
+
         /// <summary>[더 버티기]·[가게 접기]를 골라야 하는지예요.</summary>
         public bool LossCard => State == ShopState.Open && Books.LossCard;
 

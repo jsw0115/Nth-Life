@@ -1,9 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using NthLife.DataModels;
 using NthLife.Gauges;
 using NthLife.Life;
 using NthLife.Tests;
 using NUnit.Framework;
+using UnityEngine.UI;
 using static NthLife.UI.Tests.EndingFlowTests;
 
 namespace NthLife.UI.Tests
@@ -367,6 +371,120 @@ namespace NthLife.UI.Tests
 
                 Assert.That(Shop(rig).Debt, Is.EqualTo(Math.Max(0, debt - 30_000_000)));
                 Assert.That(rig.Session.Money, Is.EqualTo(Math.Max(0, 30_000_000 - debt)));
+            }
+        }
+
+        private static HudBar Hud(TownRig rig) => rig.Get<GradeView>("_grade").Hud;
+
+        // 가게 주인은 직장인이 아니에요: 동료 문자, 늘 닫힌 직장 버튼이 없고, [돈] 말풀이는 가게 월급날 뒤에 나와요.
+        [Test]
+        public void OwnerIsNotAnEmployee()
+        {
+            using (TownRig rig = AtPick(Usual, out _))
+            {
+                Click(rig, "카페");
+                Assert.That(Private<PhoneStage>(rig.Controller, "CurrentPhoneStage"), Is.EqualTo(PhoneStage.Free));
+                Button[] places = Private<Button[]>(rig.Map, "_places");
+                Assert.That(places.Select(p => p.gameObject.activeSelf),
+                    Is.EqualTo(new[] { true, true, false, false, false, true }));
+                Assert.That(MoneyWordMet(rig), Is.False);
+
+                PlayUntil(rig, () => Shop(rig).Startup.MonthsLeft == 59);
+
+                Assert.That(MoneyWordMet(rig), Is.True);
+            }
+        }
+
+        private static bool MoneyWordMet(TownRig rig) =>
+            (((bool met, string text))rig.Call("NewWord", 4, new AccountData())).met;
+
+        private static T Private<T>(object target, string name)
+        {
+            const BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Instance;
+            FieldInfo field = target.GetType().GetField(name, flags);
+            return (T)(field != null ? field.GetValue(target)
+                : target.GetType().GetProperty(name, flags).GetValue(target));
+        }
+
+        // 월급날 글자는 생활비와 창업 대출까지 뺀 실제 증감이에요. 돈이 없어 빚이 늘어도 보여요.
+        [TestCase(Usual, "가게 +₩")]
+        [TestCase(Slump, "가게 −₩")]
+        public void PaydayTextShowsWhatReallyChanged(double roll, string start)
+        {
+            using (TownRig rig = AtPick(roll, out _))
+            {
+                Click(rig, "카페");
+                rig.Session.AddMoney(-rig.Session.Money);
+
+                PlayUntil(rig, () => Shop(rig).Startup.MonthsLeft == 59);
+
+                Assert.That(Hud(rig).MoneyFloatText, Does.StartWith(start));
+            }
+        }
+
+        // 칸 끝 글자는 직장 월급처럼 가게 월급날의 돈을 빼요 (결정 411).
+        [Test]
+        public void SlotEndTextLeavesOutShopPay()
+        {
+            using (TownRig rig = AtPick(Usual, out _))
+            {
+                Click(rig, "카페");
+                var presenter = rig.Get<PrototypePresenter>("_presenter");
+                presenter.Snapshot();
+                int slot = rig.Session.SlotsDone % GameCalendar.SlotsPerYear;
+                int payday = Enumerable.Range(0, GameCalendar.DaysIn(slot))
+                    .First(d => GameCalendar.Date(slot, d).day == WorkRules.PayDay);
+
+                rig.Call("PassFreeDay", payday);
+
+                Assert.That(Shop(rig).Startup.MonthsLeft, Is.EqualTo(59));
+                Assert.That(presenter.FloatText(), Does.Not.Contain("돈"));
+                rig.Call("SaveLife"); // 뺀 값이 음수로 저장돼도 이어 해요
+                using (TownRig again = TownRig.Resumed(rig.Files))
+                {
+                    Assert.That(Shop(again).Startup.MonthsLeft, Is.EqualTo(59));
+                    Assert.That(again.Get<PrototypePresenter>("_presenter").FloatText(), Does.Not.Contain("돈"));
+                }
+            }
+        }
+
+        // 움직인 돈이 없는 가게 월급날(접었고 창업 대출도 다 갚음)은 "₩0" 글자를 띄우지 않아요.
+        [Test]
+        public void PaydayWithNothingToPayFloatsNothing()
+        {
+            using (TownRig rig = AtPick(Usual, out _))
+            {
+                Click(rig, "카페");
+                Shop(rig).Close();
+                Shop(rig).Startup.PayOff(Shop(rig).Startup.Balance);
+                int slot = rig.Session.SlotsDone % GameCalendar.SlotsPerYear;
+                int payday = Enumerable.Range(0, GameCalendar.DaysIn(slot))
+                    .First(d => GameCalendar.Date(slot, d).day == WorkRules.PayDay);
+
+                rig.Call("PassFreeDay", payday);
+
+                Assert.That(Hud(rig).MoneyFloatText, Does.Not.Contain("가게"));
+            }
+        }
+
+        [Test]
+        public void ExpandingSaysSoWithTheCost()
+        {
+            using (TownRig rig = AtPick(Usual, out _))
+            {
+                Click(rig, "카페");
+                PlayUntil(rig, YearTitle);
+                ShopBooks books = Shop(rig).Books;
+                books.Stage = 1;
+                books.Regulars = 84;
+                books.YearProfit = 43_200_000;
+                rig.Session.AddMoney(30_000_000);
+                Hud(rig).DropFloat(); // 시험에서는 앞 월급날 글자가 시간이 지나도 안 사라져요
+
+                Click(rig, "확인");
+                PlayUntil(rig, () => Hud(rig).MoneyFloatText.Contains("넓혔어요"));
+
+                Assert.That(Hud(rig).MoneyFloatText, Is.EqualTo("가게를 넓혔어요 (2호점) −₩20,000,000"));
             }
         }
 

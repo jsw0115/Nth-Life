@@ -1720,6 +1720,13 @@ namespace NthLife.UI.Tests
             AssertMoneyFloatFits(UiText.PayDayFloat(9_999_999, 0, 9_999_999, false, false, 9_999_999, 9_999_999));
             AssertMoneyFloatFits(UiText.PayDayFloat(9_999_999, 0, 0, false, true, 9_999_999, 9_999_999));
             AssertMoneyFloatFits(UiText.PayDayFloat(9_999_999, 9_999_999, 0, false, false, 9_999_999, 9_999_999));
+            var month = new ShopMonth { Installment = 99_999_999 }; // 가게 월급날과 가장 비싼 확장 (게시판 13)
+            AssertMoneyFloatFits(ShopPresenter.PayText(month,
+                UiText.PayDayFloat(0, 0, 9_999_999, false, false, 9_999_999, 9_999_999)));
+            AssertMoneyFloatFits(ShopPresenter.PayText(month,
+                UiText.PayDayFloat(0, 0, 9_999_999, false, false, 9_999_999, 0)));
+            var brand = new ShopBooks(ShopKind.Workshop, 1.0) { Stage = ShopRules.StageCount - 1 };
+            AssertMoneyFloatFits(ShopPresenter.ExpandLine(brand, ShopRules.StageOf(brand.Stage).Cost));
         }
 
         // 떠오르는 글자는 뜬 내내 칩 글자도, 칭호도, 아래 상태 칸도 가리지 않고 화면(안전 영역) 안에 있어요 (게시판 61).

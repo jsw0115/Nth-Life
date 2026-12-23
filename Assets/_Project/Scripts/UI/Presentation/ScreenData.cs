@@ -65,6 +65,9 @@ namespace NthLife.UI
         public bool Campus { get; set; }
         /// <summary>마을 버튼 이름을 고르는 단계 ("high", "university", "jobprep"). 그림 단계(Stage)와 따로예요.</summary>
         public string TownStage { get; set; } = "high";
+
+        /// <summary>장사 중인 가게 주인이면 늘 닫히는 직장 버튼을 감춰요.</summary>
+        public bool ShopOwner { get; set; }
         /// <summary>사는 집. 집 장면이 이 값을 따라요 (게시판 56).</summary>
         public HomeStage Home { get; set; } = HomeStage.Parents;
         /// <summary>생존 게이지 3개.</summary>

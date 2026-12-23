@@ -36,6 +36,22 @@ namespace NthLife.UI
         public static string ProfitLine(long profit) =>
             profit < 0 ? $"가게 적자 {Money(-profit)}" : $"가게 순이익 {Money(profit)}";
 
+        /// <summary>
+        /// 월급날 글자예요: 순이익에서 생활비와 창업 대출을 뺀 실제 증감, 아랫줄은 직장 월급날 글자(salaryText)에서 월급 뒤에
+        /// 붙는 주택·생활비 대출과 부모급여예요. 움직인 것이 없으면 비어요.
+        /// </summary>
+        public static string PayText(ShopMonth month, string salaryText)
+        {
+            long change = month.Profit - month.Living - month.Installment;
+            string pay = change == 0 ? string.Empty
+                : (change < 0 ? "가게 −₩" : "가게 +₩") + UiText.Number(Math.Abs(change));
+            string bills = salaryText.Substring(UiText.PayFloat(0).Length).TrimStart(' ', '·');
+            return pay.Length > 0 && bills.Length > 0 ? pay + "\n" + bills : pay + bills;
+        }
+
+        public static string ExpandLine(ShopBooks books, int cost) =>
+            $"가게를 넓혔어요 ({StageName(books)}) −₩{UiText.Number(cost)}";
+
         /// <summary>마무리 화면의 가게 줄이에요.</summary>
         public static string Summary(ShopSession shop) =>
             $"{KindName(shop.Books.Kind)} {StageName(shop.Books)} · 장사 {shop.Books.Years.Count}년";

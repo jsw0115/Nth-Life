@@ -13,6 +13,7 @@ namespace NthLife.UI
         private ShopSession _shop;
         private IRandom _shopRandom; // 가게 전용 무작위예요 (다른 흐름의 굴림을 바꾸지 않아요). 테스트가 먼저 넣으면 그것이에요
         private long _offlineShop; // 꺼 둔 진행의 가게 순이익 합계 (끝에 요약 줄 하나로 보여요)
+        private ShopMonth? _heldShop; // 아직 글자를 못 띄운 가게 월급날이에요. 저장하지 않아요
 
         private bool ShopOwner => ShopFlow.Owns(_shop);
 
@@ -37,6 +38,7 @@ namespace NthLife.UI
         {
             _shop?.Detach();
             _shop = null;
+            _heldShop = null;
             _presenter.SetShop(null);
         }
 
@@ -113,6 +115,11 @@ namespace NthLife.UI
             _finance.StudentLoanSettled(report.Student);
             _finance.Settle(string.Empty, 0);
             _finance.YearEndHobby();
+            if (report.StageCost > 0)
+            {
+                _familyFloats.Enqueue(ShopPresenter.ExpandLine(_shop.Books, report.StageCost)); // 돈 칩 소식 줄이에요
+            }
+
             FollowShopExit();
             CloseShopCard();
         }
@@ -186,7 +193,7 @@ namespace NthLife.UI
         private void PassFreeDay(int dayInSlot)
         {
             int slotInYear = _session.SlotsDone % _rules.slots_per_year;
-            ShopMonth? month = _shop?.PassDay(slotInYear, dayInSlot);
+            ShopMonth? month = PassShopMonth(slotInYear, dayInSlot);
             if (ShopRunning)
             {
                 PassShopOwnerDay(slotInYear, dayInSlot, month);
@@ -201,6 +208,7 @@ namespace NthLife.UI
         private void PassShopOwnerDay(int slotInYear, int dayInSlot, ShopMonth? month)
         {
             _heldPay = 0;
+            _heldShop = month;
             if (HoldPayday(month.HasValue))
             {
                 return;
@@ -208,9 +216,38 @@ namespace NthLife.UI
 
             PassFinanceDay(slotInYear, dayInSlot, 0, month.HasValue);
             SettleShopDebt(month);
-            if (month.HasValue && month.Value.Profit != 0)
+            ShowShopPay();
+        }
+
+        // 가게 월급날 글자예요. 대출 카드로 멈췄으면 카드 답 뒤에 떠요.
+        private void ShowShopPay()
+        {
+            if (_heldShop.HasValue)
             {
-                _grade.Hud.FloatMoney(ShopPresenter.ProfitLine(month.Value.Profit));
+                string text = ShopPresenter.PayText(_heldShop.Value, PayFloatText(0));
+                if (text.Length > 0)
+                {
+                    _grade.Hud.FloatMoney(text);
+                }
+
+                _heldShop = null;
+            }
+        }
+
+        private ShopMonth? PassShopMonth(int slotInYear, int dayInSlot)
+        {
+            long before = _session.Money;
+            ShopMonth? month = _shop?.PassDay(slotInYear, dayInSlot);
+            CountShopPay(before);
+            return month;
+        }
+
+        // 장사하며 가게 월급날에 움직인 돈은 직장 월급처럼 칸 끝 글자에서 빼요 (결정 411).
+        private void CountShopPay(long before)
+        {
+            if (ShopRunning)
+            {
+                _presenter.AddShopPay(_session.Money - before);
             }
         }
 
@@ -218,7 +255,9 @@ namespace NthLife.UI
         {
             if (month.HasValue && !_loop.Held)
             {
+                long before = _session.Money;
                 _shop.SettleDebt();
+                CountShopPay(before);
             }
         }
 
@@ -230,7 +269,7 @@ namespace NthLife.UI
                 return null;
             }
 
-            ShopMonth? month = _shop.PassDay(_session.SlotsDone % _rules.slots_per_year, _loop.DayIndex - 1);
+            ShopMonth? month = PassShopMonth(_session.SlotsDone % _rules.slots_per_year, _loop.DayIndex - 1);
             _offlineShop += month?.Profit ?? 0;
             return month;
         }
