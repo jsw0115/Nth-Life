@@ -34,7 +34,6 @@ namespace NthLife.UI
             AfterTeamAction();
         }
 
-        // 팀원 버튼: 부서를 없음 → 기획 → 개발 → 영업 → 없음으로 돌려요.
         // 부서를 골라요 (결정 664). [뒤로]는 팀 카드로 돌아가요.
         private void AskDept(int index)
         {

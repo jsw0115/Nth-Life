@@ -190,6 +190,7 @@ namespace NthLife.Tests
             AssertRejected(snap, s => s.Life.team.equipment_mask = -1);
             AssertRejected(snap, s => s.Life.team.name_cursor = TeamRules.s_names.Length);
             AssertRejected(snap, s => s.Life.team.name_cursor = -1);
+            AssertRejected(snap, s => s.Life.team.members_moved = new[] { 1 });
         }
 
         // 피로 2, 커피머신 한 해(CoffeeTick 1), 가운데 팀원이 떠나고 새로 한 명 더한 팀이에요.

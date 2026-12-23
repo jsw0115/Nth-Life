@@ -35,7 +35,7 @@ namespace NthLife.UI
             Action restore = Store == null ? (Action)null : () => Guarded(OnRestore);
             ShowCard(StorePresenter.Shop(Clothes?.Products ?? Array.Empty<OutfitData>(),
                 outfit => Guarded(() => OpenProduct(outfit)), () => Guarded(OpenHistory), restore,
-                () => Guarded(OpenClosetFromCard), () => Guarded(OpenMenu)));
+                () => Guarded(OpenClosetFromCard), () => Guarded(OpenMenu), _saves.CanWrite));
         }
 
         private void OpenProduct(OutfitData outfit, string note = "")

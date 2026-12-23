@@ -857,6 +857,22 @@ namespace NthLife.UI.Tests
             rig.Call("OnYearEndConfirmed");
         }
 
+        // 노후에 핸드폰 뒤의 장소 단추는 안 눌려요: 직장용 워라밸 카드가 열리지 않아요 (게시판 3-5).
+        [Test]
+        public void RetiredTownPlacesIgnoreTaps()
+        {
+            using (TownRig rig = Retired(out _, out _))
+            {
+                Popup(rig).Hide();
+                rig.Call("ShowPhone", PhoneApp.Home);
+                rig.Call("OnPlaceTapped", Place.Playground);
+                Assert.That(Title(rig), Is.Null);
+                rig.Get<PhoneView>("_phoneView").Close();
+                rig.Call("OnPlaceTapped", Place.Playground);
+                Assert.That(Title(rig), Is.Null, "핸드폰을 닫아도 은퇴한 판이에요");
+            }
+        }
+
         private static void AwayForEightHours(TownRig rig)
         {
             var clock = (FakeClock)rig.Get<IClock>("_clock");

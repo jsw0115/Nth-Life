@@ -1,4 +1,6 @@
+using System;
 using System.IO;
+using System.Linq;
 using NthLife.Characters;
 using NthLife.DataModels;
 using NUnit.Framework;
@@ -91,13 +93,21 @@ namespace NthLife.Tests
             Assert.That(_account.closet.owned, Is.Empty);
         }
 
-        // 가짜 결제는 출시 빌드에 아예 없어야 해요: 파일 전체가 에디터 전용이에요.
+        // 가짜 결제는 출시 빌드에 아예 없어야 해요: 파일 전체와 만드는 곳이 정확히 에디터 전용이에요.
         [Test]
         public void FakeStoreIsCompiledOnlyInTheEditor()
         {
-            string source = File.ReadAllText("Assets/_Project/Scripts/Characters/FakeStore.cs").Trim();
-            Assert.That(source, Does.StartWith("#if UNITY_EDITOR").And.EndsWith("#endif"));
+            string[] store = Lines("Assets/_Project/Scripts/Characters/FakeStore.cs");
+            Assert.That((store.First(), store.Last()), Is.EqualTo(("#if UNITY_EDITOR", "#endif")));
+            Assert.That(store.Count(line => line.StartsWith("#")), Is.EqualTo(2), "다른 갈래가 없어요");
+            string[] maker = Lines("Assets/_Project/Scripts/UI/PrototypeGameController.Store.cs");
+            int use = Array.FindIndex(maker, line => line.Contains("new FakeStore("));
+            int guard = Array.FindLastIndex(maker, use, line => line.StartsWith("#"));
+            Assert.That(maker[guard], Is.EqualTo("#if UNITY_EDITOR"));
         }
+
+        private static string[] Lines(string path) =>
+            File.ReadAllLines(path).Select(line => line.Trim()).Where(line => line.Length > 0).ToArray();
 
         private GrantResult Grant(StoreTransaction transaction, long at) =>
             Purchases.Grant(_account, _wardrobe, transaction, at);

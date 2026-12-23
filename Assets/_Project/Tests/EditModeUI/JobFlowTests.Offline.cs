@@ -2,6 +2,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using NthLife.Characters;
 using NthLife.Core;
+using NthLife.DataModels;
 using NthLife.Gauges;
 using NthLife.Life;
 using NthLife.Tests;
@@ -692,6 +693,93 @@ namespace NthLife.UI.Tests
         }
 
         // 백그라운드로 갔다가 그만큼 지나 돌아와요.
+        // 꺼 둔 진행이 새 칸을 시작하고 멈추면, 결과의 바뀐 값은 화면처럼 칸을 시작한 뒤부터예요 (용돈이 섞이지 않아요).
+        [Test]
+        public void OfflineNewSlotSnapshotsAfterTheAllowance()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                rig.PassDaysUntil(() => rig.Loop.Slot == null);
+                rig.Call("OnResultConfirmed");
+                long before = rig.Session.Money;
+                rig.Call("RunOffline", 5000L); // 새 칸 하나만 시작해요
+                Assert.That(rig.Session.SlotAllowance, Is.GreaterThan(0));
+                var data = new DayFlowSaveData();
+                rig.Get<PrototypePresenter>("_presenter").CaptureSlotStart(data);
+                Assert.That((long)data.money_before, Is.EqualTo(before + rig.Session.SlotAllowance));
+            }
+        }
+
+        // 연애 카드, 답장 고르기, 주식 확인 카드, [돈] 메뉴를 연 채 다녀와도 시간은 흐르고 요약 팝업 하나만 떠요 (E-08, E-10).
+        [TestCase("love")]
+        [TestCase("reply")]
+        [TestCase("stock")]
+        [TestCase("money")]
+        [TestCase("propose")]
+        [TestCase("rejected")]
+        public void OfflineSummaryComesAloneOverAnOpenScreen(string open)
+        {
+            using (TownRig rig = DatingRig(30))
+            {
+                rig.Get<WorkSession>("_work").Events.Clear();
+                OpenBeforeLeaving(rig, open);
+                (int slots, int day) = (rig.Session.SlotsDone, rig.Loop.DayIndex);
+                BackgroundFor(rig, (long)(rig.Loop.DaysInSlot * 2 * GameCalendar.DaySeconds * 1000f));
+                Assert.That((rig.Session.SlotsDone, rig.Loop.DayIndex), Is.Not.EqualTo((slots, day)), "시간이 흘렀어요");
+                Assert.That(FamilyTitle(rig), Is.EqualTo(OfflinePresenter.Title), "요약 팝업");
+                Assert.That(CardTitle(rig), Is.Null, "다른 카드는 접혀요");
+                Assert.That(rig.Get<MoneyMenuView>("_moneyMenu").gameObject.activeSelf, Is.False, "[돈] 메뉴");
+                var phone = rig.Get<PhoneView>("_phoneView");
+                Assert.That(phone == null || !phone.IsOpen, Is.True, "핸드폰");
+            }
+        }
+
+        private static void OpenBeforeLeaving(TownRig rig, string open)
+        {
+            if (open == "love")
+            {
+                SetSlotsDone(rig, rig.Session.SlotsDone / 4 * 4 + 1); // 첫째 칸 끝
+                rig.Set("_familyRandom", new ConstantRandom(0.99));
+                rig.Call("RollFamilyAtSlotEnd");
+                rig.Call("ShowFamilyCards");
+                Assert.That(CardTitle(rig), Is.EqualTo("데이트"));
+            }
+            else if (open == "propose")
+            {
+                rig.Call("ShowFamilyAtHome"); // 상대 이름은 마을을 그릴 때 정해져요
+                rig.Call("OnProposeMenu");
+                Assert.That(CardTitle(rig), Is.Not.Null, "청혼 장소 카드");
+            }
+            else if (open == "rejected")
+            {
+                rig.Call("ShowFamilyAtHome");
+                rig.Set("_loveRandom", new ConstantRandom(0.99));
+                rig.Call("OnProposed");
+                Assert.That(CardTitle(rig), Is.EqualTo("아직은 아니래요"));
+            }
+            else if (open == "reply")
+            {
+                for (int i = 0; i < Phone.MessageGap; i++)
+                {
+                    rig.Get<Phone>("_phone").PassDay(PhoneStage.Working, false, false);
+                }
+
+                rig.Call("ShowPhone", PhoneApp.Messenger);
+                Assert.That((bool)rig.Call("TimeRuns"), Is.False, "답장을 고르는 중이에요");
+            }
+            else if (open == "stock")
+            {
+                rig.Call("ShowPhone", PhoneApp.Stock);
+                rig.Call("ConfirmMockTrade", 0, true);
+                Assert.That(CardTitle(rig), Is.EqualTo("모의 투자"));
+            }
+            else
+            {
+                rig.Call("OpenMoneyMenu", MoneyTab.Saving);
+                Assert.That(rig.Get<MoneyMenuView>("_moneyMenu").gameObject.activeSelf, Is.True);
+            }
+        }
+
         private static void BackgroundFor(TownRig rig, long millis)
         {
             var clock = rig.Get<FakeClock>("_clock");

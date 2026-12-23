@@ -98,12 +98,19 @@ namespace NthLife.UI
             }
         }
 
+        private OfflineRun NewOfflineRun(IOfflineHost host)
+        {
+            var run = new OfflineRun(_loop, _session, _work, host);
+            run.SlotBegan += _presenter.Snapshot; // 화면처럼 용돈을 받은 뒤부터 바뀐 값을 재요 (StartSlot)
+            return run;
+        }
+
         // 꺼 둔 시간만큼 마을(또는 한 해 기간)을 진행해요. 칸 사이 쉬는 시간은 건너뛰어요 (O8). 결과와 멈춘 곳의 화면을
         // 띄울 동작을 돌려줘요 (화면은 아직 띄우지 않아요).
         private (OfflineReport, Action) RunOffline(long millis)
         {
             var host = new ControllerOfflineHost(this);
-            var run = new OfflineRun(_loop, _session, _work, host);
+            OfflineRun run = NewOfflineRun(host);
             _offlineRunning = true;
             _offlineRepaid = 0;
             _offlineLiving = 0;
@@ -380,7 +387,6 @@ namespace NthLife.UI
                 _c._delay = 0f;
                 _c._runningTitle = null;
                 _c._resultCategory = null;
-                _c._presenter.Snapshot();
                 Began = true;
                 return OfflineStop.TimeUsed;
             }

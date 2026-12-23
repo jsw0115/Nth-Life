@@ -73,6 +73,9 @@ namespace NthLife.Life
         /// <summary>가진 돈(원).</summary>
         public long Money { get; private set; }
 
+        /// <summary>날마다 쪼개 쌓은 돈의 합이에요 (저장 안 해요). 돈 소리는 이 몫을 빼고 들어요 (게시판 7).</summary>
+        public long AccruedMoney { get; private set; }
+
         /// <summary>집안 형편 0~4 (화면에는 1~5단계).</summary>
         public int WealthTier { get; private set; }
 
@@ -545,7 +548,7 @@ namespace NthLife.Life
                 return;
             }
 
-            Money += _plan.AddDays(Gauges, _accruedDay, dayIndex, totalDays);
+            AddAccrued(_plan.AddDays(Gauges, _accruedDay, dayIndex, totalDays));
             _accruedDay = dayIndex;
             _accrualDays = totalDays;
         }
@@ -578,7 +581,13 @@ namespace NthLife.Life
         private void AddRemaining()
         {
             int days = Math.Max(1, _accrualDays);
-            Money += _plan.AddDays(Gauges, _accruedDay, days - 1, days);
+            AddAccrued(_plan.AddDays(Gauges, _accruedDay, days - 1, days));
+        }
+
+        private void AddAccrued(int money)
+        {
+            Money += money;
+            AccruedMoney += money;
         }
 
         /// <summary>한 해짜리 기간(휴학·병역 등)을 지나는 중인지. 그동안은 칸을 시작할 수 없어요.</summary>

@@ -110,7 +110,7 @@ namespace NthLife.UI
         {
             if (!_schoolEventsOff)
             {
-                _schoolEvents.PassDay(passed, _session, _loop.Kind);
+                _schoolEvents.PassDay(passed, _session, _loop.Kind, _loop.Bubble != null);
             }
         }
     }

@@ -787,8 +787,12 @@ namespace NthLife.UI
         private static void SetLabel(TextMeshProUGUI label, string text)
         {
             UiFactory.ShrinkToFit(label, LabelMinFontSize); // 큰 글자도 말풍선 폭에 들어가요 (결정 650)
+            // 칸 높이도 글자 크기를 따라가요. 안 그러면 [크게] 글자가 높이에 맞춰 다시 줄어요 (결정 650).
+            var row = (RectTransform)label.transform.parent.parent;
+            float height = UiFactory.Px(FloatLine) * label.fontSizeMax / UiFactory.Px(11f);
+            row.sizeDelta = new Vector2(row.sizeDelta.x, height);
             label.text = text;
-            label.transform.parent.parent.gameObject.SetActive(!string.IsNullOrEmpty(text));
+            row.gameObject.SetActive(!string.IsNullOrEmpty(text));
         }
 
         private void Show(string scene)
@@ -1121,7 +1125,6 @@ namespace NthLife.UI
             }
         }
 
-        // 책상 앞면은 앉은 사람 바로 앞, 더 가까운 사람 뒤예요 (게시판 3).
         /// <summary>내 책상 위의 서류 그림이에요 (null이면 숨겨요). seat는 내 자리예요 (게시판 3-2-2).</summary>
         public void SetPapers(Sprite sprite, Vector2 seat)
         {
@@ -1154,6 +1157,7 @@ namespace NthLife.UI
             }
         }
 
+        // 책상 앞면은 앉은 사람 바로 앞, 더 가까운 사람 뒤예요 (게시판 3).
         private void AddDesks(List<(float y, RectTransform rect)> order)
         {
             int count = _scene?.desks?.Length ?? 0;

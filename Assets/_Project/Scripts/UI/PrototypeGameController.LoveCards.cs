@@ -254,8 +254,15 @@ namespace NthLife.UI
         private bool YearSince(int slot) => slot < 0 || _session.SlotsDone - slot >= GameCalendar.SlotsPerYear;
 
         // 장소는 분위기만이에요 (확률은 같아요).
-        private void OnProposeMenu() => ShowCard(LovePresenter.ProposalPlace(_partner.Name, PartnerFace(),
+        private void OnProposeMenu() => ShowLoveMenuCard(LovePresenter.ProposalPlace(_partner.Name, PartnerFace(),
             _ => Guarded(OnProposed), () => Guarded(OpenFamilyMenu)));
+
+        // [가족]에서 연 연애 카드도 앱을 내렸다 오면 접어요. 꺼 둔 시간은 흘러요 (E-08).
+        private void ShowLoveMenuCard(WorkCardData card)
+        {
+            ShowCard(card);
+            _familyCardOpen = true;
+        }
 
         private void OnProposed()
         {
@@ -267,7 +274,7 @@ namespace NthLife.UI
 
             _partner.RejectedSlot = _session.SlotsDone;
             SaveLifeIfAllowed();
-            ShowCard(LovePresenter.Rejected(_partner.Name, PartnerFace(), () => Guarded(CloseWorkCard)));
+            ShowLoveMenuCard(LovePresenter.Rejected(_partner.Name, PartnerFace(), () => Guarded(CloseWorkCard)));
         }
 
         // 상대의 얼굴이에요. 이름으로 정해서 늘 같아요.

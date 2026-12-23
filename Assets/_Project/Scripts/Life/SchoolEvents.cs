@@ -111,7 +111,7 @@ namespace NthLife.Life
         /// 마을의 하루(passed, 칸 안 번호)가 지난 뒤에 불러요. 켜 둔 때와 꺼 둔 진행이 같이 써요. 학기 칸의 첫날에 새 사건을
         /// 정하고, 떠 있던 날이 지났거나 학기가 끝난 사건은 "할 일"로 보내요. 겨울방학 끝(학년 끝)에는 모두 비워요.
         /// </summary>
-        public void PassDay(int passed, SchoolLifeSession school, SlotKind kind)
+        public void PassDay(int passed, SchoolLifeSession school, SlotKind kind, bool covered = false)
         {
             int slot = school.SlotInYear;
             if (passed == 0 && slot % 2 == 0 && Attends(school) && (kind == SlotKind.Place || kind == SlotKind.Choice))
@@ -125,8 +125,20 @@ namespace NthLife.Life
                 _events.Clear();
             }
 
+            Age(passed, termEnd, covered);
+        }
+
+        // 24일은 마을에 보인 날만 세요. 능력치 말풍선이나 앞 사건에 가려진 날은 하루 밀려요 (게시판 2, 결정 580).
+        private void Age(int passed, bool termEnd, bool covered)
+        {
+            SchoolEvent visible = covered ? null : Shown(passed);
             foreach (SchoolEvent e in _events)
             {
+                if (e != visible && !e.Missed && e.Day <= passed && passed < e.Day + ShowDays)
+                {
+                    e.Day++;
+                }
+
                 e.Missed |= termEnd || e.Day + ShowDays <= passed + 1;
             }
         }

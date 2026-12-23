@@ -309,7 +309,7 @@ namespace NthLife.UI
         // 기다리던 추첨 글자를 마을이 보일 때 띄워요 (없으면 아무것도 안 해요).
         private void ShowLotteryFloat()
         {
-            if (_lotteryFloat != null && TownOpen())
+            if (_lotteryFloat != null && TownOpen() && !_grade.Hud.MoneyFloatBusy)
             {
                 _grade.Hud.FloatMoney(_lotteryFloat);
                 _lotteryFloat = null;

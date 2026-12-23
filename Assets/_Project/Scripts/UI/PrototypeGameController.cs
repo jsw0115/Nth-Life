@@ -265,7 +265,7 @@ namespace NthLife.UI
             _grade.Map.Teleport(Place.Home);
             ShowOnly(_grade);
             NextSlot();
-            _heardMoney = _session.Money; // 시작 돈과 첫 용돈은 학교 카드에서 번 돈이 아니라서 조용해요 (게시판 7)
+            _heardMoney = HeardMoneyNow; // 시작 돈과 첫 용돈은 학교 카드에서 번 돈이 아니라서 조용해요 (게시판 7)
             ShowSaveNoticeOnce(); // 앱을 켜고 첫 인생에서만 (결정 426)
         }
 
@@ -281,6 +281,7 @@ namespace NthLife.UI
             _presenter.SetUniversity(_university);
             NewJob(); // 직장·돈을 비우고 발표자의 직장도 비워요
             NewSchoolEvents();
+            _grade.Hud.DropFloat();
             _loop = NewLoop();
             ClearSpan();
             ClearNight();
@@ -647,6 +648,11 @@ namespace NthLife.UI
         // 직장의 [취미] 버튼은 워라밸 카드를 열어요 (구현계획_직장말풍선 E4). 그 밖에는 그 장소로 가요.
         private void OnPlaceTapped(Place place)
         {
+            if (!_touring && (Retired || PhoneOpen))
+            {
+                return; // 노후나 핸드폰 뒤의 장소 단추는 안 눌려요 (게시판 3-5)
+            }
+
             SoundPlayer.Play(SfxId.Tap);
             if (Employed != null && place == Place.Playground && _span == null && !_touring)
             {
@@ -759,6 +765,7 @@ namespace NthLife.UI
         private void StartTour()
         {
             _touring = true;
+            _grade.Hud.DropFloat();
             ClearNight();
             LeaveOffice();
             _grade.Map.SetPerson(_look, null); // 구경하는 동안은 옷장 옷이 아니라 고교 교복이에요 (게시판 83-4)

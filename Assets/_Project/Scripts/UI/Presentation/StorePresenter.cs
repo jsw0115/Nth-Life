@@ -33,7 +33,7 @@ namespace NthLife.UI
         /// </summary>
         // shortcut: 카드 버튼은 8개라 상품이 4개를 넘으면 목록 화면으로 옮겨요.
         public static WorkCardData Shop(IEnumerable<OutfitData> products, Action<OutfitData> open, Action history,
-            Action restore, Action closet, Action close)
+            Action restore, Action closet, Action close, bool canSave = true)
         {
             var buttons = new List<CardButton>();
             foreach (OutfitData outfit in products)
@@ -43,9 +43,7 @@ namespace NthLife.UI
             }
 
             buttons.Add(Button("구매 내역", history));
-            CardButton again = Button(restore == null ? "구매 복원 · " + Preparing : "구매 복원", restore);
-            again.Enabled = restore != null;
-            buttons.Add(again);
+            buttons.Add(RestoreButton(restore, canSave));
             buttons.Add(Button("옷장 열기", closet));
             buttons.Add(Button("닫기", close));
             string pay = restore == null ? "유료 옷 결제는 준비 중이에요" : "지금은 시험 결제라 돈이 안 나가요";
@@ -53,6 +51,16 @@ namespace NthLife.UI
             {
                 Title = "상점", Message = "코인 옷은 옷장에서 살 수 있어요\n" + pay, Buttons = buttons,
             };
+        }
+
+        // 저장할 수 없으면 구매처럼 복원도 안 해요. 되살린 옷이 앱을 끄면 사라져요.
+        private static CardButton RestoreButton(Action restore, bool canSave)
+        {
+            string label = restore == null ? "구매 복원 · " + Preparing
+                : canSave ? "구매 복원" : "지금은 복원할 수 없어요";
+            CardButton button = Button(label, restore);
+            button.Enabled = restore != null && canSave;
+            return button;
         }
 
         /// <summary>

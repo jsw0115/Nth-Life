@@ -198,6 +198,13 @@ namespace NthLife.UI.Tests
                 Assert.That((bool)rig.Call("TimeRuns"), Is.True);
                 Press(view, "누르기!");
                 Assert.That((bool)rig.Call("TimeRuns"), Is.False, "10초 누르기");
+                rig.Call("ShowPhone", PhoneApp.Home);
+                Assert.That((bool)rig.Call("TimeRuns"), Is.True, "[뒤로]로 나오면 흘러요");
+                view.Close();
+                rig.Call("ShowPhone", PhoneApp.Home);
+                Assert.That((bool)rig.Call("TimeRuns"), Is.True, "닫았다 열어도 흘러요");
+                rig.Call("ShowPhone", PhoneApp.Game);
+                Assert.That((bool)rig.Call("TimeRuns"), Is.False, "남은 누르기로 돌아가면 멈춰요");
                 view.Close();
                 Assert.That((bool)rig.Call("TimeRuns"), Is.True);
             }
@@ -254,7 +261,7 @@ namespace NthLife.UI.Tests
             using (TownRig rig = TownRig.AtAcademy())
             {
                 rig.Call("ShowPhone", PhoneApp.Home);
-                rig.Call("OnPlaceTapped", Place.Academy);
+                rig.Call("TapPlace", Place.Academy); // 핸드폰이 열리면 장소 단추는 안 눌려요. 줄이 뜨는 길만 불러요
                 Transform bar = rig.Get<PlacePlanBar>("_planBar").transform;
                 Transform phone = rig.Get<PhoneView>("_phoneView").transform;
                 Assert.That(bar.parent, Is.SameAs(phone.parent));
@@ -278,6 +285,32 @@ namespace NthLife.UI.Tests
                 Assert.That(Events(rig).ToSave(), Is.Not.Empty);
                 rig.Frame(0f);
                 Assert.That(rig.Map.TapBubbleLabel, Is.EqualTo("수업!"));
+            }
+        }
+
+        // 능력치 말풍선에 가려진 날은 사건의 24일에 세지 않아요 (게시판 2, 결정 580).
+        [Test]
+        public void SchoolEventWaitsWhileTheAbilityBubbleCoversIt()
+        {
+            using (TownRig rig = WithEvent(SchoolEventKind.Class))
+            {
+                ShowAbilityBubble(rig);
+                int day = 1; // 0일은 학기 첫날이라 새 사건을 정해요
+                int covered = day + SchoolEvents.ShowDays * 2;
+                for (; day < covered; day++)
+                {
+                    rig.Call("OnSchoolDay", day);
+                }
+
+                Assert.That(Events(rig).Missed, Is.Empty);
+                Assert.That(Events(rig).Shown(day), Is.Not.Null, "말풍선이 사라지면 보여요");
+                Assert.That(rig.Loop.ClaimBubble(), Is.True);
+                for (int end = day + SchoolEvents.ShowDays; day < end; day++)
+                {
+                    rig.Call("OnSchoolDay", day);
+                }
+
+                Assert.That(Events(rig).Missed.Count, Is.EqualTo(1), "안 가려진 24일이 지나면 할 일이에요");
             }
         }
 

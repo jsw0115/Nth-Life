@@ -733,13 +733,18 @@ namespace NthLife.UI.Tests
         }
 
         [Test]
-        public void HudClearFloatDropsTheSecondLine()
+        public void HudClearFloatKeepsTheUnseenSecondLine() // 아직 안 뜬 아랫줄은 마을이 다시 보일 때 떠요 (결정 651)
         {
             GradeView view = BuildGrade();
             view.Hud.FloatMoney("+₩1\n+₩2");
             view.Hud.ClearFloat();
-            view.Hud.Step(TownMap.FloatSeconds);
             Assert.That(view.Hud.MoneyFloatShown, Is.False);
+            view.Hud.Step(0.1f);
+            Assert.That(view.Hud.MoneyFloatShown, Is.True);
+            Assert.That(view.Hud.MoneyFloatText, Is.EqualTo("+₩2"));
+            view.Hud.ClearFloat();
+            view.Hud.Step(0.1f);
+            Assert.That(view.Hud.MoneyFloatShown, Is.False, "뜬 줄은 다시 안 떠요");
         }
 
         [Test]
