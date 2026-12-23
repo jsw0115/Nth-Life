@@ -1,7 +1,7 @@
 # 문제 은행 v2 JSON의 정답을 문제 글만 보고 다시 계산하고, 해설과 보기를 검사해요 (고객 게시판 9·51).
 # 사용법: cd tools/content_gen && python3 -I verify_quiz_bank.py ../../data/quiz_bank/v2 ../../data/quiz_bank/v1
 # make_exam_v2.py를 가져다 쓰지 않아요. 같은 식을 두 번 쓰면 틀려도 함께 틀리기 때문이에요.
-# 시험 360문항은 모두 계산해요. 면접은 계산할 수 있는 문항만 하고, 나머지는 사람이 읽어야 해요.
+# 계산할 수 있는 시험 문항은 모두 계산해요. 면접은 계산할 수 있는 문항만 하고, 나머지는 사람이 읽어야 해요.
 import ast
 import io
 import itertools
@@ -237,6 +237,121 @@ OFFICE = {
 }
 
 
+# ---- 연구원 시험: 틀마다 문제에 나온 수로 다시 계산해요 ----
+
+def fraction_name(x):
+    return f'{x.denominator}분의 {x.numerator}'
+
+
+def share(outcomes, good):
+    outcomes = list(outcomes)
+    return F(sum(map(good, outcomes)), len(outcomes))
+
+
+def halve(value, until):
+    steps = 0
+    while value > until:
+        value, steps = value / 2, steps + 1
+    return steps
+
+
+def double_every(start, period, total):
+    for minute in range(1, int(total) + 1):
+        start *= 2 if minute % period == 0 else 1
+    return start
+
+
+def molar_mass(text):
+    weight = {atom: int(w) for atom, w in re.findall(r'([HCO])=(\d+)', text)}
+    formula, count = re.search(r'\((\w+)\) (\d+)몰', text).groups()
+    return sum(weight[atom] * int(n or 1) for atom, n in re.findall(r'([HCO])(\d*)', formula)) * int(count)
+
+
+def product_moles(text):
+    species = {'수소': 'H2', '산소': 'O2', '물': 'H2O', '암모니아': 'NH3'}
+    ratio = {name: int(c or 1) for c, name in re.findall(r'(\d*)([A-Z][A-Z0-9]*)', text.split(' 반응')[0])}
+    given, amount = re.search(r'에서 (\S+) (\d+)몰이', text).groups()
+    asked = re.search(r'(산소|물|암모니아)[은는] 몇 몰', text)[1]
+    return F(int(amount) * ratio[species[asked]], ratio[species[given]])
+
+
+def changed(p, q):
+    now = (1 + p / 100) * (1 - q / 100)
+    return f'{abs(1 - now) * 100}% {"줄었어요" if now < 1 else "늘었어요"}'
+
+
+def variance(values):
+    mean = sum(values) / len(values)
+    return sum((v - mean) ** 2 for v in values) / len(values)
+
+
+RESEARCH = {
+    'r_e_mean': lambda n, t: sum(n) / len(n),
+    'r_e_range': lambda n, t: max(n) - min(n),
+    'r_e_length': lambda n, t: n[0] * 1000 + n[1],
+    'r_e_mass': lambda n, t: n[0] * 1000 - n[1],
+    'r_e_speed': lambda n, t: n[0] / n[1],
+    'r_e_density': lambda n, t: n[0] / n[1],
+    'r_e_ball': lambda n, t: share('r' * int(n[0]) + 'b' * int(n[1]), lambda c: c == 'r') * 100,
+    'r_e_salt': lambda n, t: n[0] / (n[0] + n[1]) * 100,
+    'r_e_linear': lambda n, t: least(lambda x: n[0] * x + n[1] >= n[2]),
+    'r_e_power': lambda n, t: math.prod([n[0]] * int(n[1])),
+    'r_e_area': lambda n, t: n[0] * n[1],
+    'r_e_angle': lambda n, t: least(lambda x: x + n[0] + n[1] >= 180),
+    'r_e_ratio': lambda n, t: least(lambda x: x * n[1] >= (n[2] - x) * n[0]),
+    'r_e_mode': lambda n, t: only({v for v in n if n.count(v) == max(map(n.count, n))}),
+    'r_e_median': lambda n, t: sorted(n)[len(n) // 2],
+    'r_e_kelvin': lambda n, t: n[0] + (-n[1] if '영하' in t else n[1]),
+    'r_e_conditions': lambda n, t: len(list(itertools.product(range(int(n[0])), range(int(n[1]))))),
+    'r_e_dilution': lambda n, t: n[1] / n[0],
+    'r_e_hours': lambda n, t: n[0] * 60,
+    'r_e_doubling': lambda n, t: double_every(n[2], 60, n[3] * 60),
+    'r_n_weighted': lambda n, t: share([n[1]] * int(n[0]) + [n[3]] * int(n[2]), lambda m: m),
+    'r_n_coin': lambda n, t: fraction_name(
+        share(itertools.product((1, 0), repeat=int(n[0])), lambda c: sum(c) == n[1])),
+    'r_n_error': lambda n, t: abs(n[1] - n[0]) / n[0] * 100,
+    'r_n_mix': lambda n, t: (n[0] * n[1] / 100 + n[2] * n[3] / 100) / (n[1] + n[3]) * 100,
+    'r_n_water': lambda n, t: least(lambda w: n[0] * n[1] <= n[2] * (n[1] + w)),
+    'r_n_predict': lambda n, t: n[3] + sum(n[1] for _ in range(int(n[2]), int(n[4]))),
+    'r_n_variance': lambda n, t: variance(n),
+    'r_n_half_life': lambda n, t: n[1] / 2 ** int(n[2] / n[0]),
+    'r_n_divide': lambda n, t: double_every(n[2], n[0], n[3] * 60),
+    'r_n_choose': lambda n, t: len(list(itertools.combinations(range(int(n[0])), int(n[1])))),
+    'r_n_arrange': lambda n, t: len(list(itertools.permutations(range(int(n[0]))))),
+    'r_n_log': lambda n, t: least(lambda k: 10 ** k >= n[1]),
+    'r_n_ohm': lambda n, t: n[1] / n[0],
+    'r_n_parallel': lambda n, t: 1 / (1 / n[0] + 1 / n[1]),
+    'r_n_work': lambda n, t: n[0] * n[1],
+    'r_n_molar': lambda n, t: molar_mass(t),
+    'r_n_defect': lambda n, t: n[2] * (n[1] / n[0]),
+    'r_n_recapture': lambda n, t: least(lambda total: n[0] / total <= n[2] / n[1]),
+    'r_n_growth': lambda n, t: (n[1] / n[0] - 1) * 100,
+    'r_n_speed': lambda n, t: 2 / (1 / n[0] + 1 / n[1]),
+    'r_h_add_value': lambda n, t: least(lambda x: (n[0] * n[1] + x) / (n[0] + 1) >= n[2]),
+    'r_h_remove_value': lambda n, t: least(lambda x: (n[0] * n[1] - x) / (n[0] - 1) <= n[2]),
+    'r_h_std': lambda n, t: math.isqrt(int(variance(n))),
+    'r_h_two_red': lambda n, t: fraction_name(
+        share(itertools.permutations('r' * int(n[0]) + 'b' * int(n[1]), 2), lambda c: c == ('r', 'r'))),
+    'r_h_at_least': lambda n, t: fraction_name(share(itertools.product((1, 0), repeat=int(n[0])), any)),
+    'r_h_positive': lambda n, t: n[2] / (n[2] + n[3]) * 100,
+    'r_h_geometric': lambda n, t: sum(2 ** i for i in range(int(n[3]).bit_length())),
+    'r_h_sum_diff': lambda n, t: only(a * (n[0] - a) for a in range(int(n[0])) if a - (n[0] - a) == n[1]),
+    'r_h_decay': lambda n, t: n[0] * halve(n[1], n[2]),
+    'r_h_series': lambda n, t: f'{int(n[0]) ** int(n[1]):,}분의 1',
+    'r_h_ph': lambda n, t: F(1, 10 ** int(n[0])) / F(1, 10 ** int(n[1])),
+    'r_h_stoich': lambda n, t: product_moles(t),
+    'r_h_fall': lambda n, t: least(lambda s: n[0] * s * s >= n[1]),
+    'r_h_kinetic': lambda n, t: n[0] * n[1] * n[2] * n[2],
+    'r_h_lcm': lambda n, t: least(lambda d: d % n[0] == 0 and d % n[1] == 0),
+    'r_h_mix_back': lambda n, t: least(lambda x: n[0] * x + n[1] * (n[3] - x) <= n[2] * n[3]),
+    'r_h_up_down': lambda n, t: changed(n[0], n[1]),
+    'r_h_std_error': lambda n, t: n[0] / math.isqrt(int(n[1])),
+    'r_h_devices': lambda n, t: least(lambda m: m // n[1] + m // n[2] >= n[3]),
+    'r_h_neither': lambda n, t: len(set(range(int(n[0]))) - set(range(int(n[1])))
+                                    - set(range(int(n[1] - n[3]), int(n[1] - n[3] + n[2])))),
+}
+
+
 # ---- 면접: 계산할 수 있는 문항만 문항 번호로 적어요 ----
 
 def preorder(values):
@@ -337,12 +452,15 @@ INTERVIEW = {
     'IU-SCI-H-08': lambda: 2 * F(3, 10) * F(7, 10) * 100,
     'IU-SCI-H-09': lambda: math.isqrt(4 ** 3),
     'IU-SCI-H-10': lambda: 10 ** (1 + 5 // 5),
+    'JI-RES-H-03': lambda: F(10, 10 + 40) * 100,
+    'JI-RES-H-05': lambda: len(list(itertools.product(range(3), range(4), range(2)))),
 }
 
 
 def solve(q, bank):
-    if q['template'] in OFFICE:
-        return OFFICE[q['template']](numbers(q['text']), q['text'])
+    formula = OFFICE.get(q['template']) or RESEARCH.get(q['template'])
+    if formula:
+        return formula(numbers(q['text']), q['text'])
     if q['id'] in INTERVIEW:
         return INTERVIEW[q['id']]()
     return solve_python(q) if bank['field'] == 'developer' else None
@@ -531,6 +649,8 @@ def old_errors(banks, old_dir):
     # v1 문항은 번호가 그대로 있어야 하고, 시험은 문제와 정답도 그대로여야 해요
     errors = []
     for name, bank in banks.items():
+        if not os.path.exists(os.path.join(old_dir, name)):  # v2에서 새로 생긴 직업 파일
+            continue
         now = {q['id']: q for q in bank['questions']}
         for q in load(old_dir, name)['questions']:
             new = now.get(q['id'])
