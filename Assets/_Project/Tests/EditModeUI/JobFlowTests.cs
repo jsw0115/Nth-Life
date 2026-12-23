@@ -1375,8 +1375,8 @@ namespace NthLife.UI.Tests
             }
         }
 
-        // 내 집을 사고 돈을 다 쓴 직장 판이 월급날에서 멈춰 대출 카드가 뜬 채예요 (판을 저장하는 실제 흐름의 장치).
-        private static TownRig HeldPaydayRig()
+        // 내 집을 사고 돈을 다 써서 다음 월급날에 대출 카드가 뜨는 직장 판이에요.
+        private static TownRig BrokeOwnerRig()
         {
             TownRig rig = WorkingRig();
             rig.Session.AddMoney(200_000_000);
@@ -1384,6 +1384,29 @@ namespace NthLife.UI.Tests
             rig.Session.AddMoney(-rig.Session.Money);
             rig.Get<WorkSession>("_work").Events.Clear();
             rig.StepMap();
+            return rig;
+        }
+
+        // 메신저를 연 채 꺼 두었다가 월급날에 멈춰도 판은 다시 열려요 (Resumed가 이어 하기를 확인해요).
+        [Test]
+        public void HeldPaydayWithTheMessengerOpenResumes()
+        {
+            using (TownRig rig = BrokeOwnerRig())
+            {
+                rig.Call("ShowPhone", PhoneApp.Messenger);
+                BackgroundFor(rig, (long)(GameCalendar.DaysInYear * GameCalendar.DaySeconds * 1000f));
+                Assert.That(rig.Loop.Held, Is.True);
+                using (TownRig resumed = TownRig.Resumed(rig.Files))
+                {
+                    Assert.That(resumed.Session.SlotsDone, Is.EqualTo(rig.Session.SlotsDone));
+                }
+            }
+        }
+
+        // 내 집을 사고 돈을 다 쓴 직장 판이 월급날에서 멈춰 대출 카드가 뜬 채예요 (판을 저장하는 실제 흐름의 장치).
+        private static TownRig HeldPaydayRig()
+        {
+            TownRig rig = BrokeOwnerRig();
             TownLoop loop = rig.Loop;
             rig.PassDaysUntil(() => loop.Held);
             Assert.That(CardTitle(rig), Is.EqualTo("월급날 대출 상환이 모자라요"));
