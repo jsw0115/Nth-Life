@@ -224,7 +224,7 @@ cd tools/prototype_sim && python3 -I sim_high.py params_high_draft_v5.json --per
 
 ### 8-2. v6: 학교 공부 카드 보장과 지난 카드 빼기 (게시판 6·15, 결정 665·666, 초안, 2026-12-23 실행)
 
-이 절의 "지금"은 2026-12-23의 게임이에요. 결정 665~667을 넣은 뒤의 값은 8-5에 있고, `data/prototype_high/`가 바뀌어 같은 명령을 다시 돌리면 아래 값과 조금 달라요.
+이 절의 "지금"은 2026-12-23의 게임이에요. 결정 665·667을 넣은 뒤의 값은 8-5에 있고(666은 시뮬레이터에 없어요), `data/prototype_high/`가 바뀌어 같은 명령을 다시 돌리면 아래 값과 조금 달라요.
 
 ```bash
 cd tools/prototype_sim && python3 -I sim_high.py params_high_draft_v6.json --game
