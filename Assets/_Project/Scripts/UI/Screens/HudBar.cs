@@ -8,14 +8,17 @@ namespace NthLife.UI
 {
     /// <summary>
     /// 화면 위쪽 칩 줄: 나이·학년·학기, 집안 형편(직장 단계에서는 이동 수단), 돈 (화면 명세 4장, 시안 HUD).
-    /// 월급날에는 돈 칩 위에서 "+₩"가 떠올라요 (구현계획_직장후속 F8). 직장 재직 중 마을 화면에서는 시간 칩을 눌러
+    /// 월급날에는 돈 칩 위 여백에서 "+₩"가 떠올라요 (구현계획_직장후속 F8, 게시판 61). 직장 재직 중 마을 화면에서는 시간 칩을 눌러
     /// 회사 카드를 열고(결정 412, 칩 크기와 줄 수는 그대로예요), 돈 칩을 눌러 [돈] 메뉴를 열어요 (결정 370, SetMoneyButton).
     /// 돈 칩이 눌리는 동안에는 글자 끝에 작은 "›"가 붙어요 (결정 422: 폰트에 없는 "▸" 대신).
     /// 단 칭호는 칩 줄 바로 아래 작은 칭호 줄에 보여요. 칭호를 달았을 때만 보이고 칩 줄은 그대로예요 (결정 427).
     /// </summary>
     public sealed class HudBar : MonoBehaviour
     {
-        private const float FloatRise = 6f; // 떠오르는 높이 (시안 단위)
+        private const float FloatRise = 1.5f; // 떠오르는 높이 (시안 단위). 칩 줄 위 여백(18)이 좁아서 조금만 올라가요
+        private const float FloatOverlap = 4f; // 칩 위쪽 안여백만큼 겹쳐서 시작해요. 칩 글자는 안 가려요
+        private const float FloatFontSize = 11f;
+        private const float TwoLineFontSize = 7f; // 두 줄 글자(결정 558)도 그 여백에 들어가는 크기 (초안, 게시판 61)
         private const int FloatSortingOrder = 1; // 뒤에 오는 상태 카드보다 위에 그려요
         private const float TimeMinFontSize = 7f; // 시간 칩 글자가 줄어드는 가장 작은 크기 (시안 단위, 초안, 게시판 25)
         private const string MoneyMark = " ›"; // 돈 칩이 눌리는 칩일 때 글자 끝에 붙어요 (결정 370, 결정 422: U+203A, 폰트에 있어요)
@@ -130,6 +133,7 @@ namespace NthLife.UI
         /// <summary>돈 칩 위에서 글자가 떠올랐다 사라져요. quiet면 돈 소리를 이미 낸 글자라 조용해요.</summary>
         public void FloatMoney(string text, bool quiet = false)
         {
+            FitFloat(text.Contains("\n"));
             _moneyFloat.text = text;
             _floatLeft = TownMap.FloatSeconds;
             Apply();
@@ -212,13 +216,13 @@ namespace NthLife.UI
             return line;
         }
 
-        // 칩 줄 배치를 밀지 않게 칩의 자식으로 두고 배치에서 빼요. 칩 아래에서 시작해 칩 쪽으로 올라가며 투명해져요.
+        // 칩 줄 배치를 밀지 않게 칩의 자식으로 두고 배치에서 빼요. 자리와 크기는 보일 때 정해요 (FitFloat, Apply).
         private static TextMeshProUGUI BuildFloat(UiFactory ui, Transform chip)
         {
             ClayBox pill = ui.Box(chip, "월급 글자", BoxStyle.Pill(UiTheme.Surface));
             pill.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             pill.gameObject.AddComponent<CanvasGroup>().blocksRaycasts = false;
-            // 칩 줄은 상태 카드보다 먼저 그려져서, 칩 아래로 내려온 글자가 카드에 가려지지 않게 따로 위에 그려요.
+            // 왼쪽 칩들 위까지 뻗는 긴 글자가 다른 칸에 가려지지 않게 따로 위에 그려요.
             var canvas = pill.gameObject.AddComponent<Canvas>();
             canvas.overrideSorting = true;
             canvas.sortingOrder = FloatSortingOrder;
@@ -234,15 +238,24 @@ namespace NthLife.UI
             return text;
         }
 
-        // 칩 아래의 상태 칸을 덮지 않게 칩 줄 위에서 떠올라요 (게시판 61). 씬에 저장된 자리가 칩 아래라 보일 때 옮겨요.
+        // 칩 줄 위 여백에 들어가게 위아래 안여백을 없애고, 두 줄이면 글자도 줄여요. 씬에 저장된 값이 달라서 띄울 때 맞춰요.
+        private void FitFloat(bool twoLines)
+        {
+            LayoutGroup row = _moneyFloat.transform.parent.GetComponent<LayoutGroup>();
+            row.padding = new RectOffset(row.padding.left, row.padding.right, 0, 0);
+            _moneyFloat.fontSize = UiFactory.Px(twoLines ? TwoLineFontSize : FloatFontSize);
+        }
+
+        // 칩 글자도 아래 상태 칸도 가리지 않게 칩 줄 위 여백에서만 떠올라요 (게시판 61). 씬에 저장된 자리가 달라서 보일 때 옮겨요.
         private void Apply()
         {
             GameObject box = _moneyFloat.transform.parent.gameObject;
             var rect = (RectTransform)box.transform;
-            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1f, 0f);
+            rect.anchorMin = rect.anchorMax = Vector2.one;
+            rect.pivot = new Vector2(1f, 0f);
             box.SetActive(_floatLeft > 0f && !string.IsNullOrEmpty(_moneyFloat.text));
             float rise = (1f - _floatLeft / TownMap.FloatSeconds) * FloatRise;
-            rect.anchoredPosition = new Vector2(0f, UiFactory.Px(rise));
+            rect.anchoredPosition = new Vector2(0f, UiFactory.Px(rise - FloatOverlap));
             box.GetComponent<CanvasGroup>().alpha = Mathf.Clamp01(_floatLeft / (TownMap.FloatSeconds * 0.5f));
         }
     }

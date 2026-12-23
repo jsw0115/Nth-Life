@@ -1553,6 +1553,59 @@ namespace NthLife.UI.Tests
             AssertMoneyFloatFits(UiText.PayDayFloat(9_999_999, 9_999_999, 0, false, false, 9_999_999, 9_999_999));
         }
 
+        // 떠오르는 글자는 뜬 내내 칩 글자도, 칭호도, 아래 상태 칸도 가리지 않고 화면(안전 영역) 안에 있어요 (게시판 61).
+        // 높이는 가장 작은 화면과 402×874 아이폰(폭을 360으로 맞추면 783)이에요.
+        [Test]
+        public void MoneyFloatCoversNothing(
+            [Values(640f, 783f)] float height, [Values("", "월화수목금금금")] string title)
+        {
+            string[] texts =
+            {
+                "+₩1,140,513 · 청년월세 +₩200,000 · 부모급여 +₩1,000,000",
+                "부모님 잔소리… 멘탈 −2 · 신용 2등급으로 올랐어요", "+₩300,000",
+                UiText.PayDayFloat(9_999_999, 0, 9_999_999, false, false, 9_999_999, 9_999_999),
+            };
+            foreach (string text in texts)
+            {
+                GradeView view = Build<GradeView>();
+                ((RectTransform)view.transform).sizeDelta = new Vector2(Width, height * UiTheme.Unit);
+                view.Bind(WorkGrade());
+                view.Hud.SetMoneyButton(true);
+                view.Hud.SetTitle(title);
+                view.Hud.FloatMoney(text);
+                AssertFloatCoversNothing(view, text);
+            }
+        }
+
+        private static void AssertFloatCoversNothing(GradeView view, string text)
+        {
+            LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)view.transform.Find("Content"));
+            var pill = (RectTransform)view.Hud.GetComponentsInChildren<Transform>().First(p => p.name == "월급 글자");
+            for (int i = 0; i < 3; i++)
+            {
+                LayoutRebuilder.ForceRebuildLayoutImmediate(pill);
+            }
+
+            float top = view.GetComponentsInChildren<TMP_Text>().Where(label => !label.transform.IsChildOf(pill))
+                .Max(label => Top(label.rectTransform)); // 가장 위의 글자는 칩 글자예요
+            var frame = (RectTransform)view.transform;
+            for (float t = 0f; t < TownMap.FloatSeconds - 0.05f; t += 0.1f)
+            {
+                view.Hud.Step(t == 0f ? 0f : 0.1f);
+                Assert.That(Bottom(pill), Is.GreaterThanOrEqualTo(top - 0.5f), $"{t:F1}초에 가려요: {text}");
+                Assert.That(Top(pill), Is.LessThanOrEqualTo(Top(frame) + 0.5f), $"{t:F1}초에 위로 넘쳐요: {text}");
+                Assert.That(Left(pill), Is.GreaterThanOrEqualTo(Left(frame) - 0.5f), text);
+                Assert.That(Right(pill), Is.LessThanOrEqualTo(Right(frame) + 0.5f), text);
+            }
+        }
+
+        private static float Bottom(RectTransform rect)
+        {
+            var corners = new Vector3[4];
+            rect.GetWorldCorners(corners);
+            return corners[0].y;
+        }
+
         private void AssertMoneyFloatFits(string text)
         {
             GradeView view = Build<GradeView>();
