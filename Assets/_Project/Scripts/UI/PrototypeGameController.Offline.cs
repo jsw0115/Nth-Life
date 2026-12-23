@@ -14,6 +14,7 @@ namespace NthLife.UI
     public sealed partial class PrototypeGameController
     {
         private long _pausedAtUtc; // 백그라운드로 간 때(유닉스 밀리초). 0이면 간 적이 없어요
+        private bool _familyCardOpen; // 지금 카드는 ShowFamilyCardIfDue가 띄운 가족·연애 카드예요
         private bool _offlineRunning; // 꺼 둔 진행이 하루를 처리하는 동안 OnWorkDay가 쉬어요
         private long _offlineRepaid; // 꺼 둔 진행에서 낸 대출 상환액 합계 (끝에 요약 줄 하나로 보여요)
         private long _offlineLiving; // 꺼 둔 진행에서 낸 생활비 대출 납입액 합계 (결정 544)
@@ -64,12 +65,13 @@ namespace NthLife.UI
         private void RunOfflineSince(long settledUntil)
         {
             long millis = OfflineRules.Elapsed(settledUntil, _clock.UtcNow, out bool clockBack);
-            if (!LifeStarted || !TimeRuns() || (millis <= 0 && !clockBack))
+            if (!LifeStarted || (millis <= 0 && !clockBack))
             {
                 return;
             }
 
-            if (ShowMoveCardIfDue() || (FamilyStopsDue && ShowFamilyCardIfDue()))
+            FoldFamilyCard();
+            if (!TimeRuns() || ShowMoveCardIfDue() || (FamilyStopsDue && ShowFamilyCardIfDue()))
             {
                 return; // 이사·가족 카드를 못 본 채면 진행하지 않고 카드부터 띄워요 (이어 하기와 같아요, H7)
             }
@@ -77,6 +79,17 @@ namespace NthLife.UI
             (OfflineReport report, Action showStop) = RunOffline(millis);
             report.ClockBack = clockBack;
             FinishOffline(report, showStop);
+        }
+
+        // 연애·아기 계획·좁아진 집 카드는 꺼 둔 진행을 안 멈춰요 (E-08). 접고 진행하면 남은 것은 Update가 다시 띄워요.
+        // CloseWorkCard는 저장 때를 지금으로 바꿔서 여기서 쓰지 않아요.
+        private void FoldFamilyCard()
+        {
+            if (_familyCardOpen && !FamilyStopsDue && _workCard.gameObject.activeSelf)
+            {
+                _workCard.Hide();
+                _familyCardOpen = false;
+            }
         }
 
         // 꺼 둔 시간만큼 마을(또는 한 해 기간)을 진행해요. 칸 사이 쉬는 시간은 건너뛰어요 (O8). 결과와 멈춘 곳의 화면을

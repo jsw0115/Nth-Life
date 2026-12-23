@@ -493,6 +493,40 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 연애 카드를 띄운 채 백그라운드로 가도 꺼 둔 시간은 흘러요. 껐다 켠 것과 같아요 (E-08).
+        [Test]
+        public void LoveCardDoesNotEatOfflineTime()
+        {
+            using (TownRig rig = DatingRig(30))
+            {
+                rig.Get<WorkSession>("_work").Events.Clear();
+                SetSlotsDone(rig, rig.Session.SlotsDone / 4 * 4 + 1); // 첫째 칸 끝
+                rig.Set("_familyRandom", new ConstantRandom(0.99));
+                rig.Call("RollFamilyAtSlotEnd");
+                rig.Call("ShowFamilyCards");
+                Assert.That(CardTitle(rig), Is.EqualTo("데이트"));
+                int slots = rig.Session.SlotsDone;
+                BackgroundFor(rig, (long)(rig.Loop.DaysInSlot * 2 * GameCalendar.DaySeconds * 1000f));
+                Assert.That(rig.Session.SlotsDone, Is.GreaterThan(slots));
+            }
+        }
+
+        // 잠깐 다녀와도 "헤어졌어요" 카드는 남고, [확인]해야 지워져요.
+        [Test]
+        public void BreakupCardSurvivesAShortBackground()
+        {
+            using (TownRig rig = DatingRig(30))
+            {
+                rig.Set("_loveNote", FamilyNote.BrokeUp);
+                rig.Call("ShowFamilyCardIfDue");
+                BackgroundFor(rig, 1000);
+                rig.Call("Update");
+                Assert.That(CardTitle(rig), Is.EqualTo("이별"));
+                ClickCard(rig, "확인");
+                Assert.That(rig.Get<FamilyNote>("_loveNote"), Is.EqualTo(FamilyNote.None));
+            }
+        }
+
         private static void Meet(TownRig rig)
         {
             rig.Set("_familyRandom", new FakeRandom(0.0, 0.9)); // 만남, 사외

@@ -121,6 +121,7 @@ namespace NthLife.UI
             ShowCard(LoveCardsWaiting ? NextLoveCard() : FamilyCardDue ? ProposalCard()
                 : WeddingCardDue ? WeddingCard() : PlanCardDue ? PlanCard(CloseWorkCard)
                 : BirthCardDue ? BirthCard() : LeaveCardDue ? LeaveCard() : CrowdedHomeCard());
+            _familyCardOpen = true;
 
             return true;
         }

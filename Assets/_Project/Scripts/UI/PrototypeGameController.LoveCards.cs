@@ -135,9 +135,8 @@ namespace NthLife.UI
         {
             if (_loveNote != FamilyNote.None)
             {
-                FamilyNote note = _loveNote;
-                _loveNote = FamilyNote.None;
-                return FamilyPresenter.LoveCard(note, () => Guarded(OnLoveClosed));
+                // [확인]해야 지워요. 꺼 둔 진행에 앞서 접힌 카드가 다시 떠야 해요.
+                return FamilyPresenter.LoveCard(_loveNote, () => Guarded(OnLoveNoteClosed));
             }
 
             return MeetDue ? MeetCard() : CrisisCardDue ? CrisisCard() : DateCard();
@@ -194,6 +193,12 @@ namespace NthLife.UI
                 _session.AddGauge(GaugeType.Mental, DateMental);
             }
 
+            OnLoveClosed();
+        }
+
+        private void OnLoveNoteClosed()
+        {
+            _loveNote = FamilyNote.None;
             OnLoveClosed();
         }
 

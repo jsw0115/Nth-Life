@@ -129,6 +129,7 @@ namespace NthLife.UI
 
         private void ShowCard(WorkCardData data)
         {
+            _familyCardOpen = false;
             _workCard.Bind(data);
             _workCard.Show();
         }
