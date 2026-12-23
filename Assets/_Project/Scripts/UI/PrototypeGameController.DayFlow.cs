@@ -225,15 +225,26 @@ namespace NthLife.UI
         // 지금 시계(분, 결정 389). 한 해 기간에는 기간의 시계예요 (그동안 칸 시계는 멈춰 있어요).
         private int ClockNow => _span != null ? _span.ClockMinutes : _loop.ClockMinutes;
 
+        // 마을이 보여 주는 날이에요. 칸 사이에는 앞 칸의 마지막 날이에요 (게시판 64).
+        private (int slot, int day) ShownDay
+        {
+            get
+            {
+                bool last = _loop.SleptOver;
+                int slot = (_session.SlotsDone - (last ? 1 : 0)) % _rules.slots_per_year;
+                return (slot, last ? GameCalendar.DaysIn(slot) - 1 : _loop.DayIndex);
+            }
+        }
+
         // 날짜 줄과 같은 날의 계절 (게시판 31).
         private Season SeasonNow
         {
             get
             {
-                int slot = _session.SlotsDone % _rules.slots_per_year;
+                (int slot, int day) = ShownDay;
                 int month = _span != null
                     ? GameCalendar.DateOfYear(Mathf.Clamp(_span.DayIndex, 0, SpanLoop.DaysInSpan - 1)).month
-                    : GameCalendar.Date(slot, Mathf.Clamp(_loop.DayIndex, 0, GameCalendar.DaysIn(slot) - 1)).month;
+                    : GameCalendar.Date(slot, Mathf.Clamp(day, 0, GameCalendar.DaysIn(slot) - 1)).month;
                 return GameCalendar.SeasonOf(month);
             }
         }
@@ -246,9 +257,7 @@ namespace NthLife.UI
                 return UiText.SpanDate(_span.DayIndex, _spanKind, phase);
             }
 
-            bool last = _loop.SleptOver; // 칸 사이에는 앞 칸의 마지막 날이에요 (게시판 64)
-            int slotInYear = (_session.SlotsDone - (last ? 1 : 0)) % _rules.slots_per_year;
-            int day = last ? GameCalendar.DaysIn(slotInYear) - 1 : _loop.DayIndex;
+            (int slotInYear, int day) = ShownDay;
             return _session.IsWorkPhase
                 ? UiText.WorkDate(slotInYear, day, phase)
                 : UiText.SlotDate(slotInYear, day, phase);

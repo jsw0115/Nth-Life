@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Reflection;
 using NthLife.Gauges;
 using NthLife.Life;
 using NthLife.Tests;
@@ -180,6 +181,27 @@ namespace NthLife.UI.Tests
                 + UiText.LowGaugeHint(GaugeType.Health, 30) + UiText.NextSlotHint("겨울방학")
                 + UiText.ClosedNext("여름방학") + UiText.NoMoneyNext("겨울");
             Assert.That(texts.Where(c => !assets.BodyFont.HasCharacter(c, true, true)), Is.Empty);
+        }
+
+        // 칸 사이에는 날짜 줄처럼 계절도 앞 칸의 마지막 날이에요: 8월 31일 밤은 아직 여름이에요 (게시판 31·64).
+        [Test]
+        public void BetweenSlotsKeepsTheSeasonOfTheLastNight()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            play.Work.Events.Clear();
+            using (TownRig rig = TownRig.AtWork(play))
+            {
+                rig.Refill();
+                rig.PassDaysUntil(() => rig.Loop.Slot == null);
+                rig.WaitForNextSlot();
+                rig.StepMap();
+                rig.Refill();
+                rig.PassDaysUntil(() => rig.Loop.Slot == null);
+                rig.Frame(0f);
+                Assert.That(rig.Map.DateText, Does.StartWith("8월 31일"));
+                FieldInfo season = typeof(TownMap).GetField("_season", BindingFlags.Instance | BindingFlags.NonPublic);
+                Assert.That(season.GetValue(rig.Map), Is.EqualTo(Season.Summer));
+            }
         }
 
         [Test]
