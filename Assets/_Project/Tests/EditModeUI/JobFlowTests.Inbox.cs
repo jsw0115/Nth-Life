@@ -245,28 +245,26 @@ namespace NthLife.UI.Tests
             }
         }
 
-        // 연말 정리에서 맡겨 피로가 가득 차면 사직서가 그 자리에 와요. 답하거나 [모두 정리]하면 시험이라 멈추지 않아요 (게시판 74).
-        [TestCase("면담 · 멘탈 −8", 1)]
-        [TestCase("모두 정리", 0)]
-        public void DelegatingAtYearEndBringsTheLetterRightAway(string answer, int left)
+        // 맡겨서는 피로가 3까지만 올라요: 3인 후배에게는 못 맡기고, 2인 후배에게 맡겨도 사직서 없이 시험이에요 (결정 663).
+        [TestCase(2, true)]
+        [TestCase(3, false)]
+        public void DelegatingAtYearEndStopsAtThree(int fatigue, bool canDelegate)
         {
             using (TownRig rig = YearEndRig(WorkEventKind.ServerOutage))
             {
                 WorkSession work = InboxWork(rig);
-                HireTired(work, TeamRules.FatigueMax - 1);
+                HireTired(work, fatigue);
                 ClickCard(rig, "3월 4일 · 서버 장애");
-                ClickCard(rig, "후배에게 맡기기");
-                ClickCard(rig, CardButtons(rig)[0]);
-                Assert.That(CardTitle(rig), Is.EqualTo(YearEndInboxTitle));
-                Assert.That(CardButtons(rig), Is.EqualTo(new[] { "사직서 도착", "모두 정리" }));
-                if (left > 0)
+                if (!canDelegate)
                 {
-                    ClickCard(rig, "사직서 도착");
+                    Assert.That(CardButtons(rig), Does.Contain("후배에게 맡기기 · 모두 지쳤어요"));
+                    return;
                 }
 
-                ClickCard(rig, answer);
+                ClickCard(rig, "후배에게 맡기기");
+                ClickCard(rig, CardButtons(rig)[0]);
                 Assert.That(CardTitle(rig), Is.EqualTo(ExamTitle));
-                Assert.That(work.Team.Members.Count, Is.EqualTo(left));
+                Assert.That(work.Team.Members.Single().Fatigue, Is.EqualTo(3));
             }
         }
 

@@ -78,6 +78,9 @@ namespace NthLife.Life
             || (dept == Dept.Planning && kind == WorkEventKind.DeadlineOvertime)
             || (dept == Dept.Sales && kind == WorkEventKind.ForcedOvertime);
 
+        /// <summary>맡겨서 올라가는 피로는 여기까지예요. 이 값이면 더 못 맡겨요 (결정 663, 초안).</summary>
+        public const int MaxDelegatedFatigue = 3;
+
         /// <summary>맡긴 일의 보상 비율(%)이에요: 부서가 맞으면 4분의 3, 아니면 절반이에요 (결정 662, 초안).</summary>
         public static int DelegatePercent(Dept dept, WorkEventKind kind) => Matches(dept, kind) ? 75 : 50;
 
