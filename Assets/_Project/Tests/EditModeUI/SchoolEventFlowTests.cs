@@ -168,10 +168,17 @@ namespace NthLife.UI.Tests
                 var phone = rig.Get<Phone>("_phone");
                 rig.Call("ShowPhone", PhoneApp.Messenger);
                 int count = phone.Messages.Count;
-                int saved = rig.Reload().Data.life.phone_messages.Count;
+                int during = -1; // 하루가 다 지나면 화면이 저장해요. 지나는 중(DayPassed)의 저장만 봐요.
+                rig.Loop.DayPassed += _ =>
+                {
+                    if (during < 0 && phone.Messages.Count > count)
+                    {
+                        during = rig.Reload().Data.life.phone_messages.Count;
+                    }
+                };
                 rig.PassDaysUntil(() => phone.Messages.Count > count);
                 Assert.That(phone.Unread, Is.EqualTo(0), "보고 있는 글은 읽은 글이에요");
-                Assert.That(rig.Reload().Data.life.phone_messages.Count, Is.EqualTo(saved));
+                Assert.That(during, Is.InRange(0, count), "새 글까지 저장하지 않아요");
             }
         }
 
