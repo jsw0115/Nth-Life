@@ -79,6 +79,44 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 해를 넘긴 뒤의 선택 화면은 앞 해 마지막 밤·겨울이 아니라 새 칸의 낮·봄 그림이에요 (게시판 42).
+        [Test]
+        public void ChoiceAfterTheYearShowsTheNewMorning()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                StayHomeUntilTheYearEnds(rig);
+                Sprite lastNight = PixelScenes.Find("home", SkyPhase.Night, Season.Winter).back;
+                Assert.That(rig.Map.PlacePicture, Is.EqualTo(lastNight), "앞 해의 마지막 밤이에요");
+                rig.Loop.Begin();
+                rig.Loop.Slot.Affordable.Clear();
+                rig.Call("ShowWaitingSlot");
+                Image scene = rig.Get<ChoiceView>("_choice").GetComponentsInChildren<Image>()
+                    .First(image => image.name == "작은 장면");
+                Sprite morning = PixelScenes.Find("home", SkyPhase.Day, Season.Spring).back;
+                Assert.That(morning, Is.Not.EqualTo(lastNight), "창문이 있는 장면이에요");
+                Assert.That(scene.sprite, Is.EqualTo(morning));
+                Assert.That(rig.Map.Sky, Is.EqualTo(SkyPhase.Day), "뒤의 마을도 같은 때예요");
+            }
+        }
+
+        // 집에서 해의 마지막 칸 밤까지 보내요. 첫 칸은 고르는 칸이라 결과 화면이 떠요.
+        private static void StayHomeUntilTheYearEnds(TownRig rig)
+        {
+            rig.Call("TapPlace", Place.Home);
+            rig.PassDaysUntil(() => rig.Loop.Slot == null);
+            rig.Call("OnResultConfirmed");
+            for (int i = 1; i < GameCalendar.SlotsPerYear; i++)
+            {
+                rig.Refill();
+                rig.WaitForNextSlot();
+                rig.StepMap();
+                rig.PassDaysUntil(() => rig.Loop.Slot == null);
+            }
+
+            rig.Frame(0f);
+        }
+
         [Test]
         public void JoiningShowsTheCharacterAndConfetti()
         {
