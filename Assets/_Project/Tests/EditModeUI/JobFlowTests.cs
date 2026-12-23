@@ -3354,6 +3354,19 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 내 이름과 같은 이름은 아이 이름 후보에 안 나와요 (게시판 18).
+        [Test]
+        public void BabyNamesLeaveOutMyOwn()
+        {
+            using (TownRig rig = MarriedRig(30))
+            {
+                BirthAtYearEnd(rig);
+                rig.Set("_name", "하늘");
+                ClickCard(rig, "아이를 맞이하기");
+                Assert.That(CardText(rig), Does.Contain("바다").And.Contain("보람").And.Not.Contain("하늘"));
+            }
+        }
+
         // [4개월](1칸)을 고르면(그 뒤 afterPick이 있으면 불러요) 휴직 카드가 끝나고 첫만남이용권 글자가 뜨고, 결산 뒤 다음 칸이
         // 육아 칸이에요.
         private static void AssertOneSlotTaken(TownRig rig, System.Action afterPick = null)

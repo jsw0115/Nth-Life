@@ -206,8 +206,8 @@ namespace NthLife.UI
         // 아기 소식 카드부터예요 (결정 473).
         private void ShowNameCard()
         {
-            IEnumerable<string> siblings = _finance.Family.Children.Select(c => c.Name); // 형제 이름은 빼요
-            ShowCard(FamilyPresenter.NameCard(ChildNames.Pick(_familyRandom, NameChoices, siblings),
+            IEnumerable<string> taken = _finance.Family.Children.Select(c => c.Name).Append(_name); // 형제와 내 이름은 빼요
+            ShowCard(FamilyPresenter.NameCard(ChildNames.Pick(_familyRandom, NameChoices, taken),
                 _finance.Family.PendingSex, name => Guarded(() => OnNamePicked(name)), () => Guarded(ShowNameCard)));
         }
 
