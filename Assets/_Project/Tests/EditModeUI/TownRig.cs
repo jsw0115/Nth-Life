@@ -80,6 +80,7 @@ namespace NthLife.UI.Tests
             ("_rival", false), ("_rivalNames", false), ("_partner", false), ("_cryRandom", false),
             ("OnSleepChanged", true), ("OnBubbleTapped", true), ("ShowHeadMark", true), ("_celebrate", false),
             ("OpenFamilyMenu", true), ("ShowFamilyCardIfDue", true), ("ShowFamilyCards", true),
+            ("_familyFloats", false), ("ShowOldAge", true),
             ("_loveRandom", false), ("_saveNotice", false), ("ShowRivalStep", true),
             ("OnQuizNext", true), ("OnQuizHelp", true), ("OnExamNext", true), ("OnExamHelp", true),
             ("OnWorkDay", true), ("get_JobSeekingYear", true), ("PassJobSeekingDayOffline", true),

@@ -323,6 +323,7 @@ namespace NthLife.UI
             _grade.Map.SetTapBubble(null);
             _grade.Map.JumpHome();
             ShowSpanScene();
+            SettleCrisisNow();
             SaveLifeIfAllowed();
             ShowSpanCard(kind == LeaveKind.Military ? UniversityPresenter.Enlisted() : null);
         }

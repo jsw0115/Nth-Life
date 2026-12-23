@@ -930,6 +930,9 @@ namespace NthLife.UI
             }
         }
 
+        /// <summary>헤어질 위기에 붙잡았어요 (게시판 3-3-2).</summary>
+        public static string CrisisHeldText(string name) => $"{name}님과 다시 가까워졌어요";
+
         /// <summary>자녀가 30세에 결혼해 손주 이벤트가 열린 돈 칩 글자예요 (결정 447, 구현계획_가족 F18, 글자는 제안).</summary>
         public static string GrandchildText(string name) => $"{Subject(name)} 결혼했어요 · 손주 이벤트가 열렸어요";
 

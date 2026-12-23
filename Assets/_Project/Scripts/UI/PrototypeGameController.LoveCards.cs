@@ -99,9 +99,44 @@ namespace NthLife.UI
         {
             bool held = _partner.Answer == CrisisAnswer.Tried && LoveRandom.NextDouble() < HoldChance;
             _partner.EndCrisis();
-            if (!held)
+            if (held)
+            {
+                _familyFloats.Enqueue(UiText.CrisisHeldText(_partner.Name));
+            }
+            else
             {
                 BreakUpNow();
+            }
+        }
+
+        // 은퇴(다음 칸이 없음)와 한 해 기간(다음 칸이 한 해 뒤) 앞에서는 남은 위기를 지금 결판내요 (게시판 3-3-2).
+        // 노후에는 마을 카드·글자가 안 떠서 결판 소식을 노후 카드 소식에 붙여요.
+        private void SettleCrisisNow()
+        {
+            if (_partner.CrisisSlot < 0 || !DatingNow)
+            {
+                return;
+            }
+
+            ResolveCrisis();
+            ShowFamilyAtHome();
+            if (Retired)
+            {
+                MoveFamilyNewsToOldAge();
+            }
+        }
+
+        private void MoveFamilyNewsToOldAge()
+        {
+            if (_loveNote != FamilyNote.None)
+            {
+                _achievementNews.Add(UiText.FamilyNoteText(_loveNote));
+                _loveNote = FamilyNote.None;
+            }
+
+            while (_familyFloats.Count > 0)
+            {
+                _achievementNews.Add(_familyFloats.Dequeue());
             }
         }
 
@@ -110,7 +145,7 @@ namespace NthLife.UI
             FamilyNote note = FamilyNote.BrokeUp;
             if (_finance != null && _finance.Family.Relation == Relation.Dating)
             {
-                note = _finance.BreakUp(Employed != null);
+                note = _finance.BreakUp(Employed != null && !Retired);
                 if (note == FamilyNote.BrokeUpOffice)
                 {
                     _work.OfficeBreakup();

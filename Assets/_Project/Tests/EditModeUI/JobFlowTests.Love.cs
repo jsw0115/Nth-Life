@@ -527,6 +527,78 @@ namespace NthLife.UI.Tests
             }
         }
 
+        private static FamilyEventDirector LoveOf(UniversitySession university) => (FamilyEventDirector)
+            typeof(UniversitySession).GetField("_family", BindingFlags.Instance | BindingFlags.NonPublic)
+                .GetValue(university);
+
+        // 은퇴하는 해의 마지막 칸 위기는 결산에서 결판나요. 다음 칸이 없어요. 결과는 노후 카드에 붙어요 (게시판 3-3-2).
+        [TestCase(CrisisAnswer.Tried, Relation.Dating, "다시 가까워졌어요")]
+        [TestCase(CrisisAnswer.LetBe, Relation.Single, "헤어졌어요")]
+        public void RetirementSettlesTheCrisis(CrisisAnswer answer, Relation after, string news)
+        {
+            WorkPlay play = WorkPlay.Begin();
+            play.Work.Events.Clear();
+            play.Year();
+            var finance = new FinanceSession(play.School, new ConstantRandom(0.5));
+            finance.Family.TakeOver(true, 0);
+            using (TownRig rig = TownRig.AtYearEnd(play, finance))
+            {
+                play.Work.ReserveRetirement();
+                Partner partner = rig.Get<Partner>("_partner");
+                partner.Meet("지우");
+                partner.StartCrisis(rig.Session.SlotsDone);
+                partner.Answer = answer;
+                rig.Set("_loveRandom", new ConstantRandom(0.0));
+                rig.Call("OnYearEndConfirmed");
+                Assert.That(play.Work.IsRetired, Is.True);
+                Assert.That((finance.Family.Relation, partner.CrisisSlot), Is.EqualTo((after, -1)));
+                rig.Call("ShowOldAge");
+                Assert.That(CardText(rig), Does.Contain(news));
+            }
+        }
+
+        // 사직한 뒤 취준 해 끝에 은퇴해도 같아요.
+        [Test]
+        public void RetiringAfterAPrepYearSettlesTheCrisis()
+        {
+            JobPlay jobs = EndingFlowTests.Hired(out WorkSession work, 58);
+            PrepSlots(jobs);
+            work.RequestResign();
+            work.Settle();
+            jobs.Job.Rejoin(work.TotalYears);
+            jobs.Job.ChooseCareer(Career.Office);
+            PrepSlots(jobs);
+            using (TownRig rig = EndingFlowTests.Rig(jobs, work))
+            {
+                rig.Get<FinanceSession>("_finance").Family.TakeOver(true, 0);
+                Partner partner = rig.Get<Partner>("_partner");
+                partner.Meet("지우");
+                partner.StartCrisis(rig.Session.SlotsDone);
+                rig.Call("NextSlot");
+                Assert.That(work.IsRetired, Is.True);
+                Assert.That(partner.CrisisSlot, Is.LessThan(0));
+                Assert.That(rig.Get<FinanceSession>("_finance").Family.Relation, Is.EqualTo(Relation.Single));
+            }
+        }
+
+        // 한 해 기간을 시작하면 남은 위기를 바로 결판내요. "다음 칸"이 한 해 뒤가 되지 않게요 (게시판 3-3-2).
+        [Test]
+        public void LeaveYearSettlesTheCrisis()
+        {
+            using (TownRig rig = TownRig.Build())
+            {
+                EnterUniversity(rig, "female");
+                var university = rig.Get<UniversitySession>("_university");
+                LoveOf(university).Restore(true, 0);
+                Partner partner = rig.Get<Partner>("_partner");
+                partner.Meet("지우");
+                partner.StartCrisis(rig.Session.SlotsDone);
+                rig.Call("OnLeaveTaken", LeaveKind.PartTimeYear);
+                Assert.That(partner.CrisisSlot, Is.LessThan(0));
+                Assert.That(university.Dating, Is.False, "답이 없었어요");
+            }
+        }
+
         private static void Meet(TownRig rig)
         {
             rig.Set("_familyRandom", new FakeRandom(0.0, 0.9)); // 만남, 사외
