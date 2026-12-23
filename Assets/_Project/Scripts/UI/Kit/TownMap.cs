@@ -1042,6 +1042,7 @@ namespace NthLife.UI
 
             order.Add((_walker.anchorMin.y, _walker));
             AddDesks(order);
+            AddThings(order);
             order.Sort((a, b) => b.y.CompareTo(a.y));
             for (int i = 0; i < order.Count; i++)
             {

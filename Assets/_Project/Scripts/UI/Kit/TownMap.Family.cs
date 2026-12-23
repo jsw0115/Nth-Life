@@ -4,6 +4,7 @@ using NthLife.Core;
 using NthLife.DataModels;
 using NthLife.Life;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace NthLife.UI
 {
@@ -28,14 +29,24 @@ namespace NthLife.UI
     public sealed partial class TownMap
     {
         private readonly List<FamilyMember> _household = new List<FamilyMember>();
+        private readonly List<Image> _thingImages = new List<Image>();
         private IReadOnlyList<PixelScenes.Person> _standing;
+        private List<PixelScenes.Desk> _things = new List<PixelScenes.Desk>();
+        private (bool crib, bool crawl, bool toys) _babyThings;
 
         /// <summary>지금 장면에 선 사람들이에요 (나 말고, 앞에서부터 PeopleSlots명이 보여요).</summary>
         public IReadOnlyList<PixelScenes.Person> Standing => _standing;
 
-        /// <summary>집에 함께 사는 가족이에요 (배우자 먼저, 그다음 태어난 차례). null이면 없어요.</summary>
-        public void SetFamily(IEnumerable<FamilyMember> family)
+        /// <summary>지금 장면에 겹친 아이 물건이에요 (아기 침대·기는 아기·장난감).</summary>
+        public IReadOnlyList<PixelScenes.Desk> Things => _things;
+
+        /// <summary>
+        /// 집에 함께 사는 가족이에요 (배우자 먼저, 그다음 태어난 차례). null이면 없어요. 0살이 있으면 crib, 1살이면 crawl,
+        /// 2~7살이면 toys를 켜요 (게시판 3-3-6).
+        /// </summary>
+        public void SetFamily(IEnumerable<FamilyMember> family, bool crib = false, bool crawl = false, bool toys = false)
         {
+            _babyThings = (crib, crawl, toys);
             _household.Clear();
             if (family != null)
             {
@@ -52,7 +63,10 @@ namespace NthLife.UI
         private IReadOnlyList<PixelScenes.Person> Compose(string scene)
         {
             IReadOnlyList<PixelScenes.Person> own = _companions != null && scene == _away ? _companions : _scene?.people;
-            if (_household.Count == 0 || scene == _away || !PixelScenes.IsHome(scene))
+            bool home = scene != _away && PixelScenes.IsHome(scene);
+            (bool crib, bool crawl, bool toys) = _babyThings;
+            _things = home ? PixelScenes.FamilyThings(scene, crib, crawl, toys) : new List<PixelScenes.Desk>();
+            if (_household.Count == 0 || !home)
             {
                 return own;
             }
@@ -66,6 +80,25 @@ namespace NthLife.UI
 
             all.AddRange(own ?? new PixelScenes.Person[0]);
             return all;
+        }
+
+        // 아이 물건은 책상 앞면처럼 발끝 높이로 사람과 앞뒤를 정해요.
+        private void AddThings(List<(float y, RectTransform rect)> order)
+        {
+            while (_thingImages.Count < _things.Count)
+            {
+                _thingImages.Add(NewDesk());
+            }
+
+            for (int i = 0; i < _thingImages.Count; i++)
+            {
+                _thingImages[i].gameObject.SetActive(i < _things.Count);
+                if (i < _things.Count)
+                {
+                    SetPicture(_thingImages[i], _things[i].front);
+                    order.Add((_things[i].seat.y, _thingImages[i].rectTransform));
+                }
+            }
         }
 
         private PixelScenes.Person Stand(FamilyMember member, Vector2 spot) => new PixelScenes.Person
@@ -94,7 +127,10 @@ namespace NthLife.UI
             foreach (CharacterLayer layer in CharacterLayers.For(
                 wardrobe.Table, look, outfit, member.Gender, member.Stage))
             {
-                parts.Add(new KeyValuePair<string, string>(layer.Part, layer.Color));
+                if (member.Size >= 1f || !layer.Part.StartsWith("backpack")) // 작은 아이는 가방을 안 메요
+                {
+                    parts.Add(new KeyValuePair<string, string>(layer.Part, layer.Color));
+                }
             }
 
             return PixelLook.From(parts, scale);

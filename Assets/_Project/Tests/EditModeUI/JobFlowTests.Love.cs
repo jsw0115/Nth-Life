@@ -1,4 +1,7 @@
+using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
+using NthLife.Gauges;
 using NthLife.Tests;
 using NthLife.Life;
 using NUnit.Framework;
@@ -55,6 +58,59 @@ namespace NthLife.UI.Tests
                 {
                     Assert.That(second.Get<Partner>("_partner").Name, Is.EqualTo(name));
                 }
+            }
+        }
+
+        // 나이에 따라 침대(0살)·기는 아기(1살)·작은 어린이와 장난감(2~7살)·교복, 20살부터는 집에 없어요 (게시판 3-3-6).
+        [Test]
+        public void ChildrenGrowAtHome()
+        {
+            using (TownRig rig = MarriedRig(34))
+            {
+                Assert.That(AtHomeAged(rig, 0), Is.EqualTo(("", 1)), "0살은 침대만");
+                Assert.That(AtHomeAged(rig, 1), Is.EqualTo(("", 1)), "1살은 기는 아기만");
+                Assert.That(AtHomeAged(rig, 5), Is.EqualTo(("female_elementary", 1)), "장난감");
+                Assert.That(AtHomeAged(rig, 10), Is.EqualTo(("female_elementary", 0)));
+                Assert.That(AtHomeAged(rig, 15), Is.EqualTo(("female_middle", 0)));
+                Assert.That(AtHomeAged(rig, 19), Is.EqualTo(("female_high", 0)));
+                Assert.That(AtHomeAged(rig, 20), Is.EqualTo(("", 0)), "독립했어요");
+            }
+        }
+
+        // 집에 선 아이의 모습 키와 아이 물건 수예요.
+        private static (string, int) AtHomeAged(TownRig rig, int age)
+        {
+            FamilyLedger family = rig.Get<FinanceSession>("_finance").Family;
+            SetChild(family, rig.Session.SlotsDone - age * GameCalendar.SlotsPerYear);
+            AtHomeNames(rig);
+            string who = rig.Map.Standing.Where(p => p.name == "하늘").Select(p => p.who).FirstOrDefault() ?? "";
+            return (who, rig.Map.Things.Count);
+        }
+
+        private static void SetChild(FamilyLedger family, int bornSlot)
+        {
+            var list = (List<Child>)typeof(FamilyLedger)
+                .GetField("_children", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(family);
+            list.Clear();
+            list.Add(new Child("하늘", Sex.Girl, bornSlot));
+        }
+
+        // 아기가 있는 밤에는 가끔 "으앙"이 떠요. 누르면 멘탈 +1이고, 아기가 없으면 울지 않아요.
+        [TestCase(0, "으앙", 1)]
+        [TestCase(5, "", 0)]
+        public void BabyCriesAtNight(int age, string label, int mental)
+        {
+            using (TownRig rig = MarriedRig(34))
+            {
+                SetChild(rig.Get<FinanceSession>("_finance").Family, rig.Session.SlotsDone - age * 4);
+                rig.Set("_cryRandom", new ConstantRandom(0.0));
+                rig.Session.AddGauge(GaugeType.Mental, -20);
+                int before = rig.Session.Gauges.Get(GaugeType.Mental);
+                rig.Call("OnSleepChanged", true);
+                rig.Call("ShowDay");
+                Assert.That(rig.Map.TapBubbleShown ? rig.Map.TapBubbleLabel : "", Is.EqualTo(label));
+                rig.Call("OnBubbleTapped");
+                Assert.That(rig.Session.Gauges.Get(GaugeType.Mental) - before, Is.EqualTo(mental));
             }
         }
 
