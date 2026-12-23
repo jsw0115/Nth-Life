@@ -50,7 +50,7 @@ namespace NthLife.UI
             FamilyEvent university = _university.RollFamily();
             if (university == FamilyEvent.BrokeUp)
             {
-                _partner.Forget();
+                _partner.BreakUp(_session.SlotsDone);
             }
 
             if (_finance != null && !_session.IsEarlyEnded)
@@ -72,7 +72,7 @@ namespace NthLife.UI
 
             if (_loveNote == FamilyNote.BrokeUp || _loveNote == FamilyNote.BrokeUpOffice)
             {
-                _partner.Forget();
+                _partner.BreakUp(_session.SlotsDone);
             }
 
             bool met = _loveNote == FamilyNote.Met || _loveNote == FamilyNote.MetOffice;

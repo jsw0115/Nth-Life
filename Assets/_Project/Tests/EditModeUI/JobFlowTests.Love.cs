@@ -114,11 +114,63 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 머리 위 상태는 마감 > 독기 > 연애 차례로 하나만 떠요. 결혼하면 하트가 없고, 막 헤어졌으면 깨진 하트예요 (게시판 3-4).
+        [Test]
+        public void HeadMarkFollowsPriority()
+        {
+            using (TownRig rig = DatingRig(30))
+            {
+                Assert.That(MarkAfterRefresh(rig), Is.EqualTo(StatusMark.Love));
+                WorkSession work = WorkOf(rig);
+                typeof(WorkSession).GetProperty(nameof(WorkSession.Grit)).SetValue(work, true);
+                Assert.That(MarkAfterRefresh(rig), Is.EqualTo(StatusMark.Grit));
+                rig.Map.Step(0.1f);
+                Assert.That(rig.Map.CurrentPose.Mood, Is.EqualTo(FaceMood.Fire), "눈에 불꽃");
+                work.Inbox.Add(new InboxItem(WorkEventKind.DeadlineOvertime, WorkEvents.UnknownDay));
+                Assert.That(MarkAfterRefresh(rig), Is.EqualTo(StatusMark.Deadline));
+            }
+        }
+
+        [Test]
+        public void HeartbreakShowsForAWhile()
+        {
+            using (TownRig rig = AgedRig(30))
+            {
+                rig.Get<Partner>("_partner").BreakUp(rig.Session.SlotsDone);
+                Assert.That(MarkAfterRefresh(rig), Is.EqualTo(StatusMark.Heartbreak));
+                rig.Get<Partner>("_partner").BreakUp(rig.Session.SlotsDone - 2);
+                Assert.That(MarkAfterRefresh(rig), Is.EqualTo(StatusMark.None));
+            }
+        }
+
+        // 직장 사건 말풍선은 서버·야근·마감·주식 그림이 서로 달라요 (게시판 47·3-4-6).
+        [Test]
+        public void WorkBubblesHaveTheirOwnPictures()
+        {
+            var kinds = new[]
+            {
+                WorkEventKind.ServerOutage, WorkEventKind.ForcedOvertime, WorkEventKind.DeadlineOvertime,
+                WorkEventKind.StockRumor,
+            };
+            var pictures = kinds.Select(PixelIcons.WorkBubble).ToList();
+            pictures.Add(PixelIcons.NoteBubble());
+            Assert.That(pictures.Distinct().Count(), Is.EqualTo(5));
+        }
+
+        private static StatusMark MarkAfterRefresh(TownRig rig)
+        {
+            rig.Set("_celebrate", 0f); // 첫 출근 반짝이는 3초예요
+            rig.Call("ShowHeadMark");
+            return rig.Map.Mark;
+        }
+
         private static TownRig PartnerRig()
         {
             TownRig rig = MarriedRig(30);
             rig.Get<Partner>("_partner").Preference = "female";
             rig.Call("RefreshTown"); // 이름이 정해져요
+            Partner partner = rig.Get<Partner>("_partner");
+            typeof(Partner).GetProperty(nameof(Partner.BrokeSlot)).SetValue(partner, 1); // 헤어진 칸에도 값이 있어요
             return rig;
         }
     }

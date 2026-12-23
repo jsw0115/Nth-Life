@@ -999,9 +999,16 @@ namespace NthLife.UI
         // 이름 뒤 주격 조사: 받침이 있으면 "이", 없으면 "가"예요 (한글 음절이 아니면 "가").
         internal static string Subject(string name)
         {
+            return name + (Batchim(name) ? "이" : "가");
+        }
+
+        /// <summary>받침에 따라 "○○와"·"○○과"예요.</summary>
+        internal static string With(string name) => name + (Batchim(name) ? "과" : "와");
+
+        private static bool Batchim(string name)
+        {
             char last = name[name.Length - 1];
-            bool batchim = last >= '가' && last <= '힣' && (last - '가') % 28 != 0;
-            return name + (batchim ? "이" : "가");
+            return last >= '가' && last <= '힣' && (last - '가') % 28 != 0;
         }
 
         /// <summary>취미 이름 (카드 버튼에 쓰는 짧은 이름).</summary>

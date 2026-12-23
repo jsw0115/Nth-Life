@@ -2,6 +2,14 @@ using UnityEngine;
 
 namespace NthLife.UI
 {
+    /// <summary>얼굴에 겹치는 상태예요 (게시판 3-4-1·2): 독기는 눈의 불꽃, 번아웃은 다크서클.</summary>
+    public enum FaceMood
+    {
+        None,
+        Fire,
+        DarkCircles,
+    }
+
     /// <summary>
     /// 도트 그림 한 장을 정하는 값이에요 (결정 305). 연속된 자세(CharacterPose)를
     /// "어느 쪽을 보고, 발을 어떻게 짚고, 눈을 어떻게 떴는지" 같은 몇 가지 칸으로 줄여서
@@ -19,6 +27,7 @@ namespace NthLife.UI
         /// <summary>눈: 0은 뜸, 1은 반쯤, 2는 감음.</summary>
         public readonly int Eyes;
         public readonly bool Tired;
+        public readonly FaceMood Mood;
         public readonly string Action;
         /// <summary>손동작이 번갈아 바뀌는 박자 (0 또는 1).</summary>
         public readonly int Beat;
@@ -30,6 +39,7 @@ namespace NthLife.UI
             Left = yaw < 0f;
             Action = string.IsNullOrEmpty(pose.Action) ? "idle" : pose.Action;
             Tired = pose.Tired;
+            Mood = pose.Mood;
             Eyes = pose.Eyes < 0.3f ? 2 : pose.Eyes < 0.7f ? 1 : 0;
             Beat = (int)(pose.Time * 4f) & 1;
             bool walks = Action == "walk" || Action == "sports";
@@ -38,7 +48,7 @@ namespace NthLife.UI
         }
 
         /// <summary>그림 하나를 가리키는 이름 (방향 뒤집기는 빼요: 그림은 같고 보여 줄 때 뒤집어요).</summary>
-        public string Key => $"{(Back ? 'b' : 'f')}{Step}{Dip}{Eyes}{(Tired ? 't' : 'n')}{Action}{Beat}";
+        public string Key => $"{(Back ? 'b' : 'f')}{Step}{Dip}{Eyes}{(Tired ? 't' : 'n')}{(int)Mood}{Action}{Beat}";
 
         private static int StepOf(float time, float effort)
         {

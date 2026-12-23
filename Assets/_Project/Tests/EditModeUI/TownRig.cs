@@ -78,7 +78,7 @@ namespace NthLife.UI.Tests
             ("OnSchoolPicked", true), ("_admission", false), ("_name", false), ("AbandonLife", true),
             ("ShowAlbum", true), ("_suneungPlay", false), ("ShowExamArea", true),
             ("_rival", false), ("_rivalNames", false), ("_partner", false), ("_cryRandom", false), ("OnSleepChanged", true),
-            ("OnBubbleTapped", true), ("_saveNotice", false), ("ShowRivalStep", true),
+            ("OnBubbleTapped", true), ("ShowHeadMark", true), ("_celebrate", false), ("_saveNotice", false), ("ShowRivalStep", true),
             ("OnQuizNext", true), ("OnQuizHelp", true), ("OnExamNext", true), ("OnExamHelp", true),
             ("OnWorkDay", true), ("get_JobSeekingYear", true), ("PassJobSeekingDayOffline", true),
             ("OpenCompanyCard", true), ("OpenLifePoints", true), ("SyncTeamRest", true), ("ShowInbox", true),

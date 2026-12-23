@@ -85,7 +85,7 @@ namespace NthLife.UI
         /// <summary>
         /// 이름표 글자와 남은 수명(초)으로 보여요. 비우면 감춰요. 감춰져 있었으면 튀어나오기부터 시작해요.
         /// </summary>
-        public void Show(string label, float remaining)
+        public void Show(string label, float remaining, Sprite picture = null)
         {
             if (string.IsNullOrEmpty(label))
             {
@@ -99,6 +99,7 @@ namespace NthLife.UI
             }
 
             _remaining = remaining;
+            _icon.sprite = picture != null ? picture : PixelIcons.NoteBubble();
             if (_label.text != label)
             {
                 _label.text = label;

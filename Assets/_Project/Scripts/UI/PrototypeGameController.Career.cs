@@ -194,6 +194,7 @@ namespace NthLife.UI
         // 옮김 카드예요. 회사를 바꾼(이직·재입사) 바로 뒤라 먼저 저장해요 (S3 ③).
         private void ShowMoved(int severance, int oldPay)
         {
+            _celebrate = CelebrateSeconds;
             SaveLifeIfAllowed();
             RefreshTown();
             ShowOnly(_grade);

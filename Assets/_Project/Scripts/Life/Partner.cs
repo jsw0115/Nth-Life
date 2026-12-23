@@ -17,20 +17,32 @@ namespace NthLife.Life
         /// <summary>고른 연애 상대 성별 ("male"·"female", 빈 글자면 나와 다른 성별).</summary>
         public string Preference { get; set; } = string.Empty;
 
+        /// <summary>마지막으로 헤어진 때의 SlotsDone이에요 (깨진 하트, 게시판 3-4-4). 없거나 새로 만나면 -1이에요.</summary>
+        public int BrokeSlot { get; private set; } = -1;
+
         /// <summary>내 성별이 mine일 때 연애 상대의 성별이에요.</summary>
         public string GenderFor(string mine) => Known(Preference) ? Preference : mine == "male" ? "female" : "male";
 
         /// <summary>새 상대를 만났어요.</summary>
-        public void Meet(string name) => Name = name;
+        public void Meet(string name)
+        {
+            Name = name;
+            BrokeSlot = -1;
+        }
 
-        /// <summary>헤어졌어요. 고른 성별은 남아요.</summary>
-        public void Forget() => Name = string.Empty;
+        /// <summary>slot(SlotsDone)에 헤어졌어요. 고른 성별은 남아요.</summary>
+        public void BreakUp(int slot)
+        {
+            Name = string.Empty;
+            BrokeSlot = slot;
+        }
 
         /// <summary>저장 칸에 담아요.</summary>
         public void Save(FamilySaveData data)
         {
             data.partner_name = Name;
             data.partner_gender = Preference;
+            data.broke_slot = BrokeSlot;
         }
 
         /// <summary>저장 칸에서 되살려요.</summary>
@@ -42,6 +54,7 @@ namespace NthLife.Life
             {
                 Name = fits ? name : string.Empty,
                 Preference = Known(data?.partner_gender) ? data.partner_gender : string.Empty,
+                BrokeSlot = data != null && data.broke_slot > -1 ? data.broke_slot : -1,
             };
         }
 

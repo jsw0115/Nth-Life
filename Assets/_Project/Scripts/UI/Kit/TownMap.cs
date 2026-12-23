@@ -899,9 +899,9 @@ namespace NthLife.UI
         /// 수명(초, 1초 이하이면 깜빡여요)이에요. 비우면 감춰요(누른 뒤 사라지는 중이면 끝까지). 누르면
         /// <see cref="BubbleTapped"/>.
         /// </summary>
-        public void SetTapBubble(string label, float remaining = float.MaxValue)
+        public void SetTapBubble(string label, float remaining = float.MaxValue, Sprite picture = null)
         {
-            _tap.Show(label, remaining);
+            _tap.Show(label, remaining, picture);
         }
 
         /// <summary>말풍선이 보이는지 (누른 뒤 사라지는 중도 보여요).</summary>
@@ -1019,6 +1019,7 @@ namespace NthLife.UI
             float head = _rig.Look != null ? PixelFigure.TopFraction(_rig.Look) : 0.9f;
             _me.anchorMin = new Vector2(0f, head);
             _me.anchorMax = new Vector2(1f, head);
+            AnimateMark();
             MovePeople();
             SortDepth();
             PlaceTapBubble();
@@ -1136,6 +1137,7 @@ namespace NthLife.UI
             float eased = _blend * _blend * (3f - 2f * _blend);
             _limbs = CharacterPose.Lerp(_fromLimbs, CharacterPose.For(key, PoseTime(key)), eased);
             _limbs.Yaw = _yaw;
+            _limbs.Mood = Mood;
             _rig.Pose(_limbs);
         }
 

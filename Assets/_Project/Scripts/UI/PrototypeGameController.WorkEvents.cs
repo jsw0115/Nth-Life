@@ -72,7 +72,8 @@ namespace NthLife.UI
                 return false;
             }
 
-            _grade.Map.SetTapBubble(UiText.WorkEventLabel(shown.Kind), shown.Remaining);
+            _grade.Map.SetTapBubble(
+                UiText.WorkEventLabel(shown.Kind), shown.Remaining, PixelIcons.WorkBubble(shown.Kind));
             return true;
         }
 

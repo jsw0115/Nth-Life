@@ -54,6 +54,7 @@ namespace NthLife.UI
             RefreshTown();
             ShowOnly(_grade);
             NextSlot();
+            _celebrate = CelebrateSeconds;
             ShowMoveCardIfDue(); // 첫 입사에만 "독립할까요?" (구현계획_주거 H7)
         }
 
@@ -154,6 +155,7 @@ namespace NthLife.UI
 
             if (report.Promotion == PromotionOutcome.Promoted && !report.Retired)
             {
+                _celebrate = CelebrateSeconds;
                 ShowCard(BossPresenter.Promoted(_work, () => Guarded(OnGroupChatClosed)));
                 return;
             }

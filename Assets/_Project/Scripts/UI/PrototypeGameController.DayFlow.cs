@@ -60,6 +60,7 @@ namespace NthLife.UI
         private void Advance(float seconds)
         {
             TickTown(seconds);
+            _celebrate = Mathf.Max(0f, _celebrate - seconds);
 
             // 직장 사건 말풍선은 배속과 관계없이 실제 시간으로 줄어요 (구현계획_직장말풍선 E5). 멈칫하거나 앱으로 돌아온
             // 프레임에 말풍선이 한꺼번에 사라지지 않게 한 번에 MaxStep까지만 흘려요.
@@ -194,6 +195,7 @@ namespace NthLife.UI
             _grade.Map.SetSeason(SeasonNow);
             _grade.Map.SetDate(DateLine(TimeOfDay.PhaseOf(clock)));
             ShowBubble();
+            ShowHeadMark();
             ShowKaltoeIfPending(); // 다른 화면에 가려 못 띄운 칼퇴 안내를 마을이 보일 때 다시 띄워요
             ShowLotteryFloat(); // 칸의 마지막 날이라 기다린 복권 글자·돈 소식도 마을이 보일 때 띄워요
             ShowHousingNotes(); // 신용·청년월세·잔소리 쪽지도 돈 칩 글자로 (복권 글자가 끝난 뒤)

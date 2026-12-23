@@ -38,6 +38,7 @@ namespace NthLife.UI
         private void ClearFamily()
         {
             _crying = false;
+            _celebrate = 0f;
             _loveNote = FamilyNote.None; // 앞 판에서 못 띄운 연애 쪽지를 남기지 않아요
             _familyFloats.Clear();
             _partner = new Partner();
@@ -128,7 +129,7 @@ namespace NthLife.UI
                 return false;
             }
 
-            _grade.Map.SetTapBubble("으앙");
+            _grade.Map.SetTapBubble("으앙", float.MaxValue, PixelIcons.CryBubble());
             return true;
         }
 

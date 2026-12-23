@@ -38,6 +38,8 @@ namespace NthLife.DataModels
         public string partner_name = "";
         /// <summary>처음에 고른 연애 상대 성별 (빈 글자면 나와 다른 성별, 결정 630).</summary>
         public string partner_gender = "";
+        /// <summary>마지막으로 헤어진 때의 SlotsDone (없으면 -1, 게시판 3-4-4).</summary>
+        public int broke_slot = -1;
     }
 
     /// <summary>자녀 한 명이에요 (<c>Child</c>, 구현계획_가족 Task 7, 결정 447·480).</summary>
