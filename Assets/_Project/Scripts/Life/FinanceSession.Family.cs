@@ -114,6 +114,7 @@ namespace NthLife.Life
         public int AcceptBirth(string name)
         {
             int voucher = Family.AddChild(name, _school.SlotsDone);
+            ApplyRestBonus(); // 출산 카드 전에 "둘이 살래요"를 골랐어도 덤이 빠져요
             _school.AddMoney(voucher);
             return voucher;
         }
@@ -156,7 +157,8 @@ namespace NthLife.Life
         {
             bool family = Family.Relation == Relation.Married || Family.Relation == Relation.Unmarried;
             int home = HousingRules.RestBonusPercent[(int)Housing.Stage];
-            bool twoOnly = Family.Relation == Relation.Married && Family.Plan == BabyPlan.TwoOnly;
+            bool twoOnly = Family.Relation == Relation.Married && Family.Plan == BabyPlan.TwoOnly
+                && Family.Children.Count == 0; // 아이를 낳은 뒤에는 둘이 사는 게 아니에요
             int total = home + (family ? FamilyRules.RestBonusPercent : 0) + TeamRestPercent
                 + (twoOnly ? FamilyRules.TwoOnlyRestPercent : 0);
             _school.SetRecoveryBonus(WorkSession.RestId, total);

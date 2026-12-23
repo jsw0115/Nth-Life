@@ -54,6 +54,10 @@ namespace NthLife.Life
         /// <summary>식구가 넷이 돼서 "집이 좁아졌어요" 카드가 남았는지 (게시판 3-3-7).</summary>
         public bool HomeDue { get; private set; }
 
+        /// <summary>결혼했고 그 나이에 아이를 더 낳을 수 있는지예요. 아기 계획을 묻는 조건이에요.</summary>
+        public bool CanHaveChild(int age) => Relation == Relation.Married && _children.Count < FamilyRules.MaxChildren
+            && age <= FamilyRules.BirthMaxAge;
+
         /// <summary>아기 계획을 골라요. 결혼 뒤 카드도 끝나요.</summary>
         public void Choose(BabyPlan plan) => (Plan, PlanDue) = (plan, false);
 

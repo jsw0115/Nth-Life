@@ -61,17 +61,24 @@ namespace NthLife.UI
             Buttons = new List<CardButton> { Button("알겠어요", close) },
         };
 
-        /// <summary>아기 계획 카드 (게시판 3-3-5). 결혼 뒤 한 번, 그 뒤로는 [가족] 메뉴에서 떠요.</summary>
-        public static WorkCardData Plan(BabyPlan current, Action<BabyPlan> pick, Action close) => new WorkCardData
+        /// <summary>
+        /// 아기 계획 카드 (게시판 3-3-5). 결혼 뒤 한 번, 그 뒤로는 [가족] 메뉴에서 떠요. 아이가 있으면 "둘이 살래요"가 없어요.
+        /// </summary>
+        public static WorkCardData Plan(BabyPlan current, Action<BabyPlan> pick, Action close, bool hasChild = false)
         {
-            Title = "아기 계획",
-            Message = $"둘이 살면 쉬기 회복 +{FamilyRules.TwoOnlyRestPercent}%예요\n지금: {PlanName(current)}",
-            Buttons = new List<CardButton>
+            var buttons = new List<CardButton>
             {
                 Button("갖고 싶어요", () => pick(BabyPlan.Want)), Button("나중에", () => pick(BabyPlan.Later)),
-                Button("둘이 살래요", () => pick(BabyPlan.TwoOnly)), Button("닫기", close),
-            },
-        };
+            };
+            if (!hasChild)
+            {
+                buttons.Add(Button("둘이 살래요", () => pick(BabyPlan.TwoOnly)));
+            }
+
+            buttons.Add(Button("닫기", close));
+            string rest = hasChild ? string.Empty : $"둘이 살면 쉬기 회복 +{FamilyRules.TwoOnlyRestPercent}%예요\n";
+            return new WorkCardData { Title = "아기 계획", Message = $"{rest}지금: {PlanName(current)}", Buttons = buttons };
+        }
 
         private static string PlanName(BabyPlan plan) => plan == BabyPlan.Want ? "갖고 싶어요"
             : plan == BabyPlan.Later ? "나중에" : plan == BabyPlan.TwoOnly ? "둘이 살래요" : "아직 안 골랐어요";

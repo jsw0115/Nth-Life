@@ -190,7 +190,7 @@ namespace NthLife.UI
         {
             SyncPartner();
             Action propose = CanPropose ? () => Guarded(OnProposeMenu) : (Action)null;
-            Action plan = _finance.Family.Relation == Relation.Married
+            Action plan = _finance.Family.CanHaveChild(_session.Age)
                 ? () => Guarded(() => ShowCard(PlanCard(OpenFamilyMenu))) : (Action)null;
             ShowCard(FamilyPresenter.FamilyMenu(_finance.Family, _session.Age,
                 () => Guarded(() => AskUnmarried(OpenFamilyMenu)), () => Guarded(CloseWorkCard),

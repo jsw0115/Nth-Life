@@ -16,13 +16,15 @@ namespace NthLife.UI
 
         private bool _holiday; // 지금 명절 손님을 세웠는지 (저장하지 않아요)
 
-        private bool PlanCardDue => _finance != null && _finance.Family.PlanDue;
+        private bool PlanCardDue => _finance != null && _finance.Family.PlanDue
+            && _finance.Family.CanHaveChild(_session.Age);
 
         private bool HomeCardDue => _finance != null && _finance.Family.HomeDue
             && _finance.Housing.Stage < HomeStage.Owned;
 
         private WorkCardData PlanCard(Action back) => LovePresenter.Plan(_finance.Family.Plan,
-            plan => Guarded(() => OnPlanPicked(plan, back)), () => Guarded(() => OnPlanClosed(back)));
+            plan => Guarded(() => OnPlanPicked(plan, back)), () => Guarded(() => OnPlanClosed(back)),
+            _finance.Family.Children.Count > 0);
 
         private void OnPlanPicked(BabyPlan plan, Action back)
         {

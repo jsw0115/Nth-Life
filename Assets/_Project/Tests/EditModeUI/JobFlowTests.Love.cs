@@ -413,7 +413,7 @@ namespace NthLife.UI.Tests
                 FinanceSession finance = rig.Get<FinanceSession>("_finance");
                 int rest = rig.Session.RecoveryBonusPercent;
                 ClickCard(rig, CardButtons(rig).Contains("확인") ? "확인" : "지금 집에 살기");
-                rig.Call("ShowFamilyCardIfDue");
+                rig.Call("Update"); // 게임처럼 다음 프레임에 떠요
                 Assert.That(CardTitle(rig), Is.EqualTo("아기 계획"));
                 ClickCard(rig, "둘이 살래요");
                 Assert.That(rig.Session.RecoveryBonusPercent, Is.EqualTo(rest + FamilyRules.TwoOnlyRestPercent));
@@ -429,12 +429,12 @@ namespace NthLife.UI.Tests
             {
                 FinanceSession finance = rig.Get<FinanceSession>("_finance");
                 Assert.That(finance.Family.RollBirth(33, new FakeRandom(0.0, 0.0)), Is.True);
-                rig.Call("ShowFamilyCardIfDue");
+                rig.Call("Update"); // 게임처럼 다음 프레임에 떠요
                 Assert.That(CardText(rig), Does.Contain("둘째가 찾아왔어요"));
                 finance.AcceptBirth("바다");
                 Assert.That(finance.Family.HomeDue, Is.True);
                 rig.Call("CloseWorkCard");
-                rig.Call("ShowFamilyCardIfDue");
+                rig.Call("Update"); // 게임처럼 다음 프레임에 떠요
                 Assert.That(CardTitle(rig), Is.EqualTo("집이 좁아졌어요"));
                 ClickCard(rig, "지금 집에 살기");
                 Assert.That(finance.Family.HomeDue, Is.False);
@@ -446,6 +446,52 @@ namespace NthLife.UI.Tests
         [TestCase(9, 17, false)]
         public void HolidaysAreSeollalAndChuseok(int month, int day, bool holiday) =>
             Assert.That(PrototypeGameController.IsHolidayDate(month, day), Is.EqualTo(holiday));
+
+        // 아이가 있으면 "둘이 살래요"가 없고 쉬기 덤도 늘지 않아요 (게시판 3-3-5).
+        [Test]
+        public void TwoOnlyNeedsNoChildren()
+        {
+            using (TownRig rig = MarriedRig(33, child: true))
+            {
+                FinanceSession finance = rig.Get<FinanceSession>("_finance");
+                finance.ApplyRestBonus();
+                int rest = rig.Session.RecoveryBonusPercent;
+                finance.Family.Choose(BabyPlan.TwoOnly);
+                finance.ApplyRestBonus();
+                Assert.That(rig.Session.RecoveryBonusPercent, Is.EqualTo(rest));
+                rig.Call("OpenFamilyMenu");
+                ClickCard(rig, "아기 계획");
+                Assert.That(CardButtons(rig), Has.No.Member("둘이 살래요"));
+            }
+        }
+
+        // 대학에서 시작한 위기는 입사한 뒤 칸 끝에 결판나고, 상대 이름은 입사해도 그대로예요 (게시판 3-3-2).
+        [Test]
+        public void UniversityCrisisSettlesAfterHiring()
+        {
+            JobPlay jobs = JobPlay.Graduated("female");
+            var love = (FamilyEventDirector)typeof(UniversitySession)
+                .GetField("_family", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(jobs.Univ);
+            love.Restore(true, 0);
+            jobs.ReachSeason(Career.Office);
+            Assert.That(jobs.ApplyAndDecide("E", true).Hired, Is.True);
+            using (TownRig rig = TownRig.WithPlay(jobs))
+            {
+                Partner partner = rig.Get<Partner>("_partner");
+                partner.Meet("지우", rig.Session.SlotsDone);
+                partner.StartCrisis(rig.Session.SlotsDone - 1); // 앞 칸에 시작한 위기예요
+                rig.Call("ShowJoin");
+                rig.Call("StartWork");
+                rig.Call("OnMovePicked", HomeStage.Parents);
+                rig.Call("OpenFamilyMenu");
+                Assert.That(CardText(rig), Does.Contain("지우"));
+                rig.Call("CloseWorkCard");
+                rig.Call("RollFamilyAtSlotEnd");
+                FamilyLedger family = rig.Get<FinanceSession>("_finance").Family;
+                Assert.That((family.Relation, family.Breakups), Is.EqualTo((Relation.Single, 1)));
+                Assert.That(partner.CrisisSlot, Is.LessThan(0));
+            }
+        }
 
         private static void Meet(TownRig rig)
         {
