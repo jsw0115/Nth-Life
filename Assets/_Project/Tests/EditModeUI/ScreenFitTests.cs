@@ -719,6 +719,24 @@ namespace NthLife.UI.Tests
             AssertFits(view);
         }
 
+        // 장소 버튼 위 안내의 가장 긴 글자도 한 줄이에요 (게시판 19·54).
+        [Test]
+        public void TownHintsFit()
+        {
+            GradeView view = Build<GradeView>();
+            view.Bind(_presenter.Grade(false));
+            string[] hints =
+            {
+                UiText.LowGaugeHint(Gauges.GaugeType.Mental, 30), UiText.NextSlotHint("여름방학"),
+                UiText.LowGaugeHint(Gauges.GaugeType.Mental, 30, "여름방학"), UiText.RestNextHint("여름방학"),
+            };
+            foreach (string hint in hints)
+            {
+                view.Map.SetHint(hint, true);
+                AssertFits(view);
+            }
+        }
+
         // 게시판에서 더한 글자가 모두 폰트에 있어요.
         [Test]
         public void BoardTextsAreInTheFont()

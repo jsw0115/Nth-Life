@@ -87,8 +87,12 @@ namespace NthLife.UI.Tests
                 rig.Refill();
                 rig.Session.Gauges.Set(GaugeType.Mental, play.Rules.warning_threshold + 5);
                 rig.Frame(0f);
-                Assert.That(rig.Map.HintText,
-                    Is.EqualTo(UiText.LowGaugeHint(GaugeType.Mental, play.Rules.warning_threshold)));
+                string next = "다음: " + UiText.WorkTerm(rig.Loop.TargetSlotInYear);
+                Assert.That(rig.Map.HintText, Is.EqualTo(next + " · 멘탈이 30 아래면 멈춰요"), "어느 칸 얘기인지도 남아요");
+                rig.Session.Gauges.Set(GaugeType.Mental, play.Rules.warning_threshold - 5);
+                rig.Frame(0f);
+                Assert.That(rig.Loop.Paused, Is.False, "이미 시작한 칸은 흘러요");
+                Assert.That(rig.Map.HintText, Is.EqualTo(next + "에는 쉴 곳을 골라 주세요"), "이미 30 아래예요");
                 rig.Session.Gauges.Set(GaugeType.Mental, play.Rules.warning_threshold + 10);
                 rig.Frame(0f);
                 Assert.That(rig.Map.HintText, Does.Not.Contain("멈춰요"));
@@ -195,7 +199,8 @@ namespace NthLife.UI.Tests
             var assets = AssetDatabase.LoadAssetAtPath<UiAssets>("Assets/_Project/Art/UI/UiAssets.asset");
             string texts = UiText.PausedHint + UiText.LowGaugeHint(GaugeType.Stamina, 30)
                 + UiText.LowGaugeHint(GaugeType.Health, 30) + UiText.NextSlotHint("겨울방학")
-                + UiText.ClosedNext("여름방학") + UiText.NoMoneyNext("겨울");
+                + UiText.ClosedNext("여름방학") + UiText.NoMoneyNext("겨울") + UiText.RestNextHint("상반기")
+                + UiText.LowGaugeHint(GaugeType.Mental, 30, "하반기");
             Assert.That(texts.Where(c => !assets.BodyFont.HasCharacter(c, true, true)), Is.Empty);
         }
 

@@ -322,12 +322,18 @@ namespace NthLife.UI
         {
             int stop = _rules.warning_threshold;
             int low = _session.Gauges.LowestSurvival();
-            if (low < stop + LowGaugeMargin)
+            string next = _loop.SlotLocked ? TargetTerm() : string.Empty;
+            if (low < stop && next.Length > 0)
             {
-                return UiText.LowGaugeHint(GaugeTypes.Survival.First(t => _session.Gauges.Get(t) == low), stop);
+                return UiText.RestNextHint(next);
             }
 
-            return _loop.SlotLocked ? UiText.NextSlotHint(TargetTerm()) : "다음에 할 일을 아래에서 골라 주세요";
+            if (low < stop + LowGaugeMargin)
+            {
+                return UiText.LowGaugeHint(GaugeTypes.Survival.First(t => _session.Gauges.Get(t) == low), stop, next);
+            }
+
+            return next.Length > 0 ? UiText.NextSlotHint(next) : "다음에 할 일을 아래에서 골라 주세요";
         }
 
         private string TargetTerm() => _session.IsWorkPhase

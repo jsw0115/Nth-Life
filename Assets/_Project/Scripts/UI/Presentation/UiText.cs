@@ -30,9 +30,13 @@ namespace NthLife.UI
         /// <summary>위험해 시간이 멈춘 마을의 빨간 안내 띠 (게시판 17).</summary>
         public const string PausedHint = "시간이 멈췄어요 · 쉴 곳을 골라 주세요";
 
-        /// <summary>게이지가 멈춤 기준에 가까울 때의 안내 (게시판 54).</summary>
-        public static string LowGaugeHint(GaugeType type, int stopBelow) =>
-            $"{GaugeName(type)}이 낮아요 · {stopBelow} 아래면 시간이 멈춰요";
+        /// <summary>게이지가 멈춤 기준에 가까울 때의 안내 (게시판 54). next는 고르는 칸 이름이에요 (없으면 지금 칸, 게시판 19).</summary>
+        public static string LowGaugeHint(GaugeType type, int stopBelow, string next = "") => next.Length > 0
+            ? $"다음: {next} · {GaugeName(type)}이 {stopBelow} 아래면 멈춰요"
+            : $"{GaugeName(type)}이 낮아요 · {stopBelow} 아래면 시간이 멈춰요";
+
+        /// <summary>이미 멈춤 기준 아래인데 시작한 칸이라 흐르는 때의 안내예요: 다음 칸이 멈추지 않게 쉬라고 해요 (게시판 19·54).</summary>
+        public static string RestNextHint(string term) => $"다음: {term}에는 쉴 곳을 골라 주세요";
 
         /// <summary>이름 고르기 카드 제목 (게시판 18).</summary>
         public const string NameCardTitle = "이름을 골라 주세요";
