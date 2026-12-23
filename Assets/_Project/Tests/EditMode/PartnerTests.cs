@@ -28,6 +28,15 @@ namespace NthLife.Tests
             Assert.That((restored.Name, restored.Preference), Is.EqualTo(("바다", "female")));
         }
 
+        // 깨진 저장의 큰 값은 지금 칸과 게이지 끝까지로 잘라요. 판은 버리지 않아요.
+        [Test]
+        public void HugeValuesAreCapped()
+        {
+            var data = new FamilySaveData { crisis_slot = 999, partner_since = 999, meet_wait = 999 };
+            Partner partner = Partner.From(data, 5);
+            Assert.That((partner.CrisisSlot, partner.Since, partner.MeetMental), Is.EqualTo((5, 5, 100)));
+        }
+
         [Test]
         public void BadValuesFallBackInsteadOfDroppingTheLife()
         {

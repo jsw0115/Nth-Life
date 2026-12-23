@@ -1,3 +1,4 @@
+using System;
 using NthLife.DataModels;
 
 namespace NthLife.Life
@@ -26,6 +27,7 @@ namespace NthLife.Life
     public sealed class Partner
     {
         private const int MaxNameLength = 8;
+        private const int MaxMeetMental = 100; // 만남으로 오른 멘탈은 게이지 끝을 못 넘어요
 
         /// <summary>이름 (없으면 빈 글자).</summary>
         public string Name { get; private set; } = string.Empty;
@@ -119,7 +121,7 @@ namespace NthLife.Life
         }
 
         /// <summary>저장 칸에서 되살려요.</summary>
-        public static Partner From(FamilySaveData data)
+        public static Partner From(FamilySaveData data, int slotsDone = int.MaxValue)
         {
             if (data == null)
             {
@@ -130,15 +132,16 @@ namespace NthLife.Life
             {
                 Name = Short(data.partner_name), Place = Short(data.partner_place),
                 Preference = Known(data.partner_gender) ? data.partner_gender : string.Empty,
-                BrokeSlot = SlotOr(data.broke_slot), Since = SlotOr(data.partner_since),
-                MeetMental = SlotOr(data.meet_wait), CrisisSlot = SlotOr(data.crisis_slot),
+                BrokeSlot = SlotOr(data.broke_slot, slotsDone), Since = SlotOr(data.partner_since, slotsDone),
+                MeetMental = SlotOr(data.meet_wait, MaxMeetMental), CrisisSlot = SlotOr(data.crisis_slot, slotsDone),
                 Answer = data.crisis_answer >= 0 && data.crisis_answer <= 2 ? (CrisisAnswer)data.crisis_answer : 0,
                 Mood = data.date_mood >= 0 && data.date_mood <= 2 ? (DateMood)data.date_mood : 0,
-                DateDue = data.date_due, RejectedSlot = SlotOr(data.rejected_slot),
+                DateDue = data.date_due, RejectedSlot = SlotOr(data.rejected_slot, slotsDone),
             };
         }
 
-        private static int SlotOr(int value) => value > -1 ? value : -1;
+        // 깨진 저장의 값은 버리지 않고 범위 안으로 잘라요.
+        private static int SlotOr(int value, int max) => value > -1 ? Math.Min(value, max) : -1;
 
         private static string Short(string text)
         {
