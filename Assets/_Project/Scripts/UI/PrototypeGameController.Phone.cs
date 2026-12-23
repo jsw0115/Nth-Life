@@ -136,7 +136,7 @@ namespace NthLife.UI
         private bool PhoneOpen => _phoneView != null && _phoneView.IsOpen;
 
         // 고르는 순간(답장, 10초 누르기)이에요. 사고팔기는 확인 카드가 멈춰요.
-        private bool PhoneChoosing => PhoneOpen && (_tapStartedAt >= 0f
+        private bool PhoneChoosing => PhoneOpen && (_phoneApp == PhoneApp.Game && _tapStartedAt >= 0f
             || _phoneApp == PhoneApp.Messenger && PhonePresenter.Waiting(_phone) != null);
 
         private void ClosePhone()

@@ -112,7 +112,7 @@ namespace NthLife.UI
         // 가족 소식(과 주식 없는 폭락) 돈 칩 글자를 하나 띄워요. 마을이 보이고 팝업·다른 돈 칩 글자가 없을 때만이고, 직장이 아닌 취준 해에도 띄워요.
         private void ShowFamilyFloats()
         {
-            if (_familyFloats.Count > 0 && _grade.gameObject.activeSelf && !PopupOpen() && !_grade.Hud.MoneyFloatShown)
+            if (_familyFloats.Count > 0 && _grade.gameObject.activeSelf && !PopupOpen() && !_grade.Hud.MoneyFloatBusy)
             {
                 // 첫만남이용권은 이름을 고른 카드에서 돈이 늘 때 소리 났어요. 다른 가족 글자에는 돈이 없어요 (게시판 7).
                 _grade.Hud.FloatMoney(_familyFloats.Dequeue(), true);

@@ -792,6 +792,31 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 월말 복권 글자는 두 줄 월급 글자의 아랫줄까지 지나간 뒤에 떠요. 화면이 바뀌어 윗줄을 지워도 같아요 (결정 651).
+        [TestCase(false)]
+        [TestCase(true)]
+        public void LotteryFloatWaitsForBothSalaryLines(bool screenChanged)
+        {
+            WorkPlay play = WorkPlay.Begin();
+            using (TownRig rig = AtWorkWith(play, Finance(play, Draws(0.5, 0.0, 0.5))))
+            {
+                rig.Grade.Hud.FloatMoney("+₩1\n+₩2");
+                if (screenChanged)
+                {
+                    rig.Grade.Hud.ClearFloat();
+                }
+
+                rig.Call("ShowLotteryResult", new LotteryResult(2, 0, 0, new[] { 2, 0, 0, 0, 0 }));
+                Assert.That(rig.Grade.Hud.MoneyFloatText, Is.EqualTo("+₩1"));
+                rig.Grade.Hud.Step(screenChanged ? 0f : TownMap.FloatSeconds);
+                rig.Call("ShowDay");
+                Assert.That(rig.Grade.Hud.MoneyFloatText, Is.EqualTo("+₩2"));
+                rig.Grade.Hud.Step(TownMap.FloatSeconds);
+                rig.Call("ShowDay");
+                Assert.That(rig.Grade.Hud.MoneyFloatText, Is.EqualTo("복권 꽝"));
+            }
+        }
+
         // 꽝·3·4등은 카드 없이 돈 칩에 글자만 떠요. 산 장이 없으면 아무것도 안 떠요 (M16).
         [Test]
         public void LowRanksFloatOnTheMoneyChip()
@@ -803,6 +828,7 @@ namespace NthLife.UI.Tests
                 Assert.That(rig.Grade.Hud.MoneyFloatShown, Is.False);
                 rig.Call("ShowLotteryResult", new LotteryResult(1, 4, 10_000, new[] { 0, 0, 0, 0, 1 }));
                 Assert.That(rig.Grade.Hud.MoneyFloatText, Is.EqualTo("복권 4등 +₩10,000"));
+                rig.Grade.Hud.ClearFloat(); // 앞 글자가 지나간 뒤에 다음 글자가 떠요 (결정 651)
                 rig.Call("ShowLotteryResult", new LotteryResult(2, 0, 0, new[] { 2, 0, 0, 0, 0 }));
                 Assert.That(rig.Grade.Hud.MoneyFloatText, Is.EqualTo("복권 꽝"));
                 Assert.That((bool)rig.Call("PopupOpen"), Is.False);
@@ -2598,6 +2624,21 @@ namespace NthLife.UI.Tests
                 BackgroundFor(rig, (long)(3 * GameCalendar.DaySeconds * 1000f));
                 Assert.That(rig.Loop.DayIndex, Is.GreaterThan(day));
                 Assert.That(CardTitle(rig), Is.Not.EqualTo("적금"));
+            }
+        }
+
+        // 핸드폰을 연 동안에는 뒤의 장소 단추가 안 눌려요 (게시판 3-5).
+        [Test]
+        public void PlaceButtonsBehindThePhoneIgnoreTaps()
+        {
+            using (TownRig rig = WorkingRig())
+            {
+                rig.Call("ShowPhone", PhoneApp.Home);
+                rig.Call("OnPlaceTapped", Place.Playground);
+                Assert.That(CardTitle(rig), Is.Null);
+                rig.Get<PhoneView>("_phoneView").Close();
+                rig.Call("OnPlaceTapped", Place.Playground);
+                Assert.That(CardTitle(rig), Is.Not.Null, "닫으면 [취미]가 열려요");
             }
         }
 

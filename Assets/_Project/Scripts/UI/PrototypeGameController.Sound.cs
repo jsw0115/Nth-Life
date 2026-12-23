@@ -35,11 +35,14 @@ namespace NthLife.UI
             _sound.Flush();
         }
 
+        // 날마다 쪼개 쌓는 돈(학원비·부업·취준 비용)을 뺀 값이에요. 그 몫은 날이 흘러도 조용해요 (게시판 7).
+        private long HeardMoneyNow => _session.Money - _session.AccruedMoney;
+
         // 창이 떠 있던 동안 바뀐 돈은 창에서 누른 일(사고팔기·갚기·결혼 등)이거나 [돈] 메뉴 밑에서 들어온 월급이에요.
         private void HearPopup()
         {
             bool open = PopupOpen();
-            long money = _session.Money;
+            long money = HeardMoneyNow;
             if (_heardPopup && !open)
             {
                 SoundPlayer.Play(SfxId.Close);

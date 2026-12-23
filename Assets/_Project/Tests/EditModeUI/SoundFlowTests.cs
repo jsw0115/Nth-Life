@@ -108,6 +108,25 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 메뉴를 연 채 날이 흐르며 쪼개 드는 돈(학원비·부업·취준 비용)은 조용해요. 누른 일은 그대로 소리 나요 (게시판 7).
+        [Test]
+        public void MoneySpreadOverDaysIsQuietWhileTheMoneyMenuIsOpen()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                rig.Get<MoneyMenuView>("_moneyMenu").gameObject.SetActive(true);
+                Listen(rig);
+                long before = rig.Session.Money;
+                rig.PassDaysUntil(() => rig.Session.Money < before);
+                Assert.That(Heard(rig).Where(sound => sound.StartsWith("Money")), Is.Empty);
+                rig.Session.AddMoney(-10_000); // 같은 프레임의 사고팔기예요
+                rig.PassDay();
+                Assert.That(Heard(rig), Does.Contain("MoneyOut"));
+                rig.Session.AddMoney(10_000);
+                Assert.That(Heard(rig), Is.EqualTo(new[] { "MoneyIn" }));
+            }
+        }
+
         [Test]
         public void NoSoundWhileOfflineCatchUpRuns()
         {

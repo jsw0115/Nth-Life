@@ -55,6 +55,9 @@ namespace NthLife.UI
         /// <summary>월급 글자가 지금 보이는지.</summary>
         public bool MoneyFloatShown => _floatLeft > 0f && _moneyFloat.transform.parent.gameObject.activeSelf;
 
+        /// <summary>월급 글자가 떠 있거나 아랫줄이 기다리는지. 다른 글자는 그 뒤에 띄워요 (결정 651).</summary>
+        public bool MoneyFloatBusy => MoneyFloatShown || _nextFloat != null;
+
         /// <summary>단 칭호 줄 이름.</summary>
         public const string TitleLineName = "칭호 줄";
 
@@ -150,12 +153,21 @@ namespace NthLife.UI
             ShowMoney();
         }
 
-        /// <summary>떠오르는 글자를 바로 지워요. 화면이 바뀔 때 부르면 돌아와도 다시 떠오르지 않아요.</summary>
+        /// <summary>
+        /// 떠 있는 글자를 바로 지워요. 화면이 바뀔 때 부르면 돌아와도 다시 떠오르지 않아요. 아직 안 뜬 아랫줄은 남아서
+        /// 돈 칩이 다시 보일 때 떠요 (결정 651).
+        /// </summary>
         public void ClearFloat()
         {
-            _nextFloat = null;
             _floatLeft = 0f;
             Apply();
+        }
+
+        /// <summary>기다리는 아랫줄까지 버려요. 새 판에 앞 판의 글자가 뜨지 않게 해요.</summary>
+        public void DropFloat()
+        {
+            _nextFloat = null;
+            ClearFloat();
         }
 
         /// <summary>시간을 흘려 떠오르는 글자를 움직여요.</summary>
@@ -224,7 +236,7 @@ namespace NthLife.UI
 
         private void Update()
         {
-            if (_floatLeft > 0f)
+            if (_floatLeft > 0f || _nextFloat != null)
             {
                 Step(Mathf.Min(Time.unscaledDeltaTime, TownLoop.MaxStep));
             }
