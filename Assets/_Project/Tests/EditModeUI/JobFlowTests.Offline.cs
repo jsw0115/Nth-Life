@@ -702,7 +702,7 @@ namespace NthLife.UI.Tests
                 rig.PassDaysUntil(() => rig.Loop.Slot == null);
                 rig.Call("OnResultConfirmed");
                 long before = rig.Session.Money;
-                rig.Call("RunOffline", Minute);
+                rig.Call("RunOffline", 5000L); // 새 칸 하나만 시작해요
                 Assert.That(rig.Session.SlotAllowance, Is.GreaterThan(0));
                 var data = new DayFlowSaveData();
                 rig.Get<PrototypePresenter>("_presenter").CaptureSlotStart(data);

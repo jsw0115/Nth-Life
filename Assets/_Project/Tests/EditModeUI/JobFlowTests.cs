@@ -1158,7 +1158,9 @@ namespace NthLife.UI.Tests
                 Assert.That(rig.Grade.Hud.MoneyFloatText, Is.Not.EqualTo("복권 꽝"), "마을이 안 보이면 기다려요");
                 rig.Refill();
                 rig.WaitForNextSlot();
-                Assert.That(rig.Grade.Hud.MoneyFloatText, Is.EqualTo("복권 꽝"), "다음 칸이 시작되자 떠요");
+                rig.Grade.Hud.Step(TownMap.FloatSeconds); // 앞의 월급 글자가 지나간 뒤예요 (결정 651)
+                rig.Call("ShowDay");
+                Assert.That(rig.Grade.Hud.MoneyFloatText, Is.EqualTo("복권 꽝"), "다음 칸에서 떠요");
             }
         }
 

@@ -35,6 +35,7 @@ namespace NthLife.UI.Tests
         [Test] // 글자 크기 [크게]면 머리 위 말풍선 글자도 커요. 칸 높이 때문에 다시 줄지 않아요 (결정 650).
         public void SpeechBubbleKeepsTheLargeTextSize()
         {
+            _root.AddComponent<Canvas>(); // 캔버스 밑이어야 글자 자동 크기가 계산돼요
             _map.Bubble("너무 힘들어...");
             TMP_Text text = _root.GetComponentsInChildren<TMP_Text>().Single(t => t.text == "너무 힘들어...");
             UiFactory.Rescale(text, UiTheme.LargeTextScale);
