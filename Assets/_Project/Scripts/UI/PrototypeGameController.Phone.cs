@@ -100,8 +100,14 @@ namespace NthLife.UI
         // 마을이 보이면 시간이 멈춘 노후에도 버튼이 있어요. 큰 카드가 뜨면 접어요 (게시판 3-5).
         private void UpdatePhone()
         {
-            if (_loop == null || !_grade.gameObject.activeSelf)
+            if (_loop == null)
             {
+                return;
+            }
+
+            if (!_grade.gameObject.activeSelf)
+            {
+                ClosePhone(); // 결산·결과처럼 마을이 가려지면 접어요 (게시판 3-5)
                 return;
             }
 

@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Collections.Generic;
+using UnityEngine;
 using NthLife.Gauges;
 using NthLife.Life;
 using NUnit.Framework;
@@ -221,6 +222,34 @@ namespace NthLife.UI.Tests
             for (int i = 0; i < Phone.MessageGap; i++)
             {
                 phone.PassDay(PhoneStage.High, false, false);
+            }
+        }
+
+        // 마을이 결산·결과 화면으로 바뀌면 핸드폰을 접어요 (게시판 3-5).
+        [Test]
+        public void PhoneFoldsWhenTheTownIsHidden()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                rig.Call("ShowPhone", PhoneApp.Home);
+                rig.Grade.gameObject.SetActive(false);
+                rig.Call("Update");
+                Assert.That(rig.Get<PhoneView>("_phoneView").IsOpen, Is.False);
+            }
+        }
+
+        // 다음에 할 일 줄이 핸드폰 화면을 덮지 않아요.
+        [Test]
+        public void PlanBarStaysUnderThePhone()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                rig.Call("ShowPhone", PhoneApp.Home);
+                rig.Call("OnPlaceTapped", Place.Academy);
+                Transform bar = rig.Get<PlacePlanBar>("_planBar").transform;
+                Transform phone = rig.Get<PhoneView>("_phoneView").transform;
+                Assert.That(bar.parent, Is.SameAs(phone.parent));
+                Assert.That(phone.GetSiblingIndex(), Is.GreaterThan(bar.GetSiblingIndex()));
             }
         }
 

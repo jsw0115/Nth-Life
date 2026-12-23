@@ -27,6 +27,10 @@ namespace NthLife.UI
             _planSlot = _session.SlotsDone;
             _planBar.Show(options.ConvertAll(
                 choice => new CardButton { Label = choice.title, Click = () => OnPlanPicked(choice) }));
+            if (_phoneView != null)
+            {
+                _phoneView.transform.SetAsLastSibling(); // 할 일 줄이 핸드폰 화면을 덮지 않아요
+            }
         }
 
         private void OnPlanPicked(ChoiceData choice)

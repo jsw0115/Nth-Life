@@ -2571,6 +2571,19 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // [돈]을 열면 핸드폰을 접어요. 가려진 동안 온 글이 읽음이 되지 않아요 (게시판 3-5).
+        [Test]
+        public void MoneyMenuFoldsThePhone()
+        {
+            using (TownRig rig = WorkingRig())
+            {
+                rig.Call("ShowPhone", PhoneApp.Messenger);
+                rig.Call("OpenMoneyMenu", MoneyTab.Saving);
+                rig.Call("Update");
+                Assert.That(rig.Get<PhoneView>("_phoneView").IsOpen, Is.False);
+            }
+        }
+
         private static TownRig WorkingRig()
         {
             TownRig rig = HiredRig();
