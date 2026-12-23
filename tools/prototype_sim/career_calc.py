@@ -115,7 +115,7 @@ def print_exam():
     e = C['civil']['exam']
     print(f'공채 합격률 (능력 {e["ability"]}, 연습 {e["practice"]}, 해마다 한 번. 줄마다 한 문항을 맞힐 확률)')
     office = [f'{right:.0%} → {interview_chance(right, 50 + e["practice"]):.0%}' for right in e['right']]
-    print('  견줄 값: C대 회사원이 C급 회사 한 곳에 붙을 확률 ' + ' · '.join(office) + ' (한 해에 여섯 곳까지 지원)')
+    print('  견줄 값: C대 회사원이 C급 회사 한 곳에 붙을 확률 ' + ' · '.join(office) + ' (한 지원 시즌에 여섯 곳까지)')
     for key, plan in e['plans'].items():
         note = ', 필기 합격은 다음 해 한 번 더 써요' if plan['carry'] else ''
         print(f'  {key}안: 필기 {plan["line"]}점 이상 → 면접 기본 {plan["base"]}%{note}')
