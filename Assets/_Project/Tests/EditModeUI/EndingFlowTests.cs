@@ -127,12 +127,13 @@ namespace NthLife.UI.Tests
             }
         }
 
-        // 노후에도 핸드폰을 봐요 (설계 12장). 카드의 [핸드폰]으로 열면 카드를 접고, 닫으면 카드가 돌아와요.
+        // 노후에도 핸드폰을 봐요 (설계 12장). [메뉴]의 [핸드폰]으로 열면 카드를 접고, 닫으면 카드가 돌아와요.
         [Test]
-        public void OldAgeCardOpensThePhone()
+        public void OldAgeMenuOpensThePhone()
         {
             using (TownRig rig = Retired(out _, out _))
             {
+                Click(rig, "메뉴");
                 Click(rig, "핸드폰");
                 rig.Call("Update");
                 var view = rig.Get<PhoneView>("_phoneView");
@@ -155,7 +156,7 @@ namespace NthLife.UI.Tests
                 Assert.That(rig.Get<FinalView>("_final").gameObject.activeSelf, Is.False);
                 Assert.That(Buttons(rig), Is.EqualTo(new[]
                 {
-                    "1칸 · 건강 관리", "2칸 · 취미", "3칸 · 집 쉬기", SpendingButton(rig), "5년 보내기", "돈 관리", "핸드폰", "메뉴",
+                    "1칸 · 건강 관리", "2칸 · 취미", "3칸 · 집 쉬기", SpendingButton(rig), "5년 보내기", "돈 관리", "메뉴",
                 }));
                 Assert.That(SpendingButton(rig), Does.StartWith("생활비 100% · "));
                 Assert.That(Message(rig), Does.Contain("소득 공백").And.Contain("65세부터"));

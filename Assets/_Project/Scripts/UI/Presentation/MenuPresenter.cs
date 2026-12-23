@@ -25,14 +25,16 @@ namespace NthLife.UI
         /// (직장 시기 돈 세션이 있을 때만 떠요, 구현계획_가족 Task 3). achievements가 null이면 [업적]은 넣지 않아요
         /// (업적 화면은 WU-17이 채워요, 결정 377). abandon이 null이면(판이 진행 중이 아니면) [이 판 포기하기]도 넣지 않아요
         /// (결정 433). retire는 [은퇴하기]·[은퇴 취소]예요 (없으면 null, 결정 161·439).
+        /// phone은 노후에만 줘요: 늘 떠 있는 노후 카드가 핸드폰 버튼을 가려요 (설계 12장). retire와 함께 주지 않아요.
         /// </summary>
         /// <remarks>"…코인을 가지고 있어요" 문장과 "이 판 포기하기"는 제안 문구예요.</remarks>
         public static WorkCardData Menu(int coins, Action closet, Action shop, Action achievements, Action settings,
-            Action close, Action abandon = null, Action family = null, CardButton retire = null)
+            Action close, Action abandon = null, Action family = null, CardButton retire = null, Action phone = null)
         {
             var buttons = new List<CardButton> { Button("옷장", closet), Button("상점", shop) };
             AddIf(buttons, "가족", family);
             AddIf(buttons, "업적", achievements);
+            AddIf(buttons, "핸드폰", phone);
             buttons.Add(Button("설정", settings));
             if (retire != null)
             {

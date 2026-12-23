@@ -2467,12 +2467,15 @@ namespace NthLife.UI.Tests
                 new CardButton { Label = "은퇴하기" }));
             Assert.That(popup.GetComponentsInChildren<ClayButton>().Length, Is.EqualTo(8));
             AssertCardFits(popup);
+            popup.Bind(MenuPresenter.Menu(999999, none, none, none, none, none, none, none, phone: none));
+            Assert.That(popup.GetComponentsInChildren<ClayButton>().Length, Is.EqualTo(8));
+            AssertCardFits(popup);
         }
 
         private static WorkCardData OldAge(RetirementSession session, RetireActivity[] picks, SchoolLifeSession school)
         {
             Action none = () => { };
-            return EndingPresenter.OldAge(session, picks, school, true, i => { }, none, none, none, none, 0, none);
+            return EndingPresenter.OldAge(session, picks, school, true, i => { }, none, none, none, none);
         }
 
         // 카드를 새로 그린 뒤 0.4초(실제 시간) 동안은 버튼을 무시해요. 앞 화면의 빠른 탭이 새 카드로 넘어가지 않게요

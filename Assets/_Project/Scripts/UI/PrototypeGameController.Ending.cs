@@ -146,8 +146,7 @@ namespace NthLife.UI
         {
             WorkCardData card = EndingPresenter.OldAge(retirement, _picks, _session, FirstOldAgeCard,
                 slot => Guarded(() => OnPickCycled(slot)), () => Guarded(() => OnBundlePassed(false)),
-                () => Guarded(ShowSpending), () => Guarded(OpenMoneyFromOldAge), () => Guarded(OpenMenu), _bundleEnd,
-                () => Guarded(OpenPhoneFromOldAge));
+                () => Guarded(ShowSpending), () => Guarded(OpenMoneyFromOldAge), () => Guarded(OpenMenu), _bundleEnd);
             _oldAgeNews = PendingNews();
             EndingPresenter.AddNews(card, _oldAgeNews);
             return card;
