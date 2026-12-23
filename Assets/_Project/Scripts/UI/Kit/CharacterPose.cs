@@ -38,6 +38,8 @@ namespace NthLife.UI
         public bool Tired;
         /// <summary>얼굴에 겹치는 상태 (눈의 불꽃·다크서클, 게시판 3-4-1·2).</summary>
         public FaceMood Mood;
+        /// <summary>침대에 누우면 1(머리가 오른쪽)이나 -1(왼쪽), 아니면 0이에요 (게시판 28).</summary>
+        public int Lying;
         /// <summary>동작 이름 (idle, walk, study ...). 도트 그림이 어떤 그림을 쓸지 정해요 (결정 305).</summary>
         public string Action;
         /// <summary>동작이 시작된 뒤 지난 시간(초). 도트 그림의 걸음·박자를 정해요.</summary>
@@ -65,6 +67,7 @@ namespace NthLife.UI
                 Eyes = Mathf.Lerp(a.Eyes, b.Eyes, t),
                 Tired = t < 0.5f ? a.Tired : b.Tired,
                 Mood = b.Mood,
+                Lying = b.Lying,
                 Action = t < 0.5f ? a.Action : b.Action,
                 Time = b.Time,
                 LegBack = Limb.Lerp(a.LegBack, b.LegBack, t),

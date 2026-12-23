@@ -156,7 +156,8 @@ namespace NthLife.UI
 
             Appearance look = Appearance.Roll(wardrobe.Table, member.Gender, new SystemRandom(Seed(member.Name, 0)));
             look.Skin = member.MySkin ? _look.Skin : look.Skin;
-            OutfitData outfit = Wardrobe.InSeason(wardrobe.DefaultFor(member.Gender, member.Stage, null), Weather);
+            OutfitData outfit = Wardrobe.InSeason(
+                wardrobe.DefaultFor(member.Gender, member.Stage, null, _onBreak), Weather);
             return PixelLook.From(Parts(wardrobe.Table, look, outfit, member), Scale(member));
         }
 

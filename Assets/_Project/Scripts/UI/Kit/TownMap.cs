@@ -73,6 +73,7 @@ namespace NthLife.UI
 
         private PixelScenes.Scene _scene;
         private Season _season = Season.Spring;
+        private bool _onBreak; // 방학이에요 (게시판 31)
         private SkyPhase _phase = SkyPhase.Day; // 지금 시각의 시간대. 창밖 하늘 그림을 고르는 데 써요
         private Color _frameColor = Color.clear; // 그림 밖 빈자리의 덮기 전 색 (그림 바탕색)
         private Image _frameImage; // 그림 밖 빈자리를 칠하는 틀 바탕 (프레임마다 칠해서 한 번만 찾아요)
@@ -445,21 +446,21 @@ namespace NthLife.UI
             }
             else
             {
-                _rig.DressFor(_look, _gender, _stage, _track, _closet, Weather);
+                _rig.DressFor(_look, _gender, _stage, _track, _closet, Weather, _onBreak);
             }
 
             Apply();
         }
 
         /// <summary>계절을 바꿔요. 바깥 잔디 색과 사람들의 기본 옷이 바뀌어요 (게시판 31).</summary>
-        public void SetSeason(Season season)
+        public void SetSeason(Season season, bool onBreak = false)
         {
-            if (season == _season)
+            if (season == _season && onBreak == _onBreak)
             {
                 return;
             }
 
-            _season = season;
+            (_season, _onBreak) = (season, onBreak);
             ShowSky();
             DressPeople(CurrentScene);
             Dress();
@@ -937,7 +938,8 @@ namespace NthLife.UI
             look.Skin = home ? _look.Skin : look.Skin;
             string[] tracks = stage == "worker" ? s_workTracks : stage == "university" ? s_campusTracks : null;
             string track = tracks != null ? tracks[random.Next(tracks.Length)] : null;
-            OutfitData outfit = Uniform ?? Wardrobe.InSeason(wardrobe.DefaultFor(gender, stage, track), Weather);
+            OutfitData outfit = Uniform
+                ?? Wardrobe.InSeason(wardrobe.DefaultFor(gender, stage, track, _onBreak), Weather);
             _crowd[index].Dress(look, outfit, gender, stage);
         }
 
@@ -1013,7 +1015,7 @@ namespace NthLife.UI
             bool street = CurrentScene == "street";
             bool seated = CharacterPose.Sitting(Shown) && Seat != null;
             Vector2 spot = street || _scene == null ? _position : seated ? Seat.Value : _scene.spot;
-            PutFeet(_walker, spot);
+            PutFeet(_walker, Lying ? LyingSpot() : spot);
             UpdatePose();
             // 표시는 머리(머리카락) 바로 위예요. 단계마다 머리 높이가 달라요.
             float head = _rig.Look != null ? PixelFigure.TopFraction(_rig.Look) : 0.9f;
@@ -1138,6 +1140,7 @@ namespace NthLife.UI
             _limbs = CharacterPose.Lerp(_fromLimbs, CharacterPose.For(key, PoseTime(key)), eased);
             _limbs.Yaw = _yaw;
             _limbs.Mood = Mood;
+            _limbs.Lying = Lying ? PixelScenes.HeadSide(CurrentScene) : 0;
             _rig.Pose(_limbs);
         }
 

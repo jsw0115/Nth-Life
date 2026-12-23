@@ -2250,7 +2250,7 @@ namespace NthLife.UI.Tests
                 foreach (WorkTrack track in Enum.GetValues(typeof(WorkTrack)))
                 {
                     string rank = WorkRules.RankName(career, track, WorkRules.TopLevel);
-                    cards.Add(EndingPresenter.Farewell(79, rank, juniors, () => { }));
+                    cards.Add(EndingPresenter.Farewell(79, rank, juniors, () => { }, new Texture2D(114, 52)));
                 }
             }
 
@@ -2368,7 +2368,7 @@ namespace NthLife.UI.Tests
                 Living = 99_999_999_999L, PensionPaid = 99_999_999_999L,
             };
             WorkCardPopup popup = Build<WorkCardPopup>();
-            popup.Bind(EndingPresenter.Result(report, () => { }));
+            popup.Bind(EndingPresenter.Result(report, () => { }, new Texture2D(54, 52)));
             AssertCardFits(popup);
         }
 

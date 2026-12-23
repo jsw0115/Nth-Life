@@ -185,6 +185,8 @@ namespace NthLife.UI
         }
 
         // 날짜 줄·시간대 빛깔·말풍선을 매 프레임, 게이지·돈은 하루가 지났을 때만 새로 보여 줘요.
+        private bool OnBreak => _session != null && _session.IsVacation(_session.SlotsDone);
+
         private void ShowDay()
         {
             ShowOffice(ShowNewDay());
@@ -192,7 +194,7 @@ namespace NthLife.UI
             int clock = ClockNow;
             _grade.Map.SetDim(_span == null && _loop.Paused);
             _grade.Map.SetClock(clock);
-            _grade.Map.SetSeason(SeasonNow);
+            _grade.Map.SetSeason(SeasonNow, OnBreak);
             _grade.Map.SetDate(DateLine(TimeOfDay.PhaseOf(clock)));
             ShowBubble();
             ShowHeadMark();

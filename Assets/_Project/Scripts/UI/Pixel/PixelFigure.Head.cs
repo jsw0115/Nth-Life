@@ -39,7 +39,7 @@ namespace NthLife.UI
         {
             int y = EyeY;
             Color32 blush = PixelCanvas.Mix(_look.Skin, new Color32(0xF0, 0x6C, 0x7C, 255), 0.55f);
-            if (_look.Glasses)
+            if (_look.Glasses && _pose.Lying == 0) // 잘 때는 안경을 벗어요
             {
                 Glasses(y);
             }

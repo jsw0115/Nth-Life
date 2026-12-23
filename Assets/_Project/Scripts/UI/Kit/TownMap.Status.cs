@@ -49,6 +49,18 @@ namespace NthLife.UI
             node.GetComponent<Button>().onClick.AddListener(ExplainMark);
         }
 
+        /// <summary>침대(생활관 침상)에 누워 있어요: 밤에 집에서 자거나 생활관이에요 (게시판 28).</summary>
+        public bool Lying => Look != null && (Sleeping || CurrentScene == "barracks")
+            && PixelScenes.Pillow(CurrentScene) != null;
+
+        // 누운 머리의 가운데가 베개에 오는 발밑 자리예요.
+        private Vector2 LyingSpot()
+        {
+            Vector2 pillow = PixelScenes.Pillow(CurrentScene).Value;
+            float feet = pillow.y - PixelFigure.HeadCenter(Look) + PixelFigure.Height;
+            return new Vector2(pillow.x / PixelScenes.Size, 1f - feet / PixelScenes.Size);
+        }
+
         // 그림을 지금 시간의 장으로 바꿔요. 자는 동안에는 감춰요.
         private void AnimateMark()
         {

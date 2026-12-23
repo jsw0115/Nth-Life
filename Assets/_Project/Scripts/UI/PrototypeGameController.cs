@@ -558,7 +558,7 @@ namespace NthLife.UI
 
             ChoiceScreenData data = _presenter.Choice(_loop.Slot, OnChoicePicked, OnForcedRestPicked);
             _grade.Map.SetClock(ClockNow); // 마을 시계는 마을이 보일 때만 가서 앞 칸의 마지막 밤이에요 (게시판 42)
-            _grade.Map.SetSeason(SeasonNow);
+            _grade.Map.SetSeason(SeasonNow, OnBreak);
             data.Scene = _grade.Map.PlacePicture;
             _choice.Bind(data);
             ShowOnly(_choice);

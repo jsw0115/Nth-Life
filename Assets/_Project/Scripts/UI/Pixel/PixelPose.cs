@@ -28,6 +28,7 @@ namespace NthLife.UI
         public readonly int Eyes;
         public readonly bool Tired;
         public readonly FaceMood Mood;
+        public readonly int Lying;
         public readonly string Action;
         /// <summary>손동작이 번갈아 바뀌는 박자 (0 또는 1).</summary>
         public readonly int Beat;
@@ -36,11 +37,12 @@ namespace NthLife.UI
         {
             float yaw = Mathf.DeltaAngle(0f, pose.Yaw);
             Back = Mathf.Abs(yaw) > 90f;
-            Left = yaw < 0f;
+            Left = yaw < 0f && pose.Lying == 0;
             Action = string.IsNullOrEmpty(pose.Action) ? "idle" : pose.Action;
             Tired = pose.Tired;
             Mood = pose.Mood;
-            Eyes = pose.Eyes < 0.3f ? 2 : pose.Eyes < 0.7f ? 1 : 0;
+            Lying = pose.Lying;
+            Eyes = pose.Lying != 0 || pose.Eyes < 0.3f ? 2 : pose.Eyes < 0.7f ? 1 : 0;
             Beat = (int)(pose.Time * 4f) & 1;
             bool walks = Action == "walk" || Action == "sports";
             Step = walks ? StepOf(pose.Time, Action == "sports" ? 1.7f : 1f) : 0;
@@ -48,7 +50,8 @@ namespace NthLife.UI
         }
 
         /// <summary>그림 하나를 가리키는 이름 (방향 뒤집기는 빼요: 그림은 같고 보여 줄 때 뒤집어요).</summary>
-        public string Key => $"{(Back ? 'b' : 'f')}{Step}{Dip}{Eyes}{(Tired ? 't' : 'n')}{(int)Mood}{Action}{Beat}";
+        public string Key => $"{(Back ? 'b' : 'f')}{Step}{Dip}{Eyes}{(Tired ? 't' : 'n')}{(int)Mood}{Lying}"
+            + $"{Action}{Beat}";
 
         private static int StepOf(float time, float effort)
         {
