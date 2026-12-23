@@ -124,6 +124,37 @@ namespace NthLife.UI.Tests
             }
         }
 
+        [Test] // 연 화면은 값이 바뀐 날에 다시 그려요: 새 가격, 새 글 (게시판 3-5-1·3-5-3)
+        public void OpenPhonePagesFollowNewPricesAndMessages()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                var phone = rig.Get<Phone>("_phone");
+                rig.Call("ShowPhone", PhoneApp.Stock);
+                var view = rig.Get<PhoneView>("_phoneView");
+                long price = phone.Market.Price(0);
+                for (int i = 0; i < 360 && phone.Market.Price(0) == price; i++)
+                {
+                    rig.Call("OnPhoneDay", 1);
+                }
+
+                Assert.That(phone.Market.Price(0), Is.Not.EqualTo(price));
+                Assert.That(Find(view, UiText.Won(phone.Market.Price(0))), Is.Not.Null);
+                rig.Call("ShowPhone", PhoneApp.Messenger);
+                int count = phone.Messages.Count;
+                for (int i = 0; i < Phone.MessageGap; i++)
+                {
+                    rig.Call("OnPhoneDay", 1);
+                }
+
+                Assert.That(phone.Messages.Count, Is.GreaterThan(count));
+                Assert.That(phone.Unread, Is.EqualTo(0), "보고 있는 글은 읽은 글이에요");
+                string shown = string.Join("|",
+                    view.GetComponentsInChildren<TMPro.TMP_Text>().Select(text => text.text));
+                Assert.That(shown, Does.Contain(PhoneTexts.Body(phone.Messages.Last().Text)));
+            }
+        }
+
         private static ClayButton Find(PhoneView view, string label) =>
             view.GetComponentsInChildren<ClayButton>()
                 .First(b => b.GetComponentInChildren<TMPro.TMP_Text>().text.Contains(label));

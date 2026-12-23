@@ -89,6 +89,8 @@ namespace NthLife.Life
         public IReadOnlyList<PhonePhoto> Photos => _photos;
         public int Unread => _messages.Count(message => !message.Read);
         public int TapBest { get; private set; }
+        /// <summary>모의 시장이 지난 달 수예요. 바뀌면 열린 주식 화면을 다시 그려요.</summary>
+        public int Months => _months;
         public long Cash => MockStart - _spent;
 
         /// <summary>모의 투자를 한 번이라도 했는지예요.</summary>

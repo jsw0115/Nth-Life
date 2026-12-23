@@ -40,8 +40,21 @@ namespace NthLife.UI
             FamilyLedger family = _finance?.Family;
             bool partner = (_university != null && _university.Dating)
                 || family?.Relation == Relation.Dating || family?.Relation == Relation.Married;
+            PhoneMessage last = _phone.Messages.LastOrDefault();
+            int month = _phone.Months;
             _phone.PassDay(CurrentPhoneStage, partner, family != null && family.Children.Count > 0);
             RecordPhotos();
+            RedrawPhone(_phone.Messages.LastOrDefault() != last, _phone.Months != month);
+        }
+
+        // 보고 있는 화면의 값이 바뀐 날에만 다시 그려요. 옛 가격으로 사고팔지 않게 해요.
+        private void RedrawPhone(bool newMessage, bool newPrice)
+        {
+            bool stale = newMessage && _phoneApp == PhoneApp.Messenger || newPrice && _phoneApp == PhoneApp.Stock;
+            if (stale && _phoneView != null && _phoneView.IsOpen)
+            {
+                ShowPhone(_phoneApp);
+            }
         }
 
         private PhoneStage CurrentPhoneStage => _session.Stage == "high" ? PhoneStage.High

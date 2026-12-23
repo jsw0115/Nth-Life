@@ -482,6 +482,22 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 주식 탭을 연 채 월말이 지나면 새 가격을 보여 줘요 (E-10).
+        [Test]
+        public void OpenStockTabShowsTheNewPriceAfterMonthEnd()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            FinanceSession finance = Finance(play, Draws(0.5, 0.0, 0.5));
+            using (TownRig rig = AtWorkWith(play, finance))
+            {
+                rig.Call("OpenMoneyMenu", MoneyTab.Stock);
+                long price = finance.Market.Price(0);
+                rig.PassDaysUntil(() => finance.Market.Price(0) != price);
+                Assert.That(MenuText(rig.Get<MoneyMenuView>("_moneyMenu")),
+                    Does.Contain($"{UiText.Number(finance.Market.Price(0))}원"));
+            }
+        }
+
         private static string MenuText(MoneyMenuView menu) =>
             string.Join("|", menu.GetComponentsInChildren<TMP_Text>().Select(text => text.text));
 
