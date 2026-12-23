@@ -269,6 +269,27 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 다른 화면의 내 캐릭터도 마을과 같은 계절 옷이에요 (게시판 16·31).
+        [Test]
+        public void CharacterOnOtherScreensWearsTheSeason()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                FieldInfo mine = typeof(TownMap).GetField("_rig", BindingFlags.Instance | BindingFlags.NonPublic);
+                var me = (CharacterRig)mine.GetValue(rig.Map);
+                var hire = rig.Get<HireView>("_hire");
+                hire.Show();
+                foreach (Season season in new[] { Season.Summer, Season.Spring })
+                {
+                    rig.Map.SetSeason(season);
+                    hire.Bind(new HireScreenData { Dress = rig.Map.DressLikeMe });
+                    CharacterRig shown = hire.GetComponentInChildren<CharacterRig>();
+                    Assert.That((shown.Look.Top, shown.Look.Sleeve, shown.Look.Outer),
+                        Is.EqualTo((me.Look.Top, me.Look.Sleeve, me.Look.Outer)), season.ToString());
+                }
+            }
+        }
+
         [Test]
         public void GuideCardTextsAreInTheFont()
         {

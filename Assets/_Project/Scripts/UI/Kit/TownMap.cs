@@ -430,7 +430,7 @@ namespace NthLife.UI
         }
 
         /// <summary>다른 화면의 캐릭터를 지금 주인공 모습으로 입혀요 (게시판 16).</summary>
-        public void DressLikeMe(CharacterRig rig) => rig.DressFor(_look, _gender, _stage, _track, _closet);
+        public void DressLikeMe(CharacterRig rig) => rig.DressFor(_look, _gender, _stage, _track, _closet, Weather);
 
         /// <summary>옷장에서 옷을 바꾼 뒤 다시 입혀요.</summary>
         public void Dress()
