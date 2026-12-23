@@ -510,7 +510,13 @@ namespace NthLife.UI.Tests
 
         [TestCase(30100, 150500, "3~15.1만원")]
         [TestCase(50100, 50100, "5만원")]
-        [TestCase(5000, 20000, "5,000~2만원")]
+        [TestCase(5000, 20000, "0.5~2만원")]
+        [TestCase(4800, 24000, "0.5~2.4만원")]
+        [TestCase(100, 24000, "0.1~2.4만원")]
+        [TestCase(800, 4800, "800~4,800원")]
+        [TestCase(4800, 4800, "4,800원")]
+        [TestCase(9980, 10020, "1만원")]
+        [TestCase(23600, 24000, "2.4만원")]
         public void PriceRangeIsShort(int min, int max, string text) =>
             Assert.That(UiText.PriceRange(min, max), Is.EqualTo(text));
 
