@@ -96,7 +96,7 @@ namespace NthLife.UI
             return data;
         }
 
-        // "정장 사기 · 20만 원 · 합격률 +1%p" (게시판 11).
+        // "정장 사기 · 200,000원 · 합격률 +1%p" (게시판 11·39).
         private string SuitLine()
         {
             string gain = $"합격률 +{HiringRules.SuitBonus}%p";
@@ -105,7 +105,7 @@ namespace NthLife.UI
                 return "정장 있음 · " + gain;
             }
 
-            string price = $"정장 사기 · {UiText.Number(_job.SuitPrice / 10000)}만 원";
+            string price = $"정장 사기 · {UiText.Won(_job.SuitPrice)}";
             return $"{price} · {(_session.Money >= _job.SuitPrice ? gain : "돈이 모자라요")}";
         }
 

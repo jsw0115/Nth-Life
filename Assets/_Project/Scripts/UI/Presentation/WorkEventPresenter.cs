@@ -61,7 +61,7 @@ namespace NthLife.UI
             string take = $"받기: 실적 {Gain(WorkRules.ForcedAcceptPerformance, late)}{Dot}"
                 + $"멘탈 {UiText.Signed(WorkRules.ForcedAcceptMental)}{Dot}"
                 + $"상사 호감 {Gain(WorkRules.ForcedAcceptFavor, late)}\n"
-                + $"택시비 +{UiText.Money(WorkRules.Gain(WorkRules.TaxiFare, late))} 받음";
+                + $"택시비 +{UiText.Won(WorkRules.Gain(WorkRules.TaxiFare, late))} 받음";
             string refuse = $"거절: 상사 호감 {UiText.Signed(WorkRules.ForcedDeclineFavor)}{Dot}"
                 + $"워라밸 {UiText.Signed(WorkRules.DeclinedOvertimePoints)}";
             return EventCard(WorkEventKind.ForcedOvertime, take + "\n" + refuse, later,
@@ -90,7 +90,7 @@ namespace NthLife.UI
         {
             bool late = later != null;
             string win = $"성공: 실적 {Gain(WorkRules.DeadlinePassPerformance, late)}{Dot}"
-                + $"{UiText.Money(WorkRules.Gain(WorkRules.DeadlineReward, late))}{Dot}"
+                + $"{UiText.Won(WorkRules.Gain(WorkRules.DeadlineReward, late))}{Dot}"
                 + $"상사 호감 {Gain(WorkRules.DeadlinePassFavor, late)}";
             string lose = $"실패: 실적 {UiText.Signed(WorkRules.DeadlineFailPerformance)}{Dot}"
                 + $"평판 {UiText.Signed(WorkRules.DeadlineFailReputation)}";
@@ -146,12 +146,12 @@ namespace NthLife.UI
         {
             string talk = $"면담: 내 멘탈 {UiText.Signed(TeamRules.InterviewMental)}{Dot}"
                 + $"피로 {UiText.Signed(TeamRules.InterviewFatigue)}, 팀에 남아요";
-            string party = $"송별회: {UiText.Money(farewellCost)}{Dot}"
+            string party = $"송별회: {UiText.Won(farewellCost)}{Dot}"
                 + $"평판 {Gain(TeamRules.FarewellReputation, later != null)}";
             return EventCard(WorkEventKind.TeamResignation,
                 $"팀원 {name}, 지쳐서 사직서를 냈어요\n{Line(reason)}{talk}\n{party}", later,
                 Button($"면담{Dot}멘탈 {UiText.Signed(TeamRules.InterviewMental)}", interview),
-                Button(canFarewell ? $"송별회{Dot}{UiText.Money(farewellCost)}" : $"송별회 불가{Dot}돈 부족",
+                Button(canFarewell ? $"송별회{Dot}{UiText.Won(farewellCost)}" : $"송별회 불가{Dot}돈 부족",
                     farewell, canFarewell));
         }
 

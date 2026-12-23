@@ -526,7 +526,7 @@ namespace NthLife.UI
             return new ChoiceCardData
             {
                 Title = choice.title,
-                CategoryKey = choice.category,
+                CategoryKey = UiText.CategoryOf(choice),
                 Cost = UiText.Won(-_session.SlotMoney(-choice.cost.money)),
                 Effect = CardEffect(choice),
                 Enabled = enabled,

@@ -473,7 +473,7 @@ namespace NthLife.UI
 
         private void OnChoicePicked(ChoiceData choice)
         {
-            Guarded(() => RunChosen(choice.title, choice.category, () => _loop.StartChosen(choice)));
+            Guarded(() => RunChosen(choice.title, UiText.CategoryOf(choice), () => _loop.StartChosen(choice)));
         }
 
         private void OnForcedRestPicked()

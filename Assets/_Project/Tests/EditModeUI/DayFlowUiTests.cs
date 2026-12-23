@@ -58,9 +58,9 @@ namespace NthLife.UI.Tests
         public void DoingLineCountsDaysLeftInsteadOfSeconds()
         {
             Assert.That(UiText.Doing("문제집 풀기", 37),
-                Is.EqualTo(StatusLineExpect.Of("문제집 풀기 하는 중", "37일 남음")));
+                Is.EqualTo(StatusLineExpect.Of("문제집 푸는 중", "37일 남음")));
             Assert.That(UiText.Doing("문제집 풀기", 1),
-                Is.EqualTo(StatusLineExpect.Of("문제집 풀기 하는 중", "1일 남음")), "다음 일은 초록 띠에만 (게시판 63)");
+                Is.EqualTo(StatusLineExpect.Of("문제집 푸는 중", "1일 남음")), "다음 일은 초록 띠에만 (게시판 63)");
         }
 
         [Test]
@@ -69,8 +69,8 @@ namespace NthLife.UI.Tests
             Assert.That(UiText.DoingPhrase("입원", "hospital"), Is.EqualTo("입원 중"));
             Assert.That(UiText.DoingPhrase("휴직", "leave"), Is.EqualTo("휴직 중"), "게시판 83-1");
             Assert.That(UiText.DoingPhrase("강제 휴식", "rest"), Is.EqualTo("푹 쉬는 중"));
-            Assert.That(UiText.DoingPhrase("문제집 풀기", "study"), Is.EqualTo("문제집 풀기 하는 중"));
-            Assert.That(UiText.DoingPhrase("문제집 풀기", null), Is.EqualTo("문제집 풀기 하는 중"));
+            Assert.That(UiText.DoingPhrase("문제집 풀기", "study"), Is.EqualTo("문제집 푸는 중"));
+            Assert.That(UiText.DoingPhrase("문제집 풀기", null), Is.EqualTo("문제집 푸는 중"));
             Assert.That(UiText.DoingPhrase("카페", null), Is.EqualTo("카페에서 노는 중"), "게시판 44");
             Assert.That(UiText.DoingPhrase("카페", UiText.TripKey), Is.EqualTo("카페 여행 중"), "직장 여행 (게시판 62)");
             Assert.That(UiText.DoingPhrase("놀이공원", null), Is.EqualTo("놀이공원에서 노는 중"));

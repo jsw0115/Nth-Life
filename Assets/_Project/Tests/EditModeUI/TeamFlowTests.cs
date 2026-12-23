@@ -61,7 +61,7 @@ namespace NthLife.UI.Tests
             poor.School.AddMoney(-poor.School.Money);
             WorkCardData broke = Card(poor);
             Assert.That(ButtonOf(broke, "고용").Label, Is.EqualTo("고용 불가 · 돈 부족"));
-            Assert.That(broke.Message, Does.Contain("고용 비용 " + UiText.Money(poor.Work.HireCost)));
+            Assert.That(broke.Message, Does.Contain("고용 비용 " + UiText.Won(poor.Work.HireCost)));
         }
 
         [Test]
@@ -74,7 +74,7 @@ namespace NthLife.UI.Tests
             WorkCardData before = Card(play, log);
             Assert.That(ButtonOf(before, "고용").Enabled, Is.True);
             Assert.That(before.Message, Does.Contain("해 시작 실적 0"));
-            Assert.That(ButtonOf(before, "고용").Label, Is.EqualTo("고용 · " + UiText.Money(play.Work.HireCost)));
+            Assert.That(ButtonOf(before, "고용").Label, Is.EqualTo("고용 · " + UiText.Won(play.Work.HireCost)));
 
             Assert.That(play.Work.Hire(), Is.True); // 컨트롤러 [고용]이 하는 일
             WorkCardData after = Card(play);
@@ -153,7 +153,7 @@ namespace NthLife.UI.Tests
             play.School.AddMoney(-play.School.Money);
             WorkCardData card = Card(play);
             Assert.That(ButtonOf(card, "커피머신").Enabled, Is.False);
-            string price = UiText.Money(play.Work.EquipmentCost(Equipment.Coffee));
+            string price = UiText.Won(play.Work.EquipmentCost(Equipment.Coffee));
             Assert.That(ButtonOf(card, "커피머신").Label, Is.EqualTo("커피머신 · " + price));
         }
 
@@ -227,7 +227,7 @@ namespace NthLife.UI.Tests
             Assert.That(card.Message, Does.Contain("민지"));
             Assert.That(card.Message, Does.Contain($"멘탈 {UiText.Signed(TeamRules.InterviewMental)}"));
             Assert.That(card.Message, Does.Contain($"평판 {UiText.Signed(TeamRules.FarewellReputation)}"));
-            Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "면담 · 멘탈 −8", "송별회 · ₩ 1,500,000" }));
+            Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "면담 · 멘탈 −8", "송별회 · 1,500,000원" }));
             card.Buttons.ForEach(b => b.Click());
             Assert.That(log, Is.EqualTo(new[] { "talk", "party" }));
         }
@@ -294,7 +294,7 @@ namespace NthLife.UI.Tests
                 Assert.That(EndingFlowTests.Buttons(rig), Does.Contain("팀"));
                 EndingFlowTests.Click(rig, "팀");
                 Assert.That(EndingFlowTests.Title(rig), Is.EqualTo("우리 팀"));
-                string chair = "인체공학 의자 · " + UiText.Money(work.EquipmentCost(Equipment.Chair));
+                string chair = "인체공학 의자 · " + UiText.Won(work.EquipmentCost(Equipment.Chair));
                 EndingFlowTests.Click(rig, chair);
 
                 Assert.That(work.Team.Has(Equipment.Chair), Is.True);
@@ -316,9 +316,9 @@ namespace NthLife.UI.Tests
                 long money = jobs.School.Money;
                 rig.Call("OpenCompanyCard");
                 EndingFlowTests.Click(rig, "팀");
-                EndingFlowTests.Click(rig, "고용 · " + UiText.Money(work.HireCost));
+                EndingFlowTests.Click(rig, "고용 · " + UiText.Won(work.HireCost));
                 AskThenCancel(rig, jobs, work);
-                EndingFlowTests.Click(rig, "고용 · " + UiText.Money(work.HireCost));
+                EndingFlowTests.Click(rig, "고용 · " + UiText.Won(work.HireCost));
                 EndingFlowTests.Click(rig, "뽑기");
 
                 Assert.That(work.Team.Members.Count, Is.EqualTo(1));
@@ -337,7 +337,7 @@ namespace NthLife.UI.Tests
             long money = jobs.School.Money;
             Assert.That(EndingFlowTests.Title(rig), Is.EqualTo("팀원을 뽑을까요?"));
             Assert.That(EndingFlowTests.Message(rig),
-                Is.EqualTo($"월급 {TeamRules.HireMonths}달치 {UiText.Money(work.HireCost)}이 들어요"));
+                Is.EqualTo($"월급 {TeamRules.HireMonths}달치 {UiText.Won(work.HireCost)}이 들어요"));
             EndingFlowTests.Click(rig, "그만두기");
             Assert.That(work.Team.Members.Count, Is.EqualTo(0));
             Assert.That(jobs.School.Money, Is.EqualTo(money));

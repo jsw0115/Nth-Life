@@ -159,7 +159,7 @@ namespace NthLife.UI
         {
             string income = session.GapNotice ? "소득 공백" : $"연금 월 {UiText.Number(session.Pension)}원";
             string text = $"{school.Age}세 · 건강 {school.Gauges.Get(GaugeType.Health)} · "
-                + $"멘탈 {school.Gauges.Get(GaugeType.Mental)}\n{UiText.Money(school.Money)}\n"
+                + $"멘탈 {school.Gauges.Get(GaugeType.Mental)}\n가진 돈 {UiText.Number(school.Money)}원\n"
                 + $"생활비 월 {UiText.Number(session.Living)}원 · {income}"; // 생활비 줄은 제안 (결정 532)
             return firstCard && session.GapNotice
                 ? text + $"\n{RetirementRules.PensionAge}세부터 연금이 나와요. 모은 돈으로 지내요"
