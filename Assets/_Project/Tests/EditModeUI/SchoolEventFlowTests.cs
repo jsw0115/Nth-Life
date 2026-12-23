@@ -1,5 +1,7 @@
 using System.Linq;
 using System.Collections.Generic;
+using System.Reflection;
+using NthLife.Core;
 using UnityEngine;
 using NthLife.Gauges;
 using NthLife.Life;
@@ -250,6 +252,38 @@ namespace NthLife.UI.Tests
                 Transform phone = rig.Get<PhoneView>("_phoneView").transform;
                 Assert.That(bar.parent, Is.SameAs(phone.parent));
                 Assert.That(phone.GetSiblingIndex(), Is.GreaterThan(bar.GetSiblingIndex()));
+            }
+        }
+
+        // 안 누르면 남는 학교 사건이 4초짜리 능력치 말풍선을 가리지 않아요 (결정 580).
+        [Test]
+        public void AbilityBubbleShowsOverAWaitingSchoolEvent()
+        {
+            using (TownRig rig = WithEvent(SchoolEventKind.Class))
+            {
+                ShowAbilityBubble(rig);
+                rig.Frame(0f);
+                Assert.That(rig.Map.TapBubbleLabel, Is.Not.EqualTo("수업!"));
+                GaugeType gauge = rig.Loop.Bubble.Gauge;
+                int value = rig.Session.Gauges.Get(gauge);
+                rig.Call("OnBubbleTapped");
+                Assert.That(rig.Session.Gauges.Get(gauge), Is.EqualTo(value + 1));
+                Assert.That(Events(rig).ToSave(), Is.Not.Empty);
+                rig.Frame(0f);
+                Assert.That(rig.Map.TapBubbleLabel, Is.EqualTo("수업!"));
+            }
+        }
+
+        // 굴림은 1/15라 뜰 때까지 굴려요. 쉬는 시간이 남은 판에서는 못 띄워요.
+        internal static void ShowAbilityBubble(TownRig rig)
+        {
+            var director = (BubbleDirector)typeof(TownLoop)
+                .GetField("_bubbles", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(rig.Loop);
+            Assert.That(director.CooldownLeft, Is.EqualTo(0f));
+            var random = new SystemRandom(1);
+            while (director.Active == null)
+            {
+                director.Roll(Place.Work, false, rig.Loop.Pick, random);
             }
         }
 

@@ -98,6 +98,7 @@ namespace NthLife.UI
                 ShowActivity(); // 지친 자세와 "너무 힘들어..."를 지워요 (게시판 54)
             }
 
+            _loop.BubbleCovered = ShownWorkEvent() != null;
             if (_loop.Tick(seconds))
             {
                 OnSlotDone();
@@ -210,22 +211,25 @@ namespace NthLife.UI
             ExplainNewWord();
         }
 
-        // 직장 사건 말풍선이 떠 있으면 그것을, 아니면 능력치 말풍선을 보여 줘요 (구현계획_직장말풍선 E7).
+        // 직장 사건 말풍선이 먼저예요 (구현계획_직장말풍선 E7). 학교 사건은 안 누르면 계속 남아서, 4초면 사라지는 능력치
+        // 말풍선을 그 앞에 보여 줘요 (결정 580).
         private void ShowBubble()
         {
-            if (ShowWorkEventBubble() || ShowSchoolEventBubble())
+            CloseFestivalIfDone();
+            if (ShowWorkEventBubble())
             {
                 return;
             }
 
             Bubble bubble = _span == null ? _loop.Bubble : null;
-            if (bubble == null)
+            if (bubble != null)
+            {
+                _grade.Map.SetTapBubble(UiText.BubbleLabel(bubble.Gauge), bubble.Remaining);
+            }
+            else if (!ShowSchoolEventBubble())
             {
                 _grade.Map.SetTapBubble(null);
-                return;
             }
-
-            _grade.Map.SetTapBubble(UiText.BubbleLabel(bubble.Gauge), bubble.Remaining);
         }
 
         // 지금 시계(분, 결정 389). 한 해 기간에는 기간의 시계예요 (그동안 칸 시계는 멈춰 있어요).
@@ -272,7 +276,7 @@ namespace NthLife.UI
         private void OnBubbleTapped()
         {
             SoundPlayer.Play(SfxId.Tap);
-            if (ClaimWorkEvent() || OpenSchoolCard())
+            if (ClaimWorkEvent() || (_loop?.Bubble == null && OpenSchoolCard()))
             {
                 return;
             }

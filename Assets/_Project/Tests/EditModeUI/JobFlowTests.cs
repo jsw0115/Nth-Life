@@ -2584,6 +2584,23 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 직장 사건 말풍선에 가려진 동안에는 능력치 말풍선의 시간이 멈춰요 (결정 580).
+        [Test]
+        public void CoveredAbilityBubbleWaits()
+        {
+            using (TownRig rig = WorkingRig())
+            {
+                ShowEventBubble(rig, WorkEventKind.ForcedOvertime);
+                SchoolEventFlowTests.ShowAbilityBubble(rig);
+                float left = rig.Loop.Bubble.Remaining;
+                rig.Frame(TownLoop.MaxStep);
+                Assert.That(rig.Loop.Bubble.Remaining, Is.EqualTo(left));
+                rig.Get<WorkSession>("_work").Events.Clear();
+                rig.Frame(TownLoop.MaxStep);
+                Assert.That(rig.Loop.Bubble.Remaining, Is.LessThan(left), "안 가려지면 흘러요");
+            }
+        }
+
         private static TownRig WorkingRig()
         {
             TownRig rig = HiredRig();

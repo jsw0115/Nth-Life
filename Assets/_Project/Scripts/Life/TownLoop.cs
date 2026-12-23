@@ -51,6 +51,9 @@ namespace NthLife.Life
             _random = random;
         }
 
+        /// <summary>직장 사건 말풍선에 가려진 동안이에요. 그동안 능력치 말풍선의 시간은 멈춰요 (결정 580).</summary>
+        public bool BubbleCovered { get; set; }
+
         /// <summary>
         /// 지금 수업·근무 중에 떠 있는 말풍선. 없으면 null. 누르면 <see cref="ClaimBubble"/>을 불러요.
         /// 수명은 배속과 상관없이 실제 시간으로 줄어요.
@@ -372,7 +375,11 @@ namespace NthLife.Life
             }
 
             float real = Math.Min(Math.Max(0f, seconds), MaxStep);
-            _bubbles.Tick(real);
+            if (!BubbleCovered || _bubbles.Active == null)
+            {
+                _bubbles.Tick(real);
+            }
+
             Elapsed += real * Speed;
             return PassDays();
         }

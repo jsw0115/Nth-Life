@@ -31,13 +31,16 @@ namespace NthLife.UI
             return _schoolEvents.Shown(_loop.DayIndex);
         }
 
-        private bool ShowSchoolEventBubble()
+        private void CloseFestivalIfDone()
         {
             if (_festivalShown && !_workCard.gameObject.activeSelf)
             {
                 CloseFestival();
             }
+        }
 
+        private bool ShowSchoolEventBubble()
+        {
             SchoolEvent shown = ShownSchoolEvent();
             if (shown == null)
             {
