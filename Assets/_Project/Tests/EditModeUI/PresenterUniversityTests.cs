@@ -35,7 +35,7 @@ namespace NthLife.UI.Tests
             }
 
             var admission = new AdmissionSession(_school, TestData.Schools(), TestData.Universities(),
-                new FakeRandom(0.5, 0.5, 0.5, 0.5, 0.0));
+                new FakeRandom(0.0), new PlayRandom());
             admission.ChooseTrack("science");
             admission.ContinueToPath();
             MajorOption option = admission.MajorOptions()[0];

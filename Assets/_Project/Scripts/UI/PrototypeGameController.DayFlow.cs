@@ -208,7 +208,7 @@ namespace NthLife.UI
         // 직장 사건 말풍선이 떠 있으면 그것을, 아니면 능력치 말풍선을 보여 줘요 (구현계획_직장말풍선 E7).
         private void ShowBubble()
         {
-            if (ShowWorkEventBubble())
+            if (ShowWorkEventBubble() || ShowSchoolEventBubble())
             {
                 return;
             }
@@ -267,7 +267,7 @@ namespace NthLife.UI
         private void OnBubbleTapped()
         {
             SoundPlayer.Play(SfxId.Tap);
-            if (ClaimWorkEvent())
+            if (ClaimWorkEvent() || OpenSchoolCard())
             {
                 return;
             }

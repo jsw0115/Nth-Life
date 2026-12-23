@@ -37,6 +37,10 @@ namespace NthLife.UI.Tests
                 ["사직 뒤 취준"] = (() => ResignedRig(false), new[] { "prep_years_at_resign" }),
                 ["노후"] = (OldAgeRig, new[] { "spending_level", "child_helped" }),
                 ["학교 사건"] = (SchoolEventRig, new[] { "school_events" }),
+                ["지난 카드"] = (() => TownRig.AtAcademy(), new[] { "card_year", "last_cards" }),
+                ["수능 본 뒤"] = (ExamDoneRig, new[] { "cut_version", "delegate_play" }),
+                ["휴학 거절"] = (RefusedLeaveRig, new[] { "refused_slot" }),
+                ["할 일 예약"] = (ReservedRig, new[] { "reserved_id" }),
             };
 
         private static readonly string[] s_newKeys = s_oldSaves.Values.SelectMany(s => s.Keys).ToArray();
@@ -209,6 +213,16 @@ namespace NthLife.UI.Tests
             return rig;
         }
 
+        // 네 영역을 모두 맡겨 수능 결과를 보고 있어요.
+        private static TownRig ExamDoneRig()
+        {
+            TownRig rig = TownRig.Build();
+            EnterAfterHighSchool(rig, "female", GaugeType.Language);
+            rig.Get<AdmissionSession>("_admissionSession").ChooseTrack(SuneungRules.Science);
+            rig.Call("ShowExamResult");
+            return rig;
+        }
+
         // 알바 휴학 한 해를 마치고 대학으로 돌아왔어요. 휴학 종류는 기간이 끝날 때 적어요.
         private static TownRig AfterLeaveRig()
         {
@@ -275,6 +289,21 @@ namespace NthLife.UI.Tests
         {
             TownRig rig = TownRig.AtAcademy();
             rig.Get<SchoolEvents>("_schoolEvents").Restore(new List<int> { (int)SchoolEventKind.Class, 20, 0, 1 });
+            return rig;
+        }
+
+        private static TownRig RefusedLeaveRig()
+        {
+            TownRig rig = TownRig.Build();
+            EnterUniversity(rig, "female");
+            rig.Call("OnLeaveDeclined");
+            return rig;
+        }
+
+        private static TownRig ReservedRig()
+        {
+            TownRig rig = TownRig.AtAcademy();
+            rig.Loop.Reserve(rig.Session.OptionsAt(Place.Academy, rig.Session.SlotsDone + 1)[0]);
             return rig;
         }
 

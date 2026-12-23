@@ -76,7 +76,7 @@ namespace NthLife.Tests
 
             PlaySlots(1);
             _admission = new AdmissionSession(_school, TestData.Schools(), TestData.Universities(),
-                new FakeRandom(0.5, 0.5, 0.5, 0.5, 0.0));
+                new FakeRandom(0.0), new PlayRandom());
             _admission.ChooseTrack("science");
             _admission.ContinueToPath();
         }

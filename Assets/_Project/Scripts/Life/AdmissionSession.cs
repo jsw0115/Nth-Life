@@ -68,14 +68,18 @@ namespace NthLife.Life
         private readonly UniversityTable _table;
         private readonly UniversitySystem _universities;
         private readonly IRandom _random;
+        private readonly IRandom _delegateRandom; // [맡기기] 놀이 점수는 합격 판정과 따로 뽑아요 (91차 670)
+        private int _delegatePlay; // 이 시험에 뽑은 맡기기 놀이 점수. 0이면 아직이에요
         private readonly HashSet<string> _rejected = new HashSet<string>();
         private readonly List<int> _examScores = new List<int>();
 
         /// <summary>
-        /// 끝난(또는 곧 끝날) 고교 세션과 데이터, 무작위 수를 받아 만들어요.
+        /// 끝난(또는 곧 끝날) 고교 세션과 데이터, 무작위 수를 받아 만들어요. delegateRandom은 [맡기기] 점수를 뽑는 무작위예요.
         /// </summary>
-        public AdmissionSession(SchoolLifeSession school, SchoolTable schools, UniversityTable universities, IRandom random)
+        public AdmissionSession(SchoolLifeSession school, SchoolTable schools, UniversityTable universities,
+            IRandom random, IRandom delegateRandom = null)
         {
+            _delegateRandom = delegateRandom ?? random;
             _school = school;
             _schools = new SchoolSystem(schools);
             _table = universities;
@@ -158,7 +162,19 @@ namespace NthLife.Life
             SuneungSystem.CheckTrack(track);
             Track = track;
             _examScores.Clear();
+            _delegatePlay = 0;
             Phase = AdmissionPhase.Exam;
+        }
+
+        // 맡긴 영역의 놀이 점수는 시험마다 한 번만 뽑아요 (91차 670). 뽑아 둔 값은 저장해서 다시 켜도 같아요.
+        private int DelegatedPlay()
+        {
+            if (_delegatePlay == 0)
+            {
+                _delegatePlay = SuneungSystem.DrawPlay(_delegateRandom);
+            }
+
+            return _delegatePlay;
         }
 
         /// <summary>
@@ -173,7 +189,7 @@ namespace NthLife.Life
                 throw new InvalidOperationException("지금 볼 영역이 아니에요.");
             }
 
-            _examScores.Add(SuneungSystem.AreaScore(_school.Gauges, Track, area, play, _random));
+            _examScores.Add(SuneungSystem.AreaScore(_school.Gauges, Track, area, play ?? DelegatedPlay()));
             AreaStarts = 0;
             if (_examScores.Count == SuneungRules.Areas)
             {
@@ -288,6 +304,7 @@ namespace NthLife.Life
                 enrolled_major_id = EnrolledMajorId ?? string.Empty,
                 skipped_college = SkippedCollege,
                 area_starts = AreaStarts,
+                delegate_play = _delegatePlay,
             };
             if (Exam != null)
             {
@@ -305,7 +322,10 @@ namespace NthLife.Life
             {
                 track = exam.Track ?? string.Empty,
                 korean = exam.Korean, math = exam.Math, english = exam.English, inquiry = exam.Inquiry,
-                score = exam.Score, grade = exam.Grade ?? string.Empty, new_cuts = !exam.OldScale,
+                score = exam.Score, grade = exam.Grade ?? string.Empty,
+                new_cuts = exam.CutVersion >= SuneungRules.PlayCuts,
+                // 컷을 올리기 전 시험은 예전처럼 0으로 남겨 new_cuts로 읽어요 (91차 665)
+                cut_version = exam.CutVersion == SuneungRules.NewestCuts ? SuneungRules.NewestCuts : 0,
             };
         }
 
@@ -321,6 +341,9 @@ namespace NthLife.Life
             Track = data.has_exam || Phase == AdmissionPhase.Exam ? data.track : null;
             _examScores.AddRange(data.exam_scores);
             AreaStarts = data.area_starts;
+            bool drawn = data.delegate_play >= SuneungRules.DelegateMinPlay
+                && data.delegate_play <= SuneungRules.DelegateMaxPlay;
+            _delegatePlay = drawn ? data.delegate_play : 0; // 이상한 값은 다시 뽑아요 (판을 버리지 않아요)
             Exam = data.has_exam ? ExamFromSave(data.exam) : null;
             RetakeCount = data.retake_count;
             EnrolledUniversityId = NullIfEmpty(data.enrolled_university_id);
@@ -352,9 +375,14 @@ namespace NthLife.Life
             return new SuneungResult
             {
                 Track = exam.track, Korean = exam.korean, Math = exam.math, English = exam.english,
-                Inquiry = exam.inquiry, Score = exam.score, Grade = exam.grade, OldScale = !exam.new_cuts,
+                Inquiry = exam.inquiry, Score = exam.score, Grade = exam.grade, CutVersion = CutVersionOf(exam),
             };
         }
+
+        // cut_version 칸이 없는 세이브는 new_cuts가 참이면 컷을 올리기 전, 거짓이면 놀이를 넣기 전 시험이에요 (91차 665).
+        private static int CutVersionOf(SuneungSaveData exam) =>
+            exam.cut_version == SuneungRules.NewestCuts ? SuneungRules.NewestCuts
+                : exam.new_cuts ? SuneungRules.PlayCuts : SuneungRules.OldScaleCuts;
 
         // 수능 결과는 시험을 다 본 뒤에만 있고(진로 성향 고르기와 시험 중이 아니면 있어요), 입학한 곳은 입학 결과 단계에만 있어요.
         private void CheckSave(AdmissionSaveData data)
@@ -413,7 +441,7 @@ namespace NthLife.Life
         {
             bool arts = major.track == SuneungRules.Arts;
             double score = arts ? SuneungSystem.ArtsScore(Exam.Score, _school.Gauges) : Exam.Score;
-            string grade = arts ? SuneungSystem.GradeOf(score, true, Exam.OldScale) : Exam.Grade;
+            string grade = arts ? SuneungSystem.GradeOf(score, true, Exam.CutVersion) : Exam.Grade;
             return new MajorOption
             {
                 Major = major, Score = score, Grade = grade, Bonus = UniversitySystem.Bonus(school, major),

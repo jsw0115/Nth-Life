@@ -71,9 +71,9 @@ namespace NthLife.UI
         }
 
         /// <summary>등급 기준 한 줄이에요. 모의고사와 수능 결과가 같은 줄을 써요 (게시판 14).</summary>
-        public static string CutLine(bool artsMajor, bool oldScale)
+        public static string CutLine(bool artsMajor, int cutVersion)
         {
-            double[] cuts = SuneungRules.Cuts(artsMajor, oldScale);
+            double[] cuts = SuneungRules.Cuts(artsMajor, cutVersion);
             return $"{SuneungRules.MaxScore}점 만점 · "
                 + string.Join(" · ", cuts.Select((cut, i) => $"{SuneungRules.Grades[i]} {cut:0.#}")) + "점부터";
         }
@@ -103,7 +103,7 @@ namespace NthLife.UI
             return new ExamOutcomeData
             {
                 Headline = $"{SuneungRules.AreaNames[area]} {score}점",
-                Detail = game == null ? "맡겨서 능력치만큼 풀었어요"
+                Detail = game == null ? "맡겨서 푼 점수와 능력치를 반씩 섞었어요"
                     : $"맞힘 {game.Right} · 틀림 {game.Wrong} → 시험 {game.Score}점\n능력치와 반씩 섞은 점수예요",
                 ButtonLabel = last ? "수능 결과 보기" : "다음 영역으로",
             };
@@ -133,7 +133,7 @@ namespace NthLife.UI
             {
                 Hud = Hud("수능"), Notice = FairPlayNotice, TrackName = TrackName(exam.Track),
                 ScoreText = $"수능 점수 {exam.Score:0.0}점 / {SuneungRules.MaxScore}점", Grade = exam.Grade,
-                CutText = CutLine(false, exam.OldScale), GrowthText = GrowthText(),
+                CutText = CutLine(false, exam.CutVersion), GrowthText = GrowthText(),
                 PracticalText = exam.Track == SuneungRules.Arts ? PracticalText(exam) : string.Empty,
             };
             for (int i = 0; i < scores.Length; i++)
@@ -155,7 +155,7 @@ namespace NthLife.UI
             double score = SuneungSystem.ArtsScore(exam.Score, _session.Gauges);
             string ability = UiText.GaugeName(SuneungSystem.PracticalAbility(_session.Gauges));
             return $"실기({ability}) {Practical}점 · 예체능 지원은 수능과 반씩 섞어 {score:0.0}점 "
-                + $"{SuneungSystem.GradeOf(score, true, exam.OldScale)}등급";
+                + $"{SuneungSystem.GradeOf(score, true, exam.CutVersion)}등급";
         }
 
         // 고1에 시작한 값보다 가장 많이 오른 능력치예요. 값이 같으면 앞의 것이에요.
@@ -172,7 +172,7 @@ namespace NthLife.UI
         {
             SuneungResult exam = _admission.Exam;
             int above = Math.Max(0, Array.IndexOf(SuneungRules.Grades, option.Grade) - 1);
-            double cut = SuneungRules.Cuts(true, exam.OldScale)[above];
+            double cut = SuneungRules.Cuts(true, exam.CutVersion)[above];
             return $"수능 {exam.Score:0.0} + 실기 {Practical} → {option.Score:0.0} "
                 + $"(반씩 · {SuneungRules.Grades[above]} 기준 {cut:0.0})";
         }

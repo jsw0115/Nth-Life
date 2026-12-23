@@ -981,7 +981,7 @@ namespace NthLife.UI.Tests
             }
 
             var admission = new AdmissionSession(
-                _session, TestData.Schools(), TestData.Universities(), new FakeRandom(0.5, 0.5, 0.5, 0.5));
+                _session, TestData.Schools(), TestData.Universities(), new FakeRandom(), new PlayRandom());
             admission.ChooseTrack("science");
             _admission = admission;
             return new AdmissionPresenter(

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using NthLife.Core;
 using NthLife.DataModels;
 
@@ -30,6 +31,7 @@ namespace NthLife.Life
         private readonly PrototypeRulesData _rules;
         private int _choiceYear = -1;
         private int _pickedForSlot = -1; // 칸 사이에 장소를 눌러 바로 고른 칸의 번호 (예약과 같이 "고른 것"으로 쳐요)
+        private const int PlanCount = 3;
         private bool _accruing;
         private float _speed = 1f;
         private readonly BubbleDirector _bubbles = new BubbleDirector();
@@ -209,6 +211,67 @@ namespace NthLife.Life
             return Kind;
         }
 
+        /// <summary>장소에서 고른 "다음에 할 일" 보기 id예요 (게시판 1). 없으면 빈 글자예요.</summary>
+        public string Reserved { get; private set; } = string.Empty;
+
+        /// <summary>
+        /// 누른 장소에서 다음에 할 일 후보예요 (최대 3개, 칸마다 돌아가며). 고교·대학에서 그 장소로 갈 장소 칸이 있을 때만이고,
+        /// 고를 것이 하나뿐이면 비어요. 무작위를 쓰지 않아요 (게시판 1).
+        /// </summary>
+        public List<ChoiceData> PlanOptions(Place place)
+        {
+            place = Places.InStage(place, _session.Stage);
+            var options = new List<ChoiceData>();
+            int slot = TargetSlot();
+            if (!Plannable(place, slot))
+            {
+                return options;
+            }
+
+            List<ChoiceData> pool = _session.OptionsAt(place, slot);
+            for (int i = 0; pool.Count > 1 && i < Math.Min(PlanCount, pool.Count); i++)
+            {
+                options.Add(pool[(slot + i) % pool.Count]);
+            }
+
+            return options;
+        }
+
+        /// <summary>
+        /// 다음에 할 일을 정해요. 아직 날이 흐르지 않은 장소 칸이면 바로 바꾸고, 아니면 다음 장소 칸에서 써요.
+        /// </summary>
+        public void Reserve(ChoiceData choice)
+        {
+            Reserved = choice.id;
+            if (InPlaceSlot && !_accruing && Pick != null && !Resting)
+            {
+                Pick = TakeReserved() ?? Pick;
+            }
+        }
+
+        // 학교 단계에서, 눌러 둔 장소로 갈 장소 칸일 때만 골라요. 해의 첫 칸은 카드로 골라요.
+        private bool Plannable(Place place, int slot)
+        {
+            string stage = _session.TownStage;
+            bool school = stage == "high" || stage == "university";
+            Place next = SlotLocked ? Queued ?? StayingPlace(slot) : Place;
+            bool placeSlot = slot / _rules.slots_per_year == _choiceYear && (SlotLocked || Slot == null || InPlaceSlot);
+            return school && placeSlot && place == next && CanDo(place);
+        }
+
+        // 예약한 보기가 지금 장소와 돈에 맞으면 돌려주고, 맞든 아니든 예약은 한 번만 써요.
+        private ChoiceData TakeReserved()
+        {
+            if (Reserved.Length == 0)
+            {
+                return null;
+            }
+
+            ChoiceData choice = _session.OptionsAt(Place, _session.SlotsDone).Find(c => c.id == Reserved);
+            Reserved = string.Empty;
+            return choice;
+        }
+
         /// <summary>
         /// 사용자가 장소를 눌렀어요. 할 수 없는 곳(돈이 모자람, 방학의 학교, 이 단계에 할 일이 없는 곳)은 false예요
         /// (결정 310·312, 취업 R8). 장소 칸이 진행 중이면 그 칸은 그대로 두고
@@ -223,6 +286,7 @@ namespace NthLife.Life
                 return false;
             }
 
+            Reserved = string.Empty; // 장소를 다시 정하면 할 일도 다시 골라요
             if (SlotLocked)
             {
                 Queued = place == StayingPlace(TargetSlot()) || place == Queued ? (Place?)null : place;
@@ -475,6 +539,7 @@ namespace NthLife.Life
             Queued = Kind == SlotKind.Parenting ? next : null;
             if (Kind != SlotKind.Place)
             {
+                Reserved = Kind == SlotKind.Parenting ? Reserved : string.Empty; // 카드 칸·입원 칸은 그 결과를 따라요
                 return;
             }
 
@@ -505,7 +570,7 @@ namespace NthLife.Life
         {
             if (InPlaceSlot && Arrived && Pick == null && !Resting)
             {
-                Pick = _session.PickForPlace(Place);
+                Pick = TakeReserved() ?? _session.PickForPlace(Place);
             }
         }
 
@@ -540,6 +605,7 @@ namespace NthLife.Life
                 accruing = _accruing,
                 choice_year = _choiceYear,
                 picked_for_slot = _pickedForSlot,
+                reserved_id = Reserved,
                 bubble = _bubbles.ToSave(),
             };
         }
@@ -572,6 +638,7 @@ namespace NthLife.Life
 
         // 막 만든 마을인지 (아직 칸도 장소 이동도 말풍선도 없어요).
         private bool IsFresh => Slot == null && Pick == null && Queued == null && Place == Place.Home
+            && Reserved.Length == 0
             && !_accruing && !Arrived && !Paused && Elapsed == 0f && DayIndex == 0
             && _choiceYear == -1 && _pickedForSlot == -1 && _bubbles.Active == null && _bubbles.CooldownLeft == 0f;
 
@@ -621,6 +688,7 @@ namespace NthLife.Life
             _accruing = data.accruing;
             _choiceYear = data.choice_year;
             _pickedForSlot = data.picked_for_slot;
+            Reserved = data.reserved_id ?? string.Empty;
         }
 
         // 자는지는 날짜로 다시 계산해요 (S11): 칸 안이면 오늘이 밤인지, 칸 사이면 방금 끝난 칸의 마지막 날이 밤인지

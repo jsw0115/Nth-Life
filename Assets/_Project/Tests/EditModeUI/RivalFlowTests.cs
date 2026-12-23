@@ -27,14 +27,15 @@ namespace NthLife.UI.Tests
                 AssertIntro(rig, rival);
                 ConfirmWithoutEffect(rig);
                 Assert.That(rig.Reload().Data.life.rival.seen, Is.EqualTo(1));
-                PlayUntil(rig, () => CardShown(rig));
+                PlayUntil(rig, () => BetShown(rig));
                 Assert.That(rig.Session.SlotsDone, Is.EqualTo(RivalRules.MockSlots), "9번째 칸을 시작하기 전이에요");
+                EndingFlowTests.Click(rig, "피하기");
                 AssertMock(rig, rival);
                 AssertMockComesBack(rig);
                 ConfirmWithoutEffect(rig);
                 Assert.That(rig.Reload().Data.life.rival.seen, Is.EqualTo(2));
                 TakeExam(rig);
-                int score = rival.ExamScore(false);
+                int score = rival.ExamScore(SuneungRules.NewestCuts);
                 string line = $"소꿉친구 {rival.Name} · {SuneungSystem.GradeOf(score, false)}등급 · {score:0.0}점 · ";
                 Assert.That(ExamTexts(rig), Has.Some.StartWith(line), "나와의 차이도 보여요 (게시판 14)");
             }
@@ -57,7 +58,7 @@ namespace NthLife.UI.Tests
                 rig.Get<AdmissionSession>("_admissionSession").ChooseTrack(SuneungRules.Science);
                 rig.Call("ShowExamResult");
                 // 실력 40을 놀이 수능 점수로 바꾸면 55점이에요 (게시판 14).
-                Assert.That(ExamTexts(rig), Has.Member($"소꿉친구 바다 · {when} 55.0점으로 대학에 갔어요"));
+                Assert.That(ExamTexts(rig), Has.Member($"소꿉친구 바다 · {when} 53.0점으로 대학에 갔어요"));
             }
         }
 
@@ -68,7 +69,8 @@ namespace NthLife.UI.Tests
             using (TownRig rig = NewLife())
             {
                 ConfirmWithoutEffect(rig);
-                PlayUntil(rig, () => CardShown(rig));
+                PlayUntil(rig, () => BetShown(rig));
+                EndingFlowTests.Click(rig, "피하기");
                 Assert.That(Title(rig), Is.EqualTo(MockTitle));
                 rig.AssertTimeChipIsNextSlot("모의고사 카드");
             }
@@ -138,7 +140,7 @@ namespace NthLife.UI.Tests
             using (TownRig rig = SeenIntro(RivalRules.MockSlots + 1))
             {
                 rig.Call("NextSlot");
-                Assert.That(Title(rig), Is.EqualTo(MockTitle));
+                Assert.That(BetShown(rig), Is.True);
             }
         }
 
@@ -150,7 +152,7 @@ namespace NthLife.UI.Tests
             {
                 rig.Set("_saveNotice", "저장 파일을 백업에서 불러왔어요");
                 Assert.That(rig.Call("ShowRivalStep"), Is.True);
-                Assert.That(Title(rig), Is.EqualTo(MockTitle));
+                Assert.That(BetShown(rig), Is.True);
             }
         }
 
@@ -208,6 +210,27 @@ namespace NthLife.UI.Tests
                 Begin(rig, "OnSchoolPicked");
                 Assert.That(rig.Get<string>("_name"), Is.EqualTo("하늘"));
                 Assert.That(rig.Get<Rival>("_rival").Known, Is.False);
+            }
+        }
+
+        // 내기를 받아 이기면 멘탈이 오르고, 져도 벌점은 없어요 (게시판 3-1-6, 결정 628).
+        [TestCase(100, RivalRules.BetMental, "내기에서 이겼어요 · 멘탈 +5")]
+        [TestCase(0, 0, "내기는 못 이겼어요 · 벌점은 없어요")]
+        public void BetPaysOnlyAWin(int ability, int reward, string line)
+        {
+            using (TownRig rig = NewLife())
+            {
+                ConfirmWithoutEffect(rig);
+                PlayUntil(rig, () => BetShown(rig));
+                rig.Session.Gauges.Set(GaugeType.Language, ability);
+                rig.Session.Gauges.Set(GaugeType.MathScience, ability);
+                rig.Session.Gauges.Set(GaugeType.Mental, 50);
+                EndingFlowTests.Click(rig, "내기 받기");
+                Assert.That(Text(rig, 1), Does.Contain(line));
+                rig.Set("_locked", false);
+                rig.Call("OnPopupConfirmed");
+                int mental = rig.Session.Gauges.Get(GaugeType.Mental) + rig.Session.SlotDecay(GaugeType.Mental);
+                Assert.That(mental, Is.EqualTo(50 + reward));
             }
         }
 
@@ -293,7 +316,8 @@ namespace NthLife.UI.Tests
                 rig.Call("OnResultConfirmed");
             }
 
-            for (int i = 0; i < 400 && rig.Loop.Slot == null && !CardShown(rig) && !TrackPickShown(rig); i++)
+            bool Stopped() => rig.Loop.Slot != null || CardShown(rig) || BetShown(rig) || TrackPickShown(rig);
+            for (int i = 0; i < 400 && !Stopped(); i++)
             {
                 rig.Frame(TownLoop.MaxStep);
             }
@@ -310,6 +334,9 @@ namespace NthLife.UI.Tests
 
         private static bool CardShown(TownRig rig) =>
             rig.Get<FamilyEventPopup>("_familyEvent").gameObject.activeSelf;
+
+        private static bool BetShown(TownRig rig) =>
+            rig.Get<WorkCardPopup>("_workCard").gameObject.activeSelf && EndingFlowTests.Title(rig) == "모의고사 내기";
 
         private static string Text(TownRig rig, int index) => CardShown(rig)
             ? rig.Get<FamilyEventPopup>("_familyEvent").GetComponentsInChildren<TMP_Text>()[index].text
@@ -343,6 +370,7 @@ namespace NthLife.UI.Tests
         {
             using (TownRig resumed = TownRig.Resumed(rig.Files))
             {
+                EndingFlowTests.Click(resumed, "피하기"); // 저장은 내기 앞이라 내기부터 다시 골라요
                 Assert.That(Title(resumed), Is.EqualTo(MockTitle));
                 Assert.That(Text(resumed, 1), Is.EqualTo(Text(rig, 1)));
             }

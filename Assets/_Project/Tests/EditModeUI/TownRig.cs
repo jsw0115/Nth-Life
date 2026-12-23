@@ -67,11 +67,12 @@ namespace NthLife.UI.Tests
             ("OnLeaveTaken", true), ("OnServeMilitary", true), ("OnEnrollNext", true), ("OnPopupConfirmed", true),
             ("OnApplied", true), ("RefreshTown", true), ("_afterTransfer", false),
             ("RunOffline", true), ("_yearEnd", false), ("_offlineRunning", false), ("_choice", false),
-            ("_hospital", false), ("_delay", false), ("_resultCategory", false), ("OnLeaveDeclined", true),
+            ("_hospital", false), ("_delay", false), ("_resultCategory", false), ("OnLeaveDeclined", true), ("OnBubbleTapped", true),
             ("OnTermSettled", true), ("OnMovePicked", true), ("OnHospitalConfirmed", true), ("Update", true),
             ("OnHouseBuy", true), ("OnHouseSell", true), ("OnHouseBought", true), ("AddHousingLines", true),
             ("ClearSpan", true), ("_atOffice", false), ("_offlineRepaid", false),
-            ("_offlineSubsidy", false), ("_familyRandom", false), ("_loveNote", false), ("RollFamilyAtSlotEnd", true),
+            ("_offlineSubsidy", false), ("_familyRandom", false),
+            ("_delegateRandom", false), ("_loveNote", false), ("RollFamilyAtSlotEnd", true),
             ("_endings", false), ("_earlyEnd", false), ("NewRetirement", true),
             ("_final", false), ("CloseWorkCard", true),
             ("_enrollResult", false), ("OnGradeAction", true), ("OnDeadlineSnack", true),
@@ -140,6 +141,7 @@ namespace NthLife.UI.Tests
             rig.Set("_clock", clock ?? new FakeClock { Today = DefaultDay, UtcNow = DefaultDay }); // 실제 날짜는 안 써요
             // 가족 굴림은 늘 "아무 일 없음"이에요: 가족 테스트만 바꿔요. Start(켤 때 꺼 둔 진행 포함)보다 먼저 넣어요.
             rig.Set("_familyRandom", new ConstantRandom(0.99));
+            rig.Set("_delegateRandom", new PlayRandom()); // 수능 [맡기기]의 놀이 점수는 늘 65예요
             // 흐름 테스트는 라이벌 없이 돌려요 (카드가 끼지 않게). RivalFlowTests만 이름 목록을 되돌려요.
             rig.Set("_rivalNames", Array.Empty<string>());
             rig.Set("_schoolEventsOff", true); // 학교 사건도 끄고 돌려요. SchoolEventFlowTests만 켜요

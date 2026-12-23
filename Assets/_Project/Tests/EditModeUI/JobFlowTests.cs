@@ -2309,10 +2309,10 @@ namespace NthLife.UI.Tests
             return rig;
         }
 
-        // 고교를 마친 판이 수능을 보고 첫 대학에 붙어 대학을 시작해요 (휴학 제안 화면). 입시 굴림은 정해 둬요.
+        // 고교를 마친 판이 수능을 보고 첫 대학에 붙어 2학년을 앞둬요 (휴학 제안 화면, 첫해에는 안 물어요). 입시 굴림은 정해 둬요.
         private static void EnterUniversity(TownRig rig, string gender)
         {
-            rig.Set("_random", new FakeRandom(0.5, 0.5, 0.5, 0.5, 0.0));
+            rig.Set("_random", new FakeRandom(0.0));
             EnterAfterHighSchool(rig, gender);
             var admission = rig.Get<AdmissionSession>("_admissionSession");
             admission.ChooseTrack("science");
@@ -2320,6 +2320,13 @@ namespace NthLife.UI.Tests
             MajorOption option = admission.MajorOptions()[0];
             Assert.That(admission.Apply(option.Universities[0].id, option.Major.id).Admitted, Is.True);
             rig.Call("OnEnrollNext");
+            for (int i = 0; i < GameCalendar.SlotsPerYear; i++)
+            {
+                rig.Session.PassRetiredSlot();
+            }
+
+            rig.Set("_locked", false);
+            rig.Call("NextSlot");
             Assert.That(rig.Get<LeavePickView>("_leavePick").gameObject.activeSelf, Is.True, "휴학 제안");
         }
 

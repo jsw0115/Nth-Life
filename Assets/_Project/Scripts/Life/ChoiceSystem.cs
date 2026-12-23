@@ -25,6 +25,12 @@ namespace NthLife.Life
         /// <summary>"수능 공부" 보기의 id (게시판 2).</summary>
         public const string SuneungStudyId = "choice_high_suneung_study";
 
+        /// <summary>[학교]에서도 동아리를 하는 학교예요 (91차 666).</summary>
+        public const string ClubSchoolId = "school_foreign_language_high";
+
+        /// <summary>지금 다니는 학교가 [학교]에서도 동아리를 하는지.</summary>
+        public bool ClubsAtSchool { get; set; }
+
         /// <summary>
         /// 선택지 데이터, 규칙, 무작위 수를 받아 만들어요.
         /// </summary>
@@ -44,12 +50,14 @@ namespace NthLife.Life
         /// 공부 → 놀기 → 예체능 순서로 지금 단계의 후보에서 가중치에 따라 하나씩 뽑아요. 후보가 없는 계열은 건너뛰어요
         /// (취준 단계에는 예체능 보기가 없어요, 취업 구현 계획 R7).
         /// </summary>
-        public List<ChoiceData> DrawOptions(string stage, int slotInYear = 0)
+        public List<ChoiceData> DrawOptions(string stage, int slotInYear = 0,
+            Func<string, List<ChoiceData>, List<ChoiceData>> narrow = null)
         {
             var options = new List<ChoiceData>();
             foreach (string category in s_categories)
             {
                 List<ChoiceData> pool = Pool(category, stage, slotInYear);
+                pool = narrow == null ? pool : narrow(category, pool);
                 if (pool.Count > 0)
                 {
                     options.Add(WeightedPicker.Pick(pool, choice => choice.weight, _random));
@@ -161,8 +169,8 @@ namespace NthLife.Life
         }
 
         /// <summary>
-        /// 고3 1학기 카드에만 더하는 "수능 공부"예요 (게시판 2). 뽑기 풀에는 없어요. 값은 독서실·방학 특강과 같은 초안이고
-        /// 돈은 안 들어요.
+        /// 고3 1학기 카드에만 더하는 "수능 공부"예요 (게시판 2). 뽑기 풀에는 없어요. 돈은 안 들고, 늘 있는 카드라 값을 작게 둬요
+        /// (3 이상이면 집중한 학생의 B 이상이 75%가 넘어 수능 목표를 벗어나요. 초안).
         /// </summary>
         public ChoiceData SuneungStudy() => _suneungStudy ?? (_suneungStudy = new ChoiceData
         {
@@ -171,18 +179,22 @@ namespace NthLife.Life
             stage = "high",
             title = "수능 공부",
             tendency = "diligent",
-            effects = new GaugeValues { language = 5, math_science = 5, mental = -8 },
+            effects = new GaugeValues { language = 2, math_science = 2, mental = -4 },
         });
 
         /// <summary>더한 보기를 모두 지워요 (새 판을 시작할 때).</summary>
         public void ClearAdded() => _added.Clear();
+
+        /// <summary>그 보기를 그 장소에서 할 수 있는지. 외고는 [학교]에서도 동아리를 해요 (91차 666).</summary>
+        public bool IsAt(ChoiceData choice, Place place) => Places.Of(choice) == place
+            || (ClubsAtSchool && place == Place.School && choice.stage == "high" && choice.id.EndsWith("_club"));
 
         private List<ChoiceData> TownPool(Place place, string stage, long money, int slotInYear)
         {
             var pool = new List<ChoiceData>();
             foreach (ChoiceData choice in AllTown())
             {
-                bool here = choice.stage == stage && CanPay(choice, money, slotInYear) && Places.Of(choice) == place;
+                bool here = choice.stage == stage && CanPay(choice, money, slotInYear) && IsAt(choice, place);
                 if (here && Allowed(choice, slotInYear))
                 {
                     pool.Add(choice);

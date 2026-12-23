@@ -76,6 +76,7 @@ namespace NthLife.Life
         private readonly FamilyEventDirector _family;
         private int _offerSlot = -1;
         private int _billSlot = -1;
+        private int _refusedSlot = -1; // 휴학을 거절한 칸 (게시판 6)
         private readonly List<LeaveKind> _leaveKinds = new List<LeaveKind>();
 
         /// <summary>
@@ -176,7 +177,7 @@ namespace NthLife.Life
         }
 
         /// <summary>
-        /// 지금 처리할 일을 돌려줘요. 한 해의 첫 칸에는 휴학 제안(두 번 쉬었으면 건너뜀), 학기 칸(한 해 칸 4개 중
+        /// 지금 처리할 일을 돌려줘요. 한 해의 첫 칸에는 휴학 제안(첫해와 거절한 다음 해, 두 번 쉬었으면 건너뜀), 학기 칸(한 해 칸 4개 중
         /// 1학기·2학기)의 시작에는 등록금이 와요. 여름방학·겨울방학 칸에는 청구가 없어요 (결정 394). 끝났거나 조기
         /// 종료한 판은 늘 None이에요. 값은 바꾸지 않아요.
         /// </summary>
@@ -190,13 +191,38 @@ namespace NthLife.Life
 
             int slot = _school.SlotsDone;
             int inYear = slot % GameCalendar.SlotsPerYear;
-            if (inYear == 0 && _offerSlot != slot && LeaveCount < UniversityRules.MaxLeaves)
+            if (CanTakeLeave && AsksLeave(slot))
             {
                 return CampusStep.LeaveOffer;
             }
 
             bool termStart = inYear == 0 || inYear == 2;
             return termStart && _billSlot != slot ? CampusStep.TermBill : CampusStep.None;
+        }
+
+        // 휴학할 수 있는 때: 해의 첫 칸에서 등록금을 내기 전, 그 칸에 아직 정하지 않았고 횟수가 남았을 때예요.
+        private bool CanTakeLeave
+        {
+            get
+            {
+                bool studying = Started && _school.Stage == UniversityStage && !_school.IsEarlyEnded
+                    && !_school.IsSchoolLifeComplete && !_school.IsSpanRunning;
+                int slot = _school.SlotsDone;
+                return studying && slot % GameCalendar.SlotsPerYear == 0 && _offerSlot != slot && _billSlot != slot
+                    && LeaveCount < UniversityRules.MaxLeaves;
+            }
+        }
+
+        // 휴학은 첫해에 묻지 않고, 거절하면 한 해 쉬었다 물어요 (게시판 6).
+        private bool AsksLeave(int slot) => slot >= _school.HighSchoolSlots + GameCalendar.SlotsPerYear
+            && (_refusedSlot < 0 || slot - _refusedSlot >= 2 * GameCalendar.SlotsPerYear);
+
+        private void RequireLeaveTime()
+        {
+            if (!CanTakeLeave)
+            {
+                throw new InvalidOperationException("지금은 휴학을 정할 때가 아니에요.");
+            }
         }
 
         /// <summary>
@@ -304,7 +330,7 @@ namespace NthLife.Life
         /// </summary>
         public SpanLoop StartLeave(LeaveKind kind)
         {
-            RequireStep(CampusStep.LeaveOffer);
+            RequireLeaveTime();
             if (!LeaveOptions().Contains(kind))
             {
                 throw new ArgumentException("지금 고를 수 없는 휴학이에요.", nameof(kind));
@@ -324,8 +350,8 @@ namespace NthLife.Life
         /// </summary>
         public void DeclineLeave()
         {
-            RequireStep(CampusStep.LeaveOffer);
-            _offerSlot = _school.SlotsDone;
+            RequireLeaveTime();
+            _offerSlot = _refusedSlot = _school.SlotsDone;
         }
 
         /// <summary>
@@ -379,6 +405,7 @@ namespace NthLife.Life
                 leave_kinds = _leaveKinds.ConvertAll(kind => (int)kind),
                 military_served = MilitaryServed,
                 offer_slot = _offerSlot,
+                refused_slot = _refusedSlot,
                 bill_slot = _billSlot,
                 dating = Dating,
                 breakups = Breakups,
@@ -409,6 +436,7 @@ namespace NthLife.Life
                 .Where(kind => Enum.IsDefined(typeof(LeaveKind), kind)).Select(kind => (LeaveKind)kind));
             MilitaryServed = data.military_served;
             _offerSlot = data.offer_slot;
+            _refusedSlot = data.refused_slot;
             _billSlot = data.bill_slot;
             _family.Restore(data.dating, data.breakups);
         }
@@ -433,9 +461,9 @@ namespace NthLife.Life
         private void CheckSave(UniversitySaveData data)
         {
             bool counted = data.leave_count >= 0 && data.leave_count <= UniversityRules.MaxLeaves && data.breakups >= 0
-                && data.offer_slot >= -1 && data.bill_slot >= -1;
+                && data.offer_slot >= -1 && data.bill_slot >= -1 && data.refused_slot >= -1;
             bool fresh = data.leave_count == 0 && !data.military_served && data.offer_slot == -1
-                && data.bill_slot == -1 && !data.dating && data.breakups == 0
+                && data.bill_slot == -1 && data.refused_slot == -1 && !data.dating && data.breakups == 0
                 && string.IsNullOrEmpty(data.university_id) && string.IsNullOrEmpty(data.major_id);
             bool known = _table.universities.Any(u => u.id == data.university_id)
                 && _table.majors.Any(m => m.id == data.major_id);
@@ -503,14 +531,6 @@ namespace NthLife.Life
             }
 
             return result;
-        }
-
-        private void RequireStep(CampusStep expected)
-        {
-            if (NextStep() != expected)
-            {
-                throw new InvalidOperationException("지금은 할 수 없는 일이에요.");
-            }
         }
 
         // 휴학 한 해 동안 쌓을 게이지·돈 변화 합이에요 (예전에 즉시 적용하던 값과 같아요).

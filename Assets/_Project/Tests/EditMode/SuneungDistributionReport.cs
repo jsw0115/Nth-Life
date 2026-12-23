@@ -85,7 +85,8 @@ namespace NthLife.Tests
                 School = school, Strategy = name, Focused = focus != null, Arts = pick == SuneungRules.Arts,
                 Played = Direct(session.Gauges, pick, skill),
                 Free = Direct(session.Gauges, pick, SuneungPlayRules.FreeMaxScore),
-                Delegated = Final(SuneungSystem.Take(session.Gauges, pick, random), session.Gauges),
+                Delegated = Final(
+                    SuneungSystem.Take(session.Gauges, pick, SuneungSystem.DrawPlay(random)), session.Gauges),
             });
         }
 
@@ -93,7 +94,7 @@ namespace NthLife.Tests
         private static double Direct(GaugeSet gauges, string track, int play)
         {
             int[] areas = Enumerable.Range(0, SuneungRules.Areas)
-                .Select(area => SuneungSystem.AreaScore(gauges, track, area, play, null)).ToArray();
+                .Select(area => SuneungSystem.AreaScore(gauges, track, area, play)).ToArray();
             return Final(SuneungSystem.Grade(track, areas), gauges);
         }
 

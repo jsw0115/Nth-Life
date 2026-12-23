@@ -146,6 +146,38 @@ namespace NthLife.UI
             c.Set(Mathf.RoundToInt(p.x) - 2, Mathf.RoundToInt(p.y) - 2, Rgb(0xFFB59E));
         }
 
+        // ---- 학교 축제 (게시판 3-1-4) ----------------------------------------------------------
+
+        private static Scene Festival()
+        {
+            var c = new PixelCanvas(Size, Size);
+            c.Rect(0, 0, Size, Size, Sky(0xC4E9F6));
+            Clouds(c);
+            PixelIso.Checker(c, s_room, Cells, Cells, Lawn(), LawnDark());
+            Slab(c, Lawn());
+            Fence(c);
+            Flags(c);
+            Box(c, 0.4f, 2f, 1.4f, 3f, 6f, Rgb(0xB5503C)); // 무대
+            Box(c, 6f, 0.6f, 1.6f, 1.1f, 12f, Rgb(0xF6F0D8)); // 음식 가판
+            Atop(c, 12f, new Rect(6f, 0.6f, 1.6f, 1.1f), 3f, Rgb(0xE4572E));
+            Balloons(c, PixelIso.P(s_room, 0.8f, 1.6f));
+            Balloons(c, PixelIso.P(s_room, 7.4f, 4.4f));
+            return Finish("festival", c, Cell(3.4f, 4.6f), Folk("peer", 1f, 5.4f), Folk("peer2", 6.6f, 2f),
+                Folk("peer", 5.6f, 3.8f));
+        }
+
+        // 두 벽 위를 따라 건 색 깃발.
+        private static void Flags(PixelCanvas c)
+        {
+            Color32[] colors = { Rgb(0xE4572E), Rgb(0xF2C14E), Rgb(0x3F86C9), Rgb(0x4F9E44) };
+            for (int k = 0; k < Cells * 2; k++)
+            {
+                var g = new Vector2(k * 0.5f + 0.05f, k * 0.5f + 0.4f);
+                OnWall(c, true, g, new Vector2(20f, 26f), colors[k % colors.Length]);
+                OnWall(c, false, g, new Vector2(20f, 26f), colors[(k + 2) % colors.Length]);
+            }
+        }
+
         // ---- 학원·체육관 ---------------------------------------------------------------------
 
         private static Scene Academy()

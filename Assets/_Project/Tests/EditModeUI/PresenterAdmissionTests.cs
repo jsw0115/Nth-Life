@@ -33,8 +33,8 @@ namespace NthLife.UI.Tests
                 _school.Gauges.Set(type, 30);
             }
 
-            double[] values = new[] { 0.5, 0.5, 0.5, 0.5 }.Concat(afterExam).ToArray();
-            _admission = new AdmissionSession(_school, TestData.Schools(), TestData.Universities(), new FakeRandom(values));
+            _admission = new AdmissionSession(_school, TestData.Schools(), TestData.Universities(),
+                new FakeRandom(afterExam), new PlayRandom());
             _presenter = new AdmissionPresenter(_school, _admission, _rules, TestData.Schools(), TestData.Universities());
         }
 
@@ -136,15 +136,15 @@ namespace NthLife.UI.Tests
         public void FriendLineShowsTheDifference()
         {
             int score = SuneungSystem.Estimate(40);
-            Assert.That(FriendLine(score + 3.25, false), Does.EndWith("내가 3.3점 앞서요"));
-            Assert.That(FriendLine(score - 2, false), Does.EndWith("내가 2.0점 뒤져요"));
-            Assert.That(FriendLine(score, false), Does.EndWith("나와 똑같아요"));
-            Assert.That(FriendLine(45, true), Does.EndWith("내가 5.0점 앞서요"), "옛 수능은 옛 점수끼리 견줘요");
+            Assert.That(FriendLine(score + 3.25), Does.EndWith("내가 3.3점 앞서요"));
+            Assert.That(FriendLine(score - 2), Does.EndWith("내가 2.0점 뒤져요"));
+            Assert.That(FriendLine(score), Does.EndWith("나와 똑같아요"));
+            Assert.That(FriendLine(45, SuneungRules.OldScaleCuts), Does.EndWith("내가 5.0점 앞서요"), "옛 수능은 옛 점수끼리 견줘요");
         }
 
-        private static string FriendLine(double mine, bool oldScale) => RivalPresenter.ExamLine(
+        private static string FriendLine(double mine, int version = SuneungRules.NewestCuts) => RivalPresenter.ExamLine(
             Rival.From(new RivalSaveData { name = "바다", score = 40 }),
-            new SuneungResult { Score = mine, OldScale = oldScale });
+            new SuneungResult { Score = mine, CutVersion = version });
 
         [Test]
         public void PathPickListsFourMajorsWithGradeAndOdds()

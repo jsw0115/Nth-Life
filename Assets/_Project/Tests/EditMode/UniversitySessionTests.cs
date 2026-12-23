@@ -30,7 +30,7 @@ namespace NthLife.Tests
             }
 
             _admission = new AdmissionSession(_school, TestData.Schools(), TestData.Universities(),
-                new FakeRandom(0.5, 0.5, 0.5, 0.5, 0.0));
+                new FakeRandom(0.0), new PlayRandom());
             _admission.ChooseTrack("science");
             _admission.ContinueToPath();
             if (junior)
@@ -93,7 +93,7 @@ namespace NthLife.Tests
             }
 
             var admission = new AdmissionSession(skipped, TestData.Schools(), TestData.Universities(),
-                new FakeRandom(0.5, 0.5, 0.5, 0.5));
+                new FakeRandom(), new PlayRandom());
             admission.ChooseTrack("science");
             admission.ContinueToPath();
             var early = new UniversitySession(skipped, admission, TestData.Universities(), new FakeRandom());
@@ -119,9 +119,7 @@ namespace NthLife.Tests
         public void BillAtTermStartsOnly()
         {
             Enroll();
-            Assert.That(_univ.NextStep(), Is.EqualTo(CampusStep.LeaveOffer));
-            _univ.DeclineLeave();
-            Assert.That(_univ.NextStep(), Is.EqualTo(CampusStep.TermBill));
+            Assert.That(_univ.NextStep(), Is.EqualTo(CampusStep.TermBill), "첫해에는 휴학을 묻지 않아요 (게시판 6)");
             _univ.SettleTerm(false, false);
             Assert.That(_univ.NextStep(), Is.EqualTo(CampusStep.None));
             _school.Choose(_school.BeginSlot().Affordable[0]);
@@ -321,6 +319,21 @@ namespace NthLife.Tests
             Assert.That(_school.Gauges.Get(GaugeType.Stamina), Is.EqualTo(stamina - 15));
         }
 
+        // 첫해에는 안 묻고, 거절하면 한 해 쉬었다 물어요 (게시판 6). 거절한 해는 저장에 남아요.
+        [Test]
+        public void LeaveIsAskedFromTheSecondYearAndRestsAfterRefusal()
+        {
+            Enroll("female");
+            var asked = new bool[4];
+            for (var year = 0; year < asked.Length; year++)
+            {
+                asked[year] = _univ.NextStep() == CampusStep.LeaveOffer;
+                PlaySlots(GameCalendar.SlotsPerYear);
+            }
+
+            Assert.That(asked, Is.EqualTo(new[] { false, true, false, true }));
+        }
+
         [Test]
         public void LeaveLimitIsTwo()
         {
@@ -338,6 +351,7 @@ namespace NthLife.Tests
         public void LeaveYearDoesNotSkipBill()
         {
             Enroll("female");
+            PlaySlots(GameCalendar.SlotsPerYear);
             Assert.That(_univ.NextStep(), Is.EqualTo(CampusStep.LeaveOffer));
             _univ.TakeLeave(LeaveKind.PartTimeYear);
             Assert.That(_univ.NextStep(), Is.EqualTo(CampusStep.TermBill));
@@ -658,11 +672,12 @@ namespace NthLife.Tests
         {
             Enroll(rules: NoAllowanceRules());
             int end = _school.UniversityEndSlot;
-            int bills = PlayUniversitySlots(2 * GameCalendar.SlotsPerYear, seasonal: false);
-            Assert.That(_school.SlotsDone, Is.EqualTo(_school.UniversityEndSlot - 2 * GameCalendar.SlotsPerYear));
-            Assert.That(_univ.NextStep(), Is.EqualTo(CampusStep.LeaveOffer), "집을 골라도 다음 해 휴학 제안이 와요");
+            int bills = PlayUniversitySlots(3 * GameCalendar.SlotsPerYear, seasonal: false);
+            Assert.That(_school.SlotsDone, Is.EqualTo(_school.UniversityEndSlot - GameCalendar.SlotsPerYear));
+            // 2학년에 거절해서 한 해 쉬고 4학년에 다시 물어요 (게시판 6)
+            Assert.That(_univ.NextStep(), Is.EqualTo(CampusStep.LeaveOffer), "집을 골라도 휴학 제안이 다시 와요");
             Assert.That(_univ.IsGraduated, Is.False);
-            bills += PlayUniversitySlots(2 * GameCalendar.SlotsPerYear, seasonal: false);
+            bills += PlayUniversitySlots(GameCalendar.SlotsPerYear, seasonal: false);
             Assert.That(bills, Is.EqualTo(8), "계절학기를 안 들어도 청구는 같아요");
             Assert.That(_school.UniversityEndSlot, Is.EqualTo(end));
             Assert.That(_school.SlotsDone, Is.EqualTo(end));

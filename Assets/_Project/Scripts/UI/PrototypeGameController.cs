@@ -49,6 +49,7 @@ namespace NthLife.UI
         private UniversityPresenter _universityPresenter;
         private PrototypeRulesData _rules;
         private IRandom _random;
+        private IRandom _delegateRandom; // 수능 [맡기기] 점수. 기존 무작위 순서가 바뀌지 않게 따로 써요 (91차 670)
         private TownLoop _loop;
         private bool _touring;
         private float _delay;
@@ -160,6 +161,7 @@ namespace NthLife.UI
             _random = new SystemRandom(Environment.TickCount);
             _familyRandom = _familyRandom ?? _random; // 가족 굴림도 같은 무작위예요 (F14). 테스트가 먼저 넣었으면 그것이에요
             _rivalRandom = _rivalRandom ?? new SystemRandom(Environment.TickCount + 1);
+            _delegateRandom = _delegateRandom ?? new SystemRandom(Environment.TickCount + 3);
             _schools = schools;
             _choices = choices;
             NewSchoolSession();
@@ -271,7 +273,7 @@ namespace NthLife.UI
         // 시작하거나(Start) 칸을 시작하지(NextSlot) 않아요: 새 판(BeginLife)과 이어 하기(TryResumeLife)가 같이 써요.
         private void BuildSessions()
         {
-            _admissionSession = new AdmissionSession(_session, _schools, _universities, _random);
+            _admissionSession = new AdmissionSession(_session, _schools, _universities, _random, _delegateRandom);
             _admissionPresenter = new AdmissionPresenter(_session, _admissionSession, _rules, _schools, _universities);
             _university = new UniversitySession(_session, _admissionSession, _universities, _random);
             _universityPresenter = new UniversityPresenter(_session, _university, _rules);

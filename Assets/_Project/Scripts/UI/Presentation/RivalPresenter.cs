@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using NthLife.Life;
 
 namespace NthLife.UI
@@ -17,8 +18,24 @@ namespace NthLife.UI
             };
         }
 
-        /// <summary>고3 모의고사 카드. 마지막 줄은 누가 높은지에 따라 달라요.</summary>
-        public static FamilyPopupData Mock(Rival r, int myScore)
+        /// <summary>모의고사 앞의 내기 카드예요 (게시판 3-1-6). 받기·피하기를 골라요.</summary>
+        public static WorkCardData Bet(Rival r, Action accept, Action skip)
+        {
+            return new WorkCardData
+            {
+                Title = "모의고사 내기",
+                Message = $"{r.Name}: \"이번 모의고사로 내기할래?\"\n"
+                    + $"이기면 멘탈 +{RivalRules.BetMental} · 져도 벌점 없음",
+                Buttons = new List<CardButton>
+                {
+                    new CardButton { Label = "내기 받기", Click = accept },
+                    new CardButton { Label = "피하기", Kind = ButtonKind.Secondary, Click = skip },
+                },
+            };
+        }
+
+        /// <summary>고3 모의고사 카드. 마지막 줄은 누가 높은지에 따라 달라요. bet이면 내기 결과도 적어요.</summary>
+        public static FamilyPopupData Mock(Rival r, int myScore, bool bet = false)
         {
             string word = myScore > r.MockScore ? "\"이번엔 졌네. 수능은 몰라.\""
                 : myScore < r.MockScore ? "\"수능까지 따라올 수 있겠어?\""
@@ -28,7 +45,8 @@ namespace NthLife.UI
                 Title = "고3 모의고사",
                 Message = $"나 {myScore}점 · {Grade(myScore)}등급\n"
                     + $"{r.Name} {r.MockScore}점 · {Grade(r.MockScore)}등급\n"
-                    + $"{AdmissionPresenter.CutLine(false, false)}\n{word}",
+                    + (bet ? BetLine(myScore > r.MockScore) + "\n" : "")
+                    + $"{AdmissionPresenter.CutLine(false, SuneungRules.NewestCuts)}\n{word}",
             };
         }
 
@@ -43,7 +61,7 @@ namespace NthLife.UI
                 return string.Empty;
             }
 
-            int score = r.ExamScore(mine.OldScale);
+            int score = r.ExamScore(mine.CutVersion);
             if (retakes > 0)
             {
                 string when = retakes == 1 ? "작년에" : $"{retakes}년 전에";
@@ -52,9 +70,12 @@ namespace NthLife.UI
 
             double lead = Math.Round(mine.Score - score, 1, MidpointRounding.AwayFromZero);
             string gap = lead > 0 ? $"내가 {lead:0.0}점 앞서요" : lead < 0 ? $"내가 {-lead:0.0}점 뒤져요" : "나와 똑같아요";
-            return $"소꿉친구 {r.Name} · {SuneungSystem.GradeOf(score, false, mine.OldScale)}등급 · {score:0.0}점 · {gap}";
+            return $"소꿉친구 {r.Name} · {SuneungSystem.GradeOf(score, false, mine.CutVersion)}등급 · {score:0.0}점 · {gap}";
         }
 
         private static string Grade(int score) => SuneungSystem.GradeOf(score, false);
+
+        private static string BetLine(bool won) =>
+            won ? $"내기에서 이겼어요 · 멘탈 +{RivalRules.BetMental}" : "내기는 못 이겼어요 · 벌점은 없어요";
     }
 }
