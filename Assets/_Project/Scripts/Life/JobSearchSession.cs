@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using NthLife.Core;
 using NthLife.DataModels;
 using NthLife.Gauges;
@@ -89,6 +90,22 @@ namespace NthLife.Life
 
         /// <summary>정장을 샀는지 (영구 +1%p).</summary>
         public bool HasSuit { get; private set; }
+
+        /// <summary>정장 사기 (게시판 11). 한 번만이고 돈이 모자라면 false예요. 칸은 쓰지 않아요.</summary>
+        public bool BuySuit()
+        {
+            if (HasSuit || _school.Money < SuitPrice)
+            {
+                return false;
+            }
+
+            _school.AddMoney(-SuitPrice);
+            HasSuit = true;
+            return true;
+        }
+
+        /// <summary>정장 값(원). 데이터의 "정장 사기" 줄에서 읽어요.</summary>
+        public int SuitPrice => _school.FindChoice(JobPrepRules.SuitId).cost.money;
 
         /// <summary>인턴을 했는지 (한 번만).</summary>
         public bool InternDone { get; private set; }
@@ -300,29 +317,27 @@ namespace NthLife.Life
         /// 취업 준비 상태와 지원 시즌을 저장 칸에 담아요 (구현계획_저장 Task 3b, 결정 382·386). 회사 표는 데이터에서 다시
         /// 읽고, 보기 거르기·칸 알림은 <c>attached</c>만 담아 되살릴 때 다시 붙여요 (S14).
         /// </summary>
-        public JobSaveData ToSave()
+        public JobSaveData ToSave() => new JobSaveData
         {
-            return new JobSaveData
-            {
-                phase = (int)Phase,
-                has_career = HasCareer,
-                career = (int)Career,
-                education = (int)Education,
-                university_grade = UniversityGrade ?? string.Empty,
-                prep_years = PrepYears,
-                certificate_progress = CertificateProgress,
-                certificates = Certificates,
-                practice_level = PracticeLevel,
-                interview_study_pending = InterviewStudyPending,
-                has_suit = HasSuit,
-                intern_done = InternDone,
-                served_here = _servedHere,
-                attached = _attached,
-                practice_carry = _practiceCarry,
-                certificate_carry = _certificateCarry,
-                season = SeasonToSave(),
-            };
-        }
+            phase = (int)Phase,
+            has_career = HasCareer,
+            career = (int)Career,
+            education = (int)Education,
+            university_grade = UniversityGrade ?? string.Empty,
+            prep_years = PrepYears,
+            certificate_progress = CertificateProgress,
+            certificates = Certificates,
+            practice_level = PracticeLevel,
+            interview_study_pending = InterviewStudyPending,
+            has_suit = HasSuit,
+            intern_done = InternDone,
+            served_here = _servedHere,
+            attached = _attached,
+            practice_carry = _practiceCarry,
+            certificate_carry = _certificateCarry,
+            season = SeasonToSave(),
+            recent_questions = new List<string>(_recentQuestions),
+        };
 
         /// <summary>
         /// 저장한 취업 준비 상태로 되살려요 (S14). 막 만든 세션에만, 학교·입시·대학이 되살아난 뒤 학교 칸 중간보다 앞에
@@ -352,7 +367,8 @@ namespace NthLife.Life
         private bool IsFresh => Phase == JobPhase.NotStarted && !_attached && !HasCareer && !_servedHere
             && PrepYears == 0 && CertificateProgress == 0 && Certificates == 0 && PracticeLevel == 0
             && !InterviewStudyPending && !HasSuit && !InternDone && _practiceCarry == 0 && _certificateCarry == 0
-            && UniversityGrade == null && Education == Education.HighSchool && IsSeasonFresh;
+            && UniversityGrade == null && Education == Education.HighSchool
+            && _recentQuestions.Count == 0 && IsSeasonFresh;
 
         private static void CheckSave(JobSaveData data)
         {
@@ -408,6 +424,7 @@ namespace NthLife.Life
             _servedHere = data.served_here;
             _practiceCarry = data.practice_carry;
             _certificateCarry = data.certificate_carry;
+            Remember(data.recent_questions ?? new List<string>()); // 옛 세이브에는 없어요
             ApplySeason(season, data.season);
             RestoreHooks(data);
         }
@@ -503,7 +520,8 @@ namespace NthLife.Life
             InternDone |= id == JobPrepRules.InternId;
         }
 
-        // 보기 거르기 (R7): 진로 전에는 진로 보기, 상한에 닿은 자격증·연습, 대기 중인 스터디, 한 번 한 정장·인턴을 숨겨요.
+        // 보기 거르기 (R7): 진로 전에는 진로 보기, 상한에 닿은 자격증·연습, 대기 중인 스터디, 한 번 한 인턴을 숨겨요. 정장은 회사
+        // 고르기에서 바로 사서 늘 숨겨요 (게시판 11). 데이터 줄은 값과 옛 세이브의 정장 칸 때문에 남겨요.
         private bool Allowed(ChoiceData choice)
         {
             string id = choice.id;
@@ -514,7 +532,7 @@ namespace NthLife.Life
 
             return id == JobPrepRules.CertificateId ? Certificates < JobPrepRules.MaxCertificates
                 : id == JobPrepRules.InterviewStudyId ? !InterviewStudyPending
-                : id == JobPrepRules.SuitId ? !HasSuit
+                : id == JobPrepRules.SuitId ? false
                 : id != JobPrepRules.InternId || !InternDone;
         }
 

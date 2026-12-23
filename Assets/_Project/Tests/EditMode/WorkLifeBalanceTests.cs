@@ -86,6 +86,17 @@ namespace NthLife.Tests
             }
         }
 
+        // 워라밸 점수를 하나씩 벌어요: 놓친 야근을 정리하면 +1이에요 (E-05).
+        private static void Earn(WorkSession work, int points)
+        {
+            for (var i = 0; i < points; i++)
+            {
+                work.Miss(new WorkEvent(WorkEventKind.ForcedOvertime));
+            }
+
+            work.ClearInbox();
+        }
+
         private static void Accept(WorkSession work, int times)
         {
             for (var i = 0; i < times; i++)
@@ -125,7 +136,6 @@ namespace NthLife.Tests
             Assert.That(work.LifePoints, Is.EqualTo(0));
             Assert.That(work.LifePointsEarned, Is.EqualTo(0));
             Assert.That(work.Hobbies, Is.Empty);
-            Assert.That(work.MissedOvertime, Is.EqualTo(OvertimeAnswer.Decline));
             Assert.That(work.KaltoeUnlocked, Is.False);
             Assert.That(work.KaltoeNewsPending, Is.False);
         }
@@ -166,31 +176,10 @@ namespace NthLife.Tests
             long money = school.Money;
             work.DeclineOvertime();
             Assert.That(work.BossFavor, Is.EqualTo(45));
-            Assert.That(work.LifePoints, Is.EqualTo(1));
-            Assert.That(work.LifePointsEarned, Is.EqualTo(1));
+            Assert.That(work.LifePoints, Is.EqualTo(2), "직접 거절은 +2예요 (E-05)");
+            Assert.That(work.LifePointsEarned, Is.EqualTo(2));
             Assert.That(work.Performance, Is.EqualTo(40));
             Assert.That(school.Money, Is.EqualTo(money));
-        }
-
-        [Test]
-        public void MissOvertimeUsesSetting()
-        {
-            var (school, work) = Begun(40);
-            work.MissOvertime();
-            Assert.That(work.BossFavor, Is.EqualTo(45), "기본은 거절과 같아요");
-            Assert.That(work.LifePoints, Is.EqualTo(1));
-
-            SetGauge(school, GaugeType.Mental, 50);
-            SetGauge(school, GaugeType.Stamina, 50);
-            long money = school.Money;
-            work.MissedOvertime = OvertimeAnswer.Accept;
-            work.MissOvertime();
-            Assert.That(work.Performance, Is.EqualTo(43));
-            Assert.That(work.BossFavor, Is.EqualTo(47), "45에서 받기 +2");
-            Assert.That(school.Gauges.Get(GaugeType.Mental), Is.EqualTo(42));
-            Assert.That(school.Gauges.Get(GaugeType.Stamina), Is.EqualTo(50), "야식 효과 없음");
-            Assert.That(school.Money - money, Is.EqualTo(30000));
-            Assert.That(work.LifePoints, Is.EqualTo(1), "받으면 포인트가 없어요");
         }
 
         [Test]
@@ -228,9 +217,7 @@ namespace NthLife.Tests
             work.HandleOutage();
             Assert.That(work.Performance, Is.EqualTo(43));
             Assert.That(work.Reputation, Is.EqualTo(52));
-            work.MissOutage();
-            Assert.That(work.Performance, Is.EqualTo(38));
-            Assert.That(school.Gauges.Get(GaugeType.Mental), Is.EqualTo(45));
+            Assert.That(school.Gauges.Get(GaugeType.Mental), Is.EqualTo(50));
         }
 
         [Test]
@@ -251,8 +238,7 @@ namespace NthLife.Tests
         {
             var (school, work) = Begun(40);
             SetGauge(school, GaugeType.Mental, 3);
-            work.MissedOvertime = OvertimeAnswer.Accept;
-            work.MissOvertime();
+            work.AcceptOvertime(LateSnack.None);
             Assert.That(school.Gauges.Get(GaugeType.Mental), Is.EqualTo(0));
         }
 
@@ -291,7 +277,7 @@ namespace NthLife.Tests
         public void SpendRefusedAtMaxMental()
         {
             var (school, work) = Begun(40);
-            work.DeclineOvertime();
+            Earn(work, 1);
             SetGauge(school, GaugeType.Mental, 100);
             Assert.That(work.CanSpendPoint, Is.False);
             Assert.That(work.SpendPoint(), Is.False);
@@ -307,7 +293,7 @@ namespace NthLife.Tests
             SetGauge(school, GaugeType.Mental, 50);
             Assert.That(work.SpendPoint(), Is.False);
             Assert.That(school.Gauges.Get(GaugeType.Mental), Is.EqualTo(50));
-            work.DeclineOvertime();
+            Earn(work, 1);
             Assert.That(work.SpendPoint(), Is.True);
             Assert.That(school.Gauges.Get(GaugeType.Mental), Is.EqualTo(60));
             Assert.That(work.LifePoints, Is.EqualTo(0));
@@ -318,15 +304,15 @@ namespace NthLife.Tests
         public void UnlockHobby()
         {
             var (_, work) = Begun(40);
-            Decline(work, 2);
+            Earn(work, 2);
             Assert.That(work.CanUnlockHobby(WorkSession.HobbyReadingId), Is.False);
             Assert.That(work.UnlockHobby(WorkSession.HobbyReadingId), Is.False);
-            work.DeclineOvertime();
+            Earn(work, 1);
             Assert.That(work.CanUnlockHobby(WorkSession.HobbyReadingId), Is.True);
             Assert.That(work.UnlockHobby(WorkSession.HobbyReadingId), Is.True);
             Assert.That(work.LifePoints, Is.EqualTo(0));
             Assert.That(work.Hobbies, Is.EquivalentTo(new[] { WorkSession.HobbyReadingId }));
-            Decline(work, 3);
+            Earn(work, 3);
             Assert.That(work.CanUnlockHobby(WorkSession.HobbyReadingId), Is.False, "이미 열었어요");
             Assert.That(work.UnlockHobby(WorkSession.HobbyReadingId), Is.False);
             Assert.That(work.LifePoints, Is.EqualTo(3));
@@ -341,7 +327,7 @@ namespace NthLife.Tests
             var (school, work) = Begun(40);
             var loop = new TownLoop(school, _rules);
             Assert.That(loop.ClosedForStage(Place.Playground), Is.True);
-            Decline(work, 3);
+            Earn(work, 3);
             Assert.That(work.UnlockHobby(WorkSession.HobbyReadingId), Is.True);
             Assert.That(loop.ClosedForStage(Place.Playground), Is.False);
             for (var i = 0; i < GameCalendar.SlotsPerYear; i++)
@@ -358,20 +344,20 @@ namespace NthLife.Tests
         {
             var (school, work) = Begun(84);
             Assert.That(Settle(school, work).Promotion, Is.EqualTo(PromotionOutcome.Promoted));
-            Decline(work, 10);
+            Earn(work, 10);
             Assert.That(work.LifePointsEarned, Is.EqualTo(10));
             Assert.That(work.KaltoeUnlocked, Is.False, "2단계는 안 열려요");
 
             (SchoolLifeSession school3, WorkSession work3) = AtLevel3();
-            Decline(work3, 9);
+            Earn(work3, 9);
             Assert.That(work3.KaltoeUnlocked, Is.False);
-            work3.DeclineOvertime();
+            Earn(work3, 1);
             Assert.That(work3.KaltoeUnlocked, Is.True);
             Assert.That(work3.KaltoeNewsPending, Is.True);
             work3.AckKaltoe();
             Assert.That(work3.KaltoeNewsPending, Is.False);
             Assert.That(work3.KaltoeUnlocked, Is.True);
-            work3.DeclineOvertime();
+            Earn(work3, 1);
             Assert.That(work3.KaltoeNewsPending, Is.False, "처음 한 번만 알려요");
             Assert.That(school3.Stage, Is.EqualTo("work"));
         }
@@ -381,7 +367,7 @@ namespace NthLife.Tests
         {
             var (school, work) = AtLevel3();
             SetGauge(school, GaugeType.Mental, 0); // 멘탈이 최대면 포인트를 쓰지 않아요
-            Decline(work, 5);
+            Earn(work, 5);
             for (var i = 0; i < 5; i++)
             {
                 Assert.That(work.SpendPoint(), Is.True);
@@ -389,7 +375,7 @@ namespace NthLife.Tests
 
             Assert.That(work.LifePoints, Is.EqualTo(0));
             Assert.That(work.KaltoeUnlocked, Is.False);
-            Decline(work, 5);
+            Earn(work, 5);
             Assert.That(work.KaltoeUnlocked, Is.True);
         }
 
@@ -403,7 +389,7 @@ namespace NthLife.Tests
                 Settle(school, work);
             }
 
-            Decline(work, 10);
+            Earn(work, 10);
             Accept(work, 50);
             Assert.That(work.KaltoeUnlocked, Is.False);
             Assert.That(Settle(school, work).Promotion, Is.EqualTo(PromotionOutcome.Promoted));
@@ -442,7 +428,7 @@ namespace NthLife.Tests
             var (school, work) = AtLevel3();
             work.Events.Clear();
             int before = work.Events.Waiting;
-            Decline(work, 10);
+            Earn(work, 10);
             Assert.That(work.KaltoeUnlocked, Is.True);
             Assert.That(work.Events.Waiting, Is.EqualTo(before), "이미 뽑은 일정은 그대로예요");
             Year(school);

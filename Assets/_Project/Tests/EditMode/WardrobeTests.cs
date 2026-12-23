@@ -59,6 +59,16 @@ namespace NthLife.Tests
             }
         }
 
+        // 군복은 병역 때만 입혀요: 가게에도 없고 누구의 기본 옷도 아니에요 (게시판 71).
+        [Test]
+        public void MilitaryUniformIsNeitherSoldNorDefault()
+        {
+            OutfitData uniform = _wardrobe.Find("military_uniform");
+            Assert.That(uniform, Is.Not.Null);
+            Assert.That(uniform.defaults, Is.Empty);
+            Assert.That(_wardrobe.Shop.Any(o => o.id == uniform.id), Is.False);
+        }
+
         [Test]
         public void ShopHasCoinItemsAndPaidSlotsButNoDefaults()
         {

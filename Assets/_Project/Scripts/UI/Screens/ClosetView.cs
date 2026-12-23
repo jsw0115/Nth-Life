@@ -16,6 +16,11 @@ namespace NthLife.UI
         private const string DefaultId = "";
         private const int Columns = 4;
 
+        // 옷 단계를 나이 순서로 (outfits.json의 stages)
+        private static readonly string[] s_stages =
+            { "elementary", "middle", "high", "university", "worker", "senior" };
+        private static readonly string[] s_stageNames = { "초등학교", "중학교", "고등학교", "대학", "직장", "노년" };
+
         [SerializeField] private TextMeshProUGUI _coins;
         [SerializeField] private CharacterRig _preview;
         [SerializeField] private TextMeshProUGUI _picked;
@@ -30,6 +35,7 @@ namespace NthLife.UI
         private string _stage;
         private string _track;
         private string _selected = DefaultId;
+        private string _asking; // "살까요?"를 물은 옷이에요
 
         /// <summary>[닫기]를 눌렀을 때.</summary>
         public event Action Closed;
@@ -50,6 +56,7 @@ namespace NthLife.UI
             _stage = stage;
             _track = track;
             _selected = closet.Equipped ?? DefaultId;
+            _asking = null;
             Refresh();
         }
 
@@ -57,6 +64,7 @@ namespace NthLife.UI
         public void Select(string id)
         {
             _selected = id ?? DefaultId;
+            _asking = null;
             Refresh();
         }
 
@@ -74,18 +82,43 @@ namespace NthLife.UI
 
             if (Wardrobe.IsPaid(outfit))
             {
-                return ("결제 준비 중 (로드맵 5단계)", false);
+                return ("결제 준비 중", false);
             }
 
             if (closet.Owns(outfit.id))
             {
-                return closet.Equipped == outfit.id ? ("입는 중", false)
-                    : Wardrobe.Fits(outfit, gender, stage) ? ("입기", true) : ("지금 단계에서는 못 입어요", false);
+                return !Wardrobe.Fits(outfit, gender, stage) ? ("지금 단계에서는 못 입어요", false)
+                    : closet.Equipped == outfit.id ? ("입는 중", false) : ("입기", true);
+            }
+
+            return BuyAction(outfit, closet, gender, stage);
+        }
+
+        private static (string label, bool enabled) BuyAction(
+            OutfitData outfit, Closet closet, string gender, string stage)
+        {
+            if (!Wardrobe.Fits(outfit, gender, stage)) // 지금 못 입는 옷은 팔지 않아요 (게시판 65)
+            {
+                return (FromWhen(outfit, gender, stage), false);
             }
 
             return closet.Coins >= outfit.price
                 ? ($"{outfit.price}코인으로 사기", true)
                 : ($"코인이 모자라요 ({closet.Coins}/{outfit.price})", false);
+        }
+
+        // 나중에 입게 되는 옷은 "대학부터 입어요", 지나간 옷은 "지금 단계에서는 못 입어요"예요.
+        private static string FromWhen(OutfitData outfit, string gender, string stage)
+        {
+            for (int i = System.Array.IndexOf(s_stages, stage) + 1; i < s_stages.Length; i++)
+            {
+                if (Wardrobe.Fits(outfit, gender, s_stages[i]))
+                {
+                    return s_stageNames[i] + "부터 입어요";
+                }
+            }
+
+            return "지금 단계에서는 못 입어요";
         }
 
         /// <inheritdoc />
@@ -157,7 +190,24 @@ namespace NthLife.UI
             (string label, bool enabled) = ActionFor(picked, _closet, _gender, _stage);
             _action.SetLabel(label);
             _action.SetInteractable(enabled);
-            BuildTiles(shown);
+            ShowCheck(enabled);
+            if (picked != null && !_closet.Owns(picked.id) && !Wardrobe.IsPaid(picked))
+            {
+                _picked.text += "\n" + UiText.CoinWays; // 코인 버는 법 (게시판 30)
+            }
+            BuildTiles(_wardrobe.DefaultFor(_gender, _stage, _track)); // 고른 옷을 미리 봐도 첫 칸은 기본 착장이에요
+        }
+
+        // 누를 수 없을 때는 체크 표시를 감춰요 (게시판 30).
+        private void ShowCheck(bool shown)
+        {
+            foreach (Image image in _action.GetComponentsInChildren<Image>(true))
+            {
+                if (image.name == "아이콘")
+                {
+                    image.gameObject.SetActive(shown);
+                }
+            }
         }
 
         private void BuildTiles(OutfitData basic)
@@ -166,18 +216,21 @@ namespace NthLife.UI
             Tile(DefaultId, basic, "기본 착장", "무료");
             foreach (OutfitData outfit in _wardrobe.Shop)
             {
-                Tile(outfit.id, outfit, outfit.name, Note(outfit));
+                if (!Wardrobe.IsPaid(outfit)) // 결제가 생길 때까지 숨겨요 (임시)
+                {
+                    Tile(outfit.id, outfit, outfit.name, Note(outfit));
+                }
             }
         }
 
         private string Note(OutfitData outfit)
         {
-            if (_closet.Equipped == outfit.id)
+            if (_closet.Equipped == outfit.id && Wardrobe.Fits(outfit, _gender, _stage))
             {
                 return "입는 중";
             }
 
-            return _closet.Owns(outfit.id) ? "가진 옷" : Wardrobe.IsPaid(outfit) ? "결제 상품" : $"{outfit.price}코인";
+            return _closet.Owns(outfit.id) ? "가진 옷" : $"{outfit.price}코인";
         }
 
         private void Tile(string id, OutfitData outfit, string name, string note)
@@ -191,7 +244,11 @@ namespace NthLife.UI
             figure.Dress(_look, outfit, _gender, _stage);
             Small(box.Rect, name, TextStyle.Strong(10, UiTheme.Ink));
             Small(box.Rect, note, TextStyle.Body(9, UiTheme.SubInk));
-            Ui.Pressable(box).onClick.AddListener(() => Select(id));
+            Ui.Pressable(box).onClick.AddListener(() =>
+            {
+                SoundPlayer.Play(SfxId.Tap);
+                Select(id);
+            });
         }
 
         private void Small(Transform parent, string text, TextStyle style)
@@ -199,24 +256,42 @@ namespace NthLife.UI
             UiFactory.NoWrap(Ui.Text(parent, text, style.Aligned(TextAlignmentOptions.Center)));
         }
 
+        // 코인은 되돌릴 수 없으니 한 번 더 눌러야 사요 (게시판 66).
+        private void Ask(OutfitData picked)
+        {
+            _asking = picked.id;
+            _action.SetLabel($"{picked.price}코인으로 살까요?");
+        }
+
+        // 가진 옷은 갈아입고, 새 옷은 사요(사면 바로 입어요). 새로 산 옷이 지금 모습에 보이면 true예요.
+        private bool Wear(OutfitData picked)
+        {
+            if (picked == null || _closet.Owns(picked.id))
+            {
+                _closet.Equip(picked?.id);
+                return false;
+            }
+
+            return _closet.Buy(picked) == BuyResult.Bought && Wardrobe.Fits(picked, _gender, _stage);
+        }
+
         private void Act()
         {
             OutfitData picked = _wardrobe.Find(_selected);
-            if (picked == null)
+            if (picked != null && !_closet.Owns(picked.id) && _asking != picked.id)
             {
-                _closet.Equip(null);
-            }
-            else if (_closet.Owns(picked.id))
-            {
-                _closet.Equip(picked.id);
-            }
-            else
-            {
-                _closet.Buy(picked);
+                Ask(picked);
+                return;
             }
 
+            bool cheer = Wear(picked);
+            _asking = null; // 산 뒤나 갈아입은 뒤에는 다시 물어요
             Changed?.Invoke();
             Refresh();
+            if (cheer)
+            {
+                _picked.text = $"{picked.name}\n{UiText.ClosetCheer}";
+            }
         }
     }
 }

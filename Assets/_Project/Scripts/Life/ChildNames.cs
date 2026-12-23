@@ -26,7 +26,7 @@ namespace NthLife.Life
         }
 
         /// <summary>
-        /// taken(형제 이름)을 빼고 겹치지 않게 count개를 골라요 (count가 0~남은 이름 수가 아니면 ArgumentOutOfRangeException).
+        /// taken(형제와 부모 이름)을 빼고 겹치지 않게 count개를 골라요 (count가 0~남은 이름 수가 아니면 ArgumentOutOfRangeException).
         /// </summary>
         public static IReadOnlyList<string> Pick(IRandom random, int count, IEnumerable<string> taken = null)
         {

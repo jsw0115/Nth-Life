@@ -144,7 +144,7 @@ namespace NthLife.Tests
             Run source = ThirdYearWaiting();
             PlayBalance(source.Work);
             Assert.That(source.Work.Grit && source.Work.MissStreak == 1 && source.Work.ExamTaken, Is.True);
-            Assert.That(source.Work.LifePoints, Is.EqualTo(1));
+            Assert.That(source.Work.LifePoints, Is.EqualTo(5), "거절 네 번에 8점, 취미에 3점");
             Run revived = Revive(source);
             AssertSameWork(source, revived);
             AssertSameReport(source.Work.Preview(), revived.Work.Preview());
@@ -788,6 +788,7 @@ namespace NthLife.Tests
             Assert.Throws<ArgumentException>(() => new WorkEvents().Restore(With(good, d => d.pending_days[0] = 365)));
             Assert.Throws<ArgumentException>(() => new WorkEvents().Restore(With(good, d => d.pending_days.Add(1))));
             Assert.Throws<ArgumentException>(() => new WorkEvents().Restore(With(good, d => d.queue.Add(0))));
+            Assert.Throws<ArgumentException>(() => new WorkEvents().Restore(With(good, d => d.queue_days.Add(1))));
             Assert.Throws<ArgumentException>(() => new WorkEvents().Restore(With(good, d => d.has_active = true)));
             Assert.Throws<ArgumentException>(() => new WorkEvents().Restore(With(good, d =>
             {
@@ -802,8 +803,9 @@ namespace NthLife.Tests
             var copy = new WorkEventsSaveData
             {
                 pending_days = new List<int>(source.pending_days), pending_kinds = new List<int>(source.pending_kinds),
-                queue = new List<int>(source.queue), has_active = source.has_active,
-                active_kind = source.active_kind, active_remaining = source.active_remaining,
+                queue = new List<int>(source.queue), queue_days = new List<int>(source.queue_days),
+                has_active = source.has_active, active_kind = source.active_kind, active_day = source.active_day,
+                active_remaining = source.active_remaining,
             };
             change(copy);
             return copy;

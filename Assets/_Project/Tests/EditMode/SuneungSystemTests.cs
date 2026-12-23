@@ -19,34 +19,43 @@ namespace NthLife.Tests
             return gauges;
         }
 
-        // 0.5는 미니게임 오프셋 0이에요 ((int)(0.5 * 21) - 10 == 0).
+        // 0.5는 미니게임 오프셋 0이에요 ((int)(0.5 * 41) - 20 == 0).
         private static FakeRandom NoOffset() => new FakeRandom(0.5, 0.5, 0.5, 0.5);
 
         [Test]
         public void GradeBoundaries()
         {
-            // 고1 시작 기준으로 다시 정한 컷 (결정 87 방법, 분포 보고 테스트의 제안값을 0.5점 단위로 반올림)
-            Assert.That(SuneungSystem.GradeOf(48.5, false), Is.EqualTo("S"));
-            Assert.That(SuneungSystem.GradeOf(48.4, false), Is.EqualTo("A"));
-            Assert.That(SuneungSystem.GradeOf(37.0, false), Is.EqualTo("A"));
-            Assert.That(SuneungSystem.GradeOf(25.5, false), Is.EqualTo("B"));
-            Assert.That(SuneungSystem.GradeOf(13.5, false), Is.EqualTo("C"));
-            Assert.That(SuneungSystem.GradeOf(2.0, false), Is.EqualTo("D"));
-            Assert.That(SuneungSystem.GradeOf(1.9, false), Is.EqualTo("E"));
-            Assert.That(SuneungSystem.GradeOf(33.5, true), Is.EqualTo("S"));
-            Assert.That(SuneungSystem.GradeOf(33.4, true), Is.EqualTo("A"));
-            Assert.That(SuneungSystem.GradeOf(16.0, true), Is.EqualTo("D"));
+            // 놀이를 넣고 다시 정한 컷 (게시판 14, 결정 87 방법, 분포 보고 테스트의 제안값을 0.5점 단위로 반올림)
+            Assert.That(SuneungSystem.GradeOf(61.5, false), Is.EqualTo("S"));
+            Assert.That(SuneungSystem.GradeOf(61.4, false), Is.EqualTo("A"));
+            Assert.That(SuneungSystem.GradeOf(52.5, false), Is.EqualTo("A"));
+            Assert.That(SuneungSystem.GradeOf(44.0, false), Is.EqualTo("B"));
+            Assert.That(SuneungSystem.GradeOf(35.5, false), Is.EqualTo("C"));
+            Assert.That(SuneungSystem.GradeOf(27.0, false), Is.EqualTo("D"));
+            Assert.That(SuneungSystem.GradeOf(26.9, false), Is.EqualTo("E"));
+            Assert.That(SuneungSystem.GradeOf(46.5, true), Is.EqualTo("S"));
+            Assert.That(SuneungSystem.GradeOf(46.4, true), Is.EqualTo("A"));
+            Assert.That(SuneungSystem.GradeOf(24.5, true), Is.EqualTo("D"));
+        }
+
+        [Test]
+        public void OldExamsKeepTheOldCuts()
+        {
+            Assert.That(SuneungSystem.GradeOf(48.5, false, true), Is.EqualTo("S"));
+            Assert.That(SuneungSystem.GradeOf(1.9, false, true), Is.EqualTo("E"));
+            Assert.That(SuneungSystem.GradeOf(33.4, true, true), Is.EqualTo("A"));
         }
 
         [Test]
         public void ScienceTrackWeightsMathAndInquiry()
         {
             SuneungResult result = SuneungSystem.Take(Gauges(40, 80), "science", NoOffset());
-            Assert.That(result.Korean, Is.EqualTo(40));
-            Assert.That(result.Math, Is.EqualTo(80));
-            Assert.That(result.English, Is.EqualTo(40));
-            Assert.That(result.Inquiry, Is.EqualTo(80));
-            Assert.That(result.Score, Is.EqualTo(70.0).Within(0.001));
+            // 맡긴 영역: (58 + 능력치 × 0.3)과 능력치를 반씩 섞어요 (게시판 14).
+            Assert.That(result.Korean, Is.EqualTo(55));
+            Assert.That(result.Math, Is.EqualTo(81));
+            Assert.That(result.English, Is.EqualTo(55));
+            Assert.That(result.Inquiry, Is.EqualTo(81));
+            Assert.That(result.Score, Is.EqualTo(74.5).Within(0.001));
             Assert.That(result.Grade, Is.EqualTo("S"));
         }
 
@@ -54,8 +63,8 @@ namespace NthLife.Tests
         public void HumanitiesTrackUsesLanguageForInquiry()
         {
             SuneungResult result = SuneungSystem.Take(Gauges(40, 80), "humanities", NoOffset());
-            Assert.That(result.Inquiry, Is.EqualTo(40));
-            Assert.That(result.Score, Is.EqualTo(50.0).Within(0.001));
+            Assert.That(result.Inquiry, Is.EqualTo(55));
+            Assert.That(result.Score, Is.EqualTo(61.5).Within(0.001));
             Assert.That(result.Grade, Is.EqualTo("S"));
         }
 
@@ -63,7 +72,7 @@ namespace NthLife.Tests
         public void ArtsTrackUsesArtForInquiry()
         {
             SuneungResult result = SuneungSystem.Take(Gauges(40, 80, art: 90), "arts", NoOffset());
-            Assert.That(result.Inquiry, Is.EqualTo(90));
+            Assert.That(result.Inquiry, Is.EqualTo(88));
         }
 
         [Test]
@@ -80,7 +89,7 @@ namespace NthLife.Tests
             Assert.That(high.Korean, Is.EqualTo(100));
             Assert.That(high.Score, Is.EqualTo(100.0).Within(0.001));
             SuneungResult low = SuneungSystem.Take(Gauges(0, 0), "science", new FakeRandom(0.0, 0.0, 0.0, 0.0));
-            Assert.That(low.Korean, Is.EqualTo(0));
+            Assert.That(low.Korean, Is.EqualTo(19), "능력치 0이어도 맡기면 (58 − 20) ÷ 2점이에요");
         }
 
         [Test]

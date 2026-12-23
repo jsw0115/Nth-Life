@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using NthLife.DataModels;
 using NthLife.Life;
 
@@ -12,6 +13,9 @@ namespace NthLife.UI
     /// </summary>
     public sealed class WorkPresenter
     {
+        // 업무함 카드에 한 번에 보이는 일의 수예요. 버튼 여덟 개에 안내 네 줄이면 화면을 넘어서 하나 줄였어요 (InboxCardFits).
+        private const int MaxInboxButtons = 6;
+
         private readonly SchoolLifeSession _session;
         private readonly WorkSession _work;
         private FinanceSession _finance;
@@ -44,7 +48,7 @@ namespace NthLife.UI
             {
                 Hud = Hud("연말 결산"),
                 Title = $"{_session.Age}세 결산", RepayPercent = _work.RepayPercent, ShowRepay = hasLoan,
-                PickRepay = pickRepay, Confirm = confirm,
+                PickRepay = pickRepay, Confirm = confirm, Highlights = Highlights(report), Note = Note(report),
             };
             data.Lines.Add(BonusLine(report));
             data.Lines.AddRange(PromotionLines(report));
@@ -60,6 +64,32 @@ namespace NthLife.UI
             AddHouseLine(data.Lines);
             AddHobbyLine(data.Lines);
             return data;
+        }
+
+        // [자세히] 아래에 적는 법이에요: 성과급 기준과 기술 부채 줄이는 법 (게시판 53).
+        private string Note(YearEndReport report)
+        {
+            string note = $"성과급은 실적 {WorkRules.BonusFloor} 넘으면 받아요";
+            return _work.Career == Career.Developer && report.TechDebt > 0
+                ? $"{note}\n기술 부채는 리팩토링 한 칸이면 −{WorkRules.RefactorDebt}" : note;
+        }
+
+        // 크게 보여 줄 줄: 승진, 성과급, 번 돈. 회사를 나가는 해는 그 말도 크게 보여요 (게시판 53).
+        private List<string> Highlights(YearEndReport report)
+        {
+            string bonus = report.Bonus > 0
+                ? $"성과급 {UiText.Number(report.Bonus)}원" : $"성과급 없음 (실적 {WorkRules.BonusFloor} 넘으면 받아요)";
+            var lines = new List<string>
+            {
+                PromotionLines(report)[0], bonus, $"한 해 월급 {UiText.Number(report.YearPay)}원",
+            };
+            if (report.Retired || report.Resigned)
+            {
+                string money = MoneyLine(report);
+                lines.Add(money.Substring(money.IndexOf('\n') + 1));
+            }
+
+            return lines;
         }
 
         // 내 집이 있으면 돈 줄 뒤에 "내 집 515,000,000원 · 산 값보다 +3%"예요. 퍼센트는 산 뒤 누적 변화예요(올해 변동은 결산을 확인할 때
@@ -156,30 +186,35 @@ namespace NthLife.UI
             return place == Place.Academy && _work.Career == Career.Office ? "개발자만 할 수 있어요" : null;
         }
 
-        /// <summary>승진 시험 안내 카드 ("대리 → 과장 승진 시험이에요", 10문항 · 시간 제한 없음). 결정 263·344.</summary>
+        /// <summary>
+        /// 승진 시험 안내 카드 ("대리 → 과장 승진 시험이에요", 10문항 · 시간 제한 없음, 승진 점수 식). 특급 해면 특급 조건과
+        /// 확률을 더해요. 결정 149·263·344, 게시판 50·51.
+        /// </summary>
         public WorkCardData ExamIntro(Action start)
         {
+            string special = _work.IsSpecialYear
+                ? $"\n특급승진: 승진 점수 {WorkRules.SpecialScore}점 이상이면 {_work.SpecialChance}% 확률" : string.Empty;
             return new WorkCardData
             {
                 Title = "승진 시험",
                 Message = $"{_work.RankName} → {NextRank()} 승진 시험이에요\n"
-                    + $"{WorkRules.ExamQuestions}문항 · 시간 제한 없음",
+                    + $"{WorkRules.ExamQuestions}문항 · 시간 제한 없음\n"
+                    + $"실적 40 + 평판 20 + 호감 20 + 시험 20, {WorkRules.PassScore}점이면 승진{special}",
                 Buttons = new List<CardButton> { WorkEventPresenter.Button("시험 보기", start) },
             };
         }
 
         /// <summary>승진 시험 문항 하나 (머리 글자 "승진 시험 2/10"). JobPresenter.Quiz와 같은 모양이에요.</summary>
-        public QuizScreenData ExamQuiz(InterviewSession run, Action<int> answer)
+        public QuizScreenData ExamQuiz(
+            InterviewSession run, Action<int> answer, Action help = null, Action next = null)
         {
             const string title = "승진 시험";
-            QuizItem item = run.Current;
-            JobPresenter.SplitCode(item.Text, out string question, out string code);
-            return new QuizScreenData
-            {
-                Hud = Hud(title),
-                Header = $"{title} {run.Index + 1}/{run.Items.Count}", Question = question, Code = code,
-                Options = new List<string>(item.Options), Notice = AdmissionPresenter.FairPlayNotice, Answer = answer,
-            };
+            QuizScreenData data = JobPresenter.QuizOf(run, title, _work.CareerAbility);
+            data.Hud = Hud(title);
+            data.Answer = answer;
+            data.Help = help;
+            data.Next = next;
+            return data;
         }
 
         /// <summary>시험을 마친 카드. 승진은 연말 결산에서 정해져요.</summary>
@@ -208,26 +243,41 @@ namespace NthLife.UI
             };
         }
 
-        /// <summary>승진에서 누락한 해의 동기 단톡방 카드. 말은 정해진 제안 문구예요 (무작위 없음).</summary>
+        /// <summary>
+        /// 승진에서 누락한 해의 동기 단톡방 카드. 말은 정해진 제안 문구예요 (무작위 없음). 연속 누락 수로 대화가 달라져요
+        /// (게시판 52).
+        /// </summary>
         public WorkCardData GroupChat(Action close)
         {
             return new WorkCardData
             {
                 Title = "동기 단톡방",
-                Message = $"김동기: 나 {NextRank()} 됐다!!\n이동기: 와 축하해~ 다음은 너야\n"
-                    + $"독기가 생겼어요 · 다음 심사까지 실적 +{WorkRules.GritPercent}%",
+                Message = $"{GroupTalk()}\n독기가 생겼어요 · 다음 심사까지 실적 +{WorkRules.GritPercent}%",
                 Buttons = new List<CardButton> { WorkEventPresenter.Button("확인", close) },
             };
+        }
+
+        // 카드는 결산 뒤에 떠서 첫 누락이면 연속 수가 이미 1이에요. 세 번째부터는 같은 대화예요.
+        private string GroupTalk()
+        {
+            switch (_work.MissStreak)
+            {
+                case 0:
+                case 1: return $"김동기: 나 {NextRank()} 됐다!!\n이동기: 와 축하해~ 다음은 너야";
+                case 2: return $"김동기: {NextRank()} 1년 해 보니 별거 없더라\n이동기: 너도 올해는 될 줄 알았는데";
+                default: return $"김동기: 이번엔 후배가 {NextRank()} 됐대\n이동기: 힘내, 오늘 밥은 내가 살게";
+            }
         }
 
         /// <summary>
         /// 회사 카드 (HUD 시간 칩을 누르면 열려요, 결정 412). 제목은 "다솜테크 C급", 줄은 직급·근속, 실적·평판·상사 호감,
         /// 번아웃이에요. [이직 알아보기]는 이직을 알아볼 수 없으면 꺼지고, 사직서를 냈으면 [사직서]가 [사직 취소]예요.
         /// [주말 출근]은 늘 켜져 있고, 토·일이면 "주말 출근!"이에요 (평일에 눌러도 주말 카드가 이유를 보여줘요, 결정 419).
-        /// [팀]은 팀 카드를 열어요 (결정 566, 구현계획_팀부서장비 T8). 문구는 모두 제안이에요.
+        /// [팀]은 팀 카드를 열어요 (결정 566, 구현계획_팀부서장비 T8). [업무함 N]은 놓친 일이 없으면 꺼져요 (결정 580).
+        /// 문구는 모두 제안이에요.
         /// </summary>
         public WorkCardData Company(
-            Action seek, Action resign, DateTime today, Action weekend, Action team, Action close)
+            Action seek, Action resign, DateTime today, Action weekend, Action team, Action inbox, Action close)
         {
             return new WorkCardData
             {
@@ -239,9 +289,45 @@ namespace NthLife.UI
                     WorkEventPresenter.Button(_work.ResignPending ? "사직 취소" : "사직서", resign),
                     WorkEventPresenter.Button(WorkRules.IsWeekend(today) ? "주말 출근!" : "주말 출근", weekend),
                     WorkEventPresenter.Button("팀", team),
+                    WorkEventPresenter.Button($"업무함 {_work.Inbox.Count}", inbox, _work.Inbox.Count > 0),
                     WorkEventPresenter.Button("닫기", close),
                 },
             };
+        }
+
+        /// <summary>
+        /// 업무함 카드 (게시판 48·72, 결정 580): 놓친 일을 날짜 순서로 보여 주고, 누르면 그 일의 카드가 열려요. 해가 끝났으면 "올해
+        /// 남은 일"이고 맨 아래가 [모두 정리], 해 중간이면 [닫기]예요. 자리가 모자라면 나머지는 "그 밖에 N건"이에요. 문구는 제안이에요.
+        /// </summary>
+        public WorkCardData InboxCard(Action<InboxItem> open, Action clear, Action close)
+        {
+            bool yearEnd = _work.YearEndPending;
+            List<CardButton> buttons = _work.Inbox.Items.Take(MaxInboxButtons)
+                .Select(item => WorkEventPresenter.Button(UiText.InboxItemLabel(item), () => open(item))).ToList();
+            buttons.Add(yearEnd
+                ? WorkEventPresenter.Button("모두 정리", clear) : WorkEventPresenter.Button("닫기", close));
+            return new WorkCardData
+            {
+                Title = yearEnd ? "올해 남은 일" : "업무함",
+                Message = string.Join("\n", InboxLines(yearEnd, _work.Inbox.Count - (buttons.Count - 1))),
+                Buttons = buttons,
+            };
+        }
+
+        private IEnumerable<string> InboxLines(bool yearEnd, int hidden)
+        {
+            bool Has(WorkEventKind kind) => _work.Inbox.Items.Any(item => item.Kind == kind);
+            string[] lines =
+            {
+                "늦게 해도 돼요. 보상만 절반이고 벌점은 없어요",
+                yearEnd && Has(WorkEventKind.ForcedOvertime)
+                    ? $"정리하면 야근마다 워라밸 {UiText.Signed(WorkRules.ClearedOvertimePoints)}" : null,
+                !Has(WorkEventKind.TeamResignation) ? null
+                    : yearEnd ? "정리하면 사직서를 낸 팀원이 떠나요" : "사직서는 연말까지 답이 없으면 그 팀원이 떠나요",
+                yearEnd && _work.Inbox.OwesFavor ? "동료의 부탁은 정리해도 남아요" : null,
+                hidden > 0 ? $"그 밖에 {hidden}건 더 있어요" : null,
+            };
+            return lines.Where(line => line != null);
         }
 
         /// <summary>
@@ -279,7 +365,8 @@ namespace NthLife.UI
         private IEnumerable<string> CompanyLines()
         {
             yield return $"{_work.RankName} · 이 회사 {_work.CompanyYears}년 · 전체 {_work.TotalYears}년";
-            yield return $"실적 {_work.Performance} · 평판 {_work.Reputation} · 상사 호감 {_work.BossFavor}";
+            string favor = $"{BossPresenter.FavorName(_work)} {_work.BossFavor}";
+            yield return $"실적 {_work.Performance} · 평판 {_work.Reputation} · {favor}";
             yield return $"번아웃 {UiText.BurnoutName(_work.Burnout)} ({_work.BurnoutStreak}/{WorkRules.BurnoutSlots})";
         }
 
@@ -376,7 +463,7 @@ namespace NthLife.UI
         {
             return new HudData
             {
-                Time = time, Tier = _session.WealthTier, TierText = UiText.CommuteName(_work.Commute),
+                Time = time, Tier = _session.WealthTier, TierText = UiText.CommuteChip(_work.Commute),
                 Money = _session.Money,
             };
         }
@@ -398,7 +485,12 @@ namespace NthLife.UI
         /// </summary>
         public List<string> PromotionLines(YearEndReport report)
         {
-            var lines = new List<string> { WithScore(PromotionLine(report), report.Score) };
+            // 심사한 해인데 NotYet이면 특급에서 떨어진 해예요. 줄에 점수가 이미 있어서 또 붙이지 않아요 (게시판 50).
+            bool specialMissed = report.Promotion == PromotionOutcome.NotYet && report.Score > 0;
+            var lines = new List<string>
+            {
+                specialMissed ? SpecialMissLine(report) : WithScore(PromotionLine(report), report.Score),
+            };
             Commute next = WorkRules.CommuteOf(_work.Level + 1);
             if (report.Promotion == PromotionOutcome.Promoted && next != _work.Commute)
             {
@@ -408,18 +500,16 @@ namespace NthLife.UI
             return lines;
         }
 
-        // 점수가 있으면 줄 끝에 " (승진 점수 72.0)"을 붙여요. 줄이 이미 ")"로 끝나면 그 괄호 안에 " · 승진 점수 72.0"을 넣어요.
+        // 정년 해는 내년 심사가 없어서 약속하지 않아요.
+        private static string SpecialMissLine(YearEndReport report) =>
+            $"특급승진은 놓쳤어요 · 점수 {ScoreText(report.Score)}{(report.Retired ? string.Empty : " · 정규 심사는 내년")}";
+
+        private static string ScoreText(double score) => score.ToString("F1", CultureInfo.InvariantCulture);
+
+        // 점수가 있으면 줄 끝에 " (승진 점수 72.0)"을 붙여요.
         private static string WithScore(string line, double score)
         {
-            if (score <= 0)
-            {
-                return line;
-            }
-
-            string text = $"승진 점수 {score.ToString("F1", CultureInfo.InvariantCulture)}";
-            return line.EndsWith(")", StringComparison.Ordinal)
-                ? $"{line.Substring(0, line.Length - 1)} · {text})"
-                : $"{line} ({text})";
+            return score <= 0 ? line : $"{line} (승진 점수 {ScoreText(score)})";
         }
 
         private string PromotionLine(YearEndReport report)

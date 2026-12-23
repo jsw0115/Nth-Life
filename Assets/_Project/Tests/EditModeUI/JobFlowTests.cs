@@ -97,11 +97,14 @@ namespace NthLife.UI.Tests
             for (var year = 0; year < 2; year++)
             {
                 play.Year();
+                play.Work.ClearInbox(); // 업무함 정리가 먼저예요 (결정 580)
                 Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.YearEnd), "해 " + year);
                 play.Work.Settle();
             }
 
             play.Year();
+            Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.Inbox), "시험보다 업무함이 먼저");
+            play.Work.ClearInbox();
             Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.Exam), "3년째 끝");
             play.Work.RecordExam(50, new FakeRandom(0.99));
             Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.YearEnd), "시험 뒤에는 결산");
@@ -175,6 +178,7 @@ namespace NthLife.UI.Tests
             WorkPlay play = WorkPlay.Begin(firstYears: 1);
             play.Work.RequestResign();
             play.Year();
+            play.Work.ClearInbox();
             Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.YearEnd));
             play.Work.CancelResign();
             Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.Exam));
@@ -383,6 +387,8 @@ namespace NthLife.UI.Tests
                 play.Slot(Place.Home);
             }
 
+            Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.Inbox), "업무함 먼저, 해 " + year);
+            play.Work.ClearInbox();
             if (play.Work.ExamDue)
             {
                 Assert.That(WorkFlow.BeforeSlot(play.Work), Is.EqualTo(WorkStep.Exam), "시험 해 " + year);
@@ -500,6 +506,7 @@ namespace NthLife.UI.Tests
             WorkPlay play = WorkPlay.Begin();
             play.School.AddMoney(1_000_000);
             FinanceSession finance = Finance(play, Draws(0.1, 0.0, 0.5));
+            finance.BuyStock(0, 500_000); // 폭락 카드는 주식이 있을 때만 떠요 (게시판 80)
             using (TownRig rig = AtWorkWith(play, finance))
             {
                 Assert.That(finance.BuyTicket(), Is.True);
@@ -514,6 +521,101 @@ namespace NthLife.UI.Tests
                 Assert.That((bool)rig.Call("PopupOpen"), Is.False);
             }
         }
+
+        // 주식이 없으면 폭락 카드 대신 글자 한 줄이고, 뒤에 쌓인 소식이 바로 이어서 떠요 (게시판 80).
+        [Test]
+        public void CrashWithoutStocksIsOneLine()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            play.School.AddMoney(1_000_000);
+            FinanceSession finance = Finance(play, Draws(0.1, 0.0, 0.5));
+            using (TownRig rig = AtWorkWith(play, finance))
+            {
+                Assert.That(finance.BuyTicket(), Is.True);
+                rig.Call("ShowLotteryResult", finance.PassDay(Slot, MonthEnd, false));
+                rig.Call("ShowFinanceNews");
+                Assert.That(CardTitle(rig), Is.EqualTo("복권 1등 당첨!"));
+            }
+        }
+
+        // 주식 없는 폭락 한 줄은 돈 칩 글자라, 같은 순간의 업적·출석 글자(머리 위)가 덮지 않아요 (게시판 80).
+        [Test]
+        public void CrashLineSurvivesAchievementNews()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            FinanceSession finance = Finance(play, Draws(0.1, 0.0, 0.5));
+            using (TownRig rig = AtWorkWith(play, finance))
+            {
+                finance.PassDay(Slot, MonthEnd, false);
+                rig.Grade.Hud.ClearFloat();
+                rig.Call("ShowFinanceNews");
+                rig.Get<List<string>>("_achievementNews").Add("새 업적");
+                rig.Call("ShowAchievementNews");
+                Assert.That(rig.Grade.Hud.MoneyFloatText, Does.Contain("폭락장"));
+                Assert.That(rig.Map.FloatText, Does.Contain("새 업적"));
+            }
+        }
+
+        // 돈 칩에 다른 글자(월급 등)가 떠 있으면 기다렸다가 뒤에 떠요. 둘 다 버리지 않아요 (게시판 80).
+        [Test]
+        public void CrashLineWaitsForTheMoneyChip()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            FinanceSession finance = Finance(play, Draws(0.1, 0.0, 0.5));
+            using (TownRig rig = AtWorkWith(play, finance))
+            {
+                finance.PassDay(Slot, MonthEnd, false);
+                rig.Grade.Hud.FloatMoney("월급");
+                rig.Call("ShowFinanceNews");
+                Assert.That(rig.Grade.Hud.MoneyFloatText, Is.EqualTo("월급"));
+                rig.Grade.Hud.ClearFloat();
+                rig.Call("ShowFamilyFloats");
+                Assert.That(rig.Grade.Hud.MoneyFloatText, Does.Contain("폭락장"));
+            }
+        }
+
+        // 워라밸 카드에서 점수를 쓰면 카드 뒤 마을의 점수와 게이지도 바로 바뀌어요 (게시판 59).
+        [Test]
+        public void SpendingPointsRefreshesTheTownBehind()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            for (var i = 0; i < 2; i++) // 거절 한 번에 워라밸 2점 (게시판 48)
+            {
+                play.Work.DeclineOvertime();
+            }
+
+            using (TownRig rig = AtWorkWith(play, Finance(play, Draws(0.5, 0.0, 0.5))))
+            {
+                rig.Session.Gauges.Set(GaugeType.Mental, 33);
+                rig.Call("RefreshTown");
+                rig.Call("OpenLifePoints");
+                Assert.That(TownTexts(rig), Does.Contain("4점").And.Contain("33"));
+                Click(rig, "멘탈 +10 (1점)");
+                Assert.That(TownTexts(rig), Does.Contain("3점").And.Contain("43"));
+                Click(rig, "운동 열기 (3점)");
+                Assert.That(TownTexts(rig), Does.Contain("0점"));
+            }
+        }
+
+        // 주말 수당을 커피로 바꾸면 카드 뒤 마을의 체력도 바로 바뀌어요 (게시판 59).
+        [Test]
+        public void ExchangingTokensRefreshesTheTownBehind()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            Assert.That(play.Work.WorkWeekend(new System.DateTime(2026, 12, 5), false), Is.True, "토요일");
+            using (TownRig rig = AtWorkWith(play, Finance(play, Draws(0.5, 0.0, 0.5))))
+            {
+                rig.Session.Gauges.Set(GaugeType.Stamina, 33);
+                rig.Call("RefreshTown");
+                rig.Call("OpenCompanyCard");
+                Click(rig, "주말 출근");
+                Click(rig, "커피 (수당 1) 체력 +5");
+                Assert.That(TownTexts(rig), Does.Contain("38"));
+            }
+        }
+
+        private static string[] TownTexts(TownRig rig) =>
+            rig.Grade.GetComponentsInChildren<TMP_Text>().Select(text => text.text).ToArray();
 
         [Test]
         public void SellingOnCrashSellsEveryShare()
@@ -578,6 +680,7 @@ namespace NthLife.UI.Tests
             WorkPlay play = WorkPlay.Begin();
             play.School.AddMoney(1_000_000);
             FinanceSession finance = Finance(play, Draws(0.1, 0.0, 0.5));
+            finance.BuyStock(0, 500_000); // 폭락 카드는 주식이 있을 때만 떠요 (게시판 80)
             using (TownRig rig = AtWorkWith(play, finance))
             {
                 rig.Call("OpenMoneyMenu", MoneyTab.Saving);
@@ -597,6 +700,7 @@ namespace NthLife.UI.Tests
             WorkPlay play = WorkPlay.Begin();
             play.School.AddMoney(1_000_000);
             FinanceSession finance = Finance(play, Draws(0.1, 0.0, 0.5));
+            finance.BuyStock(0, 500_000); // 폭락 카드는 주식이 있을 때만 떠요 (게시판 80)
             using (TownRig rig = AtWorkWith(play, finance))
             {
                 var hospital = rig.Get<HospitalPopup>("_hospital");
@@ -642,7 +746,7 @@ namespace NthLife.UI.Tests
             using (TownRig rig = AtWorkWith(play, finance))
             {
                 Assert.That(finance.Market.RumorStock, Is.EqualTo(3));
-                rig.Call("OpenWorkEvent", new WorkEvent(WorkEventKind.StockRumor));
+                rig.Call("OpenWorkEvent", new WorkEvent(WorkEventKind.StockRumor), null);
                 Assert.That(CardTitle(rig), Is.EqualTo("급등 소문!"));
                 Click(rig, "사러 가기");
                 Assert.That(CardTitle(rig), Is.Null);
@@ -659,7 +763,7 @@ namespace NthLife.UI.Tests
             FinanceSession finance = Finance(play, Draws(0.5, 0.35, 0.5));
             using (TownRig rig = AtWorkWith(play, finance))
             {
-                rig.Call("OpenWorkEvent", new WorkEvent(WorkEventKind.StockRumor));
+                rig.Call("OpenWorkEvent", new WorkEvent(WorkEventKind.StockRumor), null);
                 Click(rig, "넘기기");
                 Assert.That(CardTitle(rig), Is.Null);
                 Assert.That(rig.Get<MoneyMenuView>("_moneyMenu").gameObject.activeSelf, Is.False);
@@ -879,11 +983,24 @@ namespace NthLife.UI.Tests
                 rig.Call("OnMoneyTake", 400_000L);
                 Assert.That(finance.Deposit.Balance, Is.EqualTo(600_000L));
                 rig.Call("OnMoneyJoin", 100_000);
+                Assert.That(finance.Saving.Joined, Is.False, "한 번 더 물어요 (게시판 57)");
+                ConfirmCard(rig);
                 Assert.That(finance.Saving.Joined, Is.True);
                 rig.Call("OnMoneyCancel");
                 Assert.That(finance.Saving.Joined, Is.False);
                 Assert.That(play.School.Money, Is.EqualTo(start - 600_000L));
             }
+        }
+
+        // 카드의 첫 버튼을 눌러요 (입력 잠금 시간을 건너뛰어요).
+        private static void ConfirmCard(TownRig rig)
+        {
+            var card = rig.Get<WorkCardPopup>("_workCard");
+            float now = 1000000f; // 카드가 묶인 실제 시각보다 뒤예요
+            card.Clock = () => now += 10f;
+            rig.Set("_locked", false);
+            card.GetComponentsInChildren<UnityEngine.UI.Button>().First().onClick.Invoke();
+            rig.Set("_locked", false);
         }
 
         [Test]
@@ -1287,6 +1404,40 @@ namespace NthLife.UI.Tests
             }
         }
 
+        private static Button SuitButton(TownRig rig)
+        {
+            CompanyPickView pick = rig.Get<CompanyPickView>("_companyPick");
+            Button buy = System.Array.Find(pick.GetComponentsInChildren<Button>(true),
+                button => button.transform.parent.name == "정장" || button.name == "정장");
+            Assert.That(buy, Is.Not.Null, "[정장 사기] 버튼");
+            return buy;
+        }
+
+        // 회사 고르기에서 정장을 사면 저장되고, 면접 때 그 정장을 입어요 (게시판 11).
+        [Test]
+        public void SuitBoughtAtCompanyPickIsWornToTheInterview()
+        {
+            JobPlay jobs = JobPlay.HighSchoolOnly("female");
+            jobs.ReachSeason(Career.Office);
+            jobs.School.AddMoney(1_000_000);
+            using (TownRig rig = TownRig.WithPlay(jobs))
+            {
+                rig.Call("ShowCompanyPick");
+                Button buy = SuitButton(rig);
+                long money = jobs.School.Money;
+                buy.onClick.Invoke();
+                Assert.That(jobs.Job.HasSuit, Is.True);
+                Assert.That(jobs.School.Money, Is.EqualTo(money - 200_000));
+                rig.Call("OnCompanyApply", "E");
+                CharacterRig worn = rig.Get<QuizView>("_quiz").GetComponentInChildren<CharacterRig>(true);
+                Assert.That(worn?.OutfitId, Is.EqualTo("shop_suit"));
+                using (TownRig resumed = TownRig.Resumed(rig.Files))
+                {
+                    Assert.That(resumed.Get<JobSearchSession>("_job").HasSuit, Is.True);
+                }
+            }
+        }
+
         // 코딩 테스트 4번 문항까지 풀고 저장하면, 켰을 때 5번째 문항이고 마지막 답 뒤 코딩 점수가 매겨져요 (결정 386).
         [Test]
         public void QuizResumeRepointsRun()
@@ -1309,6 +1460,101 @@ namespace NthLife.UI.Tests
                     AnswerQuiz(resumed, count - 4);
                     Assert.That(app.CodingScore.HasValue, Is.True, "_quizRun == Current.CodingTest 흐름이에요");
                     Assert.That(resumed.Get<ApplyResultView>("_applyResult").gameObject.activeSelf, Is.True);
+                }
+            }
+        }
+
+        // 정답을 본 뒤 저장을 따로 부르지 않고 꺼도, 켜면 같은 정답 화면이고 답을 바꿀 수 없어요 (게시판 9).
+        [Test]
+        public void RevealedCodingAnswerStaysFinalAfterRestart()
+        {
+            JobPlay jobs = JobPlay.HighSchoolOnly("female");
+            jobs.ReachSeason(Career.Developer);
+            using (TownRig saved = TownRig.WithPlay(jobs))
+            {
+                saved.Call("ShowCompanyPick");
+                saved.Call("OnCompanyApply", "E");
+                AnswerQuiz(saved, 9);
+                InterviewSession run = saved.Get<InterviewSession>("_quizRun");
+                int wrong = 1 - run.Current.AnswerIndex; // E급은 보기가 2개예요
+                int score = run.Score;
+                saved.Call("OnQuizAnswered", JobPresenter.CodingTitle, wrong);
+                using (TownRig resumed = TownRig.Resumed(saved.Files))
+                {
+                    InterviewSession again = resumed.Get<InterviewSession>("_quizRun");
+                    Assert.That((again.Done, again.Revealed, again.Picked), Is.EqualTo((true, true, wrong)));
+                    Assert.That(QuizHeader(resumed), Is.EqualTo($"{JobPresenter.CodingTitle} 10/10"), "마지막 정답 화면");
+                    resumed.Call("OnQuizAnswered", JobPresenter.CodingTitle, 1 - wrong);
+                    Assert.That(again.Score, Is.EqualTo(score), "답을 못 바꿔요");
+                    JobApplication app = resumed.Get<JobSearchSession>("_job").Current;
+                    Assert.That(app.CodingScore.HasValue, Is.False, "[다음]을 눌러야 점수 화면이에요");
+                    resumed.Call("OnQuizNext", JobPresenter.CodingTitle);
+                    resumed.Call("OnQuizNext", JobPresenter.CodingTitle);
+                    Assert.That(app.CodingScore.HasValue, Is.True);
+                    Assert.That(resumed.Get<ApplyResultView>("_applyResult").gameObject.activeSelf, Is.True);
+                }
+            }
+        }
+
+        // 보기를 지우고 바로 꺼도 쓴 도움은 돌아오지 않고, 지운 보기도 그대로예요 (게시판 9).
+        [Test]
+        public void UsedHelpStaysUsedAfterRestart()
+        {
+            JobPlay jobs = JobPlay.Graduated("female");
+            jobs.School.Gauges.Set(JobPrepRules.CareerAbility(Career.Developer, Education.University), 100);
+            jobs.ReachSeason(Career.Developer);
+            using (TownRig saved = TownRig.WithPlay(jobs))
+            {
+                saved.Call("ShowCompanyPick");
+                saved.Call("OnCompanyApply", "C");
+                InterviewSession run = saved.Get<InterviewSession>("_quizRun");
+                int helps = run.HelpsLeft;
+                Assert.That(helps, Is.GreaterThan(0));
+                saved.Call("OnQuizHelp", JobPresenter.CodingTitle);
+                using (TownRig resumed = TownRig.Resumed(saved.Files))
+                {
+                    InterviewSession again = resumed.Get<InterviewSession>("_quizRun");
+                    Assert.That(again.HelpsLeft, Is.EqualTo(helps - 1));
+                    Assert.That(again.Current.Removed, Is.EqualTo(run.Current.Removed).And.Count.EqualTo(1));
+                    resumed.Call("OnQuizHelp", JobPresenter.CodingTitle);
+                    Assert.That(again.HelpsLeft, Is.EqualTo(helps - 1), "보기 3개짜리는 한 번만 지워요");
+                }
+            }
+        }
+
+        // 승진 시험의 도움과 정답 공개도 껐다 켜도 그대로예요 (게시판 9).
+        [Test]
+        public void ExamHelpAndRevealSurviveRestart()
+        {
+            JobPlay jobs = JobPlay.HighSchoolOnly("female");
+            WorkSession work = ExamYearWork(jobs, "C"); // 보기 3개라 하나 지울 수 있어요
+            jobs.School.Gauges.Set(work.CareerAbility, 100);
+            using (TownRig saved = TownRig.WithPlay(jobs, work))
+            {
+                saved.Call("NextSlot"); // 승진 시험 안내 카드
+                saved.Call("StartExam");
+                InterviewSession run = saved.Get<InterviewSession>("_examRun");
+                Assert.That(run.HelpsLeft, Is.EqualTo(3), "직장의 진로 능력치로 정해요");
+                Assert.That(run.CanRemove, Is.True);
+                saved.Call("OnExamHelp");
+                using (TownRig helped = TownRig.Resumed(saved.Files))
+                {
+                    InterviewSession kept = helped.Get<InterviewSession>("_examRun");
+                    Assert.That((kept.HelpsLeft, kept.Current.Removed.Count), Is.EqualTo((2, 1)), "쓴 도움을 바로 저장해요");
+                }
+
+                int pick = run.Current.AnswerIndex;
+                saved.Call("OnExamAnswered", pick);
+                saved.Call("OnExamAnswered", pick);
+                Assert.That((run.Index, run.CorrectCount), Is.EqualTo((1, 1)), "두 번 눌러도 한 번이에요");
+                using (TownRig resumed = TownRig.Resumed(saved.Files))
+                {
+                    InterviewSession again = resumed.Get<InterviewSession>("_examRun");
+                    Assert.That((again.Revealed, again.Picked, again.Index), Is.EqualTo((true, pick, 1)));
+                    Assert.That(again.HelpsLeft, Is.EqualTo(2));
+                    resumed.Call("OnExamNext");
+                    resumed.Call("OnExamNext");
+                    Assert.That((again.Revealed, again.Index), Is.EqualTo((false, 1)));
                 }
             }
         }
@@ -1466,11 +1712,11 @@ namespace NthLife.UI.Tests
         }
 
         // 고교 3년을 (생존 게이지를 채우며) 마친 학교 세션을 넣고 BuildSessions로 그 판의 세션을 만들어요.
-        private static void EnterAfterHighSchool(TownRig rig, string gender)
+        internal static void EnterAfterHighSchool(TownRig rig, string gender, params GaugeType[] talents)
         {
             PrototypeRulesData rules = TestData.Rules();
             var school = new SchoolLifeSession(TestData.Choices(), TestData.Schools(), rules, new SystemRandom(7));
-            school.Start(rules.allowance_per_slot.Length - 1, gender, TestData.GeneralHigh);
+            school.Start(rules.allowance_per_slot.Length - 1, gender, TestData.GeneralHigh, talents);
             for (var i = 0; i < 3 * GameCalendar.SlotsPerYear; i++)
             {
                 PlaySchoolSlot(school);
@@ -1608,10 +1854,10 @@ namespace NthLife.UI.Tests
         }
 
         // 첫 승진 한 해짜리 회사에 들어가 한 해를 마쳐 승진 시험을 기다리는 직장이에요.
-        private static WorkSession ExamYearWork(JobPlay jobs)
+        private static WorkSession ExamYearWork(JobPlay jobs, string grade = "E")
         {
             jobs.ReachSeason(Career.Office);
-            Assert.That(jobs.ApplyAndDecide("E", true).Hired, Is.True);
+            Assert.That(jobs.ApplyAndDecide(grade, true).Hired, Is.True);
             WorkStart start = WorkStart.From(jobs.Job.ConfirmHire());
             start.FirstPromotionYears = 1;
             var work = new WorkSession(jobs.School, start, new LoanLedger());
@@ -1642,6 +1888,7 @@ namespace NthLife.UI.Tests
             for (var i = 0; i < count; i++)
             {
                 rig.Call("OnQuizAnswered", JobPresenter.CodingTitle, 0);
+                rig.Call("OnQuizNext", JobPresenter.CodingTitle);
             }
         }
 
@@ -1650,6 +1897,7 @@ namespace NthLife.UI.Tests
             for (var i = 0; i < count; i++)
             {
                 rig.Call("OnExamAnswered", 0);
+                rig.Call("OnExamNext");
             }
         }
 
@@ -1688,6 +1936,7 @@ namespace NthLife.UI.Tests
                     int leaves = resumed.Get<UniversitySession>("_university").LeaveCount;
                     SpanDays(resumed, SpanLoop.DaysInSpan);
                     Assert.That(resumed.Get<SpanLoop>("_span"), Is.Null, "기간이 끝났어요");
+                    ConfirmDischarge(resumed, end);
                     Assert.That(EndScreen(resumed, end).gameObject.activeSelf, Is.True, "끝 동작의 화면");
                     int added = end == SpanEnd.LeavePopup ? 1 : 0;
                     Assert.That(resumed.Get<UniversitySession>("_university").LeaveCount, Is.EqualTo(leaves + added));
@@ -1728,7 +1977,7 @@ namespace NthLife.UI.Tests
                 ShowEventBubble(saved, WorkEventKind.DeadlineOvertime);
                 saved.Call("ClaimWorkEvent");
                 string title = CardTitle(saved);
-                saved.Call("OnDeadlineStart");
+                saved.Call("OnDeadlineStart", (InboxItem)null);
                 Assert.That(CanSave(saved), Is.False, "탭 연타 중");
                 saved.Call("OnApplicationPause", true);
                 using (TownRig resumed = TownRig.Resumed(saved.Files))
@@ -1748,7 +1997,7 @@ namespace NthLife.UI.Tests
                 ShowEventBubble(rig, WorkEventKind.ForcedOvertime);
                 rig.Call("ClaimWorkEvent");
                 Assert.That(SavedLife(rig).pending_events.claimed_kind, Is.EqualTo((int)WorkEventKind.ForcedOvertime));
-                rig.Call("OnOvertimeDeclined");
+                rig.Call("OnOvertimeDeclined", (InboxItem)null);
                 Assert.That(CardTitle(rig), Is.Null, "카드를 닫았어요");
                 Assert.That(SavedLife(rig).pending_events.claimed_kind, Is.EqualTo(-1), "처리한 뒤 비워 저장해요");
                 Assert.That(rig.Get<int>("_claimedEvent"), Is.EqualTo(-1));
@@ -1774,7 +2023,7 @@ namespace NthLife.UI.Tests
             }
         }
 
-        // 수능(진로 성향 고르기)을 보면 바로 저장해요. 그 세이브로 켜면 같은 수능 결과 화면이에요 (S3 ③).
+        // 진로 성향을 고르면 바로 저장해요. 그 세이브로 켜면 1교시 앞이에요 (S3 ③, 게시판 14).
         [Test]
         public void SavedRightAfterRollsSuneung()
         {
@@ -1785,12 +2034,12 @@ namespace NthLife.UI.Tests
                 long count = SavedCount(saved);
                 PickFirstTrack(saved);
                 Assert.That(SavedCount(saved), Is.GreaterThan(count));
-                Assert.That(SavedLife(saved).education.admission.phase, Is.EqualTo((int)AdmissionPhase.ExamResult));
+                Assert.That(SavedLife(saved).education.admission.phase, Is.EqualTo((int)AdmissionPhase.Exam));
                 using (TownRig resumed = TownRig.Resumed(saved.Files))
                 {
-                    double score = saved.Get<AdmissionSession>("_admissionSession").Exam.Score;
-                    Assert.That(resumed.Get<AdmissionSession>("_admissionSession").Exam.Score, Is.EqualTo(score));
-                    Assert.That(resumed.Get<ExamResultView>("_examResult").gameObject.activeSelf, Is.True);
+                    string track = saved.Get<AdmissionSession>("_admissionSession").Track;
+                    Assert.That(resumed.Get<AdmissionSession>("_admissionSession").Track, Is.EqualTo(track));
+                    Assert.That(resumed.Get<SuneungPlayView>("_suneungPlay").gameObject.activeSelf, Is.True);
                 }
             }
         }
@@ -1980,6 +2229,15 @@ namespace NthLife.UI.Tests
             return popup.gameObject.activeSelf ? popup.GetComponentsInChildren<TMP_Text>()[0].text : null;
         }
 
+        // 병역의 끝은 전역 카드를 먼저 확인해요 (게시판 71). 휴학 병역은 휴학 안내가 곧 전역 카드라 건너뛰어요.
+        private static void ConfirmDischarge(TownRig rig, SpanEnd end)
+        {
+            if (end != SpanEnd.LeavePopup)
+            {
+                rig.Call("OnPopupConfirmed");
+            }
+        }
+
         // 기간의 날을 한 프레임에 그만큼 지나요 (배속을 잠깐 올림). 끝까지 가면 끝 동작까지 불려요.
         private static void SpanDays(TownRig rig, int days)
         {
@@ -2063,6 +2321,91 @@ namespace NthLife.UI.Tests
             Assert.That(admission.Apply(option.Universities[0].id, option.Major.id).Admitted, Is.True);
             rig.Call("OnEnrollNext");
             Assert.That(rig.Get<LeavePickView>("_leavePick").gameObject.activeSelf, Is.True, "휴학 제안");
+        }
+
+        // 직장에 다니는 판을 다음 날 켜면 "출근 도장"이에요. 판을 되살린 뒤에 글자를 만들어요 (게시판 83-7).
+        [Test]
+        public void LaunchStampAtWorkSaysCommute()
+        {
+            using (TownRig saved = WorkingRig())
+            {
+                saved.Call("OnApplicationPause", true);
+                var clock = new FakeClock { Today = TownRig.DefaultDay.AddDays(1), UtcNow = TownRig.DefaultDay };
+                using (TownRig rig = TownRig.Build(saved.Files, clock))
+                {
+                    Assert.That(rig.Get<string>("_attendanceNews"), Is.EqualTo("출근 도장 · 환생석 +1 (2일째)"));
+                }
+            }
+        }
+
+        // 취준 해에는 학교도 직장도 아니라서 "출석 도장"이에요 (게시판 83-7).
+        [Test]
+        public void StampWhileJobSeekingIsNeutral()
+        {
+            JobPlay jobs = JobPlay.HighSchoolOnly("female");
+            jobs.Job.ChooseCareer(Career.Office);
+            using (TownRig rig = TownRig.WithPlay(jobs))
+            {
+                rig.Get<FakeClock>("_clock").Today = TownRig.DefaultDay.AddDays(1);
+                rig.Call("OnApplicationPause", false);
+                Assert.That(rig.Get<string>("_attendanceNews"), Is.EqualTo("출석 도장 · 환생석 +1 (2일째)"));
+            }
+        }
+
+        // 번아웃으로 쉬는 칸은 진행 줄과 결과 화면이 "입원"이 아니라 "휴직"이에요 (게시판 83-1).
+        [Test]
+        public void BurnoutLeaveIsNotCalledHospital()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            play.TiredSlots(WorkRules.BurnoutSlots);
+            play.Work.Events.Clear();
+            var finance = new FinanceSession(play.School, new FakeRandom(Enumerable.Repeat(0.5, 21).ToArray()));
+            using (TownRig rig = TownRig.AtYearEnd(play, finance))
+            {
+                rig.Call("OnYearEndConfirmed");
+                Assert.That(play.Work.PendingLeave, Is.EqualTo(LeaveCause.Burnout));
+                rig.Call("OnHospitalConfirmed");
+                Assert.That(rig.Get<string>("_resultCategory"), Is.EqualTo("leave"));
+                rig.StepMap();
+                rig.Refill();
+                rig.PassDaysUntil(() => rig.Loop.Slot == null);
+                string[] texts = rig.Get<ResultView>("_result").GetComponentsInChildren<TMP_Text>()
+                    .Select(text => text.text).ToArray();
+                Assert.That(texts, Does.Contain("휴직").And.No.Member("입원"));
+                Assert.That(rig.Get<ResultView>("_result").GetComponentsInChildren<UnityEngine.UI.Image>()
+                    .Select(image => image.sprite), Does.Contain(PixelIcons.Category(UiText.LeaveKey))); // 게시판 42
+            }
+        }
+
+        // 쓰러진 칸은 그대로 "입원"이에요 (게시판 83-1).
+        [Test]
+        public void CollapseLeaveIsStillHospital()
+        {
+            using (TownRig rig = HiredRig(scheduleLeave: true))
+            {
+                rig.Call("OnHospitalConfirmed");
+                Assert.That(rig.Get<string>("_resultCategory"), Is.EqualTo("hospital"));
+            }
+        }
+
+        // 졸업 때의 "솔로"가 아니라 지금 가족을 마무리 화면에 적어요 (게시판 68).
+        [Test]
+        public void FinalSaysTheFamilyOfToday()
+        {
+            using (TownRig rig = TownRig.Build())
+            {
+                EnterUniversity(rig, "female");
+                Graduate(rig);
+                rig.Call("ShowFinal");
+                Assert.That(EndingFlowTests.FinalTexts(rig), Does.Contain("전공 ").And.Not.Contain("솔로"));
+                Assert.That(EndingFlowTests.FinalTexts(rig).Split('\n'), Does.Contain("미혼"));
+            }
+
+            using (TownRig rig = MarriedRig(30, child: true))
+            {
+                rig.Call("ShowFinal");
+                Assert.That(EndingFlowTests.FinalTexts(rig).Split('\n'), Does.Contain("결혼 · 자녀 1명"));
+            }
         }
 
         // 대학을 학교 세션에서 바로 마쳐요 (휴학은 거절, 등록금은 대출). 마을 칸은 시작하지 않아요.
@@ -2154,6 +2497,7 @@ namespace NthLife.UI.Tests
             while (!app.Interview.Done)
             {
                 rig.Call("OnQuizAnswered", title, RightPick(app.Interview.Current, app.Company.Style));
+                rig.Call("OnQuizNext", title);
             }
         }
 
@@ -2327,6 +2671,116 @@ namespace NthLife.UI.Tests
                 Assert.That(SavedCount(rig), Is.GreaterThan(count), "저장해요");
                 Assert.That(SavedLife(rig).housing.stage, Is.EqualTo((int)HomeStage.OneRoom));
             }
+        }
+
+        // 고른 집이 마을에 바로 보이고, 이어 하면 상자 없는 그 집이에요 (게시판 56).
+        [Test]
+        public void MovedHomeIsDrawnInTheTown()
+        {
+            using (TownRig rig = HiredRig())
+            {
+                rig.GoOffWork(); // 직장의 낮에는 회사 장면이에요 (E-01)
+                rig.Map.JumpHome();
+                Assert.That(rig.Map.CurrentScene, Is.EqualTo("home"));
+                ClickCard(rig, "원룸 구하기");
+                rig.Call("ShowDay");
+                Assert.That(rig.Map.CurrentScene, Is.EqualTo("home_oneroom_boxes"));
+                rig.Call("SaveLife");
+                using (TownRig resumed = TownRig.Resumed(rig.Files))
+                {
+                    resumed.GoOffWork();
+                    resumed.Map.JumpHome();
+                    Assert.That(resumed.Map.CurrentScene, Is.EqualTo("home_oneroom"));
+                }
+            }
+        }
+
+        // 근무일 낮에 여행 칸을 이어 해도 여행지 그림이 회사 장면을 덮지 않아요 (게시판 3-2-1).
+        [Test]
+        public void ResumedOutingStaysAtTheOfficeByDay()
+        {
+            using (TownRig rig = HiredRig())
+            {
+                ClickCard(rig, "원룸 구하기");
+                rig.Session.AddMoney(10_000_000);
+                rig.Call("TapPlace", Place.Outing); // 진행 중인 칸이라 다음 칸 예약이에요
+                rig.PassDaysUntil(() => rig.Loop.Slot == null);
+                rig.WaitForNextSlot();
+                rig.StepMap();
+                Assert.That((rig.Loop.Place, rig.Loop.Arrived), Is.EqualTo((Place.Outing, true)));
+                Assert.That(rig.Loop.Pick, Is.Not.Null);
+                Assert.That(rig.Loop.ClockMinutes, Is.LessThan(18 * 60));
+                rig.Call("SaveLife");
+                using (TownRig resumed = TownRig.Resumed(rig.Files))
+                {
+                    resumed.Frame(0f);
+                    Assert.That(resumed.Get<bool>("_atOffice"), Is.True);
+                    Assert.That(resumed.Map.CurrentScene, Is.EqualTo("company"));
+                }
+            }
+        }
+
+        // 이사한 인생 다음의 새 인생은 상자 없는 본가에서 시작해요 (게시판 56).
+        [Test]
+        public void NextLifeStartsAtTheParentsHome()
+        {
+            using (TownRig rig = HiredRig())
+            {
+                ClickCard(rig, "원룸 구하기");
+                rig.Call("ShowDay");
+                rig.Call("BeginLife", 0, "female", TestData.GeneralHigh);
+                Assert.That(rig.Map.CurrentScene, Is.EqualTo("home"));
+                rig.Call("ShowDay");
+                Assert.That(rig.Map.CurrentScene, Is.EqualTo("home"));
+            }
+        }
+
+        // 컨트롤러가 만든 판의 발표자가 그 판의 대학 세션을 알아요. 모르면 대학생이 모두 사복이 돼요 (게시판 31).
+        [Test]
+        public void ControllerTellsThePresenterItsUniversity()
+        {
+            using (TownRig rig = TownRig.Build())
+            {
+                rig.Call("BeginLife", 0, "female", TestData.GeneralHigh);
+                System.Reflection.FieldInfo field = typeof(PrototypePresenter).GetField("_university",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                Assert.That(field.GetValue(rig.Get<PrototypePresenter>("_presenter")),
+                    Is.SameAs(rig.Get<UniversitySession>("_university")).And.Not.Null);
+            }
+        }
+
+        // 인턴은 사복으로 사무실에서 하고, 끝나면 평가 한 줄이 그 칸에만 떠요 (게시판 8).
+        [Test]
+        public void InternWorksAtTheOfficeAndGetsAReview()
+        {
+            JobPlay jobs = JobPlay.HighSchoolOnly("female");
+            jobs.Job.ChooseCareer(Career.Office);
+            using (TownRig rig = TownRig.WithPlay(jobs))
+            {
+                StartInternSlot(rig);
+                Assert.That(rig.Map.CurrentScene, Is.EqualTo("company"));
+                Assert.That((rig.Map.Stage, rig.Map.Track), Is.EqualTo(("university", LookStage.Casual)));
+                rig.DrainFloats(); // 앞서 뜬 도장·용돈 글자가 지나가요 (게시판 61)
+                rig.PassDaysUntil(() => jobs.Job.InternDone);
+                Assert.That(rig.Map.FloatText, Does.EndWith("인턴 평가 좋음"));
+                PrototypePresenter town = rig.Get<PrototypePresenter>("_presenter");
+                Assert.That(town.Result("인턴", "play").Title, Is.EqualTo("인턴 · 평가 좋음"), "카드로 고른 칸의 결과");
+                jobs.Do(JobPrepRules.RestId);
+                Assert.That(town.FloatText(), Does.Not.Contain("평가"), "다음 칸에는 없어요");
+            }
+        }
+
+        private static void StartInternSlot(TownRig rig)
+        {
+            rig.Call("NextSlot"); // 새 해의 첫 칸은 카드로 골라요
+            rig.Call("OnChoicePicked", rig.Loop.Slot.Affordable[0]);
+            rig.StepMap();
+            rig.PassDaysUntil(() => rig.Loop.Slot == null);
+            rig.Call("OnResultConfirmed");
+            rig.Call("TapPlace", Place.School);
+            rig.WaitForNextSlot();
+            rig.StepMap();
+            rig.PassDay();
         }
 
         // [본가에 남기]도 물은 것으로 적고 카드를 닫아요 (주거는 그대로 본가).
@@ -2782,6 +3236,26 @@ namespace NthLife.UI.Tests
             return rig;
         }
 
+        // 결혼 코인은 판을 저장할 수 있을 때만 줘요: 받은 기록 없이 코인만 계정에 남지 않게요 (게시판 30).
+        [TestCase(false, LifeCoins.MarriageBonus)]
+        [TestCase(true, 0)]
+        public void MarriageCoinComesWithTheSave(bool blocked, int coins)
+        {
+            using (TownRig rig = DatingRig(27))
+            {
+                ProposeAtYearEnd(rig);
+                if (blocked)
+                {
+                    rig.Set("_afterPopup", (System.Action)(() => { }));
+                }
+
+                int before = rig.Saves.Data.account.closet.coins;
+                ClickCard(rig, "결혼하기");
+                Assert.That(CardTitle(rig), Is.EqualTo(WeddingTitle));
+                Assert.That(rig.Saves.Data.account.closet.coins, Is.EqualTo(before + coins));
+            }
+        }
+
         // 고졸 직장 판을 그 나이까지 늘리고(휴직 해) 연애 중으로 둬요.
         private static TownRig DatingRig(int age)
         {
@@ -2886,6 +3360,19 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 내 이름과 같은 이름은 아이 이름 후보에 안 나와요 (게시판 18).
+        [Test]
+        public void BabyNamesLeaveOutMyOwn()
+        {
+            using (TownRig rig = MarriedRig(30))
+            {
+                BirthAtYearEnd(rig);
+                rig.Set("_name", "하늘");
+                ClickCard(rig, "아이를 맞이하기");
+                Assert.That(CardText(rig), Does.Contain("바다").And.Contain("보람").And.Not.Contain("하늘"));
+            }
+        }
+
         // [4개월](1칸)을 고르면(그 뒤 afterPick이 있으면 불러요) 휴직 카드가 끝나고 첫만남이용권 글자가 뜨고, 결산 뒤 다음 칸이
         // 육아 칸이에요.
         private static void AssertOneSlotTaken(TownRig rig, System.Action afterPick = null)
@@ -2982,6 +3469,7 @@ namespace NthLife.UI.Tests
                 rig.Get<WorkSession>("_work").StartParentalLeave(2);
                 rig.Refill();
                 rig.WaitForNextSlot();
+                rig.StepMap(); // 첫 칸이 회사라 집까지 걸어가요 (게시판 55)
                 Assert.That(rig.Loop.Tap(Place.School), Is.True);
                 Place? queued = rig.Loop.Queued;
                 Assert.That(queued, Is.Not.Null);
@@ -3021,6 +3509,7 @@ namespace NthLife.UI.Tests
                 rig.Refill();
                 rig.WaitForNextSlot();
                 Assert.That(rig.Loop.Kind, Is.EqualTo(SlotKind.Parenting));
+                rig.StepMap(); // 첫 칸이 회사라 집까지 걸어가요 (게시판 55)
                 rig.PassDaysUntil(() => rig.Loop.Slot == null);
                 Assert.That(work.Events.Waiting, Is.EqualTo(1), "육아 칸 동안 기다려요");
                 rig.Refill();

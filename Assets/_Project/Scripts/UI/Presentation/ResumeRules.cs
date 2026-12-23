@@ -50,6 +50,8 @@ namespace NthLife.UI
         PathPick,
         /// <summary>입학 결과 (진학 안 함 포함).</summary>
         EnrollResult,
+        /// <summary>수능의 지금 영역 (게시판 14).</summary>
+        ExamArea,
     }
 
     /// <summary>이어 할 곳을 정하는 데 필요한 되살린 판의 상태예요 (S5).</summary>
@@ -126,7 +128,7 @@ namespace NthLife.UI
         }
 
         /// <summary>
-        /// 다시 띄울 입시 화면이에요. 수능 결과·대학 고르기·입학 결과 단계이고 대학·취준을 시작하기 전일 때만이에요. 진로 고르기와
+        /// 다시 띄울 입시 화면이에요. 수능 영역·수능 결과·대학 고르기·입학 결과 단계이고 대학·취준을 시작하기 전일 때만이에요. 진로 고르기와
         /// 재수는 None이라 NextSlot()이 정해요 (입시 중 NextSlot()은 늘 진로 고르기로 가요, S5 ⑤).
         /// </summary>
         public static AdmissionScreen AdmissionScreenOf(AdmissionPhase phase, bool universityStarted, bool jobStarted)
@@ -138,6 +140,8 @@ namespace NthLife.UI
 
             switch (phase)
             {
+                case AdmissionPhase.Exam:
+                    return AdmissionScreen.ExamArea;
                 case AdmissionPhase.ExamResult:
                     return AdmissionScreen.ExamResult;
                 case AdmissionPhase.PickPath:

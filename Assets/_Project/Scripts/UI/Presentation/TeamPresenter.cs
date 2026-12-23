@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using NthLife.Life;
+using UnityEngine;
 
 namespace NthLife.UI
 {
@@ -13,6 +14,55 @@ namespace NthLife.UI
     public static class TeamPresenter
     {
         private const string Dot = " · ";
+
+        // 팀원 이름 목록(TeamRules.s_names) 차례의 그림 성별이에요.
+        private static readonly string[] s_faces =
+        {
+            "female_worker", "male_worker", "female_worker", "male_worker", "male_worker", "female_worker",
+        };
+
+        /// <summary>가장 높은 직급은 대표실, 그 밖은 사무실이에요 (게시판 3-2-1).</summary>
+        public static string OfficeScene(int level, int top) => level >= top ? "company_ceo" : "company";
+
+        /// <summary>직급에 따른 내 자리.</summary>
+        public static Vector2 OfficeSeat(int level, int top) =>
+            level >= top ? PixelScenes.CeoSeat : PixelScenes.RankSeat(level);
+
+        /// <summary>그 자리의 이름이에요. OfficeSeat와 같은 기준이라 글과 장면이 어긋나지 않아요 (게시판 75).</summary>
+        public static string SeatName(int level, int top) => level >= top ? "대표실"
+            : level >= PixelScenes.LeadLevel ? "팀장석" : level >= PixelScenes.WindowLevel ? "창가 자리" : "신입석";
+
+        private static PixelScenes.Person Boss(PixelLook look) => new PixelScenes.Person
+        {
+            who = "female_worker", name = "상사", look = look, spot = PixelScenes.BossSeat, action = "type",
+        };
+
+        /// <summary>
+        /// 사무실 사람: 상사(대표실에는 없음)와 팀원(최대 셋). 상사는 사건 카드의 그 모습(bossLook)이고, 팀원 얼굴은 이름으로
+        /// 정해서 저장하지 않아요.
+        /// </summary>
+        public static PixelScenes.Person[] Office(
+            int level, int top, IReadOnlyList<TeamMember> team, PixelLook bossLook = null)
+        {
+            bool boss = level < top;
+            Vector2[] spots = boss ? PixelScenes.JuniorSeats(level) : PixelScenes.CeoSpots;
+            var people = new List<PixelScenes.Person>();
+            if (boss)
+            {
+                people.Add(Boss(bossLook));
+            }
+
+            for (int i = 0; i < team.Count && i < spots.Length; i++)
+            {
+                people.Add(new PixelScenes.Person
+                {
+                    who = s_faces[team[i].NameIndex % s_faces.Length], name = team[i].Name, spot = spots[i],
+                    action = boss ? "type" : "idle",
+                });
+            }
+
+            return people.ToArray();
+        }
 
         /// <summary>
         /// 팀 카드예요. 안내 줄은 팀원 수·해 시작 실적 보너스, 장비(산 것은 ✓)예요. 고용이 막히면 까닭을 [고용 불가 · …] 버튼 글자에 적어요.
@@ -29,7 +79,7 @@ namespace NthLife.UI
             {
                 int index = i;
                 buttons.Add(WorkEventPresenter.Button(
-                    MemberLabel(work.Team.Members[i]), () => cycle(index), work.CanAssign(index)));
+                    MemberLabel(work, index), () => cycle(index), work.CanAssign(index)));
             }
 
             foreach (Equipment equipment in Enum.GetValues(typeof(Equipment)))
@@ -41,6 +91,63 @@ namespace NthLife.UI
             return new WorkCardData { Title = "우리 팀", Message = Message(work), Buttons = buttons };
         }
 
+        /// <summary>
+        /// 업무함에서 연 사건 카드에 [후배에게 맡기기](후배가 있을 때)·[동료에게 부탁하기]를 [나중에] 위에 넣어요 (게시판 74).
+        /// </summary>
+        public static void AddHelpers(
+            WorkCardData card, WorkSession work, InboxItem item, Action delegateWork, Action ask)
+        {
+            if (!WorkSession.CanHandOver(item.Kind))
+            {
+                return;
+            }
+
+            var helpers = new List<CardButton>();
+            if (work.Team.Members.Count > 0)
+            {
+                bool free = work.Team.Members.Any(m => m.Fatigue < TeamRules.FatigueMax);
+                helpers.Add(WorkEventPresenter.Button(
+                    free ? "후배에게 맡기기" : "후배에게 맡기기 · 모두 지쳤어요", delegateWork, free));
+            }
+
+            bool can = work.CanAskColleague(item);
+            helpers.Add(WorkEventPresenter.Button(can ? "동료에게 부탁하기" : "동료에게 부탁하기 · 갚기 전", ask, can));
+            card.Buttons.InsertRange(card.Buttons.Count - 1, helpers);
+        }
+
+        /// <summary>누구에게 맡길지 고르는 카드예요. 고른 팀원의 이름 번호를 넘겨요.</summary>
+        public static WorkCardData PickJunior(WorkSession work, InboxItem item, Action<int> pick, Action back)
+        {
+            List<CardButton> buttons = work.Team.Members.Select(member => WorkEventPresenter.Button(
+                JuniorLabel(member, item.Kind), () => pick(member.NameIndex),
+                member.Fatigue < TeamRules.FatigueMax)).ToList();
+            buttons.Add(WorkEventPresenter.Button("뒤로", back));
+            return new WorkCardData
+            {
+                Title = "누구에게 맡길까요?",
+                Message = "맡기면 그 후배 피로가 +1이에요\n맞는 부서면 보상을 다 받아요",
+                Buttons = buttons,
+            };
+        }
+
+        /// <summary>고용 확인 카드예요 (게시판 74): 돈이 얼마 드는지 먼저 보여 줘요.</summary>
+        public static WorkCardData HireConfirm(WorkSession work, Action hire, Action cancel) => new WorkCardData
+        {
+            Title = "팀원을 뽑을까요?",
+            Message = $"월급 {TeamRules.HireMonths}달치 {UiText.Money(work.HireCost)}이 들어요",
+            Buttons = new List<CardButton>
+            {
+                WorkEventPresenter.Button("뽑기", hire), WorkEventPresenter.Button("그만두기", cancel),
+            },
+        };
+
+        private static string JuniorLabel(TeamMember member, WorkEventKind kind)
+        {
+            string dept = member.Dept == Dept.None ? "부서 없음" : UiText.DeptName(member.Dept);
+            string share = TeamRules.Matches(member.Dept, kind) ? "전액" : "절반";
+            return $"{member.Name}{Dot}{dept}{Dot}피로 {member.Fatigue}{Dot}{share}";
+        }
+
         /// <summary>팀원 버튼을 눌렀을 때 다음 부서예요: 없음 → 기획 → 개발 → 영업 → 없음.</summary>
         public static Dept NextDept(Dept dept)
         {
@@ -48,9 +155,15 @@ namespace NthLife.UI
             return (Dept)(((int)dept + 1) % count);
         }
 
-        // 팀원 버튼 글자: "민지 · 개발 › 피로 2". 피로가 가득 차면 사직서가 와요 (결정 565, R6).
-        private static string MemberLabel(TeamMember member) =>
-            $"{member.Name}{Dot}{UiText.DeptName(member.Dept)} › 피로 {member.Fatigue}";
+        // 팀원 버튼 글자: "민지 · 개발 › 피로 2". 부서 직급 전에는 언제 정하는지 적어요 (게시판 74). 피로가 가득 차면 사직서가 와요.
+        private static string MemberLabel(WorkSession work, int index)
+        {
+            TeamMember member = work.Team.Members[index];
+            string dept = member.Dept != Dept.None ? UiText.DeptName(member.Dept)
+                : work.CanAssign(index) ? "부서 없음"
+                : $"부서는 {Rank(work, TeamRules.DeptLevel)}부터";
+            return $"{member.Name}{Dot}{dept} › 피로 {member.Fatigue}";
+        }
 
         private static CardButton EquipmentButton(WorkSession work, Equipment equipment, Action<Equipment> buy)
         {

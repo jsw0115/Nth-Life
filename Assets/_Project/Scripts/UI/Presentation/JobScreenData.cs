@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using NthLife.Characters;
 using NthLife.Life;
 
 namespace NthLife.UI
@@ -43,6 +44,8 @@ namespace NthLife.UI
         public string Hint { get; set; } = string.Empty;
         /// <summary>"합격률 37%".</summary>
         public string RateText { get; set; } = string.Empty;
+        public string PayText { get; set; } = string.Empty;
+        public string RateDetail { get; set; } = string.Empty;
         /// <summary>지원할 수 있는지.</summary>
         public bool Open { get; set; }
         /// <summary>못 고르는 이유 (잠김, 이번 시즌 지원함). 고를 수 있으면 빈 글자.</summary>
@@ -60,6 +63,12 @@ namespace NthLife.UI
         public string Title { get; set; } = string.Empty;
         /// <summary>회사 6곳 (S~E).</summary>
         public List<CompanyCardData> Cards { get; set; } = new List<CompanyCardData>();
+        /// <summary>"정장 사기 · 20만 원 · 합격률 +1%p" (게시판 11).</summary>
+        public string SuitLabel { get; set; } = string.Empty;
+        /// <summary>지금 살 수 있는지 (아직 없고 돈이 돼요).</summary>
+        public bool CanBuySuit { get; set; }
+        /// <summary>정장을 살 때.</summary>
+        public Action BuySuit { get; set; } = () => { };
         /// <summary>[다음 해로] 글자.</summary>
         public string NextLabel { get; set; } = string.Empty;
         /// <summary>이번 시즌을 끝낼 때.</summary>
@@ -83,6 +92,37 @@ namespace NthLife.UI
         public string Notice { get; set; } = string.Empty;
         /// <summary>보기 번호로 답할 때.</summary>
         public Action<int> Answer { get; set; } = index => { };
+        /// <summary>지운 보기 번호들. 화면에 그리지 않아요 (게시판 9).</summary>
+        public IReadOnlyList<int> Removed { get; set; } = new int[0];
+        /// <summary>[보기 지우기] 글자. 빈 글자면 버튼이 없어요.</summary>
+        public string HelpLabel { get; set; } = string.Empty;
+        /// <summary>보기를 지울 때.</summary>
+        public Action Help { get; set; }
+        /// <summary>정답을 보여 주는 중인지. 그동안은 보기를 누를 수 없고 [다음]이 나와요.</summary>
+        public bool Revealed { get; set; }
+        /// <summary>고른 보기 번호 (정답을 보여 줄 때만).</summary>
+        public int Picked { get; set; }
+        /// <summary>정답 보기 번호 (정답을 보여 줄 때만).</summary>
+        public int CorrectOption { get; set; }
+        /// <summary>한 줄 해설. 빈 글자면 줄이 없어요.</summary>
+        public string Explanation { get; set; } = string.Empty;
+        /// <summary>[다음]을 누를 때.</summary>
+        public Action Next { get; set; }
+        /// <summary>면접관. 면접이 아니면(코딩 테스트, 승진 시험) null이에요 (게시판 10).</summary>
+        public InterviewerData Interviewer { get; set; }
+        /// <summary>정장을 입고 보는 면접이면 그 사람의 생김새, 아니면 null (게시판 11).</summary>
+        public Appearance SuitLook { get; set; }
+        /// <summary>정장을 입는 사람의 성별.</summary>
+        public string SuitGender { get; set; }
+    }
+
+    /// <summary>면접관 한 사람이에요 (게시판 10).</summary>
+    public sealed class InterviewerData
+    {
+        /// <summary>회사 이름. 얼굴을 정하는 씨앗이라 같은 회사는 늘 같은 사람이에요.</summary>
+        public string Company { get; set; } = string.Empty;
+        /// <summary>질문 앞에 하는 말. 회사 분위기에 따라 말투가 달라요.</summary>
+        public string Line { get; set; } = string.Empty;
     }
 
     /// <summary>코딩 테스트 결과·면접 결과.</summary>
@@ -109,6 +149,8 @@ namespace NthLife.UI
     /// <summary>SCR-37 입사.</summary>
     public sealed class HireScreenData
     {
+        /// <summary>축하 화면의 캐릭터를 지금 모습으로 입혀요. 비면 캐릭터 없이 보여 줘요 (게시판 16).</summary>
+        public Action<CharacterRig> Dress { get; set; }
         /// <summary>칩 줄.</summary>
         public HudData Hud { get; set; } = new HudData();
         /// <summary>제목.</summary>

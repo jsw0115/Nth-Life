@@ -5,7 +5,7 @@ using NUnit.Framework;
 
 namespace NthLife.Tests
 {
-    /// <summary>설정 네 가지를 누르면 뒤집히고, 놓친 야근 설정이 야근 대답으로 바뀌는지 봐요 (결정 352).</summary>
+    /// <summary>설정 세 가지를 누르면 뒤집혀요. 놓친 야근 설정은 없앴어요 (결정 580, D-06).</summary>
     public sealed class SettingsRulesTests
     {
         private static bool Read(SettingsData s, SettingKey key)
@@ -14,15 +14,13 @@ namespace NthLife.Tests
             {
                 case SettingKey.Sound: return s.sound_on;
                 case SettingKey.Vibration: return s.vibration_on;
-                case SettingKey.Notification: return s.notification_on;
-                default: return s.missed_overtime_accept;
+                default: return s.notification_on;
             }
         }
 
         [TestCase(SettingKey.Sound)]
         [TestCase(SettingKey.Vibration)]
         [TestCase(SettingKey.Notification)]
-        [TestCase(SettingKey.MissedOvertime)]
         public void ToggleFlips(SettingKey key)
         {
             var s = new SettingsData();
@@ -52,23 +50,6 @@ namespace NthLife.Tests
             Assert.IsFalse(s.sound_on);
             Assert.IsTrue(s.vibration_on);
             Assert.IsTrue(s.notification_on);
-            Assert.IsFalse(s.missed_overtime_accept);
-        }
-
-        [Test]
-        public void MissedOvertimeMaps()
-        {
-            var s = new SettingsData();
-            Assert.AreEqual(OvertimeAnswer.Decline, SettingsRules.MissedOvertime(s), "기본은 거절이에요");
-
-            SettingsRules.Toggle(s, SettingKey.MissedOvertime);
-            Assert.AreEqual(OvertimeAnswer.Accept, SettingsRules.MissedOvertime(s));
-
-            SettingsRules.SetMissedOvertime(s, OvertimeAnswer.Decline);
-            Assert.IsFalse(s.missed_overtime_accept);
-
-            SettingsRules.SetMissedOvertime(s, OvertimeAnswer.Accept);
-            Assert.IsTrue(s.missed_overtime_accept);
         }
     }
 }

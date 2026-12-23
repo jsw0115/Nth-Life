@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using NUnit.Framework;
 using NthLife.Life;
@@ -111,13 +112,17 @@ namespace NthLife.Tests
             Assert.That(events.Active, Is.Null);
         }
 
+        // 종류는 정수로 저장해서 앞의 값은 그대로이고 새 종류는 맨 뒤예요 (게시판 74: 동료의 부탁).
         [Test]
-        public void ResignationIsTheLastKindAfterRumor()
+        public void NewKindsAreOnlyAppended()
         {
             var kinds = (WorkEventKind[])Enum.GetValues(typeof(WorkEventKind));
-            Assert.That(kinds[kinds.Length - 1], Is.EqualTo(WorkEventKind.TeamResignation));
-            Assert.That(kinds[kinds.Length - 2], Is.EqualTo(WorkEventKind.StockRumor));
-            Assert.That(kinds.Length, Is.EqualTo(5));
+            Assert.That(kinds, Is.EqualTo(new[]
+            {
+                WorkEventKind.ForcedOvertime, WorkEventKind.DeadlineOvertime, WorkEventKind.ServerOutage,
+                WorkEventKind.StockRumor, WorkEventKind.TeamResignation, WorkEventKind.ColleagueFavor,
+            }));
+            Assert.That(kinds.Select(kind => (int)kind), Is.EqualTo(new[] { 0, 1, 2, 3, 4, 5 }));
         }
 
         [Test]
@@ -155,6 +160,22 @@ namespace NthLife.Tests
             Assert.That(events.Waiting, Is.EqualTo(1), "4일 사건은 남고 6일 사건은 버려요");
             events.PassDay(7, true);
             Assert.That(events.Active.Kind, Is.EqualTo(WorkEventKind.DeadlineOvertime));
+        }
+
+        // 사직서는 육아 칸 날짜여도 남아서 휴직 뒤에 한 번 떠요: 해 시작(0일)에만 오는 일이라 버리면 그해 답할 길이 없어요.
+        [Test]
+        public void ParentingKeepsTheResignation()
+        {
+            var events = new WorkEvents();
+            events.Schedule(WorkEventKind.TeamResignation, 0);
+            events.Schedule(WorkEventKind.ForcedOvertime, 0);
+            events.PassDay(0, false, true);
+            Assert.That(events.Waiting, Is.EqualTo(1), "야근만 버려요");
+            events.PassDay(100, true);
+            Assert.That(events.Active.Kind, Is.EqualTo(WorkEventKind.TeamResignation));
+            events.Claim();
+            events.PassDay(101, true);
+            Assert.That(events.Active, Is.Null, "한 번뿐이에요");
         }
 
         [Test]
@@ -276,33 +297,36 @@ namespace NthLife.Tests
             Assert.That(events.Active.Remaining, Is.EqualTo(6f).Within(0.001f));
         }
 
+        // 해가 끝나면 떠 있거나 줄 서거나 날이 안 된 사건을 원래 날짜로 모두 꺼내요 (게시판 72).
         [Test]
-        public void PendingCarriesToNextYear()
+        public void TakeAllKeepsOriginalDays()
         {
-            WorkEvents events = One(WorkEventKind.ForcedOvertime, 364);
+            var events = new WorkEvents();
+            events.PlanYear(1, 1, 1, new FakeRandom(At(5), At(6), At(300)));
+            events.PassDay(6, true);
 
-            events.PassDay(364, false);
+            List<WorkEvent> left = events.TakeAll();
+
+            Assert.That(left.ConvertAll(e => (e.Kind, e.Day)), Is.EqualTo(new[]
+            {
+                (WorkEventKind.ForcedOvertime, 5), (WorkEventKind.DeadlineOvertime, 6),
+                (WorkEventKind.ServerOutage, 300),
+            }));
             Assert.That(events.Active, Is.Null);
-            events.PlanYear(0, 0, 0, new FakeRandom());
-
-            Assert.That(events.Waiting, Is.EqualTo(1));
-            events.PassDay(0, true);
-            Assert.That(events.Active.Kind, Is.EqualTo(WorkEventKind.ForcedOvertime));
+            Assert.That(events.Waiting, Is.EqualTo(0));
         }
 
         [Test]
-        public void PlanYearKeepsActiveAndQueue()
+        public void PlanYearKeepsNothingFromLastYear()
         {
             var events = new WorkEvents();
-            events.PlanYear(1, 1, 0, new FakeRandom(At(5), At(5)));
+            events.PlanYear(2, 1, 0, new FakeRandom(At(5), At(300), At(5)));
             events.PassDay(6, true);
-            events.Tick(3f);
 
             events.PlanYear(0, 0, 1, new FakeRandom(At(100)));
 
-            Assert.That(events.Active.Kind, Is.EqualTo(WorkEventKind.ForcedOvertime));
-            Assert.That(events.Active.Remaining, Is.EqualTo(5f).Within(0.001f));
-            Assert.That(events.Waiting, Is.EqualTo(2));
+            Assert.That(events.Active, Is.Null);
+            Assert.That(events.Waiting, Is.EqualTo(1), "새 해의 장애 하나만이에요");
         }
 
         // 서버 증설은 아직 날이 안 된 장애만 빼요. 떠 있거나 줄 선 장애는 그대로예요 (구현계획_개발자특화 D8).

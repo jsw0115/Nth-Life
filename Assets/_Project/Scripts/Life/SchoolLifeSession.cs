@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using NthLife.Core;
 using NthLife.DataModels;
 using NthLife.Gauges;
@@ -14,6 +15,9 @@ namespace NthLife.Life
     {
         private const string ForcedRestLabel = "강제 휴식";
         private const string HospitalLabel = "입원";
+
+        /// <summary>번아웃으로 쉰 칸의 이름이에요 (게시판 83-1).</summary>
+        public const string LeaveLabel = "휴직";
         private const string ParentingLabel = "육아";
 
         private readonly PrototypeRulesData _rules;
@@ -24,6 +28,7 @@ namespace NthLife.Life
         private readonly List<SlotRecord> _history = new List<SlotRecord>();
         private readonly int[] _carry = new int[EffectPlan.CarrySize];
         private readonly int[] _slotDecay = new int[EffectPlan.CarrySize - 1];
+        private readonly List<GaugeType> _talents = new List<GaugeType>(); // 재능 카드로 올려 시작한 능력치
         private GaugeSystem _gaugeSystem;
         private SlotStart _current;
         private EffectPlan _plan;
@@ -38,6 +43,7 @@ namespace NthLife.Life
         private int _universityYears;
         private int _leaveYears;
         private int _jobPrepYears;
+        private int _prepYearsAtResign; // 마지막 사직 때까지의 취준 해 (0 = 사직한 적 없음)
         private bool _working;
         private int _workStartSlot = -1;
         private int _workSlots;
@@ -81,6 +87,10 @@ namespace NthLife.Life
         /// <summary>칸 기록.</summary>
         public IReadOnlyList<SlotRecord> History => _history;
 
+        /// <summary>내가 고른 활동이 아닌 칸의 이름인지 (강제 휴식, 입원, 번아웃 휴직, 육아).</summary>
+        public static bool IsForcedLabel(string label) => label == ForcedRestLabel || label == HospitalLabel
+            || label == LeaveLabel || label == ParentingLabel;
+
         /// <summary>그해 칸이 모두 끝났는지.</summary>
         public bool IsYearComplete => SlotsDone > 0 && SlotsDone % _rules.slots_per_year == 0;
 
@@ -117,6 +127,9 @@ namespace NthLife.Life
         public string Stage =>
             _working ? "work" : IsJobPrepPhase ? "jobprep" : _universityYears > 0 ? "university" : "high";
 
+        /// <summary>마을 버튼 이름의 단계예요. 재수 해는 "retake"예요 (게시판 83-2).</summary>
+        public string TownStage => Stage == "high" && _retakeYears > 0 ? "retake" : Stage;
+
         /// <summary>직장을 시작했는지. 직장 단계는 취준 해를 끝낸 뒤에만 열려요 (직장 뼈대 설계 3-8).</summary>
         public bool IsWorkPhase => _working;
 
@@ -128,6 +141,9 @@ namespace NthLife.Life
 
         /// <summary>더한 취준 해의 수. 상한은 없어요 (취업 설계 4-1).</summary>
         public int JobPrepYears => _jobPrepYears;
+
+        /// <summary>마지막 사직 때까지 더한 취준 해. 0이면 사직한 적이 없거나 옛 저장이에요 (게시판 83-5).</summary>
+        public int PrepYearsAtResign => _prepYearsAtResign;
 
         /// <summary>대학을 시작했는지.</summary>
         public bool IsUniversityPhase => _universityYears > 0;
@@ -241,10 +257,16 @@ namespace NthLife.Life
             }
         }
 
+        /// <summary>고1에 시작할 때의 능력치예요 (재능 카드 포함). 재능을 저장하지 않던 옛 세이브는 카드 없이 세요.</summary>
+        public int StartAbility(GaugeType type) =>
+            _rules.start_ability + (_talents.Contains(type) ? LegacyRules.TalentBonus : 0);
+
         private void AddTalentBonus(IReadOnlyList<GaugeType> talents)
         {
+            _talents.Clear();
             foreach (GaugeType type in talents ?? Array.Empty<GaugeType>())
             {
+                _talents.Add(type);
                 AddGauge(type, LegacyRules.TalentBonus);
             }
         }
@@ -255,10 +277,7 @@ namespace NthLife.Life
             SlotsDone = 0;
             IsEarlyEnded = false;
             _hospitalPending = _parentingPending = false;
-            _retakeYears = 0;
-            _universityYears = 0;
-            _leaveYears = 0;
-            _jobPrepYears = 0;
+            _retakeYears = _universityYears = _leaveYears = _jobPrepYears = _prepYearsAtResign = 0;
             _working = false;
             SetRecoveryBonus(null, 0); // 집 쉬기 덤은 한 인생의 것: 새 인생은 본가(0%)에서 시작해요 (결정 456)
             _workStartSlot = -1;
@@ -384,6 +403,7 @@ namespace NthLife.Life
             }
 
             _workSlots += SlotsDone - _workStartSlot;
+            _prepYearsAtResign = _jobPrepYears;
             _working = false;
         }
 
@@ -424,7 +444,7 @@ namespace NthLife.Life
         {
             EnsurePlayable();
             int allowance = GetsAllowance ? _rules.allowance_per_slot[WealthTier] : 0;
-            SlotAllowance = SlotWeight.Apply(allowance, SlotInYear, ref _carry[_carry.Length - 1]);
+            SlotAllowance = SlotWeight.ApplyMoney(allowance, SlotInYear, ref _carry[_carry.Length - 1]);
             Money += SlotAllowance;
             Array.Clear(_slotDecay, 0, _slotDecay.Length);
             foreach (GaugeType type in GaugeTypes.Survival)
@@ -438,6 +458,15 @@ namespace NthLife.Life
             _current = _hospitalPending ? new SlotStart { IsHospital = true }
                 : _parentingPending ? new SlotStart { IsParenting = true } : DrawSlot();
             return _current;
+        }
+
+        /// <summary>
+        /// 지금 칸에서 value원(비용은 음수)이 실제로 움직일 돈이에요. 넘어온 몫의 복사본으로 셈해서 적용과 같아요 (게시판 39).
+        /// </summary>
+        public int SlotMoney(int value)
+        {
+            int carry = _carry[_carry.Length - 1];
+            return SlotWeight.ApplyMoney(value, SlotInYear, ref carry);
         }
 
         /// <summary>
@@ -659,6 +688,19 @@ namespace NthLife.Life
         }
 
         /// <summary>
+        /// 그 장소에서 slotIndex번째 칸에 드는 비용의 범위(원)예요 (게시판 20). 돈이 드는 보기가 없으면 null이에요.
+        /// </summary>
+        public (int Min, int Max)? PriceAt(Place place, int slotIndex)
+        {
+            int inYear = slotIndex % _rules.slots_per_year;
+            var prices = _choiceSystem.At(place, Stage, inYear)
+                .ConvertAll(choice => SlotWeight.PreviewMoney(choice.cost.money, inYear));
+            prices.RemoveAll(price => price <= 0);
+            prices.Sort();
+            return prices.Count == 0 ? ((int, int)?)null : (prices[0], prices[prices.Count - 1]);
+        }
+
+        /// <summary>
         /// 장소에서 뽑은 선택지를 고른 것과 똑같이 적용해요 (마을 방치 화면 설계 4장).
         /// </summary>
         public void ChooseAtPlace(Place place, ChoiceData pick)
@@ -804,8 +846,8 @@ namespace NthLife.Life
             AccrueWholeSlot();
         }
 
-        /// <summary>입원 회복으로 칸의 날마다 쌓기를 시작해요.</summary>
-        public void BeginHospitalAccrual()
+        /// <summary>입원 회복으로 칸의 날마다 쌓기를 시작해요. 번아웃 휴직이면 기록에 "휴직"으로 남아요.</summary>
+        public void BeginHospitalAccrual(bool burnout = false)
         {
             if (_current == null || !_current.IsHospital || _plan != null)
             {
@@ -815,7 +857,7 @@ namespace NthLife.Life
             _hospitalPending = false;
             int[] before = EffectPlan.Snapshot(Gauges);
             _effects.Apply(Gauges, _rules.hospital, Tendency);
-            SetPlan(before, 0, HospitalLabel, null, false);
+            SetPlan(before, 0, burnout ? LeaveLabel : HospitalLabel, null, false);
         }
 
         /// <summary>육아 칸을 칸 전체에 한 번에 지나요 (게이지는 BeginSlot의 자연 감소만).</summary>
@@ -931,6 +973,7 @@ namespace NthLife.Life
                 carry = (int[])_carry.Clone(),
                 slot_decay = (int[])_slotDecay.Clone(),
             };
+            data.talents.AddRange(_talents.Select(type => (int)type));
             CaptureHistory(data);
             CaptureProgress(data);
             CaptureGauges(data);
@@ -954,6 +997,7 @@ namespace NthLife.Life
             data.working = _working;
             data.work_start_slot = _workStartSlot;
             data.work_slots = _workSlots;
+            data.prep_years_at_resign = _prepYearsAtResign;
             data.technical_at_graduation = _technicalAtGraduation;
             data.hospital_pending = _hospitalPending;
             data.parenting_pending = _parentingPending;
@@ -1011,7 +1055,8 @@ namespace NthLife.Life
                 && data.slot_decay != null && data.slot_decay.Length == LifeSaveSizes.Gauges
                 && data.gauges != null && data.gauges.Length == LifeSaveSizes.Gauges
                 && data.caps != null && data.caps.Length == LifeSaveSizes.Gauges
-                && data.history != null && data.slots_done >= 0;
+                && data.history != null && data.slots_done >= 0
+                && data.talents != null && data.talents.All(type => GaugeTypes.IsAbility((GaugeType)type));
             if (!sized)
             {
                 throw new ArgumentException("학교 세이브의 배열 길이나 칸 수가 맞지 않아요.", nameof(data));
@@ -1049,6 +1094,8 @@ namespace NthLife.Life
             IsEarlyEnded = data.early_ended;
             Array.Copy(data.carry, _carry, _carry.Length);
             Array.Copy(data.slot_decay, _slotDecay, _slotDecay.Length);
+            _talents.Clear();
+            _talents.AddRange(data.talents.Select(type => (GaugeType)type));
             _history.Clear();
             foreach (SlotRecordSaveData record in data.history)
             {
@@ -1067,6 +1114,7 @@ namespace NthLife.Life
             _working = data.working;
             _workStartSlot = data.work_start_slot;
             _workSlots = data.work_slots;
+            _prepYearsAtResign = data.prep_years_at_resign;
             _technicalAtGraduation = data.technical_at_graduation;
             _hospitalPending = data.hospital_pending;
             _parentingPending = data.parenting_pending;

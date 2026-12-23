@@ -128,9 +128,29 @@ namespace NthLife.Life
         public event Action<bool> SleepChanged;
 
         /// <summary>
-        /// 시계(분, 0~1439). 한 달이 하루 한 바퀴예요 (결정 389). 오늘 지난 비율(Elapsed)까지 넣어요. 칸 사이는 07:00이에요.
+        /// 시계(분, 0~1439). 한 달이 하루 한 바퀴예요 (결정 389). 오늘 지난 비율(Elapsed)까지 넣어요. 자는 채로 넘어온
+        /// 칸 사이는 앞 칸의 마지막 밤이고, 그 밖의 칸 사이는 07:00이에요.
         /// </summary>
-        public int ClockMinutes => Slot == null ? GameCalendar.WakeMinutes : ClockInSlot();
+        public int ClockMinutes => SleptOver ? GameCalendar.BedMinutes
+            : Slot == null ? GameCalendar.WakeMinutes : ClockInSlot();
+
+        /// <summary>칸이 끝나고 자는 중인 칸 사이인지: 날짜 줄은 앞 칸의 마지막 날을 보여 줘요 (게시판 64).</summary>
+        public bool SleptOver => Slot == null && Asleep;
+
+        /// <summary>
+        /// 위험해 멈춘 칸은 생존 게이지가 모두 경고 기준 이상으로 돌아오면 저절로 풀려요 (게시판 54, 결정 453을 바꿔요).
+        /// 화면과 꺼 둔 진행이 같이 써요. 방금 풀었으면 true예요.
+        /// </summary>
+        public bool ReleaseIfRecovered()
+        {
+            if (!Paused || _session.Gauges.LowestSurvival() < _rules.warning_threshold)
+            {
+                return false;
+            }
+
+            Paused = false;
+            return true;
+        }
 
         private int ClockInSlot()
         {
@@ -231,6 +251,10 @@ namespace NthLife.Life
             return _session.CanDoAt(place, slot) && !Closed(place, slot);
         }
 
+        /// <summary>그 장소 버튼을 누르면 적용되는 칸의 비용 범위예요 (게시판 20).</summary>
+        public (int Min, int Max)? PriceAt(Place place) =>
+            _session.PriceAt(Places.InStage(place, _session.Stage), TargetSlot());
+
         /// <summary>그 장소가 쉬는지: 방학의 학교, 또는 이 단계에 할 일이 없는 곳 (취준 놀이터).</summary>
         public bool IsClosed(Place place) => Closed(Places.InStage(place, _session.Stage), TargetSlot());
 
@@ -324,11 +348,11 @@ namespace NthLife.Life
             RunAt(Place.Home);
         }
 
-        /// <summary>입원을 확인했어요. 집에서 날짜가 흘러요.</summary>
-        public void StartHospital()
+        /// <summary>입원(번아웃이면 휴직)을 확인했어요. 집에서 날짜가 흘러요.</summary>
+        public void StartHospital(bool burnout = false)
         {
             EnsureKind(SlotKind.Hospital);
-            _session.BeginHospitalAccrual();
+            _session.BeginHospitalAccrual(burnout);
             RunAt(Place.Home);
         }
 

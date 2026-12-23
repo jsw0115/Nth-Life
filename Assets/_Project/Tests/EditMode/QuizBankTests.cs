@@ -14,6 +14,7 @@ namespace NthLife.Tests
         private static readonly string[] s_files =
         {
             "exam_developer", "exam_office", "job_developer", "job_office", "company_interview", "style_interview",
+            "suneung_korean", "suneung_math", "suneung_english", "suneung_inquiry",
         };
 
         [Test]
@@ -21,7 +22,7 @@ namespace NthLife.Tests
         {
             QuizBank bank = TestData.Bank();
             Assert.That(bank.Validate(), Is.Null);
-            Assert.That(bank.Coding("hard").Count, Is.EqualTo(30));
+            Assert.That(bank.Coding("hard").Count, Is.EqualTo(60));
             Assert.That(bank.Knowledge(Career.Developer, "easy").Count, Is.EqualTo(10));
             Assert.That(bank.CompanySpecific("S").Count, Is.EqualTo(3));
             Assert.That(bank.Style(Career.Office).Any(q => q.career == "any"), Is.True);
@@ -90,7 +91,7 @@ namespace NthLife.Tests
             foreach (string difficulty in new[] { "easy", "normal", "hard" })
             {
                 var list = bank.Exam(Career.Office, difficulty);
-                Assert.That(list.Count, Is.EqualTo(30), difficulty);
+                Assert.That(list.Count, Is.EqualTo(60), difficulty);
                 Assert.That(list.All(q => q.id.StartsWith("eq_o_")), Is.True, difficulty);
             }
 
@@ -114,16 +115,23 @@ namespace NthLife.Tests
         public void AssetsMatchSource()
         {
             string root = TestData.RepositoryRoot();
-            string source = root == null ? null : Path.Combine(root, "data", "quiz_bank", "v1");
+            string source = root == null ? null : Path.Combine(root, "data", "quiz_bank", "v2");
             if (source == null || !Directory.Exists(source))
             {
-                Assert.Ignore("저장소의 data/quiz_bank/v1 폴더가 없어요.");
+                Assert.Ignore("저장소의 data/quiz_bank/v2 폴더가 없어요.");
             }
 
             foreach (string name in s_files)
             {
                 byte[] copy = File.ReadAllBytes(AssetPath(root, name));
-                Assert.That(copy, Is.EqualTo(File.ReadAllBytes(Path.Combine(source, name + ".json"))), name);
+                // 수능 놀이 문제는 v2에 없어서 v1이 원본이에요 (게시판 14).
+                string file = Path.Combine(source, name + ".json");
+                if (!File.Exists(file))
+                {
+                    file = Path.Combine(root, "data", "quiz_bank", "v1", name + ".json");
+                }
+
+                Assert.That(copy, Is.EqualTo(File.ReadAllBytes(file)), name);
             }
         }
 

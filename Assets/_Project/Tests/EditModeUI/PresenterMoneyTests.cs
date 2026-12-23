@@ -12,7 +12,7 @@ namespace NthLife.UI.Tests
     /// </summary>
     public sealed class PresenterMoneyTests
     {
-        private const string NoAdvice = "게임 속 투자는 실제 투자 조언이 아닙니다";
+        private const string NoAdvice = "게임 속 투자는 실제 투자 조언이 아니에요";
         private const string LottoNotice = "게임 속 복권은 실제 복권과 관계없어요. 1등 당첨 확률은 100만 분의 1이에요.";
 
         private SchoolLifeSession _school;
@@ -67,7 +67,7 @@ namespace NthLife.UI.Tests
 
             Assert.That(data.Cash, Is.EqualTo("가진 돈 82,400,000원"));
             Assert.That(data.NetWorth, Is.EqualTo("순자산 141,000,000원 · 신용 3등급"));
-            Assert.That(data.FireText, Is.EqualTo("파이어족까지 1.4억 / 5억"));
+            Assert.That(data.FireText, Is.EqualTo("파이어족까지 1.4억 / 5억 · 45세까지"));
             Assert.That(data.FireFill, Is.EqualTo(0.282f).Within(0.001f));
             Assert.That(data.Tab, Is.EqualTo(MoneyTab.Stock));
         }
@@ -81,7 +81,16 @@ namespace NthLife.UI.Tests
             MoneyMenuData data = Menu(MoneyTab.Saving);
 
             Assert.That(data.NetWorth, Is.EqualTo("순자산 16,000,000원 · 신용 3등급"));
-            Assert.That(data.FireText, Is.EqualTo("파이어족까지 0.1억 / 5억"));
+            Assert.That(data.FireText, Is.EqualTo("파이어족까지 0.1억 / 5억 · 45세까지"));
+        }
+
+        // 파이어족은 45세까지라(결정 121) 46세부터는 막대 글자가 없어요 (게시판 78).
+        [TestCase(45, true)]
+        [TestCase(46, false)]
+        public void FireLineEndsAfterFortyFive(int age, bool shown)
+        {
+            Begin(age - SchoolLifeSession.FirstAge, 20_000_000);
+            Assert.That(Menu(MoneyTab.Saving).FireText.Length > 0, Is.EqualTo(shown));
         }
 
         // 머리 둘째 줄에 신용 등급이 붙어요 (H9, 결정 434).

@@ -143,6 +143,25 @@ namespace NthLife.UI.Tests
             Assert.That(_slots[0].Dressed, Is.False);
         }
 
+        // 보관함이 넘치면 안 쓰는 그림은 메모리에서 지우고, 자세를 한 번만 잡은 사람의 그림은 남겨요 (게시판 28).
+        [Test]
+        public void FullPictureCacheFreesOnlyUnusedPictures()
+        {
+            _view.Show("female_high");
+            Texture kept = _slots[0].Image;
+            Texture dropped = null;
+            for (int i = 0; i < 900; i++)
+            {
+                var outfit = new OutfitData { id = "t", top = "tee", bottom = "pants", shoes = "sneaker" };
+                outfit.colors.top = "#" + i.ToString("X6");
+                _slots[1].Dress(new Appearance(), outfit, "male", "high");
+                dropped = i == 0 ? _slots[1].Image : dropped;
+            }
+
+            Assert.That(dropped == null, Is.True, "안 쓰는 그림은 지워요");
+            Assert.That(kept != null && _slots[0].Image == kept, Is.True, "쓰는 그림은 그대로예요");
+        }
+
         [Test]
         public void ChildrenAreSmallerThanAdultsAndHeadsAreBigger()
         {

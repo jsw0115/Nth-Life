@@ -27,6 +27,14 @@ namespace NthLife.UI
             GaugeType.Sports, GaugeType.Stamina, GaugeType.Health, GaugeType.Mental,
         };
 
+        private const string NoChange = "변화 없음";
+        private const string HireRate = "합격률";
+
+        private static readonly string[] s_hireChoices =
+        {
+            JobPrepRules.InterviewStudyId, JobPrepRules.SuitId, JobPrepRules.InternId,
+        };
+
         private readonly SchoolLifeSession _session;
         private readonly PrototypeRulesData _rules;
         private readonly SchoolTable _schools;
@@ -36,6 +44,8 @@ namespace NthLife.UI
         private long _paidBefore;
         private WorkSession _work;
         private FinanceSession _finance;
+        private UniversitySession _university;
+        private const string InternReview = "평가 좋음"; // 인턴이 끝나면 한 줄 (게시판 8). 합격률은 게시판 73이 적어요
 
         /// <summary>
         /// 세션, 규칙, 학교 데이터를 받아 만들어요.
@@ -59,6 +69,9 @@ namespace NthLife.UI
 
         /// <summary>돈 세션을 알려 줘요. 은퇴한 판의 둘째 칩에 사는 곳을 보여 줘요 (결정 522). 새 판이면 null이에요.</summary>
         public void SetFinance(FinanceSession finance) => _finance = finance;
+
+        /// <summary>대학 세션을 알려 줘요. 대학생 옷은 전공을 따라요 (게시판 31). 새 판마다 새 세션이에요.</summary>
+        public void SetUniversity(UniversitySession university) => _university = university;
 
         /// <summary>
         /// 칸을 시작한 직후(용돈·자연 감소 뒤) 값을 기억해요. 선택 결과의 "전" 값이에요.
@@ -106,8 +119,7 @@ namespace NthLife.UI
             int perYear = _rules.slots_per_year;
             int slot = yearDone ? _session.SlotsDone - 1 : _session.SlotsDone;
             bool campus = _session.IsUniversityPhase;
-            // 대학·취준 모습 그림은 아직 없어서 고교 모습을 써요 (제안). 고졸 취준도 "jobprep" 그림 키가 없어요.
-            string stage = campus || _session.IsJobPrepPhase ? "high" : _session.Stage;
+            (string stage, string track) = Look(slot);
             var data = new GradeScreenData
             {
                 Hud = GradeHud(slot),
@@ -115,8 +127,9 @@ namespace NthLife.UI
                 Gender = _session.Gender,
                 Stage = stage,
                 Campus = campus,
-                TownStage = _session.Stage,
-                Track = Places.TrackOf(_session.EnrolledSchoolId),
+                TownStage = _session.TownStage,
+                Track = track,
+                Home = _finance?.Housing.Stage ?? HomeStage.Parents,
                 Survival = Lines(s_survival, true),
                 Abilities = Lines(GaugeTypes.Abilities, false),
                 WarningHint = $"하나라도 {_rules.warning_threshold} 미만이면 경고",
@@ -126,6 +139,14 @@ namespace NthLife.UI
             };
             ApplyTendency(data, ClampSlot(slot) / perYear);
             return data;
+        }
+
+        // 그 칸의 겉모습 단계와 계열 (게시판 31). 해가 막 끝난 때는 끝난 해의 칸이라 졸업하기 전까지 교복이에요.
+        private (string Stage, string Track) Look(int slot)
+        {
+            return LookStage.Of(_session.Stage, slot >= _rules.years * _rules.slots_per_year,
+                _work != null && _work.IsRetired, _session.EnrolledSchoolId, _university?.Major?.id,
+                _work?.Career ?? Career.Developer);
         }
 
         /// <summary>
@@ -138,9 +159,10 @@ namespace NthLife.UI
             data.Hud.Time = (school != null ? school.name : "고교") + " 생활";
             data.Stage = "high";
             data.TownStage = "high";
+            data.Home = HomeStage.Parents;
             data.Track = Places.TrackOf(_session.EnrolledSchoolId);
             data.CharacterKey = CharacterKeys.For(_session.Gender, data.Stage);
-            data.ActionLabel = "처음으로";
+            data.ActionLabel = "마무리로";
             return data;
         }
 
@@ -155,7 +177,7 @@ namespace NthLife.UI
                 parts.Add($"{change.Name} {change.DeltaText}");
             }
 
-            return string.Join(" · ", parts);
+            return UiText.SlotFloat(string.Join(" · ", parts), JustInterned ? $"인턴 {InternReview}" : string.Empty);
         }
 
         /// <summary>
@@ -163,7 +185,18 @@ namespace NthLife.UI
         /// </summary>
         public ChoiceScreenData Choice(SlotStart slot, Action<ChoiceData> pick, Action rest)
         {
-            var data = new ChoiceScreenData { Hud = Hud(_session.SlotsDone), Survival = Lines(s_survival, true) };
+            var data = new ChoiceScreenData
+            {
+                Hud = Hud(_session.SlotsDone), Survival = Lines(s_survival, true),
+                Footnote = DecayNote(), // 위 게이지와 결과에 이미 들어간 감소예요 (게시판 20)
+            };
+            AddCards(data, slot, pick, rest);
+            NameChoice(data, slot.Options.Count);
+            return data;
+        }
+
+        private void AddCards(ChoiceScreenData data, SlotStart slot, Action<ChoiceData> pick, Action rest)
+        {
             foreach (ChoiceData option in slot.Options)
             {
                 data.Cards.Add(Card(option, slot.Affordable.Contains(option), pick));
@@ -178,8 +211,33 @@ namespace NthLife.UI
             {
                 data.Cards.Add(RestCard(rest));
             }
+        }
 
-            return data;
+        // 제목은 단계에, 부제는 보이는 카드 수에 맞춰요 (게시판 43). 학교의 계열 보기 셋뿐이면 기본 글자 그대로예요.
+        private void NameChoice(ChoiceScreenData data, int options)
+        {
+            bool jobPrep = _session.Stage == "jobprep";
+            if (jobPrep)
+            {
+                data.Title = "취업 준비, 이번엔 뭘 할까?";
+            }
+
+            if (jobPrep || options != 3 || data.Cards.Count != 3)
+            {
+                data.Subtitle = PickOne(data.Cards.Count);
+            }
+        }
+
+        private static string PickOne(int count)
+        {
+            switch (count)
+            {
+                case 2: return "둘 중 하나를 골라요";
+                case 3: return "셋 중 하나를 골라요";
+                case 4: return "넷 중 하나를 골라요";
+                case 5: return "다섯 중 하나를 골라요";
+                default: return "하나를 골라요";
+            }
         }
 
         /// <summary>
@@ -190,7 +248,7 @@ namespace NthLife.UI
             var data = new ResultScreenData
             {
                 Hud = Hud(_session.SlotsDone - 1),
-                Title = title,
+                Title = JustInterned ? $"{title} · {InternReview}" : title,
                 CategoryKey = categoryKey,
                 Footnote = Footnote(),
                 Notice = Notice(),
@@ -198,6 +256,10 @@ namespace NthLife.UI
             data.Changes = Changes(_moneyBefore);
             return data;
         }
+
+        // 막 끝난 칸이 인턴이었는지. 이어 한 판에서도 맞도록 선택 기록으로 봐요 (게시판 8).
+        private bool JustInterned => _session.Stage == "jobprep" && _session.History.Count > 0
+            && _session.History[_session.History.Count - 1].Label == _session.FindChoice(JobPrepRules.InternId)?.title;
 
         // Snapshot 뒤로 바뀐 게이지와 돈이에요. 돈은 moneyBefore부터 셈해요.
         private List<ChangeLine> Changes(long moneyBefore)
@@ -209,6 +271,7 @@ namespace NthLife.UI
             }
 
             AddChange(changes, "돈", moneyBefore, _session.Money, true);
+            AddHireRate(changes);
             return changes;
         }
 
@@ -313,7 +376,7 @@ namespace NthLife.UI
                 }
             }
 
-            return parts.Count == 0 ? "변화 없음" : string.Join(" · ", parts);
+            return parts.Count == 0 ? NoChange : string.Join(" · ", parts);
         }
 
         private static int Shown(int value, int slotInYear)
@@ -337,13 +400,30 @@ namespace NthLife.UI
             int study = slotIndex - _session.WorkSlots;
             int leaveYears = study >= _session.HighSchoolSlots ? _session.LeaveYears : 0;
             int workYears = _session.WorkSlots / _rules.slots_per_year;
-            return new HudData
+            var hud = new HudData
             {
                 Time = UiText.SlotTime(ClampSlot(study), _rules, _session.RetakeYears, leaveYears + workYears,
                     _session.UniversityYears),
                 Tier = _session.WealthTier,
                 Money = _session.Money,
             };
+            MarkRejoinPrep(hud, study);
+            return hud;
+        }
+
+        // 사직 뒤 취준은 신입과 다르게 적고, 지금 사는 집을 보여 줘요 (게시판 83-5).
+        private void MarkRejoinPrep(HudData hud, int study)
+        {
+            int before = _session.PrepYearsAtResign;
+            int prep = study / _rules.slots_per_year
+                - (_rules.years + _session.RetakeYears + _session.UniversityYears) + 1;
+            if (before == 0 || prep <= before)
+            {
+                return;
+            }
+
+            hud.Time = hud.Time.Replace($"취업 준비 {prep}년차", $"재취업 준비 {prep - before}년차");
+            hud.TierText = _finance == null ? string.Empty : UiText.HomeStageName(_finance.Housing.Stage);
         }
 
         // 은퇴한 판은 칸이 없어요: 지금 나이와 사는 곳만 보여요 (결정 522). 돈 세션이 없는 예전 세이브는 형편 그대로예요.
@@ -375,7 +455,7 @@ namespace NthLife.UI
             {
                 Time = UiText.WorkTime(age, _work.RankName, slotIndex % perYear),
                 Tier = _session.WealthTier,
-                TierText = UiText.CommuteName(_work.Commute),
+                TierText = UiText.CommuteChip(_work.Commute),
                 Money = _session.Money,
             };
         }
@@ -404,6 +484,7 @@ namespace NthLife.UI
                 {
                     Name = UiText.GaugeName(type),
                     Value = value,
+                    Max = max > _rules.gauge_max ? max : 0,
                     Color = UiTheme.GaugeColor(type),
                     Warning = warn && value < _rules.warning_threshold,
                 });
@@ -429,7 +510,15 @@ namespace NthLife.UI
                 return $"성향: 모범생 ({score})";
             }
 
-            return _session.Tendency.IsFree(threshold) ? $"성향: 자유로운 영혼 ({score})" : $"성향 점수 {score}";
+            if (_session.Tendency.IsFree(threshold))
+            {
+                return $"성향: 자유로운 영혼 ({score})";
+            }
+
+            // 문턱 아래는 손잡이가 가는 쪽을 말로 적어요 (게시판 20).
+            int points = _session.Tendency.Score;
+            string side = points > 0 ? "모범생" : "자유로운 영혼";
+            return points == 0 ? "성향: 한가운데" : $"성향: {side} 쪽 {Math.Abs(points)}";
         }
 
         private ChoiceCardData Card(ChoiceData choice, bool enabled, Action<ChoiceData> pick)
@@ -438,11 +527,44 @@ namespace NthLife.UI
             {
                 Title = choice.title,
                 CategoryKey = choice.category,
-                Cost = UiText.Won(SlotWeight.Preview(choice.cost.money, _session.SlotInYear)),
-                Effect = EffectText(choice.effects, _session.SlotInYear),
+                Cost = UiText.Won(-_session.SlotMoney(-choice.cost.money)),
+                Effect = CardEffect(choice),
                 Enabled = enabled,
                 Pick = () => pick(choice),
             };
+        }
+
+        // 취업 합격률의 경력 연수예요 (전체 근속, 첫 취업은 0).
+        private int CareerYears => _work?.TotalYears ?? 0;
+
+        // 게이지 효과 뒤에 합격률 효과(게시판 73)와 버는 돈(게시판 20)을 붙여요. 게이지가 안 바뀌면 그것만 적어요.
+        private string CardEffect(ChoiceData choice)
+        {
+            string effect = EffectText(choice.effects, _session.SlotInYear);
+            int chance = HiringRules.ChoiceBonus(choice.id, CareerYears);
+            effect = With(effect, chance == 0 ? null : $"{HireRate} {UiText.PercentPoint(chance)}");
+            int earn = _session.SlotMoney(choice.earn_money);
+            return With(effect, earn == 0 ? null : $"벌이 +{UiText.Number(earn)}원");
+        }
+
+        private static string With(string effect, string extra) =>
+            extra == null ? effect : effect == NoChange ? extra : $"{effect} · {extra}";
+
+        // 막 끝난 취준 칸이 합격률을 올렸으면 그 줄을 더해요. 이어 한 판에서도 맞도록 선택 기록의 이름으로 찾아요 (게시판 73).
+        private void AddHireRate(List<ChangeLine> list)
+        {
+            if (_session.Stage != "jobprep" || _session.History.Count == 0)
+            {
+                return;
+            }
+
+            string last = _session.History[_session.History.Count - 1].Label;
+            string id = Array.Find(s_hireChoices, choice => _session.FindChoice(choice).title == last);
+            int chance = HiringRules.ChoiceBonus(id, CareerYears);
+            if (chance > 0)
+            {
+                list.Add(new ChangeLine { Name = HireRate, Delta = chance, DeltaText = UiText.PercentPoint(chance) });
+            }
         }
 
         private ChoiceCardData RestCard(Action rest)
@@ -489,14 +611,38 @@ namespace NthLife.UI
             return sign + UiText.Number(Math.Abs(value));
         }
 
-        // 이번 칸에 실제로 받은 용돈과 줄어든 값이에요 (칸 날수 비례, 결정 390).
+        // 막 끝난 칸에 받은 용돈과 줄어든 값이에요 (칸 날수 비례, 결정 390). 0은 빼고, 직장인에게는 용돈이 없어요 (게시판 38).
         private string Footnote()
         {
-            int stamina = _session.SlotDecay(GaugeType.Stamina);
-            int mental = _session.SlotDecay(GaugeType.Mental);
-            int health = _session.SlotDecay(GaugeType.Health);
-            return $"이번 칸 용돈 +{UiText.Number(_session.SlotAllowance)}원\n자연 감소 "
-                + $"체력 −{stamina} · 멘탈 −{mental} · 건강 −{health}";
+            var lines = new List<string>();
+            if (_session.GetsAllowance && _session.SlotAllowance > 0)
+            {
+                string term = _session.IsVacation(Math.Max(0, _session.SlotsDone - 1)) ? "방학" : "이번 학기";
+                lines.Add($"{term} 용돈 +{UiText.Number(_session.SlotAllowance)}원");
+            }
+
+            string decay = DecayNote();
+            if (decay.Length > 0)
+            {
+                lines.Add(decay);
+            }
+
+            return string.Join("\n", lines);
+        }
+
+        private string DecayNote()
+        {
+            var parts = new List<string>();
+            foreach (GaugeType type in new[] { GaugeType.Stamina, GaugeType.Mental, GaugeType.Health })
+            {
+                int decay = _session.SlotDecay(type);
+                if (decay > 0)
+                {
+                    parts.Add($"{UiText.GaugeName(type)} −{decay}");
+                }
+            }
+
+            return parts.Count == 0 ? string.Empty : "자연 감소 " + string.Join(" · ", parts);
         }
 
         private string Notice()

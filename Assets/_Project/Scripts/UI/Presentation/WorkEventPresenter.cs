@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using NthLife.Life;
+using UnityEngine;
 
 namespace NthLife.UI
 {
@@ -15,6 +16,8 @@ namespace NthLife.UI
         public bool Enabled { get; set; } = true;
         /// <summary>골라져 있는지 (돈 메뉴의 기업 버튼처럼 눌러서 고른 칸을 강조할 때). 카드에서는 쓰지 않아요.</summary>
         public bool Selected { get; set; }
+        /// <summary>버튼 종류 (주요·보통·위험, 게시판 35).</summary>
+        public ButtonKind Kind { get; set; } = ButtonKind.Primary;
         /// <summary>눌렀을 때.</summary>
         public Action Click { get; set; } = () => { };
     }
@@ -31,8 +34,10 @@ namespace NthLife.UI
         public string Message { get; set; } = string.Empty;
         /// <summary>버튼들 (최대 8개: 메뉴에 [가족]·[은퇴하기]가 다 있으면 여덟이에요).</summary>
         public List<CardButton> Buttons { get; set; } = new List<CardButton>();
-        /// <summary>맨 아래 작은 줄 ("놓쳤을 때: 거절"). 없으면 빈 글자예요.</summary>
+        /// <summary>맨 아래 작은 줄. 없으면 빈 글자예요 (지금 쓰는 카드는 없어요).</summary>
         public string Footer { get; set; } = string.Empty;
+        /// <summary>제목 밑에 보이는 시킨 사람의 얼굴이에요. 없으면 null이에요 (게시판 47).</summary>
+        public Texture2D Face { get; set; }
         /// <summary>맨 아래 줄을 눌렀을 때.</summary>
         public Action FooterTap { get; set; } = () => { };
     }
@@ -44,22 +49,23 @@ namespace NthLife.UI
     public static class WorkEventPresenter
     {
         private const string Dot = " · ";
+        private const string LateLine = "\n늦어서 보상은 절반이에요";
 
-        /// <summary>강제 야근 카드: [받기][거절]과 맨 아래 "놓쳤을 때" 토글.</summary>
-        public static WorkCardData Overtime(OvertimeAnswer missed, Action accept, Action decline, Action toggle)
+        /// <summary>
+        /// 강제 야근 카드: [받기][거절]. later가 있으면 업무함에서 늦게 연 카드라 이로운 값이 절반이고 [나중에]가 있어요
+        /// (E-02). 아래 마감·장애·사직서 카드도 같아요.
+        /// </summary>
+        public static WorkCardData Overtime(Action accept, Action decline, Action later = null)
         {
-            string take = $"받기: 실적 {UiText.Signed(WorkRules.ForcedAcceptPerformance)}{Dot}"
+            bool late = later != null;
+            string take = $"받기: 실적 {Gain(WorkRules.ForcedAcceptPerformance, late)}{Dot}"
                 + $"멘탈 {UiText.Signed(WorkRules.ForcedAcceptMental)}{Dot}"
-                + $"상사 호감 {UiText.Signed(WorkRules.ForcedAcceptFavor)}{Dot}택시비 {UiText.Money(WorkRules.TaxiFare)}";
-            string refuse = $"거절: 상사 호감 {UiText.Signed(WorkRules.ForcedDeclineFavor)}{Dot}워라밸 {UiText.Signed(1)}";
-            return new WorkCardData
-            {
-                Title = UiText.WorkEventLabel(WorkEventKind.ForcedOvertime),
-                Message = take + "\n" + refuse,
-                Buttons = new List<CardButton> { Button("받기", accept), Button("거절", decline) },
-                Footer = "놓쳤을 때: " + (missed == OvertimeAnswer.Accept ? "받기" : "거절"),
-                FooterTap = toggle,
-            };
+                + $"상사 호감 {Gain(WorkRules.ForcedAcceptFavor, late)}\n"
+                + $"택시비 +{UiText.Money(WorkRules.Gain(WorkRules.TaxiFare, late))} 받음";
+            string refuse = $"거절: 상사 호감 {UiText.Signed(WorkRules.ForcedDeclineFavor)}{Dot}"
+                + $"워라밸 {UiText.Signed(WorkRules.DeclinedOvertimePoints)}";
+            return EventCard(WorkEventKind.ForcedOvertime, take + "\n" + refuse, later,
+                Button("받기", accept), Button("거절", decline));
         }
 
         /// <summary>야식 카드: 치킨·피자·컵라면 (인생 초안 3-4).</summary>
@@ -80,33 +86,54 @@ namespace NthLife.UI
         }
 
         /// <summary>마감 야근 카드: [도전하기][넘기기].</summary>
-        public static WorkCardData Deadline(Action start, Action skip)
+        public static WorkCardData Deadline(Action start, Action skip, Action later = null)
         {
-            string win = $"성공: 실적 {UiText.Signed(WorkRules.DeadlinePassPerformance)}{Dot}"
-                + $"{UiText.Money(WorkRules.DeadlineReward)}{Dot}상사 호감 {UiText.Signed(WorkRules.DeadlinePassFavor)}";
+            bool late = later != null;
+            string win = $"성공: 실적 {Gain(WorkRules.DeadlinePassPerformance, late)}{Dot}"
+                + $"{UiText.Money(WorkRules.Gain(WorkRules.DeadlineReward, late))}{Dot}"
+                + $"상사 호감 {Gain(WorkRules.DeadlinePassFavor, late)}";
             string lose = $"실패: 실적 {UiText.Signed(WorkRules.DeadlineFailPerformance)}{Dot}"
                 + $"평판 {UiText.Signed(WorkRules.DeadlineFailReputation)}";
-            return new WorkCardData
-            {
-                Title = UiText.WorkEventLabel(WorkEventKind.DeadlineOvertime),
-                Message = $"{(int)WorkRules.RushSeconds}초 안에 {WorkRules.RushGoal}번 눌러요\n{win}\n{lose}",
-                Buttons = new List<CardButton> { Button("도전하기", start), Button("넘기기", skip) },
-            };
+            return EventCard(WorkEventKind.DeadlineOvertime,
+                $"{(int)WorkRules.RushSeconds}초 안에 {WorkRules.RushGoal}번 눌러요\n{win}\n{lose}", later,
+                Button("도전하기", start), Button("넘기기", skip));
         }
 
-        /// <summary>서버 장애 카드: [대응하기].</summary>
-        public static WorkCardData Outage(Action handle)
+        /// <summary>서버 장애 카드: [바로 고치기]와, dig가 있으면 [원인까지 찾기] (게시판 47).</summary>
+        public static WorkCardData Outage(Action handle, Action later = null, Action dig = null)
         {
-            string fix = $"대응: 실적 {UiText.Signed(WorkRules.OutageFixPerformance)}{Dot}"
-                + $"평판 {UiText.Signed(WorkRules.OutageFixReputation)}";
-            string miss = $"놓치면: 실적 {UiText.Signed(WorkRules.OutageMissPerformance)}{Dot}"
-                + $"멘탈 {UiText.Signed(WorkRules.OutageMissMental)}";
-            return new WorkCardData
+            string fix = $"바로 고치기: 실적 {Gain(WorkRules.OutageFixPerformance, later != null)}{Dot}"
+                + $"평판 {Gain(WorkRules.OutageFixReputation, later != null)}";
+            var buttons = new List<CardButton> { Button("바로 고치기", handle) };
+            if (dig != null)
             {
-                Title = UiText.WorkEventLabel(WorkEventKind.ServerOutage),
-                Message = fix + "\n" + miss,
-                Buttons = new List<CardButton> { Button("대응하기", handle) },
+                fix += $"\n원인까지 찾기: 보상은 같고\n멘탈 {UiText.Signed(WorkRules.RootCauseMental)}{Dot}"
+                    + $"기술 부채 {UiText.Signed(-WorkRules.RootCauseDebt)}";
+                buttons.Add(Button("원인까지 찾기", dig));
+            }
+
+            return EventCard(WorkEventKind.ServerOutage, fix, later, buttons.ToArray());
+        }
+
+        private static string Line(string text) => text.Length == 0 ? string.Empty : text + "\n";
+
+        private static string Gain(int value, bool late) => UiText.Signed(WorkRules.Gain(value, late));
+
+        // 사건 카드의 틀이에요. 업무함에서 연 카드(later)면 늦었다는 줄과 [나중에]를 붙여요.
+        private static WorkCardData EventCard(
+            WorkEventKind kind, string message, Action later, params CardButton[] buttons)
+        {
+            var card = new WorkCardData
+            {
+                Title = UiText.WorkEventLabel(kind), Message = message, Buttons = new List<CardButton>(buttons),
             };
+            if (later != null)
+            {
+                card.Message += LateLine;
+                card.Buttons.Add(Button("나중에", later));
+            }
+
+            return card;
         }
 
         /// <summary>
@@ -114,23 +141,28 @@ namespace NthLife.UI
         /// [송별회]는 닫히고 까닭이 버튼 글자에 있어요. 문구는 초안이에요.
         /// </summary>
         public static WorkCardData Resignation(
-            string name, bool canFarewell, long farewellCost, Action interview, Action farewell)
+            string name, bool canFarewell, long farewellCost, Action interview, Action farewell, Action later = null,
+            string reason = "")
         {
             string talk = $"면담: 내 멘탈 {UiText.Signed(TeamRules.InterviewMental)}{Dot}"
                 + $"피로 {UiText.Signed(TeamRules.InterviewFatigue)}, 팀에 남아요";
-            string party = $"송별회: {UiText.Money(farewellCost)}{Dot}평판 {UiText.Signed(TeamRules.FarewellReputation)}";
-            return new WorkCardData
-            {
-                Title = UiText.WorkEventLabel(WorkEventKind.TeamResignation),
-                Message = $"팀원 {name}, 지쳐서 사직서를 냈어요\n{talk}\n{party}",
-                Buttons = new List<CardButton>
-                {
-                    Button($"면담{Dot}멘탈 {UiText.Signed(TeamRules.InterviewMental)}", interview),
-                    Button(canFarewell ? $"송별회{Dot}{UiText.Money(farewellCost)}" : $"송별회 불가{Dot}돈 부족",
-                        farewell, canFarewell),
-                },
-            };
+            string party = $"송별회: {UiText.Money(farewellCost)}{Dot}"
+                + $"평판 {Gain(TeamRules.FarewellReputation, later != null)}";
+            return EventCard(WorkEventKind.TeamResignation,
+                $"팀원 {name}, 지쳐서 사직서를 냈어요\n{Line(reason)}{talk}\n{party}", later,
+                Button($"면담{Dot}멘탈 {UiText.Signed(TeamRules.InterviewMental)}", interview),
+                Button(canFarewell ? $"송별회{Dot}{UiText.Money(farewellCost)}" : $"송별회 불가{Dot}돈 부족",
+                    farewell, canFarewell));
         }
+
+        /// <summary>동료의 부탁 카드예요: 보상 없이 직접 해야 해요 (E-04).</summary>
+        public static WorkCardData Favor(Action help, Action later) => new WorkCardData
+        {
+            Title = UiText.WorkEventLabel(WorkEventKind.ColleagueFavor),
+            Message = "지난번에 도와준 동료의 부탁이에요\n보상은 없고 직접 해야 해요\n"
+                + $"갚기 전에는 다시 부탁할 수 없어요\n도와주기: 멘탈 {UiText.Signed(WorkRules.FavorMental)}",
+            Buttons = new List<CardButton> { Button("도와주기", help), Button("나중에", later) },
+        };
 
         /// <summary>
         /// 주식 급등 소문 카드: [사러 가기](돈 메뉴 주식 탭을 그 기업으로)·[넘기기]. 글자는 콘텐츠 목록 RUMOR-01이에요
@@ -190,7 +222,7 @@ namespace NthLife.UI
             return new WorkCardData
             {
                 Title = "워라밸",
-                Message = $"워라밸 포인트 {work.LifePoints}점",
+                Message = $"워라밸 포인트 {work.LifePoints}점\n야근을 거절하면 {WorkRules.DeclinedOvertimePoints}점", // 게시판 58
                 Buttons = buttons,
             };
         }
@@ -207,14 +239,12 @@ namespace NthLife.UI
 
         /// <summary>
         /// 첫 입사 이사 카드: [본가에 남기][원룸 구하기][오피스텔] (결정 434·459, 구현계획_주거 H7). 보증금이 모자라면 그 버튼이
-        /// 꺼져요. 전세는 [집] 탭에서만 옮겨요. 글자는 제안이에요.
+        /// 꺼지고 줄에 까닭이 나와요 (게시판 56). 전세는 [집] 탭에서만 옮겨요. 글자는 제안이에요.
         /// </summary>
         public static WorkCardData MoveCard(HousingLedger housing, long money, Action<HomeStage> pick)
         {
-            string note = $"월세·관리비는 생활비(월급의 {WorkRules.LivingPercent}%) 안에서 나가요";
-            var lines = new List<string> { "회사 생활이 시작됐어요. 본가에 남을까요, 나가서 살까요?" };
-            lines.AddRange(new[] { HomeStage.Parents, HomeStage.OneRoom, HomeStage.Officetel }.Select(MoveLine));
-            lines.Add(note);
+            IEnumerable<string> lines = new[] { HomeStage.Parents, HomeStage.OneRoom, HomeStage.Officetel }
+                .Select(stage => MoveLine(stage, housing.Shortage(stage, money)));
             return new WorkCardData
             {
                 Title = "독립할까요?",
@@ -232,7 +262,7 @@ namespace NthLife.UI
         /// 집 사기 카드: 집값, 계약금·대출, 월 상환액·기간, 금리(신용 등급 기준)와 [사기][그만두기] (H15, 결정 460). 살 수 없으면
         /// [사기]가 꺼져요. 글자는 제안이에요.
         /// </summary>
-        public static WorkCardData BuyCard(HousePurchase p, int grade, Action buy, Action cancel)
+        public static WorkCardData BuyCard(HousePurchase p, int grade, int age, Action buy, Action cancel)
         {
             string rate = (p.Rate * 100).ToString("0.0", CultureInfo.InvariantCulture);
             var lines = new[]
@@ -241,8 +271,16 @@ namespace NthLife.UI
                 $"계약금 {UiText.Number(p.Down)}원{Dot}대출 {UiText.Number(p.Loan)}원",
                 $"월 상환액 {UiText.Number(p.Monthly)}원{Dot}{HousingRules.LoanMonths / 12}년",
                 $"연 {rate}% (신용 {grade}등급)",
+                PayoffLine(age + HousingRules.LoanMonths / 12),
             };
             return HouseCard("집 사기", lines, Button("사기", buy, p.CanBuy), cancel);
+        }
+
+        // 언제까지 갚는지. 은퇴 나이를 넘기면 그 뒤에도 나간다고 알려 줘요 (게시판 83-10).
+        private static string PayoffLine(int endAge)
+        {
+            string line = $"{endAge}세까지 갚아요";
+            return endAge > WorkRules.RetireAge ? line + Dot + "은퇴 뒤에도 매달 나가요" : line;
         }
 
         /// <summary>
@@ -272,9 +310,15 @@ namespace NthLife.UI
             };
         }
 
-        // "오피스텔: 매달 800,000원 · 보증금 1,000만 · 쉬기 회복 +5%"
-        private static string MoveLine(HomeStage stage)
+        // "오피스텔: 매달 800,000원 · 보증금 1,000만 · 쉬기 회복 +5%", 못 고르면 "오피스텔: 보증금이 300만 원 모자라요".
+        // 모자란 돈은 만 원 단위로 올려요 (버리면 그만큼 모아도 또 모자라요).
+        private static string MoveLine(HomeStage stage, long shortage)
         {
+            if (shortage > 0)
+            {
+                return $"{UiText.HomeStageName(stage)}: 보증금이 {UiText.ManEok(shortage + 9_999L)} 원 모자라요";
+            }
+
             var parts = new List<string> { $"매달 {UiText.Number(HousingRules.MonthlyCost[(int)stage])}원" };
             long deposit = HousingRules.Deposit[(int)stage];
             if (deposit > 0)

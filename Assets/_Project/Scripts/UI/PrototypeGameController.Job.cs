@@ -1,3 +1,4 @@
+using NthLife.Core;
 using NthLife.DataModels;
 using NthLife.Life;
 using UnityEngine;
@@ -27,6 +28,9 @@ namespace NthLife.UI
         private JobSearchSession _job;
         private JobPresenter _jobPresenter;
         private InterviewSession _quizRun; // 지금 풀고 있는 문항 묶음 (코딩 테스트 또는 면접)
+
+        // 지울 보기를 고르는 무작위예요. 문항·합격 굴림의 순서가 바뀌지 않게 따로 써요 (라이벌과 같아요).
+        private readonly IRandom _helpRandom = new SystemRandom(System.Environment.TickCount + 2);
 
         private ScreenView[] JobViews() => new ScreenView[] { _careerPick, _companyPick, _quiz, _applyResult, _hire };
 
@@ -124,8 +128,18 @@ namespace NthLife.UI
         private void ShowCompanyPick()
         {
             _companyPick.Bind(_jobPresenter.CompanyPick(
-                grade => Guarded(() => OnCompanyApply(grade)), () => Guarded(OnNextYear)));
+                grade => Guarded(() => OnCompanyApply(grade)), () => Guarded(OnNextYear), _work,
+                () => Guarded(OnBuySuit)));
             ShowOnly(_companyPick);
+        }
+
+        private void OnBuySuit()
+        {
+            if (_job.BuySuit())
+            {
+                SaveLifeIfAllowed();
+                ShowCompanyPick();
+            }
         }
 
         // [다음 해로]: 시즌을 끝내고 다음 해의 진로 고르기로 가요. 이직 시즌의 [그만 알아보기]는 마을로 돌아가요.
@@ -156,16 +170,52 @@ namespace NthLife.UI
         private void ShowQuiz(InterviewSession run, string title)
         {
             _quizRun = run;
-            _quiz.Bind(_jobPresenter.Quiz(run, title, index => Guarded(() => OnQuizAnswered(title, index))));
+            QuizScreenData quiz = _jobPresenter.Quiz(run, title, index => Guarded(() => OnQuizAnswered(title, index)),
+                () => Guarded(() => OnQuizHelp(title)), () => Guarded(() => OnQuizNext(title)));
+            if (_job.HasSuit && run == _job.Current?.Interview)
+            {
+                quiz.SuitLook = _look;
+                quiz.SuitGender = _session.Gender;
+            }
+
+            _quiz.Bind(quiz);
             ShowOnly(_quiz);
         }
 
-        // 문항마다 답 바로 뒤 저장해요: 꺼도 다음 문항부터예요 (결정 386, S3 ③).
+        // 문항마다 답 바로 뒤, 정답을 보여 주기 전에 저장해요: 꺼도 본 정답으로 답을 바꿀 수 없어요 (결정 386, 게시판 9).
         private void OnQuizAnswered(string title, int index)
         {
-            _quizRun.Answer(index);
-            SaveLifeIfAllowed();
-            if (!_quizRun.Done)
+            int right = _quizRun.CorrectCount;
+            if (_quizRun.TryAnswer(index))
+            {
+                HearAnswer(_quizRun, right);
+                SaveLifeIfAllowed();
+                AfterQuizStep(title);
+            }
+        }
+
+        // [다음]: 저장하지 않아요. 여기서 꺼지면 같은 정답을 한 번 더 볼 뿐이에요.
+        private void OnQuizNext(string title)
+        {
+            if (_quizRun.Next())
+            {
+                AfterQuizStep(title);
+            }
+        }
+
+        // [보기 지우기]: 쓴 도움을 바로 저장해서 껐다 켜도 다시 차지 않아요 (게시판 9).
+        private void OnQuizHelp(string title)
+        {
+            if (_quizRun.RemoveWrong(_helpRandom))
+            {
+                SaveLifeIfAllowed();
+                ShowQuiz(_quizRun, title);
+            }
+        }
+
+        private void AfterQuizStep(string title)
+        {
+            if (_quizRun.Showing)
             {
                 ShowQuiz(_quizRun, title);
             }
@@ -191,6 +241,7 @@ namespace NthLife.UI
         {
             HireResult result = _job.Decide();
             SaveLifeIfAllowed();
+            HearSuccess(result.Hired);
             ShowInterviewResult(result);
         }
 
@@ -226,7 +277,7 @@ namespace NthLife.UI
         // 코딩 테스트: 다음 문항, 다 풀었으면 점수를 매겨(아직 안 매겼을 때만) 결과 화면이에요.
         private void ResumeCodingTest(JobApplication app)
         {
-            if (!app.CodingTest.Done)
+            if (app.CodingTest.Showing)
             {
                 ShowQuiz(app.CodingTest, JobPresenter.CodingTitle);
                 return;
@@ -239,7 +290,7 @@ namespace NthLife.UI
         // 면접을 다 풀고 판정 전에 꺼졌으면 지금 처음으로 판정해요 (판정 뒤에는 Phase가 바뀌어 여기로 오지 않아요).
         private void ResumeInterview(JobApplication app)
         {
-            if (!app.Interview.Done)
+            if (app.Interview.Showing)
             {
                 ShowQuiz(app.Interview, JobPresenter.InterviewTitle(app.Company));
                 return;
@@ -310,7 +361,9 @@ namespace NthLife.UI
 
         private void ShowHire()
         {
-            _hire.Bind(_jobPresenter.Hire(() => Guarded(StartWork)));
+            HireScreenData hire = _jobPresenter.Hire(() => Guarded(StartWork));
+            hire.Dress = _grade.Map.DressLikeMe;
+            _hire.Bind(hire);
             ShowOnly(_hire);
         }
 

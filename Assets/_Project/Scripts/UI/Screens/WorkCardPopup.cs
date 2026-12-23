@@ -1,6 +1,7 @@
 using System;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace NthLife.UI
 {
@@ -14,37 +15,33 @@ namespace NthLife.UI
         // 버튼 글자 크기예요. 가장 긴 야식 버튼("컵라면 · 멘탈 +2 · 체력 +2 · 건강 −2")이 한 줄에 들어가게 기본(20)보다 작아요.
         private const float ButtonTextSize = 17f;
 
-        // 새로 그린 뒤 버튼을 받지 않는 시간(초, 실제 시간). 제안값 (구현계획_직장말풍선 최종 리뷰 Important 2).
-        private const float InputLockSeconds = 0.4f;
+        private const float GapHeight = 12f; // 위험한 버튼 위 틈 (시안 단위, 초안, 게시판 35)
 
         private static readonly TextAlignmentOptions s_center = TextAlignmentOptions.Center;
 
         [SerializeField] private TextMeshProUGUI _title;
         [SerializeField] private TextMeshProUGUI _message;
+        [SerializeField] private RawImage _face;
         [SerializeField] private ClayButton[] _buttons;
         [SerializeField] private ClayButton _footer;
 
-        private float _boundAt = float.NegativeInfinity;
-
-        /// <summary>지금 시각(초)을 주는 시계예요. 기본은 <see cref="Time.unscaledTime"/>이고, 테스트가 바꿔 끼워요.</summary>
-        public Func<float> Clock { get; set; } = () => Time.unscaledTime;
-
-        /// <summary>마지막으로 그리거나 보인 뒤 0.4초가 안 지나 버튼을 무시하는 중인지.</summary>
-        public bool InputLocked => Clock() - _boundAt < InputLockSeconds;
+        private RectTransform _gap; // 위험한 버튼 위의 틈 (실행할 때 만들어요)
 
         /// <summary>
         /// 값을 보여 줘요. 버튼은 필요한 만큼만 보이고, 맨 아래 줄은 글자가 있을 때만 보여요.
         /// </summary>
         public void Bind(WorkCardData data)
         {
-            _boundAt = Clock();
+            LockInput();
             _title.text = data.Title;
             _message.text = data.Message;
+            BindFace(data.Face);
             for (int i = 0; i < _buttons.Length; i++)
             {
                 BindButton(_buttons[i], i < data.Buttons.Count ? data.Buttons[i] : null);
             }
 
+            PlaceGap(data);
             bool hasFooter = !string.IsNullOrEmpty(data.Footer);
             _footer.gameObject.SetActive(hasFooter);
             _footer.SetLabel(data.Footer);
@@ -56,6 +53,7 @@ namespace NthLife.UI
         {
             RectTransform modal = ModalColumn(ui);
             _title = ui.Text(modal, string.Empty, TextStyle.Heading(26).Aligned(s_center));
+            _face = BuildFace(ui, modal);
             _message = ui.Text(modal, string.Empty, TextStyle.Body(14, UiTheme.SubInk).Aligned(s_center));
             _buttons = new ClayButton[WorkCardData.MaxButtons];
             for (int i = 0; i < _buttons.Length; i++)
@@ -68,25 +66,75 @@ namespace NthLife.UI
             UiFactory.Size(_footer, -1f, 40f);
         }
 
+        // 그림의 위쪽(머리와 어깨)만 잘라 보여요.
+        private static RawImage BuildFace(UiFactory ui, Transform modal)
+        {
+            RectTransform frame = ui.Node(modal, "Face");
+            UiFactory.Size(frame, -1f, 52f);
+            RectTransform picture = ui.Node(frame, "Picture");
+            picture.sizeDelta = new Vector2(UiFactory.Px(64f), UiFactory.Px(52f));
+            var image = picture.gameObject.AddComponent<RawImage>();
+            image.uvRect = new Rect(0f, 0.36f, 1f, 0.59f);
+            image.raycastTarget = false;
+            return image;
+        }
+
+        // shortcut: 이 변경 전에 저장된 씬에는 얼굴 칸이 없어요. 씬을 다시 만들면 보여요.
+        private void BindFace(Texture2D face)
+        {
+            if (_face == null)
+            {
+                return;
+            }
+
+            _face.texture = face;
+            _face.transform.parent.gameObject.SetActive(face != null);
+        }
+
         /// <inheritdoc />
         protected override void Wire()
         {
         }
 
-        // 보일 때(Show)도 다시 잠가요.
-        private void OnEnable() => _boundAt = Clock();
-
-        // 잠겨 있지 않을 때만 할 일을 불러요.
-        private Action Unlocked(Action action)
+        // 위험한 버튼은 위 버튼과 떨어뜨려요 (게시판 35). 첫 칸이면 틈이 필요 없어요.
+        private void PlaceGap(WorkCardData data)
         {
-            return () =>
+            int at = DangerIndex(data);
+            if (at > 0 && _gap == null)
             {
-                if (!InputLocked)
-                {
-                    action?.Invoke();
-                }
-            };
+                _gap = Ui.Node(_buttons[0].transform.parent, "틈");
+                UiFactory.Size(_gap, -1f, GapHeight);
+            }
+
+            if (_gap == null)
+            {
+                return;
+            }
+
+            _gap.gameObject.SetActive(at > 0);
+            if (at > 0)
+            {
+                _gap.SetAsLastSibling(); // 앞에 있던 틈이 번호를 밀지 않게
+                _gap.SetSiblingIndex(_buttons[at].transform.GetSiblingIndex());
+            }
         }
+
+        // 첫 칸이 아닌 위험 버튼의 번호예요. 없으면 -1이에요.
+        private int DangerIndex(WorkCardData data)
+        {
+            for (int i = 1; i < _buttons.Length && i < data.Buttons.Count; i++)
+            {
+                if (data.Buttons[i].Kind == ButtonKind.Danger)
+                {
+                    return i;
+                }
+            }
+
+            return -1;
+        }
+
+        // 보일 때(Show)도 다시 잠가요.
+        private void OnEnable() => LockInput();
 
         private void BindButton(ClayButton button, CardButton data)
         {
@@ -97,6 +145,7 @@ namespace NthLife.UI
             }
 
             button.SetLabel(data.Label);
+            button.SetKind(data.Kind);
             button.SetInteractable(data.Enabled);
             button.OnClick(Unlocked(data.Click));
         }

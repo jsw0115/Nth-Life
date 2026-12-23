@@ -75,6 +75,22 @@ namespace NthLife.Life
         /// <summary>정장 보정. 제안값 (TBD-005, 확인 필요).</summary>
         public const int SuitBonus = 1;
 
+        /// <summary>
+        /// 그 취준 보기 한 번이 더하는 합격률(%p)이에요. 합격률과 관계없는 보기는 0이에요 (게시판 73).
+        /// 인턴은 경력 보정 상한(CareerMax)까지만 올라요: 경력 5년부터는 0이에요.
+        /// </summary>
+        public static int ChoiceBonus(string choiceId, int careerYears)
+        {
+            switch (choiceId)
+            {
+                case JobPrepRules.InterviewStudyId: return InterviewStudyBonus;
+                case JobPrepRules.SuitId: return SuitBonus;
+                case JobPrepRules.InternId:
+                    return CareerBonus(careerYears, true) - CareerBonus(careerYears, false);
+                default: return 0;
+            }
+        }
+
         /// <summary>회사원 연습 한 단계당 보정. 제안값 (TBD-005, 확인 필요).</summary>
         public const int OfficePracticeBonus = 1;
 
@@ -89,6 +105,12 @@ namespace NthLife.Life
         public const int MaxRate = 95;
         public const int CodingQuestions = 10;
         public const int CodingPointsEach = 10;
+
+        /// <summary>시험 한 번에 쓸 수 있는 보기 지우기의 가장 큰 수 (게시판 9).</summary>
+        public const int MaxHelps = 3;
+
+        /// <summary>보기 지우기 한 번마다 필요한 진로 능력치: 30·60·90에 1·2·3번. 초안 (게시판 9).</summary>
+        public const int AbilityPerHelp = 30;
 
         /// <summary>고졸이 S·A에 지원하려면 필요한 경력 (설계 6-1, 결정 156).</summary>
         public const int HighSchoolTransferYears = 3;
@@ -144,12 +166,30 @@ namespace NthLife.Life
         /// <summary>표시 합격률 (회사 고르기 화면). 코딩 테스트 점수가 없으면 개발자도 0을 더해요.</summary>
         public static int ShownRate(HireProfile p, string companyGrade, int? codingScore)
         {
-            int rate = BaseRate(companyGrade) + UniversityBonus(p.UniversityGrade);
-            rate += p.VocationalPreferred ? VocationalPreferred : 0;
-            rate += Adjust(p.Ability) + CareerBonus(p) + Math.Min(p.Certificates * CertificateEach, CertificateMax);
-            rate += p.Career == Career.Developer && codingScore.HasValue ? Adjust(codingScore.Value) : 0;
-            rate += p.MajorMatch ? MajorMatchBonus : 0;
-            return Clamp(rate + ExtraBonus(p));
+            var rate = 0;
+            foreach (int part in RateParts(p, companyGrade, codingScore))
+            {
+                rate += part;
+            }
+
+            return Clamp(rate);
+        }
+
+        /// <summary>
+        /// 표시 합격률의 항목별 값이에요 (게시판 12). 순서: 기본, 대학, 취업학교, 능력, 경력, 자격증, 코딩, 전공,
+        /// 면접 스터디, 정장, 회사원 연습 (뒤의 셋은 이 구현에서 새로 더한 제안값).
+        /// </summary>
+        public static int[] RateParts(HireProfile p, string companyGrade, int? codingScore)
+        {
+            return new[]
+            {
+                BaseRate(companyGrade), UniversityBonus(p.UniversityGrade),
+                p.VocationalPreferred ? VocationalPreferred : 0, Adjust(p.Ability),
+                CareerBonus(p.CareerYears, p.Intern), Math.Min(p.Certificates * CertificateEach, CertificateMax),
+                p.Career == Career.Developer && codingScore.HasValue ? Adjust(codingScore.Value) : 0,
+                p.MajorMatch ? MajorMatchBonus : 0, p.InterviewStudy ? InterviewStudyBonus : 0,
+                p.Suit ? SuitBonus : 0, p.Career == Career.Office ? p.PracticeLevel * OfficePracticeBonus : 0,
+            };
         }
 
         /// <summary>최종 합격률 = 표시 합격률 + 지식 문제 + 성향 문제.</summary>
@@ -162,7 +202,12 @@ namespace NthLife.Life
         /// <summary>코딩 테스트·면접 보기 수 (결정 263).</summary>
         public static int OptionCount(string grade) => s_options[IndexOf(grade)];
 
-        /// <summary>면접 문항 수 (결정 251). 성향 문제 1개를 포함해요.</summary>
+        /// <summary>
+        /// 시험 한 번에 쓸 수 있는 보기 지우기 수예요. 게임에서 키운 진로 능력치로만 정해요 (결정 581, 게시판 9).
+        /// </summary>
+        public static int HelpCount(int ability) => Math.Max(0, Math.Min(MaxHelps, ability / AbilityPerHelp));
+
+        /// <summary>문제 은행에서 내는 면접 문항 수 (결정 251). 성향 문제 1개를 포함하고, 내 기록 질문 1개(게시판 10)는 따로예요.</summary>
         public static int InterviewQuestions(string grade) => s_questions[IndexOf(grade)];
 
         /// <summary>면접 지식 문제의 난이도 목록. 길이는 면접 문항 수 − 1이에요 (면접 설계 2장).</summary>
@@ -208,15 +253,8 @@ namespace NthLife.Life
         }
 
         // 경력 보정: 경력 연수 × 2 + 인턴 2, 최대 10 (구현 계획 R17).
-        private static int CareerBonus(HireProfile p) =>
-            Math.Min(p.CareerYears * CareerPerYear + (p.Intern ? InternCareer : 0), CareerMax);
-
-        // 이 구현에서 새로 더한 보정: 스터디, 정장, 회사원 연습 (제안값).
-        private static int ExtraBonus(HireProfile p)
-        {
-            int bonus = (p.InterviewStudy ? InterviewStudyBonus : 0) + (p.Suit ? SuitBonus : 0);
-            return bonus + (p.Career == Career.Office ? p.PracticeLevel * OfficePracticeBonus : 0);
-        }
+        private static int CareerBonus(int years, bool intern) =>
+            Math.Min(years * CareerPerYear + (intern ? InternCareer : 0), CareerMax);
 
         private static int IndexOf(string grade)
         {

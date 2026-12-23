@@ -8,7 +8,7 @@ namespace NthLife.UI
     /// <summary>
     /// 어른 마을 메뉴·상점·설정 카드에 보여 줄 값을 만들어요 (구현계획_어른메뉴 Task 3).
     /// 메뉴는 옷장·상점·업적·설정을 한 카드에서 고르고 (결정 377), 상점은 안내 카드 하나예요 (결정 378).
-    /// 코인과 옷은 결정 299, 놓친 강제 야근의 기본 대답은 결정 352예요. 값은 읽기만 해요.
+    /// 코인과 옷은 결정 299예요. 값은 읽기만 해요.
     /// </summary>
     public static class MenuPresenter
     {
@@ -16,11 +16,12 @@ namespace NthLife.UI
 
         private static readonly SettingKey[] s_settingKeys =
         {
-            SettingKey.Sound, SettingKey.Vibration, SettingKey.Notification, SettingKey.MissedOvertime,
+            // 알림은 아직 보내지 않아서 버튼을 숨겨요 (임시. 값과 코드는 남겨요).
+            SettingKey.Sound, SettingKey.Vibration, SettingKey.TextSize,
         };
 
         /// <summary>
-        /// 메뉴 카드: [옷장][상점][가족][업적][설정][이 판 포기하기][닫기]. family가 null이면 [가족]은 넣지 않아요
+        /// 메뉴 카드: [옷장][상점][가족][업적][설정][닫기][이 판 포기하기]. family가 null이면 [가족]은 넣지 않아요
         /// (직장 시기 돈 세션이 있을 때만 떠요, 구현계획_가족 Task 3). achievements가 null이면 [업적]은 넣지 않아요
         /// (업적 화면은 WU-17이 채워요, 결정 377). abandon이 null이면(판이 진행 중이 아니면) [이 판 포기하기]도 넣지 않아요
         /// (결정 433). retire는 [은퇴하기]·[은퇴 취소]예요 (없으면 null, 결정 161·439).
@@ -38,17 +39,20 @@ namespace NthLife.UI
                 buttons.Add(retire);
             }
 
-            AddIf(buttons, AbandonLabel, abandon);
+            // [닫기]만 주요 색이고 나머지는 보통이에요. 판 포기는 맨 아래에 위험 색으로 둬요 (게시판 35).
+            buttons.ForEach(button => button.Kind = ButtonKind.Secondary);
             buttons.Add(Button("닫기", close));
+            AddIf(buttons, AbandonLabel, abandon, ButtonKind.Danger);
             return new WorkCardData { Title = "메뉴", Message = $"{coins}코인을 가지고 있어요", Buttons = buttons };
         }
 
         // 누를 일이 있을 때만 버튼을 넣어요.
-        private static void AddIf(List<CardButton> buttons, string label, Action click)
+        private static void AddIf(List<CardButton> buttons, string label, Action click,
+            ButtonKind kind = ButtonKind.Primary)
         {
             if (click != null)
             {
-                buttons.Add(Button(label, click));
+                buttons.Add(Button(label, click, kind));
             }
         }
 
@@ -61,8 +65,11 @@ namespace NthLife.UI
             return new WorkCardData
             {
                 Title = AbandonLabel,
-                Message = "이 판을 포기할까요?\n코인과 업적은 남아요",
-                Buttons = new List<CardButton> { Button("포기하기", confirm), Button("취소", cancel) },
+                Message = "이 판을 포기할까요?\n코인과 업적은 남아요\n이 판에 쓴 환생석은 돌아오지 않아요",
+                Buttons = new List<CardButton>
+                {
+                    Button("포기하기", confirm, ButtonKind.Danger), Button("취소", cancel),
+                },
             };
         }
 
@@ -94,22 +101,34 @@ namespace NthLife.UI
         }
 
         /// <summary>
-        /// 설정 카드: 소리·진동·알림·놓친 강제 야근 버튼 넷과 [닫기]. 버튼을 누르면 그 키를 toggle로 넘겨요
+        /// 설정 카드: 소리·진동·글자 크기 버튼 셋과 [닫기]. 꺼진 것은 보통 색이에요 (게시판 37). 버튼을 누르면 그 키를 toggle로 넘겨요
         /// (값은 SettingsData 한 곳에만 있어요, 결정 352). 안내 문장은 제안 문구예요.
         /// </summary>
-        public static WorkCardData Settings(SettingsData s, Action<SettingKey> toggle, Action close)
+        public static WorkCardData Settings(SettingsData s, Action<SettingKey> toggle, Action close,
+            string version = "")
         {
             var buttons = new List<CardButton>();
             foreach (SettingKey key in s_settingKeys)
             {
                 SettingKey picked = key;
-                buttons.Add(Button(UiText.SettingLabel(key, s), () => toggle(picked)));
+                ButtonKind kind = SettingsRules.IsOn(s, key) ? ButtonKind.Primary : ButtonKind.Secondary;
+                buttons.Add(Button(UiText.SettingLabel(key, s), () => toggle(picked), kind));
             }
 
             buttons.Add(Button("닫기", close));
-            return new WorkCardData { Title = "설정", Message = "누르면 켜고 꺼요", Buttons = buttons };
+            return new WorkCardData
+            {
+                Title = "설정",
+                Message = $"누르면 켜고 꺼요\n버전 {version}",
+                Buttons = buttons,
+            };
         }
 
-        private static CardButton Button(string label, Action click) => WorkEventPresenter.Button(label, click);
+        private static CardButton Button(string label, Action click, ButtonKind kind = ButtonKind.Primary)
+        {
+            CardButton button = WorkEventPresenter.Button(label, click);
+            button.Kind = kind;
+            return button;
+        }
     }
 }

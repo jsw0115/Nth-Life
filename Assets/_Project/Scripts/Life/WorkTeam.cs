@@ -41,6 +41,9 @@ namespace NthLife.Life
 
         /// <summary>피로예요 (0~<c>TeamRules.FatigueMax</c>). 가득 차면 사직서를 내요.</summary>
         public int Fatigue { get; internal set; }
+
+        /// <summary>지금까지 맡긴 일의 수예요. 사직서 글이 달라져요 (게시판 74).</summary>
+        public int Delegated { get; internal set; }
     }
 
     /// <summary>일터 팀의 값 모델이에요: 팀원, 부서, 장비. WorkSession을 몰라요 (결정 561~564).</summary>
@@ -53,7 +56,7 @@ namespace NthLife.Life
         /// <summary>커피머신이 있을 때 피로를 안 올리고 지나간 해 수예요 (0~<c>TeamRules.CoffeeYears</c>-1).</summary>
         public int CoffeeTick { get; private set; }
 
-        /// <summary>다음에 쓸 이름 번호예요. 이름은 쓰고 나면 다시 쓰지 않아요.</summary>
+        /// <summary>다음에 쓸 이름 번호예요. 이름이 떨어지면 처음부터 다시 쓰고, 지금 있는 팀원의 이름은 건너뛰어요.</summary>
         public int NameCursor { get; private set; }
 
         public IReadOnlyList<TeamMember> Members => _members;
@@ -66,6 +69,12 @@ namespace NthLife.Life
             if (_members.Count >= TeamRules.MaxMembers)
             {
                 throw new InvalidOperationException("팀원은 최대 " + TeamRules.MaxMembers + "명이에요.");
+            }
+
+            // 맡길 때 이름 번호로 사람을 찾아서 같은 이름이 둘이면 안 돼요 (이름이 최대 인원보다 많아 늘 멈춰요).
+            while (IndexOf(NameCursor) >= 0)
+            {
+                NameCursor = (NameCursor + 1) % TeamRules.s_names.Length;
             }
 
             var member = new TeamMember(NameCursor);
@@ -85,6 +94,18 @@ namespace NthLife.Life
 
             _members[index].Dept = dept;
         }
+
+        /// <summary>index번 팀원에게 일을 맡겨요: 피로 +1(가득 차면 그대로)이고 맡긴 수를 세요. 번호가 틀리면 예외예요.</summary>
+        public void Delegate(int index)
+        {
+            CheckIndex(index);
+            TeamMember member = _members[index];
+            member.Fatigue = Math.Min(TeamRules.FatigueMax, member.Fatigue + 1);
+            member.Delegated++;
+        }
+
+        /// <summary>그 이름 번호 팀원의 번호예요. 떠났으면 -1이에요.</summary>
+        public int IndexOf(int nameIndex) => _members.FindIndex(m => m.NameIndex == nameIndex);
 
         /// <summary>장비를 갖춰요. 이미 있으면 그대로예요.</summary>
         public void Buy(Equipment equipment)
@@ -160,12 +181,13 @@ namespace NthLife.Life
             members_dept = _members.ConvertAll(m => (int)m.Dept).ToArray(),
             members_fatigue = _members.ConvertAll(m => m.Fatigue).ToArray(),
             members_name_index = _members.ConvertAll(m => m.NameIndex).ToArray(),
+            members_delegated = _members.ConvertAll(m => m.Delegated).ToArray(),
         };
 
         /// <summary>
         /// 저장 값이 맞는지 봐요: 팀원 수 0~최대, 부서와 장비 비트가 정해진 값, 이름 번호가 이름 목록 안, 커피 카운트 범위.
         /// 피로·이름 번호 배열은 null이나 빈 배열이면 예전 세이브라 괜찮고, 있으면 팀원 수와 같고 범위 안이어야 해요.
-        /// null은 팀 없음이에요.
+        /// 맡긴 수는 글에만 쓰여서 보지 않아요. null은 팀 없음이에요.
         /// </summary>
         public static bool IsValid(TeamSaveData save)
         {
@@ -246,7 +268,10 @@ namespace NthLife.Life
         {
             int first = save.name_cursor - save.members_dept.Length;
             int name = At(save.members_name_index, k, WrapName(first + k));
-            return new TeamMember(name, (Dept)save.members_dept[k], At(save.members_fatigue, k, 0));
+            var member = new TeamMember(name, (Dept)save.members_dept[k], At(save.members_fatigue, k, 0));
+            int[] delegated = save.members_delegated;
+            member.Delegated = delegated != null && k < delegated.Length ? Math.Max(0, delegated[k]) : 0;
+            return member;
         }
 
         // 이름 번호가 음수여도 목록 안으로 돌려요.

@@ -26,10 +26,10 @@ namespace NthLife.Tests
             SlotStart slot = session.BeginSlot();
             // 용돈과 비용은 칸 날수에 비례하고 돈 나머지 하나를 같이 써요 (결정 390).
             int carry = 0;
-            int allowance = SlotWeight.Apply(TestData.Rules().allowance_per_slot[Tier], 0, ref carry);
+            int allowance = SlotWeight.ApplyMoney(TestData.Rules().allowance_per_slot[Tier], 0, ref carry);
             Assert.That(session.Money, Is.EqualTo(allowance));
             session.Choose(slot.Affordable[0]);
-            Assert.That(session.Money, Is.EqualTo(allowance + SlotWeight.Apply(-30000, 0, ref carry)));
+            Assert.That(session.Money, Is.EqualTo(allowance + SlotWeight.ApplyMoney(-30000, 0, ref carry)));
         }
 
         [Test]
@@ -66,9 +66,9 @@ namespace NthLife.Tests
             table.choices[1].earn_money = 412800;
             SchoolLifeSession session = NewSession(table);
             int carry = 0; // 칸 날수 비례 (결정 390)
-            int allowance = SlotWeight.Apply(TestData.Rules().allowance_per_slot[Tier], 0, ref carry);
+            int allowance = SlotWeight.ApplyMoney(TestData.Rules().allowance_per_slot[Tier], 0, ref carry);
             ChooseCategory(session, "play");
-            Assert.That(session.Money, Is.EqualTo(allowance + SlotWeight.Apply(412800, 0, ref carry)));
+            Assert.That(session.Money, Is.EqualTo(allowance + SlotWeight.ApplyMoney(412800, 0, ref carry)));
             Assert.That(session.Gauges.Get(GaugeType.Stamina), Is.EqualTo(80 - 3 - 6));
         }
 

@@ -1,4 +1,6 @@
+using System;
 using System.Collections;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -15,9 +17,20 @@ namespace NthLife.UI
 
         private const float RiseDesign = 10f;
 
+        // 새로 그린 뒤 버튼을 받지 않는 시간(초, 실제 시간). 제안값 (구현계획_직장말풍선 최종 리뷰 Important 2).
+        private const float InputLockSeconds = 0.4f;
+
         [SerializeField] private bool _built;
         [SerializeField] private CanvasGroup _fade;
         [SerializeField] private RectTransform _rise;
+
+        private float _lockedAt = float.NegativeInfinity;
+
+        /// <summary>지금 시각(초)을 주는 시계예요. 기본은 <see cref="Time.unscaledTime"/>이고, 테스트가 바꿔 끼워요.</summary>
+        public Func<float> Clock { get; set; } = () => Time.unscaledTime;
+
+        /// <summary>마지막으로 <see cref="LockInput"/>을 부른 뒤 0.4초가 안 지나 버튼을 무시하는 중인지.</summary>
+        public bool InputLocked => Clock() - _lockedAt < InputLockSeconds;
 
         /// <summary>실행 중 동적 요소(카드 등)를 만들 때 쓰는 팩토리.</summary>
         protected UiFactory Ui { get; private set; }
@@ -32,6 +45,11 @@ namespace NthLife.UI
             {
                 Build(ui);
                 _built = true;
+            }
+
+            foreach (TMP_Text text in GetComponentsInChildren<TMP_Text>(true))
+            {
+                text.textPreprocessor = DotBinder.Instance; // 저장된 화면의 글자에도 붙여요 (저장되지 않는 값이에요)
             }
 
             if (Application.isPlaying)
@@ -86,6 +104,21 @@ namespace NthLife.UI
         {
             _fade = fade;
             _rise = rise;
+        }
+
+        /// <summary>잠깐 버튼을 받지 않아요. 앞 화면을 두 번 누른 손가락이 새로 그린 버튼을 누르지 않게요.</summary>
+        protected void LockInput() => _lockedAt = Clock();
+
+        /// <summary>잠겨 있지 않을 때만 할 일을 불러요.</summary>
+        protected Action Unlocked(Action action)
+        {
+            return () =>
+            {
+                if (!InputLocked)
+                {
+                    action?.Invoke();
+                }
+            };
         }
 
         /// <summary>숨겨요.</summary>
@@ -143,6 +176,11 @@ namespace NthLife.UI
     /// </summary>
     public abstract class PopupView : ScreenView
     {
+        /// <summary>어두운 배경 오브젝트 이름 (테스트·씬 확인용).</summary>
+        public const string DimName = "어두운 배경";
+
+        private const float SafeAreaReach = 200f; // 안전 영역 밖(노치·홈 막대)까지 덮게 넘치는 길이 (시안 단위, 게시판 27)
+
         /// <summary>
         /// 어두운 배경과 가운데 상자(폭 312)를 만들고 상자를 돌려줘요.
         /// </summary>
@@ -150,7 +188,11 @@ namespace NthLife.UI
         {
             var rect = (RectTransform)transform;
             UiFactory.Stretch(rect, 0f);
-            gameObject.AddComponent<Image>().color = UiTheme.Dim;
+            Image dim = ui.Picture(rect, DimName, null);
+            UiFactory.Stretch(dim.rectTransform, -SafeAreaReach);
+            dim.preserveAspect = false;
+            dim.color = UiTheme.Dim;
+            dim.raycastTarget = true; // 뒤 화면을 누르지 못하게 해요
             ClayBox modal = ui.Box(rect, "Modal", new BoxStyle(UiTheme.Surface, UiTheme.Ink, 24, 2, 5));
             modal.Rect.anchorMin = modal.Rect.anchorMax = new Vector2(0.5f, 0.5f);
             modal.Rect.sizeDelta = new Vector2(UiFactory.Px(312f), 0f);

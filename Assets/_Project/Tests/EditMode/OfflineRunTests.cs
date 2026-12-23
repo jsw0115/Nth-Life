@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using NthLife.DataModels;
 using NthLife.Gauges;
@@ -116,6 +117,33 @@ namespace NthLife.Tests
         private OfflineReport Run(long millis, FakeHost host = null) =>
             new OfflineRun(_loop, _school, _work, host ?? new FakeHost()).Run(millis);
 
+        // 요약에 보여 줄 게이지 변화예요 (게시판 46).
+        [Test]
+        public void ReportCountsGaugeChanges()
+        {
+            WorkRig();
+            int before = _school.Gauges.Get(GaugeType.Stamina);
+            OfflineReport report = Run(60L * 1000);
+            Assert.That(report.GaugeChanges[GaugeType.Stamina],
+                Is.EqualTo(_school.Gauges.Get(GaugeType.Stamina) - before));
+        }
+
+        // 멈춘 칸의 게이지가 돌아와 있으면 꺼 둔 진행도 화면처럼 저절로 풀고 이어 가요 (게시판 54).
+        [Test]
+        public void RecoveredPauseFlowsOfflineToo()
+        {
+            WorkRig();
+            SetGauge(_school, GaugeType.Mental, DangerMental);
+            _loop.Tap(Place.School);
+            Assert.That(_loop.Begin(), Is.EqualTo(SlotKind.Place));
+            _loop.Arrive();
+            Assert.That(_loop.Paused, Is.True);
+            Refill(_school);
+            OfflineReport report = Run(Millis(3));
+            Assert.That(_loop.Paused, Is.False);
+            Assert.That(report.Days, Is.GreaterThan(0));
+        }
+
         [Test]
         public void ElapsedRules()
         {
@@ -167,81 +195,48 @@ namespace NthLife.Tests
             Assert.That(_loop.Speed, Is.EqualTo(4f));
         }
 
+        // 꺼 둔 동안 온 일은 벌점 없이 업무함에 들어가고, 요약 줄은 원래 날짜예요 (결정 580, 게시판 48·72).
         [Test]
-        public void MissesEventsWithSetting()
+        public void MissedEventsGoToTheInbox()
         {
-            WorkSlotRig();
+            WorkSlotRig(Career.Developer);
+            _work.Events.Schedule(WorkEventKind.ServerOutage, 1);
             _work.Events.Schedule(WorkEventKind.ForcedOvertime, 3);
-            _work.MissedOvertime = OvertimeAnswer.Accept;
-            int performance = _work.Performance;
+            _work.Events.Schedule(WorkEventKind.DeadlineOvertime, 5);
+            (int, int, int) before = (_work.Performance, _work.BossFavor, _work.LifePoints);
             OfflineReport report = Run(Millis(8));
-            Assert.That(_work.Performance, Is.EqualTo(performance + WorkRules.ForcedAcceptPerformance));
-            Assert.That(_work.ForcedAccepted, Is.EqualTo(1));
-            Assert.That(report.Lines.Count, Is.EqualTo(1));
+            Assert.That((_work.Performance, _work.BossFavor, _work.LifePoints), Is.EqualTo(before));
+            Assert.That(_work.Inbox.Items.Select(i => i.Day), Is.EqualTo(new[] { 1, 3, 5 }));
             Assert.That(_work.Events.Active, Is.Null);
-        }
-
-        [Test]
-        public void MissedOvertimeGivesTaxiFare()
-        {
-            long baseline = MoneyAfterRun(false);
-            long withEvent = MoneyAfterRun(true);
-            Assert.That(withEvent - baseline, Is.EqualTo((long)WorkRules.TaxiFare));
-        }
-
-        private long MoneyAfterRun(bool withEvent)
-        {
-            WorkSlotRig();
-            if (withEvent)
+            Assert.That(report.Lines, Is.EqualTo(new[]
             {
-                _work.Events.Schedule(WorkEventKind.ForcedOvertime, 3);
-                _work.MissedOvertime = OvertimeAnswer.Accept;
-            }
-
-            Run(Millis(8));
-            return _school.Money;
+                "3월 2일 서버 장애 · 업무함에 넣었어요", "3월 4일 강제 야근 · 업무함에 넣었어요",
+                "3월 6일 마감 야근 · 업무함에 넣었어요",
+            }));
         }
 
         [Test]
-        public void DeclineIsDefault()
+        public void RumorMissedQuietly()
         {
             WorkSlotRig();
-            _work.Events.Schedule(WorkEventKind.ForcedOvertime, 3);
-            OfflineReport report = Run(Millis(8));
-            Assert.That(_work.LifePoints, Is.EqualTo(1));
-            Assert.That(report.Lines.Count, Is.EqualTo(1));
-        }
-
-        [Test]
-        public void DeadlineAndRumorMissedQuietly()
-        {
-            WorkSlotRig();
-            _work.Events.Schedule(WorkEventKind.DeadlineOvertime, 2);
             _work.Events.Schedule(WorkEventKind.StockRumor, 4);
-            int performance = _work.Performance;
             OfflineReport report = Run(Millis(8));
-            Assert.That(_work.Performance, Is.EqualTo(performance));
             Assert.That(_work.Events.Active, Is.Null);
             Assert.That(_work.Events.Waiting, Is.EqualTo(0));
-            Assert.That(report.Lines.Count, Is.EqualTo(1), "마감만 줄이 남고 소문은 조용히 지나가요");
-            Assert.That(report.OutageReports, Is.Empty);
+            Assert.That(_work.Inbox.Count, Is.EqualTo(0));
+            Assert.That(report.Lines, Is.Empty, "소문은 조용히 지나가요");
         }
 
         [Test]
-        public void MissedResignationMakesTheTiredMemberLeaveQuietly()
+        public void MissedResignationWaitsInTheInbox()
         {
             WorkSlotRig();
             AddTiredMembers(2);
-            _work.Team.Hire();
             _work.Events.Schedule(WorkEventKind.TeamResignation, 3);
-            int reputation = _work.Reputation;
             OfflineReport report = Run(Millis(8));
-            Assert.That(_work.Team.Members.Count, Is.EqualTo(2));
-            Assert.That(_work.Team.Members[0].Name, Is.EqualTo(TeamRules.s_names[1]));
-            Assert.That(report.Lines.Count, Is.EqualTo(1));
-            Assert.That(report.Lines[0], Does.EndWith($"팀원 {TeamRules.s_names[0]}, 사직서를 내고 조용히 떠났어요"));
-            Assert.That(_work.Reputation, Is.EqualTo(reputation));
-            Assert.That(_work.Events.Active, Is.Null);
+            Assert.That(_work.Team.Members.Count, Is.EqualTo(2), "연말까지 기다려요 (D-05)");
+            Assert.That(_work.Inbox.Items.Single().Kind, Is.EqualTo(WorkEventKind.TeamResignation));
+            Assert.That(report.Lines, Is.EqualTo(new[] { "3월 4일 사직서 · 업무함에 넣었어요" }));
         }
 
         [Test]
@@ -251,8 +246,26 @@ namespace NthLife.Tests
             _work.Team.Hire();
             _work.Events.Schedule(WorkEventKind.TeamResignation, 3);
             OfflineReport report = Run(Millis(8));
-            Assert.That(_work.Team.Members.Count, Is.EqualTo(1));
+            Assert.That(_work.Inbox.Count, Is.EqualTo(0));
             Assert.That(report.Lines, Is.Empty);
+        }
+
+        // 육아 칸으로 시작한 해의 사직서도 휴직이 끝난 칸에 한 번만 업무함에 와요. 그 날짜의 야근은 버려요.
+        [Test]
+        public void ResignationComesOnceAfterTheParentingSlot()
+        {
+            WorkRig();
+            AddTiredMembers(1);
+            _work.Events.Schedule(WorkEventKind.TeamResignation, 0);
+            _work.Events.Schedule(WorkEventKind.ForcedOvertime, 5);
+            _work.StartParentalLeave(1);
+            int leave = GameCalendar.DaysIn(0);
+            Run(Millis(leave - 1));
+            Assert.That(_loop.Kind, Is.EqualTo(SlotKind.Parenting));
+            Assert.That(_work.Inbox.Count, Is.EqualTo(0), "휴직 중에는 기다려요");
+            Run(Millis(20));
+            Assert.That(_work.OnParentalLeave, Is.False);
+            Assert.That(_work.Inbox.Items.Select(i => i.Kind), Is.EqualTo(new[] { WorkEventKind.TeamResignation }));
         }
 
         private void AddTiredMembers(int count)
@@ -266,43 +279,6 @@ namespace NthLife.Tests
             {
                 _work.Team.EndYear();
             }
-        }
-
-        [Test]
-        public void OutageReport()
-        {
-            (int performance, int mental, OfflineReport _) = OutageRun(false);
-            (int missedPerformance, int missedMental, OfflineReport report) = OutageRun(true);
-            Assert.That(missedPerformance - performance, Is.EqualTo(WorkRules.OutageMissPerformance));
-            Assert.That(missedMental - mental, Is.EqualTo(WorkRules.OutageMissMental));
-            Assert.That(report.OutageReports.Count, Is.EqualTo(1));
-            Assert.That(report.OutageReports[0], Does.EndWith("서버 장애를 놓쳤어요 (실적 −5, 멘탈 −5)"), "빼기는 −예요");
-        }
-
-        // 개발자가 장애 날(3일째)을 지난 뒤의 실적·멘탈이에요. 같은 판을 장애 없이 돌린 값과 견줘요.
-        private (int performance, int mental, OfflineReport report) OutageRun(bool withOutage)
-        {
-            WorkSlotRig(Career.Developer);
-            SetGauge(_school, GaugeType.Mental, 50);
-            if (withOutage)
-            {
-                _work.Events.Schedule(WorkEventKind.ServerOutage, 3);
-            }
-
-            OfflineReport report = Run(Millis(8));
-            return (_work.Performance, _school.Gauges.Get(GaugeType.Mental), report);
-        }
-
-        [Test]
-        public void SurvivalFloor()
-        {
-            WorkSlotRig();
-            SetGauge(_school, GaugeType.Mental, 12);
-            _work.Events.Schedule(WorkEventKind.ServerOutage, 0);
-            var host = new FakeHost { Watch = () => _school.Gauges.Get(GaugeType.Mental) };
-            Run(Millis(3), host);
-            Assert.That(host.WatchedPerDay[0], Is.EqualTo(OfflineRules.SurvivalFloor));
-            Assert.That(_school.IsEarlyEnded, Is.False);
         }
 
         [Test]

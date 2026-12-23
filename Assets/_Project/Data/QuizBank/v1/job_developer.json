@@ -1,7 +1,7 @@
 {
  "bank": "job_interview",
  "field": "developer",
- "version": 1,
+ "version": 2,
  "questions": [
   {
    "id": "JI-DEV-E-01",
@@ -12,10 +12,12 @@
     "스택",
     "큐",
     "배열",
-    "그래프",
+    "연결 리스트",
     "해시 테이블"
    ],
-   "answer_index": 0
+   "answer_index": 0,
+   "explanation": "스택은 접시 더미처럼 맨 위에 놓은 것부터 꺼내요.",
+   "template": "ji_dev_e_01"
   },
   {
    "id": "JI-DEV-E-02",
@@ -24,12 +26,14 @@
    "text": "버전 관리 도구에서 바뀐 내용을 하나의 기록으로 남기는 것은?",
    "options": [
     "커밋",
+    "브랜치",
+    "병합",
     "복제",
-    "충돌",
-    "저장소",
-    "로그인"
+    "태그"
    ],
-   "answer_index": 0
+   "answer_index": 0,
+   "explanation": "커밋은 그때까지 바뀐 내용을 하나의 기록으로 남겨요.",
+   "template": "ji_dev_e_02"
   },
   {
    "id": "JI-DEV-E-03",
@@ -43,7 +47,9 @@
     "403",
     "500"
    ],
-   "answer_index": 0
+   "answer_index": 0,
+   "explanation": "404는 요청한 페이지를 서버에서 찾지 못했다는 뜻이에요.",
+   "template": "ji_dev_e_03"
   },
   {
    "id": "JI-DEV-E-04",
@@ -53,11 +59,13 @@
    "options": [
     "기본 키",
     "외래 키",
-    "단축키",
-    "열 이름",
-    "정렬 기준"
+    "정렬 키",
+    "암호 키",
+    "열 이름"
    ],
-   "answer_index": 0
+   "answer_index": 0,
+   "explanation": "기본 키는 행마다 값이 달라서 한 행을 콕 집을 수 있어요.",
+   "template": "ji_dev_e_04"
   },
   {
    "id": "JI-DEV-E-05",
@@ -71,7 +79,9 @@
     "\"tho\"",
     "\"hon\""
    ],
-   "answer_index": 0
+   "answer_index": 0,
+   "explanation": "0번부터 3번 바로 앞까지 잘라서 \"pyt\" 3글자가 남아요.",
+   "template": "ji_dev_e_05"
   },
   {
    "id": "JI-DEV-E-06",
@@ -82,10 +92,12 @@
     "디버깅",
     "컴파일",
     "배포",
-    "백업",
-    "압축"
+    "리팩터링",
+    "빌드"
    ],
-   "answer_index": 0
+   "answer_index": 0,
+   "explanation": "디버깅은 오류(버그)를 없앤다는 데서 나온 말이에요.",
+   "template": "ji_dev_e_06"
   },
   {
    "id": "JI-DEV-E-07",
@@ -94,12 +106,14 @@
    "text": "도메인 이름을 IP 주소로 바꿔 주는 것은?",
    "options": [
     "DNS",
+    "DHCP",
     "HTTP",
     "방화벽",
-    "쿠키",
     "FTP"
    ],
-   "answer_index": 0
+   "answer_index": 0,
+   "explanation": "DNS는 도메인 이름으로 IP 주소를 찾아 주는 전화번호부 같아요.",
+   "template": "ji_dev_e_07"
   },
   {
    "id": "JI-DEV-E-08",
@@ -110,10 +124,12 @@
     "WHERE",
     "ORDER BY",
     "FROM",
-    "INSERT",
+    "SELECT",
     "GROUP BY"
    ],
-   "answer_index": 0
+   "answer_index": 0,
+   "explanation": "WHERE 뒤에 적은 조건에 맞는 행만 결과에 남아요.",
+   "template": "ji_dev_e_08"
   },
   {
    "id": "JI-DEV-E-09",
@@ -122,12 +138,14 @@
    "text": "HTTP와 비교해 HTTPS가 더해 주는 것은?",
    "options": [
     "통신 내용의 암호화",
-    "화면 크기의 자동 조절",
-    "서버 저장 공간의 확장",
-    "그림 파일의 자동 생성",
-    "비밀번호 없는 로그인"
+    "응답 데이터의 자동 압축",
+    "끊긴 연결의 자동 복구",
+    "서버 처리 속도의 향상",
+    "접속 기록의 자동 삭제"
    ],
-   "answer_index": 0
+   "answer_index": 0,
+   "explanation": "HTTPS는 주고받는 내용을 암호화해서 중간에 엿보지 못하게 해요.",
+   "template": "ji_dev_e_09"
   },
   {
    "id": "JI-DEV-E-10",
@@ -141,7 +159,9 @@
     "4",
     "6"
    ],
-   "answer_index": 0
+   "answer_index": 0,
+   "explanation": "banana에는 a가 세 번 나와서 n은 3이에요.",
+   "template": "ji_dev_e_10"
   },
   {
    "id": "JI-DEV-N-01",
@@ -155,7 +175,9 @@
     "삭제하면 저절로 크기 감소",
     "값을 넣으면 자동으로 정렬"
    ],
-   "answer_index": 0
+   "answer_index": 0,
+   "explanation": "배열은 칸이 나란히 있어서 번호만 알면 원소로 바로 가요.",
+   "template": "ji_dev_n_01"
   },
   {
    "id": "JI-DEV-N-02",
@@ -164,12 +186,14 @@
    "text": "두 사람이 같은 줄을 서로 다르게 고친 뒤 합칠 때 생기는 것은?",
    "options": [
     "병합 충돌",
-    "빌드 캐시",
-    "새 저장소",
-    "자동 백업",
-    "구문 강조"
+    "교착 상태",
+    "순환 참조",
+    "메모리 누수",
+    "스택 넘침"
    ],
-   "answer_index": 0
+   "answer_index": 0,
+   "explanation": "같은 줄을 다르게 고치면 어느 쪽을 쓸지 몰라 병합 충돌이 나요.",
+   "template": "ji_dev_n_02"
   },
   {
    "id": "JI-DEV-N-03",
@@ -183,7 +207,9 @@
     "내용을 반드시 암호화해요",
     "모든 기기에 한 번에 방송해요"
    ],
-   "answer_index": 0
+   "answer_index": 0,
+   "explanation": "TCP는 받았다는 답이 없으면 빠진 데이터를 다시 보내요.",
+   "template": "ji_dev_n_03"
   },
   {
    "id": "JI-DEV-N-04",
@@ -197,7 +223,9 @@
     "[1, 3]",
     "[3, 1, 2]"
    ],
-   "answer_index": 0
+   "answer_index": 0,
+   "explanation": "b는 a와 같은 목록이라 b에 넣은 3이 a에도 보여요.",
+   "template": "ji_dev_n_04"
   },
   {
    "id": "JI-DEV-N-05",
@@ -211,7 +239,9 @@
     "4",
     "5"
    ],
-   "answer_index": 0
+   "answer_index": 0,
+   "explanation": "80 이상은 95, 80, 88이라서 3개예요.",
+   "template": "ji_dev_n_05"
   },
   {
    "id": "JI-DEV-N-06",
@@ -225,7 +255,9 @@
     "큰 값부터 차례로 나와요",
     "잎 노드의 값만 나와요"
    ],
-   "answer_index": 0
+   "answer_index": 0,
+   "explanation": "중위 순회는 왼쪽, 자신, 오른쪽 순서라 작은 값부터 나와요.",
+   "template": "ji_dev_n_06"
   },
   {
    "id": "JI-DEV-N-07",
@@ -239,7 +271,9 @@
     "5",
     "6"
    ],
-   "answer_index": 0
+   "answer_index": 0,
+   "explanation": "2는 먼저 빠졌고, 남은 3과 1을 꺼내서 3 + 1 = 4예요.",
+   "template": "ji_dev_n_07"
   },
   {
    "id": "JI-DEV-N-08",
@@ -253,7 +287,9 @@
     "모든 입력을 더 빠르게 하기",
     "저장된 값을 암호화하기"
    ],
-   "answer_index": 0
+   "answer_index": 0,
+   "explanation": "인덱스는 책의 찾아보기처럼 원하는 행을 빨리 찾게 해 줘요.",
+   "template": "ji_dev_n_08"
   },
   {
    "id": "JI-DEV-N-09",
@@ -267,7 +303,9 @@
     "버블 정렬",
     "선택 정렬"
    ],
-   "answer_index": 0
+   "answer_index": 0,
+   "explanation": "너비 우선 탐색은 가까운 곳부터 봐서 가장 짧은 길을 먼저 찾아요.",
+   "template": "ji_dev_n_09"
   },
   {
    "id": "JI-DEV-N-10",
@@ -281,7 +319,9 @@
     "태그 붙이기",
     "임시 보관"
    ],
-   "answer_index": 0
+   "answer_index": 0,
+   "explanation": "풀 리퀘스트는 합치기 전에 변경을 봐 달라고 올리는 요청이에요.",
+   "template": "ji_dev_n_10"
   },
   {
    "id": "JI-DEV-H-01",
@@ -295,7 +335,9 @@
     "[2, 1]",
     "오류가 나요"
    ],
-   "answer_index": 0
+   "answer_index": 0,
+   "explanation": "기본값 목록은 한 번만 만들어져서 앞에서 넣은 1이 남아 있어요.",
+   "template": "ji_dev_h_01"
   },
   {
    "id": "JI-DEV-H-02",
@@ -309,7 +351,9 @@
     "SYN-ACK → SYN → ACK",
     "FIN → ACK → SYN"
    ],
-   "answer_index": 0
+   "answer_index": 0,
+   "explanation": "연결 요청 SYN, 수락 SYN-ACK, 확인 ACK의 세 번이에요.",
+   "template": "ji_dev_h_02"
   },
   {
    "id": "JI-DEV-H-03",
@@ -323,7 +367,9 @@
     "정해 둔 제약을 늘 만족해요",
     "가장 빠른 순서로 실행돼요"
    ],
-   "answer_index": 0
+   "answer_index": 0,
+   "explanation": "원자성은 작업을 쪼갤 수 없다는 뜻이라 모두 되거나 모두 취소돼요.",
+   "template": "ji_dev_h_03"
   },
   {
    "id": "JI-DEV-H-04",
@@ -337,7 +383,9 @@
     "6",
     "9"
    ],
-   "answer_index": 0
+   "answer_index": 0,
+   "explanation": "주문이 1번은 2건, 3번은 1건이고 없는 2번도 남아 2 + 1 + 1 = 4행이에요.",
+   "template": "ji_dev_h_04"
   },
   {
    "id": "JI-DEV-H-05",
@@ -351,7 +399,9 @@
     "5 3 8 1 4",
     "5 8 3 4 1"
    ],
-   "answer_index": 0
+   "answer_index": 0,
+   "explanation": "전위 순회는 자신, 왼쪽, 오른쪽 순서라 5 3 1 4 8이에요.",
+   "template": "ji_dev_h_05"
   },
   {
    "id": "JI-DEV-H-06",
@@ -365,7 +415,9 @@
     "[0, 0, 0]",
     "[1, 2, 3]"
    ],
-   "answer_index": 0
+   "answer_index": 0,
+   "explanation": "함수가 불릴 때의 i를 쓰는데, 반복이 끝난 i는 모두 2예요.",
+   "template": "ji_dev_h_06"
   },
   {
    "id": "JI-DEV-H-07",
@@ -377,9 +429,11 @@
     "O(log n)",
     "O(n)",
     "O(n log n)",
-    "O(2ⁿ)"
+    "O(n³)"
    ],
-   "answer_index": 0
+   "answer_index": 0,
+   "explanation": "기준값이 늘 가장 작은 값이라 하나씩만 줄어서 O(n²)이 돼요.",
+   "template": "ji_dev_h_07"
   },
   {
    "id": "JI-DEV-H-08",
@@ -393,7 +447,9 @@
     "내 컴퓨터에서만 이력 지우기",
     "작업 중인 변경 임시 보관하기"
    ],
-   "answer_index": 0
+   "answer_index": 0,
+   "explanation": "되돌리는 새 커밋을 만들면 이력은 그대로 두고 변경만 취소돼요.",
+   "template": "ji_dev_h_08"
   },
   {
    "id": "JI-DEV-H-09",
@@ -407,7 +463,9 @@
     "4",
     "5"
    ],
-   "answer_index": 0
+   "answer_index": 0,
+   "explanation": "가운데 값이 12, 23, 16 순서로 바뀌어 3번 만에 찾아요.",
+   "template": "ji_dev_h_09"
   },
   {
    "id": "JI-DEV-H-10",
@@ -421,7 +479,9 @@
     "확장성",
     "상속성"
    ],
-   "answer_index": 0
+   "answer_index": 0,
+   "explanation": "멱등성은 몇 번을 되풀이해도 결과가 같은 성질이에요.",
+   "template": "ji_dev_h_10"
   }
  ]
 }

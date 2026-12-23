@@ -74,6 +74,11 @@ namespace NthLife.UI
 
             string text = $"{market.Stocks[i].Name} {UiText.Number(price)}원 · {UiText.Number(market.Shares(i))}주 · "
                 + $"평가 {UiText.Number(market.Shares(i) * price)}원";
+            if (bars.Length < 2)
+            {
+                return new MoneyRow { Text = text + "\n그래프는 다음 달부터 나와요" }; // 막대 하나는 안 보여요 (게시판 57)
+            }
+
             return new MoneyRow { Text = text, Bars = bars };
         }
 

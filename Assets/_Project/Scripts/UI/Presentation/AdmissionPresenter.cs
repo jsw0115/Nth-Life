@@ -14,10 +14,15 @@ namespace NthLife.UI
     public sealed class AdmissionPresenter
     {
         /// <summary>정정당당 문구 (설계 4-2, 결정 247).</summary>
-        public const string FairPlayNotice = "이 시험은 실력으로만 결정됩니다. 유료 아이템과 광고 보상은 적용되지 않습니다.";
+        public const string FairPlayNotice = "이 시험은 실력으로만 결정돼요. 유료 아이템과 광고 보상은 적용되지 않아요.";
 
         private static readonly string[] s_trackKeys = { SuneungRules.Science, SuneungRules.Humanities, SuneungRules.Arts };
-        private static readonly string[] s_areaNames = { "국어", "수학", "영어", "탐구" };
+        // 영역마다 규칙 한두 줄이에요 (게시판 14, 문구는 제안).
+        private static readonly string[] s_rules =
+        {
+            "문제에 맞는 낱말이 땅에 닿기 전에 눌러요.", "계산하고 맞는 답을 눌러요.",
+            "그림과 영어 낱말을 하나씩 눌러 짝을 맞춰요.", "위에 나온 그림과 같은 그림만 모두 눌러요.",
+        };
 
         private readonly SchoolLifeSession _session;
         private readonly AdmissionSession _admission;
@@ -50,7 +55,8 @@ namespace NthLife.UI
         public TrackPickScreenData TrackPick(Action<string> pick)
         {
             string recommended = _admission.DefaultTrack();
-            var data = new TrackPickScreenData { Hud = Hud("고교 졸업") };
+            var data = new TrackPickScreenData { Hud = Hud("고3 겨울") };
+            MarkRetake(data);
             foreach (string key in s_trackKeys)
             {
                 string captured = key;
@@ -64,23 +70,111 @@ namespace NthLife.UI
             return data;
         }
 
+        /// <summary>등급 기준 한 줄이에요. 모의고사와 수능 결과가 같은 줄을 써요 (게시판 14).</summary>
+        public static string CutLine(bool artsMajor, bool oldScale)
+        {
+            double[] cuts = SuneungRules.Cuts(artsMajor, oldScale);
+            return $"{SuneungRules.MaxScore}점 만점 · "
+                + string.Join(" · ", cuts.Select((cut, i) => $"{SuneungRules.Grades[i]} {cut:0.#}")) + "점부터";
+        }
+
+        /// <summary>지금 볼 영역의 규칙 카드예요. 누를 때 할 일은 컨트롤러가 채워요.</summary>
+        public ExamAreaScreenData ExamArea()
+        {
+            IReadOnlyList<int> done = _admission.ExamScores;
+            string scores = string.Join(" · ", done.Select((score, i) => $"{SuneungRules.AreaNames[i]} {score}점"));
+            return new ExamAreaScreenData
+            {
+                Hud = Hud("수능"), Notice = FairPlayNotice,
+                Title = $"수능 {done.Count + 1}교시 · {SuneungRules.AreaNames[done.Count]}",
+                Rule = $"{s_rules[done.Count]}\n{SuneungPlayRules.Seconds:0}초 동안 봐요. 틀리면 맞힌 수에서 하나 빼요.\n"
+                    + $"시간 제한 없이 풀면 {SuneungPlayRules.FreeQuestions}문제, 최고 {SuneungPlayRules.FreeMaxScore}점이에요.",
+                DoneText = done.Count == 0 ? string.Empty : "끝낸 영역: " + scores,
+                LastChanceText = _admission.AreaStarts == 0
+                    ? string.Empty : "도중에 또 끄면 이 영역은 맡기기 점수로 끝나요.",
+            };
+        }
+
+        /// <summary>방금 끝낸 영역의 채점 카드예요. game이 null이면 맡긴 영역이에요.</summary>
+        public ExamOutcomeData ExamOutcome(int area, SuneungGame game)
+        {
+            bool last = _admission.Phase == AdmissionPhase.ExamResult;
+            int score = last ? _admission.Exam.Inquiry : _admission.ExamScores[area];
+            return new ExamOutcomeData
+            {
+                Headline = $"{SuneungRules.AreaNames[area]} {score}점",
+                Detail = game == null ? "맡겨서 능력치만큼 풀었어요"
+                    : $"맞힘 {game.Right} · 틀림 {game.Wrong} → 시험 {game.Score}점\n능력치와 반씩 섞은 점수예요",
+                ButtonLabel = last ? "수능 결과 보기" : "다음 영역으로",
+            };
+        }
+
+        // 재수 뒤 수능은 졸업 뒤예요 (게시판 83-2).
+        private void MarkRetake(TrackPickScreenData data)
+        {
+            int retakes = _session.RetakeYears;
+            if (retakes <= 0)
+            {
+                return;
+            }
+
+            data.Hud = Hud($"재수 {retakes}년 끝");
+            data.Title = $"재수 {retakes}년 끝!";
+            data.Subtitle = "수능 전에 어느 쪽으로 준비할지 골라요";
+        }
+
         /// <summary>수능 결과. 영역 4개와 점수, 등급이에요.</summary>
         public ExamResultScreenData ExamResult()
         {
             SuneungResult exam = _admission.Exam;
-            double[] weights = exam.Track == SuneungRules.Science ? SuneungRules.ScienceWeights : SuneungRules.EqualWeights;
+            double[] weights = SuneungRules.Weights(exam.Track);
             int[] scores = { exam.Korean, exam.Math, exam.English, exam.Inquiry };
             var data = new ExamResultScreenData
             {
                 Hud = Hud("수능"), Notice = FairPlayNotice, TrackName = TrackName(exam.Track),
-                ScoreText = $"수능 점수 {exam.Score:0.0}", Grade = exam.Grade,
+                ScoreText = $"수능 점수 {exam.Score:0.0}점 / {SuneungRules.MaxScore}점", Grade = exam.Grade,
+                CutText = CutLine(false, exam.OldScale), GrowthText = GrowthText(),
+                PracticalText = exam.Track == SuneungRules.Arts ? PracticalText(exam) : string.Empty,
             };
             for (int i = 0; i < scores.Length; i++)
             {
-                data.Areas.Add(new ExamAreaLine { Name = s_areaNames[i], Score = scores[i], Weight = $"비중 ×{weights[i]:0.#}" });
+                data.Areas.Add(new ExamAreaLine
+                {
+                    Name = SuneungRules.AreaNames[i], Score = scores[i], Weight = $"비중 ×{weights[i]:0.#}",
+                });
             }
 
             return data;
+        }
+
+        private int Practical => _session.Gauges.Get(SuneungSystem.PracticalAbility(_session.Gauges));
+
+        // 실기와, 실기를 섞은 예체능 지원 점수예요 (게시판 81).
+        private string PracticalText(SuneungResult exam)
+        {
+            double score = SuneungSystem.ArtsScore(exam.Score, _session.Gauges);
+            string ability = UiText.GaugeName(SuneungSystem.PracticalAbility(_session.Gauges));
+            return $"실기({ability}) {Practical}점 · 예체능 지원은 수능과 반씩 섞어 {score:0.0}점 "
+                + $"{SuneungSystem.GradeOf(score, true, exam.OldScale)}등급";
+        }
+
+        // 고1에 시작한 값보다 가장 많이 오른 능력치예요. 값이 같으면 앞의 것이에요.
+        private string GrowthText()
+        {
+            GaugeType best = GaugeTypes.Abilities.OrderByDescending(Growth).First();
+            return Growth(best) > 0 ? $"고교 동안 가장 많이 오른 능력: {UiText.GaugeName(best)} +{Growth(best)}" : string.Empty;
+        }
+
+        private int Growth(GaugeType type) => _session.Gauges.Get(type) - _session.StartAbility(type);
+
+        // "수능 20.4 + 실기 28 → 24.2 (반씩 · B 기준 24.5)". 기준은 한 등급 위이고, S면 S 기준이에요 (게시판 81).
+        private string ArtsScoreText(MajorOption option)
+        {
+            SuneungResult exam = _admission.Exam;
+            int above = Math.Max(0, Array.IndexOf(SuneungRules.Grades, option.Grade) - 1);
+            double cut = SuneungRules.Cuts(true, exam.OldScale)[above];
+            return $"수능 {exam.Score:0.0} + 실기 {Practical} → {option.Score:0.0} "
+                + $"(반씩 · {SuneungRules.Grades[above]} 기준 {cut:0.0})";
         }
 
         /// <summary>전공 4개와 지원 가능한 대학, 전문대 안내.</summary>
@@ -107,6 +201,11 @@ namespace NthLife.UI
         public EnrollResultScreenData EnrollResult()
         {
             var data = new EnrollResultScreenData { Hud = Hud("입학") };
+            if (_admission.RetakeCount == 0)
+            {
+                data.Lines.Add("고등학교를 졸업했어요"); // 졸업 말은 수능 결과 뒤에 해요 (게시판 45)
+            }
+
             if (_admission.SkippedCollege)
             {
                 data.Headline = "진학 안 함";
@@ -115,6 +214,12 @@ namespace NthLife.UI
                 return data;
             }
 
+            ApplyAdmitted(data);
+            return data;
+        }
+
+        private void ApplyAdmitted(EnrollResultScreenData data)
+        {
             UniversityData university = _table.universities.First(u => u.id == _admission.EnrolledUniversityId);
             MajorData major = _table.majors.FirstOrDefault(m => m.id == _admission.EnrolledMajorId);
             data.Headline = "합격!";
@@ -124,8 +229,6 @@ namespace NthLife.UI
             {
                 data.Lines.Add($"재수 {_admission.RetakeCount}번 끝에 들어갔어요");
             }
-
-            return data;
         }
 
         /// <summary>최종 요약에 넣을 한 줄 ("입학: B급 대학(가칭) 공대", "진학 안 함").</summary>
@@ -146,21 +249,28 @@ namespace NthLife.UI
             var card = new MajorCardData
             {
                 Name = option.Major.name, GradeText = $"{option.Grade}급",
+                ScoreText = option.Major.track == SuneungRules.Arts ? ArtsScoreText(option) : string.Empty,
                 BonusText = option.Bonus > 0 ? $"{school.name} 가산 +{option.Bonus}%p" : string.Empty,
             };
             foreach (UniversityData university in option.Universities)
             {
-                string universityId = university.id;
-                string majorId = option.Major.id;
-                int odds = UniversitySystem.Odds(option.Grade, university, option.Bonus, 0);
-                card.Universities.Add(new UniversityRowData
-                {
-                    Name = university.name, GradeText = $"{university.grade}급", OddsText = $"합격률 {odds}%",
-                    Pick = () => apply(universityId, majorId),
-                });
+                card.Universities.Add(UniversityRow(option, university, apply));
             }
 
             return card;
+        }
+
+        private static UniversityRowData UniversityRow(
+            MajorOption option, UniversityData university, Action<string, string> apply)
+        {
+            int odds = UniversitySystem.Odds(option.Grade, university, option.Bonus, 0);
+            int plain = UniversitySystem.Odds(option.Grade, university, 0, 0); // 가산 없는 원래 확률 (게시판 20)
+            string before = plain == odds ? string.Empty : $" (가산 전 {plain}%)";
+            return new UniversityRowData
+            {
+                Name = university.name, GradeText = $"{university.grade}급", OddsText = $"합격률 {odds}%{before}",
+                Pick = () => apply(university.id, option.Major.id),
+            };
         }
 
         private HudData Hud(string time)

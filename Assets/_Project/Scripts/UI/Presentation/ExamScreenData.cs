@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using NthLife.Life;
 
 namespace NthLife.UI
 {
@@ -21,10 +22,50 @@ namespace NthLife.UI
     /// <summary>진로 성향 고르기 (수능 선택과목 자리).</summary>
     public sealed class TrackPickScreenData
     {
+        /// <summary>제목 (게시판 45·83-2).</summary>
+        public string Title { get; set; } = "고3 겨울 · 수능을 준비해요";
+        /// <summary>부제.</summary>
+        public string Subtitle { get; set; } = "어느 쪽으로 준비할지 골라요";
         /// <summary>칩 줄.</summary>
         public HudData Hud { get; set; } = new HudData();
         /// <summary>카드 3개.</summary>
         public List<TrackCardData> Tracks { get; set; } = new List<TrackCardData>();
+    }
+
+    /// <summary>수능 영역 하나를 시작하기 전의 규칙 카드 (게시판 14).</summary>
+    public sealed class ExamAreaScreenData
+    {
+        /// <summary>칩 줄.</summary>
+        public HudData Hud { get; set; } = new HudData();
+        /// <summary>"수능 1교시 · 국어".</summary>
+        public string Title { get; set; } = string.Empty;
+        /// <summary>놀이 규칙 한두 줄.</summary>
+        public string Rule { get; set; } = string.Empty;
+        /// <summary>끝낸 영역의 점수 ("끝낸 영역: 국어 52점"). 없으면 빈 글자예요.</summary>
+        public string DoneText { get; set; } = string.Empty;
+        /// <summary>마지막 기회라는 한 줄. 아니면 빈 글자예요.</summary>
+        public string LastChanceText { get; set; } = string.Empty;
+        /// <summary>정정당당 문구.</summary>
+        public string Notice { get; set; } = string.Empty;
+        /// <summary>놀이를 새로 만들어요 (true면 시간 제한 없는 방식).</summary>
+        public Func<bool, SuneungGame> NewGame { get; set; }
+        /// <summary>[맡기기]를 눌렀을 때.</summary>
+        public Action Delegate { get; set; } = () => { };
+        /// <summary>놀이가 끝났을 때. 한 번만 와요.</summary>
+        public Action<SuneungGame> Finish { get; set; } = game => { };
+    }
+
+    /// <summary>수능 영역 하나를 끝낸 뒤의 채점 카드 (게시판 14).</summary>
+    public sealed class ExamOutcomeData
+    {
+        /// <summary>"국어 52점".</summary>
+        public string Headline { get; set; } = string.Empty;
+        /// <summary>점수가 나온 까닭.</summary>
+        public string Detail { get; set; } = string.Empty;
+        /// <summary>버튼 글자.</summary>
+        public string ButtonLabel { get; set; } = string.Empty;
+        /// <summary>버튼을 눌렀을 때.</summary>
+        public Action Next { get; set; } = () => { };
     }
 
     /// <summary>수능 영역 한 줄.</summary>
@@ -49,11 +90,17 @@ namespace NthLife.UI
         public string TrackName { get; set; } = string.Empty;
         /// <summary>영역 4개.</summary>
         public List<ExamAreaLine> Areas { get; set; } = new List<ExamAreaLine>();
-        /// <summary>수능 점수 글자.</summary>
+        /// <summary>수능 점수 글자 ("수능 점수 47.5점 / 100점").</summary>
         public string ScoreText { get; set; } = string.Empty;
         /// <summary>수능 등급 ("B").</summary>
         public string Grade { get; set; } = string.Empty;
-        /// <summary>소꿉친구 라이벌의 수능 한 줄. 라이벌이 없으면 빈 글자예요.</summary>
+        /// <summary>등급 기준 한 줄 (게시판 14).</summary>
+        public string CutText { get; set; } = string.Empty;
+        /// <summary>실기와 예체능 지원 점수 (게시판 81). 예체능 성향이 아니면 빈 글자예요.</summary>
+        public string PracticalText { get; set; } = string.Empty;
+        /// <summary>고교 동안 가장 많이 오른 능력 (게시판 14). 오른 것이 없으면 빈 글자예요.</summary>
+        public string GrowthText { get; set; } = string.Empty;
+        /// <summary>소꿉친구 라이벌의 수능과 나와의 차이. 라이벌이 없으면 빈 글자예요.</summary>
         public string RivalText { get; set; } = string.Empty;
     }
 
@@ -77,6 +124,8 @@ namespace NthLife.UI
         public string Name { get; set; } = string.Empty;
         /// <summary>이 전공으로 지원할 때의 등급 글자 ("B급").</summary>
         public string GradeText { get; set; } = string.Empty;
+        /// <summary>지원 점수 계산 (게시판 81). 수능만 보는 전공은 빈 글자예요.</summary>
+        public string ScoreText { get; set; } = string.Empty;
         /// <summary>대입 가산 글자 ("과학고 가산 +3%p"). 없으면 빈 글자.</summary>
         public string BonusText { get; set; } = string.Empty;
         /// <summary>지원할 수 있는 대학.</summary>
@@ -103,6 +152,8 @@ namespace NthLife.UI
     /// <summary>입학 결과.</summary>
     public sealed class EnrollResultScreenData
     {
+        /// <summary>축하 화면의 캐릭터를 지금 모습으로 입혀요. 비면 캐릭터 없이 보여 줘요 (게시판 16).</summary>
+        public Action<CharacterRig> Dress { get; set; }
         /// <summary>칩 줄.</summary>
         public HudData Hud { get; set; } = new HudData();
         /// <summary>윗줄 ("합격!", "진학 안 함").</summary>

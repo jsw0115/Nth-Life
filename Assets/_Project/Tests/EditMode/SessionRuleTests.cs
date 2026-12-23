@@ -101,11 +101,12 @@ namespace NthLife.Tests
             ChooseFirstStudy(session);
             Assert.That(session.IsEarlyEnded, Is.False);
             long money = session.Money;
+            int allowance = session.SlotMoney(TestData.Rules().allowance_per_slot[2]);
             SlotStart hospital = session.BeginSlot();
             Assert.That(hospital.IsHospital, Is.True);
             Assert.That(session.Money, Is.EqualTo(money + session.SlotAllowance));
-            Assert.That(session.SlotAllowance, Is.EqualTo(SlotWeight.Preview(TestData.Rules().allowance_per_slot[2], 1))
-                .Within(1), "용돈은 여름 칸 날수에 비례해요 (결정 390)");
+            Assert.That(session.SlotAllowance,
+                Is.EqualTo(allowance).Within(1), "용돈은 여름 칸 날수에 비례해요 (결정 390)");
             session.ConfirmHospital();
             int decay = session.SlotDecay(GaugeType.Stamina);
             Assert.That(session.Gauges.Get(GaugeType.Stamina), Is.EqualTo(0 - decay + 30), "입원 회복은 나누지 않아요");

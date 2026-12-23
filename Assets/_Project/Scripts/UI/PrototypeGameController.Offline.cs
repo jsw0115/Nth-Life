@@ -93,7 +93,7 @@ namespace NthLife.UI
             try
             {
                 (OfflineReport report, Action showStop) =
-                    _span != null ? EndSpanRun(run.RunSpan(_span, millis)) : EndTownRun(run.Run(millis), host);
+                    _span != null ? EndSpanRun(run, millis) : EndTownRun(run.Run(millis), host);
                 AddHousingLines(report);
                 return (report, showStop);
             }
@@ -138,20 +138,29 @@ namespace NthLife.UI
 
         // 기간이 끝났으면 기간을 비우고 끝 동작을 돌려줘요. 기간의 끝(세션 쪽)은 RunSpan이 이미 했어요 (FinishSpan 한 번).
         // 하루도 안 지났으면 다시 그릴 것이 없어요 (상태 줄을 지우지 않게).
-        private (OfflineReport, Action) EndSpanRun(OfflineReport report)
+        private (OfflineReport, Action) EndSpanRun(OfflineRun run, long millis)
         {
+            int from = _span.DayIndex;
+            OfflineReport report = run.RunSpan(_span, millis);
             if (report.Stop == OfflineStop.SpanEnded)
             {
                 return (report, EndSpan());
             }
 
-            return (report, report.Days > 0 ? ShowResumedTown : (Action)null);
+            int to = _span.DayIndex;
+            Action show = () =>
+            {
+                ShowResumedTown();
+                ShowSpanCard(UniversityPresenter.SpanCard(_spanKind, from, to)); // 지나간 카드는 마지막 것만 (E-08)
+            };
+            return (report, report.Days > 0 ? show : null);
         }
 
         // 칸 사이에서 멈췄으면 쉬는 시간을 맞춰 저장한 판이 같은 곳을 다시 띄우게 해요: 단계 화면이면 곧바로 NextSlot,
         // 아니면(가족 팝업·시간을 다 씀) 쉬는 시간 뒤 NextSlot이에요.
         private (OfflineReport, Action) EndTownRun(OfflineReport report, ControllerOfflineHost host)
         {
+            report.StopName = StopName(report.Stop, host.ResultDue);
             if (report.Stop == OfflineStop.StageStep)
             {
                 _delay = 0f;
@@ -169,6 +178,33 @@ namespace NthLife.UI
             bool resultDue = host.ResultDue;
             FamilyEvent family = host.Family;
             return (report, () => ShowOfflineStop(resultDue, family));
+        }
+
+        // 어느 화면 앞에서 멈췄는지 이름이에요. NextSlot과 같은 차례예요 (게시판 79). 결산을 기다리면 엔딩은 그 뒤예요 (결정 506).
+        private string StopName(OfflineStop stop, bool resultDue)
+        {
+            if (stop != OfflineStop.StageStep)
+            {
+                return stop == OfflineStop.Hospital && BurnoutLeave ? SchoolLifeSession.LeaveLabel : string.Empty;
+            }
+
+            if (resultDue)
+            {
+                return "선택 결과";
+            }
+
+            return _session.IsEarlyEnded ? string.Empty : StepName(); // 조기 종료 팝업은 이름이 없어요
+        }
+
+        // 칸을 시작하기 전에 뜰 화면의 이름이에요: 엔딩 → 은퇴 → 직장 → 취업·대학 → 학교의 끝.
+        private string StepName()
+        {
+            string step = WorkFlow.BeforeSlot(_work, EndingDue) == WorkStep.Ending ? UiText.StageName(WorkStep.Ending)
+                : RetireAfterPrepDue ? UiText.StageName(WorkStep.OldAge)
+                : Employed != null ? UiText.StageName(WorkFlow.BeforeSlot(_work))
+                : UiText.StageName(JobFlow.BeforeSlot(_job), _university.NextStep());
+            return step.Length > 0 || !_session.IsSchoolLifeComplete ? step
+                : _university.Started ? "대학 졸업" : "수능 준비"; // ShowSchoolLifeEnd와 같아요
         }
 
         // 멈춘 곳의 화면: 끝난 선택·입원 칸이면 결과 화면, 아니면 이어 하기와 같은 규칙(S5)으로 정하고 가족 팝업을 얹어요.

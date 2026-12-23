@@ -21,6 +21,7 @@ namespace NthLife.UI
             _hud.Show(data.Hud);
             _title.text = data.Title;
             Clear(_lines);
+            ScreenParts.Celebrate(Ui, _lines, data.Dress);
             for (int i = 0; i < data.Lines.Count; i++)
             {
                 TextStyle style = i == 0 ? TextStyle.Heading(20) : TextStyle.Body(14, UiTheme.SubInk);

@@ -233,6 +233,10 @@ namespace NthLife.UI.Editor
             so.FindProperty("_jobOfficeJson").objectReferenceValue = Quiz("job_office.json");
             so.FindProperty("_companyInterviewJson").objectReferenceValue = Quiz("company_interview.json");
             so.FindProperty("_styleInterviewJson").objectReferenceValue = Quiz("style_interview.json");
+            so.FindProperty("_suneungKoreanJson").objectReferenceValue = Quiz("suneung_korean.json");
+            so.FindProperty("_suneungMathJson").objectReferenceValue = Quiz("suneung_math.json");
+            so.FindProperty("_suneungEnglishJson").objectReferenceValue = Quiz("suneung_english.json");
+            so.FindProperty("_suneungInquiryJson").objectReferenceValue = Quiz("suneung_inquiry.json");
         }
 
         private static void WireSchoolViews(SerializedObject so, RectTransform safeArea)
@@ -243,6 +247,7 @@ namespace NthLife.UI.Editor
             so.FindProperty("_result").objectReferenceValue = View<ResultView>(safeArea, "SCR-04 선택 결과");
             so.FindProperty("_admission").objectReferenceValue = View<AdmissionView>(safeArea, "SCR-05 고교 입시");
             so.FindProperty("_trackPick").objectReferenceValue = View<TrackPickView>(safeArea, "SCR-13 진로 성향");
+            so.FindProperty("_suneungPlay").objectReferenceValue = View<SuneungPlayView>(safeArea, "SCR-12 수능 영역");
             so.FindProperty("_examResult").objectReferenceValue = View<ExamResultView>(safeArea, "SCR-12 수능 결과");
             so.FindProperty("_pathPick").objectReferenceValue = View<PathPickView>(safeArea, "SCR-30 대학 지원");
             so.FindProperty("_enrollResult").objectReferenceValue = View<EnrollResultView>(safeArea, "SCR-13 입학 결과");

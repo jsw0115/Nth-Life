@@ -8,6 +8,7 @@ namespace NthLife.UI
         private const int TorsoX = 11;
         private const int TorsoW = 10;
         private static readonly Color32 s_white = new Color32(0xF2, 0xEF, 0xE8, 255);
+        private static readonly Color32 s_pencil = new Color32(0xE8, 0xA3, 0x17, 255);
 
         private int ShoulderY => _neckY + Dip + 1;
 
@@ -17,6 +18,20 @@ namespace NthLife.UI
         {
             Leg(12, _pose.Step == 1 ? 2 : 0);
             Leg(17, _pose.Step == 2 ? 2 : 0);
+            Lap();
+        }
+
+        // 앉으면 무릎 위(허벅지)가 앞으로 가로로 보여요.
+        private void Lap()
+        {
+            if (!CharacterPose.Sitting(_pose.Action))
+            {
+                return;
+            }
+
+            Color32 tone = LegTone(0);
+            _c.Rect(TorsoX, _hipY, TorsoW, 3, tone);
+            _c.Rect(TorsoX, _hipY + 2, TorsoW, 1, Dark(tone));
         }
 
         // 걷다가 든 발은 두 점 위로 올라가요.
@@ -261,13 +276,17 @@ namespace NthLife.UI
             Arm(1);
         }
 
-        // 0은 내림, 1은 가슴 앞으로 모음(공부·그리기), 2는 번쩍 듦(놀기).
+        // 0은 내림, 1은 가슴 앞으로 모음(책상·그리기), 2는 번쩍 듦(놀기), 3은 머리 앞에 따로 그려요(손들기).
         private int ArmMode(int side)
         {
             switch (_pose.Action)
             {
-                case "study":
+                case "write":
+                case "type":
+                case "doze":
                     return 1;
+                case "raise":
+                    return side > 0 ? 3 : 1;
                 case "draw":
                     return side > 0 ? 1 : 0;
                 case "play":
@@ -301,6 +320,7 @@ namespace NthLife.UI
                 case 2:
                     RaisedArm(x, y, side, len);
                     break;
+                case 3: break; // 든 손은 머리 뒤에 RaisedHand가 그려요
                 default:
                     for (int r = 0; r < len; r++)
                     {
@@ -344,9 +364,28 @@ namespace NthLife.UI
             }
 
             int hx = side < 0 ? Cx - 2 : Cx;
-            int shift = side > 0 ? _pose.Beat : 0;
+            int shift = side > 0 ? _pose.Beat : _pose.Action == "type" ? 1 - _pose.Beat : 0;
+            shift = _pose.Action == "doze" ? 0 : shift;
             _c.Rect(side < 0 ? x : Cx + 2, y + 4, 5, 2, SleeveTone(1, 8));
             _c.Rect(hx, y + 4 + shift, 2, 2, _look.Skin);
+            if (side > 0 && _pose.Action == "write")
+            {
+                _c.Rect(hx + 1, y + 1 + shift, 1, 3, s_pencil);
+            }
+        }
+
+        // 손을 든 팔은 큰 머리에 가리지 않게 머리를 다 그린 뒤에 바깥쪽에 세워요 (게시판 3).
+        private void RaisedHand()
+        {
+            if (_pose.Action != "raise")
+            {
+                return;
+            }
+
+            int top = ShoulderY - 12;
+            _c.Rect(TorsoX + TorsoW, ShoulderY, 4, 3, SleeveTone(1, 8));
+            _c.Rect(TorsoX + TorsoW + 2, top + 3, 3, ShoulderY - top - 3, SleeveTone(1, 8));
+            _c.Rect(TorsoX + TorsoW + 2, top, 3, 3, _look.Skin);
         }
 
         // 팔을 바깥 위로 번쩍 들어요.
@@ -364,35 +403,34 @@ namespace NthLife.UI
         private void Held()
         {
             BackpackFront();
-            bool study = _pose.Action == "study" && !_pose.Back;
-            int x = study ? Cx - 3 : TorsoX - 4;
-            int y = study ? ShoulderY + 3 : ShoulderY + 5;
+            if (CharacterPose.Sitting(_pose.Action)) // 책과 노트북은 책상 위에 있어요
+            {
+                return;
+            }
+
             if (_look.Props.TryGetValue("laptop", out Color32 laptop))
             {
-                Laptop(x, y, laptop, study);
+                Laptop(TorsoX - 4, ShoulderY + 5, laptop);
             }
             else if (_look.Props.TryGetValue("book", out Color32 book))
             {
-                Book(x, y, book, study);
+                Book(TorsoX - 4, ShoulderY + 5, book);
             }
         }
 
-        private void Laptop(int x, int y, Color32 c, bool front)
+        // 옆구리에 낀 노트북과 책.
+        private void Laptop(int x, int y, Color32 c)
         {
-            int w = front ? 7 : 3;
-            int h = front ? 5 : 6;
-            _c.Rect(x, y, w, h, c);
-            _c.Rect(x + 1, y + 1, w - 2, h - 2, Light(c));
-            _c.Rect(x, y + h - 1, w, 1, Dark(c));
+            _c.Rect(x, y, 3, 6, c);
+            _c.Rect(x + 1, y + 1, 1, 4, Light(c));
+            _c.Rect(x, y + 5, 3, 1, Dark(c));
         }
 
-        private void Book(int x, int y, Color32 c, bool front)
+        private void Book(int x, int y, Color32 c)
         {
-            int w = front ? 7 : 3;
-            int h = front ? 5 : 5;
-            _c.Rect(x, y, w, h, c);
-            _c.Rect(x, y + h - 1, w, 1, s_white);
-            _c.Rect(x, y, 1, h, Dark(c));
+            _c.Rect(x, y, 3, 5, c);
+            _c.Rect(x, y + 4, 3, 1, s_white);
+            _c.Rect(x, y, 1, 5, Dark(c));
         }
 
         // 뒤에서 보면 가방이 등을 덮어요.

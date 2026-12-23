@@ -45,6 +45,8 @@ namespace NthLife.DataModels
         public SettingsData settings = new SettingsData();
         /// <summary>옷장: 코인, 가진 옷, 입은 옷 (결정 299).</summary>
         public ClosetData closet = new ClosetData();
+        /// <summary>말풍선으로 한 번 풀어 준 말의 비트 (게시판 18). 예전 세이브는 0이에요.</summary>
+        public int seen_words;
         /// <summary>환생석: 출석·업적으로 받아요 (결정 6, 358). 예전 세이브에 없으면 0이에요.</summary>
         public int rebirth_stones;
         /// <summary>출석 기록 (결정 6, 358). 예전 세이브에 없으면 처음이에요.</summary>
@@ -138,10 +140,12 @@ namespace NthLife.DataModels
         /// <summary>알림을 켰는지.</summary>
         public bool notification_on = true;
         /// <summary>
-        /// 놓친 야근을 받아들이는지 (구현계획_어른메뉴 Task 1, 결정 352). 기본 false = 거절이에요.
-        /// 예전 세이브에 없으면 기본값이에요 (형식 번호는 그대로).
+        /// 놓친 야근을 받아들이던 설정이에요 (결정 352). 놓친 일이 업무함에 쌓이면서 설정은 없앴고(결정 580, D-06), 예전 세이브의
+        /// 칸만 남겨 뒀어요. 아무도 읽지 않아요.
         /// </summary>
         public bool missed_overtime_accept;
+        /// <summary>글자를 크게 보는지 (게시판 37). 예전 세이브에 없으면 보통이에요.</summary>
+        public bool large_text;
     }
 
     /// <summary>

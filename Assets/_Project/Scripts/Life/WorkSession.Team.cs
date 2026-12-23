@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using NthLife.DataModels;
 using NthLife.Gauges;
 
@@ -92,9 +93,9 @@ namespace NthLife.Life
         public bool CanInterview => IsEmployed && ResigningIndex >= 0;
 
         /// <summary>[면담]: 내 멘탈이 줄고 그 팀원의 피로가 줄어요. 팀원은 남아요. 막히면 false예요 (결정 565).</summary>
-        public bool Interview()
+        public bool Interview(InboxItem late = null)
         {
-            if (!CanInterview)
+            if (!CanInterview || !Take(late))
             {
                 return false;
             }
@@ -107,22 +108,22 @@ namespace NthLife.Life
         /// <summary>[송별회]를 할 수 있는지: 면담과 같고, 돈이 비용 이상이어야 해요.</summary>
         public bool CanFarewell => CanInterview && _school.Money >= FarewellCost;
 
-        /// <summary>[송별회]: 돈을 내고 팀원이 떠나며 평판이 올라요. 막히면 false예요 (결정 565).</summary>
-        public bool Farewell()
+        /// <summary>[송별회]: 돈을 내고 팀원이 떠나며 평판이 올라요(업무함에서 늦게 하면 절반). 막히면 false예요 (결정 565).</summary>
+        public bool Farewell(InboxItem late = null)
         {
-            if (!CanFarewell)
+            if (!CanFarewell || !Take(late))
             {
                 return false;
             }
 
             _school.AddMoney(-FarewellCost);
             Team.Remove(ResigningIndex);
-            Reputation = Clamp100(Reputation + TeamRules.FarewellReputation);
+            Reputation = Clamp100(Reputation + WorkRules.Gain(TeamRules.FarewellReputation, late != null));
             return true;
         }
 
         /// <summary>
-        /// 사직서 말풍선을 놓쳤어요: 그 팀원이 조용히 떠나요. 돈·평판은 그대로예요 (결정 572). 떠난 팀원의 이름을 돌려주고,
+        /// 연말까지 사직서에 답이 없었어요: 그 팀원이 조용히 떠나요. 돈·평판은 그대로예요 (D-05). 떠난 팀원의 이름을 돌려주고,
         /// 사직서를 낸 팀원이 이미 없으면(팀이 비었어요) 아무것도 안 하고 null이에요.
         /// </summary>
         public string MissResignation()
@@ -145,11 +146,12 @@ namespace NthLife.Life
         // 연말에 팀원 피로를 올려요 (커피머신은 두 해에 한 번). 사직·정년 결산이면 이 뒤에 팀을 비워요 (결정 565).
         private void EndTeamYear() => Team.EndYear();
 
-        // 해 시작에 피로가 가득 찬 팀원마다 사직서를 하나씩 줄 세워요. 앞 해에 안 눌린 사직서는 먼저 버려서 쌓이지 않아요
-        // (R4). 팀이 없으면 아무것도 안 세워요.
+        private string[] JuniorNames() => Team.Members.Select(member => member.Name).ToArray();
+
+        // 해 시작에 피로가 가득 찬 팀원마다 사직서를 하나씩 줄 세워요. 앞 해의 사직서는 업무함 정리로 이미 비었어요
+        // (PlanYear도 비워요). 팀이 없으면 아무것도 안 세워요. 육아 칸으로 시작하는 해면 휴직 뒤에 떠요.
         private void ScheduleTeamResignations()
         {
-            Events.Cancel(WorkEventKind.TeamResignation);
             for (var i = 0; i < Team.ResigningMembers().Count; i++)
             {
                 Events.Schedule(WorkEventKind.TeamResignation, 0);

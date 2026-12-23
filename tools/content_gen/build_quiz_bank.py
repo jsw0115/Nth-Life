@@ -1,6 +1,7 @@
 # markdown 문제 은행(docs/quiz_bank/vN)을 검사해 게임용 JSON(data/quiz_bank/vN)을 만들어요 (결정 259, 261).
 # 사용법: cd tools/content_gen && python3 -I build_quiz_bank.py ../../docs/quiz_bank/v1 ../../data/quiz_bank/v1
 #         --check: 쓰지 않고, 저장된 JSON이 markdown과 같은지 확인해요.
+# v2부터는 문항마다 해설(explanation)과 틀(template)이 있어야 해요 (고객 게시판 9·51).
 # 오류가 하나라도 있으면 아무것도 쓰지 않고 종료 코드 1을 돌려줘요. JSON은 손으로 고치지 않아요.
 import argparse
 import json
@@ -11,9 +12,9 @@ from collections import Counter
 
 HEADER = re.compile(r'<!-- bank: (\S+) \| field: (\S+) \| version: (\d+) -->')
 OPTION = re.compile(r'^- \[(x| |challenge|cooperation|stability|none)\] (.*)$')
-FIELD = re.compile(r'^- (난이도|진로|회사|문제|짝|대상|방해):\s?(.*)$')
+FIELD = re.compile(r'^- (난이도|진로|회사|문제|짝|대상|방해|틀|해설):\s?(.*)$')
 KEYS = {'난이도': 'difficulty', '진로': 'career', '회사': 'company', '문제': 'text',
-        '짝': 'pair', '대상': 'target', '방해': 'others'}
+        '짝': 'pair', '대상': 'target', '방해': 'others', '틀': 'template', '해설': 'explanation'}
 LEVELS = {'E': 'easy', 'N': 'normal', 'H': 'hard'}
 STYLES = Counter(challenge=1, cooperation=1, stability=1, none=2)
 GRADE_LEVEL = {'S': 'hard', 'A': 'hard', 'B': 'normal', 'C': 'normal', 'D': 'easy', 'E': 'easy'}
@@ -22,6 +23,11 @@ CAREERS = Counter(any=11, developer=10, office=9)
 FIELDS = {'style_interview': {'career', 'text'}, 'company_interview': {'company', 'difficulty', 'text'},
           'suneung_english': {'difficulty', 'pair'}, 'suneung_inquiry': {'target', 'others'}}
 NO_OPTIONS = ('suneung_english', 'suneung_inquiry')
+# v2에서 더한 칸. 수능과 고교 입시는 v1 그대로 쓰므로 v2 폴더에 없어요
+V2_FIELDS = {'template', 'explanation'}
+V2_BANKS = ('exam', 'major_interview', 'job_interview', 'company_interview', 'style_interview')
+V2_EXAM_PER_LEVEL = 60
+EXPLANATION_MAX = 60
 
 
 def leveled(prefix):
@@ -48,6 +54,16 @@ SPECS = {
     'style_interview': spec('style_interview', 'style', r'iq_\d\d', 30, 5),
     'high_admission': spec('high_admission', 'none', r'(?!)', 0),
 }
+
+
+def specs_for(version):
+    if version < 2:
+        return SPECS
+    specs = {name: dict(want) for name, want in SPECS.items() if want['bank'] in V2_BANKS}
+    for want in specs.values():
+        if want['bank'] == 'exam':
+            want.update(per_level=V2_EXAM_PER_LEVEL, count=V2_EXAM_PER_LEVEL * len(LEVELS))
+    return specs
 
 
 def parse_bank(text):
@@ -104,14 +120,15 @@ def load(md_dir):
 
 
 def validate(banks):
+    specs = specs_for(max((k['version'] for k in banks), default=1))
     found = {k['file'] for k in banks}
-    errors = [f'{n}.md: 파일이 없음' for n in SPECS if n not in found]
-    errors += [f'{n}.md: 정해지지 않은 파일' for n in sorted(found - set(SPECS))]
+    errors = [f'{n}.md: 파일이 없음' for n in specs if n not in found]
+    errors += [f'{n}.md: 정해지지 않은 파일' for n in sorted(found - set(specs))]
     ids = Counter(q['id'] for k in banks for q in k['questions'])
     errors += [f'{i}: ID 중복' for i, c in ids.items() if c > 1]
     for bank in banks:
-        if bank['file'] in SPECS:
-            errors += validate_bank(bank, SPECS[bank['file']])
+        if bank['file'] in specs:
+            errors += validate_bank(bank, specs[bank['file']])
     return errors
 
 
@@ -125,19 +142,32 @@ def validate_bank(bank, want):
     if len(bank['questions']) != want['count']:
         errors.append(f'{name}.md: 문항 {len(bank["questions"])}개 (필요 {want["count"]}개)')
     for q in bank['questions']:
-        errors += [f'{q["id"]}: {m}' for m in shape_errors(q, want['bank']) + question_errors(q, want)]
+        found = shape_errors(q, want['bank'], bank['version']) + question_errors(q, want)
+        errors += [f'{q["id"]}: {m}' for m in found + (v2_errors(q) if bank['version'] >= 2 else [])]
     return errors + [f'{name}.md: {m}' for m in count_errors(bank, want)]
 
 
-def shape_errors(q, bank):
+def shape_errors(q, bank, version):
     # 변환하면 조용히 사라질 내용을 오류로 알려요
     errors = [f'읽지 못한 줄: {line[:30]}' for line in q.get('stray', [])]
     errors += [f'"{name}" 칸이 두 번 나옴' for name in q.get('repeated', [])]
     allowed = FIELDS.get(bank, {'difficulty', 'text'}) | {'id', 'options', 'stray', 'repeated'}
+    allowed |= V2_FIELDS if version >= 2 else set()
     names = {key: name for name, key in KEYS.items()}
     errors += [f'이 묶음에서 쓸 수 없는 칸: {names[key]}' for key in sorted(set(q) - allowed)]
     if bank in NO_OPTIONS and q['options']:
         errors.append('보기를 쓰지 않는 묶음')
+    return errors
+
+
+def v2_errors(q):
+    errors, why = [], q.get('explanation', '')
+    if not re.fullmatch(r'[a-z0-9_]+', q.get('template', '')):
+        errors.append('틀이 없거나 소문자·숫자·밑줄이 아님')
+    if not why.endswith('요.') or '요. ' in why:
+        errors.append('해설은 해요체 한 문장')
+    if len(why) > EXPLANATION_MAX:
+        errors.append(f'해설 {len(why)}자 (최대 {EXPLANATION_MAX}자)')
     return errors
 
 
@@ -226,6 +256,11 @@ def count_errors(bank, want):
 
 
 def question_json(q, bank):
+    extra = {'explanation': q['explanation'], 'template': q['template']} if bank['version'] >= 2 else {}
+    return {**base_json(q, bank), **extra}
+
+
+def base_json(q, bank):
     kind = bank['bank']
     if kind == 'suneung_inquiry':
         return {'id': q['id'], 'target': q['target'], 'others': split_others(q)}

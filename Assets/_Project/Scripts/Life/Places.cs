@@ -122,9 +122,11 @@ namespace NthLife.Life
             switch (place)
             {
                 case Place.School:
+                    return "write";
                 case Place.Work:
+                    return "type";
                 case Place.HomeStudy:
-                    return "study";
+                    return DeskAction(pick);
                 case Place.Playground:
                 case Place.Outing:
                     return "play";
@@ -146,8 +148,9 @@ namespace NthLife.Life
             switch (place)
             {
                 case Place.School:
-                case Place.Work: // 사무실 그림은 나중 (제안). 지금은 학교 그림을 빌려요.
                     return "school";
+                case Place.Work: // 회사와 인턴 (게시판 8)
+                    return "company";
                 case Place.Academy:
                     return "academy";
                 case Place.Playground:
@@ -213,11 +216,15 @@ namespace NthLife.Life
             return home ? Place.HomeStudy : Place.Academy;
         }
 
+        // 코딩과 부업은 타자를, 그 밖의 책상 공부는 필기를 해요 (게시판 3).
+        private static string DeskAction(ChoiceData pick) =>
+            pick != null && (Has(pick, "coding") || Has(pick, "side_job")) ? "type" : "write";
+
         private static string AcademyAction(ChoiceData pick)
         {
-            if (pick == null || pick.category == "study")
+            if (pick == null || pick.category == "study" || Has(pick, "side_job")) // 부업은 책상 앞이에요 (게시판 8)
             {
-                return "study";
+                return DeskAction(pick);
             }
 
             return Has(pick, "art") || Has(pick, "draw") ? "draw" : "sports";

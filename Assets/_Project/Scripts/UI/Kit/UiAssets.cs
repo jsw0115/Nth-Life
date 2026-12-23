@@ -1,3 +1,4 @@
+using System;
 using TMPro;
 using UnityEngine;
 
@@ -16,6 +17,7 @@ namespace NthLife.UI
         [SerializeField] private CharacterSet _icons;
         [SerializeField] private SceneSet _scenes;
         [SerializeField] private CharacterParts _parts;
+        [SerializeField] private AudioClip[] _sfx;
 
         /// <summary>제목·버튼 글꼴 (Jua).</summary>
         public TMP_FontAsset TitleFont => _titleFont;
@@ -68,6 +70,12 @@ namespace NthLife.UI
         public void SetParts(CharacterParts parts)
         {
             _parts = parts;
+        }
+
+        /// <summary>효과음 파일 (이름이 <see cref="SfxId"/>와 같은 것). 없으면 null이에요.</summary>
+        public AudioClip Sfx(SfxId id)
+        {
+            return _sfx == null ? null : Array.Find(_sfx, clip => clip != null && clip.name == id.ToString());
         }
 
         /// <summary>

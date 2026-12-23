@@ -97,6 +97,19 @@ namespace NthLife.Life
         private static readonly int[] s_majorGain = { 6, 5, 4, 4, 3, 3 };
         private static readonly int[] s_mentalLoss = { 4, 4, 3, 3, 2, 2 };
 
+        /// <summary>휴학의 이름이에요. 면접관이 기록을 물을 때 써요 (게시판 10).</summary>
+        public static string LeaveName(LeaveKind kind)
+        {
+            return kind switch
+            {
+                LeaveKind.Military => "병역",
+                LeaveKind.LanguageStudy => "어학연수",
+                LeaveKind.WorkingHoliday => "워킹홀리데이",
+                LeaveKind.StudyAbroad => "유학",
+                _ => "알바 1년",
+            };
+        }
+
         /// <summary>
         /// 형편(0~4)의 학기당 국가장학금(원).
         /// </summary>

@@ -16,15 +16,6 @@ namespace NthLife.Life
         CupRamen,
     }
 
-    /// <summary>강제 야근에 대한 대답이에요. 놓쳤을 때의 기본 대답도 이 값이에요 (구현계획_직장말풍선 E3).</summary>
-    public enum OvertimeAnswer
-    {
-        /// <summary>거절해요.</summary>
-        Decline,
-        /// <summary>받아요.</summary>
-        Accept,
-    }
-
     /// <summary>
     /// 개발자의 승진 트랙이에요 (인생 초안 3-1, 결정 23·31·125). 회사원은 항상 None이고, 개발자는 3단계 시니어가 된 직후 기술·관리를 골라요.
     /// 고르기 전(1~3단계)도 None이에요. 기술 트랙은 5단계 CTO까지, 관리 트랙은 6단계 대표까지예요.
@@ -250,11 +241,25 @@ namespace NthLife.Life
         /// <summary>서버 장애를 대응했을 때 평판 변화예요. 제안값 (결정 343).</summary>
         public const int OutageFixReputation = 2;
 
-        /// <summary>서버 장애를 놓쳤을 때 실적 변화예요. 인생 초안 3-7.</summary>
-        public const int OutageMissPerformance = -5;
+        /// <summary>강제 야근을 직접 거절했을 때 워라밸 포인트예요. 초안 (게시판 48, E-05).</summary>
+        public const int DeclinedOvertimePoints = 2;
 
-        /// <summary>서버 장애를 놓쳤을 때 멘탈 변화예요. 인생 초안 3-7.</summary>
-        public const int OutageMissMental = -5;
+        /// <summary>연말에 정리한 강제 야근 하나의 워라밸 포인트예요. 초안 (게시판 48, E-05).</summary>
+        public const int ClearedOvertimePoints = 1;
+
+        /// <summary>동료의 부탁을 갚을 때 드는 멘탈이에요 (초안, 게시판 74).</summary>
+        public const int FavorMental = -5;
+
+        /// <summary>장애의 [원인까지 찾기]에 드는 멘탈이에요 (초안, 게시판 47).</summary>
+        public const int RootCauseMental = -3;
+
+        /// <summary>[원인까지 찾기]가 줄이는 기술 부채예요 (초안, 게시판 47).</summary>
+        public const int RootCauseDebt = 5;
+
+        /// <summary>
+        /// 사건을 마치고 얻는 이로운 값이에요. 업무함에서 늦게 하면 절반이고 소수는 버려요. 초안 (게시판 48, D-04·E-02).
+        /// </summary>
+        public static int Gain(int value, bool late) => late ? value / 2 : value;
 
         /// <summary>야근 한 번의 실적 변화예요. 제안값.</summary>
         public const int OvertimePerformance = 5;
@@ -307,7 +312,7 @@ namespace NthLife.Life
         /// <summary>휴식권으로 오르는 멘탈이에요. 인생 초안 3-5.</summary>
         public const int RestTicketMental = 10;
 
-        private const int BonusFloor = 60;
+        public const int BonusFloor = 60;
         private const int BonusSpan = 40;
         private const int MonthsPerYear = 12;
 

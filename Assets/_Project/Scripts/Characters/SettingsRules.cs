@@ -13,13 +13,13 @@ namespace NthLife.Characters
         Vibration,
         /// <summary>알림.</summary>
         Notification,
-        /// <summary>놓친 강제 야근의 기본 대답 (결정 352).</summary>
-        MissedOvertime,
+        /// <summary>글자 크기 보통·크게 (게시판 37).</summary>
+        TextSize,
     }
 
     /// <summary>
-    /// 설정 값을 뒤집고 읽는 규칙이에요. 값은 <see cref="SettingsData"/> 한 곳에만 두고, 화면 두 곳(설정·야근 카드)이
-    /// 같은 값을 봐요. 놓친 강제 야근의 기본 대답은 결정 352, 어른 코인은 결정 359 (<see cref="LifeCoins"/>)예요.
+    /// 설정 값을 뒤집고 읽는 규칙이에요. 값은 <see cref="SettingsData"/> 한 곳에만 둬요. 어른 코인은 결정 359
+    /// (<see cref="LifeCoins"/>)예요.
     /// </summary>
     public static class SettingsRules
     {
@@ -37,24 +37,25 @@ namespace NthLife.Characters
                 case SettingKey.Notification:
                     s.notification_on = !s.notification_on;
                     break;
-                case SettingKey.MissedOvertime:
-                    s.missed_overtime_accept = !s.missed_overtime_accept;
+                case SettingKey.TextSize:
+                    s.large_text = !s.large_text;
                     break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(key));
             }
         }
 
-        /// <summary>놓친 강제 야근에 쓸 대답이에요. 기본은 거절이에요 (결정 352).</summary>
-        public static OvertimeAnswer MissedOvertime(SettingsData s)
+        /// <summary>그 항목이 켜져 있는지예요 (글자 크기는 크게).</summary>
+        public static bool IsOn(SettingsData s, SettingKey key)
         {
-            return s.missed_overtime_accept ? OvertimeAnswer.Accept : OvertimeAnswer.Decline;
-        }
-
-        /// <summary>놓친 강제 야근의 대답을 정해요.</summary>
-        public static void SetMissedOvertime(SettingsData s, OvertimeAnswer answer)
-        {
-            s.missed_overtime_accept = answer == OvertimeAnswer.Accept;
+            switch (key)
+            {
+                case SettingKey.Sound: return s.sound_on;
+                case SettingKey.Vibration: return s.vibration_on;
+                case SettingKey.Notification: return s.notification_on;
+                case SettingKey.TextSize: return s.large_text;
+                default: throw new ArgumentOutOfRangeException(nameof(key));
+            }
         }
     }
 }

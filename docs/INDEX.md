@@ -8,8 +8,8 @@
 | 작성 책임 역할 | Claude Code (조사 보조) |
 | 검토·승인 역할 | 프로젝트 오너 |
 | 상태 | Approved (결정 104) |
-| 버전 | 0.3.81 |
-| 작성일 | 2026-11-28 (갱신 2026-12-19) |
+| 버전 | 0.3.86 |
+| 작성일 | 2026-11-28 (갱신 2026-12-23) |
 
 이 문서는 문서를 찾는 출발점이에요. 문서를 새로 만들거나 옮기면 이 인덱스도 함께 고쳐요.
 
@@ -41,7 +41,7 @@
 | [`인생방치_기획서_v3.md`](인생방치_기획서_v3.md) | 게임 전체 기획 | GDD, GAME_CONCEPT, SYSTEM_DESIGN, CONTENT_DESIGN, WORLD_LORE 등 |
 | [`인생방치_개발명세서.md`](인생방치_개발명세서.md) | 기술·구조·데이터·서버·빌드·로드맵 | TECHNICAL_DESIGN, ARCHITECTURE, DATA_DESIGN, BUILD_DEPLOYMENT, PROJECT_SCHEDULE 등 |
 | [`기능_정리_필수_추가개선.md`](기능_정리_필수_추가개선.md) | 필수 기능과 추가 개선 기능 분류 | ROADMAP (일부) |
-| [`결정사항.md`](결정사항.md) | 결정 1~294과 남은 결정 항목 | DECISION_LOG |
+| [`결정사항.md`](결정사항.md) | 결정 1~648와 남은 결정 항목 (588~648는 임시) | DECISION_LOG |
 | [`프로토타입_명세.md`](프로토타입_명세.md) | 로드맵 1단계 프로토타입 명세, 데이터 시트·파일 형식(10장) | PROTOTYPE_PLAN, DATA_DESIGN (프로토타입 범위) |
 | [`프로토타입_수치초안.md`](프로토타입_수치초안.md) | 프로토타입 수치 초안 v2와 시뮬레이션 결과 | GAME_BALANCE (프로토타입 범위) |
 | [`맥_개발환경_구성.md`](맥_개발환경_구성.md) | Mac 로컬 개발 환경 설치 항목과 절차, 로드맵 0단계 완료 확인 | DEVELOPMENT_GUIDE (개발 환경 부분), BUILD_DEPLOYMENT (0단계 실기기 설치 확인) |
@@ -54,15 +54,18 @@
 | 파일 | 목적 | 맡는 문서 체계 역할 |
 |---|---|---|
 | [`../tools/prototype_sim/sim_high.py`](../tools/prototype_sim/sim_high.py), [`params_high_draft_v1.json`](../tools/prototype_sim/params_high_draft_v1.json), [`params_high_draft_v2.json`](../tools/prototype_sim/params_high_draft_v2.json), [`params_high_draft_v3.json`](../tools/prototype_sim/params_high_draft_v3.json), [`params_high_draft_v4.json`](../tools/prototype_sim/params_high_draft_v4.json) | 고교~취업 수치 초안 시뮬레이터 (v4가 최신. 기존 `sim.py`는 그대로) | GAME_BALANCE 보조 도구 |
-| [`../tools/prototype_sim/life_calc.py`](../tools/prototype_sim/life_calc.py), [`params_life_draft_v1.json`](../tools/prototype_sim/params_life_draft_v1.json), [`params_life_draft_v2.json`](../tools/prototype_sim/params_life_draft_v2.json), [`params_life_draft_v3.json`](../tools/prototype_sim/params_life_draft_v3.json), [`params_life_draft_v4.json`](../tools/prototype_sim/params_life_draft_v4.json), [`params_life_draft_v5.json`](../tools/prototype_sim/params_life_draft_v5.json), [`params_life_draft_v6.json`](../tools/prototype_sim/params_life_draft_v6.json) | 대학 이후 수치 초안의 계산 예 (v5 대학 등급별 월급 가산, v6은 D-20 유산 단계 비교를 더함) (연봉, 자산, 대출, 환생석. 무작위 없음, 결정 120) | GAME_BALANCE 보조 도구 |
-| [`../tools/prototype_sim/living_loan_calc.py`](../tools/prototype_sim/living_loan_calc.py) | 노후 생활비 대출이 바닥나는 경계 계산 (`life_calc.py`의 식을 가져다 씀, `params_life_draft_v6.json`을 읽음, 달 단위, 무작위 없음, 결정 552) | GAME_BALANCE 보조 도구 |
+| [`../tools/prototype_sim/life_calc.py`](../tools/prototype_sim/life_calc.py), [`params_life_draft_v1.json`](../tools/prototype_sim/params_life_draft_v1.json), [`params_life_draft_v2.json`](../tools/prototype_sim/params_life_draft_v2.json), [`params_life_draft_v3.json`](../tools/prototype_sim/params_life_draft_v3.json), [`params_life_draft_v4.json`](../tools/prototype_sim/params_life_draft_v4.json), [`params_life_draft_v5.json`](../tools/prototype_sim/params_life_draft_v5.json), [`params_life_draft_v6.json`](../tools/prototype_sim/params_life_draft_v6.json), [`params_life_draft_v7.json`](../tools/prototype_sim/params_life_draft_v7.json) | 대학 이후 수치 초안의 계산 예 (v5 대학 등급별 월급 가산, v6은 D-20 유산 단계 비교를, v7은 노후 생활비 단계와 자녀 도움을 더함. v7의 새 값은 `living_loan_calc.py`가 읽음) (연봉, 자산, 대출, 환생석. 무작위 없음, 결정 120) | GAME_BALANCE 보조 도구 |
+| [`../tools/prototype_sim/living_loan_calc.py`](../tools/prototype_sim/living_loan_calc.py) | 노후 생활비 대출이 바닥나는 경계 계산 (`life_calc.py`의 식을 가져다 씀, 달 단위, 무작위 없음, 결정 552). `params_life_draft_v7.json`을 읽으면 생활비 단계마다 돈이 떨어지는 나이도 계산 (결정 619·620) | GAME_BALANCE 보조 도구 |
 | [`../tools/data_export/convert_prototype.py`](../tools/data_export/convert_prototype.py) | 수치 초안 파일 → 게임 데이터 형식 변환 | DATA_DESIGN 보조 도구 |
 | [`../tools/data_export/verify_prototype.py`](../tools/data_export/verify_prototype.py) | 게임 데이터로 `sim.py`와 같은 결과가 나오는지 확인 | DATA_DESIGN 보조 도구 |
 | [`../data/prototype/`](../data/prototype/) | 프로토타입 게임 데이터 초·중 27칸용 (`choices.json`, `schools.json`, `prototype_rules.json`). 시뮬레이터가 읽음. 결정 315부터 Unity 폴더와 **같지 않음** |
 | [`../data/prototype_high/`](../data/prototype_high/) | 고교 3년(결정 314) 게임 데이터. `tools/data_export/convert_high.py`가 만들고 Unity의 `Assets/_Project/Data/Prototype/`로 복사함 | DATA_DESIGN |
 | [`../tools/content_gen/make_question_bank.py`](../tools/content_gen/make_question_bank.py), [`interview_questions_source.json`](../tools/content_gen/interview_questions_source.json) | 문제 은행·면접 질문 초안 생성 (결정 171) | CONTENT_DESIGN 보조 도구 |
-| [`../tools/content_gen/build_quiz_bank.py`](../tools/content_gen/build_quiz_bank.py) | 문제 은행 markdown 검사·JSON 변환 (결정 259~261) | CONTENT_DESIGN 보조 도구 |
-| [`../data/quiz_bank/v1/`](../data/quiz_bank/v1/) | 문제 은행 게임용 JSON (스크립트 출력, 508문항) | CONTENT_DESIGN |
+| [`../tools/content_gen/build_quiz_bank.py`](../tools/content_gen/build_quiz_bank.py) | 문제 은행 markdown 검사·JSON 변환 (결정 259~261. v2의 틀·해설도 읽음, 결정 617) | CONTENT_DESIGN 보조 도구 |
+| [`../tools/content_gen/make_exam_v2.py`](../tools/content_gen/make_exam_v2.py) | 문제 은행 v2의 승진 시험 markdown 생성 (v1에 새 틀과 해설을 더함, `--check`로 같은지 확인) | CONTENT_DESIGN 보조 도구 |
+| [`../tools/content_gen/verify_quiz_bank.py`](../tools/content_gen/verify_quiz_bank.py) | 문제 은행 v2 JSON의 정답·해설 검사와 v1 비교 | CONTENT_DESIGN 보조 도구 |
+| [`../data/quiz_bank/v1/`](../data/quiz_bank/v1/) | 문제 은행 게임용 JSON (스크립트 출력, 508문항. 게임은 이 가운데 수능 4개만 읽음) | CONTENT_DESIGN |
+| [`../data/quiz_bank/v2/`](../data/quiz_bank/v2/) | 문제 은행 게임용 JSON v2 (스크립트 출력, 588문항, 결정 617). 게임이 읽는 폴더 이름은 `v1`이에요 (`PROJECT_PROFILE.md` MISMATCH-106) | CONTENT_DESIGN |
 | [`../tools/figma_screens/`](../tools/figma_screens/) | Figma 화면 시안 로컬 플러그인 | SCREEN_SPECIFICATION 보조 도구 |
 | [`../data/mvp_draft/`](../data/mvp_draft/) | MVP 콘텐츠 초안 (`exam_questions.json` 180문항, `interview_questions.json` 30개, 모두 제안) | CONTENT_DESIGN |
 | `prototype_code/` | **지움 (2026-12-14, 결정 524, git 이력에는 남음).** 프로토타입 로직과 Edit Mode 테스트는 `Assets/_Project/`에 있음 | — |
@@ -105,6 +108,13 @@
 | [`구현계획_노후생활비정리.md`](구현계획_노후생활비정리.md) | 구현 계획 (WU-14 후속 정리, 묶음 C-1·C-2가 미룬 작은 지적 가운데 시험 5개와 `Pass` endAge 검사를 고치고 나머지는 알려진 한계로 적음, 결정 555~557. 구현함(PR #50·#51 머지), 월급 글자 넷은 결정 558로 두 줄 나눔(PR #52 머지), 직접 확인 안 함) | Approved | 오너 선택 2026-12-19 |
 | [`구현계획_팀부서장비.md`](구현계획_팀부서장비.md) | 구현 계획 (WU-05 나머지 팀원 고용·부서 3개·장비 3종·팀원 사직. 결정 561~572·577. 묶음 A Task 1~5 PR #56 머지, 묶음 B Task 6~8 PR #57 머지, 직접 확인 안 함) | Approved | 팀·부서·장비의 파일·규칙·시험 (2026-12-19, 오너 선택 반영, 값은 모두 초안) |
 | [`구현계획_미뤄둔정리.md`](구현계획_미뤄둔정리.md) | 구현 계획 (미뤄 둔 정리 3건: 20줄 넘는 시험 7개 결정 556, 육아휴직 직후 마을 멈춤 결정 528, 표시 문제 둘 결정 526·527. 결정 573~576·578·579. Task 1~5 구현함, PR #58 머지 2026-12-20, 직접 확인 안 함) | Approved | 오너 선택 2026-12-19 |
+| [`구현설계_고객게시판.md`](구현설계_고객게시판.md) | 구현 설계 (고객 게시판 123개 항목별 설계: 지금 코드·바꿀 것·테스트·저장, 묶음 CB-01~CB-16과 순서, 정할 것 D-01~D-14, 새 직업 후보 체크박스. 결정 580~587) | Approved (10묶음 86개 구현, PR 전. CB-06·08·09·10·15·16의 37개는 다음 세션) | 오너 요청 2026-12-22 |
+| [`구현계획_고객게시판화면.md`](구현계획_고객게시판화면.md) | 구현 계획 (오류·글자·화면·안내, CB-01~04, Task 11개) | Approved (Task 1~11 구현함) | 오너 "자동 승인, 권장으로 계속 선택" 2026-12-23 |
+| [`구현계획_고객게시판그림.md`](구현계획_고객게시판그림.md) | 구현 계획 (장소·옷·가족 그림, CB-05·06, Task 10개) | Approved (Task 1~7 구현함, 8~10은 다음 세션) | 오너 "자동 승인, 권장으로 계속 선택" 2026-12-23 |
+| [`구현계획_고객게시판시험.md`](구현계획_고객게시판시험.md) | 구현 계획 (시험·면접·수능·소리, CB-12~14, Task 8개) | Approved (Task 1~8 구현함, 배경 음악·알림 남음) | 오너 "자동 승인, 권장으로 계속 선택" 2026-12-23 |
+| [`구현계획_고객게시판사건.md`](구현계획_고객게시판사건.md) | 구현 계획 (업무함·회사와 학교 사건·핸드폰, CB-07~09, Task 10개) | Approved (Task 1~4 구현함, 5~10은 다음 세션) | 오너 "자동 승인, 권장으로 계속 선택" 2026-12-23 |
+| [`구현계획_고객게시판가족노후.md`](구현계획_고객게시판가족노후.md) | 구현 계획 (연애·결혼·노후, CB-10·11, Task 5개) | Approved (Task 5 구현함, 4는 일부, 1~3은 다음 세션) | 오너 "자동 승인, 권장으로 계속 선택" 2026-12-23 |
+| [`소리_목록.md`](소리_목록.md) | 없음 (소리 파일의 출처·이용 조건·쓰는 곳 기록) | Draft | 고객 게시판 7 효과음의 출처와 쓰는 곳을 적을 곳이 없었음 (2026-12-23) |
 | [`구현계획_라이벌장면.md`](구현계획_라이벌장면.md) | 구현 계획 (WU-21 소꿉친구 라이벌 장면. 2026-12-14 구현함, PR #41 머지. 결정 314·449·514~518) | Approved | 오너 승인 2026-12-14 |
 | [`구현계획_달력개편.md`](구현계획_달력개편.md) | 구현 계획 (달력 개편: 한 해 4칸·240초, 한 달 = 하루, 밤에는 잠, 하늘·어둡기, 대학 계절학기 (결정 385·387~404). 2026-12-09 구현함, feature/calendar-4slots) | Approved | 직장 뼈대 다음 작업 단위의 파일·시그니처·테스트 (2026-12-08~09, 오너 선택 반영) |
 | [`구현계획_대학4년.md`](구현계획_대학4년.md) | 구현 계획 (대학 4년 설계를 Task 9개로 나눔, 결정 327로 실행함) | Draft | 설계 승인 뒤 파일·시그니처·테스트를 정해 둘 필요 |
@@ -131,6 +141,7 @@
 | [`저장_데이터_설계.md`](저장_데이터_설계.md) | DATA_DESIGN 보완 (세이브) | Draft | 세이브 구조와 결정사항 3장 "보류한 오프라인 시간 기록 방식"이 없었음 (2026-11-29) |
 | [`프로토타입_결과.md`](프로토타입_결과.md) | PROTOTYPE_RESULT | Draft | 필수 문서인데 없었음. 양식만 작성(2026-11-29, 오너가 "결과 문서 양식만"을 고름). 결과는 프로토타입을 해 본 뒤 채움 |
 | [`플레이테스트_보고서_틀.md`](플레이테스트_보고서_틀.md) | QA 보완 (판마다 쓰는 플레이 기록 틀, 4-7 BALANCE_TEST·QA_REPORT의 입력) | Draft | 실기기 플레이를 같은 모양으로 남기고 설계·수치·버그로 나눌 양식이 없었음. 프로토타입_결과.md는 1단계 판단 한 번용이라 판마다 쓰는 틀을 따로 둠 (2026-12-06, 오너 요청). 틀만 있고 결과는 없음 |
+| [`플레이테스트_기록/2026-12-22_고객게시판_아이폰시뮬레이터.md`](플레이테스트_기록/2026-12-22_고객게시판_아이폰시뮬레이터.md) | QA 보완 (플레이 기록) | Draft | Claude가 고객 역할로 iOS 시뮬레이터에서 해 본 불만·개선·오류와 오너 의견 O1~O8 (2026-12-22, 오너 요청). 1-3의 123개를 모두 반영하기로 함(오너 요청 2026-12-22. 2026-12-23 기준 됨 69, 일부 17, 다음 세션 37. 고친 뒤의 시뮬레이터 확인은 6장), 설계는 `구현설계_고객게시판.md`. 실기기 기록이 아니라서 보고서 틀 대신 고객 게시판 모양으로 씀 |
 | [`세션_답변_정리와_할_일.md`](세션_답변_정리와_할_일.md) | 없음 (작업 기록) | Draft | 2026-11-28~29 세션의 답변 요약과 남은 할 일. 할 일의 원본은 각 문서 |
 
 - 파일 이름은 기존 문서처럼 한글로 짓고 `docs/` 바로 아래에 두었어요 (6장).
@@ -216,7 +227,7 @@
 | PROJECT_SCHEDULE | 필수 | 명세서 12장(단계 0~9와 완료 기준), 12-1(예상 기간) | 재사용 | 날짜 없이 주 20시간 기준 예상 기간만 둠 (2026-11-29, 결정 118·119) |
 | WBS | 조건부 | 프로토타입 명세 12장(작업 순서 제안) | 미작성 | 1인 개발. 단계별 작업이 많아지면 작성 |
 | RISK_MANAGEMENT | 필수 | 여러 문서에 흩어져 있음 | **신규 작성** → [`리스크_관리.md`](리스크_관리.md) | |
-| DECISION_LOG | 필수 | 결정사항.md (결정 1~294) | 재사용 | 템플릿의 `DEC-번호` 개별 파일 방식 대신 기존 차수별 표 방식을 유지 |
+| DECISION_LOG | 필수 | 결정사항.md (결정 1~648) | 재사용 | 템플릿의 `DEC-번호` 개별 파일 방식 대신 기존 차수별 표 방식을 유지 |
 | CHANGELOG | 조건부 | Git 커밋 이력, 수치 초안 v1 → v2 표기 | 미작성 | 빌드 버전이 생기면 작성 |
 
 ### 4-6. 제작 (06_production)
@@ -452,3 +463,8 @@ flowchart LR
 | 0.3.79 | 2026-12-20 | Claude Code | `구현계획_미뤄둔정리.md` 줄을 구현함(Task 1~5, 푸시·PR 전, 직접 확인 안 함, 결정 578·579)으로. 머리 표 버전을 맞춤 |
 | 0.3.80 | 2026-12-19 | Codex | `iOS_Android_실험창_열기.md` 등록 (3장, Draft): Xcode Device Hub와 Android Studio AVD에서 앱을 여는 절차 |
 | 0.3.81 | 2026-12-20 | Claude Code | `구현계획_미뤄둔정리.md` 줄에 PR #58 머지 반영 |
+| 0.3.82 | 2026-12-22 | Claude Code | `플레이테스트_기록/` 폴더와 첫 기록(고객 게시판, 아이폰 시뮬레이터) 등록 (3장, Draft) |
+| 0.3.83 | 2026-12-23 | Claude Code | `구현설계_고객게시판.md` 등록 (3장, Draft, 결정 580~587), 고객 게시판 줄에 전체 반영 요청을 적음 |
+| 0.3.84 | 2026-12-23 | Claude Code | 설계서를 Approved로(오너 "자동 승인, 권장으로 계속 선택"), `구현계획_고객게시판화면·그림·시험·사건·가족노후.md` 등록 (3장) |
+| 0.3.85 | 2026-12-23 | Claude Code | `소리_목록.md` 등록 (3장, Draft) |
+| 0.3.86 | 2026-12-23 | Claude Code | 고객 게시판 설계·계획·기록 줄의 상태를 86개 구현(됨 69, 일부 17) 뒤로 고침. 2-1에 `params_life_draft_v7.json`, `make_exam_v2.py`, `verify_quiz_bank.py`, `data/quiz_bank/v2/` 등록, 결정 범위 1~648 |

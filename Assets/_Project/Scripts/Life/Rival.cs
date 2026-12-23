@@ -8,13 +8,13 @@ namespace NthLife.Life
     /// <summary>소꿉친구 라이벌의 값이에요 (결정 515~517, 초안).</summary>
     public static class RivalRules
     {
-        /// <summary>수능 점수의 가장 낮은 값.</summary>
+        /// <summary>실력(능력치와 같은 자)의 가장 낮은 값.</summary>
         public const int MinScore = 20;
 
-        /// <summary>수능 점수의 가장 높은 값.</summary>
+        /// <summary>실력의 가장 높은 값.</summary>
         public const int MaxScore = 50;
 
-        /// <summary>고3 모의고사 점수는 수능 점수의 몇 %인지예요.</summary>
+        /// <summary>고3 모의고사 때 실력은 수능 때의 몇 %인지예요.</summary>
         public const int MockPercent = 70;
 
         /// <summary>모의고사 장면은 학교 칸을 이만큼 끝낸 뒤예요.</summary>
@@ -30,14 +30,20 @@ namespace NthLife.Life
         /// <summary>성별 ("male"/"female").</summary>
         public string Gender { get; private set; } = "";
 
-        /// <summary>수능 점수.</summary>
+        /// <summary>
+        /// 실력이에요. 능력치와 같은 자라서 저장 값은 그대로예요. 놀이를 넣은 수능(게시판 14)의 점수는 <see cref="ExamScore"/>가
+        /// 능력치처럼 바꿔요.
+        /// </summary>
         public int Score { get; private set; }
+
+        /// <summary>수능 점수예요. 놀이를 넣기 전에 본 수능(oldScale)이면 실력이 그대로 점수예요.</summary>
+        public int ExamScore(bool oldScale) => oldScale ? Score : SuneungSystem.Estimate(Score);
 
         /// <summary>본 장면 수: 0(없음)·1(입학)·2(모의고사까지).</summary>
         public int Seen { get; set; }
 
         /// <summary>고3 모의고사 점수예요. 실수 오차가 없게 정수로 반올림해요.</summary>
-        public int MockScore => (Score * RivalRules.MockPercent + 50) / 100;
+        public int MockScore => SuneungSystem.Estimate((Score * RivalRules.MockPercent + 50) / 100);
 
         /// <summary>라이벌이 있는 판인지예요.</summary>
         public bool Known => Name.Length > 0;

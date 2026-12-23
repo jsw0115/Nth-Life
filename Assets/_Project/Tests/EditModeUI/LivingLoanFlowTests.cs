@@ -166,7 +166,7 @@ namespace NthLife.UI.Tests
             Click(again, "2년 보내기");
             Assert.That(Title(again), Is.EqualTo("생활비가 모자라요"), "첫 칸 앞에서 다시 물어요");
             Click(again, "대출 받기");
-            Click(again, "확인");
+            CloseResult(again);
             Assert.That(again.Session.Age, Is.EqualTo(age + 2), "저장한 끝에서 멈춰요");
             Assert.That(Buttons(again), Does.Contain("5년 보내기"), "끝난 묶음 뒤는 새 5년 묶음이에요");
             Assert.That(Saved(again.Files).day_flow.bundle_end, Is.Zero);

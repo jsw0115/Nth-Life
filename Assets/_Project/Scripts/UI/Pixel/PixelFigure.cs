@@ -21,6 +21,8 @@ namespace NthLife.UI
         private const float AdultLegs = 9f;
         private const float AdultTorso = 11f;
         private const float HeadHalf = 10f;
+        private const int SitDrop = 3; // 앉으면 골반이 내려오는 점 수
+        private const int DozeDrop = 3; // 졸면 고개가 더 떨어지는 점 수
 
         private readonly PixelCanvas _c = new PixelCanvas(Width, Height);
         private readonly PixelLook _look;
@@ -38,11 +40,11 @@ namespace NthLife.UI
             _pose = pose;
             int legLen = Mathf.RoundToInt(AdultLegs * look.Scale.x);
             _torsoLen = Mathf.RoundToInt(AdultTorso * look.Scale.y);
-            _hipY = Ground - legLen;
+            _hipY = Ground - legLen + (CharacterPose.Sitting(pose.Action) ? SitDrop : 0);
             _neckY = _hipY - _torsoLen;
             _rx = HeadHalf * look.Scale.z;
             _ry = _rx * 0.9f;
-            _cy = _neckY + _pose.Dip - _ry + 3f;
+            _cy = _neckY + _pose.Dip - _ry + 3f + (pose.Action == "doze" ? DozeDrop : 0);
         }
 
         /// <summary>겉모습과 자세로 그림 한 장을 그려요 (오른쪽을 보는 그림이에요. 왼쪽은 뒤집어서 보여 줘요).</summary>
@@ -74,6 +76,7 @@ namespace NthLife.UI
             Arms();
             Head();
             HairFront();
+            RaisedHand();
             Held();
             _c.Outline(0.5f);
             Shadow();

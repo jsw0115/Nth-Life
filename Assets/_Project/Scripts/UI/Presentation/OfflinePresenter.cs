@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using NthLife.Gauges;
 using NthLife.Life;
 
 namespace NthLife.UI
@@ -13,23 +14,32 @@ namespace NthLife.UI
         /// <summary>요약 팝업의 제목이에요.</summary>
         public const string Title = "꺼 둔 동안";
 
-        /// <summary>사건·장애 리포트 줄을 이만큼까지만 보여 줘요. 팝업에 스크롤이 없어서예요 (제안값).</summary>
+        /// <summary>업무함·소식 줄을 이만큼까지만 보여 줘요. 팝업에 스크롤이 없어서예요 (제안값).</summary>
         public const int MaxEventLines = 6;
 
-        /// <summary>팝업을 띄울 만한지: 하루도 안 지났고 시계가 거꾸로 가지도 않았으면 띄우지 않아요 (O10).</summary>
-        public static bool Worth(OfflineReport r) => r.Days > 0 || r.ClockBack;
+        /// <summary>이보다 짧게 비웠고 일이 없었으면 팝업을 건너뛰어요 (초안, 게시판 46).</summary>
+        public const long QuietMillis = 5 * 60 * 1000L;
+
+        /// <summary>
+        /// 팝업을 띄울 만한지: 시계가 거꾸로 갔거나, 하루라도 지났는데 짧고 조용한 외출이 아니었을 때예요 (O10, 게시판 46).
+        /// </summary>
+        public static bool Worth(OfflineReport r) => r.ClockBack || (r.Days > 0 && !Quiet(r));
+
+        private static bool Quiet(OfflineReport r) => r.OfflineMillis < QuietMillis && r.Stop == OfflineStop.TimeUsed
+            && r.Pays == 0 && r.Lines.Count == 0;
 
         /// <summary>
         /// 요약 팝업 값이에요. 줄 순서: 꺼 둔 시간(시계가 거꾸로 가면 그 안내), 8시간 상한, 번 돈, 월급 횟수,
-        /// 놓친 사건, 장애 리포트(둘을 합해 <see cref="MaxEventLines"/>줄까지), 멈춘 까닭. 월급 줄은 월급을 받았을 때(Pays &gt; 0)만 나와요.
+        /// 업무함에 넣은 일과 소식(<see cref="MaxEventLines"/>줄까지), 멈춘 까닭. 월급 줄은 월급을 받았을 때(Pays &gt; 0)만 나와요.
         /// </summary>
         public static FamilyPopupData Summary(OfflineReport r)
         {
             var lines = new List<string>();
             AddTime(lines, r);
             AddMoney(lines, r);
+            AddGauges(lines, r);
             AddEvents(lines, r);
-            string stop = UiText.OfflineStopText(r.Stop);
+            string stop = UiText.OfflineStopText(r.Stop, r.StopName);
             if (stop.Length > 0)
             {
                 lines.Add(stop);
@@ -70,21 +80,34 @@ namespace NthLife.UI
             }
 
             lines.Add($"꺼 둔 시간 {UiText.Duration(r.OfflineMillis)} · {r.Days}일 지났어요");
-            if (r.Capped)
+            if (r.Capped && r.Stop == OfflineStop.TimeUsed) // 8시간을 정말 다 썼을 때만이에요 (게시판 79)
             {
                 lines.Add($"{OfflineRules.CapMillis / 3600000L}시간까지만 진행했어요");
             }
         }
 
-        // 놓친 사건 줄 다음에 장애 리포트 줄이에요. 넘치는 줄은 "그 밖에 N건 더 있었어요" 한 줄로 세요 (제안 문구).
-        private static void AddEvents(List<string> lines, OfflineReport r)
+        // "체력 −12 · 멘탈 +3": 바뀐 생존 게이지만 한 줄이에요 (게시판 46).
+        private static void AddGauges(List<string> lines, OfflineReport r)
         {
-            var events = new List<string>(r.Lines);
-            foreach (string report in r.OutageReports)
+            var parts = new List<string>();
+            foreach (GaugeType type in GaugeTypes.Survival)
             {
-                events.Add("장애 리포트 · " + report);
+                if (r.GaugeChanges.TryGetValue(type, out int change) && change != 0)
+                {
+                    parts.Add($"{UiText.GaugeName(type)} {UiText.Signed(change)}");
+                }
             }
 
+            if (parts.Count > 0)
+            {
+                lines.Add(string.Join(" · ", parts));
+            }
+        }
+
+        // 업무함에 넣은 일과 소식 줄이에요. 넘치는 줄은 "그 밖에 N건 더 있었어요" 한 줄로 세요 (제안 문구).
+        private static void AddEvents(List<string> lines, OfflineReport r)
+        {
+            List<string> events = r.Lines;
             int shown = Math.Min(events.Count, MaxEventLines);
             lines.AddRange(events.GetRange(0, shown));
             if (events.Count > shown)

@@ -54,11 +54,16 @@ namespace NthLife.UI
             return due;
         }
 
-        // 사직한 사람의 취준 해가 끝났으면(지원 시즌 앞) 예약·정년 나이를 보고 은퇴해요 (결정 491).
+        // 사직한 사람의 취준 해가 끝나(지원 시즌 앞) 은퇴할 차례인지예요. 꺼 둔 진행이 멈춘 곳의 이름도 이것을 봐요.
+        private bool RetireAfterPrepDue =>
+            _work != null && JobFlow.BeforeSlot(_job) == JobStep.OpenSeason && _work.RetireDue;
+
+        // 사직한 사람의 취준 해가 끝났으면 예약·정년 나이를 보고 은퇴해요 (결정 491).
         private void RetireAfterPrepYear()
         {
-            if (_work != null && JobFlow.BeforeSlot(_job) == JobStep.OpenSeason && _work.RetireIfDue())
+            if (RetireAfterPrepDue)
             {
+                _work.RetireIfDue();
                 RefreshMoneyChip(); // 취준 해에 칩이 꺼져 있었다면 은퇴로 켜져요 (MoneyOpen)
                 SaveLifeIfAllowed();
             }
@@ -129,24 +134,33 @@ namespace NthLife.UI
 
             ShowOnly(_grade);
             _grade.SetStatus(string.Empty);
+            _grade.Map.Teleport(Place.Home); // 은퇴한 뒤에 [회사]가 지금 장소로 남지 않게 (게시판 76)
+            _grade.Map.SetNext(null);
+            _grade.Map.SetHint(string.Empty, false);
             RefreshHud();
             ShowCard(OldAgeCard(retirement));
         }
 
         // 노후에는 마을 글자가 안 떠서 소식을 카드에 붙여요. 다시 그려도 남게 묶음을 보낼 때 지워요 (결정 521).
-        // shortcut: 소식이 5줄이면 360×640에서 카드가 8px 넘쳐요. 실제로 그만큼 쌓이면 줄을 접어요.
         private WorkCardData OldAgeCard(RetirementSession retirement)
         {
             WorkCardData card = EndingPresenter.OldAge(retirement, _picks, _session, FirstOldAgeCard,
                 slot => Guarded(() => OnPickCycled(slot)), () => Guarded(() => OnBundlePassed(false)),
-                () => Guarded(OpenMoneyFromOldAge), () => Guarded(OpenMenu), _bundleEnd);
+                () => Guarded(ShowSpending), () => Guarded(OpenMoneyFromOldAge), () => Guarded(OpenMenu), _bundleEnd);
             _oldAgeNews = PendingNews();
-            if (_oldAgeNews.Count > 0)
-            {
-                card.Message += "\n" + string.Join("\n", _oldAgeNews);
-            }
-
+            EndingPresenter.AddNews(card, _oldAgeNews);
             return card;
+        }
+
+        // 생활비 단계를 골라요. 고르면 바로 저장하고 노후 카드로 돌아가요 (게시판 77).
+        private void ShowSpending() => ShowCard(EndingPresenter.Spending(NewRetirement(), _picks, InDebt,
+            level => Guarded(() => OnSpendingChosen(level)), () => Guarded(ShowOldAge), StudentLoan > 0));
+
+        private void OnSpendingChosen(int level)
+        {
+            _finance.SetSpending(level);
+            SaveLifeIfAllowed();
+            ShowOldAge();
         }
 
         // 은퇴 뒤의 칸은 선택 기록이 없어서, 마지막 기록이 바로 앞 칸이면 아직 한 묶음도 안 보냈어요 (G10).
@@ -184,7 +198,7 @@ namespace NthLife.UI
             _bundleEnd = offer != null ? report.EndAge : 0;
             RefreshTown(); // 지난 해의 코인 (결정 300·359)
             SaveLifeIfAllowed();
-            Action next = offer == null ? OnBundleClosed : (Action)(() => ShowLoanCard(offer));
+            Action next = offer == null ? (Action)(() => ShowStory(report)) : () => ShowShortCard(offer);
             if (offer != null && _session.SlotsDone == slots && !report.Hospital)
             {
                 next();
@@ -198,6 +212,26 @@ namespace NthLife.UI
         private BundleReport PassBundle(RetirementSession retirement, bool afterLoan) => afterLoan
             ? retirement.Resume(_picks, _bundleEnd)
             : _bundleEnd > 0 ? retirement.Pass(_picks, _bundleEnd) : retirement.Pass(_picks);
+
+        // 돈이 모자라면 어른 자녀가 한 번 먼저 도와줘요. 자녀가 없거나 이미 도와줬으면 대출 카드예요 (게시판 77).
+        private void ShowShortCard(LoanOffer offer)
+        {
+            Child helper = NewRetirement().Helper;
+            if (helper == null)
+            {
+                ShowLoanCard(offer);
+                return;
+            }
+
+            ShowCard(EndingPresenter.ChildHelp(helper.Name, () => Guarded(OnChildHelped)));
+        }
+
+        // 받은 돈으로 멈춘 칸부터 다시 봐요. 그래도 모자라면 바로 대출 카드예요.
+        private void OnChildHelped()
+        {
+            _finance.TakeChildHelp();
+            OnBundlePassed(false);
+        }
 
         private void ShowLoanCard(LoanOffer offer) => ShowCard(EndingPresenter.LoanCard(offer,
             () => Guarded(() => OnLoanTaken(offer)), () => Guarded(OnLoanDeclined)));
@@ -215,6 +249,46 @@ namespace NthLife.UI
             _bundleEnd = 0;
             _session.EndByDebt();
             ShowFinal();
+        }
+
+        // 끝까지 보낸 묶음이면 결과 카드 뒤에 이야기 한 장이에요. 100세도 마무리 앞에 봐요. 두 번째 0이나 빚으로 끝난 판은 바로
+        // 마무리예요. 카드가 뜬 채 꺼지면 결과 카드처럼 다시 안 떠요 (게시판 76).
+        private void ShowStory(BundleReport report)
+        {
+            OldAgeStory story = report.SecondZero || report.DebtEnd ? null
+                : OldAgeStories.Pick(report.EndAge, new OldAgeFacts(_finance.Family, _rival.Name, _session.SlotsDone));
+            if (story == null)
+            {
+                OnBundleClosed();
+                return;
+            }
+
+            ShowCard(EndingPresenter.Story(story, (type, gain) => Guarded(() => OnStoryChosen(type, gain))));
+        }
+
+        private void OnStoryChosen(GaugeType type, int gain)
+        {
+            _session.AddGauge(type, gain);
+            OnBundleClosed();
+        }
+
+        // 결산 뒤예요: 은퇴한 해면 노후로 가기 전에 송별회 카드를 한 번 띄워요. 100세에 끝난 판은 바로 마무리예요 (게시판 76).
+        private void ShowFarewellOrNext(YearEndReport report)
+        {
+            if (!report.Retired || LifeOver)
+            {
+                NextAfterYearEnd();
+                return;
+            }
+
+            ShowCard(EndingPresenter.Farewell(_work.TotalYears, _work.RankName, report.Juniors,
+                () => Guarded(OnFarewellClosed)));
+        }
+
+        private void OnFarewellClosed()
+        {
+            CloseWorkCard();
+            NextAfterYearEnd();
         }
 
         private void OnBundleClosed()
@@ -283,7 +357,7 @@ namespace NthLife.UI
             _endings.Record(_endings.NewlyMet(Facts()));
             GaugeSet gauges = _session.Gauges;
             if (!_session.ZeroLimitReached && EndingRules.IsHappyOld(
-                _session.Age, gauges.Get(GaugeType.Health), gauges.Get(GaugeType.Mental)))
+                _session.Age, gauges.Get(GaugeType.Health), gauges.Get(GaugeType.Mental), InDebt))
             {
                 _endings.Record(new[] { EndingKind.HappyOld });
             }

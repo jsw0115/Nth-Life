@@ -19,7 +19,7 @@ namespace NthLife.UI.Tests
         public void ScreenHasEighteenLinesInOrder()
         {
             AchievementScreenData data = AchievementPresenter.Screen(_account);
-            Assert.That(data.Lines.Count, Is.EqualTo(18));
+            Assert.That(data.Lines.Count, Is.EqualTo(17), "켜지지 않은 업적은 빼요 (게시판 33)");
             Assert.That(data.Lines[0].Name, Is.EqualTo("회사의 등불"));
             Assert.That(data.Lines[0].Condition, Is.EqualTo("누적 야근 50번"));
             Assert.That(data.Lines.Any(l => l.Done), Is.False);
@@ -35,24 +35,33 @@ namespace NthLife.UI.Tests
             Assert.That(data.Lines.Count(l => l.Done), Is.EqualTo(1));
         }
 
+        // 셀 수 있는 업적은 지금 값을 보여 줘요. 받은 줄과 셀 수 없는 줄은 비어요 (게시판 34).
+        [Test]
+        public void CountableLinesShowProgress()
+        {
+            var data = AchievementPresenter.Screen(_account);
+            Assert.That(data.Lines[0].Progress, Is.EqualTo("0/50"));
+            Assert.That(data.Lines[4].Progress, Is.Empty);
+            AchievementLine streak = data.Lines.Single(l => l.Name == "개근상");
+            Assert.That(streak.Progress, Is.EqualTo("0/30"));
+            new AchievementBook(_account).Grant(AchievementTable.CompanyLamp);
+            Assert.That(AchievementPresenter.Screen(_account).Lines[0].Progress, Is.Empty);
+        }
+
         [Test]
         public void RewardWithoutTitleHasOnlyStones()
         {
-            AchievementLine firstPay = AchievementPresenter.Screen(_account).Lines[4];
+            AchievementLine firstPay = AchievementPresenter.Screen(_account).Lines[3];
             Assert.That(firstPay.Name, Is.EqualTo("첫 월급"));
             Assert.That(firstPay.Reward, Is.EqualTo("환생석 1"));
         }
 
         [Test]
-        public void LineNotTurnedOnYetIsLocked()
+        public void LineNotTurnedOnYetIsHidden()
         {
             AchievementScreenData data = AchievementPresenter.Screen(_account);
-            Assert.That(data.Lines[3].Name, Is.EqualTo("연차 장인"));
-            Assert.That(data.Lines[3].Locked, Is.True);
-            Assert.That(data.Lines[6].Locked, Is.False, "첫 주식 매수는 켜졌어요");
-            Assert.That(data.Lines[0].Locked, Is.False);
-            Assert.That(data.Lines.Select(l => l.Locked),
-                Is.EqualTo(AchievementTable.All.Select(r => r.TurnedOnBy != null)));
+            Assert.That(data.Lines.Select(l => l.Name), Has.None.EqualTo("연차 장인"));
+            Assert.That(data.Lines.Select(l => l.Condition), Has.Some.EqualTo("엔딩 7개를 모두 봄").And.None.Contains("MVP"));
         }
 
         [Test]

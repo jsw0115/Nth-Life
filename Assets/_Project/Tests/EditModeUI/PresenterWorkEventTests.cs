@@ -2,6 +2,7 @@ using System.Linq;
 using NthLife.Gauges;
 using NthLife.Life;
 using NUnit.Framework;
+using UnityEngine;
 
 namespace NthLife.UI.Tests
 {
@@ -16,30 +17,35 @@ namespace NthLife.UI.Tests
         [Test]
         public void OvertimeCardHasAcceptAndDecline()
         {
-            WorkCardData card = WorkEventPresenter.Overtime(OvertimeAnswer.Decline, s_none, s_none, s_none);
+            WorkCardData card = WorkEventPresenter.Overtime(s_none, s_none);
             Assert.That(card.Title, Is.EqualTo("야근 요청!"));
             Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "받기", "거절" }));
             Assert.That(card.Message, Does.Contain("실적 +3 · 멘탈 −8"));
-            Assert.That(card.Message, Does.Contain("상사 호감 −5 · 워라밸 +1"));
-            Assert.That(card.Footer, Is.EqualTo("놓쳤을 때: 거절"));
+            Assert.That(card.Message, Does.Contain("상사 호감 −5 · 워라밸 +2"));
+            Assert.That(card.Footer, Is.Empty, "놓쳤을 때의 대답은 없앴어요 (D-06)");
         }
 
+        // 업무함에서 늦게 연 카드: 이로운 값만 절반이고 [나중에]가 있어요 (E-02).
         [Test]
-        public void OvertimeFooterFollowsMissedAnswerAndToggles()
+        public void LateCardsShowHalvedGains()
         {
-            int toggled = 0;
-            WorkCardData card = WorkEventPresenter.Overtime(OvertimeAnswer.Accept, s_none, s_none, () => toggled++);
-            Assert.That(card.Footer, Is.EqualTo("놓쳤을 때: 받기"));
-            card.FooterTap();
-            Assert.That(toggled, Is.EqualTo(1));
+            WorkCardData overtime = WorkEventPresenter.Overtime(s_none, s_none, s_none);
+            Assert.That(overtime.Message, Does.Contain("실적 +1 · 멘탈 −8 · 상사 호감 +1"));
+            Assert.That(overtime.Message, Does.Contain("늦어서 보상은 절반이에요"));
+            Assert.That(overtime.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "받기", "거절", "나중에" }));
+            WorkCardData deadline = WorkEventPresenter.Deadline(s_none, s_none, s_none);
+            Assert.That(deadline.Message, Does.Contain("성공: 실적 +4"));
+            Assert.That(deadline.Message, Does.Contain("실패: 실적 −5 · 평판 −3"), "실패 벌점은 그대로예요");
+            Assert.That(WorkEventPresenter.Outage(s_none, s_none).Message, Does.Contain("실적 +1 · 평판 +1"));
+            Assert.That(WorkEventPresenter.Resignation("김하늘", true, 1000, s_none, s_none, s_none).Message,
+                Does.Contain("평판 +1"));
         }
 
         [Test]
         public void OvertimeButtonsCallBack()
         {
             string log = string.Empty;
-            WorkCardData card = WorkEventPresenter.Overtime(
-                OvertimeAnswer.Decline, () => log += "A", () => log += "D", s_none);
+            WorkCardData card = WorkEventPresenter.Overtime(() => log += "A", () => log += "D");
             card.Buttons[0].Click();
             card.Buttons[1].Click();
             Assert.That(log, Is.EqualTo("AD"));
@@ -85,12 +91,157 @@ namespace NthLife.UI.Tests
         {
             bool handled = false;
             WorkCardData card = WorkEventPresenter.Outage(() => handled = true);
+            Assert.That(card.Buttons[0].Label, Is.EqualTo("바로 고치기"));
             Assert.That(card.Title, Is.EqualTo("서버 장애!"));
             Assert.That(card.Message, Does.Contain("실적 +3 · 평판 +2"));
-            Assert.That(card.Message, Does.Contain("실적 −5 · 멘탈 −5"));
+            Assert.That(card.Message, Does.Not.Contain("놓치면"), "놓쳐도 벌점이 없어요 (결정 580)");
             Assert.That(card.Buttons.Count, Is.EqualTo(1));
             card.Buttons[0].Click();
             Assert.That(handled, Is.True);
+        }
+
+        // 게시판 47: 택시비는 받는 돈이고, 장애는 원인까지 찾을 수 있어요.
+        [Test]
+        public void TaxiFareReadsAsIncomeAndOutageCanDig()
+        {
+            Assert.That(WorkEventPresenter.Overtime(s_none, s_none).Message,
+                Does.Contain($"\n택시비 +{UiText.Money(WorkRules.TaxiFare)} 받음\n"), "택시비는 자기 줄이에요");
+            string log = string.Empty;
+            WorkCardData card = WorkEventPresenter.Outage(() => log += "A", null, () => log += "D");
+            Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "바로 고치기", "원인까지 찾기" }));
+            Assert.That(card.Message, Does.Contain("\n원인까지 찾기: 보상은 같고\n멘탈 −3 · 기술 부채 −5"));
+            card.Buttons.ForEach(b => b.Click());
+            Assert.That(log, Is.EqualTo("AD"));
+        }
+
+        // 게시판 47·3-2-4: 상사는 회사+직급으로 늘 같고, 카드에 시킨 사람·상황·지금 호감이 붙어요.
+        [Test]
+        public void EventCardsTellWhoAskedWhat()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            string name = BossPresenter.Name(play.Work);
+            Assert.That(name, Is.EqualTo(BossPresenter.Name(WorkPlay.Begin().Work)).And.EndsWith("님"));
+            Assert.That(BossPresenter.Face(play.Work), Is.SameAs(BossPresenter.Face(play.Work)).And.Not.Null);
+            WorkCardData card = Dressed(play.Work, WorkEventKind.ForcedOvertime);
+            Assert.That(card.Message, Does.StartWith($"{name}이 시켰어요\n\""));
+            Assert.That(card.Message, Does.Contain($"지금 상사 호감 {play.Work.BossFavor}"));
+            Assert.That(card.Face, Is.Not.Null);
+            Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "받기", "거절" }));
+            var seen = new System.Collections.Generic.List<string>();
+            for (var i = 0; i < 5; i++)
+            {
+                seen.Add(BossPresenter.Situation(play.Work, WorkEventKind.ForcedOvertime));
+                play.Work.Turn(WorkEventKind.ForcedOvertime);
+            }
+
+            Assert.That(seen.Distinct().Count(), Is.EqualTo(5));
+            Assert.That(BossPresenter.Remark(play.Work), Does.StartWith(name + ": \""));
+        }
+
+        // 게시판 75: 직급마다 글과 고르기가 달라요. 보상 줄은 같아요.
+        [Test]
+        public void SeniorRanksGetOtherChoices()
+        {
+            WorkPlay manager = WorkPlay.AtLevel(4);
+            WorkCardData card = Dressed(manager.Work, WorkEventKind.ForcedOvertime);
+            Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "직접 챙기기", "돌려보내기" }));
+            Assert.That(card.Message, Does.Contain("직접 챙기기: 실적 +3").And.Contain("돌려보내기: 상사 호감"));
+            Assert.That(card.Message, Does.Contain("팀에서 올라온 일이에요"));
+            Assert.That(BossPresenter.Name(WorkPlay.AtLevel(5).Work), Does.EndWith(" 대표님"), "이사의 상사");
+            EndingFlowTests.Ceo(out WorkSession ceo);
+            card = Dressed(ceo, WorkEventKind.ForcedOvertime);
+            Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "참석하기", "미루기" }));
+            Assert.That(card.Message, Does.Contain($"지금 이사회 신뢰 {ceo.BossFavor}").And.Not.Contain("상사 호감"));
+            Assert.That(card.Face, Is.Null);
+            Assert.That(BossPresenter.Name(ceo), Is.EqualTo("이사회"));
+        }
+
+        // 게시판 75의 표: 고르기 이름이 직급 묶음과 사건 종류마다 맞고, 안내 줄의 이름도 같이 바뀌어요.
+        [TestCase(WorkEventKind.ForcedOvertime, "받기 거절", "직접 챙기기 돌려보내기", "참석하기 미루기")]
+        [TestCase(WorkEventKind.DeadlineOvertime, "도전하기 넘기기", "직접 검토하기 넘기기", "계약 챙기기 넘기기")]
+        [TestCase(WorkEventKind.ServerOutage, "바로 고치기", "바로 수습하기", "비상 지휘하기")]
+        public void ChoicesAreNamedByRankForEveryKind(WorkEventKind kind, params string[] byRank)
+        {
+            EndingFlowTests.Ceo(out WorkSession ceo);
+            WorkSession[] ranks = { WorkPlay.Begin().Work, WorkPlay.AtLevel(4).Work, ceo };
+            for (var i = 0; i < ranks.Length; i++)
+            {
+                WorkCardData card = Dressed(ranks[i], kind);
+                Assert.That(string.Join(" ", card.Buttons.Select(b => b.Label)), Is.EqualTo(byRank[i]));
+                Assert.That(card.Message, Does.Contain(BossPresenter.Situation(ranks[i], kind)));
+                if (kind != WorkEventKind.DeadlineOvertime)
+                {
+                    Assert.That(card.Message, Does.Contain(card.Buttons[0].Label + ": 실적"));
+                }
+            }
+        }
+
+        // 상사는 회사와 직급으로 정해져서 이직하거나 상사의 직급이 바뀌면 다른 사람이에요 (게시판 47).
+        [Test]
+        public void TransferAndPromotionBringAnotherBoss()
+        {
+            WorkPlay play = WorkPlay.Tenured(3);
+            Texture2D rookie = BossPresenter.Face(play.Work);
+            Assert.That(BossPresenter.Face(WorkPlay.AtLevelTwo().Work), Is.Not.SameAs(rookie), "승진");
+            string company = play.Work.CompanyName;
+            play.MoveToBrightLabs();
+            Assert.That(play.Work.CompanyName, Is.Not.EqualTo(company));
+            Assert.That(BossPresenter.Face(play.Work), Is.Not.SameAs(rookie), "이직");
+        }
+
+        // 대표는 회사마다 한 사람이라 팀장 때와 본부장 때의 대표가 같아요.
+        [Test]
+        public void EveryCompanyHasOnePresident()
+        {
+            WorkPlay play = WorkPlay.AtLevel(3, Career.Developer);
+            play.Work.ChooseTrack(WorkTrack.Management);
+            play.ClimbTo(4);
+            string name = BossPresenter.Name(play.Work);
+            Texture2D face = BossPresenter.Face(play.Work);
+            Assert.That(name, Does.EndWith(" 대표님"));
+            play.ClimbTo(5);
+            Assert.That(BossPresenter.Name(play.Work), Is.EqualTo(name));
+            Assert.That(BossPresenter.Face(play.Work), Is.SameAs(face));
+        }
+
+        // 승진한 날 후배에게 하는 말은 상사가 하던 한마디예요 ("~래요"는 시킨 일의 상황 글이라 후배에게 하는 말이 아니에요).
+        [Test]
+        public void WordsToTheJuniorAreTheBossRemarks()
+        {
+            WorkSession work = WorkPlay.Begin().Work;
+            for (var i = 0; i < 5; i++)
+            {
+                Assert.That(BossPresenter.Remark(work), Does.EndWith($"\"{BossPresenter.OldWords(work)}\""));
+                work.Turn(WorkEventKind.ServerOutage);
+            }
+        }
+
+        // E-04: 동료에게 갚을 부탁은 이직하거나 정년퇴직하면 사라져요.
+        [Test]
+        public void TransferAndRetirementDropTheFavor()
+        {
+            WorkPlay moved = OwingFavor(WorkPlay.Tenured(3));
+            moved.MoveToBrightLabs();
+            Assert.That(moved.Work.Inbox.Count, Is.EqualTo(0));
+            WorkPlay retired = OwingFavor(WorkPlay.Retiring(3));
+            Assert.That(retired.Work.Settle().Retired, Is.True);
+            Assert.That(retired.Work.Inbox.Count, Is.EqualTo(0));
+        }
+
+        private static WorkPlay OwingFavor(WorkPlay play)
+        {
+            play.Work.Miss(new WorkEvent(WorkEventKind.ServerOutage, 5));
+            Assert.That(play.Work.AskColleague(play.Work.Inbox.Items.Last()), Is.True);
+            return play;
+        }
+
+        private static WorkCardData Dressed(WorkSession work, WorkEventKind kind)
+        {
+            WorkCardData card = kind == WorkEventKind.ForcedOvertime ? WorkEventPresenter.Overtime(s_none, s_none)
+                : kind == WorkEventKind.DeadlineOvertime ? WorkEventPresenter.Deadline(s_none, s_none)
+                : WorkEventPresenter.Outage(s_none);
+            BossPresenter.Dress(card, work, kind);
+            return card;
         }
 
         [Test]
@@ -98,6 +249,7 @@ namespace NthLife.UI.Tests
         {
             WorkPlay play = WorkPlay.Begin();
             WorkCardData card = Points(play);
+            Assert.That(card.Message, Does.Contain($"야근을 거절하면 {WorkRules.DeclinedOvertimePoints}점"));
             Assert.That(card.Buttons.Count, Is.EqualTo(5));
             Assert.That(card.Buttons[0].Label, Is.EqualTo("멘탈 +10 (1점)"));
             Assert.That(card.Buttons[0].Enabled, Is.False);
@@ -191,24 +343,19 @@ namespace NthLife.UI.Tests
             Assert.That(UiText.WorkEventLabel(WorkEventKind.ServerOutage), Is.EqualTo("서버 장애!"));
         }
 
-        [Test]
-        public void MissedTexts()
-        {
-            Assert.That(UiText.WorkEventMissed(WorkEventKind.ForcedOvertime, OvertimeAnswer.Decline),
-                Is.EqualTo("야근 거절 · 워라밸 +1"));
-            Assert.That(UiText.WorkEventMissed(WorkEventKind.ForcedOvertime, OvertimeAnswer.Accept),
-                Is.EqualTo("야근 받기 · 실적 +3"));
-            Assert.That(UiText.WorkEventMissed(WorkEventKind.DeadlineOvertime, OvertimeAnswer.Decline),
-                Is.EqualTo("마감 놓침"));
-            Assert.That(UiText.WorkEventMissed(WorkEventKind.ServerOutage, OvertimeAnswer.Decline),
-                Is.EqualTo("장애 놓침 · 실적 −5"));
-        }
+        // 놓치면 벌점 없이 업무함으로 가요. 종류마다 이름이 달라야 해요 (빠진 종류는 서버 장애로 보여요).
+        [TestCase(WorkEventKind.ForcedOvertime, "업무함 +1 · 야근 요청")]
+        [TestCase(WorkEventKind.DeadlineOvertime, "업무함 +1 · 마감 임박")]
+        [TestCase(WorkEventKind.ServerOutage, "업무함 +1 · 서버 장애")]
+        [TestCase(WorkEventKind.TeamResignation, "업무함 +1 · 사직서 도착")]
+        public void MissedTexts(WorkEventKind kind, string expected) =>
+            Assert.That(UiText.WorkEventMissed(kind), Is.EqualTo(expected));
 
         [Test]
         public void RumorLabelAndMissedText()
         {
             Assert.That(UiText.WorkEventLabel(WorkEventKind.StockRumor), Is.EqualTo("급등 소문!"));
-            Assert.That(UiText.WorkEventMissed(WorkEventKind.StockRumor, OvertimeAnswer.Accept),
+            Assert.That(UiText.WorkEventMissed(WorkEventKind.StockRumor),
                 Is.EqualTo("소문은 흘려들었어요"));
         }
 
@@ -284,8 +431,12 @@ namespace NthLife.UI.Tests
             Assert.That(card.Title, Is.EqualTo("독립할까요?"));
             Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "본가에 남기", "원룸 구하기", "오피스텔" }));
             Assert.That(card.Buttons.Select(b => b.Enabled), Is.EqualTo(new[] { true, true, false }));
-            Assert.That(card.Message, Does.Contain("본가에 남을까요, 나가서 살까요?"));
-            Assert.That(card.Message, Does.Contain("생활비(월급의 70%) 안"));
+            string[] lines = card.Message.Split('\n');
+            Assert.That(lines.Length, Is.EqualTo(3), "집마다 한 줄이에요 (게시판 56)");
+            Assert.That(lines[1], Is.EqualTo("원룸 월세: 매달 500,000원"));
+            Assert.That(lines[2], Is.EqualTo("오피스텔: 보증금이 1,000만 원 모자라요"), "못 고르는 까닭");
+            string[] near = WorkEventPresenter.MoveCard(housing, 6_995_000, stage => { }).Message.Split('\n');
+            Assert.That(near[2], Is.EqualTo("오피스텔: 보증금이 301만 원 모자라요"), "만 원 단위로 올려요");
             card.Buttons[1].Click();
             Assert.That(picked, Is.EqualTo(HomeStage.OneRoom));
             card.Buttons[0].Click();
@@ -301,18 +452,20 @@ namespace NthLife.UI.Tests
             int cancelled = 0;
             var purchase = new HousePurchase(500_000_000, 150_000_000, 350_000_000, 1_878_876, 0.05, true);
 
-            WorkCardData card = WorkEventPresenter.BuyCard(purchase, 3, () => bought++, () => cancelled++);
+            WorkCardData card = WorkEventPresenter.BuyCard(purchase, 3, 55, () => bought++, () => cancelled++);
 
             Assert.That(card.Title, Is.EqualTo("집 사기"));
             Assert.That(card.Message, Is.EqualTo("집값 500,000,000원\n계약금 150,000,000원 · 대출 350,000,000원\n"
-                + "월 상환액 1,878,876원 · 30년\n연 5.0% (신용 3등급)"));
+                + "월 상환액 1,878,876원 · 30년\n연 5.0% (신용 3등급)\n85세까지 갚아요 · 은퇴 뒤에도 매달 나가요"));
             Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "사기", "그만두기" }));
             Assert.That(card.Buttons.Select(b => b.Enabled), Is.EqualTo(new[] { true, true }));
             card.Buttons[0].Click();
             card.Buttons[1].Click();
             Assert.That((bought, cancelled), Is.EqualTo((1, 1)));
             var short_ = new HousePurchase(500_000_000, 150_000_000, 350_000_000, 1_878_876, 0.05, false);
-            Assert.That(WorkEventPresenter.BuyCard(short_, 3, s_none, s_none).Buttons[0].Enabled, Is.False);
+            Assert.That(WorkEventPresenter.BuyCard(short_, 3, 55, s_none, s_none).Buttons[0].Enabled, Is.False);
+            Assert.That(WorkEventPresenter.BuyCard(purchase, 3, 25, s_none, s_none).Message,
+                Does.EndWith("55세까지 갚아요"), "은퇴 전에 다 갚으면 은퇴 말이 없어요");
         }
 
         // 집 팔기 카드: 집값, 남은 대출, 세금(차익의 20%), 받는 돈. 못 팔면 [팔기]가 꺼져요.
@@ -365,8 +518,10 @@ namespace NthLife.UI.Tests
         {
             for (int i = 0; i < points; i++)
             {
-                play.Work.DeclineOvertime();
+                play.Work.Miss(new WorkEvent(WorkEventKind.ForcedOvertime));
             }
+
+            play.Work.ClearInbox(); // 정리한 야근마다 1점이에요 (E-05)
         }
     }
 }

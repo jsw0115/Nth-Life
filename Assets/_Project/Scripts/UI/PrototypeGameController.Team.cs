@@ -14,8 +14,14 @@ namespace NthLife.UI
         private void OpenTeamCard()
         {
             ShowCard(TeamPresenter.Card(_work,
-                () => Guarded(OnHire), index => Guarded(() => OnAssignCycle(index)),
+                () => Guarded(AskHire), index => Guarded(() => OnAssignCycle(index)),
                 equipment => Guarded(() => OnBuy(equipment)), () => Guarded(ShowCompanyCard)));
+        }
+
+        // 돈이 크게 드는 일이라 먼저 물어요 (게시판 74). [그만두기]는 팀 카드로 돌아가요.
+        private void AskHire()
+        {
+            ShowCard(TeamPresenter.HireConfirm(_work, () => Guarded(OnHire), () => Guarded(OpenTeamCard)));
         }
 
         private void OnHire()
@@ -52,7 +58,7 @@ namespace NthLife.UI
         }
 
         // 사직서 카드: 사직서를 낸 첫 팀원으로 띄워요. 팀이 이미 비었으면 카드가 없어요 (이직·사직 뒤 남은 말풍선).
-        private void ShowResignationCard()
+        private void ShowResignationCard(InboxItem late)
         {
             int index = _work.ResigningIndex;
             if (index < 0)
@@ -61,19 +67,22 @@ namespace NthLife.UI
             }
 
             ShowCard(WorkEventPresenter.Resignation(_work.Team.Members[index].Name, _work.CanFarewell,
-                _work.FarewellCost, () => Guarded(OnInterview), () => Guarded(OnFarewell)));
+                _work.FarewellCost, () => Guarded(() => OnInterview(late)), () => Guarded(() => OnFarewell(late)),
+                LaterButton(late), UiText.ResignReason(_work.Team.Members[index])));
         }
 
-        private void OnInterview()
+        private void OnInterview(InboxItem late)
         {
-            _work.Interview();
-            CloseWorkCard();
+            _work.Interview(late);
+            SoundPlayer.Play(SfxId.WorkDone);
+            FinishEventCard(late);
         }
 
-        private void OnFarewell()
+        private void OnFarewell(InboxItem late)
         {
-            _work.Farewell();
-            CloseWorkCard();
+            _work.Farewell(late);
+            SoundPlayer.Play(SfxId.WorkDone);
+            FinishEventCard(late);
         }
 
         private void AfterTeamAction()

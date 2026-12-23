@@ -194,6 +194,25 @@ namespace NthLife.Tests
             return (school, work);
         }
 
+        // 게시판 47: [원인까지 찾기]는 보상은 같고 멘탈 −3, 기술 부채 −5예요.
+        [Test]
+        public void DiggingUpAnOutageCutsDebtForSomeMental()
+        {
+            (SchoolLifeSession school, WorkSession work) = Begun();
+            Settle(school, work);
+            int debt = work.TechDebt;
+            Assert.That(debt, Is.GreaterThanOrEqualTo(WorkRules.RootCauseDebt));
+            WorkSessionTests.Refill(school);
+            int mental = school.Gauges.Get(GaugeType.Mental);
+            int performance = work.Performance;
+            int penalty = WorkRules.DebtPenalty(debt);
+            work.HandleOutage(null, true);
+            Assert.That(work.TechDebt, Is.EqualTo(debt - WorkRules.RootCauseDebt));
+            Assert.That(school.Gauges.Get(GaugeType.Mental), Is.EqualTo(mental + WorkRules.RootCauseMental));
+            Assert.That(work.Performance - performance, Is.EqualTo(
+                WorkRules.OutageFixPerformance + WorkRules.DebtPenalty(work.TechDebt) - penalty));
+        }
+
         [Test]
         public void StartsClean()
         {
@@ -385,9 +404,11 @@ namespace NthLife.Tests
             int earn = Choice(WorkSession.BlogId).earn_money;
             Assert.That(earn, Is.EqualTo(100000));
             long money = school.Money;
+            int share = school.SlotMoney(earn);
             Do(school, WorkSession.BlogId);
             Assert.That(work.Reputation, Is.EqualTo(52));
-            Assert.That(school.Money - money, Is.EqualTo(SlotWeight.Preview(earn, 0)).Within(1), "돈은 earn에서만 와요");
+            Assert.That(school.Money - money, Is.EqualTo(share).Within(1),
+                "돈은 earn에서만 와요");
             Assert.That(work.TakeNews(), Is.EqualTo(WorkNews.Blog));
 
             DoMany(school, work, WorkSession.BlogId, 24);

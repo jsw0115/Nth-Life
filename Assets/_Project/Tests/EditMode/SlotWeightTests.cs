@@ -162,10 +162,10 @@ namespace NthLife.Tests
             SchoolLifeSession session = NewSession(new GaugeValues());
             PlayArts(session);
             long money = session.Money;
+            int allowance = session.SlotMoney(TestData.Rules().allowance_per_slot[2]);
             session.BeginSlot();
-            int allowance = TestData.Rules().allowance_per_slot[2];
             Assert.That(session.Money - money, Is.EqualTo(session.SlotAllowance));
-            Assert.That(session.SlotAllowance, Is.EqualTo(SlotWeight.Preview(allowance, 1)).Within(1));
+            Assert.That(session.SlotAllowance, Is.EqualTo(allowance).Within(1));
             Assert.That(session.SlotDecay(GaugeType.Stamina), Is.EqualTo(1), "3 × 62 × 3 / 365 ≈ 1.5, 앞 칸 나머지 더해 1");
         }
 
@@ -200,25 +200,40 @@ namespace NthLife.Tests
             }
         }
 
-        [Test]
-        public void CeilingIsTheLargestCarriedShare()
+        // 날수로 나눈 돈은 100원 단위이고, 버린 몫을 다음 칸에 넘겨 한 해 합계는 그대로예요 (게시판 39, D-01).
+        [TestCase(120000)]
+        [TestCase(-150000)]
+        public void MoneySharesAreHundredsAndKeepTheYearTotal(int value)
         {
-            Assert.That(SlotWeight.Preview(30000, 0), Is.EqualTo(30082));
-            Assert.That(SlotWeight.Ceiling(30000, 0), Is.EqualTo(30083));
-            Assert.That(SlotWeight.Ceiling(10, 1), Is.EqualTo(6));
-            Assert.That(SlotWeight.Ceiling(0, 3), Is.EqualTo(0));
-            Assert.That(SlotWeight.Ceiling(SlotWeight.Denominator, 1), Is.EqualTo(SlotWeight.Numerator(1)));
-            int carry = 1 - SlotWeight.Denominator; // 앞 칸에서 넘어온 가장 큰 빚
-            Assert.That(-SlotWeight.Apply(-30000, 0, ref carry), Is.EqualTo(SlotWeight.Ceiling(30000, 0)));
+            int carry = 0;
+            int sum = 0;
+            for (int slot = 0; slot < GameCalendar.SlotsPerYear; slot++)
+            {
+                int share = SlotWeight.ApplyMoney(value, slot, ref carry);
+                Assert.That(share % 100, Is.EqualTo(0), $"{slot}번 칸 {share}");
+                sum += share;
+            }
+
+            Assert.That(sum, Is.EqualTo(SlotWeight.BaseSlots * value));
+        }
+
+        [Test]
+        public void MoneyPreviewAndCeilingAreHundreds()
+        {
+            Assert.That(SlotWeight.PreviewMoney(30000, 0), Is.EqualTo(30100));
+            Assert.That(SlotWeight.PreviewMoney(10000, 0), Is.EqualTo(10000));
+            Assert.That(SlotWeight.CeilingMoney(10000, 0), Is.EqualTo(10100));
+            int carry = 1 - SlotWeight.Denominator * 100; // 앞 칸에서 넘어온 가장 큰 빚
+            Assert.That(-SlotWeight.ApplyMoney(-10000, 0, ref carry), Is.EqualTo(10100));
         }
 
         [Test]
         public void MoneyEqualToPreviewIsNotEnoughWhenTheChargeCanBeOneMore()
         {
-            var choice = new ChoiceData { cost = new CostData { money = 30000 } };
-            int preview = SlotWeight.Preview(30000, 0);
-            Assert.That(ChoiceSystem.CanPay(choice, preview, 0), Is.False, "나머지 때문에 Preview + 1원을 낼 수 있어요");
-            Assert.That(ChoiceSystem.CanPay(choice, preview + 1, 0), Is.True);
+            var choice = new ChoiceData { cost = new CostData { money = 10000 } };
+            int preview = SlotWeight.PreviewMoney(10000, 0);
+            Assert.That(ChoiceSystem.CanPay(choice, preview, 0), Is.False, "나머지 때문에 100원을 더 낼 수 있어요");
+            Assert.That(ChoiceSystem.CanPay(choice, preview + 100, 0), Is.True);
         }
 
         [Test]
@@ -226,7 +241,7 @@ namespace NthLife.Tests
         {
             var system = new ChoiceSystem(TestTables.Uniform(100000, new GaugeValues()), TestData.Rules(),
                 new FakeRandom());
-            int money = SlotWeight.Ceiling(100000, 1);
+            int money = SlotWeight.CeilingMoney(100000, 1);
             List<ChoiceData> options = system.DrawOptions("high");
             Assert.That(system.Affordable(options, money, 1)[0].id, Is.Not.EqualTo(Places.FallbackId));
             Assert.That(system.Affordable(options, money, 0)[0].id, Is.EqualTo(Places.FallbackId));

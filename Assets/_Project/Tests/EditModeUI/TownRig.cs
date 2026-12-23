@@ -46,8 +46,9 @@ namespace NthLife.UI.Tests
             ("TickWorkEvents", true), ("OnTransferHired", true),
             ("BeforeWorkSettle", true), ("AfterWorkSettle", true), ("RejoinJobSearchIfResigned", true),
             ("_saves", false), ("_closet", false), ("OpenMenu", true), ("OpenShop", true), ("OpenSettings", true),
-            ("OnSettingToggled", true), ("OnMissedToggled", true), ("OnOutfitChanged", true),
-            ("OnApplicationPause", true), ("_closetView", false), ("_start", false), ("ShowFinal", true),
+            ("OnSettingToggled", true), ("OnOutfitChanged", true),
+            ("OnApplicationPause", true), ("OpenCloset", true),
+            ("_closetView", false), ("_start", false), ("ShowFinal", true),
             ("_clock", false), ("_achievements", false), ("_attendanceNews", false), ("_achievementNews", false),
             ("OpenAchievements", true), ("OnTitleTapped", true), ("CheckWorkAchievements", true),
             ("TryResumeLife", true), ("SaveLife", true), ("LifeSectionsFor", true), ("BuildSessions", true),
@@ -69,15 +70,21 @@ namespace NthLife.UI.Tests
             ("_hospital", false), ("_delay", false), ("_resultCategory", false), ("OnLeaveDeclined", true),
             ("OnTermSettled", true), ("OnMovePicked", true), ("OnHospitalConfirmed", true), ("Update", true),
             ("OnHouseBuy", true), ("OnHouseSell", true), ("OnHouseBought", true), ("AddHousingLines", true),
-            ("_offlineRepaid", false),
+            ("ClearSpan", true), ("_atOffice", false), ("_offlineRepaid", false),
             ("_offlineSubsidy", false), ("_familyRandom", false), ("_loveNote", false), ("RollFamilyAtSlotEnd", true),
             ("_endings", false), ("_earlyEnd", false), ("NewRetirement", true),
             ("_final", false), ("CloseWorkCard", true),
+            ("_enrollResult", false), ("OnGradeAction", true), ("OnDeadlineSnack", true),
             ("OnSchoolPicked", true), ("_admission", false), ("_name", false), ("AbandonLife", true),
-            ("ShowAlbum", true),
+            ("ShowAlbum", true), ("_suneungPlay", false), ("ShowExamArea", true),
             ("_rival", false), ("_rivalNames", false), ("_saveNotice", false), ("ShowRivalStep", true),
+            ("OnQuizNext", true), ("OnQuizHelp", true), ("OnExamNext", true), ("OnExamHelp", true),
             ("OnWorkDay", true), ("get_JobSeekingYear", true), ("PassJobSeekingDayOffline", true),
-            ("OpenCompanyCard", true), ("SyncTeamRest", true),
+            ("OpenCompanyCard", true), ("OpenLifePoints", true), ("SyncTeamRest", true), ("ShowInbox", true),
+            ("OnRushFinished", true), ("_sound", false), ("LateUpdate", true), ("ShowYearEnd", true),
+            ("ShowFamilyFloats", true), ("ShowAchievementNews", true),
+            ("_pendingTier", false), ("OnGenderChosen", true), ("ShowGraduation", true),
+            ("_termBill", false), ("_assets", false), ("_coins", false), ("ShowWaitingSlot", true),
         };
 
         /// <summary>시계를 따로 주지 않을 때 쓰는 날짜예요 (2026-12-09 수요일). 테스트가 실제 날짜에 기대지 않게 해요.</summary>
@@ -209,6 +216,7 @@ namespace NthLife.UI.Tests
             rig.Set("_admissionPresenter", new AdmissionPresenter(
                 jobs.School, jobs.Admission, jobs.Rules, TestData.Schools(), TestData.Universities()));
             rig.Set("_university", jobs.Univ);
+            rig.Get<PrototypePresenter>("_presenter").SetUniversity(jobs.Univ);
             rig.Set("_universityPresenter", new UniversityPresenter(jobs.School, jobs.Univ, jobs.Rules));
             rig.Set("_job", jobs.Job);
             rig.Set("_jobPresenter", new JobPresenter(jobs.School, jobs.Job, jobs.Rules));
@@ -341,6 +349,15 @@ namespace NthLife.UI.Tests
             Call("ShowHint");
         }
 
+        /// <summary>직장의 낮(회사 장면)이 끝나는 18시까지 시간을 보내요 (E-01).</summary>
+        public void GoOffWork()
+        {
+            for (int i = 0; i < 2000 && Loop.ClockMinutes < 18 * 60; i++)
+            {
+                Frame(TownLoop.MaxStep / 10f);
+            }
+        }
+
         /// <summary>칸 안에서 꼭 하루를 지나요 (DayClock과 같은 방법). 지도는 걷지 않아요.</summary>
         public void PassDay()
         {
@@ -372,6 +389,15 @@ namespace NthLife.UI.Tests
             }
 
             Assert.That(Loop.Slot, Is.Not.Null, "쉬는 시간이 끝나면 다음 칸이 시작돼요");
+        }
+
+        /// <summary>줄 서 있는 떠오르는 글자를 모두 흘려보내요 (게시판 61).</summary>
+        public void DrainFloats()
+        {
+            for (int i = 0; i < 8 && Map.FloatText.Length > 0; i++)
+            {
+                Map.Step(TownMap.FloatSeconds);
+            }
         }
 
         /// <summary>지도가 도착할 때까지 걸려요.</summary>

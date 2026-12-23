@@ -90,10 +90,13 @@ namespace NthLife.Life
                 return false;
             }
 
-            long need = MyNeed(to);
-            long shortage = need - (money + Deposit - LoanBalance);
-            return shortage <= 0 || (to == HomeStage.Jeonse && shortage <= need * HousingRules.JeonseLoanPercent / 100);
+            long shortage = Shortage(to, money);
+            return shortage <= 0
+                || (to == HomeStage.Jeonse && shortage <= MyNeed(to) * HousingRules.JeonseLoanPercent / 100);
         }
+
+        /// <summary>그 단계로 옮길 때 보증금에서 모자라는 돈(원)이에요. 모자라지 않으면 0 이하예요.</summary>
+        public long Shortage(HomeStage to, long money) => MyNeed(to) - (money + Deposit - LoanBalance);
 
         /// <summary>그 단계 보증금 가운데 내가 낼 몫(원)이에요. 배우자가 보탠 돈만큼 줄어요 (결정 470).</summary>
         public long MyNeed(HomeStage to)

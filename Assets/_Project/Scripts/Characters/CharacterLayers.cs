@@ -128,7 +128,8 @@ namespace NthLife.Characters
 
             public void Arm(string slot, bool back)
             {
-                bool longSleeve = _outfit.top == "hoodie" || _outfit.top == "shirt" || _outfit.top == "knit";
+                bool longSleeve = !_outfit.short_sleeves
+                    && (_outfit.top == "hoodie" || _outfit.top == "shirt" || _outfit.top == "knit");
                 bool coat = _outfit.outer == "blazer" || _outfit.outer == "coat" || _outfit.outer == "cardigan";
                 Add("arm_skin", "skin", slot, back);
                 Add(longSleeve ? "sleeve_long" : "sleeve_short", "top", slot, back);
@@ -144,7 +145,9 @@ namespace NthLife.Characters
                 Add("brows", "hair", Head);
                 Add(style?.front, "hair", Head);
                 Add(glasses || Has("glasses") ? "glasses" : null, "fixed", Head);
-                Prop("beret", Head);
+                // 옷에 장식 색이 있으면 베레모도 그 색이에요 (군복, 게시판 71)
+                string beret = string.IsNullOrEmpty(_outfit.colors.accent) ? "fixed" : "accent";
+                Add(Has("beret") ? "beret" : null, beret, Head);
             }
 
             private bool Has(string prop) => _outfit.props != null && Array.IndexOf(_outfit.props, prop) >= 0;

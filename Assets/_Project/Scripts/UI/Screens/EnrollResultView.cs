@@ -17,7 +17,7 @@ namespace NthLife.UI
         [SerializeField] private RectTransform _lines;
         [SerializeField] private ClayButton _next;
 
-        /// <summary>[결과 보기]를 눌렀을 때.</summary>
+        /// <summary>[다음]을 눌렀을 때.</summary>
         public event Action NextPressed;
 
         /// <summary>
@@ -28,7 +28,9 @@ namespace NthLife.UI
             _hud.Show(data.Hud);
             _headline.text = data.Headline;
             _title.text = data.Title;
+            _next.SetLabel("다음"); // 게시판 16
             Clear(_lines);
+            ScreenParts.Celebrate(Ui, _lines, data.Dress);
             foreach (string line in data.Lines)
             {
                 Ui.Text(_lines, line, TextStyle.Body(13, UiTheme.SubInk).Aligned(s_center));
@@ -47,7 +49,7 @@ namespace NthLife.UI
             _title = ui.Text(card.Rect, string.Empty, TextStyle.Heading(26).Aligned(s_center));
             _lines = ui.ColumnNode(card.Rect, "Lines", 2);
             ui.Spacer(column);
-            _next = ui.ActionButton(column, "결과 보기", ButtonKind.Primary, "school");
+            _next = ui.ActionButton(column, "다음", ButtonKind.Primary, "school");
         }
 
         /// <inheritdoc />

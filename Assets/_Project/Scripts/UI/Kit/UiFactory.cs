@@ -119,6 +119,21 @@ namespace NthLife.UI
         }
 
         /// <summary>
+        /// 칸이 좁으면 글자를 minDesign(시안 단위)까지 줄여 한 줄에 넣어요 (결정 576). 이미 켜져 있으면 그대로예요.
+        /// </summary>
+        public static TextMeshProUGUI ShrinkToFit(TextMeshProUGUI text, float minDesign)
+        {
+            if (!text.enableAutoSizing)
+            {
+                text.fontSizeMax = text.fontSize;
+                text.enableAutoSizing = true;
+            }
+
+            text.fontSizeMin = Px(minDesign);
+            return text;
+        }
+
+        /// <summary>
         /// 남는 폭을 다른 칸과 똑같이 나눠 가져요 (원하는 폭 0 + 늘어남 1).
         /// </summary>
         public static void EqualWidth(Component target)
@@ -250,6 +265,7 @@ namespace NthLife.UI
             text.alignment = style.Align;
             text.textWrappingMode = TextWrappingModes.Normal;
             text.raycastTarget = false;
+            text.textPreprocessor = DotBinder.Instance;
             text.text = value;
             return text;
         }
@@ -380,5 +396,16 @@ namespace NthLife.UI
             LayoutElement element = target.GetComponent<LayoutElement>();
             return element != null ? element : target.gameObject.AddComponent<LayoutElement>();
         }
+    }
+
+    /// <summary>
+    /// " · "의 점을 다음 마디에 묶어 줄 끝에 점이 남지 않게 해요 (게시판 41). text 값은 그대로이고 그릴 때만 바꿔요.
+    /// 글꼴에 없는 글자(U+00A0)를 쓰지 않으려고 nobr 태그로 띄어쓰기를 묶어요.
+    /// </summary>
+    public sealed class DotBinder : ITextPreprocessor
+    {
+        public static readonly DotBinder Instance = new DotBinder();
+
+        public string PreprocessText(string text) => text?.Replace(" · ", " <nobr>· </nobr>");
     }
 }

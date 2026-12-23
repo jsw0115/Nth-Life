@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using NthLife.Characters;
 using NthLife.Core;
 using NthLife.DataModels;
 using NthLife.Gauges;
@@ -138,6 +139,66 @@ namespace NthLife.UI.Tests
             AssertNoStyle(AllText(data));
         }
 
+        // 회사를 고를 때 월급과 합격률이 그 숫자인 까닭이 보여요 (게시판 12).
+        [Test]
+        public void CompanyCardsShowPayAndRateBreakdown()
+        {
+            JobPlay play = JobPlay.Graduated("female");
+            play.ReachSeason(Career.Developer);
+            CompanyCardData card = play.Presenter().CompanyPick(g => { }, () => { }).Cards[0];
+            HireProfile me = play.Job.Profile();
+            int pay = HiringRules.StartingPay("S", me.Education, me.UniversityGrade);
+            Assert.That(card.PayText, Is.EqualTo($"월급 {UiText.Number(pay)}원"));
+            Assert.That(card.RateDetail, Does.StartWith($"기본 {HiringRules.BaseRate("S")}%"));
+            Assert.That(card.RateDetail, Does.Not.Contain("+0").And.Not.Contain("−0"));
+        }
+
+        // 이직 카드의 "옮긴 뒤 월급"은 실제로 옮겼을 때의 월급과 같아요 (게시판 83-6).
+        [Test]
+        public void TransferCardPayMatchesThePayAfterMoving()
+        {
+            JobPlay play = JobPlay.HighSchoolOnly("female");
+            WorkSession work = JobFlowTests.HiredWork(play);
+            JobFlowTests.PrepSlots(play);
+            work.Settle();
+            int before = work.MonthlyPay;
+            work.BeginTransfer();
+            play.Job.OpenTransfer(work.TotalYears, work.CompanyGrade);
+            CompanyPickScreenData data = play.Presenter().CompanyPick(g => { }, () => { }, work);
+            string shown = data.Cards.Single(card => card.Grade == "D").PayText;
+            string current = data.Cards.Single(card => card.Grade == "E").PayText;
+            Assert.That(current, Is.EqualTo($"지금 월급 {UiText.Number(before)}원"));
+            Assert.That(play.ApplyAndDecide("D", true).Hired, Is.True);
+            play.Job.ConfirmHire();
+            work.ChangeCompany(WorkStart.From(play.Job.Hire));
+            Assert.That(shown, Is.EqualTo($"월급 {UiText.Number(before)}원 → {UiText.Number(work.MonthlyPay)}원"));
+        }
+
+        // 정장은 회사 고르기에서 바로 사고 합격률 +1%p를 적어요 (게시판 11).
+        [Test]
+        public void CompanyPickSellsTheSuit()
+        {
+            JobPlay play = JobPlay.Graduated("female");
+            play.ReachSeason(Career.Office);
+            var bought = 0;
+            CompanyPickScreenData Pick() => play.Presenter()
+                .CompanyPick(g => { }, () => { }, buySuit: () => bought++);
+            play.School.AddMoney(-play.School.Money);
+            Assert.That(Pick().SuitLabel, Is.EqualTo("정장 사기 · 20만 원 · 돈이 모자라요"));
+            Assert.That(Pick().CanBuySuit, Is.False);
+            play.School.AddMoney(200_000);
+            CompanyPickScreenData rich = Pick();
+            Assert.That(rich.SuitLabel, Is.EqualTo("정장 사기 · 20만 원 · 합격률 +1%p"));
+            Assert.That(rich.CanBuySuit, Is.True);
+            rich.BuySuit();
+            Assert.That(bought, Is.EqualTo(1));
+            play.Job.BuySuit();
+            Assert.That(Pick().SuitLabel, Is.EqualTo("정장 있음 · 합격률 +1%p"));
+            Assert.That(Pick().CanBuySuit, Is.False);
+            HireResult result = play.ApplyAndDecide("C", true);
+            Assert.That(play.Presenter().InterviewResult(result, () => { }).Lines, Does.Contain("정장 · 합격률 +1%p"));
+        }
+
         [Test]
         public void HighSchoolLocksAndAppliedCardsSayWhy()
         {
@@ -175,6 +236,7 @@ namespace NthLife.UI.Tests
             quiz.Answer(2);
             Assert.That(answers, Is.EqualTo(new[] { 2 }));
             app.CodingTest.Answer(0);
+            app.CodingTest.Next();
             Assert.That(presenter.Quiz(app.CodingTest, JobPresenter.CodingTitle, i => { }).Header,
                 Is.EqualTo("코딩 테스트 2/10"));
         }
@@ -195,6 +257,7 @@ namespace NthLife.UI.Tests
                 Assert.That(quiz.Options.Count, Is.EqualTo(HiringRules.OptionCount("S")));
                 AssertNoStyle(new List<string>(quiz.Options) { quiz.Header, quiz.Question, quiz.Code });
                 app.Interview.Answer(0);
+                app.Interview.Next();
             }
         }
 
@@ -222,13 +285,63 @@ namespace NthLife.UI.Tests
             ApplyResultScreenData data = play.Presenter().CodingResult(() => calls.Add("i"), () => calls.Add("o"));
             Assert.That(data.Headline, Is.EqualTo("다솜테크"));
             Assert.That(data.Title, Is.EqualTo($"코딩 테스트 {score}점"));
-            Assert.That(data.Lines, Is.EqualTo(new[] { $"합격률 {before}% → {app.ShownRate}%" }));
+            Assert.That(data.Lines, Is.EqualTo(new[]
+            {
+                "10문항 가운데 10문항을 맞혔어요", $"합격률 {before}% → {app.ShownRate}%", "축하해요! 합격률이 올랐어요",
+            }));
             Assert.That(app.ShownRate, Is.GreaterThan(before));
             Assert.That(data.PrimaryLabel, Is.EqualTo("면접 보기"));
             Assert.That(data.SecondaryLabel, Is.EqualTo("다른 회사 고르기"));
             data.Primary();
             data.Secondary();
             Assert.That(calls, Is.EqualTo(new[] { "i", "o" }));
+        }
+
+        [Test]
+        public void LowCodingScoreIsNotCongratulated()
+        {
+            JobPlay play = JobPlay.Graduated("female");
+            play.ReachSeason(Career.Developer);
+            play.AnswerAll(play.Job.Apply("C").CodingTest, false);
+            play.Job.FinishCodingTest();
+            List<string> lines = play.Presenter().CodingResult(() => { }, () => { }).Lines;
+            Assert.That(lines[0], Is.EqualTo("10문항 가운데 0문항을 맞혔어요"));
+            Assert.That(lines[2], Is.EqualTo("면접에서 더 올릴 수 있어요"));
+        }
+
+        // 백틱으로 감싼 부분만 코드 모양이고, 다른 태그는 계속 글자 그대로예요 (게시판 9).
+        [Test]
+        public void BackticksBecomeCodeAndTagsStayBlocked()
+        {
+            Assert.That(QuizView.Styled("`v`의 값은?"), Is.EqualTo(
+                "<color=#2F5D8A><mspace=0.6em><noparse>v</noparse></mspace></color><noparse>의 값은?</noparse>"));
+            Assert.That(QuizView.Styled("<b>굵게</b>"), Is.EqualTo("<noparse><b>굵게</b></noparse>"));
+            Assert.That(QuizView.Styled("`<b>`"), Does.Contain("<noparse><b></noparse>"));
+            Assert.That(QuizView.Styled("짝 없는 ` 기호"), Is.EqualTo("<noparse>짝 없는 ` 기호</noparse>"));
+            Assert.That(QuizView.Styled(string.Empty), Is.Empty);
+        }
+
+        [Test]
+        public void QuizShowsHelpThenReveal()
+        {
+            JobPlay play = JobPlay.Graduated("female");
+            play.School.Gauges.Set(GaugeType.Coding, 100);
+            play.ReachSeason(Career.Developer);
+            InterviewSession run = play.Job.Apply("C").CodingTest;
+            JobPresenter presenter = play.Presenter();
+            QuizScreenData Data() => presenter.Quiz(run, JobPresenter.CodingTitle, i => { });
+            Assert.That(Data().HelpLabel, Is.EqualTo($"보기 지우기 {run.HelpsLeft} · 코딩 실력"));
+            run.RemoveWrong(new SystemRandom(1));
+            Assert.That(Data().Removed, Is.EqualTo(run.Current.Removed));
+            Assert.That(Data().HelpLabel, Is.Empty, "보기가 2개만 남으면 버튼이 없어요");
+            QuizItem item = run.Current;
+            run.TryAnswer(item.AnswerIndex);
+            QuizScreenData shown = Data();
+            Assert.That(shown.Header, Is.EqualTo("코딩 테스트 1/10"), "정답을 보여 주는 동안은 같은 문항이에요");
+            Assert.That(shown.Options, Is.EqualTo(item.Options));
+            Assert.That((shown.Revealed, shown.Picked, shown.CorrectOption),
+                Is.EqualTo((true, item.AnswerIndex, item.AnswerIndex)));
+            Assert.That(shown.HelpLabel, Is.Empty);
         }
 
         [Test]
@@ -241,7 +354,9 @@ namespace NthLife.UI.Tests
             ApplyResultScreenData data = play.Presenter().InterviewResult(failed, () => next++);
             Assert.That(failed.Hired, Is.False);
             Assert.That(data.Title, Is.EqualTo("아쉽게 떨어졌어요"));
-            Assert.That(data.Lines, Is.EqualTo(new[] { $"최종 합격률 {failed.FinalRate}%" }));
+            Assert.That(failed.ShownRate, Is.Not.EqualTo(failed.FinalRate));
+            Assert.That(data.Lines, Is.EqualTo(new[] { $"최종 합격률 {failed.FinalRate}%" }),
+                "오른 폭을 보여 주면 성향 문항이 맞았는지 계산할 수 있어요 (결정 134)");
             Assert.That(data.PrimaryLabel, Is.EqualTo("다음"));
             Assert.That(data.SecondaryLabel, Is.Empty);
             data.Primary();
@@ -290,7 +405,7 @@ namespace NthLife.UI.Tests
             Assert.That(data.Lines, Is.EqualTo(new[]
             {
                 hire.CompanyName, "직급 사원", $"월급 {UiText.Number(hire.MonthlyPay)}원", $"입사 나이 {hire.AgeAtHire}세",
-                $"학자금 대출 잔액 {UiText.Number(hire.LoanBalance)}원",
+                $"학자금 대출 잔액 {UiText.Number(hire.LoanBalance)}원", "출근은 매일 자동이에요",
             }));
             Assert.That(hire.LoanBalance, Is.GreaterThan(0));
             Assert.That(data.StartLabel, Is.EqualTo("첫 출근하기"));
@@ -323,7 +438,8 @@ namespace NthLife.UI.Tests
             play.Job.ChooseCareer(Career.Office);
             GradeScreenData grade = town.Grade(false);
             Assert.That(grade.Hud.Time, Is.EqualTo("20세 · 취업 준비 1년차 · 1학기"));
-            Assert.That(grade.CharacterKey, Is.EqualTo("female_high"), "취준 모습 그림이 없어 고교 모습을 써요");
+            Assert.That(grade.CharacterKey, Is.EqualTo("female_university"));
+            Assert.That(grade.Track, Is.EqualTo(LookStage.Casual), "취업 준비 때는 사복이에요 (게시판 31)");
             Assert.That(grade.TownStage, Is.EqualTo("jobprep"));
             play.Do(JobPrepRules.RestId);
             Assert.That(town.Grade(false).Hud.Time, Is.EqualTo("20세 · 취업 준비 1년차 · 여름방학"));
@@ -338,6 +454,28 @@ namespace NthLife.UI.Tests
             Assert.That(town.Final(0f).History.Last().Key, Is.EqualTo("취업 준비 1년차 · 겨울방학"));
         }
 
+        // 합격률이 오르는 취준 보기는 카드·결과 화면·떠오르는 글자에 합격률을 적어요 (게시판 73).
+        [TestCase(JobPrepRules.InterviewStudyId, "합격률 +2%p", 2)]
+        [TestCase(JobPrepRules.SuitId, "합격률 +1%p", 1)]
+        [TestCase(JobPrepRules.InternId, "체력 −10 · 합격률 +2%p", 2)]
+        [TestCase(JobPrepRules.RestId, null, 0)]
+        public void HiringChoicesShowTheirChance(string id, string effect, int chance)
+        {
+            JobPlay play = JobPlay.HighSchoolOnly("female");
+            play.Job.ChooseCareer(Career.Office);
+            var town = new PrototypePresenter(play.School, play.Rules, TestData.Schools());
+            ChoiceData choice = play.School.FindChoice(id);
+            var slot = new SlotStart { Options = { choice }, Affordable = { choice } };
+            string card = town.Choice(slot, picked => { }, () => { }).Cards[0].Effect;
+            Assert.That(card, effect != null ? Is.EqualTo(effect) : Does.Not.Contain("합격률"));
+            town.Snapshot();
+            play.Do(id);
+            string[] rates = town.Result(choice.title, choice.category).Changes
+                .Where(change => change.Name == "합격률").Select(change => change.DeltaText).ToArray();
+            Assert.That(rates, Is.EqualTo(chance > 0 ? new[] { $"+{chance}%p" } : new string[0]));
+            Assert.That(town.FloatText().Contains("합격률"), Is.EqualTo(chance > 0));
+        }
+
         [Test]
         public void MilitaryYearAddsAgeInJobPrep()
         {
@@ -346,7 +484,20 @@ namespace NthLife.UI.Tests
             play.Job.StartMilitary().RunToEnd();
             play.Job.ChooseCareer(Career.Office);
             Assert.That(town.Grade(false).Hud.Time, Is.EqualTo("21세 · 취업 준비 1년차 · 1학기"));
-            Assert.That(town.Grade(false).CharacterKey, Is.EqualTo("male_high"));
+            Assert.That(town.Grade(false).CharacterKey, Is.EqualTo("male_university"));
+        }
+
+        // 취업 준비는 학기가 아니고 카드 수가 달라요 (게시판 43). 부제의 수는 보이는 카드 수예요.
+        [Test]
+        public void JobPrepChoiceCountsItsCards()
+        {
+            JobPlay play = JobPlay.HighSchoolOnly("female");
+            var town = new PrototypePresenter(play.School, play.Rules, TestData.Schools());
+            play.Job.ChooseCareer(Career.Office);
+            ChoiceScreenData data = town.Choice(play.School.BeginSlot(), pick => { }, () => { });
+            var words = new Dictionary<int, string> { { 2, "둘" }, { 3, "셋" }, { 4, "넷" }, { 5, "다섯" } };
+            Assert.That(data.Title, Is.EqualTo("취업 준비, 이번엔 뭘 할까?"));
+            Assert.That(data.Subtitle, Is.EqualTo($"{words[data.Cards.Count]} 중 하나를 골라요"), "카드 " + data.Cards.Count);
         }
 
         [Test]
@@ -370,7 +521,6 @@ namespace NthLife.UI.Tests
             Assert.That(UiText.TownName(Place.School, "university"), Is.EqualTo("대학"));
             Assert.That(UiText.TownName(Place.School, "high"), Is.EqualTo("학교"));
             Assert.That(UiText.TownName(Place.Academy, "high"), Is.EqualTo("학원"));
-            Assert.That(UiText.PlaceName(Place.Work), Is.EqualTo("회사에서 일하기"));
             Assert.That(UiText.CareerName(Career.Developer), Is.EqualTo("개발자"));
             Assert.That(UiText.CareerName(Career.Office), Is.EqualTo("회사원"));
         }

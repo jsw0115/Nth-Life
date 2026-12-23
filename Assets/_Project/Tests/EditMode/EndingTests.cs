@@ -82,10 +82,11 @@ namespace NthLife.Tests
         [Test]
         public void HappyOld()
         {
-            Assert.IsTrue(EndingRules.IsHappyOld(100, 50, 50));
-            Assert.IsFalse(EndingRules.IsHappyOld(99, 50, 50));
-            Assert.IsFalse(EndingRules.IsHappyOld(100, 49, 50));
-            Assert.IsFalse(EndingRules.IsHappyOld(100, 50, 49));
+            Assert.IsTrue(EndingRules.IsHappyOld(100, 50, 50, false));
+            Assert.IsFalse(EndingRules.IsHappyOld(99, 50, 50, false));
+            Assert.IsFalse(EndingRules.IsHappyOld(100, 49, 50, false));
+            Assert.IsFalse(EndingRules.IsHappyOld(100, 50, 49, false));
+            Assert.IsFalse(EndingRules.IsHappyOld(100, 50, 50, true), "빚이 남으면 못 받아요 (게시판 77)");
         }
     }
 }

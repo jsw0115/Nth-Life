@@ -207,7 +207,7 @@ namespace NthLife.Tests
             WorkSession work = SpecialBoard(Education.University);
             work.RecordExam(100, new FakeRandom(0.29));
             Assert.That(work.Preview().Special, Is.True);
-            work.MissOutage();
+            work.FinishDeadline(false, LateSnack.None);
             YearEndReport preview = work.Preview();
             Assert.That(preview.Score, Is.LessThan(WorkRules.SpecialScore));
             Assert.That(preview.Promotion, Is.EqualTo(PromotionOutcome.NotYet));

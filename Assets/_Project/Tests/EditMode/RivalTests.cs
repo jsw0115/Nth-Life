@@ -33,7 +33,7 @@ namespace NthLife.Tests
         public void MockIsSeventyPercent()
         {
             Rival rival = Rival.From(new RivalSaveData { name = "바다", score = 45 });
-            Assert.That(rival.MockScore, Is.EqualTo(32));
+            Assert.That(rival.MockScore, Is.EqualTo(SuneungSystem.Estimate(32)), "실력 45의 70%로 본 모의고사 (게시판 14)");
         }
 
         [Test]

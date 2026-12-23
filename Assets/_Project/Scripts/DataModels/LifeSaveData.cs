@@ -66,6 +66,8 @@ namespace NthLife.DataModels
         public int[] carry = new int[LifeSaveSizes.Carry];
         /// <summary>칸 감쇠 이월 (게이지 9, S11).</summary>
         public int[] slot_decay = new int[LifeSaveSizes.Gauges];
+        /// <summary>재능 카드로 올려 시작한 능력치 (<c>GaugeType</c>, 게시판 14). 옛 세이브는 비어 있어요.</summary>
+        public List<int> talents = new List<int>();
         /// <summary>재수 해 수.</summary>
         public int retake_years;
         /// <summary>대학 해 수.</summary>
@@ -80,6 +82,8 @@ namespace NthLife.DataModels
         public int work_start_slot = -1;
         /// <summary>일한 칸 수 (결정 416).</summary>
         public int work_slots;
+        /// <summary>마지막 사직 때까지의 취준 해 (게시판 83-5). 없으면 0.</summary>
+        public int prep_years_at_resign;
         /// <summary>졸업 때의 기술 능력치 (없으면 -1).</summary>
         public int technical_at_graduation = -1;
         /// <summary>입원이 예약됐는지.</summary>
@@ -248,6 +252,10 @@ namespace NthLife.DataModels
         public bool skipped_college;
         /// <summary>떨어진 지원 키 (<c>_rejected</c>, HashSet → 글자 목록, S15).</summary>
         public List<string> rejected = new List<string>();
+        /// <summary>수능을 보는 중에 끝낸 영역의 점수 (국어부터 차례로, 게시판 14). 시험 중이 아니면 비어 있어요.</summary>
+        public List<int> exam_scores = new List<int>();
+        /// <summary>지금 영역의 놀이를 시작한 횟수 (게시판 14). 옛 세이브는 0이에요.</summary>
+        public int area_starts;
     }
 
     /// <summary>수능 결과예요 (<c>SuneungResult</c>).</summary>
@@ -268,6 +276,8 @@ namespace NthLife.DataModels
         public double score;
         /// <summary>등급.</summary>
         public string grade = "";
+        /// <summary>놀이를 넣고 다시 정한 등급 컷으로 본 수능인지 (게시판 14). 옛 세이브는 false예요.</summary>
+        public bool new_cuts;
     }
 
     /// <summary>
@@ -295,6 +305,8 @@ namespace NthLife.DataModels
         public bool dating;
         /// <summary>이별 횟수.</summary>
         public int breakups;
+        /// <summary>다녀온 휴학 종류들 (<c>LeaveKind</c>). 옛 세이브는 빈 목록이에요 (게시판 10).</summary>
+        public List<int> leave_kinds = new List<int>();
     }
 
     /// <summary>
@@ -335,5 +347,9 @@ namespace NthLife.DataModels
         public int paid_years;
         /// <summary>엔딩 코인을 이미 줬는지.</summary>
         public bool ending_paid;
+        /// <summary>코인을 이미 준 때 (CoinMoment 비트, 게시판 30). 예전 세이브는 0이에요.</summary>
+        public int moments;
+        /// <summary>승진 코인을 준 가장 높은 단계 (게시판 30). 예전 세이브는 0이에요.</summary>
+        public int paid_level;
     }
 }

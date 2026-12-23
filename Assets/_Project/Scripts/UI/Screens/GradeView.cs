@@ -69,6 +69,7 @@ namespace NthLife.UI
             _hud.Show(data.Hud);
             _map.SetLook(data.Gender, data.Stage, data.Track);
             _map.SetStage(data.TownStage);
+            _map.SetHome(data.Home);
             _warningHint.text = data.WarningHint;
             ShowGauges(_survival, data.Survival);
             ShowAbilities(data.Abilities);
@@ -172,7 +173,8 @@ namespace NthLife.UI
             for (int i = 0; i < bars.Length && i < lines.Count; i++)
             {
                 GaugeLine line = lines[i];
-                bars[i].Show(line.Name, line.Value, line.Color, line.Warning);
+                string name = line.Max > 0 ? $"{line.Name} 최대 {line.Max}" : line.Name;
+                bars[i].Show(name, line.Value, line.Color, line.Warning);
             }
         }
 

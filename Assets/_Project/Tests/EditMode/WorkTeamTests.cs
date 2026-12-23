@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using NthLife.Life;
 using NUnit.Framework;
 
@@ -69,6 +70,27 @@ namespace NthLife.Tests
             Assert.AreEqual("준호", team.Members[1].Name);
             Assert.AreEqual("서연", team.Members[2].Name);
             Assert.AreEqual(3, team.NameCursor);
+        }
+
+        // 이름이 한 바퀴 돌아도 아직 있는 팀원의 이름은 건너뛰어요. 맡길 때 이름 번호로 사람을 찾아요 (게시판 74).
+        [Test]
+        public void TheSeventhHireSkipsNamesStillInUse()
+        {
+            WorkTeam team = Hired(Dept.None);
+            for (var i = 1; i < TeamRules.s_names.Length; i++)
+            {
+                team.Hire();
+                team.Remove(1);
+            }
+
+            Assert.AreEqual(0, team.NameCursor);
+            Assert.AreEqual("준호", team.Hire().Name);
+            Assert.AreEqual("서연", team.Hire().Name);
+            CollectionAssert.AllItemsAreUnique(team.Members.Select(m => m.Name));
+            for (var i = 0; i < team.Members.Count; i++)
+            {
+                Assert.AreEqual(i, team.IndexOf(team.Members[i].NameIndex));
+            }
         }
 
         [Test]

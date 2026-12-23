@@ -48,17 +48,22 @@ namespace NthLife.UI.Tests
 
         // 판이 진행 중이면 [닫기] 앞에 [이 판 포기하기]가 붙어요. 버튼은 여섯이 넘지 않아요 (결정 433).
         [Test]
-        public void MenuCardAddsAbandonBeforeCloseWhenGiven()
+        public void MenuCardPutsAbandonLastInDangerColor()
         {
             string log = string.Empty;
             WorkCardData card = MenuPresenter.Menu(
                 0, s_none, s_none, s_none, s_none, () => log += "X", () => log += "G");
             Assert.That(card.Buttons.Select(b => b.Label),
-                Is.EqualTo(new[] { "옷장", "상점", "업적", "설정", "이 판 포기하기", "닫기" }));
+                Is.EqualTo(new[] { "옷장", "상점", "업적", "설정", "닫기", "이 판 포기하기" }));
+            Assert.That(card.Buttons.Select(b => b.Kind), Is.EqualTo(new[]
+            {
+                ButtonKind.Secondary, ButtonKind.Secondary, ButtonKind.Secondary, ButtonKind.Secondary,
+                ButtonKind.Primary, ButtonKind.Danger,
+            }), "게시판 35");
             Assert.That(card.Buttons.Count, Is.LessThanOrEqualTo(WorkCardData.MaxButtons));
-            card.Buttons[4].Click();
             card.Buttons[5].Click();
-            Assert.That(log, Is.EqualTo("GX"));
+            card.Buttons[4].Click();
+            Assert.That(log, Is.EqualTo("GX"), "G는 포기, X는 닫기");
         }
 
         // [가족]은 [상점] 바로 뒤에 붙고, family가 null이면 없어요. 모두 붙은 메뉴는 일곱 칸이에요 (구현계획_가족 Task 3).
@@ -69,7 +74,7 @@ namespace NthLife.UI.Tests
             WorkCardData with = MenuPresenter.Menu(
                 0, s_none, s_none, s_none, s_none, s_none, s_none, () => log += "F");
             Assert.That(with.Buttons.Select(b => b.Label),
-                Is.EqualTo(new[] { "옷장", "상점", "가족", "업적", "설정", "이 판 포기하기", "닫기" }));
+                Is.EqualTo(new[] { "옷장", "상점", "가족", "업적", "설정", "닫기", "이 판 포기하기" }));
             Assert.That(with.Buttons.Count, Is.LessThanOrEqualTo(WorkCardData.MaxButtons));
             with.Buttons[2].Click();
             Assert.That(log, Is.EqualTo("F"));
@@ -85,7 +90,7 @@ namespace NthLife.UI.Tests
             string log = string.Empty;
             WorkCardData card = MenuPresenter.AbandonLife(() => log += "Y", () => log += "N");
             Assert.That(card.Title, Is.EqualTo("이 판 포기하기"));
-            Assert.That(card.Message, Is.EqualTo("이 판을 포기할까요?\n코인과 업적은 남아요"));
+            Assert.That(card.Message, Is.EqualTo("이 판을 포기할까요?\n코인과 업적은 남아요\n이 판에 쓴 환생석은 돌아오지 않아요"));
             Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "포기하기", "취소" }));
             card.Buttons[0].Click();
             card.Buttons[1].Click();
@@ -119,16 +124,29 @@ namespace NthLife.UI.Tests
         }
 
         [Test]
-        public void SettingsCardShowsFourSettingsAndClose()
+        public void SettingsCardShowsThreeSettingsAndClose()
         {
             var s = new SettingsData();
-            WorkCardData card = MenuPresenter.Settings(s, key => { }, s_none);
+            WorkCardData card = MenuPresenter.Settings(s, key => { }, s_none, "1.2.3");
             Assert.That(card.Title, Is.EqualTo("설정"));
-            Assert.That(card.Buttons.Count, Is.EqualTo(5));
-            string[] expected = new[] { SettingKey.Sound, SettingKey.Vibration, SettingKey.Notification,
-                SettingKey.MissedOvertime }.Select(k => UiText.SettingLabel(k, s)).Concat(new[] { "닫기" }).ToArray();
-            Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(expected));
+            string[] expected = new[] { SettingKey.Sound, SettingKey.Vibration,
+                SettingKey.TextSize }.Select(k => UiText.SettingLabel(k, s)).Concat(new[] { "닫기" }).ToArray();
+            Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(expected), "알림은 아직 숨겨요");
             Assert.That(card.Buttons.All(b => b.Enabled), Is.True);
+            Assert.That(card.Message, Does.Contain("버전 1.2.3").And.Not.Contain("강제 야근"), "없어진 설정이에요");
+        }
+
+        // 켜진 것만 주요 색이고 꺼진 것은 보통 색이에요 (게시판 37).
+        [Test]
+        public void SettingsColorsFollowTheValues()
+        {
+            var s = new SettingsData { vibration_on = false, large_text = true };
+            WorkCardData card = MenuPresenter.Settings(s, key => { }, s_none);
+            Assert.That(card.Buttons.Select(b => b.Kind), Is.EqualTo(new[]
+            {
+                ButtonKind.Primary, ButtonKind.Secondary, ButtonKind.Primary, ButtonKind.Primary,
+            }));
+            Assert.That(card.Buttons[2].Label, Is.EqualTo("글자 크기: 크게"));
         }
 
         [Test]
@@ -143,8 +161,19 @@ namespace NthLife.UI.Tests
             }
 
             Assert.That(keys, Is.EqualTo(new[]
-                { SettingKey.Sound, SettingKey.Vibration, SettingKey.Notification, SettingKey.MissedOvertime }));
+                { SettingKey.Sound, SettingKey.Vibration, SettingKey.TextSize }));
             Assert.That(closed, Is.EqualTo(1));
+        }
+
+        // 글자 크기 칸이 없는 예전 세이브는 보통이에요.
+        [Test]
+        public void OldSettingsKeepNormalTextAndTheToggleFlipsIt()
+        {
+            SettingsData s = UnityEngine.JsonUtility.FromJson<SettingsData>("{\"sound_on\":false}");
+            Assert.That(s.large_text, Is.False);
+            Assert.That(UiText.SettingLabel(SettingKey.TextSize, s), Is.EqualTo("글자 크기: 보통"));
+            SettingsRules.Toggle(s, SettingKey.TextSize);
+            Assert.That(s.large_text, Is.True);
         }
 
         [Test]
@@ -161,15 +190,12 @@ namespace NthLife.UI.Tests
             Assert.That(UiText.SettingLabel(SettingKey.Sound, s), Is.EqualTo("소리: 켜짐"));
             Assert.That(UiText.SettingLabel(SettingKey.Vibration, s), Is.EqualTo("진동: 켜짐"));
             Assert.That(UiText.SettingLabel(SettingKey.Notification, s), Is.EqualTo("알림: 켜짐"));
-            Assert.That(UiText.SettingLabel(SettingKey.MissedOvertime, s), Is.EqualTo("놓친 강제 야근: 거절"));
             SettingsRules.Toggle(s, SettingKey.Sound);
             SettingsRules.Toggle(s, SettingKey.Vibration);
             SettingsRules.Toggle(s, SettingKey.Notification);
-            SettingsRules.Toggle(s, SettingKey.MissedOvertime);
             Assert.That(UiText.SettingLabel(SettingKey.Sound, s), Is.EqualTo("소리: 꺼짐"));
             Assert.That(UiText.SettingLabel(SettingKey.Vibration, s), Is.EqualTo("진동: 꺼짐"));
             Assert.That(UiText.SettingLabel(SettingKey.Notification, s), Is.EqualTo("알림: 꺼짐"));
-            Assert.That(UiText.SettingLabel(SettingKey.MissedOvertime, s), Is.EqualTo("놓친 강제 야근: 받기"));
         }
     }
 }

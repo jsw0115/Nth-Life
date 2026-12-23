@@ -196,6 +196,32 @@ namespace NthLife.UI.Tests
             Assert.That(revived.Current.CodingTest.Items[9].Options, Is.EqualTo(app.CodingTest.Items[9].Options));
         }
 
+        // 옛 버전이 시험 도중 저장한 판에는 도움·정답 공개·해설 칸이 없어요. 0번, 공개 안 함으로 이어져요 (게시판 9).
+        [Test]
+        public void QuizSavedByTheOldVersionStillLoads()
+        {
+            JobPlay play = JobPlay.Graduated("female");
+            play.ReachSeason(Career.Developer);
+            InterviewSession test = play.Job.Apply("C").CodingTest;
+            test.Answer(0);
+            var data = new SaveData();
+            data.life.job = play.Job.ToSave();
+            var serializer = new UnitySaveSerializer();
+            string json = serializer.ToJson(data);
+            const string added = ",\"(helps_left|revealed|picked|explanation|removed)\":"
+                + "(\\[[^\\]]*\\]|\"[^\"]*\"|[^,}\\]]+)";
+            string old = System.Text.RegularExpressions.Regex.Replace(json, added, string.Empty);
+            Assert.That(json, Does.Contain("helps_left").And.Contain("\"removed\""));
+            Assert.That(old, Does.Not.Contain("helps_left").And.Not.Contain("\"removed\"")
+                .And.Not.Contain("\"picked\""));
+            InterviewSession revived = InterviewSession.Restore(
+                serializer.FromJson(old).life.job.season.current.coding_test);
+            Assert.That((revived.Index, revived.HelpsLeft, revived.Revealed), Is.EqualTo((1, 0, false)));
+            Assert.That(revived.Score, Is.EqualTo(test.Score));
+            Assert.That(revived.Items.All(i => i.Removed.Count == 0 && i.Explanation.Length == 0), Is.True);
+            Assert.That(revived.Current.Options, Is.EqualTo(test.Current.Options));
+        }
+
         private static void AssertStepKept(JobPlay play, JobStep expected)
         {
             Assert.That(JobFlow.BeforeSlot(play.Job), Is.EqualTo(expected));

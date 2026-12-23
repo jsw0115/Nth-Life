@@ -1,7 +1,7 @@
 {
  "bank": "exam",
  "field": "developer",
- "version": 1,
+ "version": 2,
  "questions": [
   {
    "id": "eq_d_e01",
@@ -9,13 +9,15 @@
    "difficulty": "easy",
    "text": "다음 파이썬 코드를 실행한 뒤 `x`의 값은?\n```\nx = 4\nx = x + 9\n```",
    "options": [
-    "14",
-    "12",
-    "15",
+    "18",
     "13",
-    "16"
+    "36",
+    "4",
+    "9"
    ],
-   "answer_index": 3
+   "answer_index": 1,
+   "explanation": "x에 9를 더해서 4 + 9 = 13이에요.",
+   "template": "d_e_add"
   },
   {
    "id": "eq_d_e02",
@@ -23,13 +25,15 @@
    "difficulty": "easy",
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na = [2, 9, 1, 11]\nv = a[1]\n```",
    "options": [
-    "11",
+    "1",
     "9",
-    "8",
-    "10",
-    "12"
+    "0",
+    "3",
+    "2"
    ],
-   "answer_index": 1
+   "answer_index": 1,
+   "explanation": "번호는 0부터 세니 a[1]은 2번째 값인 9예요.",
+   "template": "d_e_list_index"
   },
   {
    "id": "eq_d_e03",
@@ -37,13 +41,15 @@
    "difficulty": "easy",
    "text": "다음 파이썬 코드를 실행한 뒤 `s`의 값은?\n```\ns = 0\nfor i in range(3):\n    s = s + i\n```",
    "options": [
-    "3",
-    "5",
+    "1",
     "2",
-    "4",
-    "6"
+    "5",
+    "6",
+    "3"
    ],
-   "answer_index": 0
+   "answer_index": 4,
+   "explanation": "range(3)은 0부터 2까지라서 모두 더하면 3이에요.",
+   "template": "d_e_range_sum"
   },
   {
    "id": "eq_d_e04",
@@ -51,13 +57,15 @@
    "difficulty": "easy",
    "text": "다음 파이썬 코드를 실행한 뒤 `x`의 값은?\n```\nx = 6 * 4 - 3\n```",
    "options": [
-    "22",
+    "24",
+    "6",
     "21",
-    "23",
-    "20",
-    "24"
+    "12",
+    "27"
    ],
-   "answer_index": 1
+   "answer_index": 2,
+   "explanation": "곱셈을 먼저 해서 6 × 4 - 3 = 21이에요.",
+   "template": "d_e_mul_first"
   },
   {
    "id": "eq_d_e05",
@@ -65,13 +73,15 @@
    "difficulty": "easy",
    "text": "다음 파이썬 코드를 실행한 뒤 `y`의 값은?\n```\nx = 3\nif x > 7:\n    y = 5\nelse:\n    y = 15\n```",
    "options": [
-    "14",
-    "16",
-    "17",
+    "10",
+    "5",
     "15",
-    "18"
+    "7",
+    "3"
    ],
-   "answer_index": 3
+   "answer_index": 2,
+   "explanation": "3 > 7은 거짓이라 else 쪽의 15가 들어가요.",
+   "template": "d_e_if_else"
   },
   {
    "id": "eq_d_e06",
@@ -79,13 +89,15 @@
    "difficulty": "easy",
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\nx = 4\ny = 8\nx, y = y, x\nv = x - y\n```",
    "options": [
-    "3",
-    "6",
-    "5",
+    "8",
+    "0",
     "4",
-    "7"
+    "-4",
+    "1"
    ],
-   "answer_index": 3
+   "answer_index": 2,
+   "explanation": "x와 y의 값을 맞바꿨으니 8 - 4 = 4예요.",
+   "template": "d_e_swap"
   },
   {
    "id": "eq_d_e07",
@@ -93,13 +105,15 @@
    "difficulty": "easy",
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na = [3, 9, 1]\nv = len(a) + a[0]\n```",
    "options": [
-    "8",
-    "7",
-    "6",
     "5",
-    "9"
+    "6",
+    "13",
+    "3",
+    "4"
    ],
-   "answer_index": 2
+   "answer_index": 1,
+   "explanation": "a에 든 값은 3개이고 a[0]은 3이라 3 + 3 = 6이에요.",
+   "template": "d_e_len_plus"
   },
   {
    "id": "eq_d_e08",
@@ -107,13 +121,15 @@
    "difficulty": "easy",
    "text": "다음 파이썬 코드를 실행한 뒤 `x`의 값은?\n```\nx = 2\nx = x * 2\nx = x - 4\n```",
    "options": [
-    "0",
-    "2",
     "-1",
-    "1",
-    "3"
+    "0",
+    "-2",
+    "8",
+    "-4"
    ],
-   "answer_index": 0
+   "answer_index": 1,
+   "explanation": "위에서부터 차례로 계산하면 2 × 2 - 4 = 0이에요.",
+   "template": "d_e_step_by_step"
   },
   {
    "id": "eq_d_e09",
@@ -121,13 +137,15 @@
    "difficulty": "easy",
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\nv = (2 + 2) * 4\n```",
    "options": [
-    "17",
+    "8",
+    "7",
+    "10",
     "16",
-    "18",
-    "15",
-    "19"
+    "4"
    ],
-   "answer_index": 1
+   "answer_index": 3,
+   "explanation": "괄호를 먼저 계산해서 (2 + 2) × 4 = 16이에요.",
+   "template": "d_e_paren_first"
   },
   {
    "id": "eq_d_e10",
@@ -135,13 +153,15 @@
    "difficulty": "easy",
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\ns = \"ab\" * 2\nv = len(s)\n```",
    "options": [
-    "5",
-    "6",
     "3",
-    "4",
-    "7"
+    "2",
+    "6",
+    "8",
+    "4"
    ],
-   "answer_index": 3
+   "answer_index": 4,
+   "explanation": "두 글자를 2번 이어 붙여서 2 × 2 = 4예요.",
+   "template": "d_e_text_len"
   },
   {
    "id": "eq_d_e11",
@@ -150,12 +170,14 @@
    "text": "다음 파이썬 코드를 실행한 뒤 `x`의 값은?\n```\nx = 5\nx = x + 2\n```",
    "options": [
     "7",
-    "9",
-    "6",
-    "8",
-    "10"
+    "3",
+    "5",
+    "4",
+    "2"
    ],
-   "answer_index": 0
+   "answer_index": 0,
+   "explanation": "x에 2를 더해서 5 + 2 = 7이에요.",
+   "template": "d_e_add"
   },
   {
    "id": "eq_d_e12",
@@ -163,13 +185,15 @@
    "difficulty": "easy",
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na = [9, 2, 1, 11]\nv = a[3]\n```",
    "options": [
-    "12",
-    "10",
+    "4",
     "11",
-    "13",
-    "14"
+    "10",
+    "3",
+    "1"
    ],
-   "answer_index": 2
+   "answer_index": 1,
+   "explanation": "번호는 0부터 세니 a[3]은 4번째 값인 11이에요.",
+   "template": "d_e_list_index"
   },
   {
    "id": "eq_d_e13",
@@ -177,13 +201,15 @@
    "difficulty": "easy",
    "text": "다음 파이썬 코드를 실행한 뒤 `s`의 값은?\n```\ns = 0\nfor i in range(8):\n    s = s + i\n```",
    "options": [
-    "29",
-    "28",
-    "30",
-    "27",
-    "31"
+    "9",
+    "7",
+    "21",
+    "8",
+    "28"
    ],
-   "answer_index": 1
+   "answer_index": 4,
+   "explanation": "range(8)은 0부터 7까지라서 모두 더하면 28이에요.",
+   "template": "d_e_range_sum"
   },
   {
    "id": "eq_d_e14",
@@ -192,12 +218,14 @@
    "text": "다음 파이썬 코드를 실행한 뒤 `x`의 값은?\n```\nx = 8 * 2 - 5\n```",
    "options": [
     "10",
-    "13",
+    "0",
+    "5",
     "11",
-    "12",
-    "14"
+    "21"
    ],
-   "answer_index": 2
+   "answer_index": 3,
+   "explanation": "곱셈을 먼저 해서 8 × 2 - 5 = 11이에요.",
+   "template": "d_e_mul_first"
   },
   {
    "id": "eq_d_e15",
@@ -205,13 +233,15 @@
    "difficulty": "easy",
    "text": "다음 파이썬 코드를 실행한 뒤 `y`의 값은?\n```\nx = 5\nif x > 5:\n    y = 3\nelse:\n    y = 13\n```",
    "options": [
-    "14",
+    "3",
+    "5",
     "13",
-    "15",
-    "12",
-    "16"
+    "2",
+    "10"
    ],
-   "answer_index": 1
+   "answer_index": 2,
+   "explanation": "5 > 5는 거짓이라 else 쪽의 13이 들어가요.",
+   "template": "d_e_if_else"
   },
   {
    "id": "eq_d_e16",
@@ -219,13 +249,15 @@
    "difficulty": "easy",
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\nx = 3\ny = 8\nx, y = y, x\nv = x - y\n```",
    "options": [
-    "5",
-    "6",
-    "7",
-    "4",
-    "8"
+    "3",
+    "-5",
+    "8",
+    "11",
+    "5"
    ],
-   "answer_index": 0
+   "answer_index": 4,
+   "explanation": "x와 y의 값을 맞바꿨으니 8 - 3 = 5예요.",
+   "template": "d_e_swap"
   },
   {
    "id": "eq_d_e17",
@@ -233,13 +265,15 @@
    "difficulty": "easy",
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na = [3, 5, 5]\nv = len(a) + a[0]\n```",
    "options": [
+    "4",
     "5",
     "6",
-    "8",
-    "7",
-    "9"
+    "3",
+    "8"
    ],
-   "answer_index": 1
+   "answer_index": 2,
+   "explanation": "a에 든 값은 3개이고 a[0]은 3이라 3 + 3 = 6이에요.",
+   "template": "d_e_len_plus"
   },
   {
    "id": "eq_d_e18",
@@ -248,12 +282,14 @@
    "text": "다음 파이썬 코드를 실행한 뒤 `x`의 값은?\n```\nx = 2\nx = x * 2\nx = x - 5\n```",
    "options": [
     "-1",
-    "0",
-    "1",
-    "-2",
-    "2"
+    "-3",
+    "9",
+    "-6",
+    "4"
    ],
-   "answer_index": 0
+   "answer_index": 0,
+   "explanation": "위에서부터 차례로 계산하면 2 × 2 - 5 = -1이에요.",
+   "template": "d_e_step_by_step"
   },
   {
    "id": "eq_d_e19",
@@ -261,13 +297,15 @@
    "difficulty": "easy",
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\nv = (4 + 9) * 2\n```",
    "options": [
-    "25",
+    "22",
+    "72",
     "26",
-    "28",
-    "27",
-    "29"
+    "13",
+    "17"
    ],
-   "answer_index": 1
+   "answer_index": 2,
+   "explanation": "괄호를 먼저 계산해서 (4 + 9) × 2 = 26이에요.",
+   "template": "d_e_paren_first"
   },
   {
    "id": "eq_d_e20",
@@ -275,13 +313,15 @@
    "difficulty": "easy",
    "text": "다음 파이썬 코드를 실행한 뒤 `x`의 값은?\n```\nx = 6\nx = x + 6\n```",
    "options": [
+    "6",
+    "5",
+    "7",
     "12",
-    "11",
-    "13",
-    "14",
-    "15"
+    "0"
    ],
-   "answer_index": 0
+   "answer_index": 3,
+   "explanation": "x에 6을 더해서 6 + 6 = 12예요.",
+   "template": "d_e_add"
   },
   {
    "id": "eq_d_e21",
@@ -289,13 +329,15 @@
    "difficulty": "easy",
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na = [9, 5, 1, 14]\nv = a[1]\n```",
    "options": [
-    "4",
-    "6",
+    "9",
     "5",
-    "7",
-    "8"
+    "2",
+    "3",
+    "1"
    ],
-   "answer_index": 2
+   "answer_index": 1,
+   "explanation": "번호는 0부터 세니 a[1]은 2번째 값인 5예요.",
+   "template": "d_e_list_index"
   },
   {
    "id": "eq_d_e22",
@@ -303,13 +345,15 @@
    "difficulty": "easy",
    "text": "다음 파이썬 코드를 실행한 뒤 `x`의 값은?\n```\nx = 8 * 7 - 5\n```",
    "options": [
+    "35",
+    "56",
     "51",
-    "50",
-    "53",
-    "52",
-    "54"
+    "16",
+    "10"
    ],
-   "answer_index": 0
+   "answer_index": 2,
+   "explanation": "곱셈을 먼저 해서 8 × 7 - 5 = 51이에요.",
+   "template": "d_e_mul_first"
   },
   {
    "id": "eq_d_e23",
@@ -317,13 +361,15 @@
    "difficulty": "easy",
    "text": "다음 파이썬 코드를 실행한 뒤 `y`의 값은?\n```\nx = 3\nif x > 5:\n    y = 2\nelse:\n    y = 12\n```",
    "options": [
+    "10",
     "12",
-    "11",
     "14",
-    "13",
-    "15"
+    "5",
+    "2"
    ],
-   "answer_index": 0
+   "answer_index": 1,
+   "explanation": "3 > 5는 거짓이라 else 쪽의 12가 들어가요.",
+   "template": "d_e_if_else"
   },
   {
    "id": "eq_d_e24",
@@ -331,13 +377,15 @@
    "difficulty": "easy",
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na = [4, 9, 5]\nv = len(a) + a[0]\n```",
    "options": [
-    "9",
+    "4",
     "6",
+    "18",
     "7",
-    "8",
-    "10"
+    "12"
    ],
-   "answer_index": 2
+   "answer_index": 3,
+   "explanation": "a에 든 값은 3개이고 a[0]은 4라 3 + 4 = 7이에요.",
+   "template": "d_e_len_plus"
   },
   {
    "id": "eq_d_e25",
@@ -345,13 +393,15 @@
    "difficulty": "easy",
    "text": "다음 파이썬 코드를 실행한 뒤 `x`의 값은?\n```\nx = 3\nx = x * 2\nx = x - 4\n```",
    "options": [
-    "3",
-    "2",
-    "1",
-    "4",
-    "5"
+    "10",
+    "6",
+    "-2",
+    "-1",
+    "2"
    ],
-   "answer_index": 1
+   "answer_index": 4,
+   "explanation": "위에서부터 차례로 계산하면 3 × 2 - 4 = 2예요.",
+   "template": "d_e_step_by_step"
   },
   {
    "id": "eq_d_e26",
@@ -359,13 +409,15 @@
    "difficulty": "easy",
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\nv = (8 + 6) * 4\n```",
    "options": [
-    "55",
+    "32",
     "56",
-    "58",
-    "57",
-    "59"
+    "38",
+    "18",
+    "14"
    ],
-   "answer_index": 1
+   "answer_index": 1,
+   "explanation": "괄호를 먼저 계산해서 (8 + 6) × 4 = 56이에요.",
+   "template": "d_e_paren_first"
   },
   {
    "id": "eq_d_e27",
@@ -373,13 +425,15 @@
    "difficulty": "easy",
    "text": "다음 파이썬 코드를 실행한 뒤 `x`의 값은?\n```\nx = 9\nx = x + 6\n```",
    "options": [
-    "17",
     "15",
-    "14",
-    "16",
-    "18"
+    "12",
+    "3",
+    "9",
+    "6"
    ],
-   "answer_index": 1
+   "answer_index": 0,
+   "explanation": "x에 6을 더해서 9 + 6 = 15예요.",
+   "template": "d_e_add"
   },
   {
    "id": "eq_d_e28",
@@ -387,13 +441,15 @@
    "difficulty": "easy",
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na = [7, 6, 5, 13]\nv = a[3]\n```",
    "options": [
-    "12",
-    "15",
+    "7",
+    "6",
+    "3",
     "13",
-    "14",
-    "16"
+    "4"
    ],
-   "answer_index": 2
+   "answer_index": 3,
+   "explanation": "번호는 0부터 세니 a[3]은 4번째 값인 13이에요.",
+   "template": "d_e_list_index"
   },
   {
    "id": "eq_d_e29",
@@ -401,13 +457,15 @@
    "difficulty": "easy",
    "text": "다음 파이썬 코드를 실행한 뒤 `x`의 값은?\n```\nx = 5 * 2 - 1\n```",
    "options": [
-    "10",
+    "5",
     "11",
     "9",
-    "8",
-    "12"
+    "10",
+    "20"
    ],
-   "answer_index": 2
+   "answer_index": 2,
+   "explanation": "곱셈을 먼저 해서 5 × 2 - 1 = 9예요.",
+   "template": "d_e_mul_first"
   },
   {
    "id": "eq_d_e30",
@@ -415,13 +473,495 @@
    "difficulty": "easy",
    "text": "다음 파이썬 코드를 실행한 뒤 `y`의 값은?\n```\nx = 9\nif x > 3:\n    y = 4\nelse:\n    y = 14\n```",
    "options": [
+    "18",
+    "10",
+    "14",
     "4",
-    "3",
-    "6",
-    "5",
-    "7"
+    "9"
    ],
-   "answer_index": 0
+   "answer_index": 3,
+   "explanation": "9 > 3은 참이라 if 쪽의 4가 들어가요.",
+   "template": "d_e_if_else"
+  },
+  {
+   "id": "eq_d_e31",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행하면 화면에 나오는 것은?\n```\nprint(\"하\" * 3 + \"!\")\n```",
+   "options": [
+    "하하하하!",
+    "하!하!하!",
+    "하하!",
+    "하3!",
+    "하하하!"
+   ],
+   "answer_index": 4,
+   "explanation": "곱하기는 글자를 3번 이어 붙이고, 더하기는 끝에 글자를 붙여요.",
+   "template": "d_e_repeat_text"
+  },
+  {
+   "id": "eq_d_e32",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행하면 화면에 나오는 것은?\n```\nprint(\"딩동\" * 2 + \"~\")\n```",
+   "options": [
+    "딩동2~",
+    "딩동~",
+    "딩동딩동딩동~",
+    "딩동딩동~",
+    "딩동~딩동~"
+   ],
+   "answer_index": 3,
+   "explanation": "곱하기는 글자를 2번 이어 붙이고, 더하기는 끝에 글자를 붙여요.",
+   "template": "d_e_repeat_text"
+  },
+  {
+   "id": "eq_d_e33",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행하면 화면에 나오는 것은?\n```\nprint(\"야\" * 4 + \"호\")\n```",
+   "options": [
+    "야야야호",
+    "야4호",
+    "야야야야야호",
+    "야호야호야호야호",
+    "야야야야호"
+   ],
+   "answer_index": 4,
+   "explanation": "곱하기는 글자를 4번 이어 붙이고, 더하기는 끝에 글자를 붙여요.",
+   "template": "d_e_repeat_text"
+  },
+  {
+   "id": "eq_d_e34",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행한 뒤 참(`True`)인 식은?\n```\nx = 5\n```",
+   "options": [
+    "x >= 6",
+    "x * 2 < 10",
+    "x - 2 > 6",
+    "x != 5",
+    "x + 3 == 8"
+   ],
+   "answer_index": 4,
+   "explanation": "5 + 3 = 8이라서 양쪽이 같다는 식이 참이에요.",
+   "template": "d_e_true_expr"
+  },
+  {
+   "id": "eq_d_e35",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행한 뒤 참(`True`)인 식은?\n```\nx = 8\n```",
+   "options": [
+    "x + 2 >= 11",
+    "x + 2 == 9",
+    "x < 8",
+    "x * 2 > 15",
+    "x - 1 != 7"
+   ],
+   "answer_index": 3,
+   "explanation": "8 × 2 = 16이라서 15보다 크다는 식이 참이에요.",
+   "template": "d_e_true_expr"
+  },
+  {
+   "id": "eq_d_e36",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행한 뒤 참(`True`)인 식은?\n```\nx = 12\n```",
+   "options": [
+    "x <= 12",
+    "x + 6 == 17",
+    "x * 2 != 24",
+    "x < 4 * 3",
+    "x - 3 > 9"
+   ],
+   "answer_index": 0,
+   "explanation": "12는 \"12보다 작거나 같다\"에 들어가서 참이에요.",
+   "template": "d_e_true_expr"
+  },
+  {
+   "id": "eq_d_e37",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "결과 `v`가 12가 되려면 빈칸(`___`)에 들어갈 기호는?\n```\nv = 3 ___ 4\n```",
+   "options": [
+    "-",
+    "%",
+    "//",
+    "*",
+    "+"
+   ],
+   "answer_index": 3,
+   "explanation": "3 × 4 = 12라서 곱하기 기호가 들어가요.",
+   "template": "d_e_blank_operator"
+  },
+  {
+   "id": "eq_d_e38",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "결과 `v`가 7이 되려면 빈칸(`___`)에 들어갈 기호는?\n```\nv = 12 ___ 5\n```",
+   "options": [
+    "//",
+    "*",
+    "-",
+    "+",
+    "%"
+   ],
+   "answer_index": 2,
+   "explanation": "12 - 5 = 7이라서 빼기 기호가 들어가요.",
+   "template": "d_e_blank_operator"
+  },
+  {
+   "id": "eq_d_e39",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "결과 `v`가 14가 되려면 빈칸(`___`)에 들어갈 기호는?\n```\nv = 8 ___ 6\n```",
+   "options": [
+    "-",
+    "+",
+    "*",
+    "//",
+    "%"
+   ],
+   "answer_index": 1,
+   "explanation": "8 + 6 = 14라서 더하기 기호가 들어가요.",
+   "template": "d_e_blank_operator"
+  },
+  {
+   "id": "eq_d_e40",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행하면 화면에 나오는 것은?\n```\nscore = 72\nif score >= 90:\n    print(\"수\")\nelif score >= 80:\n    print(\"우\")\nelif score >= 70:\n    print(\"미\")\nelif score >= 60:\n    print(\"양\")\nelse:\n    print(\"가\")\n```",
+   "options": [
+    "수",
+    "양",
+    "우",
+    "가",
+    "미"
+   ],
+   "answer_index": 4,
+   "explanation": "72는 80보다 작고 70 이상이라 세 번째 조건에 걸려요.",
+   "template": "d_e_grade_chain"
+  },
+  {
+   "id": "eq_d_e41",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행하면 화면에 나오는 것은?\n```\nscore = 85\nif score >= 90:\n    print(\"수\")\nelif score >= 80:\n    print(\"우\")\nelif score >= 70:\n    print(\"미\")\nelif score >= 60:\n    print(\"양\")\nelse:\n    print(\"가\")\n```",
+   "options": [
+    "우",
+    "미",
+    "가",
+    "수",
+    "양"
+   ],
+   "answer_index": 0,
+   "explanation": "85는 90보다 작고 80 이상이라 두 번째 조건에 걸려요.",
+   "template": "d_e_grade_chain"
+  },
+  {
+   "id": "eq_d_e42",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행하면 화면에 나오는 것은?\n```\nscore = 64\nif score >= 90:\n    print(\"수\")\nelif score >= 80:\n    print(\"우\")\nelif score >= 70:\n    print(\"미\")\nelif score >= 60:\n    print(\"양\")\nelse:\n    print(\"가\")\n```",
+   "options": [
+    "가",
+    "수",
+    "미",
+    "양",
+    "우"
+   ],
+   "answer_index": 3,
+   "explanation": "64는 70보다 작고 60 이상이라 네 번째 조건에 걸려요.",
+   "template": "d_e_grade_chain"
+  },
+  {
+   "id": "eq_d_e43",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\ns = \"무지개다리\"\nv = s[2]\n```",
+   "options": [
+    "\"개\"",
+    "\"다\"",
+    "\"무\"",
+    "\"리\"",
+    "\"지\""
+   ],
+   "answer_index": 0,
+   "explanation": "번호는 0부터 세니 s[2]는 3번째 글자인 \"개\"예요.",
+   "template": "d_e_char_at"
+  },
+  {
+   "id": "eq_d_e44",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\ns = \"가을하늘빛\"\nv = s[1]\n```",
+   "options": [
+    "\"가\"",
+    "\"늘\"",
+    "\"빛\"",
+    "\"을\"",
+    "\"하\""
+   ],
+   "answer_index": 3,
+   "explanation": "번호는 0부터 세니 s[1]은 2번째 글자인 \"을\"이에요.",
+   "template": "d_e_char_at"
+  },
+  {
+   "id": "eq_d_e45",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\ns = \"봄비내린날\"\nv = s[3]\n```",
+   "options": [
+    "\"내\"",
+    "\"비\"",
+    "\"린\"",
+    "\"날\"",
+    "\"봄\""
+   ],
+   "answer_index": 2,
+   "explanation": "번호는 0부터 세니 s[3]은 4번째 글자인 \"린\"이에요.",
+   "template": "d_e_char_at"
+  },
+  {
+   "id": "eq_d_e46",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na = [3, 7]\na.append(5)\nv = len(a)\n```",
+   "options": [
+    "2",
+    "1",
+    "3",
+    "15",
+    "4"
+   ],
+   "answer_index": 2,
+   "explanation": "2개에 1개를 더 넣어서 2 + 1 = 3개예요.",
+   "template": "d_e_append_len"
+  },
+  {
+   "id": "eq_d_e47",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na = [2, 4, 6]\na.append(8)\na.append(1)\nv = len(a)\n```",
+   "options": [
+    "21",
+    "5",
+    "6",
+    "3",
+    "1"
+   ],
+   "answer_index": 1,
+   "explanation": "3개에 2개를 더 넣어서 3 + 2 = 5개예요.",
+   "template": "d_e_append_len"
+  },
+  {
+   "id": "eq_d_e48",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na = [9, 5]\na.append(1)\na.append(1)\nv = len(a)\n```",
+   "options": [
+    "6",
+    "16",
+    "4",
+    "9",
+    "5"
+   ],
+   "answer_index": 2,
+   "explanation": "2개에 2개를 더 넣어서 2 + 2 = 4개예요.",
+   "template": "d_e_append_len"
+  },
+  {
+   "id": "eq_d_e49",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\nprice = {\"우유\": 1200,\n         \"빵\": 1800,\n         \"과자\": 1500}\nv = price[\"빵\"] * 2\n```",
+   "options": [
+    "3600",
+    "3000",
+    "2400",
+    "1800",
+    "1700"
+   ],
+   "answer_index": 0,
+   "explanation": "빵 값을 찾아 2번 더한 셈이라 1800 × 2 = 3600이에요.",
+   "template": "d_e_dict_price"
+  },
+  {
+   "id": "eq_d_e50",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\nprice = {\"연필\": 500,\n         \"공책\": 2000,\n         \"자\": 800}\nv = price[\"자\"] * 3\n```",
+   "options": [
+    "7000",
+    "3300",
+    "2400",
+    "800",
+    "6000"
+   ],
+   "answer_index": 2,
+   "explanation": "자 값을 찾아 3번 더한 셈이라 800 × 3 = 2400이에요.",
+   "template": "d_e_dict_price"
+  },
+  {
+   "id": "eq_d_e51",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\nprice = {\"버스\": 1500,\n         \"택시\": 4800,\n         \"기차\": 9000}\nv = price[\"버스\"] * 4\n```",
+   "options": [
+    "36000",
+    "1500",
+    "19200",
+    "15300",
+    "6000"
+   ],
+   "answer_index": 4,
+   "explanation": "버스 값을 찾아 4번 더한 셈이라 1500 × 4 = 6000이에요.",
+   "template": "d_e_dict_price"
+  },
+  {
+   "id": "eq_d_e52",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행한 뒤 `coin`의 값은?\n```\ncoin = 1000\nfor i in range(3):\n    coin = coin + 500\n```",
+   "options": [
+    "2500",
+    "2000",
+    "4500",
+    "1500",
+    "3000"
+   ],
+   "answer_index": 0,
+   "explanation": "500씩 3번 더해서 1000 + 500 × 3 = 2500이에요.",
+   "template": "d_e_loop_add"
+  },
+  {
+   "id": "eq_d_e53",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행한 뒤 `coin`의 값은?\n```\ncoin = 200\nfor i in range(4):\n    coin = coin + 100\n```",
+   "options": [
+    "500",
+    "600",
+    "1200",
+    "300",
+    "400"
+   ],
+   "answer_index": 1,
+   "explanation": "100씩 4번 더해서 200 + 100 × 4 = 600이에요.",
+   "template": "d_e_loop_add"
+  },
+  {
+   "id": "eq_d_e54",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행한 뒤 `coin`의 값은?\n```\ncoin = 50\nfor i in range(5):\n    coin = coin + 20\n```",
+   "options": [
+    "150",
+    "200",
+    "170",
+    "100",
+    "350"
+   ],
+   "answer_index": 0,
+   "explanation": "20씩 5번 더해서 50 + 20 × 5 = 150이에요.",
+   "template": "d_e_loop_add"
+  },
+  {
+   "id": "eq_d_e55",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드에서 처음으로 오류가 나는 줄은?\n```\na = 4\nb = \"3\"\nc = a + 2\nd = a + b\ne = b * 2\n```",
+   "options": [
+    "5번째 줄",
+    "4번째 줄",
+    "1번째 줄",
+    "2번째 줄",
+    "3번째 줄"
+   ],
+   "answer_index": 1,
+   "explanation": "4번째 줄은 숫자와 글자를 더하려고 해서 멈춰요.",
+   "template": "d_e_error_line"
+  },
+  {
+   "id": "eq_d_e56",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드에서 처음으로 오류가 나는 줄은?\n```\na = [5, 7]\nb = a[1]\nc = a[2]\nd = len(a)\ne = b + 1\n```",
+   "options": [
+    "1번째 줄",
+    "2번째 줄",
+    "4번째 줄",
+    "3번째 줄",
+    "5번째 줄"
+   ],
+   "answer_index": 3,
+   "explanation": "값이 2개뿐이라 3번째 줄의 a[2]를 찾을 수 없어요.",
+   "template": "d_e_error_line"
+  },
+  {
+   "id": "eq_d_e57",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드에서 처음으로 오류가 나는 줄은?\n```\na = 6\nb = a - 6\nc = a + b\nd = b * 2\ne = a // b\n```",
+   "options": [
+    "1번째 줄",
+    "4번째 줄",
+    "2번째 줄",
+    "3번째 줄",
+    "5번째 줄"
+   ],
+   "answer_index": 4,
+   "explanation": "b가 0이라 5번째 줄에서 0으로 나누게 돼요.",
+   "template": "d_e_error_line"
+  },
+  {
+   "id": "eq_d_e58",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행했을 때 화면에 안 나오는 말은?\n```\nprint(\"출발\")\nif 3 > 5:\n    print(\"산\")\nelse:\n    print(\"바다\")\nprint(\"도착\")\n```",
+   "options": [
+    "도착",
+    "출발",
+    "빠지는 말이 없어요",
+    "바다",
+    "산"
+   ],
+   "answer_index": 4,
+   "explanation": "3 > 5는 거짓이라 if 쪽은 건너뛰고 else 쪽으로 가요.",
+   "template": "d_e_not_printed"
+  },
+  {
+   "id": "eq_d_e59",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행했을 때 화면에 안 나오는 말은?\n```\ncoin = 700\nif coin >= 1000:\n    print(\"과자\")\nelse:\n    print(\"사탕\")\nprint(\"계산\")\nprint(\"안녕\")\n```",
+   "options": [
+    "사탕",
+    "안녕",
+    "과자",
+    "계산",
+    "빠지는 말이 없어요"
+   ],
+   "answer_index": 2,
+   "explanation": "700은 1000보다 작아서 if 쪽은 건너뛰고 else 쪽으로 가요.",
+   "template": "d_e_not_printed"
+  },
+  {
+   "id": "eq_d_e60",
+   "career": "developer",
+   "difficulty": "easy",
+   "text": "다음 파이썬 코드를 실행했을 때 화면에 안 나오는 말은?\n```\nday = \"토\"\nprint(\"기상\")\nif day == \"토\":\n    print(\"늦잠\")\nelse:\n    print(\"출근\")\nprint(\"아침밥\")\n```",
+   "options": [
+    "아침밥",
+    "빠지는 말이 없어요",
+    "기상",
+    "출근",
+    "늦잠"
+   ],
+   "answer_index": 3,
+   "explanation": "day가 \"토\"라서 if 쪽만 실행하고 else 쪽은 건너뛰어요.",
+   "template": "d_e_not_printed"
   },
   {
    "id": "eq_d_n01",
@@ -429,13 +969,15 @@
    "difficulty": "normal",
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\nv = 32 % 6\n```",
    "options": [
-    "1",
     "4",
     "2",
+    "5",
     "3",
-    "5"
+    "6"
    ],
-   "answer_index": 2
+   "answer_index": 1,
+   "explanation": "32를 6으로 나누면 몫은 5, 나머지는 2예요.",
+   "template": "d_n_mod"
   },
   {
    "id": "eq_d_n02",
@@ -443,13 +985,15 @@
    "difficulty": "normal",
    "text": "다음 파이썬 코드를 실행한 뒤 `c`의 값은?\n```\nc = 0\nfor i in range(29):\n    if i % 7 == 0:\n        c = c + 1\n```",
    "options": [
+    "8",
     "6",
-    "4",
     "5",
-    "7",
-    "8"
+    "24",
+    "7"
    ],
-   "answer_index": 2
+   "answer_index": 2,
+   "explanation": "0부터 28까지 7의 배수는 0을 넣어 5개예요.",
+   "template": "d_n_count_multiple"
   },
   {
    "id": "eq_d_n03",
@@ -457,13 +1001,15 @@
    "difficulty": "normal",
    "text": "다음 파이썬 코드를 실행한 뒤 `x`의 값은?\n```\nx = 1\nwhile x < 17:\n    x = x * 2\n```",
    "options": [
+    "16",
+    "17",
+    "15",
     "32",
-    "31",
-    "34",
-    "33",
-    "35"
+    "18"
    ],
-   "answer_index": 0
+   "answer_index": 3,
+   "explanation": "17보다 작은 동안 2배씩 키우면 32에서 멈춰요.",
+   "template": "d_n_double_until"
   },
   {
    "id": "eq_d_n04",
@@ -471,13 +1017,15 @@
    "difficulty": "normal",
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\ns = \"가나다라마바사아\"\nv = len(s) * 8\n```",
    "options": [
+    "55",
     "64",
-    "65",
-    "66",
-    "63",
-    "67"
+    "16",
+    "8",
+    "56"
    ],
-   "answer_index": 0
+   "answer_index": 1,
+   "explanation": "글자가 8개라서 8 × 8 = 64예요.",
+   "template": "d_n_len_times"
   },
   {
    "id": "eq_d_n05",
@@ -485,13 +1033,15 @@
    "difficulty": "normal",
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na = list(range(6))\nv = a[-1] + a[0]\n```",
    "options": [
-    "6",
-    "5",
-    "4",
     "7",
-    "8"
+    "6",
+    "0",
+    "4",
+    "5"
    ],
-   "answer_index": 1
+   "answer_index": 4,
+   "explanation": "마지막 값 5와 첫 값 0을 더해서 5 + 0 = 5예요.",
+   "template": "d_n_first_last"
   },
   {
    "id": "eq_d_n06",
@@ -499,13 +1049,15 @@
    "difficulty": "normal",
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na = [13, 19, 17, 11, 23]\nv = max(a) - min(a)\n```",
    "options": [
-    "13",
-    "12",
-    "14",
+    "35",
+    "23",
     "11",
-    "15"
+    "12",
+    "34"
    ],
-   "answer_index": 1
+   "answer_index": 3,
+   "explanation": "가장 큰 수에서 가장 작은 수를 빼서 23 - 11 = 12예요.",
+   "template": "d_n_max_min"
   },
   {
    "id": "eq_d_n07",
@@ -513,13 +1065,15 @@
    "difficulty": "normal",
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\nv = 26 // 6\n```",
    "options": [
-    "3",
-    "5",
-    "6",
     "4",
-    "7"
+    "5",
+    "20",
+    "3",
+    "6"
    ],
-   "answer_index": 3
+   "answer_index": 0,
+   "explanation": "26을 6으로 나눈 몫만 남겨서 4예요.",
+   "template": "d_n_floor_div"
   },
   {
    "id": "eq_d_n08",
@@ -527,13 +1081,15 @@
    "difficulty": "normal",
    "text": "다음 파이썬 코드를 실행한 뒤 `s`의 값은?\n```\ns = 0\nfor x in [5, 16, 13, 25, 27]:\n    if x % 2 == 0:\n        s = s + x\n```",
    "options": [
-    "15",
-    "17",
+    "70",
+    "59",
     "16",
-    "18",
-    "19"
+    "86",
+    "27"
    ],
-   "answer_index": 2
+   "answer_index": 2,
+   "explanation": "짝수는 16뿐이라 합은 16이에요.",
+   "template": "d_n_even_sum"
   },
   {
    "id": "eq_d_n09",
@@ -541,13 +1097,15 @@
    "difficulty": "normal",
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\nd = {\"a\": 25, \"b\": 6}\nv = d[\"a\"] + d[\"b\"]\n```",
    "options": [
+    "19",
+    "25",
+    "150",
     "31",
-    "30",
-    "33",
-    "32",
-    "34"
+    "50"
    ],
-   "answer_index": 0
+   "answer_index": 3,
+   "explanation": "a의 값과 b의 값을 더해서 25 + 6 = 31이에요.",
+   "template": "d_n_dict_add"
   },
   {
    "id": "eq_d_n10",
@@ -555,13 +1113,15 @@
    "difficulty": "normal",
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na = [i * 6 for i in range(4)]\nv = a[2]\n```",
    "options": [
-    "14",
-    "11",
+    "6",
+    "24",
     "12",
-    "13",
-    "15"
+    "18",
+    "8"
    ],
-   "answer_index": 2
+   "answer_index": 2,
+   "explanation": "a[2]는 i가 2일 때 값이라 2 × 6 = 12예요.",
+   "template": "d_n_comprehension"
   },
   {
    "id": "eq_d_n11",
@@ -571,11 +1131,13 @@
    "options": [
     "7",
     "4",
-    "6",
     "5",
-    "8"
+    "2",
+    "1"
    ],
-   "answer_index": 3
+   "answer_index": 2,
+   "explanation": "33을 7로 나누면 몫은 4, 나머지는 5예요.",
+   "template": "d_n_mod"
   },
   {
    "id": "eq_d_n12",
@@ -583,13 +1145,15 @@
    "difficulty": "normal",
    "text": "다음 파이썬 코드를 실행한 뒤 `c`의 값은?\n```\nc = 0\nfor i in range(28):\n    if i % 4 == 0:\n        c = c + 1\n```",
    "options": [
-    "6",
     "7",
-    "8",
-    "9",
-    "10"
+    "5",
+    "6",
+    "4",
+    "21"
    ],
-   "answer_index": 1
+   "answer_index": 0,
+   "explanation": "0부터 27까지 4의 배수는 0을 넣어 7개예요.",
+   "template": "d_n_count_multiple"
   },
   {
    "id": "eq_d_n13",
@@ -597,13 +1161,15 @@
    "difficulty": "normal",
    "text": "다음 파이썬 코드를 실행한 뒤 `x`의 값은?\n```\nx = 1\nwhile x < 29:\n    x = x * 2\n```",
    "options": [
-    "34",
-    "31",
+    "16",
+    "30",
+    "29",
     "32",
-    "33",
-    "35"
+    "20"
    ],
-   "answer_index": 2
+   "answer_index": 3,
+   "explanation": "29보다 작은 동안 2배씩 키우면 32에서 멈춰요.",
+   "template": "d_n_double_until"
   },
   {
    "id": "eq_d_n14",
@@ -611,13 +1177,15 @@
    "difficulty": "normal",
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\ns = \"가나다라마\"\nv = len(s) * 5\n```",
    "options": [
-    "27",
-    "24",
+    "20",
     "25",
-    "26",
-    "28"
+    "10",
+    "5",
+    "0"
    ],
-   "answer_index": 2
+   "answer_index": 1,
+   "explanation": "글자가 5개라서 5 × 5 = 25예요.",
+   "template": "d_n_len_times"
   },
   {
    "id": "eq_d_n15",
@@ -625,13 +1193,15 @@
    "difficulty": "normal",
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na = [6, 10, 8, 29, 28]\nv = max(a) - min(a)\n```",
    "options": [
-    "25",
     "22",
-    "24",
+    "6",
     "23",
-    "26"
+    "35",
+    "29"
    ],
-   "answer_index": 3
+   "answer_index": 2,
+   "explanation": "가장 큰 수에서 가장 작은 수를 빼서 29 - 6 = 23이에요.",
+   "template": "d_n_max_min"
   },
   {
    "id": "eq_d_n16",
@@ -639,13 +1209,15 @@
    "difficulty": "normal",
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\nv = 20 // 7\n```",
    "options": [
-    "1",
-    "3",
     "2",
-    "4",
-    "5"
+    "7",
+    "13",
+    "6",
+    "3"
    ],
-   "answer_index": 2
+   "answer_index": 0,
+   "explanation": "20을 7로 나눈 몫만 남겨서 2예요.",
+   "template": "d_n_floor_div"
   },
   {
    "id": "eq_d_n17",
@@ -653,13 +1225,15 @@
    "difficulty": "normal",
    "text": "다음 파이썬 코드를 실행한 뒤 `s`의 값은?\n```\ns = 0\nfor x in [23, 3, 18, 14, 6]:\n    if x % 2 == 0:\n        s = s + x\n```",
    "options": [
-    "37",
-    "40",
-    "39",
+    "64",
+    "58",
     "38",
+    "57",
     "41"
    ],
-   "answer_index": 3
+   "answer_index": 2,
+   "explanation": "짝수만 더해서 18 + 14 + 6 = 38이에요.",
+   "template": "d_n_even_sum"
   },
   {
    "id": "eq_d_n18",
@@ -667,13 +1241,15 @@
    "difficulty": "normal",
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\nd = {\"a\": 26, \"b\": 4}\nv = d[\"a\"] + d[\"b\"]\n```",
    "options": [
-    "32",
+    "26",
+    "22",
+    "21",
     "30",
-    "31",
-    "29",
-    "33"
+    "52"
    ],
-   "answer_index": 1
+   "answer_index": 3,
+   "explanation": "a의 값과 b의 값을 더해서 26 + 4 = 30이에요.",
+   "template": "d_n_dict_add"
   },
   {
    "id": "eq_d_n19",
@@ -681,13 +1257,15 @@
    "difficulty": "normal",
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na = [i * 9 for i in range(4)]\nv = a[2]\n```",
    "options": [
-    "20",
-    "17",
+    "36",
     "18",
-    "19",
-    "21"
+    "28",
+    "27",
+    "11"
    ],
-   "answer_index": 2
+   "answer_index": 1,
+   "explanation": "a[2]는 i가 2일 때 값이라 2 × 9 = 18이에요.",
+   "template": "d_n_comprehension"
   },
   {
    "id": "eq_d_n20",
@@ -696,12 +1274,14 @@
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\nv = 21 % 9\n```",
    "options": [
     "4",
-    "3",
+    "6",
+    "9",
     "2",
-    "5",
-    "6"
+    "3"
    ],
-   "answer_index": 1
+   "answer_index": 4,
+   "explanation": "21을 9로 나누면 몫은 2, 나머지는 3이에요.",
+   "template": "d_n_mod"
   },
   {
    "id": "eq_d_n21",
@@ -709,13 +1289,15 @@
    "difficulty": "normal",
    "text": "다음 파이썬 코드를 실행한 뒤 `c`의 값은?\n```\nc = 0\nfor i in range(18):\n    if i % 6 == 0:\n        c = c + 1\n```",
    "options": [
-    "5",
-    "2",
-    "4",
     "3",
-    "6"
+    "6",
+    "5",
+    "15",
+    "4"
    ],
-   "answer_index": 3
+   "answer_index": 0,
+   "explanation": "0부터 17까지 6의 배수는 0을 넣어 3개예요.",
+   "template": "d_n_count_multiple"
   },
   {
    "id": "eq_d_n22",
@@ -723,13 +1305,15 @@
    "difficulty": "normal",
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\ns = \"가나다라마바사아자\"\nv = len(s) * 9\n```",
    "options": [
-    "82",
-    "81",
-    "83",
+    "72",
+    "9",
     "80",
-    "84"
+    "81",
+    "18"
    ],
-   "answer_index": 1
+   "answer_index": 3,
+   "explanation": "글자가 9개라서 9 × 9 = 81이에요.",
+   "template": "d_n_len_times"
   },
   {
    "id": "eq_d_n23",
@@ -738,12 +1322,14 @@
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na = list(range(5))\nv = a[-1] + a[0]\n```",
    "options": [
     "6",
-    "5",
-    "4",
     "3",
-    "7"
+    "0",
+    "4",
+    "5"
    ],
-   "answer_index": 2
+   "answer_index": 3,
+   "explanation": "마지막 값 4와 첫 값 0을 더해서 4 + 0 = 4예요.",
+   "template": "d_n_first_last"
   },
   {
    "id": "eq_d_n24",
@@ -751,13 +1337,15 @@
    "difficulty": "normal",
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na = [21, 29, 18, 3, 17]\nv = max(a) - min(a)\n```",
    "options": [
+    "32",
+    "4",
+    "29",
     "26",
-    "25",
-    "27",
-    "28",
-    "29"
+    "3"
    ],
-   "answer_index": 0
+   "answer_index": 3,
+   "explanation": "가장 큰 수에서 가장 작은 수를 빼서 29 - 3 = 26이에요.",
+   "template": "d_n_max_min"
   },
   {
    "id": "eq_d_n25",
@@ -765,13 +1353,15 @@
    "difficulty": "normal",
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\nv = 31 // 3\n```",
    "options": [
+    "1",
     "11",
-    "9",
     "10",
-    "12",
-    "13"
+    "28",
+    "3"
    ],
-   "answer_index": 2
+   "answer_index": 2,
+   "explanation": "31을 3으로 나눈 몫만 남겨서 10이에요.",
+   "template": "d_n_floor_div"
   },
   {
    "id": "eq_d_n26",
@@ -779,13 +1369,15 @@
    "difficulty": "normal",
    "text": "다음 파이썬 코드를 실행한 뒤 `s`의 값은?\n```\ns = 0\nfor x in [28, 10, 25, 8, 2]:\n    if x % 2 == 0:\n        s = s + x\n```",
    "options": [
-    "49",
+    "71",
+    "25",
+    "74",
     "48",
-    "47",
-    "50",
-    "51"
+    "73"
    ],
-   "answer_index": 1
+   "answer_index": 3,
+   "explanation": "짝수만 더해서 28 + 10 + 8 + 2 = 48이에요.",
+   "template": "d_n_even_sum"
   },
   {
    "id": "eq_d_n27",
@@ -793,13 +1385,15 @@
    "difficulty": "normal",
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\nd = {\"a\": 20, \"b\": 9}\nv = d[\"a\"] + d[\"b\"]\n```",
    "options": [
-    "31",
-    "30",
-    "28",
+    "170",
     "29",
-    "32"
+    "11",
+    "180",
+    "40"
    ],
-   "answer_index": 3
+   "answer_index": 1,
+   "explanation": "a의 값과 b의 값을 더해서 20 + 9 = 29예요.",
+   "template": "d_n_dict_add"
   },
   {
    "id": "eq_d_n28",
@@ -807,13 +1401,15 @@
    "difficulty": "normal",
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na = [i * 5 for i in range(4)]\nv = a[2]\n```",
    "options": [
-    "9",
     "10",
-    "11",
-    "12",
-    "13"
+    "4",
+    "5",
+    "7",
+    "15"
    ],
-   "answer_index": 1
+   "answer_index": 0,
+   "explanation": "a[2]는 i가 2일 때 값이라 2 × 5 = 10이에요.",
+   "template": "d_n_comprehension"
   },
   {
    "id": "eq_d_n29",
@@ -821,13 +1417,15 @@
    "difficulty": "normal",
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\nv = 36 % 9\n```",
    "options": [
-    "2",
+    "9",
+    "5",
+    "4",
     "0",
-    "-1",
-    "1",
-    "3"
+    "1"
    ],
-   "answer_index": 1
+   "answer_index": 3,
+   "explanation": "36을 9로 나누면 몫은 4, 나머지는 0이에요.",
+   "template": "d_n_mod"
   },
   {
    "id": "eq_d_n30",
@@ -835,13 +1433,495 @@
    "difficulty": "normal",
    "text": "다음 파이썬 코드를 실행한 뒤 `c`의 값은?\n```\nc = 0\nfor i in range(25):\n    if i % 9 == 0:\n        c = c + 1\n```",
    "options": [
+    "3",
+    "22",
+    "4",
+    "10",
+    "9"
+   ],
+   "answer_index": 0,
+   "explanation": "0부터 24까지 9의 배수는 0을 넣어 3개예요.",
+   "template": "d_n_count_multiple"
+  },
+  {
+   "id": "eq_d_n31",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\ndef pay(n, cost=500):\n    return n * cost\nv = pay(3) + pay(2, 300)\n```",
+   "options": [
+    "2500",
+    "600",
+    "1900",
+    "1600",
+    "2100"
+   ],
+   "answer_index": 4,
+   "explanation": "따로 안 적으면 500이라서 500 × 3 + 300 × 2 = 2100이에요.",
+   "template": "d_n_default_arg"
+  },
+  {
+   "id": "eq_d_n32",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\ndef pay(n, cost=100):\n    return n * cost\nv = pay(4) + pay(3, 200)\n```",
+   "options": [
+    "400",
+    "900",
+    "700",
+    "1000",
+    "600"
+   ],
+   "answer_index": 3,
+   "explanation": "따로 안 적으면 100이라서 100 × 4 + 200 × 3 = 1000이에요.",
+   "template": "d_n_default_arg"
+  },
+  {
+   "id": "eq_d_n33",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\ndef pay(n, cost=20):\n    return n * cost\nv = pay(5) + pay(2, 50)\n```",
+   "options": [
+    "140",
+    "200",
+    "350",
+    "100",
+    "130"
+   ],
+   "answer_index": 1,
+   "explanation": "따로 안 적으면 20이라서 20 × 5 + 50 × 2 = 200이에요.",
+   "template": "d_n_default_arg"
+  },
+  {
+   "id": "eq_d_n34",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\ns = \"무지개떡볶이\"\nv = s[1:4]\n```",
+   "options": [
+    "\"개떡볶\"",
+    "\"지개떡\"",
+    "\"지개떡볶\"",
+    "\"지개\"",
+    "\"무지개떡\""
+   ],
+   "answer_index": 1,
+   "explanation": "번호 1부터 4 바로 앞까지라 3글자를 잘라요.",
+   "template": "d_n_slice"
+  },
+  {
+   "id": "eq_d_n35",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\ns = \"달빛아래산책\"\nv = s[0:3]\n```",
+   "options": [
+    "\"빛아래\"",
+    "\"달빛\"",
+    "\"달빛아\"",
+    "\"달빛아래\"",
+    "\"빛아\""
+   ],
+   "answer_index": 2,
+   "explanation": "번호 0부터 3 바로 앞까지라 3글자를 잘라요.",
+   "template": "d_n_slice"
+  },
+  {
+   "id": "eq_d_n36",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\ns = \"고양이와춤을\"\nv = s[2:5]\n```",
+   "options": [
+    "\"이와\"",
+    "\"양이와춤\"",
+    "\"와춤을\"",
+    "\"이와춤\"",
+    "\"이와춤을\""
+   ],
+   "answer_index": 3,
+   "explanation": "번호 2부터 5 바로 앞까지라 3글자를 잘라요.",
+   "template": "d_n_slice"
+  },
+  {
+   "id": "eq_d_n37",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "표 menu에서 아래 SQL로 고르면 나오는 이름은?\n```\n이름 | 값 | 재고\n김밥 | 3000 | 0\n라면 | 4000 | 5\n만두 | 5000 | 3\n우동 | 6000 | 0\n국수 | 4500 | 2\n\nSELECT 이름 FROM menu\nWHERE 값 <= 4000 AND 재고 > 0;\n```",
+   "options": [
+    "김밥",
+    "만두",
+    "라면",
+    "국수",
+    "우동"
+   ],
+   "answer_index": 2,
+   "explanation": "값이 4000 이하이면서 재고가 있는 것은 라면뿐이에요.",
+   "template": "d_n_sql_where"
+  },
+  {
+   "id": "eq_d_n38",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "표 room에서 아래 SQL로 고르면 나오는 이름은?\n```\n이름 | 자리 | 빈방\n은하 | 4 | 1\n바다 | 8 | 0\n하늘 | 10 | 1\n숲속 | 12 | 0\n노을 | 6 | 1\n\nSELECT 이름 FROM room\nWHERE 자리 >= 8 AND 빈방 = 1;\n```",
+   "options": [
+    "바다",
+    "노을",
+    "은하",
+    "숲속",
+    "하늘"
+   ],
+   "answer_index": 4,
+   "explanation": "자리가 8개 이상이면서 비어 있는 방은 하늘뿐이에요.",
+   "template": "d_n_sql_where"
+  },
+  {
+   "id": "eq_d_n39",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "표 stock에서 아래 SQL로 고르면 나오는 이름은?\n```\n이름 | 수량 | 값\n볼펜 | 40 | 500\n공책 | 15 | 2000\n지우개 | 80 | 300\n가위 | 8 | 3000\n풀 | 30 | 1000\n\nSELECT 이름 FROM stock\nWHERE 수량 < 20 AND 값 < 2500;\n```",
+   "options": [
+    "풀",
+    "공책",
+    "볼펜",
+    "지우개",
+    "가위"
+   ],
+   "answer_index": 1,
+   "explanation": "수량이 20보다 적고 값이 2500보다 싼 것은 공책뿐이에요.",
+   "template": "d_n_sql_where"
+  },
+  {
+   "id": "eq_d_n40",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은? (`int(글자, 2)`는 이진수로 읽어요)\n```\nv = int(\"1011\", 2)\n```",
+   "options": [
+    "11",
+    "9",
+    "12",
+    "23",
+    "13"
+   ],
+   "answer_index": 0,
+   "explanation": "1이 있는 자리의 값을 더해서 8 + 2 + 1 = 11이에요.",
+   "template": "d_n_binary"
+  },
+  {
+   "id": "eq_d_n41",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은? (`int(글자, 2)`는 이진수로 읽어요)\n```\nv = int(\"1101\", 2)\n```",
+   "options": [
+    "12",
+    "27",
+    "11",
+    "13",
+    "3"
+   ],
+   "answer_index": 3,
+   "explanation": "1이 있는 자리의 값을 더해서 8 + 4 + 1 = 13이에요.",
+   "template": "d_n_binary"
+  },
+  {
+   "id": "eq_d_n42",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은? (`int(글자, 2)`는 이진수로 읽어요)\n```\nv = int(\"10110\", 2)\n```",
+   "options": [
+    "22",
+    "3",
+    "24",
+    "45",
+    "13"
+   ],
+   "answer_index": 0,
+   "explanation": "1이 있는 자리의 값을 더해서 16 + 4 + 2 = 22예요.",
+   "template": "d_n_binary"
+  },
+  {
+   "id": "eq_d_n43",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "결과 `s`가 10이 되려면 빈칸(`___`)에 들어갈 수는?\n```\ns = 0\nfor i in range(___):\n    s = s + i\n```",
+   "options": [
+    "7",
     "5",
+    "10",
+    "6",
+    "4"
+   ],
+   "answer_index": 1,
+   "explanation": "0부터 4까지 더하면 10이라서 5를 넣어요.",
+   "template": "d_n_blank_range"
+  },
+  {
+   "id": "eq_d_n44",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "결과 `s`가 21이 되려면 빈칸(`___`)에 들어갈 수는?\n```\ns = 0\nfor i in range(___):\n    s = s + i\n```",
+   "options": [
+    "7",
+    "8",
+    "14",
+    "21",
+    "10"
+   ],
+   "answer_index": 0,
+   "explanation": "0부터 6까지 더하면 21이라서 7을 넣어요.",
+   "template": "d_n_blank_range"
+  },
+  {
+   "id": "eq_d_n45",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "결과 `s`가 6이 되려면 빈칸(`___`)에 들어갈 수는?\n```\ns = 0\nfor i in range(___):\n    s = s + i\n```",
+   "options": [
+    "8",
+    "7",
+    "4",
+    "6",
+    "5"
+   ],
+   "answer_index": 2,
+   "explanation": "0부터 3까지 더하면 6이라서 4를 넣어요.",
+   "template": "d_n_blank_range"
+  },
+  {
+   "id": "eq_d_n46",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\ns = \"사과,배,감,귤\"\nv = len(s.split(\",\"))\n```",
+   "options": [
+    "1",
+    "3",
+    "5",
+    "7",
+    "4"
+   ],
+   "answer_index": 4,
+   "explanation": "쉼표 3개를 기준으로 나누면 4조각이에요.",
+   "template": "d_n_split"
+  },
+  {
+   "id": "eq_d_n47",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\ns = \"월-화-수-목-금\"\nv = len(s.split(\"-\"))\n```",
+   "options": [
+    "5",
+    "1",
+    "3",
+    "9",
+    "4"
+   ],
+   "answer_index": 0,
+   "explanation": "붙임표(-) 4개를 기준으로 나누면 5조각이에요.",
+   "template": "d_n_split"
+  },
+  {
+   "id": "eq_d_n48",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\ns = \"봄/가을/겨울\"\nv = len(s.split(\"/\"))\n```",
+   "options": [
+    "4",
+    "5",
+    "6",
+    "7",
+    "3"
+   ],
+   "answer_index": 4,
+   "explanation": "빗금 2개를 기준으로 나누면 3조각이에요.",
+   "template": "d_n_split"
+  },
+  {
+   "id": "eq_d_n49",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 거짓(`False`)인 식은?\n```\nx = 7\n```",
+   "options": [
+    "x >= 7 and x < 9",
+    "x > 3 and x < 7",
+    "x > 3 or x < 2",
+    "x % 2 == 1",
+    "not x == 8"
+   ],
+   "answer_index": 1,
+   "explanation": "7은 7보다 작지 않으니 and로 묶은 식도 거짓이에요.",
+   "template": "d_n_false_expr"
+  },
+  {
+   "id": "eq_d_n50",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 거짓(`False`)인 식은?\n```\nx = 10\n```",
+   "options": [
+    "x > 8 or x == 1",
+    "x // 3 == 3",
+    "x % 4 == 2",
+    "x % 5 == 0 and x > 10",
+    "x >= 10 and x != 11"
+   ],
+   "answer_index": 3,
+   "explanation": "10은 10보다 크지 않으니 and로 묶은 식도 거짓이에요.",
+   "template": "d_n_false_expr"
+  },
+  {
+   "id": "eq_d_n51",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 거짓(`False`)인 식은?\n```\nx = 4\n```",
+   "options": [
+    "x * x == 16",
+    "x // 4 == 1",
+    "not x < 5",
+    "x != 5 and x > 3",
+    "x % 2 == 0 or x > 9"
+   ],
+   "answer_index": 2,
+   "explanation": "4는 5보다 작아서 참이고, not을 붙이면 거짓이 돼요.",
+   "template": "d_n_false_expr"
+  },
+  {
+   "id": "eq_d_n52",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `c`의 값은?\n```\nbest = 0\nc = 0\nfor x in [4, 9, 2, 11, 7]:\n    if x > best:\n        best = x\n        c = c + 1\n```",
+   "options": [
+    "11",
     "2",
     "4",
-    "3",
-    "6"
+    "5",
+    "3"
    ],
-   "answer_index": 3
+   "answer_index": 4,
+   "explanation": "가장 큰 수가 4, 9, 11로 3번 바뀌어요.",
+   "template": "d_n_best_updates"
+  },
+  {
+   "id": "eq_d_n53",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `c`의 값은?\n```\nbest = 0\nc = 0\nfor x in [3, 6, 4, 8, 9]:\n    if x > best:\n        best = x\n        c = c + 1\n```",
+   "options": [
+    "2",
+    "4",
+    "9",
+    "3",
+    "0"
+   ],
+   "answer_index": 1,
+   "explanation": "가장 큰 수가 3, 6, 8, 9로 4번 바뀌어요.",
+   "template": "d_n_best_updates"
+  },
+  {
+   "id": "eq_d_n54",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `c`의 값은?\n```\nbest = 0\nc = 0\nfor x in [6, 5, 7, 3, 1]:\n    if x > best:\n        best = x\n        c = c + 1\n```",
+   "options": [
+    "7",
+    "8",
+    "2",
+    "5",
+    "3"
+   ],
+   "answer_index": 2,
+   "explanation": "가장 큰 수가 6, 7로 2번 바뀌어요.",
+   "template": "d_n_best_updates"
+  },
+  {
+   "id": "eq_d_n55",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `s`의 값은?\n```\ns = 0\nfor x in [5, 8, 12, 3]:\n    if x > 10:\n        break\n    s = s + x\n```",
+   "options": [
+    "25",
+    "28",
+    "13",
+    "16",
+    "29"
+   ],
+   "answer_index": 2,
+   "explanation": "12에서 멈추니 그 앞까지만 더해서 5 + 8 = 13이에요.",
+   "template": "d_n_break"
+  },
+  {
+   "id": "eq_d_n56",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `s`의 값은?\n```\ns = 0\nfor x in [2, 6, 4, 9, 1]:\n    if x > 8:\n        break\n    s = s + x\n```",
+   "options": [
+    "12",
+    "2",
+    "21",
+    "23",
+    "22"
+   ],
+   "answer_index": 0,
+   "explanation": "9에서 멈추니 그 앞까지만 더해서 2 + 6 + 4 = 12예요.",
+   "template": "d_n_break"
+  },
+  {
+   "id": "eq_d_n57",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `s`의 값은?\n```\ns = 0\nfor x in [7, 1, 15, 2]:\n    if x > 12:\n        break\n    s = s + x\n```",
+   "options": [
+    "10",
+    "7",
+    "25",
+    "23",
+    "8"
+   ],
+   "answer_index": 4,
+   "explanation": "15에서 멈추니 그 앞까지만 더해서 7 + 1 = 8이에요.",
+   "template": "d_n_break"
+  },
+  {
+   "id": "eq_d_n58",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `q`의 값은?\n```\nq = [1, 2, 3]\nq.pop(0)\nq.append(4)\n```",
+   "options": [
+    "[1, 2, 3, 4]",
+    "[1, 2, 4]",
+    "[4, 1, 2]",
+    "[2, 3, 4]",
+    "[4, 2, 3]"
+   ],
+   "answer_index": 3,
+   "explanation": "맨 앞의 1을 빼고 맨 뒤에 4를 넣어요.",
+   "template": "d_n_queue"
+  },
+  {
+   "id": "eq_d_n59",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `q`의 값은?\n```\nq = [7, 5, 9]\nq.pop(0)\nq.append(2)\n```",
+   "options": [
+    "[5, 9, 2]",
+    "[2, 5, 9]",
+    "[7, 5, 2]",
+    "[2, 7, 5]",
+    "[7, 5, 9, 2]"
+   ],
+   "answer_index": 0,
+   "explanation": "맨 앞의 7을 빼고 맨 뒤에 2를 넣어요.",
+   "template": "d_n_queue"
+  },
+  {
+   "id": "eq_d_n60",
+   "career": "developer",
+   "difficulty": "normal",
+   "text": "다음 파이썬 코드를 실행한 뒤 `q`의 값은?\n```\nq = [4, 8, 6]\nq.pop(0)\nq.append(1)\n```",
+   "options": [
+    "[4, 8, 1]",
+    "[1, 4, 8]",
+    "[1, 8, 6]",
+    "[8, 6, 1]",
+    "[4, 8, 6, 1]"
+   ],
+   "answer_index": 3,
+   "explanation": "맨 앞의 4를 빼고 맨 뒤에 1을 넣어요.",
+   "template": "d_n_queue"
   },
   {
    "id": "eq_d_h01",
@@ -849,13 +1929,15 @@
    "difficulty": "hard",
    "text": "다음 파이썬 코드를 실행한 뒤 `c`의 값은?\n```\nc = 0\nfor i in range(7):\n    for j in range(5):\n        c = c + 1\n```",
    "options": [
+    "12",
     "35",
-    "37",
-    "36",
-    "34",
-    "38"
+    "49",
+    "25",
+    "24"
    ],
-   "answer_index": 0
+   "answer_index": 1,
+   "explanation": "안쪽 반복 5번이 7번 되풀이돼서 7 × 5 = 35예요.",
+   "template": "d_h_nested_loop"
   },
   {
    "id": "eq_d_h02",
@@ -863,13 +1945,15 @@
    "difficulty": "hard",
    "text": "다음 파이썬 코드를 실행한 뒤 `c`의 값은?\n```\nn = 256\nc = 0\nwhile n > 1:\n    n = n // 2\n    c = c + 1\n```",
    "options": [
-    "10",
-    "7",
     "8",
     "9",
-    "11"
+    "127",
+    "128",
+    "16"
    ],
-   "answer_index": 2
+   "answer_index": 0,
+   "explanation": "256은 2를 8번 곱한 수라서 8번 나누면 1이 돼요.",
+   "template": "d_h_halving"
   },
   {
    "id": "eq_d_h03",
@@ -877,13 +1961,15 @@
    "difficulty": "hard",
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\ndef f(n):\n    if n <= 1:\n        return 1\n    return n * f(n - 1)\nv = f(4)\n```",
    "options": [
+    "16",
+    "7",
     "24",
-    "23",
-    "26",
-    "25",
-    "27"
+    "10",
+    "6"
    ],
-   "answer_index": 0
+   "answer_index": 2,
+   "explanation": "4부터 1까지 모두 곱해서 4 × 3 × 2 × 1 = 24예요.",
+   "template": "d_h_factorial"
   },
   {
    "id": "eq_d_h04",
@@ -891,13 +1977,15 @@
    "difficulty": "hard",
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\nv = sum([i * i for i in range(3)])\n```",
    "options": [
-    "5",
-    "4",
+    "14",
     "6",
-    "7",
-    "8"
+    "9",
+    "1",
+    "5"
    ],
-   "answer_index": 0
+   "answer_index": 4,
+   "explanation": "제곱을 모두 더해서 0 + 1 + 4 = 5예요.",
+   "template": "d_h_square_sum"
   },
   {
    "id": "eq_d_h05",
@@ -906,12 +1994,14 @@
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na, b = 0, 1\nfor i in range(7):\n    a, b = b, a + b\nv = a\n```",
    "options": [
     "13",
-    "15",
-    "12",
-    "14",
-    "16"
+    "7",
+    "8",
+    "21",
+    "34"
    ],
-   "answer_index": 0
+   "answer_index": 0,
+   "explanation": "앞의 두 수를 더해 가는 규칙이라 7번 뒤 a는 13이에요.",
+   "template": "d_h_fibonacci"
   },
   {
    "id": "eq_d_h06",
@@ -919,13 +2009,15 @@
    "difficulty": "hard",
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\ndef g(n):\n    if n == 0:\n        return 0\n    return n + g(n - 1)\nv = g(8)\n```",
    "options": [
-    "38",
-    "37",
+    "45",
+    "8",
+    "64",
     "36",
-    "35",
-    "39"
+    "28"
    ],
-   "answer_index": 2
+   "answer_index": 3,
+   "explanation": "8부터 1까지 모두 더하는 함수라서 36이에요.",
+   "template": "d_h_recursive_sum"
   },
   {
    "id": "eq_d_h07",
@@ -933,13 +2025,15 @@
    "difficulty": "hard",
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na = [11, 2, 7, 25, 48]\na.sort()\nv = a[1]\n```",
    "options": [
+    "12",
+    "48",
     "7",
-    "9",
-    "8",
-    "6",
-    "10"
+    "11",
+    "25"
    ],
-   "answer_index": 0
+   "answer_index": 2,
+   "explanation": "작은 수부터 놓으면 2번째 값이 7이에요.",
+   "template": "d_h_sort_pick"
   },
   {
    "id": "eq_d_h08",
@@ -947,13 +2041,15 @@
    "difficulty": "hard",
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\nv = 0\nfor i in range(1, 12):\n    if i % 2 == 1:\n        v = v + i\n```",
    "options": [
-    "38",
-    "36",
-    "37",
-    "35",
-    "39"
+    "66",
+    "49",
+    "47",
+    "48",
+    "36"
    ],
-   "answer_index": 1
+   "answer_index": 4,
+   "explanation": "1부터 11까지 가운데 홀수만 더해서 36이에요.",
+   "template": "d_h_odd_sum"
   },
   {
    "id": "eq_d_h09",
@@ -961,13 +2057,15 @@
    "difficulty": "hard",
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na = [4, 1, 1, 1, 1, 5, 2]\nv = len(set(a))\n```",
    "options": [
-    "5",
+    "7",
     "6",
+    "5",
     "3",
-    "4",
-    "7"
+    "4"
    ],
-   "answer_index": 3
+   "answer_index": 4,
+   "explanation": "중복을 빼면 1, 2, 4, 5만 남아서 4개예요.",
+   "template": "d_h_unique_count"
   },
   {
    "id": "eq_d_h10",
@@ -976,12 +2074,14 @@
    "text": "다음 파이썬 코드를 실행한 뒤 `x`의 값은?\n```\nx = 7\nfor i in range(5):\n    x = x * 2 - 1\n```",
    "options": [
     "193",
-    "192",
-    "195",
-    "194",
-    "196"
+    "97",
+    "385",
+    "223",
+    "224"
    ],
-   "answer_index": 0
+   "answer_index": 0,
+   "explanation": "2배 하고 1 빼기를 5번 되풀이하면 193이 돼요.",
+   "template": "d_h_double_minus"
   },
   {
    "id": "eq_d_h11",
@@ -989,13 +2089,15 @@
    "difficulty": "hard",
    "text": "다음 파이썬 코드를 실행한 뒤 `c`의 값은?\n```\nc = 0\nfor i in range(4):\n    for j in range(6):\n        c = c + 1\n```",
    "options": [
-    "25",
-    "23",
-    "26",
+    "35",
     "24",
-    "27"
+    "34",
+    "15",
+    "36"
    ],
-   "answer_index": 3
+   "answer_index": 1,
+   "explanation": "안쪽 반복 6번이 4번 되풀이돼서 4 × 6 = 24예요.",
+   "template": "d_h_nested_loop"
   },
   {
    "id": "eq_d_h12",
@@ -1003,13 +2105,15 @@
    "difficulty": "hard",
    "text": "다음 파이썬 코드를 실행한 뒤 `c`의 값은?\n```\nn = 1024\nc = 0\nwhile n > 1:\n    n = n // 2\n    c = c + 1\n```",
    "options": [
-    "10",
-    "9",
+    "20",
     "11",
     "12",
-    "13"
+    "512",
+    "10"
    ],
-   "answer_index": 0
+   "answer_index": 4,
+   "explanation": "1024는 2를 10번 곱한 수라서 10번 나누면 1이 돼요.",
+   "template": "d_h_halving"
   },
   {
    "id": "eq_d_h13",
@@ -1017,13 +2121,15 @@
    "difficulty": "hard",
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\nv = sum([i * i for i in range(5)])\n```",
    "options": [
-    "31",
+    "14",
+    "25",
+    "24",
     "30",
-    "29",
-    "32",
-    "33"
+    "10"
    ],
-   "answer_index": 1
+   "answer_index": 3,
+   "explanation": "제곱을 모두 더해서 0 + 1 + 4 + 9 + 16 = 30이에요.",
+   "template": "d_h_square_sum"
   },
   {
    "id": "eq_d_h14",
@@ -1031,13 +2137,15 @@
    "difficulty": "hard",
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na, b = 0, 1\nfor i in range(13):\n    a, b = b, a + b\nv = a\n```",
    "options": [
-    "232",
+    "610",
     "233",
-    "235",
-    "234",
-    "236"
+    "13",
+    "144",
+    "377"
    ],
-   "answer_index": 1
+   "answer_index": 1,
+   "explanation": "앞의 두 수를 더해 가는 규칙이라 13번 뒤 a는 233이에요.",
+   "template": "d_h_fibonacci"
   },
   {
    "id": "eq_d_h15",
@@ -1045,13 +2153,15 @@
    "difficulty": "hard",
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\ndef g(n):\n    if n == 0:\n        return 0\n    return n + g(n - 1)\nv = g(9)\n```",
    "options": [
-    "44",
-    "47",
+    "36",
+    "81",
+    "82",
     "45",
-    "46",
-    "48"
+    "55"
    ],
-   "answer_index": 2
+   "answer_index": 3,
+   "explanation": "9부터 1까지 모두 더하는 함수라서 45예요.",
+   "template": "d_h_recursive_sum"
   },
   {
    "id": "eq_d_h16",
@@ -1059,13 +2169,15 @@
    "difficulty": "hard",
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na = [8, 41, 34, 3, 38]\na.sort()\nv = a[1]\n```",
    "options": [
-    "9",
-    "7",
+    "38",
     "8",
-    "10",
-    "11"
+    "41",
+    "34",
+    "42"
    ],
-   "answer_index": 2
+   "answer_index": 1,
+   "explanation": "작은 수부터 놓으면 2번째 값이 8이에요.",
+   "template": "d_h_sort_pick"
   },
   {
    "id": "eq_d_h17",
@@ -1073,13 +2185,15 @@
    "difficulty": "hard",
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\nv = 0\nfor i in range(1, 13):\n    if i % 2 == 1:\n        v = v + i\n```",
    "options": [
-    "37",
     "36",
-    "35",
-    "38",
-    "39"
+    "42",
+    "78",
+    "25",
+    "49"
    ],
-   "answer_index": 1
+   "answer_index": 0,
+   "explanation": "1부터 12까지 가운데 홀수만 더해서 36이에요.",
+   "template": "d_h_odd_sum"
   },
   {
    "id": "eq_d_h18",
@@ -1087,13 +2201,15 @@
    "difficulty": "hard",
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na = [3, 1, 3, 5, 1, 5, 5]\nv = len(set(a))\n```",
    "options": [
+    "3",
     "5",
     "2",
-    "4",
-    "3",
-    "6"
+    "7",
+    "4"
    ],
-   "answer_index": 3
+   "answer_index": 0,
+   "explanation": "중복을 빼면 1, 3, 5만 남아서 3개예요.",
+   "template": "d_h_unique_count"
   },
   {
    "id": "eq_d_h19",
@@ -1101,13 +2217,15 @@
    "difficulty": "hard",
    "text": "다음 파이썬 코드를 실행한 뒤 `x`의 값은?\n```\nx = 4\nfor i in range(4):\n    x = x * 2 - 1\n```",
    "options": [
-    "48",
+    "63",
+    "97",
+    "64",
     "49",
-    "50",
-    "51",
-    "52"
+    "98"
    ],
-   "answer_index": 1
+   "answer_index": 3,
+   "explanation": "2배 하고 1 빼기를 4번 되풀이하면 49가 돼요.",
+   "template": "d_h_double_minus"
   },
   {
    "id": "eq_d_h20",
@@ -1115,13 +2233,15 @@
    "difficulty": "hard",
    "text": "다음 파이썬 코드를 실행한 뒤 `c`의 값은?\n```\nc = 0\nfor i in range(5):\n    for j in range(3):\n        c = c + 1\n```",
    "options": [
-    "16",
-    "17",
     "15",
-    "14",
-    "18"
+    "7",
+    "9",
+    "8",
+    "25"
    ],
-   "answer_index": 2
+   "answer_index": 0,
+   "explanation": "안쪽 반복 3번이 5번 되풀이돼서 5 × 3 = 15예요.",
+   "template": "d_h_nested_loop"
   },
   {
    "id": "eq_d_h21",
@@ -1129,13 +2249,15 @@
    "difficulty": "hard",
    "text": "다음 파이썬 코드를 실행한 뒤 `c`의 값은?\n```\nn = 512\nc = 0\nwhile n > 1:\n    n = n // 2\n    c = c + 1\n```",
    "options": [
-    "11",
-    "9",
-    "8",
+    "256",
     "10",
-    "12"
+    "18",
+    "9",
+    "20"
    ],
-   "answer_index": 1
+   "answer_index": 3,
+   "explanation": "512는 2를 9번 곱한 수라서 9번 나누면 1이 돼요.",
+   "template": "d_h_halving"
   },
   {
    "id": "eq_d_h22",
@@ -1144,12 +2266,14 @@
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\ndef f(n):\n    if n <= 1:\n        return 1\n    return n * f(n - 1)\nv = f(5)\n```",
    "options": [
     "120",
-    "122",
-    "121",
-    "119",
-    "123"
+    "24",
+    "25",
+    "14",
+    "15"
    ],
-   "answer_index": 0
+   "answer_index": 0,
+   "explanation": "5부터 1까지 모두 곱해서 5 × 4 × 3 × 2 × 1 = 120이에요.",
+   "template": "d_h_factorial"
   },
   {
    "id": "eq_d_h23",
@@ -1157,13 +2281,15 @@
    "difficulty": "hard",
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\nv = sum([i * i for i in range(6)])\n```",
    "options": [
-    "57",
-    "56",
-    "54",
+    "36",
+    "13",
+    "12",
     "55",
-    "58"
+    "30"
    ],
-   "answer_index": 3
+   "answer_index": 3,
+   "explanation": "제곱을 모두 더해서 0 + 1 + 4 + 9 + 16 + 25 = 55예요.",
+   "template": "d_h_square_sum"
   },
   {
    "id": "eq_d_h24",
@@ -1171,13 +2297,15 @@
    "difficulty": "hard",
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na, b = 0, 1\nfor i in range(10):\n    a, b = b, a + b\nv = a\n```",
    "options": [
+    "89",
+    "10",
+    "34",
     "55",
-    "54",
-    "57",
-    "56",
-    "58"
+    "0"
    ],
-   "answer_index": 0
+   "answer_index": 3,
+   "explanation": "앞의 두 수를 더해 가는 규칙이라 10번 뒤 a는 55예요.",
+   "template": "d_h_fibonacci"
   },
   {
    "id": "eq_d_h25",
@@ -1185,13 +2313,15 @@
    "difficulty": "hard",
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\ndef g(n):\n    if n == 0:\n        return 0\n    return n + g(n - 1)\nv = g(7)\n```",
    "options": [
-    "30",
+    "21",
+    "6",
     "28",
-    "27",
-    "29",
-    "31"
+    "36",
+    "7"
    ],
-   "answer_index": 1
+   "answer_index": 2,
+   "explanation": "7부터 1까지 모두 더하는 함수라서 28이에요.",
+   "template": "d_h_recursive_sum"
   },
   {
    "id": "eq_d_h26",
@@ -1199,13 +2329,15 @@
    "difficulty": "hard",
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na = [46, 15, 43, 12, 34]\na.sort()\nv = a[1]\n```",
    "options": [
+    "46",
+    "43",
+    "34",
     "15",
-    "16",
-    "17",
-    "14",
-    "18"
+    "12"
    ],
-   "answer_index": 0
+   "answer_index": 3,
+   "explanation": "작은 수부터 놓으면 2번째 값이 15예요.",
+   "template": "d_h_sort_pick"
   },
   {
    "id": "eq_d_h27",
@@ -1213,13 +2345,15 @@
    "difficulty": "hard",
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na = [2, 2, 2, 4, 4, 3, 2]\nv = len(set(a))\n```",
    "options": [
-    "4",
     "3",
-    "2",
-    "5",
-    "6"
+    "4",
+    "7",
+    "1",
+    "2"
    ],
-   "answer_index": 1
+   "answer_index": 0,
+   "explanation": "중복을 빼면 2, 3, 4만 남아서 3개예요.",
+   "template": "d_h_unique_count"
   },
   {
    "id": "eq_d_h28",
@@ -1227,13 +2361,15 @@
    "difficulty": "hard",
    "text": "다음 파이썬 코드를 실행한 뒤 `x`의 값은?\n```\nx = 6\nfor i in range(3):\n    x = x * 2 - 1\n```",
    "options": [
+    "80",
+    "47",
+    "81",
     "41",
-    "43",
-    "40",
-    "42",
-    "44"
+    "48"
    ],
-   "answer_index": 0
+   "answer_index": 3,
+   "explanation": "2배 하고 1 빼기를 3번 되풀이하면 41이 돼요.",
+   "template": "d_h_double_minus"
   },
   {
    "id": "eq_d_h29",
@@ -1241,13 +2377,15 @@
    "difficulty": "hard",
    "text": "다음 파이썬 코드를 실행한 뒤 `c`의 값은?\n```\nc = 0\nfor i in range(4):\n    for j in range(2):\n        c = c + 1\n```",
    "options": [
-    "9",
+    "6",
+    "16",
+    "4",
     "8",
-    "7",
-    "10",
-    "11"
+    "3"
    ],
-   "answer_index": 1
+   "answer_index": 3,
+   "explanation": "안쪽 반복 2번이 4번 되풀이돼서 4 × 2 = 8이에요.",
+   "template": "d_h_nested_loop"
   },
   {
    "id": "eq_d_h30",
@@ -1255,13 +2393,495 @@
    "difficulty": "hard",
    "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\ndef f(n):\n    if n <= 1:\n        return 1\n    return n * f(n - 1)\nv = f(6)\n```",
    "options": [
-    "722",
+    "37",
+    "36",
+    "21",
     "720",
-    "719",
-    "721",
-    "723"
+    "120"
    ],
-   "answer_index": 1
+   "answer_index": 3,
+   "explanation": "6부터 1까지 모두 곱해서 6 × 5 × 4 × 3 × 2 × 1 = 720이에요.",
+   "template": "d_h_factorial"
+  },
+  {
+   "id": "eq_d_h31",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드에서 `n`을 10에서 20으로 바꾸면 `c`는 몇 배가 돼요?\n```\nn = 10\nc = 0\nfor i in range(n):\n    for j in range(n):\n        c = c + 1\n```",
+   "options": [
+    "4배",
+    "8배",
+    "2배",
+    "1배",
+    "16배"
+   ],
+   "answer_index": 0,
+   "explanation": "두 겹 반복이라 n이 두 배면 2 × 2 = 4배로 늘어요.",
+   "template": "d_h_scale"
+  },
+  {
+   "id": "eq_d_h32",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드에서 `n`을 10에서 20으로 바꾸면 `c`는 몇 배가 돼요?\n```\nn = 10\nc = 0\nfor i in range(n):\n    c = c + 1\nfor j in range(n):\n    c = c + 1\n```",
+   "options": [
+    "4배",
+    "1배",
+    "2배",
+    "16배",
+    "8배"
+   ],
+   "answer_index": 2,
+   "explanation": "반복이 겹치지 않고 나란히 있어서 n처럼 2배만 늘어요.",
+   "template": "d_h_scale"
+  },
+  {
+   "id": "eq_d_h33",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드에서 `n`을 10에서 20으로 바꾸면 `c`는 몇 배가 돼요?\n```\nn = 10\nc = 0\nfor i in range(n):\n    for j in range(n):\n        for k in range(n):\n            c = c + 1\n```",
+   "options": [
+    "16배",
+    "2배",
+    "4배",
+    "1배",
+    "8배"
+   ],
+   "answer_index": 4,
+   "explanation": "세 겹 반복이라 n이 두 배면 2 × 2 × 2 = 8배로 늘어요.",
+   "template": "d_h_scale"
+  },
+  {
+   "id": "eq_d_h34",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `c`의 값은?\n```\nlo, hi, c = 1, 15, 0\nwhile lo <= hi:\n    mid = (lo + hi) // 2\n    lo = mid + 1\n    c = c + 1\n```",
+   "options": [
+    "3",
+    "5",
+    "15",
+    "7",
+    "4"
+   ],
+   "answer_index": 4,
+   "explanation": "남은 수가 15, 7, 3, 1로 줄어서 4번 되풀이해요.",
+   "template": "d_h_halving_range"
+  },
+  {
+   "id": "eq_d_h35",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `c`의 값은?\n```\nlo, hi, c = 1, 31, 0\nwhile lo <= hi:\n    mid = (lo + hi) // 2\n    lo = mid + 1\n    c = c + 1\n```",
+   "options": [
+    "31",
+    "5",
+    "6",
+    "4",
+    "15"
+   ],
+   "answer_index": 1,
+   "explanation": "남은 수가 31, 15, 7, 3, 1로 줄어서 5번 되풀이해요.",
+   "template": "d_h_halving_range"
+  },
+  {
+   "id": "eq_d_h36",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `c`의 값은?\n```\nlo, hi, c = 1, 100, 0\nwhile lo <= hi:\n    mid = (lo + hi) // 2\n    lo = mid + 1\n    c = c + 1\n```",
+   "options": [
+    "7",
+    "8",
+    "100",
+    "9",
+    "50"
+   ],
+   "answer_index": 0,
+   "explanation": "남은 수가 100, 50, 25, 12, 6, 3, 1로 줄어서 7번 되풀이해요.",
+   "template": "d_h_halving_range"
+  },
+  {
+   "id": "eq_d_h37",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na = [1, 2]\nb = a\nc = a[:]\nb.append(3)\nv = len(a) + len(c)\n```",
+   "options": [
+    "4",
+    "2",
+    "3",
+    "6",
+    "5"
+   ],
+   "answer_index": 4,
+   "explanation": "b는 a와 같은 목록이고 c는 사본이라 3 + 2 = 5예요.",
+   "template": "d_h_alias_copy"
+  },
+  {
+   "id": "eq_d_h38",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na = [4, 5, 6]\nb = a\nc = a[:]\nb.append(7)\nv = len(a) + len(c)\n```",
+   "options": [
+    "6",
+    "8",
+    "7",
+    "22",
+    "3"
+   ],
+   "answer_index": 2,
+   "explanation": "b는 a와 같은 목록이고 c는 사본이라 4 + 3 = 7이에요.",
+   "template": "d_h_alias_copy"
+  },
+  {
+   "id": "eq_d_h39",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\na = [9]\nb = a\nc = a[:]\nb.append(8)\nv = len(a) + len(c)\n```",
+   "options": [
+    "3",
+    "16",
+    "8",
+    "17",
+    "4"
+   ],
+   "answer_index": 0,
+   "explanation": "b는 a와 같은 목록이고 c는 사본이라 2 + 1 = 3이에요.",
+   "template": "d_h_alias_copy"
+  },
+  {
+   "id": "eq_d_h40",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "표 member의 팀 값은 가, 가, 나, 나, 나, 다예요. 아래 SQL의 결과는 몇 줄이에요?\n```\nSELECT 팀, COUNT(*) FROM member\nGROUP BY 팀\nHAVING COUNT(*) >= 2;\n```",
+   "options": [
+    "1줄",
+    "6줄",
+    "2줄",
+    "3줄",
+    "5줄"
+   ],
+   "answer_index": 2,
+   "explanation": "2명 이상인 팀은 가, 나뿐이라 2줄이에요.",
+   "template": "d_h_sql_group"
+  },
+  {
+   "id": "eq_d_h41",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "표 member의 팀 값은 가, 나, 나, 다, 다, 라, 라예요. 아래 SQL의 결과는 몇 줄이에요?\n```\nSELECT 팀, COUNT(*) FROM member\nGROUP BY 팀\nHAVING COUNT(*) >= 2;\n```",
+   "options": [
+    "1줄",
+    "3줄",
+    "7줄",
+    "6줄",
+    "2줄"
+   ],
+   "answer_index": 1,
+   "explanation": "2명 이상인 팀은 나, 다, 라뿐이라 3줄이에요.",
+   "template": "d_h_sql_group"
+  },
+  {
+   "id": "eq_d_h42",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "표 member의 팀 값은 가, 나, 다, 다, 다, 라예요. 아래 SQL의 결과는 몇 줄이에요?\n```\nSELECT 팀, COUNT(*) FROM member\nGROUP BY 팀\nHAVING COUNT(*) >= 2;\n```",
+   "options": [
+    "1줄",
+    "2줄",
+    "6줄",
+    "4줄",
+    "3줄"
+   ],
+   "answer_index": 0,
+   "explanation": "2명 이상인 팀은 다뿐이라 1줄이에요.",
+   "template": "d_h_sql_group"
+  },
+  {
+   "id": "eq_d_h43",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\nv = 12 & 10\n```",
+   "options": [
+    "22",
+    "14",
+    "2",
+    "6",
+    "8"
+   ],
+   "answer_index": 4,
+   "explanation": "이진수 1100, 1010에서 둘 다 1인 자리만 남기면 8이에요.",
+   "template": "d_h_bit_operator"
+  },
+  {
+   "id": "eq_d_h44",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\nv = 10 | 6\n```",
+   "options": [
+    "14",
+    "2",
+    "3",
+    "4",
+    "12"
+   ],
+   "answer_index": 0,
+   "explanation": "이진수 1010, 0110에서 하나라도 1인 자리를 모으면 14예요.",
+   "template": "d_h_bit_operator"
+  },
+  {
+   "id": "eq_d_h45",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\nv = 13 ^ 6\n```",
+   "options": [
+    "4",
+    "19",
+    "11",
+    "15",
+    "16"
+   ],
+   "answer_index": 2,
+   "explanation": "이진수 1101, 0110에서 서로 다른 자리만 남기면 11이에요.",
+   "template": "d_h_bit_operator"
+  },
+  {
+   "id": "eq_d_h46",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `a`의 값은?\n```\na, b = 24, 18\nwhile b > 0:\n    a, b = b, a % b\n```",
+   "options": [
+    "3",
+    "1",
+    "2",
+    "12",
+    "6"
+   ],
+   "answer_index": 4,
+   "explanation": "나머지로 바꿔 가면 24와 18의 최대공약수 6만 남아요.",
+   "template": "d_h_gcd"
+  },
+  {
+   "id": "eq_d_h47",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `a`의 값은?\n```\na, b = 35, 14\nwhile b > 0:\n    a, b = b, a % b\n```",
+   "options": [
+    "21",
+    "1",
+    "3",
+    "14",
+    "7"
+   ],
+   "answer_index": 4,
+   "explanation": "나머지로 바꿔 가면 35와 14의 최대공약수 7만 남아요.",
+   "template": "d_h_gcd"
+  },
+  {
+   "id": "eq_d_h48",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `a`의 값은?\n```\na, b = 40, 24\nwhile b > 0:\n    a, b = b, a % b\n```",
+   "options": [
+    "0",
+    "1",
+    "8",
+    "4",
+    "24"
+   ],
+   "answer_index": 2,
+   "explanation": "나머지로 바꿔 가면 40과 24의 최대공약수 8만 남아요.",
+   "template": "d_h_gcd"
+  },
+  {
+   "id": "eq_d_h49",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\ngrid = [[1, 2, 3],\n        [4, 5, 6]]\nv = sum([row[1] for row in grid])\n```",
+   "options": [
+    "9",
+    "5",
+    "21",
+    "7",
+    "15"
+   ],
+   "answer_index": 3,
+   "explanation": "각 줄의 2번째 수만 더해서 2 + 5 = 7이에요.",
+   "template": "d_h_grid_column"
+  },
+  {
+   "id": "eq_d_h50",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\ngrid = [[3, 1, 4],\n        [1, 5, 9]]\nv = sum([row[2] for row in grid])\n```",
+   "options": [
+    "6",
+    "8",
+    "4",
+    "15",
+    "13"
+   ],
+   "answer_index": 4,
+   "explanation": "각 줄의 3번째 수만 더해서 4 + 9 = 13이에요.",
+   "template": "d_h_grid_column"
+  },
+  {
+   "id": "eq_d_h51",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\ngrid = [[2, 7, 1],\n        [8, 2, 8]]\nv = sum([row[0] for row in grid])\n```",
+   "options": [
+    "7",
+    "2",
+    "9",
+    "10",
+    "8"
+   ],
+   "answer_index": 3,
+   "explanation": "각 줄의 1번째 수만 더해서 2 + 8 = 10이에요.",
+   "template": "d_h_grid_column"
+  },
+  {
+   "id": "eq_d_h52",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행하면 화면에 나오는 순서는?\n```\ntry:\n    print(\"A\")\n    x = int(\"가\")\n    print(\"B\")\nexcept ValueError:\n    print(\"C\")\nprint(\"D\")\n```",
+   "options": [
+    "A → B → D",
+    "A → C → D",
+    "A → D",
+    "A → B → C → D",
+    "C → D"
+   ],
+   "answer_index": 1,
+   "explanation": "글자 \"가\"는 숫자로 못 바꾸니 B를 건너뛰고 C로 가요.",
+   "template": "d_h_exception_flow"
+  },
+  {
+   "id": "eq_d_h53",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행하면 화면에 나오는 순서는?\n```\ntry:\n    print(\"A\")\n    x = int(\"7\")\n    print(\"B\")\nexcept ValueError:\n    print(\"C\")\nprint(\"D\")\n```",
+   "options": [
+    "A → B → D",
+    "A → C → D",
+    "A → D",
+    "A → B → C → D",
+    "B → D"
+   ],
+   "answer_index": 0,
+   "explanation": "글자 \"7\"은 숫자로 바뀌어서 오류용 C만 건너뛰어요.",
+   "template": "d_h_exception_flow"
+  },
+  {
+   "id": "eq_d_h54",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행하면 화면에 나오는 순서는?\n```\ntry:\n    print(\"A\")\n    x = 5 // 0\n    print(\"B\")\nexcept ZeroDivisionError:\n    print(\"C\")\nfinally:\n    print(\"D\")\n```",
+   "options": [
+    "A → C",
+    "C → D",
+    "A → B → C → D",
+    "A → D",
+    "A → C → D"
+   ],
+   "answer_index": 4,
+   "explanation": "0으로 나눠서 C로 가고, finally의 D는 언제나 실행돼요.",
+   "template": "d_h_exception_flow"
+  },
+  {
+   "id": "eq_d_h55",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\ns = \"가나다라마바\"\nv = s[::2]\n```",
+   "options": [
+    "\"가나다\"",
+    "\"가다마\"",
+    "\"다라마바\"",
+    "\"가라\"",
+    "\"나라바\""
+   ],
+   "answer_index": 1,
+   "explanation": "처음부터 한 글자씩 건너뛰며 뽑아요.",
+   "template": "d_h_slice_step"
+  },
+  {
+   "id": "eq_d_h56",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\ns = \"토마토주스\"\nv = s[::-1]\n```",
+   "options": [
+    "\"토마토주스\"",
+    "\"스주토마토\"",
+    "\"스토토\"",
+    "\"주토마토\"",
+    "\"스주토\""
+   ],
+   "answer_index": 1,
+   "explanation": "간격이 -1이라 끝에서부터 거꾸로 읽어요.",
+   "template": "d_h_slice_step"
+  },
+  {
+   "id": "eq_d_h57",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `v`의 값은?\n```\ns = \"하늘바다산들\"\nv = s[1::2]\n```",
+   "options": [
+    "\"늘다들\"",
+    "\"늘바다산들\"",
+    "\"늘산\"",
+    "\"하바산\"",
+    "\"늘바\""
+   ],
+   "answer_index": 0,
+   "explanation": "번호 1부터 한 글자씩 건너뛰며 뽑아요.",
+   "template": "d_h_slice_step"
+  },
+  {
+   "id": "eq_d_h58",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `s`의 값은?\n```\nn = 472\ns = 0\nwhile n > 0:\n    s = s + n % 10\n    n = n // 10\n```",
+   "options": [
+    "2",
+    "11",
+    "3",
+    "13",
+    "9"
+   ],
+   "answer_index": 3,
+   "explanation": "끝자리부터 한 자리씩 떼어 더해서 2 + 7 + 4 = 13이에요.",
+   "template": "d_h_digit_sum"
+  },
+  {
+   "id": "eq_d_h59",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `s`의 값은?\n```\nn = 905\ns = 0\nwhile n > 0:\n    s = s + n % 10\n    n = n // 10\n```",
+   "options": [
+    "5",
+    "14",
+    "9",
+    "10",
+    "3"
+   ],
+   "answer_index": 1,
+   "explanation": "끝자리부터 한 자리씩 떼어 더해서 5 + 0 + 9 = 14예요.",
+   "template": "d_h_digit_sum"
+  },
+  {
+   "id": "eq_d_h60",
+   "career": "developer",
+   "difficulty": "hard",
+   "text": "다음 파이썬 코드를 실행한 뒤 `s`의 값은?\n```\nn = 3816\ns = 0\nwhile n > 0:\n    s = s + n % 10\n    n = n // 10\n```",
+   "options": [
+    "4",
+    "6",
+    "18",
+    "15",
+    "12"
+   ],
+   "answer_index": 2,
+   "explanation": "끝자리부터 한 자리씩 떼어 더해서 6 + 1 + 8 + 3 = 18이에요.",
+   "template": "d_h_digit_sum"
   }
  ]
 }

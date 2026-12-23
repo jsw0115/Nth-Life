@@ -158,6 +158,7 @@ namespace NthLife.UI
                     return false;
                 }
 
+                StampAttendance(); // 직장·노후를 되살린 뒤, 첫 화면(노후 카드)이 뜨기 전에 찍어요 (게시판 83-7)
                 _lifeActive = true; // 첫 화면이 곧바로 마무리(정년)로 가면 ShowFinal이 다시 꺼요
                 ShowResumed(life);
                 return true;
@@ -183,6 +184,7 @@ namespace NthLife.UI
                 RestorePlaySeconds(life.play_seconds);
                 RestoreClaimed(life.pending_events.claimed_kind);
                 SyncTeamRest(); // 의자 쉬기 덤은 저장하지 않아서 팀에서 다시 넣어요 (주거가 없어도 해요)
+                _work?.SweepEventsAtYearEnd(); // 예전 세이브의 연말에 남은 일은 업무함에 (게시판 72)
             }
 
             return failed;
@@ -217,6 +219,7 @@ namespace NthLife.UI
             _lifeActive = false;
             _rival = new Rival();
             ClearOldAgeNews(); // 노후에서 포기하면 카드에 보인 소식이 남아 있어요
+            _achievementNews.Clear(); // 못 띄운 코인 소식이 다음 인생에 뜨지 않아요 (게시판 30)
             ClearSavedLife();
             AccountData account = _saves?.Data?.account;
             if (account != null)
@@ -298,7 +301,7 @@ namespace NthLife.UI
         // 꺼낸 사건 카드를 마을 위에 다시 띄워요 (S5 ②, 결정 429). 사건은 이미 꺼내서 다시 말풍선으로 뜨지 않아요.
         private void ShowClaimedCard()
         {
-            OpenWorkEvent(new WorkEvent((WorkEventKind)_claimedEvent));
+            OpenWorkEvent(new WorkEvent((WorkEventKind)_claimedEvent), null);
             if (!_workCard.gameObject.activeSelf)
             {
                 _claimedEvent = -1; // 띄울 카드가 없어요 (폭락 해의 소문처럼)

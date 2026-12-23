@@ -79,13 +79,16 @@ namespace NthLife.Life
             RetirePending = false;
         }
 
+        /// <summary>사직한 사람이 취준 해 끝에 은퇴할지: 예약이 있거나 정년 나이예요 (결정 491). 값은 안 바뀌어요.</summary>
+        public bool RetireDue => Resigned && !IsRetired && (RetirePending || _school.Age >= WorkRules.RetireAge);
+
         /// <summary>
         /// 사직한 사람의 취준 해 끝에 불러요. 예약이 있거나 정년 나이면 은퇴하고 true예요 (결정 491). 퇴직금은 사직 때
         /// 받아서 돈은 바뀌지 않아요.
         /// </summary>
         public bool RetireIfDue()
         {
-            if (!Resigned || IsRetired || !(RetirePending || _school.Age >= WorkRules.RetireAge))
+            if (!RetireDue)
             {
                 return false;
             }
@@ -99,6 +102,13 @@ namespace NthLife.Life
 
         /// <summary>지금 그만두면 받을 퇴직금(원). 지금 월급 × 그 회사 근속이에요 (인생 초안 3-3).</summary>
         public int SeveranceNow => WorkRules.Severance(MonthlyPay, CompanyYears);
+
+        /// <summary>
+        /// 신입 월급이 startingPay인 회사로 옮기거나 다시 들어가면 받을 월급이에요. JoinCompany 뒤의 MonthlyPay와 같은
+        /// 셈이에요 (게시판 83-6).
+        /// </summary>
+        public int PayAt(int startingPay) =>
+            WorkRules.MonthlyPay(WorkRules.Negotiated(startingPay), _start.Career, Track, Level);
 
         /// <summary>이직에 성공한 횟수예요. ChangeCompany마다 1씩 늘고 판 안에서 이어져요 (업적 이직 성공, 결정 32).</summary>
         public int CompanyChanges { get; private set; }
@@ -212,6 +222,7 @@ namespace NthLife.Life
             MissStreak = 0;
             _transferOffer = false;
             Team.Clear(); // 새 회사에는 팀과 장비를 못 가져가요 (T9, 결정 567)
+            Inbox.Clear(); // 옛 회사의 일도 두고 가요
             ResetCompanyDeveloper();
         }
 
@@ -239,6 +250,7 @@ namespace NthLife.Life
             {
                 if (IsRetired)
                 {
+                    Inbox.Clear();
                     Team.Clear(); // 정년퇴직하면 팀과 장비도 없어져요: 노후 쉬기에 의자 덤이 안 붙어요 (결정 571)
                 }
 

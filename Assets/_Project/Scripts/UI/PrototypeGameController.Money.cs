@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using NthLife.DataModels;
 using NthLife.Life;
@@ -100,16 +101,11 @@ namespace NthLife.UI
         }
 
         // 올해 시장 계획의 소문 날에 소문 사건을 잡아요. 폭락 해는 날이 -1이라 잡히지 않아요 (M10, 결정 143).
-        // WorkEvents.PlanYear가 날이 안 된 사건을 새 해 첫 날로 옮기므로, 해마다 PlanYear 뒤에 불러요.
+        // WorkEvents.PlanYear가 앞 해 사건을 비우므로, 해마다 PlanYear 뒤에 불러요.
         private void ScheduleRumor() => _work.Events.Schedule(WorkEventKind.StockRumor, _finance.Market.RumorDay);
 
-        // 연말 결산 확인 앞: 이번 해 실적·회사를 읽어 두고 못 뜬 소문을 버려요. 소문은 그 해 시장 계획에 딸려 있어서 다음 해로
-        // 가면 안 돼요. Settle은 실적을 새 해로 바꾸고 날이 안 된 사건을 새 해 첫 날로 옮겨요.
-        private (string company, int performance) BeforeWorkSettle()
-        {
-            _work.Events.Cancel(WorkEventKind.StockRumor);
-            return (_work.CompanyName, _work.Performance);
-        }
+        // 연말 결산 확인 앞: 이번 해 실적·회사를 읽어 둬요 (Settle이 실적을 새 해로 바꿔요). 못 뜬 소문은 해가 끝날 때 버려졌어요.
+        private (string company, int performance) BeforeWorkSettle() => (_work.CompanyName, _work.Performance);
 
         // 연말 결산 확인 뒤: 올해 투자·예금을 확정하고 다음 해 소문을 잡아요.
         // 사직이면 생활비 대출이 없을 때 돈 칩을 꺼요 (결정 549).
@@ -196,7 +192,20 @@ namespace NthLife.UI
 
         private void OnMoneyTake(long amount) => AfterMoneyAction(_finance.TakeDeposit(amount));
 
-        private void OnMoneyJoin(int monthly) => AfterMoneyAction(_finance.JoinSaving(monthly));
+        // 적금은 달마다 나가는 돈이라 한 번 더 물어요 (게시판 57).
+        private void OnMoneyJoin(int monthly) => ShowCard(new WorkCardData
+        {
+            Title = "적금", Message = $"다달이 {UiText.Number(monthly)}원씩 넣을까요?",
+            Buttons = new List<CardButton>
+            {
+                WorkEventPresenter.Button("가입하기", () => Guarded(() =>
+                {
+                    _workCard.Hide();
+                    AfterMoneyAction(_finance.JoinSaving(monthly));
+                })),
+            },
+            Footer = "돌아가기", FooterTap = () => Guarded(_workCard.Hide),
+        });
 
         private void OnMoneyCancel() => AfterMoneyAction(_finance.CancelSaving() > 0);
 
@@ -294,29 +303,34 @@ namespace NthLife.UI
             }
 
             WorkCardData card = NewsCard(_finance.TakeNews());
-            if (card != null)
+            if (card == null)
             {
-                RefreshHud(); // 당첨금·만기금이 이미 들어와 있으니 돈 칩을 먼저 맞춰요
-                ShowCard(card);
+                ShowFamilyFloats(); // 주식 없는 폭락 한 줄
+                return;
             }
+
+            RefreshHud(); // 당첨금·만기금이 이미 들어와 있으니 돈 칩을 먼저 맞춰요
+            ShowCard(card);
         }
 
         private WorkCardData NewsCard(FinanceNews news)
         {
-            Action close = () => Guarded(CloseNewsCard);
-            switch (news)
+            if (news == FinanceNews.Crash && !_finance.HasStocks())
             {
-                case FinanceNews.Crash:
-                    return WorkEventPresenter.Crash(close, () => Guarded(OnCrashSold));
-                case FinanceNews.SavingMatured:
-                    return WorkEventPresenter.SavingMatured(_finance.LastPayout, close);
-                case FinanceNews.LotteryFirst:
-                    return WorkEventPresenter.LotteryWin(1, _lotteryPrize, close);
-                case FinanceNews.LotterySecond:
-                    return WorkEventPresenter.LotteryWin(2, _lotteryPrize, close);
-                default:
-                    return null;
+                // 고를 것이 없어 카드 대신 글자예요 (게시판 80). 머리 위 글자는 업적 소식에 덮여서 돈 칩 대기 줄에 넣어요.
+                _familyFloats.Enqueue("폭락장이에요 · 가진 주식은 없어요");
+                return NewsCard(_finance.TakeNews());
             }
+
+            Action close = () => Guarded(CloseNewsCard);
+            return news switch
+            {
+                FinanceNews.Crash => WorkEventPresenter.Crash(close, () => Guarded(OnCrashSold)),
+                FinanceNews.SavingMatured => WorkEventPresenter.SavingMatured(_finance.LastPayout, close),
+                FinanceNews.LotteryFirst => WorkEventPresenter.LotteryWin(1, _lotteryPrize, close),
+                FinanceNews.LotterySecond => WorkEventPresenter.LotteryWin(2, _lotteryPrize, close),
+                _ => null,
+            };
         }
 
         // 소식 카드를 닫고 다음 소식을 이어서 띄워요. 칸 사이에 띄운 소식(엔딩 카드 앞)이면 NextSlot이 이어 가요.

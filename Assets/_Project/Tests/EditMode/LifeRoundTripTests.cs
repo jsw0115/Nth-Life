@@ -112,7 +112,7 @@ namespace NthLife.Tests
             {
                 gender = "female", wealth_tier = 3, school_id = TestData.GeneralHigh, slots_done = 30,
                 money = 4000000000L, early_ended = true, retake_years = 1, university_years = 4, leave_years = 2,
-                job_prep_years = 1, working = true, work_start_slot = 24, work_slots = 8,
+                job_prep_years = 1, prep_years_at_resign = 1, working = true, work_start_slot = 24, work_slots = 8,
                 technical_at_graduation = 77, hospital_pending = true, spanning = true, slot_allowance = 9,
                 zero_count = 1, tendency_score = -3, talent_count = 4,
             };

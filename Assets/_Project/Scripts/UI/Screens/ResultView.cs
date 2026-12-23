@@ -1,6 +1,7 @@
 using System;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace NthLife.UI
 {
@@ -10,6 +11,9 @@ namespace NthLife.UI
     public sealed class ResultView : ScreenView
     {
         private static readonly TextAlignmentOptions s_center = TextAlignmentOptions.Center;
+
+        private const float ValueMinFontSize = 5f; // 앞뒤 값 글자가 줄어드는 가장 작은 크기 (시안 단위, 초안, 게시판 24)
+        private const float TagPadding = 8f; // 바뀐 만큼 꼬리표의 가로 안쪽 여백 (시안 단위)
 
         [SerializeField] private HudBar _hud;
         [SerializeField] private RectTransform _body;
@@ -72,14 +76,25 @@ namespace NthLife.UI
         private void ChangeRow(Transform parent, ChangeLine change)
         {
             RectTransform row = Ui.RowNode(parent, change.Name, 8);
-            Ui.Text(row, change.Name, TextStyle.Body(14, UiTheme.Ink));
+            TextMeshProUGUI name = UiFactory.NoWrap(Ui.Text(row, change.Name, TextStyle.Body(14, UiTheme.Ink)));
+            KeepWidth(name, name, 0f);
             Ui.Spacer(row);
-            Ui.Text(row, $"{change.Before} → {change.After}", TextStyle.Strong(14, UiTheme.Ink));
+            string values = change.Before.Length > 0 ? $"{change.Before} → {change.After}" : string.Empty;
+            TextMeshProUGUI value = Ui.Text(row, values, TextStyle.Strong(14, UiTheme.Ink));
+            UiFactory.ShrinkToFit(UiFactory.NoWrap(value), ValueMinFontSize); // 억 단위 돈도 한 줄이에요 (게시판 24)
             bool up = change.Delta > 0;
             Color fill = up ? UiTheme.GoodSoft : UiTheme.DangerSoft;
             ClayBox tag = Ui.Box(row, "Delta", BoxStyle.Flat(fill, 8));
-            Ui.Row(tag, 0, 2, 8);
-            Ui.Text(tag.Rect, change.DeltaText, TextStyle.Strong(13, up ? UiTheme.Good : UiTheme.DangerInk));
+            Ui.Row(tag, 0, 2, TagPadding);
+            TextStyle style = TextStyle.Strong(13, up ? UiTheme.Good : UiTheme.DangerInk);
+            KeepWidth(tag, UiFactory.NoWrap(Ui.Text(tag.Rect, change.DeltaText, style)), TagPadding * 2f);
+        }
+
+        // 줄이 모자라면 앞뒤 값 글자만 줄고, 이름과 바뀐 만큼은 제 폭을 지켜요.
+        private static void KeepWidth(Component cell, TMP_Text text, float padding)
+        {
+            float width = text.preferredWidth + UiFactory.Px(padding);
+            cell.gameObject.AddComponent<LayoutElement>().minWidth = width;
         }
 
         private void Notice(Transform parent, string message)

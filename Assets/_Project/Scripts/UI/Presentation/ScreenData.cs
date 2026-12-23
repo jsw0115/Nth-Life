@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using NthLife.Life;
 using UnityEngine;
 
 namespace NthLife.UI
@@ -15,6 +16,8 @@ namespace NthLife.UI
         public Color Color { get; set; }
         /// <summary>경고인지.</summary>
         public bool Warning { get; set; }
+        /// <summary>상한이 늘었으면 그 값 (병역 뒤 110, 게시판 71). 아니면 0.</summary>
+        public int Max { get; set; }
     }
 
     /// <summary>위쪽 칩 줄 (나이·형편·돈).</summary>
@@ -62,6 +65,8 @@ namespace NthLife.UI
         public bool Campus { get; set; }
         /// <summary>마을 버튼 이름을 고르는 단계 ("high", "university", "jobprep"). 그림 단계(Stage)와 따로예요.</summary>
         public string TownStage { get; set; } = "high";
+        /// <summary>사는 집. 집 장면이 이 값을 따라요 (게시판 56).</summary>
+        public HomeStage Home { get; set; } = HomeStage.Parents;
         /// <summary>생존 게이지 3개.</summary>
         public List<GaugeLine> Survival { get; set; } = new List<GaugeLine>();
         /// <summary>능력치 게이지 6개.</summary>
@@ -106,12 +111,19 @@ namespace NthLife.UI
     /// <summary>SCR-03 선택.</summary>
     public sealed class ChoiceScreenData
     {
+        /// <summary>제목 (단계에 맞춰요, 게시판 43).</summary>
+        public string Title { get; set; } = "이번 학기엔 뭘 할까?";
+        /// <summary>부제 (카드 수에 맞춰요, 게시판 43).</summary>
+        public string Subtitle { get; set; } = "계열마다 하나씩, 셋 중 하나를 골라요";
         /// <summary>칩 줄.</summary>
         public HudData Hud { get; set; } = new HudData();
         /// <summary>생존 게이지 (용돈·자연 감소 뒤 값).</summary>
         public List<GaugeLine> Survival { get; set; } = new List<GaugeLine>();
         /// <summary>카드.</summary>
         public List<ChoiceCardData> Cards { get; set; } = new List<ChoiceCardData>();
+        public string Footnote { get; set; } = string.Empty;
+        /// <summary>지금 장소의 그림. 카드가 적어 자리가 남을 때만 보여요 (게시판 42). 없으면 null.</summary>
+        public Sprite Scene { get; set; }
     }
 
     /// <summary>SCR-04의 바뀐 값 한 줄.</summary>
@@ -119,7 +131,7 @@ namespace NthLife.UI
     {
         /// <summary>이름.</summary>
         public string Name { get; set; } = string.Empty;
-        /// <summary>전 값 글자.</summary>
+        /// <summary>전 값 글자. 비어 있으면 바뀐 만큼만 보여요 (합격률).</summary>
         public string Before { get; set; } = string.Empty;
         /// <summary>후 값 글자.</summary>
         public string After { get; set; } = string.Empty;

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using NthLife.Characters;
 using NthLife.Core;
 using NthLife.Life;
 
@@ -84,12 +85,13 @@ namespace NthLife.UI
             }
         }
 
-        // 가족 돈 칩 글자를 하나 띄워요. 마을이 보이고 팝업·다른 돈 칩 글자가 없을 때만이고, 직장이 아닌 취준 해에도 띄워요.
+        // 가족 소식(과 주식 없는 폭락) 돈 칩 글자를 하나 띄워요. 마을이 보이고 팝업·다른 돈 칩 글자가 없을 때만이고, 직장이 아닌 취준 해에도 띄워요.
         private void ShowFamilyFloats()
         {
             if (_familyFloats.Count > 0 && _grade.gameObject.activeSelf && !PopupOpen() && !_grade.Hud.MoneyFloatShown)
             {
-                _grade.Hud.FloatMoney(_familyFloats.Dequeue());
+                // 첫만남이용권은 이름을 고른 카드에서 돈이 늘 때 소리 났어요. 다른 가족 글자에는 돈이 없어요 (게시판 7).
+                _grade.Hud.FloatMoney(_familyFloats.Dequeue(), true);
             }
         }
 
@@ -145,6 +147,11 @@ namespace NthLife.UI
         private void OnMarry()
         {
             _finance.Marry(_work, _familyRandom);
+            if (CanSaveLife) // 받은 기록을 못 남기면 코인도 주지 않아요 (게시판 30)
+            {
+                PayCoins(_coins.ForMoment(CoinMoment.Married), "결혼");
+            }
+
             SaveLifeIfAllowed();
             ShowCard(WeddingCard());
         }
@@ -199,8 +206,8 @@ namespace NthLife.UI
         // 아기 소식 카드부터예요 (결정 473).
         private void ShowNameCard()
         {
-            IEnumerable<string> siblings = _finance.Family.Children.Select(c => c.Name); // 형제 이름은 빼요
-            ShowCard(FamilyPresenter.NameCard(ChildNames.Pick(_familyRandom, NameChoices, siblings),
+            IEnumerable<string> taken = _finance.Family.Children.Select(c => c.Name).Append(_name); // 형제와 내 이름은 빼요
+            ShowCard(FamilyPresenter.NameCard(ChildNames.Pick(_familyRandom, NameChoices, taken),
                 _finance.Family.PendingSex, name => Guarded(() => OnNamePicked(name)), () => Guarded(ShowNameCard)));
         }
 
@@ -210,6 +217,7 @@ namespace NthLife.UI
         // 남기고 저장한 뒤 띄워요. 회사가 없으면 휴직 카드는 건너뛰어요 (결정 437, F21 ①②).
         private void OnNamePicked(string name)
         {
+            SoundPlayer.Play(SfxId.Baby);
             _familyFloats.Enqueue("첫만남이용권 " + UiText.PayFloat(_finance.AcceptBirth(name)));
             if (!CanTakeLeave)
             {

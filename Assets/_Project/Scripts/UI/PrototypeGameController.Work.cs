@@ -1,3 +1,4 @@
+using NthLife.Characters;
 using NthLife.Life;
 using UnityEngine;
 
@@ -47,6 +48,8 @@ namespace NthLife.UI
             BeginFinance();
             TakeOverUniversityLove(); // 대학 연애를 이어받아요 (F3)
             Debug.Log($"[Prototype] 첫 출근: {_work.CompanyName} {_work.RankName}, 월급 {_work.MonthlyPay}원");
+            GoToWorkFirst();
+            PayMoment(CoinMoment.Hired, "취업"); // 첫 출근의 첫 저장에 코인도 함께 담겨요 (게시판 30)
             _grade.SetStatus(string.Empty);
             RefreshTown();
             ShowOnly(_grade);
@@ -54,17 +57,26 @@ namespace NthLife.UI
             ShowMoveCardIfDue(); // 첫 입사에만 "독립할까요?" (구현계획_주거 H7)
         }
 
+        // 첫 칸은 회사("더 일하기")예요. 지쳤으면 시간이 멈추지 않게 있던 곳에 둬요 (게시판 55).
+        private void GoToWorkFirst()
+        {
+            if (_session.Gauges.LowestSurvival() >= _rules.warning_threshold)
+            {
+                _loop.Tap(Place.Work);
+            }
+        }
+
         // 입사 값과 학자금 장부로 직장 세션·발표자를 만들어 붙여요. 새 직장(StartWork)과 이어 하기(직장 섹션)가 같이 써요.
         // 이어 하기는 일을 시작하지(Begin) 않고 직장 섹션이 값을 되살려요 (S14).
         private WorkSession NewWork(WorkStart start, LoanLedger loan)
         {
-            _work = new WorkSession(_session, start, loan) { MissedOvertime = MissedOvertime };
+            _work = new WorkSession(_session, start, loan);
             _workPresenter = new WorkPresenter(_session, _work, _rules);
             _presenter.SetWork(_work);
             return _work;
         }
 
-        // 칸을 시작하기 전에 직장 쪽 화면(트랙, 서버 증설, 승진 시험, 연말 결산)이 있으면 띄우고 true예요.
+        // 칸을 시작하기 전에 직장 쪽 화면(트랙, 서버 증설, 업무함 정리, 승진 시험, 연말 결산)이 있으면 띄우고 true예요.
         private bool ShowWorkStep()
         {
             WorkStep step = WorkFlow.BeforeSlot(_work);
@@ -84,6 +96,7 @@ namespace NthLife.UI
                 WorkStep.Track => ShowTrackChoice,
                 WorkStep.Servers => ShowServerOffer,
                 WorkStep.TransferOffer => ShowTransferOffer,
+                WorkStep.Inbox => ShowInbox,
                 WorkStep.Exam => ShowExamIntro,
                 WorkStep.YearEnd => ShowYearEnd,
                 WorkStep.Ending => ShowEnding,
@@ -96,6 +109,7 @@ namespace NthLife.UI
         // 카드는 미리 보기 숫자라서 상환 비율을 바꿔 다시 그려도 돈이 바뀌지 않아요 (구현 계획 W7).
         private void ShowYearEnd()
         {
+            HearPromotion();
             _yearEnd.Bind(_workPresenter.YearEnd(
                 percent => Guarded(() => OnRepayPicked(percent)), () => Guarded(OnYearEndConfirmed)));
             ShowOnly(_yearEnd);
@@ -118,19 +132,42 @@ namespace NthLife.UI
             SyncTeamRest(); // 사직·정년퇴직 결산이면 팀이 비어서 의자 덤도 0이에요
             CheckWorkAchievements(); // 승진·첫 배포·완납은 결산에서 정해져요
             RejoinJobSearchIfResigned(report);
+            PayPromotion(report); // 업적이 계정만 저장한 뒤, 판과 함께 저장하기 바로 앞이에요 (게시판 30)
             SaveLifeIfAllowed(); // 결산 확인 (S3 ③)
             Debug.Log($"[Prototype] 연말 결산: {report.Promotion}, {_work.RankName}, 근속 {_work.TotalYears}년, "
                 + $"승진 점수 {report.Score:F1}");
             _grade.SetStatus(string.Empty);
             RefreshTown();
             ShowOnly(_grade);
+            ShowYearNews(report);
+        }
+
+        // 결산 뒤 알림 카드예요: 누락이면 동기 단톡방, 승진이면 승진 알림, 은퇴면 송별회고 닫으면 다음으로 가요
+        // (설계 3-2-5, 게시판 76). 알릴 것이 없으면 바로 다음 칸이에요.
+        private void ShowYearNews(YearEndReport report)
+        {
             if (WorkFlow.OpensGroupChat(report))
             {
                 ShowGroupChat();
                 return;
             }
 
-            NextAfterYearEnd();
+            if (report.Promotion == PromotionOutcome.Promoted && !report.Retired)
+            {
+                ShowCard(BossPresenter.Promoted(_work, () => Guarded(OnGroupChatClosed)));
+                return;
+            }
+
+            ShowFarewellOrNext(report);
+        }
+
+        // 승진 코인이에요. 결산을 확인한 저장이 함께 써요 (게시판 30).
+        private void PayPromotion(YearEndReport report)
+        {
+            if (report.Promotion == PromotionOutcome.Promoted)
+            {
+                PayCoins(_coins.ForPromotion(_work.Level), "승진");
+            }
         }
 
         // 다음 칸으로 가요. 은퇴면 노후, 트랙·서버 증설을 골라야 하면 그 카드가 떠요(ShowWorkStep). 카드가 떠 있으면
@@ -152,7 +189,9 @@ namespace NthLife.UI
         private void StartExam()
         {
             _examRun = InterviewSession.PromotionExam(
-                _quizBank, _work.Career, _work.CompanyGrade, _work.Level + 1, _random);
+                _quizBank, _work.Career, _work.CompanyGrade, _work.Level + 1, _random,
+                _session.Gauges.Get(_work.CareerAbility), _job.RecentQuestions);
+            _job.RememberQuestions(_examRun);
             _work.ExamRun = _examRun;
             SaveLifeIfAllowed(); // 뽑은 문항 (S16)
             ShowExamQuestion();
@@ -164,28 +203,49 @@ namespace NthLife.UI
         private void ResumeExam()
         {
             _examRun = _work.ExamRun;
-            if (_examRun.Done)
-            {
-                FinishExam();
-                return;
-            }
-
-            ShowExamQuestion();
+            AfterExamStep();
         }
 
         private void ShowExamQuestion()
         {
-            _quiz.Bind(_workPresenter.ExamQuiz(_examRun, index => Guarded(() => OnExamAnswered(index))));
+            _quiz.Bind(_workPresenter.ExamQuiz(_examRun, index => Guarded(() => OnExamAnswered(index)),
+                () => Guarded(OnExamHelp), () => Guarded(OnExamNext)));
             ShowOnly(_quiz);
         }
 
-        // 마지막 문항을 풀면 점수를 넣고(특급 주사위는 여기서 한 번, P11) 결과 카드를 마을 위에 띄워요. 문항마다 답 바로 뒤
-        // 저장해요 (결정 386).
+        // 문항마다 답 바로 뒤, 정답을 보여 주기 전에 저장해요 (결정 386, 게시판 9). 코딩 테스트의 OnQuiz…와 같아요.
         private void OnExamAnswered(int index)
         {
-            _examRun.Answer(index);
-            SaveLifeIfAllowed();
-            if (!_examRun.Done)
+            int right = _examRun.CorrectCount;
+            if (_examRun.TryAnswer(index))
+            {
+                HearAnswer(_examRun, right);
+                SaveLifeIfAllowed();
+                AfterExamStep();
+            }
+        }
+
+        private void OnExamNext()
+        {
+            if (_examRun.Next())
+            {
+                AfterExamStep();
+            }
+        }
+
+        private void OnExamHelp()
+        {
+            if (_examRun.RemoveWrong(_helpRandom))
+            {
+                SaveLifeIfAllowed();
+                ShowExamQuestion();
+            }
+        }
+
+        // 마지막 문항의 정답까지 보면 점수를 넣고(특급 주사위는 여기서 한 번, P11) 결과 카드를 마을 위에 띄워요.
+        private void AfterExamStep()
+        {
+            if (_examRun.Showing)
             {
                 ShowExamQuestion();
                 return;
@@ -211,7 +271,7 @@ namespace NthLife.UI
             ShowYearEnd();
         }
 
-        // 누락한 해의 동기 단톡방 카드 (결정 361). [확인]을 누르면 다음 칸이에요.
+        // 누락한 해의 동기 단톡방 카드 (결정 361). [확인]을 누르면 다음 칸이에요 (승진 알림도 같은 [확인]이에요).
         private void ShowGroupChat()
         {
             ShowCard(_workPresenter.GroupChat(() => Guarded(OnGroupChatClosed)));
@@ -283,7 +343,7 @@ namespace NthLife.UI
             }
 
             // 사건은 날마다 차례로 날짜를 넘겨요. 여행·입원 칸이면 줄에서 기다려요 (구현계획_직장말풍선 E1).
-            // 밤에도 기다렸다가 아침 첫날에 떠요 (결정 388, 달력 개편 1-3). 육아 칸의 사건은 버려요 (결정 472).
+            // 밤에도 기다렸다가 아침 첫날에 떠요 (결정 388, 달력 개편 1-3). 육아 칸의 사건은 사직서만 남겨요 (결정 472).
             int day = GameCalendar.DayOfYear(slotInYear, dayInSlot);
             bool open = WorkFlow.EventsOpen(_loop.Kind, _loop.Place) && !_loop.Asleep;
             _work.Events.PassDay(day, open, _loop.Kind == SlotKind.Parenting);
@@ -404,7 +464,7 @@ namespace NthLife.UI
         }
 
         // 새 칸 아침(BeginSlotAtDawn): 앞 칸 마지막 밤까지 날짜가 된 사건을 줄에 세워요. 밤에는 기다렸으니 깬 지금 떠요
-        // (리뷰 Minor 4). 해의 첫 칸은 전날이 없어요(안 뜬 사건은 연말 결산이 새 해 첫 날로 옮겨 둬요).
+        // (리뷰 Minor 4). 해의 첫 칸은 전날이 없어요(안 뜬 사건은 해가 끝날 때 업무함으로 가요).
         private void PassWorkEventsAtDawn()
         {
             int yesterday = GameCalendar.DayOfYear(_session.SlotsDone % _rules.slots_per_year, 0) - 1;

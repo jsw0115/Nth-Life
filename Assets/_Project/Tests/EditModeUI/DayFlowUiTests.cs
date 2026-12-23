@@ -57,22 +57,25 @@ namespace NthLife.UI.Tests
         [Test]
         public void DoingLineCountsDaysLeftInsteadOfSeconds()
         {
-            Assert.That(UiText.Doing("문제집 풀기", 37, null),
+            Assert.That(UiText.Doing("문제집 풀기", 37),
                 Is.EqualTo(StatusLineExpect.Of("문제집 풀기 하는 중", "37일 남음")));
-            Assert.That(UiText.Doing("문제집 풀기", 1, "학원에서 공부하기"),
-                Is.EqualTo(StatusLineExpect.Of("문제집 풀기 하는 중", "1일 남음", "다음: 학원에서 공부하기")));
+            Assert.That(UiText.Doing("문제집 풀기", 1),
+                Is.EqualTo(StatusLineExpect.Of("문제집 풀기 하는 중", "1일 남음")), "다음 일은 초록 띠에만 (게시판 63)");
         }
 
         [Test]
         public void HospitalAndRestReadAsStatesNotActivities()
         {
             Assert.That(UiText.DoingPhrase("입원", "hospital"), Is.EqualTo("입원 중"));
+            Assert.That(UiText.DoingPhrase("휴직", "leave"), Is.EqualTo("휴직 중"), "게시판 83-1");
             Assert.That(UiText.DoingPhrase("강제 휴식", "rest"), Is.EqualTo("푹 쉬는 중"));
             Assert.That(UiText.DoingPhrase("문제집 풀기", "study"), Is.EqualTo("문제집 풀기 하는 중"));
             Assert.That(UiText.DoingPhrase("문제집 풀기", null), Is.EqualTo("문제집 풀기 하는 중"));
-            Assert.That(UiText.During("입원 중", 12, null), Is.EqualTo(StatusLineExpect.Of("입원 중", "12일 남음")));
-            Assert.That(UiText.During("푹 쉬는 중", 3, "밖에서 놀기"),
-                Is.EqualTo(StatusLineExpect.Of("푹 쉬는 중", "3일 남음", "다음: 밖에서 놀기")));
+            Assert.That(UiText.DoingPhrase("카페", null), Is.EqualTo("카페에서 노는 중"), "게시판 44");
+            Assert.That(UiText.DoingPhrase("카페", UiText.TripKey), Is.EqualTo("카페 여행 중"), "직장 여행 (게시판 62)");
+            Assert.That(UiText.DoingPhrase("놀이공원", null), Is.EqualTo("놀이공원에서 노는 중"));
+            Assert.That(UiText.During("입원 중", 12), Is.EqualTo(StatusLineExpect.Of("입원 중", "12일 남음")));
+            Assert.That(UiText.During("푹 쉬는 중", 3), Is.EqualTo(StatusLineExpect.Of("푹 쉬는 중", "3일 남음")));
         }
 
         [Test]
@@ -231,7 +234,7 @@ namespace NthLife.UI.Tests
                 rig.PassDaysUntil(() => !loop.Asleep);
                 Assert.That(rig.Grade.StatusText, Does.Not.Contain("자는 중"));
                 Assert.That(rig.Grade.StatusText,
-                    Does.Contain($"하는 중</nobr> · <nobr>{loop.DaysInSlot - loop.DayIndex}일 남음</nobr>"));
+                    Does.Contain($"하는 중</nobr> <nobr>· {loop.DaysInSlot - loop.DayIndex}일 남음</nobr>"));
             }
         }
 
@@ -392,11 +395,60 @@ namespace NthLife.UI.Tests
                 span.TickDay();
                 span.TickDay();
                 rig.Frame(0f);
-                Assert.That(rig.Loop.ClockMinutes, Is.EqualTo(GameCalendar.WakeMinutes), "칸 시계는 아침");
+                Assert.That(rig.Loop.ClockMinutes, Is.EqualTo(GameCalendar.BedMinutes), "칸 시계는 잠든 그대로 (게시판 64)");
                 Assert.That(rig.Map.DateText, Does.EndWith("병역 중 · 밤"));
                 Assert.That(rig.Map.CoverColor.a, Is.GreaterThanOrEqualTo(0.45f));
             }
         }
+
+        // 병역 한 해에는 집이 아니라 훈련장에서 군복을 입고, 장소는 못 누르고, 어디로 가는지 카드가 알려요 (게시판 71).
+        [Test]
+        public void MilitaryYearIsSpentInTheArmy()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                rig.PassDaysUntil(() => rig.Loop.Slot == null);
+                var span = new SpanLoop(rig.Session, EffectPlan.Of(0));
+                rig.Call("StartSpan", span, LeaveKind.Military, null);
+                CharacterRig me = rig.Map.GetComponentsInChildren<CharacterRig>(true)
+                    .First(r => r.GetComponentsInParent<RectTransform>(true).Any(p => p.name == "캐릭터"));
+                Assert.That(rig.Map.CurrentScene, Is.EqualTo("drill"));
+                Assert.That(me.OutfitId, Is.EqualTo("military_uniform"));
+                Assert.That(rig.Map.GetComponentsInChildren<Button>(true).Count(b => b.interactable),
+                    Is.LessThan(Places.ButtonCount));
+                Assert.That(rig.Map.GetComponentsInChildren<TMP_Text>(true).Count(t => t.text == "복무 중"),
+                    Is.EqualTo(Places.ButtonCount));
+                Assert.That(rig.Get<FamilyEventPopup>("_familyEvent").gameObject.activeSelf, Is.True, "입대 카드");
+                rig.Call("OnPopupConfirmed");
+                rig.Call("ClearSpan");
+                Assert.That(rig.Map.CurrentScene, Is.Not.EqualTo("drill"));
+                Assert.That(me.OutfitId, Is.Not.EqualTo("military_uniform"), "옷장 옷으로 돌아와요");
+            }
+        }
+
+        // 직장의 낮에는 고른 장소와 상관없이 회사에서 일하고, 18시부터는 고른 곳이에요 (E-01).
+        [Test]
+        public void WorkDaytimeIsSpentAtTheOffice()
+        {
+            WorkPlay play = WorkPlay.Begin(Career.Office);
+            string boss = BossPresenter.Look(play.Work).Key;
+            using (TownRig rig = TownRig.AtWork(play))
+            {
+                rig.Frame(0f);
+                Assert.That(rig.Loop.ClockMinutes, Is.LessThan(18 * 60));
+                Assert.That(rig.Map.CurrentScene, Is.EqualTo("company"));
+                Assert.That(rig.Map.ShownAction, Is.EqualTo("type"));
+                Assert.That(Wearing(rig, boss), Is.EqualTo(1), "사건 카드의 상사가 상사 자리에 있어요 (게시판 47)");
+                rig.GoOffWork();
+                Assert.That(Wearing(rig, boss), Is.EqualTo(0));
+                Assert.That(rig.Loop.ClockMinutes, Is.GreaterThanOrEqualTo(18 * 60));
+                Assert.That(rig.Get<bool>("_atOffice"), Is.False);
+                Assert.That(rig.Map.CurrentScene, Is.Not.EqualTo("company"), "퇴근하면 고른 장소예요");
+            }
+        }
+
+        private static int Wearing(TownRig rig, string look) => rig.Map.GetComponentsInChildren<CharacterRig>(true)
+            .Count(person => person.Look?.Key == look);
 
         // TownRig가 반사로 쓰는 멤버는 한 표에 있고, 없으면 이름을 대요 (리뷰 Minor 1).
         [Test]

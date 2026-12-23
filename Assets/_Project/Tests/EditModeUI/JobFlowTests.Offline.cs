@@ -26,12 +26,99 @@ namespace NthLife.UI.Tests
         {
             using (TownRig rig = WorkingRig())
             {
+                rig.Get<WorkSession>("_work").Events.Clear(); // 업무함이 비어야 바로 결산이에요 (결정 580)
                 BackgroundFor(rig, 10 * Minute);
                 Assert.That(FamilyTitle(rig), Is.EqualTo(OfflinePresenter.Title), "요약 팝업");
                 Assert.That(WorkFlow.BeforeSlot(rig.Get<WorkSession>("_work")), Is.EqualTo(WorkStep.YearEnd));
                 Assert.That(rig.Loop.Slot, Is.Null, "다음 칸을 시작하지 않았어요");
+                Assert.That(string.Join("\n", rig.Get<FamilyEventPopup>("_familyEvent")
+                    .GetComponentsInChildren<TMPro.TMP_Text>().Select(text => text.text)),
+                    Does.Contain("연말 결산에서 멈췄어요")); // 게시판 79
                 rig.Call("OnPopupConfirmed");
                 Assert.That(rig.Get<YearEndView>("_yearEnd").gameObject.activeSelf, Is.True, "연말 결산 카드");
+            }
+        }
+
+        // 고교·대학이 끝나 멈췄을 때도 무엇을 기다리는지 적어요 (게시판 79).
+        [TestCase(false, "수능 준비")]
+        [TestCase(true, "대학 졸업")]
+        public void OfflineStopNamesTheEndOfSchool(bool university, string name)
+        {
+            using (TownRig rig = TownRig.Build())
+            {
+                if (university)
+                {
+                    EnterUniversity(rig, "female");
+                    Graduate(rig);
+                }
+                else
+                {
+                    EnterAfterHighSchool(rig, "female");
+                }
+
+                rig.Set("_loop", rig.Call("NewLoop"));
+                Assert.That(EndingFlowTests.OfflineStopName(rig), Is.EqualTo(name));
+            }
+        }
+
+        // 사직 뒤 취준 해 끝에 은퇴할 사람은 "회사 지원"이 아니라 노후 앞이에요: NextSlot은 은퇴를 먼저 봐요 (게시판 79).
+        [TestCase(true, "노후 계획")]
+        [TestCase(false, "회사 지원")]
+        public void OfflineStopNamesOldAgeWhenRetiring(bool retire, string name)
+        {
+            JobPlay jobs = EndingFlowTests.Hired(out WorkSession work);
+            PrepSlots(jobs);
+            work.RequestResign();
+            work.Settle();
+            jobs.Job.Rejoin(work.TotalYears);
+            jobs.Job.ChooseCareer(Career.Office);
+            PrepSlots(jobs);
+            if (retire)
+            {
+                work.ReserveRetirement();
+            }
+
+            using (TownRig rig = EndingFlowTests.Rig(jobs, work))
+            {
+                Assert.That(EndingFlowTests.OfflineStopName(rig), Is.EqualTo(name));
+                Assert.That(work.IsRetired, Is.False, "이름만 정하고 은퇴시키지 않아요");
+            }
+        }
+
+        // 조기 종료로 끝났으면 뒤에 있는 화면(결산)의 이름을 대지 않아요 (게시판 79).
+        [Test]
+        public void OfflineStopHasNoNameAfterAnEarlyEnd()
+        {
+            JobPlay jobs = EndingFlowTests.Hired(out WorkSession work);
+            PrepSlots(jobs);
+            jobs.School.EndByDebt();
+            using (TownRig rig = EndingFlowTests.Rig(jobs, work))
+            {
+                Assert.That(EndingFlowTests.OfflineStopName(rig), Is.Empty);
+            }
+        }
+
+        // 번아웃으로 쉬는 칸 앞에서 멈췄으면 요약도 선택 기록도 "입원"이 아니라 "휴직"이에요 (게시판 83-1).
+        [Test]
+        public void OfflineCallsBurnoutLeaveByItsName()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            play.TiredSlots(WorkRules.BurnoutSlots);
+            play.Work.Events.Clear();
+            var finance = new FinanceSession(play.School, new FakeRandom(Enumerable.Repeat(0.5, 21).ToArray()));
+            using (TownRig rig = TownRig.AtYearEnd(play, finance))
+            {
+                rig.Call("OnYearEndConfirmed");
+                Assert.That(play.Work.PendingLeave, Is.EqualTo(LeaveCause.Burnout));
+                OfflineReport report = (((OfflineReport, System.Action))rig.Call("RunOffline", Minute)).Item1;
+                Assert.That(report.Stop, Is.EqualTo(OfflineStop.Hospital));
+                Assert.That(OfflinePresenter.Summary(report).Message, Does.EndWith("휴직했어요"));
+                rig.Call("OnHospitalConfirmed");
+                rig.StepMap();
+                rig.Refill();
+                rig.PassDaysUntil(() => rig.Loop.Slot == null);
+                Assert.That(play.School.History.Last().Label, Is.EqualTo("휴직"));
+                Assert.That(SchoolLifeSession.IsForcedLabel("휴직"), Is.True, "고른 활동이 아니에요");
             }
         }
 

@@ -54,7 +54,7 @@ namespace NthLife.UI
             HousePurchase purchase = _finance.PreviewPurchase();
             if (purchase.CanBuy)
             {
-                ShowHouseCard(WorkEventPresenter.BuyCard(purchase, _finance.Housing.Credit.Grade,
+                ShowHouseCard(WorkEventPresenter.BuyCard(purchase, _finance.Housing.Credit.Grade, _session.Age,
                     () => Guarded(OnHouseBought), () => Guarded(CloseHouseCard)));
             }
         }

@@ -38,7 +38,7 @@ namespace NthLife.UI
             ShowCard(_workPresenter.Company(
                 () => Guarded(OnSeekTransfer), () => Guarded(OnResignAsked), _clock.Today,
                 () => Guarded(OpenWeekendCard), () => Guarded(OpenTeamCard),
-                () => Guarded(CloseWorkCard)));
+                () => Guarded(ShowInbox), () => Guarded(CloseWorkCard)));
         }
 
         // 회사 카드 [주말 출근]: 같은 카드 자리를 주말 카드로 다시 그려요. 열 때마다 오늘 날짜를 새로 읽어요 (결정 419).
@@ -61,12 +61,12 @@ namespace NthLife.UI
             OpenWeekendCard();
         }
 
-        // 수당 교환: 체력·멘탈·번아웃이 바뀌니 게이지를 새로 보여 줘요.
+        // 수당 교환: 체력·멘탈·번아웃이 바뀌니 카드 뒤 마을의 게이지도 바로 맞춰요 (게시판 59).
         private void OnExchange(WeekendItem item)
         {
             if (_work.Exchange(item))
             {
-                _dayPassed = true;
+                RefreshHud();
             }
 
             OpenWeekendCard();

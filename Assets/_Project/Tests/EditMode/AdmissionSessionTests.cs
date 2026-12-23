@@ -152,13 +152,23 @@ namespace NthLife.Tests
             Assert.Throws<System.ArgumentException>(() => admission.Apply("univ_s", "major_engineering"));
         }
 
+        // 맡기면 능력치 0이어도 D라서, 직접 풀어 모두 틀려요 (게시판 14).
+        private static void FailExam(AdmissionSession admission)
+        {
+            admission.StartExam("humanities");
+            for (int area = 0; area < SuneungRules.Areas; area++)
+            {
+                admission.FinishArea(area, 0);
+            }
+        }
+
         [Test]
         public void SkipCollegeAndJuniorCollegeWorkForLowestGrade()
         {
             SchoolLifeSession school = FinishedSchool(TestData.GeneralHigh);
             SetAbilities(school, 0, 0, 0, 0);
             AdmissionSession admission = Admission(school, 0.0);
-            admission.ChooseTrack("humanities");
+            FailExam(admission);
             Assert.That(admission.Exam.Grade, Is.EqualTo("E"));
             admission.ContinueToPath();
             Assert.That(admission.MajorOptions().All(o => o.Universities.Count > 0), Is.True);

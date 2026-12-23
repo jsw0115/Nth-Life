@@ -4,6 +4,7 @@ using NthLife.DataModels;
 using NthLife.Life;
 using NthLife.Save;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace NthLife.UI
 {
@@ -19,9 +20,6 @@ namespace NthLife.UI
         // 상태 줄에는 붙이지 않아요 (가장 긴 상태 줄이 네 줄이 되어 화면을 넘어요).
         private string _saveNotice = string.Empty;
         private GameSaveStore _saves;
-
-        // 놓친 강제 야근의 기본 대답이에요. 값은 설정 한 곳에만 있고 설정 카드·야근 카드가 같이 봐요 (결정 352).
-        private OvertimeAnswer MissedOvertime => SettingsRules.MissedOvertime(_saves.Data.account.settings);
 
         // 세이브를 불러와 옷장과 코인 알약을 채워요. 테스트는 _saves에 메모리 저장소를 미리 넣어 둬요 (결정 299).
         // 저장소를 열거나 읽다 어떤 예외가 나도 앱이 멈추지 않게, 쓰지 않는 창구로 바꿔 시작해요 (결정 425).
@@ -42,7 +40,18 @@ namespace NthLife.UI
             _closet = new Closet(_saves.Data.account.closet);
             _book = new AchievementBook(_saves.Data.account);
             _grade.SetCoins(_closet.Coins);
+            ApplyTextSize();
             AnnounceSaveStatus();
+        }
+
+        // 글자 크기 설정을 캔버스에 맞춰요 (게시판 37). 캔버스가 없는 테스트 장치에서는 할 일이 없어요.
+        private void ApplyTextSize()
+        {
+            var scaler = _grade.GetComponentInParent<CanvasScaler>(true);
+            if (scaler != null)
+            {
+                scaler.referenceResolution = UiTheme.ReferenceSize(_saves.Data.account.settings.large_text);
+            }
         }
 
         // 불러온 결과가 평소가 아니면 로그를 남기고 안내를 담아 둬요. 카드는 첫 인생이 시작될 때 떠요 (결정 426).
@@ -149,7 +158,14 @@ namespace NthLife.UI
             DropLife();
         }
 
-        // 카드를 닫고 옷장을 열어요. 옷장을 닫으면 마을로 돌아가요.
+        // 옷장·업적 화면을 닫으면 연 곳(메뉴)으로 돌아가요 (게시판 36).
+        private void CloseToMenu(ScreenView screen)
+        {
+            screen.Hide();
+            OpenMenu();
+        }
+
+        // 카드를 닫고 옷장을 열어요.
         private void OpenClosetFromCard()
         {
             _workCard.Hide();
@@ -159,24 +175,20 @@ namespace NthLife.UI
         // 상점은 안내 카드 하나예요. 코인 옷은 옷장에서 사요 (결정 378).
         private void OpenShop()
         {
-            ShowCard(MenuPresenter.Shop(() => Guarded(OpenClosetFromCard), () => Guarded(CloseWorkCard)));
+            ShowCard(MenuPresenter.Shop(() => Guarded(OpenClosetFromCard), () => Guarded(OpenMenu)));
         }
 
         private void OpenSettings()
         {
             ShowCard(MenuPresenter.Settings(_saves.Data.account.settings,
-                key => Guarded(() => OnSettingToggled(key)), () => Guarded(CloseWorkCard)));
+                key => Guarded(() => OnSettingToggled(key)), () => Guarded(OpenMenu), Application.version));
         }
 
-        // 설정을 뒤집고 저장한 뒤 카드를 다시 그려요. 놓친 강제 야근은 직장 세션에도 바로 알려요 (결정 352).
+        // 설정을 뒤집고 저장한 뒤 카드를 다시 그려요.
         private void OnSettingToggled(SettingKey key)
         {
             SettingsRules.Toggle(_saves.Data.account.settings, key);
-            if (key == SettingKey.MissedOvertime && _work != null)
-            {
-                _work.MissedOvertime = MissedOvertime;
-            }
-
+            ApplyTextSize();
             SaveAccount();
             OpenSettings();
         }

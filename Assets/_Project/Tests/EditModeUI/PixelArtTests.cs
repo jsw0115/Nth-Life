@@ -1,3 +1,4 @@
+using NthLife.Life;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -102,7 +103,7 @@ namespace NthLife.UI.Tests
         public void ActionAndBlinkChangeThePoseKeySoThePictureIsRedrawn()
         {
             string idle = new PixelPose(CharacterPose.For("idle", 1f)).Key;
-            Assert.That(new PixelPose(CharacterPose.For("study", 1f)).Key, Is.Not.EqualTo(idle));
+            Assert.That(new PixelPose(CharacterPose.For("write", 1f)).Key, Is.Not.EqualTo(idle));
             Assert.That(new PixelPose(CharacterPose.For("idle", 0.07f)).Key, Is.Not.EqualTo(idle));
             Assert.That(new PixelPose(CharacterPose.For("idle", 1f)).Key, Is.EqualTo(idle));
         }
@@ -171,20 +172,139 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // [회사] 버튼 그림에서 높은 건물의 지붕이 잘리지 않아요 (게시판 8).
+        [Test]
+        public void OfficeIconShowsTheWholeRoof()
+        {
+            Sprite icon = PixelScenes.StopIcon(1, "street_work");
+            Rect r = icon.rect;
+            Color32 roof = PixelCanvas.Rgb(0x8EA0BC);
+            Color[] top = icon.texture.GetPixels((int)r.x, (int)r.yMax - 1, (int)r.width, 1);
+            Color[] all = icon.texture.GetPixels((int)r.x, (int)r.y, (int)r.width, (int)r.height);
+            Assert.That(System.Array.Exists(all, p => ((Color32)p).Equals(roof)), Is.True, "지붕이 보여요");
+            Assert.That(System.Array.Exists(top, p => ((Color32)p).Equals(roof)), Is.False, "지붕이 윗변에 닿지 않아요");
+        }
+
         [Test]
         public void EveryRoomHasASpotInsideAndPeopleOnTheFloor()
         {
-            foreach (string name in new[] { "home", "school", "playground", "academy", "company" })
+            foreach (string name in System.Array.FindAll(PixelScenes.Names, room => !room.StartsWith("street")))
             {
                 PixelScenes.Scene scene = PixelScenes.Find(name);
                 Assert.That(scene.spot.x, Is.InRange(0.1f, 0.9f), name);
                 Assert.That(scene.spot.y, Is.InRange(0.1f, 0.6f), name);
-                Assert.That(scene.people.Length, Is.InRange(1, 5), name);
+                Assert.That(scene.people.Length, Is.InRange(PixelScenes.IsHome(name) ? 0 : 1, 5), name);
             }
 
             Assert.That(PixelScenes.Find("nowhere"), Is.Null);
             Assert.That(PixelScenes.Find("home"), Is.SameAs(PixelScenes.Find("home")), "한 번 그린 장면을 다시 써요");
         }
+
+        // 사람 폭이 17~20점이라 18점보다 가까우면 서로 가려요 (게시판 28).
+        [Test]
+        public void PeopleStandApartInEveryRoom()
+        {
+            foreach (string name in PixelScenes.Names)
+            {
+                PixelScenes.Scene scene = PixelScenes.Find(name);
+                for (int i = 0; !name.StartsWith("street") && i < scene.people.Length; i++)
+                {
+                    float x = scene.people[i].spot.x;
+                    Assert.That(Gap(x, scene.spot.x), Is.GreaterThanOrEqualTo(18f), $"{name}: 나와 {i}번 사람");
+                    for (int j = 0; j < i; j++)
+                    {
+                        Assert.That(Gap(x, scene.people[j].spot.x), Is.GreaterThanOrEqualTo(18f), $"{name}: {j}와 {i}");
+                    }
+                }
+            }
+        }
+
+        // 책상이 있는 방은 책상 뒤에 앉는 자리가 있고 책상 앞면이 다리를 덮어요 (게시판 3).
+        [Test]
+        public void DeskRoomsHaveASeatBehindTheDesk()
+        {
+            foreach (string name in PixelScenes.Names)
+            {
+                bool desk = PixelScenes.IsHome(name)
+                    || name is "school" or "company" or "company_ceo" or "academy_class" or "library" or "dorm";
+                PixelScenes.Scene scene = PixelScenes.Find(name);
+                Assert.That(scene.seat.HasValue, Is.EqualTo(desk), name);
+                if (!desk)
+                {
+                    continue;
+                }
+
+                Vector2 legs = scene.seat.Value * PixelScenes.Size;
+                PixelScenes.Desk mine = System.Array.Find(scene.desks, at => at.seat == scene.seat.Value);
+                Color covered = mine.front.texture.GetPixel((int)legs.x, (int)legs.y + 3);
+                Assert.That(covered.a, Is.GreaterThan(0f), name + " 다리를 덮어요");
+                foreach (PixelScenes.Person person in scene.people)
+                {
+                    Assert.That(Gap(person.spot.x, scene.seat.Value.x), Is.GreaterThanOrEqualTo(18f), name);
+                }
+            }
+        }
+
+        // 사무실의 직급별 자리와 후배 자리마다 책상이 있고, 함께 앉는 사람끼리 겹치지 않아요 (게시판 3-2-1).
+        [Test]
+        public void OfficeSeatsHaveDesksAndStandApart()
+        {
+            PixelScenes.Desk[] desks = PixelScenes.Find("company").desks;
+            for (int level = 1; level <= WorkRules.ManagementTopLevel; level++)
+            {
+                const int last = WorkRules.ManagementTopLevel;
+                bool top = level == last;
+                var seats = new System.Collections.Generic.List<Vector2> { TeamPresenter.OfficeSeat(level, last) };
+                var team = new[] { new TeamMember(0), new TeamMember(1), new TeamMember(2) };
+                seats.AddRange(System.Array.ConvertAll(TeamPresenter.Office(level, last, team), p => p.spot));
+                for (int i = 0; i < seats.Count; i++)
+                {
+                    bool atDesk = System.Array.Exists(desks, desk => desk.seat == seats[i]);
+                    Assert.That(top || atDesk, Is.True, $"직급 {level}: {i}번 자리에 책상");
+                    for (int j = 0; j < i; j++)
+                    {
+                        Assert.That(Gap(seats[i].x, seats[j].x), Is.GreaterThanOrEqualTo(18f), $"직급 {level}: {j}와 {i}");
+                    }
+                }
+            }
+        }
+
+        // 네 집은 서로 다른 그림이고, 이사한 날의 그림도 달라요. 모르는 사람은 없고 본가에만 부모님이 있어요 (게시판 56).
+        [Test]
+        public void EveryHomeIsItsOwnRoomAndOnlyParentsLiveInTheFirst()
+        {
+            var seen = new System.Collections.Generic.HashSet<Sprite>();
+            foreach (HomeStage home in System.Enum.GetValues(typeof(HomeStage)))
+            {
+                foreach (bool boxes in new[] { false, true })
+                {
+                    PixelScenes.Scene scene = PixelScenes.Find(PixelScenes.HomeName(home, boxes));
+                    Assert.That(scene, Is.Not.Null, home.ToString());
+                    seen.Add(scene.back);
+                    string[] people = System.Array.ConvertAll(scene.people, person => person.who);
+                    Assert.That(people, Is.EqualTo(home == HomeStage.Parents
+                        ? new[] { "female_parent", "male_parent" } : new string[0]));
+                }
+            }
+
+            Assert.That(seen.Count, Is.EqualTo(8), "오피스텔과 전세는 같은 방이에요");
+        }
+
+        // 거리에 서 있는 사람은 내가 걷는 줄에서 사람 키(44점)보다 멀어요. 걷는 사람은 스쳐 지나가요.
+        [Test]
+        public void NobodyStandsInTheWayOnTheStreet()
+        {
+            foreach (PixelScenes.Person person in PixelScenes.Find("street").people)
+            {
+                if (person.speed == 0f)
+                {
+                    float gap = PixelScenes.RoadY(person.spot.x) - person.spot.y;
+                    Assert.That(gap * PixelScenes.Size, Is.GreaterThanOrEqualTo(44f));
+                }
+            }
+        }
+
+        private static float Gap(float a, float b) => Mathf.Round(Mathf.Abs(a - b) * PixelScenes.Size);
 
         // 창밖 하늘만 시간대 색으로 바뀌고 나머지 점은 그대로예요 (달력 개편 1-4). 회사는 창밖 하늘(0xA9D4F5)이에요.
         [TestCase("home", 0xBFE3F0)]

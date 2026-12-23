@@ -34,9 +34,30 @@ namespace NthLife.UI.Tests
                 ConfirmWithoutEffect(rig);
                 Assert.That(rig.Reload().Data.life.rival.seen, Is.EqualTo(2));
                 TakeExam(rig);
-                string grade = SuneungSystem.GradeOf(rival.Score, false);
-                string line = $"소꿉친구 {rival.Name} · {grade}등급 · {rival.Score:0.0}점";
-                Assert.That(ExamTexts(rig), Has.Member(line));
+                int score = rival.ExamScore(false);
+                string line = $"소꿉친구 {rival.Name} · {SuneungSystem.GradeOf(score, false)}등급 · {score:0.0}점 · ";
+                Assert.That(ExamTexts(rig), Has.Some.StartWith(line), "나와의 차이도 보여요 (게시판 14)");
+            }
+        }
+
+        // 재수하면 친구는 이미 대학에 갔어요. 같은 점수를 올해 점수처럼 다시 적지 않아요 (게시판 83-3).
+        [TestCase(1, "작년에")]
+        [TestCase(2, "2년 전에")]
+        public void RetakeExamLineSaysTheRivalAlreadyEnrolled(int retakes, string when)
+        {
+            using (TownRig rig = SeenIntro(SchoolSlots))
+            {
+                for (var i = 0; i < retakes; i++)
+                {
+                    ToPathPick(rig).StartRetake();
+                    PassSlots(rig, rig.Session.HighSchoolSlots - rig.Session.SlotsDone);
+                    rig.Call("ShowTrackPick");
+                }
+
+                rig.Get<AdmissionSession>("_admissionSession").ChooseTrack(SuneungRules.Science);
+                rig.Call("ShowExamResult");
+                // 실력 40을 놀이 수능 점수로 바꾸면 55점이에요 (게시판 14).
+                Assert.That(ExamTexts(rig), Has.Member($"소꿉친구 바다 · {when} 55.0점으로 대학에 갔어요"));
             }
         }
 
@@ -310,7 +331,8 @@ namespace NthLife.UI.Tests
         private static void AssertMock(TownRig rig, Rival rival)
         {
             var gauges = rig.Session.Gauges;
-            int mine = (gauges.Get(GaugeType.Language) + gauges.Get(GaugeType.MathScience) + 1) / 2;
+            int mine = SuneungSystem.Estimate( // 내 점수도 수능과 같은 자예요 (게시판 14)
+                (gauges.Get(GaugeType.Language) + gauges.Get(GaugeType.MathScience) + 1) / 2);
             string first = $"나 {mine}점 · {SuneungSystem.GradeOf(mine, false)}등급\n";
             string second = $"{rival.Name} {rival.MockScore}점 · {SuneungSystem.GradeOf(rival.MockScore, false)}등급\n";
             Assert.That(Title(rig), Is.EqualTo(MockTitle));

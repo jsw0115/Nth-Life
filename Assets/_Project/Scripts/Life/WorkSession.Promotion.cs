@@ -112,13 +112,15 @@ namespace NthLife.Life
             Track = track;
         }
 
-        // 특급 해: 이번 결산 근속이 정규 심사보다 꼭 1년 모자라요 (P5).
-        private bool IsSpecialYear => IsReviewYear && YearsInRank + 1 < MinYears;
+        /// <summary>특급 해인지: 이번 결산 근속이 정규 심사보다 꼭 1년 모자라요 (P5).</summary>
+        public bool IsSpecialYear => IsReviewYear && YearsInRank + 1 < MinYears;
 
         private double ReviewScore() => WorkRules.PromotionScore(ReviewPerformance, Reputation, BossFavor, ExamScore);
 
-        private bool RollSpecial(IRandom random) =>
-            random.NextDouble() < WorkRules.SpecialChancePercent(_start.Education) / 100.0;
+        /// <summary>특급 조건을 채웠을 때 특급승진할 확률(%)이에요. 학력마다 달라요 (결정 149).</summary>
+        public int SpecialChance => WorkRules.SpecialChancePercent(_start.Education);
+
+        private bool RollSpecial(IRandom random) => random.NextDouble() < SpecialChance / 100.0;
 
         // 결산 앞에 마칠 일: 해 끝 → 시험 → 트랙 → 서버 증설 순서로 보고, 남았으면 예외예요.
         private void EnsureCanSettle()
