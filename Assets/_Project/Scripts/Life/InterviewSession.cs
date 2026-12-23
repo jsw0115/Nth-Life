@@ -164,8 +164,8 @@ namespace NthLife.Life
         }
 
         /// <summary>
-        /// 회사 면접을 만들어요. 지식 문항 가운데 1문항은 회사 특화, 나머지는 직무이고 성향 문항 1개가 마지막에 와요.
-        /// first가 있으면 맨 앞에 내요 (내 기록에서 뽑은 질문, 게시판 10).
+        /// 회사 면접을 만들어요. 지식 문항 가운데 1문항은 회사 특화, 나머지는 직무예요. 성향 문항은 늘 1개예요: first(내 기록에서
+        /// 뽑은 질문, 게시판 10)가 있으면 맨 앞에서 그 자리를 맡고, 없으면 은행의 성향 문항이 마지막에 와요 (결정 652).
         /// </summary>
         public static InterviewSession Interview(
             QuizBank bank, Career career, Company company, IRandom random, int ability = 0,
@@ -185,7 +185,11 @@ namespace NthLife.Life
                 items.Add(BuildKnowledge(Draw(pool, random), options, random));
             }
 
-            items.Add(BuildStyle(Draw(bank.Style(career), random), company.Style, options, random));
+            if (first == null)
+            {
+                items.Add(BuildStyle(Draw(bank.Style(career), random), company.Style, options, random));
+            }
+
             return new InterviewSession(items, company.Style, HiringRules.HelpCount(ability));
         }
 

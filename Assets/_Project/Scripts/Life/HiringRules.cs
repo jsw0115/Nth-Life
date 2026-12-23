@@ -207,7 +207,7 @@ namespace NthLife.Life
         /// </summary>
         public static int HelpCount(int ability) => Math.Max(0, Math.Min(MaxHelps, ability / AbilityPerHelp));
 
-        /// <summary>문제 은행에서 내는 면접 문항 수 (결정 251). 성향 문제 1개를 포함하고, 내 기록 질문 1개(게시판 10)는 따로예요.</summary>
+        /// <summary>면접 문항 수 (결정 251·652). 성향 문제 1개를 포함하고, 그 자리는 내 기록 질문(게시판 10)이 맡아요.</summary>
         public static int InterviewQuestions(string grade) => s_questions[IndexOf(grade)];
 
         /// <summary>면접 지식 문제의 난이도 목록. 길이는 면접 문항 수 − 1이에요 (면접 설계 2장).</summary>
