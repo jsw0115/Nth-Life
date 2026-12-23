@@ -56,10 +56,10 @@ namespace NthLife.Life
         /// <summary>받는 돈(원).</summary>
         public int Money { get; }
 
-        /// <summary>절반이에요. 올림이라 능력치 +1은 그대로고, 줄어드는 값도 절반이에요.</summary>
+        /// <summary>늦게 한 일이에요: 받는 것만 절반(올림이라 능력치 +1은 그대로)이고 드는 것은 그대로예요 (E-06).</summary>
         public SchoolReward Halved() => new SchoolReward(Ability, Half(Stamina), Half(Mental), Half(Money));
 
-        private static int Half(int value) => Math.Sign(value) * ((Math.Abs(value) + 1) / 2);
+        private static int Half(int value) => value > 0 ? (value + 1) / 2 : value;
     }
 
     /// <summary>

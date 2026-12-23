@@ -115,7 +115,8 @@ namespace NthLife.Tests
             var late = new SchoolEvent { Kind = SchoolEventKind.Exam, Subject = GaugeType.Language, Missed = true };
             SchoolReward night = SchoolEvents.RewardOf(late, 0);
             Assert.That(night.Ability, Is.EqualTo(GaugeType.Language));
-            Assert.That(night.Stamina, Is.EqualTo(-3));
+            var onTime = new SchoolEvent { Kind = SchoolEventKind.Exam, Subject = GaugeType.Language };
+            Assert.That(night.Stamina, Is.EqualTo(SchoolEvents.RewardOf(onTime, 0).Stamina), "비용은 그대로예요");
             Assert.That(SchoolEvents.RewardOf(late, 1).Mental, Is.EqualTo(2));
             var fair = new SchoolEvent { Kind = SchoolEventKind.Festival, Missed = true };
             Assert.That(SchoolEvents.RewardOf(fair, 1).Money, Is.EqualTo(SchoolEvents.FestivalMoney / 2));
