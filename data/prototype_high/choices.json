@@ -724,7 +724,8 @@
       "conditions": {
         "min_age": 19,
         "max_age": 60
-      }
+      },
+      "earn_money": 8945200
     },
     {
       "id": "choice_work_rest_at_home",

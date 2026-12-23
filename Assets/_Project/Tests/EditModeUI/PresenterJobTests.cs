@@ -184,11 +184,11 @@ namespace NthLife.UI.Tests
             CompanyPickScreenData Pick() => play.Presenter()
                 .CompanyPick(g => { }, () => { }, buySuit: () => bought++);
             play.School.AddMoney(-play.School.Money);
-            Assert.That(Pick().SuitLabel, Is.EqualTo("정장 사기 · 20만 원 · 돈이 모자라요"));
+            Assert.That(Pick().SuitLabel, Is.EqualTo("정장 사기 · 200,000원 · 돈이 모자라요"));
             Assert.That(Pick().CanBuySuit, Is.False);
             play.School.AddMoney(200_000);
             CompanyPickScreenData rich = Pick();
-            Assert.That(rich.SuitLabel, Is.EqualTo("정장 사기 · 20만 원 · 합격률 +1%p"));
+            Assert.That(rich.SuitLabel, Is.EqualTo("정장 사기 · 200,000원 · 합격률 +1%p"));
             Assert.That(rich.CanBuySuit, Is.True);
             rich.BuySuit();
             Assert.That(bought, Is.EqualTo(1));
@@ -395,6 +395,7 @@ namespace NthLife.UI.Tests
         public void HireLinesMatchRecord()
         {
             JobPlay play = JobPlay.Graduated("female");
+            play.Univ.Loan.Borrow(3_500_000); // 넉넉한 집은 등록금을 집에서 내서, 대출 줄을 보려고 빌려요 (결정 659)
             play.ReachSeason(Career.Office);
             Assert.That(play.ApplyAndDecide("C", true).Hired, Is.True);
             HireRecord hire = play.Job.ConfirmHire();
@@ -467,7 +468,9 @@ namespace NthLife.UI.Tests
             ChoiceData choice = play.School.FindChoice(id);
             var slot = new SlotStart { Options = { choice }, Affordable = { choice } };
             string card = town.Choice(slot, picked => { }, () => { }).Cards[0].Effect;
-            Assert.That(card, effect != null ? Is.EqualTo(effect) : Does.Not.Contain("합격률"));
+            int earn = play.School.SlotMoney(choice.earn_money); // 인턴은 월급도 적어요 (결정 658)
+            string pay = earn == 0 ? string.Empty : $" · 벌이 +{UiText.Number(earn)}원";
+            Assert.That(card, effect != null ? Is.EqualTo(effect + pay) : Does.Not.Contain("합격률"));
             town.Snapshot();
             play.Do(id);
             string[] rates = town.Result(choice.title, choice.category).Changes
