@@ -89,6 +89,9 @@ namespace NthLife.UI
                 case JobStep.Join:
                     ShowJoin();
                     return true;
+                case JobStep.ShopPick:
+                    ShowShopPick();
+                    return true;
                 default:
                     return false;
             }
@@ -386,6 +389,13 @@ namespace NthLife.UI
         // 입사한 판의 최종 화면 머리글·제목과 요약 줄 (R19).
         private void MarkHired(FinalScreenData summary)
         {
+            if (_shop?.Books != null)
+            {
+                string shop = ShopPresenter.Summary(_shop);
+                summary.Enrollment =
+                    string.IsNullOrEmpty(summary.Enrollment) ? shop : summary.Enrollment + "\n" + shop;
+            }
+
             if (_job?.FirstHire == null)
             {
                 return;

@@ -24,7 +24,8 @@ namespace NthLife.UI
 
         // 사직하고 다시 들어가기 전인 취준 해예요. 입사 전(직장 없음)과 노후는 아니에요: 노후는 RetirementSession이 생활비 대출을
         // 내요. 이 해에는 월급날마다 생활비 대출 납입만 흘러요 (결정 548).
-        private bool JobSeekingYear => _work != null && _work.Resigned && !Retired;
+        private bool JobSeekingYear =>
+            _work != null ? _work.Resigned && !Retired : _shop != null && _shop.State == ShopState.Left;
 
         private ScreenView[] WorkViews() => new ScreenView[] { _yearEnd, _workCard, _tapRush, _moneyMenu };
 
@@ -45,8 +46,7 @@ namespace NthLife.UI
         {
             NewWork(WorkStart.From(_job.Hire), _university.Started ? _university.Loan : new LoanLedger());
             WorkFlow.Start(_job, _work);
-            BeginFinance();
-            TakeOverUniversityLove(); // 대학 연애를 이어받아요 (F3)
+            JoinFinance();
             Debug.Log($"[Prototype] 첫 출근: {_work.CompanyName} {_work.RankName}, 월급 {_work.MonthlyPay}원");
             GoToWorkFirst();
             PayMoment(CoinMoment.Hired, "취업"); // 첫 출근의 첫 저장에 코인도 함께 담겨요 (게시판 30)
@@ -56,6 +56,23 @@ namespace NthLife.UI
             NextSlot();
             _celebrate = CelebrateSeconds;
             ShowMoveCardIfDue(); // 첫 입사에만 "독립할까요?" (구현계획_주거 H7)
+        }
+
+        // 첫 일이면 돈 세션을 만들고 대학 연애를 이어받아요 (F3). 가게를 접고 온 사람은 돈 세션을 이어 써요.
+        private void JoinFinance()
+        {
+            if (_finance == null)
+            {
+                BeginFinance();
+                TakeOverUniversityLove();
+                return;
+            }
+
+            AttachFinance(_finance);
+            if (_finance.Family.Relation == Relation.Unmarried)
+            {
+                _work.HobbyCostCut = FamilyRules.UnmarriedHobbyCostCut;
+            }
         }
 
         // 첫 칸은 회사("더 일하기")예요. 지쳤으면 시간이 멈추지 않게 있던 곳에 둬요 (게시판 55).
@@ -347,18 +364,25 @@ namespace NthLife.UI
         // 직장이 없으면 취준 해의 생활비 대출만 봐요 (PassJobSeekingDay, 결정 548).
         private void OnWorkDay(int dayInSlot)
         {
-            if (Employed == null || _offlineRunning)
+            if (_offlineRunning)
             {
-                PassJobSeekingDay(dayInSlot);
+                return; // 꺼 둔 진행이 하루를 처리해요
+            }
+
+            if (Employed == null)
+            {
+                PassFreeDay(dayInSlot);
                 return;
             }
 
             int slotInYear = _session.SlotsDone % _rules.slots_per_year;
             int net = _work.PassDay(slotInYear, dayInSlot);
+            ShopMonth? shopMonth = _shop?.PassDay(slotInYear, dayInSlot); // 접은 가게의 남은 창업 대출
             _heldPay = net; // 멈추면 돈 세션의 그날은 카드 답 뒤로 미루고 이 글자를 그때 띄워요 (OnPaydayLoanTaken)
             if (!HoldPayday(net > 0))
             {
-                PassFinanceDay(slotInYear, dayInSlot, net);
+                PassFinanceDay(slotInYear, dayInSlot, net, net > 0);
+                SettleShopDebt(shopMonth);
             }
 
             // 사건은 날마다 차례로 날짜를 넘겨요. 여행·입원 칸이면 줄에서 기다려요 (구현계획_직장말풍선 E1).
@@ -401,14 +425,14 @@ namespace NthLife.UI
         // 돈 세션도 하루를 지나요: 월급날 청년월세·적금 납입·신문값, 월말 이자 쌓기·그래프·추첨. 소식은 카드로 차례로 떠요
         // (결정 140·141·143). 월급 글자에 청년월세가 함께 떠야 해서 돈 세션이 먼저 지나요 (최종 리뷰 M-2). 생활비 대출 마감을
         // 넘겨 빚으로 끝났으면 날을 멈춰 그 자리에서 끝내요 (L9: 칸 끝까지 흘리지 않아요, ShowPaydayLoanCard).
-        private void PassFinanceDay(int slotInYear, int dayInSlot, int net)
+        private void PassFinanceDay(int slotInYear, int dayInSlot, int net, bool payday)
         {
-            LotteryResult lottery = _finance?.PassDay(slotInYear, dayInSlot, net > 0);
+            LotteryResult lottery = _finance?.PassDay(slotInYear, dayInSlot, payday);
             _loop.Held = _session.EndedByDebt;
             ShowPay(net);
             ShowLotteryResult(lottery);
             ShowFinanceNews();
-            if (net > 0 || GameCalendar.IsMonthEnd(slotInYear, dayInSlot))
+            if (payday || GameCalendar.IsMonthEnd(slotInYear, dayInSlot))
             {
                 RefreshOpenMoneyMenu(); // 월말에는 주가·이자·추첨이 바뀌어요
             }
@@ -465,6 +489,7 @@ namespace NthLife.UI
         private void OnPaydayLoanTaken()
         {
             _finance.PassPaydayWithLoan(_session.SlotsDone % _rules.slots_per_year, _loop.DayIndex - 1);
+            _shop?.SettleDebt(); // 가게 빚은 돈 세션의 월급날 뒤예요
             _loop.Held = false;
             CloseWorkCard();
             ShowPay(_heldPay);

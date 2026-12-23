@@ -43,14 +43,14 @@ namespace NthLife.UI
         // 돈 칩과 [돈] 메뉴가 열리는 때: 직장·노후이거나, 취준 해인데 생활비 대출이 남아 있을 때예요 (결정 549, C5).
         // 취준 해 값은 Task 5의 JobSeekingYear를 그대로 써요.
         private bool MoneyOpen => _finance != null
-            && (Employed != null || Retired || (JobSeekingYear && _finance.LivingLoan.IsOpen));
+            && (Employed != null || ShopRunning || Retired || (JobSeekingYear && _finance.LivingLoan.IsOpen));
 
         private void RefreshMoneyChip() => _grade.Hud.SetMoneyButton(MoneyOpen);
 
         private void LinkFinance(FinanceSession finance)
         {
             _finance = finance;
-            _moneyPresenter = new MoneyPresenter(_session, finance, () => _work?.Loan.Balance ?? 0);
+            _moneyPresenter = new MoneyPresenter(_session, finance, () => Owed);
             _presenter.SetFinance(finance);
             _workPresenter?.SetFinance(finance);
         }
@@ -59,9 +59,9 @@ namespace NthLife.UI
         // 돈 칩은 저장하지 않고 MoneyOpen이면 켜요. 당첨 카드 상금과 못 띄운 복권 글자는 저장 칸에서 읽어요 (Task 4b).
         private void AttachSavedFinance(FinanceSession finance, FinanceSaveData data)
         {
-            if (_work == null)
+            if (_work == null && (_shop == null || _shop.State == ShopState.NotOpened))
             {
-                throw new InvalidOperationException("직장이 없는데 돈 세션이 저장되어 있어요.");
+                throw new InvalidOperationException("직장도 가게도 없는데 돈 세션이 저장되어 있어요.");
             }
 
             if (data.lottery_prize < 0)
@@ -102,7 +102,7 @@ namespace NthLife.UI
 
         // 올해 시장 계획의 소문 날에 소문 사건을 잡아요. 폭락 해는 날이 -1이라 잡히지 않아요 (M10, 결정 143).
         // WorkEvents.PlanYear가 앞 해 사건을 비우므로, 해마다 PlanYear 뒤에 불러요.
-        private void ScheduleRumor() => _work.Events.Schedule(WorkEventKind.StockRumor, _finance.Market.RumorDay);
+        private void ScheduleRumor() => _work?.Events.Schedule(WorkEventKind.StockRumor, _finance.Market.RumorDay);
 
         // 연말 결산 확인 앞: 이번 해 실적·회사를 읽어 둬요 (Settle이 실적을 새 해로 바꿔요). 못 뜬 소문은 해가 끝날 때 버려졌어요.
         private (string company, int performance) BeforeWorkSettle() => (_work.CompanyName, _work.Performance);
@@ -320,7 +320,8 @@ namespace NthLife.UI
         // 화면이 마을을 덮어요) 아니에요. jobSeeking이면 직장이 없는 취준 해도 돼요 (빚으로 끝난 마무리 화면용, 결정 548).
         private bool TownOpen(bool jobSeeking = false)
         {
-            return (Employed != null || jobSeeking) && _finance != null && _loop != null && _grade.gameObject.activeSelf
+            return (Employed != null || ShopRunning || jobSeeking) && _finance != null && _loop != null
+                && _grade.gameObject.activeSelf
                 && !PopupOpen() // [돈] 메뉴를 보는 동안 시간은 흘러도 소식은 기다려요
                 && _loop.Slot != null && _loop.DayIndex < _loop.DaysInSlot;
         }

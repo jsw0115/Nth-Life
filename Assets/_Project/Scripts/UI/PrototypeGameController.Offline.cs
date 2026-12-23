@@ -116,6 +116,7 @@ namespace NthLife.UI
             _offlineLiving = 0;
             _offlineSubsidy = 0;
             _offlineBenefit = 0;
+            _offlineShop = 0;
             try
             {
                 (OfflineReport report, Action showStop) =
@@ -136,6 +137,11 @@ namespace NthLife.UI
         private void AddHousingLines(OfflineReport report)
         {
             InsertLivingLine(report);
+            if (_offlineShop != 0)
+            {
+                report.Lines.Insert(0, ShopPresenter.ProfitLine(_offlineShop));
+            }
+
             if (_offlineRepaid > 0)
             {
                 HomeLoan loan = _finance.Housing.Loan;
@@ -224,6 +230,11 @@ namespace NthLife.UI
         // 칸을 시작하기 전에 뜰 화면의 이름이에요: 엔딩 → 은퇴 → 직장 → 취업·대학 → 학교의 끝.
         private string StepName()
         {
+            if (ShopOwner)
+            {
+                return UiText.StageName(ShopFlow.BeforeSlot(_shop, EndingDue));
+            }
+
             string step = WorkFlow.BeforeSlot(_work, EndingDue) == WorkStep.Ending ? UiText.StageName(WorkStep.Ending)
                 : RetireAfterPrepDue ? UiText.StageName(WorkStep.OldAge)
                 : Employed != null ? UiText.StageName(WorkFlow.BeforeSlot(_work))
@@ -266,9 +277,11 @@ namespace NthLife.UI
 
         // 칸 사이 단계 화면이 있는지예요 (NextSlot의 ShowStageStep과 같은 차례, 화면은 띄우지 않아요).
         // 라이벌 카드는 빼요: 꺼 둔 진행에서는 안 띄우고 돌아온 뒤 NextSlot에서 떠요.
-        private bool StageStepDue() => EndingDue || (Employed != null
-            ? WorkFlow.BeforeSlot(_work) != WorkStep.None
-            : JobFlow.BeforeSlot(_job) != JobStep.None || _university.NextStep() != CampusStep.None);
+        private bool StageStepDue() => ShopOwner
+            ? ShopFlow.BeforeSlot(_shop, EndingDue) != ShopStep.None
+            : EndingDue || (Employed != null
+                ? WorkFlow.BeforeSlot(_work) != WorkStep.None
+                : JobFlow.BeforeSlot(_job) != JobStep.None || _university.NextStep() != CampusStep.None);
 
         // 진행이 끝난 뒤 지난 해만큼 해마다 코인을 줘요 (ForYears는 이미 준 해를 빼요). 판과 함께 저장해요. 진행 중에 주면
         // 오류로 판을 다시 되살릴 때 계정의 코인만 남아 같은 해를 또 받아요.
@@ -282,7 +295,7 @@ namespace NthLife.UI
         // 직장이 없는 취준 해는 PassJobSeekingDayOffline이 생활비 대출만 봐요 (결정 548).
         private void PassFinanceDayOffline(bool payday, OfflineReport report)
         {
-            if (Employed == null || _span != null)
+            if ((Employed == null && !ShopRunning) || _span != null)
             {
                 return;
             }
@@ -414,8 +427,10 @@ namespace NthLife.UI
             {
                 bool payday = report.Pays > _pays;
                 _pays = report.Pays;
-                _c.PassFinanceDayOffline(payday, report);
+                ShopMonth? shopMonth = _c.PassShopDayOffline();
+                _c.PassFinanceDayOffline(_c.ShopRunning ? shopMonth.HasValue : payday, report);
                 _c.PassJobSeekingDayOffline(report);
+                _c.SettleShopDebt(shopMonth);
             }
         }
     }

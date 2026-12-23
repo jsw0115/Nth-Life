@@ -54,7 +54,7 @@ namespace NthLife.Life
         /// </summary>
         public void Marry(WorkSession work, IRandom random)
         {
-            Family.Marry(work.Career, random);
+            Family.Marry(work?.Career ?? Career.Shop, random); // 가게 주인은 직장이 없어요
             _school.AddGauge(CareerTable.SpouseAbility(Family.Spouse), FamilyRules.SpouseAbility);
             ApplyRestBonus();
             Family.SetHoneymoonDue(CanHoneymoonMove);
@@ -67,7 +67,11 @@ namespace NthLife.Life
         public void StayUnmarried(WorkSession work)
         {
             Family.StayUnmarried();
-            work.HobbyCostCut = FamilyRules.UnmarriedHobbyCostCut;
+            if (work != null)
+            {
+                work.HobbyCostCut = FamilyRules.UnmarriedHobbyCostCut;
+            }
+
             ApplyRestBonus();
         }
 

@@ -43,6 +43,7 @@ namespace NthLife.UI
         private long _moneyBefore;
         private long _paidBefore;
         private WorkSession _work;
+        private ShopSession _shop;
         private FinanceSession _finance;
         private UniversitySession _university;
         private const string InternReview = "평가 좋음"; // 인턴이 끝나면 한 줄 (게시판 8). 합격률은 게시판 73이 적어요
@@ -98,6 +99,11 @@ namespace NthLife.UI
             data.paid_before = _paidBefore;
         }
 
+        /// <summary>가게를 붙여요 (게시판 13). 직장처럼 칩 줄과 겉모습이 가게를 봐요. null이면 떼어요.</summary>
+        public void SetShop(ShopSession shop) => _shop = shop;
+
+        private bool Retired => (_work != null && _work.IsRetired) || _shop?.State == ShopState.Retired;
+
         /// <summary>저장한 칸 시작 값으로 되돌려요. 직장을 붙인 뒤(<see cref="SetWork"/> 뒤)에 불러요.</summary>
         public void RestoreSlotStart(DayFlowSaveData data)
         {
@@ -145,8 +151,8 @@ namespace NthLife.UI
         private (string Stage, string Track) Look(int slot)
         {
             return LookStage.Of(_session.Stage, slot >= _rules.years * _rules.slots_per_year,
-                _work != null && _work.IsRetired, _session.EnrolledSchoolId, _university?.Major?.id,
-                _work?.Career ?? Career.Developer);
+                Retired, _session.EnrolledSchoolId, _university?.Major?.id,
+                _work?.Career ?? (ShopFlow.Owns(_shop) ? Career.Shop : Career.Developer));
         }
 
         /// <summary>
@@ -393,9 +399,14 @@ namespace NthLife.UI
 
         private HudData Hud(int slotIndex)
         {
-            if (_work != null && _work.IsRetired)
+            if (Retired)
             {
                 return RetiredHud();
+            }
+
+            if (_shop != null && _shop.IsRunning)
+            {
+                return ShopHud(slotIndex);
             }
 
             return _work != null && _session.IsWorkPhase ? WorkHud(slotIndex) : SchoolHud(slotIndex);
@@ -451,6 +462,20 @@ namespace NthLife.UI
             HudData hud = Hud(slotIndex);
             hud.TimeTappable = _work != null && _session.IsWorkPhase && !_work.Resigned && !_work.IsRetired;
             return hud;
+        }
+
+        // 가게 주인의 칩 줄이에요. 직급 자리에 가게 단계, 통근 자리에 가게 종류를 적어요.
+        private HudData ShopHud(int slotIndex)
+        {
+            int perYear = _rules.slots_per_year;
+            int age = SchoolLifeSession.FirstAge + slotIndex / perYear + _session.LeaveYears;
+            return new HudData
+            {
+                Time = UiText.WorkTime(age, ShopPresenter.StageName(_shop.Books), slotIndex % perYear),
+                Tier = _session.WealthTier,
+                TierText = ShopPresenter.KindName(_shop.Books.Kind),
+                Money = _session.Money,
+            };
         }
 
         // 직장에는 칸 수 제한이 없어서 자르지 않아요. 나이는 SchoolLifeSession.Age와 같은 식이에요 (W8).

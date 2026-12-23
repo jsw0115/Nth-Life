@@ -33,8 +33,8 @@ namespace NthLife.UI
                 return;
             }
 
-            bool working = Employed != null && !Retired;
-            bool afterSchool = _work != null || (_session != null && _session.IsJobPrepPhase);
+            bool working = (Employed != null || ShopRunning) && !Retired;
+            bool afterSchool = _work != null || _shop != null || (_session != null && _session.IsJobPrepPhase);
             _attendanceNews = UiText.AttendanceFloat(result, working, afterSchool);
             SaveAccount();
             GrantAll(AchievementJudge.Attendance(result.Streak));

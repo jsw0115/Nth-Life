@@ -222,6 +222,8 @@ namespace NthLife.Life
         }
 
         /// <inheritdoc />
+        public void CancelSale() => SalePending = false;
+
         public void Dispose() => Detach();
 
         /// <summary>보기 거르기를 떼요.</summary>

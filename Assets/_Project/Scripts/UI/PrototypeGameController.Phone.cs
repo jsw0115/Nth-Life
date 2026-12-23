@@ -59,7 +59,7 @@ namespace NthLife.UI
 
         private PhoneStage CurrentPhoneStage => _session.Stage == "high" ? PhoneStage.High
             : _session.Stage == "university" ? PhoneStage.University
-            : Employed != null && !Retired ? PhoneStage.Working : PhoneStage.Free;
+            : (Employed != null || ShopRunning) && !Retired ? PhoneStage.Working : PhoneStage.Free;
 
         // 새로 생긴 일만 처음 한 번씩 남겨요. 하루가 지날 때와 저장하기 전에 불러요. 축제는 카드를 고를 때 남겨요.
         private void RecordPhotos()

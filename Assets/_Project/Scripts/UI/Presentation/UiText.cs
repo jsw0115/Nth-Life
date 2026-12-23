@@ -695,6 +695,19 @@ namespace NthLife.UI
         }
 
         /// <summary>꺼 둔 진행이 멈춘 취업·대학 화면 이름이에요 (게시판 79).</summary>
+        public static string StageName(ShopStep step)
+        {
+            switch (step)
+            {
+                case ShopStep.YearEnd: return "장사 결산";
+                case ShopStep.Ending: return "엔딩";
+                case ShopStep.OldAge: return "노후 계획";
+                case ShopStep.AgeCard: return "가게 정하기";
+                case ShopStep.LossCard: return "적자 대책";
+                default: return string.Empty;
+            }
+        }
+
         public static string StageName(JobStep job, CampusStep campus)
         {
             switch (job)
@@ -703,6 +716,7 @@ namespace NthLife.UI
                 case JobStep.OpenSeason:
                 case JobStep.CompanyPick: return "회사 지원";
                 case JobStep.Join: return "입사";
+                case JobStep.ShopPick: return "가게 고르기";
                 default:
                     return campus == CampusStep.TermBill ? "등록금"
                         : campus == CampusStep.LeaveOffer ? "휴학 정하기" : string.Empty;
