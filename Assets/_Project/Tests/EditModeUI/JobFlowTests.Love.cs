@@ -356,6 +356,50 @@ namespace NthLife.UI.Tests
             return rig;
         }
 
+        // 내가 청혼해요: 26~45세, 사귄 지 한 해. 거절당하면 한 해 뒤에 다시 할 수 있어요 (게시판 3-3-3).
+        [TestCase(0.0, "결혼했어요!", Relation.Married)]
+        [TestCase(0.9, "아직은 아니래요", Relation.Dating)]
+        public void ProposeFromTheFamilyMenu(double roll, string title, Relation after)
+        {
+            using (TownRig rig = DatingRig(30))
+            {
+                rig.Set("_loveRandom", new ConstantRandom(roll));
+                rig.Call("OpenFamilyMenu");
+                ClickCard(rig, "청혼하기");
+                ClickCard(rig, "카페에서");
+                Assert.That(CardTitle(rig), Is.EqualTo(title));
+                Assert.That(rig.Get<FinanceSession>("_finance").Family.Relation, Is.EqualTo(after));
+                if (after == Relation.Dating)
+                {
+                    ClickCard(rig, "알겠어요");
+                    rig.Call("OpenFamilyMenu");
+                    Assert.That(CardButtons(rig), Has.No.Member("청혼하기"));
+                }
+            }
+        }
+
+        [TestCase(25, -1)]
+        [TestCase(46, -1)]
+        [TestCase(30, 0)]
+        public void CannotProposeTooEarly(int age, int since)
+        {
+            using (TownRig rig = DatingRig(System.Math.Min(age, 40))) // 도우미는 스무 해까지만 늘려요
+            {
+                while (rig.Session.Age < age)
+                {
+                    rig.Session.AddLeaveYear();
+                }
+
+                if (since == 0)
+                {
+                    rig.Get<Partner>("_partner").Meet("지우", rig.Session.SlotsDone); // 막 만났어요
+                }
+
+                rig.Call("OpenFamilyMenu");
+                Assert.That(CardButtons(rig), Has.No.Member("청혼하기"));
+            }
+        }
+
         private static void Meet(TownRig rig)
         {
             rig.Set("_familyRandom", new FakeRandom(0.0, 0.9)); // 만남, 사외

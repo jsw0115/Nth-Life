@@ -87,12 +87,13 @@ namespace NthLife.UI
 
         /// <summary>
         /// [가족] 메뉴 카드: 나이와 관계(상대 이름), 미혼이나 연애 중이면 결혼·비혼 보상 두 줄, 미혼이면 [비혼으로 살기],
-        /// [닫기]예요 (결정 469, 화면 명세 11-6, 게시판 5: 연애 중에는 [비혼으로 살기]를 숨겨요). 자녀가 있으면 자녀마다
+        /// [닫기]예요 (결정 469, 화면 명세 11-6, 게시판 5: 연애 중에는 [비혼으로 살기]를 숨겨요). propose가 있으면
+        /// [청혼하기]가 있어요 (게시판 3-3-3). 자녀가 있으면 자녀마다
         /// "첫째 하늘(딸) 3세"와 부모급여 줄(2026년 기준), 육아휴직
         /// 중이면 남은 칸 줄이 붙어요 (결정 437·472·480). slotsDone은 지금 칸 수, leaveLeft는 남은 육아 칸이에요.
         /// </summary>
         public static WorkCardData FamilyMenu(FamilyLedger family, int age, Action stayUnmarried, Action close,
-            int slotsDone = 0, int leaveLeft = 0, string partner = null)
+            int slotsDone = 0, int leaveLeft = 0, string partner = null, Action propose = null)
         {
             string with = string.IsNullOrEmpty(partner) ? string.Empty : $" · {partner}";
             string message = $"{age}세 · {UiText.RelationText(family)}{with}" + ChildLines(family, slotsDone);
@@ -105,6 +106,11 @@ namespace NthLife.UI
             if (family.Relation == Relation.Single || family.Relation == Relation.Dating)
             {
                 message += $"\n{s_marryReward}\n{s_singleReward}";
+            }
+
+            if (propose != null)
+            {
+                buttons.Add(Button("청혼하기", propose));
             }
 
             if (family.Relation == Relation.Single)

@@ -40,6 +40,15 @@ namespace NthLife.Life
         /// <summary>청혼이 나오는 가장 많은 나이. 초안 (결정 446).</summary>
         public const int ProposalMaxAge = 34;
 
+        /// <summary>내가 청혼할 수 있는 나이. 초안 (게시판 3-3-3, E-13).</summary>
+        public const int MyProposalMinAge = 26;
+
+        /// <summary>내가 청혼할 수 있는 가장 많은 나이. 초안 (E-13).</summary>
+        public const int MyProposalMaxAge = 45;
+
+        /// <summary>내 청혼을 받아들일 확률. 초안 (게시판 3-3-3).</summary>
+        public const double MyProposalAccept = 0.7;
+
         /// <summary>청혼이 나올 확률 (한 해 한 번). 초안 (결정 446).</summary>
         public const double ProposalChance = 0.40;
 

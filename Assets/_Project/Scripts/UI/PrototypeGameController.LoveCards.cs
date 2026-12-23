@@ -203,6 +203,33 @@ namespace NthLife.UI
             ShowFamilyCardIfDue();
         }
 
+        // ---- 내가 청혼하기 (3-3-3, E-13) ------------------------------------------------------
+
+        // 26~45세, 사귄 지 한 해, 거절당했으면 한 해 뒤, 위기·상대의 청혼이 없을 때예요.
+        private bool CanPropose => _finance != null && _finance.Family.Relation == Relation.Dating
+            && !_finance.Family.ProposalDue && _partner.CrisisSlot < 0
+            && _session.Age >= FamilyRules.MyProposalMinAge && _session.Age <= FamilyRules.MyProposalMaxAge
+            && YearSince(_partner.Since) && YearSince(_partner.RejectedSlot);
+
+        private bool YearSince(int slot) => slot < 0 || _session.SlotsDone - slot >= GameCalendar.SlotsPerYear;
+
+        // 장소는 분위기만이에요 (확률은 같아요).
+        private void OnProposeMenu() => ShowCard(LovePresenter.ProposalPlace(_partner.Name, PartnerFace(),
+            _ => Guarded(OnProposed), () => Guarded(OpenFamilyMenu)));
+
+        private void OnProposed()
+        {
+            if (LoveRandom.NextDouble() < FamilyRules.MyProposalAccept)
+            {
+                OnMarry();
+                return;
+            }
+
+            _partner.RejectedSlot = _session.SlotsDone;
+            SaveLifeIfAllowed();
+            ShowCard(LovePresenter.Rejected(_partner.Name, PartnerFace(), () => Guarded(CloseWorkCard)));
+        }
+
         // 상대의 얼굴이에요. 이름으로 정해서 늘 같아요.
         private Texture2D PartnerFace()
         {

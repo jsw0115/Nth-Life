@@ -187,9 +187,11 @@ namespace NthLife.UI
         // (화면 명세 11-6).
         private void OpenFamilyMenu()
         {
+            SyncPartner();
+            Action propose = CanPropose ? () => Guarded(OnProposeMenu) : (Action)null;
             ShowCard(FamilyPresenter.FamilyMenu(_finance.Family, _session.Age,
                 () => Guarded(() => AskUnmarried(OpenFamilyMenu)), () => Guarded(CloseWorkCard),
-                _session.SlotsDone, _work?.ParentalSlotsLeft ?? 0, HasPartner ? _partner.Name : null));
+                _session.SlotsDone, _work?.ParentalSlotsLeft ?? 0, HasPartner ? _partner.Name : null, propose));
         }
 
         private WorkCardData BirthCard() =>
