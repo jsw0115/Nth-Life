@@ -134,7 +134,7 @@ namespace NthLife.UI
         // 매 프레임(Update)·돌아올 때(RunOfflineSince)가 다시 불러요 (이사 카드와 같아요).
         private bool ShowFamilyCardIfDue()
         {
-            if (!FamilyCardsWaiting || !_grade.gameObject.activeSelf || PopupOpen())
+            if (!FamilyCardsWaiting || !_grade.gameObject.activeSelf || CardOpen())
             {
                 return false;
             }

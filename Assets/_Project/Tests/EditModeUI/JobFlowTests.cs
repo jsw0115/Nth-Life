@@ -462,22 +462,44 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 메뉴를 보는 동안에도 날이 흐르고 월급날에 다시 그려요. 적금 확인 카드에서만 멈춰요 (E-10, 결정 370을 바꿔요).
         [Test]
-        public void MoneyMenuStopsTime()
+        public void MoneyMenuKeepsTimeRunning()
         {
             WorkPlay play = WorkPlay.Begin();
             using (TownRig rig = AtWorkWith(play, Finance(play, Draws(0.5, 0.0, 0.5))))
             {
+                rig.Call("OpenMoneyMenu", MoneyTab.Saving);
                 Assert.That((bool)rig.Call("TimeRuns"), Is.True);
-                rig.Call("OpenMoneyMenu", MoneyTab.Stock);
-                Assert.That(rig.Get<MoneyMenuView>("_moneyMenu").gameObject.activeSelf, Is.True);
-                Assert.That((bool)rig.Call("PopupOpen"), Is.True);
-                Assert.That((bool)rig.Call("TimeRuns"), Is.False, "메뉴가 떠 있으면 날짜·돈이 안 흘러요");
-                Assert.That(rig.Get<MoneyTab>("_moneyTab"), Is.EqualTo(MoneyTab.Stock));
-                rig.Call("CloseMoneyMenu");
-                Assert.That((bool)rig.Call("TimeRuns"), Is.True);
+                var menu = rig.Get<MoneyMenuView>("_moneyMenu");
+                string before = MenuText(menu);
+                long money = play.School.Money;
+                rig.PassDaysUntil(() => play.School.Money != money);
+                Assert.That(menu.gameObject.activeSelf, Is.True);
+                Assert.That(MenuText(menu), Is.Not.EqualTo(before), "월급날에 다시 그려요");
+                rig.Call("OnMoneyJoin", 100_000);
+                Assert.That((bool)rig.Call("TimeRuns"), Is.False);
             }
         }
+
+        // 주식 탭을 연 채 월말이 지나면 새 가격을 보여 줘요 (E-10).
+        [Test]
+        public void OpenStockTabShowsTheNewPriceAfterMonthEnd()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            FinanceSession finance = Finance(play, Draws(0.5, 0.0, 0.5));
+            using (TownRig rig = AtWorkWith(play, finance))
+            {
+                rig.Call("OpenMoneyMenu", MoneyTab.Stock);
+                long price = finance.Market.Price(0);
+                rig.PassDaysUntil(() => finance.Market.Price(0) != price);
+                Assert.That(MenuText(rig.Get<MoneyMenuView>("_moneyMenu")),
+                    Does.Contain($"{UiText.Number(finance.Market.Price(0))}원"));
+            }
+        }
+
+        private static string MenuText(MoneyMenuView menu) =>
+            string.Join("|", menu.GetComponentsInChildren<TMP_Text>().Select(text => text.text));
 
         // 돈 칩을 누르면 [돈] 메뉴가 열려요. 처음에는 [예금·적금] 탭이고, 화면이 바뀌면 닫혀요 (결정 370).
         [Test]
@@ -1085,7 +1107,7 @@ namespace NthLife.UI.Tests
         }
 
         // 돈 메뉴에서 그 글자로 시작하는 버튼을 눌러요.
-        private static void ClickMenu(TownRig rig, string labelStart)
+        internal static void ClickMenu(TownRig rig, string labelStart)
         {
             ClayButton button = rig.Get<MoneyMenuView>("_moneyMenu").GetComponentsInChildren<ClayButton>()
                 .First(b => b.GetComponentInChildren<TMP_Text>().text.StartsWith(labelStart));
@@ -1197,7 +1219,8 @@ namespace NthLife.UI.Tests
     {
         private static readonly string[] s_sectionOrder =
         {
-            "학교", "입시", "대학", "대출", "취준", "직장", "사건", "돈", "주거", "가족", "은퇴", "학교 칸 중간", "마을", "기간", "겉모습",
+            "학교", "입시", "대학", "대출", "취준", "직장", "사건", "돈", "주거", "가족", "은퇴", "학교 사건", "핸드폰",
+            "학교 칸 중간", "마을", "기간", "겉모습",
             "코인", "흐름",
         };
 
@@ -1353,8 +1376,8 @@ namespace NthLife.UI.Tests
             }
         }
 
-        // 내 집을 사고 돈을 다 쓴 직장 판이 월급날에서 멈춰 대출 카드가 뜬 채예요 (판을 저장하는 실제 흐름의 장치).
-        private static TownRig HeldPaydayRig()
+        // 내 집을 사고 돈을 다 써서 다음 월급날에 대출 카드가 뜨는 직장 판이에요.
+        private static TownRig BrokeOwnerRig()
         {
             TownRig rig = WorkingRig();
             rig.Session.AddMoney(200_000_000);
@@ -1362,6 +1385,29 @@ namespace NthLife.UI.Tests
             rig.Session.AddMoney(-rig.Session.Money);
             rig.Get<WorkSession>("_work").Events.Clear();
             rig.StepMap();
+            return rig;
+        }
+
+        // 메신저를 연 채 꺼 두었다가 월급날에 멈춰도 판은 다시 열려요 (Resumed가 이어 하기를 확인해요).
+        [Test]
+        public void HeldPaydayWithTheMessengerOpenResumes()
+        {
+            using (TownRig rig = BrokeOwnerRig())
+            {
+                rig.Call("ShowPhone", PhoneApp.Messenger);
+                BackgroundFor(rig, (long)(GameCalendar.DaysInYear * GameCalendar.DaySeconds * 1000f));
+                Assert.That(rig.Loop.Held, Is.True);
+                using (TownRig resumed = TownRig.Resumed(rig.Files))
+                {
+                    Assert.That(resumed.Session.SlotsDone, Is.EqualTo(rig.Session.SlotsDone));
+                }
+            }
+        }
+
+        // 내 집을 사고 돈을 다 쓴 직장 판이 월급날에서 멈춰 대출 카드가 뜬 채예요 (판을 저장하는 실제 흐름의 장치).
+        private static TownRig HeldPaydayRig()
+        {
+            TownRig rig = BrokeOwnerRig();
             TownLoop loop = rig.Loop;
             rig.PassDaysUntil(() => loop.Held);
             Assert.That(CardTitle(rig), Is.EqualTo("월급날 대출 상환이 모자라요"));
@@ -2284,6 +2330,24 @@ namespace NthLife.UI.Tests
             }
         }
 
+        [Test] // 알바 휴학 도중에 켜도 한 해 뒤 같은 돈을 받고 경력으로 남아요 (게시판 23)
+        public void PartTimeLeaveResumesMidYear()
+        {
+            using (TownRig whole = AfterLeaveRig())
+            using (TownRig saved = LeaveRig())
+            {
+                SpanDays(saved, 100);
+                saved.Call("SaveLife");
+                using (TownRig resumed = TownRig.Resumed(saved.Files))
+                {
+                    SpanDays(resumed, SpanLoop.DaysInSpan - 100);
+                    resumed.Call("OnPopupConfirmed");
+                    Assert.That(resumed.Session.Money, Is.EqualTo(whole.Session.Money));
+                    Assert.That(resumed.Get<UniversitySession>("_university").PartTimeYearTaken, Is.True);
+                }
+            }
+        }
+
         // 대학 첫 해의 휴학 제안에서 아르바이트 휴학을 골라요.
         private static TownRig LeaveRig()
         {
@@ -2316,10 +2380,10 @@ namespace NthLife.UI.Tests
             return rig;
         }
 
-        // 고교를 마친 판이 수능을 보고 첫 대학에 붙어 대학을 시작해요 (휴학 제안 화면). 입시 굴림은 정해 둬요.
+        // 고교를 마친 판이 수능을 보고 첫 대학에 붙어 2학년을 앞둬요 (휴학 제안 화면, 첫해에는 안 물어요). 입시 굴림은 정해 둬요.
         private static void EnterUniversity(TownRig rig, string gender)
         {
-            rig.Set("_random", new FakeRandom(0.5, 0.5, 0.5, 0.5, 0.0));
+            rig.Set("_random", new FakeRandom(0.0));
             EnterAfterHighSchool(rig, gender);
             var admission = rig.Get<AdmissionSession>("_admissionSession");
             admission.ChooseTrack("science");
@@ -2327,6 +2391,13 @@ namespace NthLife.UI.Tests
             MajorOption option = admission.MajorOptions()[0];
             Assert.That(admission.Apply(option.Universities[0].id, option.Major.id).Admitted, Is.True);
             rig.Call("OnEnrollNext");
+            for (int i = 0; i < GameCalendar.SlotsPerYear; i++)
+            {
+                rig.Session.PassRetiredSlot();
+            }
+
+            rig.Set("_locked", false);
+            rig.Call("NextSlot");
             Assert.That(rig.Get<LeavePickView>("_leavePick").gameObject.activeSelf, Is.True, "휴학 제안");
         }
 
@@ -2444,6 +2515,122 @@ namespace NthLife.UI.Tests
         }
 
         // 고졸로 E급 회사에 들어가 첫 직장 칸에 있는 판이에요. 돈 세션은 소문이 있는 해(폭락 아님)로 다시 붙여요.
+        // 메뉴를 연 채로 날이 지나면 넣은 돈이 저장돼요. 닫지 않고 화면이 바뀌어도 남아요 (E-10).
+        [Test]
+        public void MoneyMovedInTheOpenMenuIsSavedAsDaysPass()
+        {
+            using (TownRig rig = WorkingRig())
+            {
+                rig.Session.AddMoney(1_000_000);
+                rig.Call("OpenMoneyMenu", MoneyTab.Saving);
+                Assert.That(rig.Get<MoneyMenuView>("_moneyMenu").gameObject.activeSelf, Is.True);
+                rig.Call("OnMoneyPut", 100_000L);
+                rig.PassDaysUntil(() => rig.Saves.Data.life.finance.deposit.balance >= 100_000);
+            }
+        }
+
+        // [돈] 메뉴를 보는 동안 시간은 흘러도, 밀린 가족 카드는 날보다 먼저예요 (E-10).
+        [Test]
+        public void DueFamilyCardComesUpOverTheMoneyMenu()
+        {
+            using (TownRig rig = WorkingRig())
+            {
+                rig.Call("OpenMoneyMenu", MoneyTab.Saving);
+                rig.Set("_loveNote", FamilyNote.Met);
+                rig.Call("Update");
+                Assert.That(CardTitle(rig), Is.Not.Null);
+            }
+        }
+
+        // [돈] 메뉴의 주식 사고팔기는 확인 카드를 거쳐요. 그 카드에서만 시간이 멈춰요 (E-10).
+        [Test]
+        public void StockTradesAskFirst()
+        {
+            using (TownRig rig = WorkingRig())
+            {
+                rig.Session.AddMoney(1_000_000);
+                rig.Call("OpenMoneyMenu", MoneyTab.Stock);
+                var finance = rig.Get<FinanceSession>("_finance");
+                Assert.That((bool)rig.Call("TimeRuns"), Is.True, "메뉴를 보는 동안은 흘러요");
+                rig.Set("_locked", false);
+                MoneyFlowTests.ClickMenu(rig, "10만 사기");
+                Assert.That(finance.Market.Shares(0), Is.EqualTo(0));
+                Assert.That((bool)rig.Call("TimeRuns"), Is.False);
+                EndingFlowTests.Click(rig, "사기");
+                int shares = finance.Market.Shares(0);
+                Assert.That(shares, Is.GreaterThan(0));
+                rig.Set("_locked", false);
+                MoneyFlowTests.ClickMenu(rig, "모두 팔기");
+                Assert.That(finance.Market.Shares(0), Is.EqualTo(shares));
+                EndingFlowTests.Click(rig, "팔기");
+                Assert.That(finance.Market.Shares(0), Is.EqualTo(0));
+            }
+        }
+
+        // 고르는 중에 앱을 내려도 꺼 둔 시간은 흘러요. 핸드폰과 확인 카드를 접고 진행해요 (결정 586, E-10).
+        [Test]
+        public void OfflineTimePassesWhileReplying()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                var phone = rig.Get<Phone>("_phone");
+                for (int i = 0; i < Phone.MessageGap; i++)
+                {
+                    phone.PassDay(PhoneStage.High, false, false);
+                }
+
+                rig.Call("ShowPhone", PhoneApp.Messenger);
+                int day = rig.Loop.DayIndex;
+                BackgroundFor(rig, (long)(3 * GameCalendar.DaySeconds * 1000f));
+                Assert.That(rig.Loop.DayIndex, Is.GreaterThan(day));
+                Assert.That(rig.Get<PhoneView>("_phoneView").IsOpen, Is.False);
+            }
+        }
+
+        [Test]
+        public void OfflineTimePassesWhileAConfirmCardIsUp()
+        {
+            using (TownRig rig = WorkingRig())
+            {
+                rig.Call("OnMoneyJoin", 100_000);
+                Assert.That(CardTitle(rig), Is.EqualTo("적금"));
+                int day = rig.Loop.DayIndex;
+                BackgroundFor(rig, (long)(3 * GameCalendar.DaySeconds * 1000f));
+                Assert.That(rig.Loop.DayIndex, Is.GreaterThan(day));
+                Assert.That(CardTitle(rig), Is.Not.EqualTo("적금"));
+            }
+        }
+
+        // [돈]을 열면 핸드폰을 접어요. 가려진 동안 온 글이 읽음이 되지 않아요 (게시판 3-5).
+        [Test]
+        public void MoneyMenuFoldsThePhone()
+        {
+            using (TownRig rig = WorkingRig())
+            {
+                rig.Call("ShowPhone", PhoneApp.Messenger);
+                rig.Call("OpenMoneyMenu", MoneyTab.Saving);
+                rig.Call("Update");
+                Assert.That(rig.Get<PhoneView>("_phoneView").IsOpen, Is.False);
+            }
+        }
+
+        // 직장 사건 말풍선에 가려진 동안에는 능력치 말풍선의 시간이 멈춰요 (결정 580).
+        [Test]
+        public void CoveredAbilityBubbleWaits()
+        {
+            using (TownRig rig = WorkingRig())
+            {
+                ShowEventBubble(rig, WorkEventKind.ForcedOvertime);
+                SchoolEventFlowTests.ShowAbilityBubble(rig);
+                float left = rig.Loop.Bubble.Remaining;
+                rig.Frame(TownLoop.MaxStep);
+                Assert.That(rig.Loop.Bubble.Remaining, Is.EqualTo(left));
+                rig.Get<WorkSession>("_work").Events.Clear();
+                rig.Frame(TownLoop.MaxStep);
+                Assert.That(rig.Loop.Bubble.Remaining, Is.LessThan(left), "안 가려지면 흘러요");
+            }
+        }
+
         private static TownRig WorkingRig()
         {
             TownRig rig = HiredRig();

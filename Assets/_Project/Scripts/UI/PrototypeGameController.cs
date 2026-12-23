@@ -49,6 +49,7 @@ namespace NthLife.UI
         private UniversityPresenter _universityPresenter;
         private PrototypeRulesData _rules;
         private IRandom _random;
+        private IRandom _delegateRandom; // 수능 [맡기기] 점수. 기존 무작위 순서가 바뀌지 않게 따로 써요 (91차 670)
         private TownLoop _loop;
         private bool _touring;
         private float _delay;
@@ -160,6 +161,7 @@ namespace NthLife.UI
             _random = new SystemRandom(Environment.TickCount);
             _familyRandom = _familyRandom ?? _random; // 가족 굴림도 같은 무작위예요 (F14). 테스트가 먼저 넣었으면 그것이에요
             _rivalRandom = _rivalRandom ?? new SystemRandom(Environment.TickCount + 1);
+            _delegateRandom = _delegateRandom ?? new SystemRandom(Environment.TickCount + 3);
             _schools = schools;
             _choices = choices;
             NewSchoolSession();
@@ -271,12 +273,14 @@ namespace NthLife.UI
         // 시작하거나(Start) 칸을 시작하지(NextSlot) 않아요: 새 판(BeginLife)과 이어 하기(TryResumeLife)가 같이 써요.
         private void BuildSessions()
         {
-            _admissionSession = new AdmissionSession(_session, _schools, _universities, _random);
+            _admissionSession = new AdmissionSession(_session, _schools, _universities, _random, _delegateRandom);
             _admissionPresenter = new AdmissionPresenter(_session, _admissionSession, _rules, _schools, _universities);
             _university = new UniversitySession(_session, _admissionSession, _universities, _random);
+            _university.TermGraded += letter => _grade.Map.Float($"이번 학기 학점 {letter}");
             _universityPresenter = new UniversityPresenter(_session, _university, _rules);
             _presenter.SetUniversity(_university);
             NewJob(); // 직장·돈을 비우고 발표자의 직장도 비워요
+            NewSchoolEvents();
             _loop = NewLoop();
             ClearSpan();
             ClearNight();
@@ -371,10 +375,12 @@ namespace NthLife.UI
             }
         }
 
-        private bool PopupOpen() =>
+        private bool PopupOpen() => CardOpen() || _moneyMenu.gameObject.activeSelf;
+
+        // [돈] 메뉴를 뺀 창이에요. 메뉴를 보는 동안에는 시간이 흘러서 (E-10), 날이 가는지는 이것으로 봐요.
+        private bool CardOpen() =>
             _hospital.gameObject.activeSelf || _earlyEnd.gameObject.activeSelf || _closetView.gameObject.activeSelf
             || _familyEvent.gameObject.activeSelf || _workCard.gameObject.activeSelf || _tapRush.gameObject.activeSelf
-            || _moneyMenu.gameObject.activeSelf // [돈] 메뉴가 떠 있으면 시간이 멈춰요 (결정 370)
             || _achievements.gameObject.activeSelf; // 업적·출석 화면도 옷장처럼 시간이 멈춰요
 
         private void NextSlot()
@@ -660,6 +666,7 @@ namespace NthLife.UI
             }
 
             _grade.Map.Bubble(string.Empty);
+            ShowPlanBar(place);
             if (queue)
             {
                 _grade.Map.SetNext(_loop.Queued);
@@ -802,6 +809,14 @@ namespace NthLife.UI
         // 수능을 시작해요. 고른 성향을 바로 저장해요 (S3 ③).
         private void OnTrackPicked(string track)
         {
+            if (track == AdmissionPresenter.WorkKey)
+            {
+                _admissionSession.GoStraightToWork();
+                SaveLifeIfAllowed();
+                ShowEnrollResult();
+                return;
+            }
+
             _admissionSession.StartExam(track);
             SaveLifeIfAllowed();
             ShowExamArea();
@@ -925,6 +940,8 @@ namespace NthLife.UI
             MarkWork(summary);
             MarkEnding(summary);
             int bonus = SettleLife(summary, (long)Math.Max(0f, seconds));
+            summary.Record = string.Join("\n",
+                new[] { summary.Record, PhonePresenter.AlbumLine(_phone) }.Where(line => !string.IsNullOrEmpty(line)));
             _final.Bind(summary);
             _grade.SetCoins(_closet.Coins);
             _final.ShowCoins(bonus > 0 ? $"엔딩 코인 +{bonus} · 모은 코인 {_closet.Coins}" : string.Empty);

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using NUnit.Framework;
 using NthLife.DataModels;
 using NthLife.Gauges;
@@ -49,6 +50,71 @@ namespace NthLife.Tests
             }
 
             return false;
+        }
+
+        [Test] // 고른 할 일은 다음 장소 칸에서 해요. 못 하는 보기를 골라 두었으면 알아서 골라요 (게시판 1)
+        public void ReservedPlanIsDoneInTheNextPlaceSlot()
+        {
+            _session.AddMoney(10_000_000);
+            StartPlaceSlot(Place.Academy);
+            _loop.TickDay(); // 하루가 흐른 칸은 지금 고른 것을 바꾸지 않아요
+            List<ChoiceData> options = _loop.PlanOptions(Place.Academy);
+            Assert.That(options.Count, Is.GreaterThan(1));
+            _loop.Reserve(options[options.Count - 1]);
+            Assert.That(Wait(_loop.SlotLength + 1f), Is.True);
+            Assert.That(_loop.Begin(), Is.EqualTo(SlotKind.Place));
+            _loop.Arrive();
+            Assert.That(_loop.Pick.id, Is.EqualTo(options[options.Count - 1].id));
+            _loop.TickDay();
+            _loop.Reserve(new ChoiceData { id = "choice_none" });
+            Assert.That(Wait(_loop.SlotLength + 1f), Is.True);
+            Assert.That(_loop.Begin(), Is.EqualTo(SlotKind.Place));
+            _loop.Arrive();
+            Assert.That(_loop.Pick, Is.Not.Null);
+        }
+
+        [Test] // 해마다 시작 보기가 달라서, 늘 같은 보기만 나오거나 안 나오지 않아요 (게시판 1, 91차 666)
+        public void SchoolPlanOptionsDifferEachYear()
+        {
+            PrototypeRulesData rules = TestData.Rules(); // 외고 입학금을 낼 형편이 있어요
+            var session = new SchoolLifeSession(TestData.Choices(), TestData.Schools(), rules, new FakeRandom());
+            session.Start(4, "male", "school_foreign_language_high");
+            session.AddMoney(10_000_000);
+            var loop = new TownLoop(session, rules);
+            var shown = new List<List<string>>();
+            foreach (int slot in new[] { 2, 6, 10 })
+            {
+                PassSlots(session, loop, slot);
+                loop.Tap(Place.School);
+                shown.Add(loop.PlanOptions(Place.School).ConvertAll(choice => choice.id));
+            }
+
+            Assert.That(shown.TrueForAll(ids => ids.Count == 3), Is.True);
+            Assert.That(shown.Exists(ids => !ids.Contains("choice_high_reading")), Is.True);
+            Assert.That(shown.Exists(ids => ids.Contains("choice_high_coding_club")), Is.True);
+        }
+
+        // slot번 칸 앞까지 지나요. 게이지는 입원하지 않게 채워 둬요.
+        private static void PassSlots(SchoolLifeSession session, TownLoop loop, int slot)
+        {
+            while (session.SlotsDone < slot)
+            {
+                session.Gauges.Set(GaugeType.Stamina, 100);
+                session.Gauges.Set(GaugeType.Mental, 100);
+                session.Gauges.Set(GaugeType.Health, 100);
+                SlotKind kind = loop.Begin();
+                if (kind == SlotKind.Choice)
+                {
+                    session.Choose(loop.Slot.Affordable[0]);
+                    loop.Finish(Place.Home);
+                    continue;
+                }
+
+                loop.Arrive();
+                while (!loop.Tick(TownLoop.MaxStep))
+                {
+                }
+            }
         }
 
         [Test]

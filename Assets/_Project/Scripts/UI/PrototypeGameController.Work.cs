@@ -375,6 +375,7 @@ namespace NthLife.UI
             if (!_offlineRunning && PayLivingLoanIfJobSeeking(dayInSlot))
             {
                 _loop.Held = _session.EndedByDebt;
+                RefreshOpenMoneyMenu();
                 if (_finance.PaydayLivingRepaid > 0)
                 {
                     _grade.Hud.FloatMoney(UiText.LivingFloat(_finance.PaydayLivingRepaid)); // 월급이 없어 이 글자만 떠요
@@ -407,6 +408,19 @@ namespace NthLife.UI
             ShowPay(net);
             ShowLotteryResult(lottery);
             ShowFinanceNews();
+            if (net > 0 || GameCalendar.IsMonthEnd(slotInYear, dayInSlot))
+            {
+                RefreshOpenMoneyMenu(); // 월말에는 주가·이자·추첨이 바뀌어요
+            }
+        }
+
+        // 메뉴를 보는 동안에도 시간이 흘러서 값이 바뀐 날에 다시 그려요. 매일 그리면 누르던 버튼이 사라져요 (E-10).
+        private void RefreshOpenMoneyMenu()
+        {
+            if (_moneyMenu.gameObject.activeSelf)
+            {
+                RefreshMoneyMenu();
+            }
         }
 
         // 월급날 상환이 모자라면 날을 멈춰요: 카드는 마을이 보일 때 떠요(ShowPaydayLoanCard). 멈춘 동안은 판을 저장하지 않아서
@@ -456,6 +470,7 @@ namespace NthLife.UI
             ShowPay(_heldPay);
             _heldPay = 0;
             ShowFinanceNews();
+            RefreshOpenMoneyMenu();
         }
 
         // 월급이 들어온 날이면 돈 칩에 띄우고 첫 월급·누적 야근 같은 업적을 살펴요 (결정 32).

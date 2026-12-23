@@ -30,6 +30,51 @@ namespace NthLife.Save
         public void Restore(LifeData life) => _session.Restore(life.school);
     }
 
+    /// <summary>핸드폰을 담고 되살려요 (게시판 3-5, <c>life.phone_*</c>).</summary>
+    public sealed class PhoneSection : ILifeSection
+    {
+        private readonly Phone _phone;
+
+        public PhoneSection(Phone phone)
+        {
+            _phone = phone ?? throw new ArgumentNullException(nameof(phone));
+        }
+
+        /// <inheritdoc />
+        public string Name => "핸드폰";
+
+        /// <inheritdoc />
+        public void Capture(LifeData life) => _phone.Save(life);
+
+        /// <inheritdoc />
+        public void Restore(LifeData life) => _phone.Restore(life);
+    }
+
+    /// <summary>학교 사건을 담고 되살려요 (게시판 2, <c>life.school_events</c>). 직장 사건 섹션과 따로예요.</summary>
+    public sealed class SchoolEventsSection : ILifeSection
+    {
+        private readonly SchoolEvents _events;
+
+        /// <summary>담고 되살릴 사건을 받아요.</summary>
+        public SchoolEventsSection(SchoolEvents events)
+        {
+            _events = events ?? throw new ArgumentNullException(nameof(events));
+        }
+
+        /// <inheritdoc />
+        public string Name => "학교 사건";
+
+        /// <inheritdoc />
+        public void Capture(LifeData life)
+        {
+            life.school_events = _events.ToSave();
+            life.school_events_done = _events.Done;
+        }
+
+        /// <inheritdoc />
+        public void Restore(LifeData life) => _events.Restore(life.school_events, life.school_events_done);
+    }
+
     /// <summary>
     /// 학교 세션의 칸 중간 값(지금 칸의 보기 id, 쌓는 효과)을 담고 되살려요 (<c>life.school_slot</c>). 보기 id를 찾으니
     /// 대학이 더한 보기까지 붙은 뒤인 대학·취준·직장 다음 차례에 등록해요 (S14).

@@ -327,10 +327,17 @@ namespace NthLife.UI
             OpenMoneyMenu(_moneyTab);
         }
 
-        // [돈]·[메뉴]·옷장·업적을 닫아 노후에 아무 팝업도 없으면 노후 화면을 다시 띄워요 (결정 496). Update가 불러요.
+        // 카드를 접고 핸드폰을 열어요. 카드의 어두운 배경이 핸드폰 버튼을 가려요.
+        private void OpenPhoneFromOldAge()
+        {
+            _workCard.Hide();
+            ShowPhone(PhoneApp.Home);
+        }
+
+        // [돈]·[메뉴]·옷장·업적·핸드폰을 닫아 노후에 아무 팝업도 없으면 노후 화면을 다시 띄워요 (결정 496). Update가 불러요.
         private void ReturnToOldAge()
         {
-            if (Retired && LifeStarted && _grade.gameObject.activeSelf && !PopupOpen())
+            if (Retired && LifeStarted && _grade.gameObject.activeSelf && !PopupOpen() && !PhoneOpen)
             {
                 NextSlot();
             }

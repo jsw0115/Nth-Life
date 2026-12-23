@@ -70,6 +70,7 @@ namespace NthLife.UI
                 return;
             }
 
+            DropChoices(); // 고르는 중에 내렸어도 꺼 둔 시간은 사라지지 않게 접고 진행해요
             FoldFamilyCard();
             if (!TimeRuns() || ShowMoveCardIfDue() || (FamilyStopsDue && ShowFamilyCardIfDue()))
             {

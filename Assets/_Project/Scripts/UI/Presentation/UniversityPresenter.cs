@@ -80,6 +80,11 @@ namespace NthLife.UI
                 lines.Add(Line("집에서 내 줘요", bill.FamilyHelp));
             }
 
+            if (bill.Merit > 0)
+            {
+                lines.Add(Line("성적 장학금", bill.Merit));
+            }
+
             lines.Add(Line("낼 돈", bill.NetTuition));
         }
 
@@ -220,7 +225,8 @@ namespace NthLife.UI
                         + WonChange(-UniversityRules.StudyAbroadCost);
                 default:
                     return $"알바 1년 · {WonChange(UniversityRules.PartTimeYearPay)} · "
-                        + $"체력 {UiText.Signed(UniversityRules.PartTimeYearStamina)}";
+                        + $"체력 {UiText.Signed(UniversityRules.PartTimeYearStamina)} · "
+                        + $"경력 +{HiringRules.PartTimeYearCareer}%p";
             }
         }
 

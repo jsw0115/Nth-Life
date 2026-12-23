@@ -42,8 +42,9 @@ namespace NthLife.Life
         /// 값을 받아 만들어요.
         /// </summary>
         public TermBill(int tuition, int scholarship, int familyHelp, int netTuition, int maxLivingLoan,
-            bool mustBorrowTuition)
+            bool mustBorrowTuition, int merit = 0)
         {
+            Merit = merit;
             Tuition = tuition;
             Scholarship = scholarship;
             FamilyHelp = familyHelp;
@@ -58,7 +59,9 @@ namespace NthLife.Life
         public int Scholarship { get; }
         /// <summary>집에서 내 주는 돈 (결정 659).</summary>
         public int FamilyHelp { get; }
-        /// <summary>낼 돈 (등록금 − 장학금 − 집에서 주는 돈).</summary>
+        /// <summary>바로 앞 학기가 A면 붙는 성적 장학금. 없으면 0이에요 (91차 668).</summary>
+        public int Merit { get; }
+        /// <summary>낼 돈 (등록금 − 국가장학금 − 집에서 주는 돈 − 성적 장학금).</summary>
         public int NetTuition { get; }
         /// <summary>받을 수 있는 생활비 대출 상한.</summary>
         public int MaxLivingLoan { get; }
@@ -80,6 +83,10 @@ namespace NthLife.Life
         private readonly FamilyEventDirector _family;
         private int _offerSlot = -1;
         private int _billSlot = -1;
+        private int _refusedSlot = -1; // 휴학을 거절한 칸 (게시판 6)
+        private int _gradePoints; // 학기 학점 점수 합 (게시판 22)
+        private int _gradeTerms;
+        private int _lastPoints; // 바로 앞 학기 점수. A면 다음 학기에 장학금이 더해져요
         private readonly List<LeaveKind> _leaveKinds = new List<LeaveKind>();
 
         /// <summary>
@@ -94,6 +101,29 @@ namespace NthLife.Life
             // 칸마다 굴리는 확률은 한 해 4칸에 맞춰 줄여서 한 해 확률을 3칸 때와 같게 해요 (결정 406).
             _family = new FamilyEventDirector(random, SlotWeight.PerSlotChance(UniversityRules.MeetChance),
                 SlotWeight.PerSlotChance(UniversityRules.BreakupChance));
+            _school.SlotCompleted += GradeTerm;
+        }
+
+        /// <summary>학기 칸이 끝나 학점이 매겨질 때 불러요 (학점 글자).</summary>
+        public event Action<char> TermGraded;
+
+        /// <summary>졸업 학점 글자예요. 학기를 아직 하나도 안 마쳤으면 null이에요.</summary>
+        public char? Grade =>
+            _gradeTerms == 0 ? (char?)null : UniversityRules.GradeLetter((double)_gradePoints / _gradeTerms);
+
+        // 1학기·2학기 칸만 세요. 방학·휴학·계절학기는 안 세요 (게시판 22).
+        private void GradeTerm(ChoiceData choice)
+        {
+            int inYear = (_school.SlotsDone - 1) % GameCalendar.SlotsPerYear;
+            if (!Started || _school.Stage != UniversityStage || (inYear != 0 && inYear != 2))
+            {
+                return;
+            }
+
+            _lastPoints = UniversityRules.TermPoints(choice);
+            _gradePoints += _lastPoints;
+            _gradeTerms++;
+            TermGraded?.Invoke(UniversityRules.GradeLetter(_lastPoints));
         }
 
         /// <summary>시작했는지.</summary>
@@ -127,6 +157,9 @@ namespace NthLife.Life
         // 종류를 모르는 휴학 가운데 병역이 아닌 수예요. 옛 세이브는 병역을 마쳤으면 그중 하나를 병역으로 쳐요 (게시판 10).
         private int UnknownOwnLeaves => LeaveCount - _leaveKinds.Count
             - (MilitaryServed && !_leaveKinds.Contains(LeaveKind.Military) ? 1 : 0);
+
+        /// <summary>알바 1년 휴학을 한 적이 있는지. 취업 합격률의 경력으로 쳐요 (게시판 23).</summary>
+        public bool PartTimeYearTaken => _leaveKinds.Contains(LeaveKind.PartTimeYear);
 
         /// <summary>병역을 마쳤는지.</summary>
         public bool MilitaryServed { get; private set; }
@@ -180,7 +213,7 @@ namespace NthLife.Life
         }
 
         /// <summary>
-        /// 지금 처리할 일을 돌려줘요. 한 해의 첫 칸에는 휴학 제안(두 번 쉬었으면 건너뜀), 학기 칸(한 해 칸 4개 중
+        /// 지금 처리할 일을 돌려줘요. 한 해의 첫 칸에는 휴학 제안(첫해와 거절한 다음 해, 두 번 쉬었으면 건너뜀), 학기 칸(한 해 칸 4개 중
         /// 1학기·2학기)의 시작에는 등록금이 와요. 여름방학·겨울방학 칸에는 청구가 없어요 (결정 394). 끝났거나 조기
         /// 종료한 판은 늘 None이에요. 값은 바꾸지 않아요.
         /// </summary>
@@ -194,13 +227,38 @@ namespace NthLife.Life
 
             int slot = _school.SlotsDone;
             int inYear = slot % GameCalendar.SlotsPerYear;
-            if (inYear == 0 && _offerSlot != slot && LeaveCount < UniversityRules.MaxLeaves)
+            if (CanTakeLeave && AsksLeave(slot))
             {
                 return CampusStep.LeaveOffer;
             }
 
             bool termStart = inYear == 0 || inYear == 2;
             return termStart && _billSlot != slot ? CampusStep.TermBill : CampusStep.None;
+        }
+
+        // 휴학할 수 있는 때: 해의 첫 칸에서 등록금을 내기 전, 그 칸에 아직 정하지 않았고 횟수가 남았을 때예요.
+        private bool CanTakeLeave
+        {
+            get
+            {
+                bool studying = Started && _school.Stage == UniversityStage && !_school.IsEarlyEnded
+                    && !_school.IsSchoolLifeComplete && !_school.IsSpanRunning;
+                int slot = _school.SlotsDone;
+                return studying && slot % GameCalendar.SlotsPerYear == 0 && _offerSlot != slot && _billSlot != slot
+                    && LeaveCount < UniversityRules.MaxLeaves;
+            }
+        }
+
+        // 휴학은 첫해에 묻지 않고, 거절하면 한 해 쉬었다 물어요 (게시판 6).
+        private bool AsksLeave(int slot) => slot >= _school.HighSchoolSlots + GameCalendar.SlotsPerYear
+            && (_refusedSlot < 0 || slot - _refusedSlot >= 2 * GameCalendar.SlotsPerYear);
+
+        private void RequireLeaveTime()
+        {
+            if (!CanTakeLeave)
+            {
+                throw new InvalidOperationException("지금은 휴학을 정할 때가 아니에요.");
+            }
         }
 
         /// <summary>
@@ -211,9 +269,14 @@ namespace NthLife.Life
             int scholarship = UniversityRules.ScholarshipPerTerm(_school.WealthTier);
             int rest = Math.Max(0, UniversityRules.TuitionPerTerm - scholarship);
             int family = UniversityRules.FamilyHelp(_school.WealthTier, rest);
-            int net = rest - family;
+            // 집에서 주는 몫을 먼저 빼고, 성적 장학금은 남은 돈까지만 붙어요 (결정 659·668).
+            int merit = _lastPoints == UniversityRules.GradeAPoints
+                ? Math.Min(UniversityRules.MeritScholarship, rest - family)
+                : 0;
+            int net = rest - family - merit;
             return new TermBill(UniversityRules.TuitionPerTerm, scholarship, family, net,
-                UniversityRules.LivingLoanPerTerm, net > 0 && _school.Money < net); // 낼 돈이 없으면 빚이 있어도 빌리지 않아요
+                UniversityRules.LivingLoanPerTerm, net > 0 && _school.Money < net, // 낼 돈이 없으면 빚이 있어도 빌리지 않아요
+                merit: merit);
         }
 
         /// <summary>
@@ -310,7 +373,7 @@ namespace NthLife.Life
         /// </summary>
         public SpanLoop StartLeave(LeaveKind kind)
         {
-            RequireStep(CampusStep.LeaveOffer);
+            RequireLeaveTime();
             if (!LeaveOptions().Contains(kind))
             {
                 throw new ArgumentException("지금 고를 수 없는 휴학이에요.", nameof(kind));
@@ -330,8 +393,8 @@ namespace NthLife.Life
         /// </summary>
         public void DeclineLeave()
         {
-            RequireStep(CampusStep.LeaveOffer);
-            _offerSlot = _school.SlotsDone;
+            RequireLeaveTime();
+            _offerSlot = _refusedSlot = _school.SlotsDone;
         }
 
         /// <summary>
@@ -385,7 +448,11 @@ namespace NthLife.Life
                 leave_kinds = _leaveKinds.ConvertAll(kind => (int)kind),
                 military_served = MilitaryServed,
                 offer_slot = _offerSlot,
+                refused_slot = _refusedSlot,
                 bill_slot = _billSlot,
+                grade_points = _gradePoints,
+                grade_terms = _gradeTerms,
+                grade_last = _lastPoints,
                 dating = Dating,
                 breakups = Breakups,
             };
@@ -415,7 +482,12 @@ namespace NthLife.Life
                 .Where(kind => Enum.IsDefined(typeof(LeaveKind), kind)).Select(kind => (LeaveKind)kind));
             MilitaryServed = data.military_served;
             _offerSlot = data.offer_slot;
+            _refusedSlot = data.refused_slot;
             _billSlot = data.bill_slot;
+            // 학점은 덤이라 이상한 값은 버리고 0부터 다시 세요. 옛 세이브도 불러온 뒤 학기부터 세요.
+            _gradeTerms = Math.Max(0, data.grade_terms);
+            _gradePoints = _gradeTerms > 0 ? Math.Max(0, data.grade_points) : 0;
+            _lastPoints = Math.Max(0, data.grade_last);
             _family.Restore(data.dating, data.breakups);
         }
 
@@ -439,9 +511,9 @@ namespace NthLife.Life
         private void CheckSave(UniversitySaveData data)
         {
             bool counted = data.leave_count >= 0 && data.leave_count <= UniversityRules.MaxLeaves && data.breakups >= 0
-                && data.offer_slot >= -1 && data.bill_slot >= -1;
+                && data.offer_slot >= -1 && data.bill_slot >= -1 && data.refused_slot >= -1;
             bool fresh = data.leave_count == 0 && !data.military_served && data.offer_slot == -1
-                && data.bill_slot == -1 && !data.dating && data.breakups == 0
+                && data.bill_slot == -1 && data.refused_slot == -1 && !data.dating && data.breakups == 0
                 && string.IsNullOrEmpty(data.university_id) && string.IsNullOrEmpty(data.major_id);
             bool known = _table.universities.Any(u => u.id == data.university_id)
                 && _table.majors.Any(m => m.id == data.major_id);
@@ -523,14 +595,6 @@ namespace NthLife.Life
         {
             _family.Decline();
             _school.AddGauge(GaugeType.Mental, -gained);
-        }
-
-        private void RequireStep(CampusStep expected)
-        {
-            if (NextStep() != expected)
-            {
-                throw new InvalidOperationException("지금은 할 수 없는 일이에요.");
-            }
         }
 
         // 휴학 한 해 동안 쌓을 게이지·돈 변화 합이에요 (예전에 즉시 적용하던 값과 같아요).

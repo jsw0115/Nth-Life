@@ -16,10 +16,10 @@ namespace NthLife.UI.Tests
         public void SetUp() => _account = new AccountData();
 
         [Test]
-        public void ScreenHasEighteenLinesInOrder()
+        public void ScreenHasNineteenLinesInOrder()
         {
             AchievementScreenData data = AchievementPresenter.Screen(_account);
-            Assert.That(data.Lines.Count, Is.EqualTo(17), "켜지지 않은 업적은 빼요 (게시판 33)");
+            Assert.That(data.Lines.Count, Is.EqualTo(19), "켜지지 않은 업적은 빼요 (게시판 33)");
             Assert.That(data.Lines[0].Name, Is.EqualTo("회사의 등불"));
             Assert.That(data.Lines[0].Condition, Is.EqualTo("누적 야근 50번"));
             Assert.That(data.Lines.Any(l => l.Done), Is.False);
@@ -33,6 +33,13 @@ namespace NthLife.UI.Tests
             Assert.That(data.Lines[0].Done, Is.True);
             Assert.That(data.Lines[0].Reward, Is.EqualTo("환생석 5 · 칭호"));
             Assert.That(data.Lines.Count(l => l.Done), Is.EqualTo(1));
+        }
+
+        [Test] // "학교의 인싸"는 이번 판의 사건 수를 보여 줘요 (게시판 34)
+        public void SchoolStarShowsProgress()
+        {
+            var data = AchievementPresenter.Screen(_account, null, schoolEvents: 2);
+            Assert.That(data.Lines.Single(l => l.Name == "학교의 인싸").Progress, Is.EqualTo("2/5"));
         }
 
         // 셀 수 있는 업적은 지금 값을 보여 줘요. 받은 줄과 셀 수 없는 줄은 비어요 (게시판 34).

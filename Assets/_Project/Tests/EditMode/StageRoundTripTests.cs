@@ -49,11 +49,11 @@ namespace NthLife.Tests
             return school;
         }
 
-        // 수능 네 영역은 0.5로 보고, 그 뒤 합격 판정용 값을 이어서 줘요.
+        // [맡기기] 놀이 점수는 65로 보고, 합격 판정용 값을 줘요.
         private static AdmissionSession NewAdmission(SchoolLifeSession school, params double[] afterExam)
         {
-            double[] values = new[] { 0.5, 0.5, 0.5, 0.5 }.Concat(afterExam).ToArray();
-            return new AdmissionSession(school, TestData.Schools(), TestData.Universities(), new FakeRandom(values));
+            return new AdmissionSession(
+                school, TestData.Schools(), TestData.Universities(), new FakeRandom(afterExam), new PlayRandom());
         }
 
         private static UniversitySession NewUniversity(Stage stage, IRandom random = null) => new UniversitySession(
@@ -320,9 +320,14 @@ namespace NthLife.Tests
             AssertSameStage(source, revived);
         }
 
-        // 1: 휴학 거절, 2: 등록금도 냄, 3: 그 칸과 여름 칸을 지나 2학기 앞.
+        // 휴학은 첫해에 묻지 않아서(게시판 6) 한 해를 지난 2학년 처음부터 봐요. 1: 휴학 거절, 2: 등록금도 냄, 3: 그 칸과 여름 칸을 지나 2학기 앞.
         private static void Reach(Stage stage, int progress)
         {
+            for (int i = 0; i < GameCalendar.SlotsPerYear; i++)
+            {
+                stage.School.Choose(stage.School.BeginSlot().Affordable[0]);
+            }
+
             if (progress >= 1)
             {
                 stage.University.DeclineLeave();

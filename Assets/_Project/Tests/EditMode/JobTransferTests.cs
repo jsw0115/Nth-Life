@@ -44,7 +44,7 @@ namespace NthLife.Tests
         private AdmissionSession SkippedCollege()
         {
             var admission = new AdmissionSession(_school, TestData.Schools(), TestData.Universities(),
-                new FakeRandom(0.5, 0.5, 0.5, 0.5, 0.0));
+                new FakeRandom(0.0), new PlayRandom());
             admission.ChooseTrack("science");
             admission.ContinueToPath();
             admission.SkipCollege();

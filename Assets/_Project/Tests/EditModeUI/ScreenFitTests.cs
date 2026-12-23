@@ -987,6 +987,101 @@ namespace NthLife.UI.Tests
         }
 
         // 졸업 뒤 화면 4개: 가장 긴 내용(S 등급이라 대학 6곳, 가산 줄)으로 넘치지 않는지 봐요.
+        [Test] // 취업학교의 [바로 취업]까지 카드 네 장이 들어가요 (게시판 82)
+        public void VocationalTrackPickFits()
+        {
+            _session = new SchoolLifeSession(_choices, TestData.Schools(), TestData.Rules(), new FakeRandom());
+            _session.Start(4, "female", AdmissionSession.VocationalSchoolId);
+            PlayToEnd();
+            var admission = new AdmissionSession(
+                _session, TestData.Schools(), TestData.Universities(), new FakeRandom(), new PlayRandom());
+            var presenter = new AdmissionPresenter(
+                _session, admission, TestData.Rules(), TestData.Schools(), TestData.Universities());
+            TrackPickScreenData data = presenter.TrackPick(key => { });
+            Assert.That(data.Tracks.Count, Is.EqualTo(4));
+            TrackPickView track = Build<TrackPickView>();
+            track.Bind(data);
+            AssertFits(track);
+        }
+
+        // 핸드폰 버튼과 할 일 줄은 장면 틀 안에 들어가고 겹치지 않아요 (게시판 1·3-5, 설계 12장).
+        [Test]
+        public void PhoneButtonAndPlanBarFitTheScene()
+        {
+            GradeView view = Build<GradeView>();
+            view.Bind(_presenter.Grade(false));
+            AssertFits(view);
+            PlacePlanBar bar = PlacePlanBar.Create(_ui, view.Map.Frame);
+            bar.Show(new[] { "여름방학 학원 특강", "미술 도구로 그리기", "스터디룸 공부" }
+                .Select(title => new CardButton { Label = title, Click = () => { } }).ToList());
+            PhoneView phone = PhoneView.Create(_ui, view.Map.Frame);
+            phone.SetBadge(12);
+            LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)bar.transform);
+            List<Rect> parts = bar.GetComponentsInChildren<Button>().Concat(phone.GetComponentsInChildren<Button>())
+                .Select(button => In(view.Map.Frame, (RectTransform)button.transform)).ToList();
+            Assert.That(parts.Count, Is.EqualTo(4));
+            for (int i = 0; i < parts.Count; i++)
+            {
+                AssertContains(view.Map.Frame.rect, parts[i]);
+                Assert.That(parts.Skip(i + 1).Any(other => other.Overlaps(parts[i])), Is.False, "버튼이 겹쳐요");
+            }
+
+            AssertTextsFitButtons(bar.GetComponentsInChildren<Button>());
+            AssertWordsWhole(view);
+        }
+
+        [Test] // 가장 낮은 장면 틀(172)에서도 뒤로·닫기가 안에 있고 목록이 한 칸 넘게 보여요 (게시판 3-5)
+        public void PhonePanelFitsTheShortestScene()
+        {
+            var frame = new GameObject("frame", typeof(RectTransform)).GetComponent<RectTransform>();
+            frame.SetParent(_root.transform, false);
+            frame.sizeDelta = new Vector2(UiFactory.Px(336f), UiFactory.Px(172f));
+            PhoneView phone = PhoneView.Create(_ui, frame);
+            phone.Show(PhonePresenter.Home(12, 9, app => { }));
+            var panel = (RectTransform)phone.transform.Find("핸드폰 화면");
+            for (int i = 0; i < 3; i++)
+            {
+                LayoutRebuilder.ForceRebuildLayoutImmediate(panel); // 배치 그룹이 있는 칸에서 다시 잡아요
+            }
+
+            foreach (string label in new[] { "뒤로", "닫기" })
+            {
+                Button head = phone.GetComponentsInChildren<Button>()
+                    .First(b => b.GetComponentInChildren<TMP_Text>().text == label);
+                AssertContains(frame.rect, In(frame, (RectTransform)head.transform));
+            }
+
+            ScrollRect list = phone.GetComponentInChildren<ScrollRect>();
+            Assert.That(((RectTransform)list.transform).rect.height,
+                Is.GreaterThanOrEqualTo(UiFactory.Px(PhoneView.ButtonSize)));
+        }
+
+        private static Rect In(RectTransform parent, RectTransform child)
+        {
+            var corners = new Vector3[4];
+            child.GetWorldCorners(corners);
+            Vector3 min = parent.InverseTransformPoint(corners[0]);
+            Vector3 max = parent.InverseTransformPoint(corners[2]);
+            return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+        }
+
+        private static void AssertContains(Rect outer, Rect inner)
+        {
+            Assert.That(inner.xMin >= outer.xMin - 1f && inner.xMax <= outer.xMax + 1f
+                && inner.yMin >= outer.yMin - 1f && inner.yMax <= outer.yMax + 1f, Is.True, $"{inner} 밖 {outer}");
+        }
+
+        private static void AssertTextsFitButtons(IEnumerable<Button> buttons)
+        {
+            foreach (Button button in buttons)
+            {
+                TMP_Text text = button.GetComponentInChildren<TMP_Text>();
+                text.ForceMeshUpdate();
+                Assert.That(text.preferredHeight, Is.LessThanOrEqualTo(((RectTransform)button.transform).rect.height),
+                    text.text);
+            }
+        }
+
         private AdmissionPresenter AfterSchool(int grade)
         {
             PlayToEnd();
@@ -996,7 +1091,7 @@ namespace NthLife.UI.Tests
             }
 
             var admission = new AdmissionSession(
-                _session, TestData.Schools(), TestData.Universities(), new FakeRandom(0.5, 0.5, 0.5, 0.5));
+                _session, TestData.Schools(), TestData.Universities(), new FakeRandom(), new PlayRandom());
             admission.ChooseTrack("science");
             _admission = admission;
             return new AdmissionPresenter(
@@ -2541,6 +2636,9 @@ namespace NthLife.UI.Tests
             Action none = () => { };
             popup.Bind(MenuPresenter.Menu(999999, none, none, none, none, none, none, none,
                 new CardButton { Label = "은퇴하기" }));
+            Assert.That(popup.GetComponentsInChildren<ClayButton>().Length, Is.EqualTo(8));
+            AssertCardFits(popup);
+            popup.Bind(MenuPresenter.Menu(999999, none, none, none, none, none, none, none, phone: none));
             Assert.That(popup.GetComponentsInChildren<ClayButton>().Length, Is.EqualTo(8));
             AssertCardFits(popup);
         }

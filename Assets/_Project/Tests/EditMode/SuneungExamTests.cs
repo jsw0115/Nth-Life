@@ -41,7 +41,7 @@ namespace NthLife.Tests
         }
 
         private static AdmissionSession Admission(SchoolLifeSession school) => new AdmissionSession(
-            school, TestData.Schools(), TestData.Universities(), new FakeRandom(0.5, 0.5, 0.5, 0.5));
+            school, TestData.Schools(), TestData.Universities(), new FakeRandom(), new PlayRandom());
 
         private static AdmissionSession Revive(SchoolLifeSession school, AdmissionSaveData data)
         {
@@ -55,10 +55,8 @@ namespace NthLife.Tests
         {
             SchoolLifeSession school = FinishedSchool();
             SetAbilities(school, 30);
-            var random = new FakeRandom(0.99);
-            Assert.That(SuneungSystem.AreaScore(school.Gauges, SuneungRules.Science, 0, 80, random), Is.EqualTo(55));
-            Assert.That(SuneungSystem.AreaScore(school.Gauges, SuneungRules.Science, 0, 0, random), Is.EqualTo(15));
-            Assert.That(random.Remaining, Is.EqualTo(1), "직접 푼 영역은 무작위를 뽑지 않아요");
+            Assert.That(SuneungSystem.AreaScore(school.Gauges, SuneungRules.Science, 0, 80), Is.EqualTo(55));
+            Assert.That(SuneungSystem.AreaScore(school.Gauges, SuneungRules.Science, 0, 0), Is.EqualTo(15));
         }
 
         [Test]
@@ -157,8 +155,9 @@ namespace NthLife.Tests
             AdmissionSession revived = Revive(school, old);
             Assert.That(revived.Phase, Is.EqualTo(phase));
             Assert.That(revived.Exam.Grade, Is.EqualTo("B"));
-            Assert.That(revived.Exam.OldScale, Is.True);
-            Assert.That(Revive(school, revived.ToSave()).Exam.OldScale, Is.True, "다시 저장해도 옛 수능이에요");
+            Assert.That(revived.Exam.CutVersion, Is.EqualTo(SuneungRules.OldScaleCuts));
+            Assert.That(Revive(school, revived.ToSave()).Exam.CutVersion, Is.EqualTo(SuneungRules.OldScaleCuts),
+                "다시 저장해도 옛 수능이에요");
             if (phase == AdmissionPhase.PickPath)
             {
                 MajorOption arts = revived.MajorOptions().Single(o => o.Major.id == "major_arts");
@@ -191,12 +190,12 @@ namespace NthLife.Tests
         }
 
         [Test]
-        public void NewExamIsNotOldScaleAfterRestore()
+        public void NewExamKeepsTheNewestCutsAfterRestore()
         {
             SchoolLifeSession school = FinishedSchool();
             AdmissionSession admission = Admission(school);
             admission.ChooseTrack(SuneungRules.Science);
-            Assert.That(Revive(school, admission.ToSave()).Exam.OldScale, Is.False);
+            Assert.That(Revive(school, admission.ToSave()).Exam.CutVersion, Is.EqualTo(SuneungRules.NewestCuts));
         }
 
         [Test]
@@ -237,12 +236,56 @@ namespace NthLife.Tests
             return revived;
         }
 
+        // 컷 올리기 전(놀이는 있던) 수능은 cut_version 칸이 없고 new_cuts만 참이에요 (91차 665).
+        [Test]
+        public void PlayCutsExamKeepsItsCuts()
+        {
+            SchoolLifeSession school = FinishedSchool();
+            SetAbilities(school, 30);
+            string json = "{\"life\":{\"education\":{\"admission\":{\"phase\":" + (int)AdmissionPhase.PickPath
+                + ",\"track\":\"arts\",\"has_exam\":true,\"exam\":{\"track\":\"arts\",\"korean\":30,\"math\":30,"
+                + "\"english\":30,\"inquiry\":30,\"score\":40.4,\"grade\":\"C\",\"new_cuts\":true}}}}}";
+            AdmissionSaveData old = new TestSaveSerializer().FromJson(json).life.education.admission;
+            AdmissionSession revived = Revive(school, old);
+            Assert.That(revived.Exam.CutVersion, Is.EqualTo(SuneungRules.PlayCuts));
+            MajorOption arts = revived.MajorOptions().Single(o => o.Major.id == "major_arts");
+            Assert.That(arts.Grade, Is.EqualTo("C"), "실기와 섞은 35.2점은 그때 C, 새 컷(B 35.0)이면 B");
+            AdmissionSaveData again = revived.ToSave();
+            Assert.That((again.exam.new_cuts, again.exam.cut_version), Is.EqualTo((true, 0)));
+        }
+
+        // 맡긴 놀이 점수는 시험마다 한 번만 뽑고 저장해요 (91차 670).
+        [Test]
+        public void DelegatedPlayIsDrawnOncePerExam()
+        {
+            SchoolLifeSession school = FinishedSchool();
+            SetAbilities(school, 30);
+            var plays = new PlayRandom();
+            var admission = new AdmissionSession(
+                school, TestData.Schools(), TestData.Universities(), new FakeRandom(), plays);
+            admission.StartExam(SuneungRules.Science);
+            admission.FinishArea(0, null);
+            AdmissionSaveData mid = admission.ToSave();
+            Assert.That(mid.delegate_play, Is.EqualTo(65));
+            var revived = new AdmissionSession(
+                school, TestData.Schools(), TestData.Universities(), new FakeRandom(), plays);
+            revived.Restore(mid);
+            for (int area = 1; area < SuneungRules.Areas; area++)
+            {
+                revived.FinishArea(area, null);
+            }
+
+            Assert.That(plays.Calls, Is.EqualTo(1));
+            Assert.That((revived.Exam.Korean, revived.Exam.Math), Is.EqualTo((48, 48)), "(65 + 30) ÷ 2");
+        }
+
         [Test]
         public void RivalSharesTheExamScale()
         {
             Rival rival = Rival.From(new RivalSaveData { name = "바다", score = 40 });
-            Assert.That(rival.ExamScore(true), Is.EqualTo(40), "옛 수능 옆에는 옛 점수예요");
-            Assert.That(rival.ExamScore(false), Is.EqualTo(SuneungSystem.Estimate(40)));
+            Assert.That(rival.ExamScore(SuneungRules.OldScaleCuts), Is.EqualTo(40), "옛 수능 옆에는 옛 점수예요");
+            Assert.That(rival.ExamScore(SuneungRules.PlayCuts), Is.EqualTo(55), "그때 본 수능 옆에는 그때 식이에요");
+            Assert.That(rival.ExamScore(SuneungRules.NewestCuts), Is.EqualTo(53));
             Assert.That(rival.MockScore, Is.EqualTo(SuneungSystem.Estimate(28)));
         }
     }

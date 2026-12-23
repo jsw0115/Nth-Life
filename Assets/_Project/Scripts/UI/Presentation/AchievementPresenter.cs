@@ -72,7 +72,7 @@ namespace NthLife.UI
         /// 계정의 출석·환생석·칭호·업적 18줄이에요. 칭호 칩을 누르면 tapTitle(칭호 이름)을 불러요 (결정 381).
         /// </summary>
         public static AchievementScreenData Screen(
-            AccountData account, Action<string> tapTitle, WorkSession work = null)
+            AccountData account, Action<string> tapTitle, WorkSession work = null, int schoolEvents = 0)
         {
             var attendance = new Attendance(account);
             var book = new AchievementBook(account);
@@ -87,26 +87,27 @@ namespace NthLife.UI
                 data.TitleChips.Add(Chip(title, title == book.WornTitle, tapTitle));
             }
 
-            AddLines(data, book, account, work);
+            AddLines(data, book, account, work, schoolEvents);
             return data;
         }
 
         private static void AddLines(
-            AchievementScreenData data, AchievementBook book, AccountData account, WorkSession work)
+            AchievementScreenData data, AchievementBook book, AccountData account, WorkSession work,
+            int schoolEvents)
         {
             foreach (AchievementRow row in AchievementTable.All)
             {
                 if (row.TurnedOnBy == null || book.Has(row.Id)) // 아직 안 켜진 업적은 숨겨요 (게시판 33)
                 {
                     AchievementLine line = Line(row, book.Has(row.Id));
-                    line.Progress = line.Done ? string.Empty : Progress(row.Id, account, work);
+                    line.Progress = line.Done ? string.Empty : Progress(row.Id, account, work, schoolEvents);
                     data.Lines.Add(line);
                 }
             }
         }
 
-        // 셀 수 있는 업적의 지금 값과 목표예요. 직장 값은 지금 판의 것이에요 (게시판 34).
-        private static string Progress(string id, AccountData account, WorkSession work)
+        // 셀 수 있는 업적의 지금 값과 목표예요. 직장·학교 값은 지금 판의 것이에요 (게시판 34).
+        private static string Progress(string id, AccountData account, WorkSession work, int schoolEvents)
         {
             switch (id)
             {
@@ -120,6 +121,7 @@ namespace NthLife.UI
                 case AchievementTable.EndingCollector:
                     string[] endings = Enum.GetNames(typeof(EndingKind));
                     return Of(endings.Count(account.badges.Contains), endings.Length);
+                case AchievementTable.SchoolStar: return Of(schoolEvents, AchievementJudge.SchoolEventGoal);
                 default: return string.Empty;
             }
         }

@@ -8,7 +8,7 @@ namespace NthLife.UI
 {
     /// <summary>
     /// [돈] 메뉴와 돈 소식을 직장 마을에 이어요 (구현계획_돈메뉴 Task 6, 결정 140·141·143·354·370). 직장을 시작하면 돈 세션이
-    /// 생기고, HUD 돈 칩을 누르면 메뉴가 열려요. 메뉴와 소식 카드가 떠 있는 동안은 PopupOpen이라 날짜가 흐르지 않아요.
+    /// 생기고, HUD 돈 칩을 누르면 메뉴가 열려요. 소식 카드가 떠 있는 동안은 날짜가 흐르지 않고, 메뉴를 보는 동안은 흘러요 (E-10).
     /// 소식(폭락·적금 만기·복권 1·2등)은 카드로 한 장씩 차례로 떠요. 돈 메뉴 버튼은 모두 Guarded로 한 번만 처리해요.
     /// </summary>
     public sealed partial class PrototypeGameController
@@ -170,8 +170,8 @@ namespace NthLife.UI
                 Join = monthly => Guarded(() => OnMoneyJoin(monthly)),
                 Cancel = () => Guarded(OnMoneyCancel),
                 Select = stock => Guarded(() => OnMoneySelect(stock)),
-                Buy = budget => Guarded(() => OnMoneyBuy(budget)),
-                SellHalfOrAll = all => Guarded(() => OnMoneySell(all)),
+                Buy = budget => Guarded(() => ConfirmBuy(budget)),
+                SellHalfOrAll = all => Guarded(() => ConfirmSell(all)),
                 Newspaper = on => Guarded(() => OnMoneyNewspaper(on)),
                 Ticket = () => Guarded(OnMoneyTicket),
                 Move = stage => Guarded(() => OnHouseMove(stage)),
@@ -193,19 +193,50 @@ namespace NthLife.UI
         private void OnMoneyTake(long amount) => AfterMoneyAction(_finance.TakeDeposit(amount));
 
         // 적금은 달마다 나가는 돈이라 한 번 더 물어요 (게시판 57).
-        private void OnMoneyJoin(int monthly) => ShowCard(new WorkCardData
+        private void OnMoneyJoin(int monthly) => ShowConfirm("적금", $"다달이 {UiText.Number(monthly)}원씩 넣을까요?",
+            "가입하기", () => AfterMoneyAction(_finance.JoinSaving(monthly)));
+
+        // 주식 사고팔기도 한 번 더 물어요. 메뉴를 보는 동안 흐르던 시간이 이 카드에서는 멈춰요 (결정 586, E-10).
+        private void ConfirmBuy(long budget) => ShowConfirm("주식",
+            $"{SelectedStockName} 주식을 {UiText.Won(budget)}어치 살까요?", "사기", () => OnMoneyBuy(budget));
+
+        private void ConfirmSell(bool all) => ShowConfirm("주식",
+            $"{SelectedStockName} 주식을 {(all ? "모두" : "절반")} 팔까요?", "팔기", () => OnMoneySell(all));
+
+        private string SelectedStockName => _finance.Market.Stocks[_moneyPresenter.SelectedStock].Name;
+
+        private bool _confirming; // 지금 카드가 확인 카드예요. 접어도 잃는 것이 없어요
+
+        private void ShowConfirm(string title, string message, string label, Action confirm, Action back = null)
         {
-            Title = "적금", Message = $"다달이 {UiText.Number(monthly)}원씩 넣을까요?",
-            Buttons = new List<CardButton>
+            ShowCard(new WorkCardData
             {
-                WorkEventPresenter.Button("가입하기", () => Guarded(() =>
+                Title = title, Message = message,
+                Buttons = new List<CardButton>
                 {
-                    _workCard.Hide();
-                    AfterMoneyAction(_finance.JoinSaving(monthly));
-                })),
-            },
-            Footer = "돌아가기", FooterTap = () => Guarded(_workCard.Hide),
-        });
+                    WorkEventPresenter.Button(label, () => Guarded(() => CloseConfirm(confirm))),
+                },
+                Footer = "돌아가기", FooterTap = () => Guarded(() => CloseConfirm(back)),
+            });
+            _confirming = true;
+        }
+
+        private void CloseConfirm(Action then)
+        {
+            _confirming = false;
+            _workCard.Hide();
+            then?.Invoke();
+        }
+
+        // 고르는 중이라 시간이 멈춘 것(핸드폰, 확인 카드)을 접어요.
+        private void DropChoices()
+        {
+            ClosePhone();
+            if (_confirming)
+            {
+                CloseConfirm(null);
+            }
+        }
 
         private void OnMoneyCancel() => AfterMoneyAction(_finance.CancelSaving() > 0);
 
@@ -290,7 +321,8 @@ namespace NthLife.UI
         private bool TownOpen(bool jobSeeking = false)
         {
             return (Employed != null || jobSeeking) && _finance != null && _loop != null && _grade.gameObject.activeSelf
-                && !PopupOpen() && _loop.Slot != null && _loop.DayIndex < _loop.DaysInSlot;
+                && !PopupOpen() // [돈] 메뉴를 보는 동안 시간은 흘러도 소식은 기다려요
+                && _loop.Slot != null && _loop.DayIndex < _loop.DaysInSlot;
         }
 
         // 쌓인 돈 소식을 하나 꺼내 카드로 띄워요. 카드를 닫으면 다음 소식이 이어서 떠요. 다른 팝업이 떠 있거나 마을이 안 보이거나

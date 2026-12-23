@@ -681,11 +681,14 @@ namespace NthLife.Tests
             List<string> ids = _loop.Slot.Options.ConvertAll(choice => choice.id);
 
             SchoolPlaceSlot(Place.School);
-            while (!_loop.Tick(TownLoop.MaxStep))
+            do // 멈춘 칸은 다음 해의 첫 칸이에요. 카드 칸은 해마다 달라서 같은 칸까지 가야 해요 (게시판 6)
             {
+                while (!_loop.Tick(TownLoop.MaxStep))
+                {
+                }
             }
+            while (_loop.Begin() != SlotKind.Choice);
 
-            _loop.Begin();
             Assert.That(ids, Is.EqualTo(_loop.Slot.Options.ConvertAll(choice => choice.id)),
                 "멈춘 칸의 보기는 끊김 없이 이어 간 판과 같아요");
         }

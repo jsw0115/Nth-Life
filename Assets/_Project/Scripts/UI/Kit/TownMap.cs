@@ -219,6 +219,9 @@ namespace NthLife.UI
         /// <summary>주인공이 지금 보여 주는 도트 자세.</summary>
         public PixelPose Shown2D => _rig != null ? _rig.Shown : default;
 
+        /// <summary>장면이 보이는 틀이에요. 장면 위에 얹는 버튼 줄이 여기에 붙어요 (게시판 1).</summary>
+        public RectTransform Frame => _frameFill;
+
         /// <summary>parent 아래에 장면과 장소 버튼 줄을 만들어요.</summary>
         public static TownMap Create(UiFactory ui, Transform parent)
         {

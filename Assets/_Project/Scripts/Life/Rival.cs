@@ -19,9 +19,12 @@ namespace NthLife.Life
 
         /// <summary>모의고사 장면은 학교 칸을 이만큼 끝낸 뒤예요.</summary>
         public const int MockSlots = 8;
+
+        /// <summary>모의고사 내기를 받아 이기면 오르는 멘탈이에요 (게시판 3-1-6, 결정 628). 져도 벌점은 없어요.</summary>
+        public const int BetMental = 5;
     }
 
-    /// <summary>판마다 한 번 뽑는 소꿉친구 라이벌이에요 (결정 514~517). 이겨도 져도 효과가 없어요.</summary>
+    /// <summary>판마다 한 번 뽑는 소꿉친구 라이벌이에요 (결정 514~517). 효과는 모의고사 내기에만 있어요 (결정 628).</summary>
     public sealed class Rival
     {
         /// <summary>이름. 라이벌이 없으면 빈 글자예요.</summary>
@@ -36,8 +39,8 @@ namespace NthLife.Life
         /// </summary>
         public int Score { get; private set; }
 
-        /// <summary>수능 점수예요. 놀이를 넣기 전에 본 수능(oldScale)이면 실력이 그대로 점수예요.</summary>
-        public int ExamScore(bool oldScale) => oldScale ? Score : SuneungSystem.Estimate(Score);
+        /// <summary>내 수능과 같은 컷 버전의 식으로 본 점수예요.</summary>
+        public int ExamScore(int cutVersion) => SuneungSystem.Estimate(Score, cutVersion);
 
         /// <summary>본 장면 수: 0(없음)·1(입학)·2(모의고사까지).</summary>
         public int Seen { get; set; }
