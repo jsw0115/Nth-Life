@@ -9,12 +9,24 @@ namespace NthLife.Life
         Unmarried,
     }
 
+    /// <summary>아기 계획이에요 (게시판 3-3-5). 저장이 숫자라 끝에만 더해요. 안 고르면 지금 규칙대로예요.</summary>
+    public enum BabyPlan
+    {
+        Unset,
+        Want,
+        Later,
+        TwoOnly,
+    }
+
     /// <summary>배우자 직업이에요 (결정 436). 결혼할 때 능력 보너스에만 써요 (배우자 수입은 없어요, 결정 13·30).</summary>
     public enum SpouseJob
     {
         None,
         Developer,
         Office,
+        /// <summary>연구원이에요 (게시판 13). 저장은 번호라 새 값은 맨 끝에만 더해요.</summary>
+        Researcher,
+        Civil,
     }
 
     /// <summary>
@@ -40,6 +52,15 @@ namespace NthLife.Life
         /// <summary>청혼이 나오는 가장 많은 나이. 초안 (결정 446).</summary>
         public const int ProposalMaxAge = 34;
 
+        /// <summary>내가 청혼할 수 있는 나이. 초안 (게시판 3-3-3, E-13).</summary>
+        public const int MyProposalMinAge = 26;
+
+        /// <summary>내가 청혼할 수 있는 가장 많은 나이. 초안 (E-13).</summary>
+        public const int MyProposalMaxAge = 45;
+
+        /// <summary>내 청혼을 받아들일 확률. 초안 (게시판 3-3-3).</summary>
+        public const double MyProposalAccept = 0.7;
+
         /// <summary>청혼이 나올 확률 (한 해 한 번). 초안 (결정 446).</summary>
         public const double ProposalChance = 0.40;
 
@@ -54,6 +75,9 @@ namespace NthLife.Life
 
         /// <summary>사내 연애가 깨지면 다음 한 칸 성과 −10%. 초안 (결정 471, 인생 초안 4-6).</summary>
         public const int OfficeBreakupPerformancePercent = -10;
+
+        /// <summary>둘이 살기로 하면 쉬기 회복이 더 늘어요. 초안 (게시판 3-3-5).</summary>
+        public const int TwoOnlyRestPercent = 10;
 
         /// <summary>휴식 보너스 +20%. 초안 (인생 초안 4-4).</summary>
         public const int RestBonusPercent = 20;

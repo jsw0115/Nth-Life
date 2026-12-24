@@ -13,15 +13,15 @@ namespace NthLife.UI
         // 회사 카드 [팀]: 같은 카드 자리를 팀 카드로 다시 그려요. [닫기]는 회사 카드로 돌아가요.
         private void OpenTeamCard()
         {
-            ShowCard(TeamPresenter.Card(_work,
-                () => Guarded(AskHire), index => Guarded(() => OnAssignCycle(index)),
+            ShowOpened(TeamPresenter.Card(_work,
+                () => Guarded(AskHire), index => Guarded(() => AskDept(index)),
                 equipment => Guarded(() => OnBuy(equipment)), () => Guarded(ShowCompanyCard)));
         }
 
         // 돈이 크게 드는 일이라 먼저 물어요 (게시판 74). [그만두기]는 팀 카드로 돌아가요.
         private void AskHire()
         {
-            ShowCard(TeamPresenter.HireConfirm(_work, () => Guarded(OnHire), () => Guarded(OpenTeamCard)));
+            ShowOpened(TeamPresenter.HireConfirm(_work, () => Guarded(OnHire), () => Guarded(OpenTeamCard)));
         }
 
         private void OnHire()
@@ -34,14 +34,24 @@ namespace NthLife.UI
             AfterTeamAction();
         }
 
-        // 팀원 버튼: 부서를 없음 → 기획 → 개발 → 영업 → 없음으로 돌려요.
-        private void OnAssignCycle(int index)
+        // 부서를 골라요 (결정 664). [뒤로]는 팀 카드로 돌아가요.
+        private void AskDept(int index)
         {
-            if (_work.CanAssign(index))
+            if (!_work.CanAssign(index))
             {
-                Dept next = TeamPresenter.NextDept(_work.Team.Members[index].Dept);
-                _work.Assign(index, next);
-                Debug.Log($"[Prototype] 팀원 {index + 1}번 부서: {UiText.DeptName(next)}");
+                AfterTeamAction();
+                return;
+            }
+
+            ShowOpened(TeamPresenter.PickDept(
+                _work, index, dept => Guarded(() => OnAssign(index, dept)), () => Guarded(OpenTeamCard)));
+        }
+
+        private void OnAssign(int index, Dept dept)
+        {
+            if (_work.Assign(index, dept))
+            {
+                Debug.Log($"[Prototype] 팀원 {index + 1}번 부서: {UiText.DeptName(dept)}");
             }
 
             AfterTeamAction();

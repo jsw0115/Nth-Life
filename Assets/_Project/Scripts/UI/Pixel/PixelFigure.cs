@@ -53,6 +53,14 @@ namespace NthLife.UI
             return new PixelFigure(look, pose).Render();
         }
 
+        /// <summary>머리 가운데의 높이예요 (그림 위에서, 점). 누운 머리를 베개에 맞출 때 써요 (게시판 28).</summary>
+        public static float HeadCenter(PixelLook look)
+        {
+            float legs = Mathf.RoundToInt(AdultLegs * look.Scale.x);
+            float neck = Ground - legs - Mathf.RoundToInt(AdultTorso * look.Scale.y);
+            return neck - HeadHalf * look.Scale.z * 0.9f + 3f;
+        }
+
         /// <summary>
         /// 머리 꼭대기(머리카락·올림머리 포함)가 그림 키의 어디쯤인지 (0은 발밑, 1은 맨 위). 머리 위 표시를 달 때 써요.
         /// </summary>
@@ -69,6 +77,11 @@ namespace NthLife.UI
 
         private PixelCanvas Render()
         {
+            if (_pose.Lying != 0)
+            {
+                return LyingHead();
+            }
+
             HairBehind();
             BackpackBehind();
             Legs();
@@ -81,6 +94,45 @@ namespace NthLife.UI
             _c.Outline(0.5f);
             Shadow();
             return _c;
+        }
+
+        // 몸은 침대의 이불 속이라 머리와 잠옷 어깨만 그려서 90도 눕혀요.
+        private PixelCanvas LyingHead()
+        {
+            HairBehind();
+            Pajamas();
+            Head();
+            HairFront();
+            _c.Outline(0.5f);
+            return Tipped(_pose.Lying);
+        }
+
+        // 머리 가운데를 축으로 90도 돌려요. side가 1이면 정수리가 오른쪽, -1이면 왼쪽이에요.
+        private PixelCanvas Tipped(int side)
+        {
+            var tipped = new PixelCanvas(_c.Width, _c.Height);
+            int cy = Mathf.RoundToInt(_cy);
+            for (int y = 0; y < _c.Height; y++)
+            {
+                for (int x = 0; x < _c.Width; x++)
+                {
+                    int fromX = Cx + side * (y - cy);
+                    int fromY = cy - side * (x - Cx);
+                    if (fromX >= 0 && fromY >= 0 && fromX < _c.Width && fromY < _c.Height)
+                    {
+                        tipped.Set(x, y, _c.Get(fromX, fromY));
+                    }
+                }
+            }
+
+            return tipped;
+        }
+
+        // 잠옷 어깨와 깃이에요 (게시판 31).
+        private void Pajamas()
+        {
+            _c.Ellipse(Cx, _neckY + 3f, 9f, 4f, PixelCanvas.Rgb(0x9FB8D9));
+            _c.Rect(Cx - 1, _neckY + 1, 2, 4, PixelCanvas.Rgb(0xF6F1E7));
         }
 
         // 발밑 그림자: 반투명 타원. 외곽선을 두른 다음에 그려서 그림자에는 외곽선이 없어요.

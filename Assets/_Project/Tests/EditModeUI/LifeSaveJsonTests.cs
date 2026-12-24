@@ -105,7 +105,7 @@ namespace NthLife.UI.Tests
         {
             SchoolLifeSession school = FinishedSchool();
             var admission = new AdmissionSession(school, TestData.Schools(), TestData.Universities(),
-                new FakeRandom(0.5, 0.5, 0.5, 0.5, 0.99));
+                new FakeRandom(0.99), new PlayRandom());
             AdmissionSaveData before = ThroughJson(admission.ToSave());
             Assert.That(before.has_exam, Is.False);
             LifeSaveAssert.AreSame(admission.ToSave(), before);
@@ -196,6 +196,21 @@ namespace NthLife.UI.Tests
             Assert.That(revived.Current.CodingTest.Items[9].Options, Is.EqualTo(app.CodingTest.Items[9].Options));
         }
 
+        // 공채 필기 도중 저장해도 지원한 곳이 정부청사로 되살아나요 (게시판 13).
+        [Test]
+        public void CivilExamThroughJson()
+        {
+            JobPlay play = JobPlay.Graduated("female");
+            play.ReachSeason(Career.Civil);
+            play.Job.Apply("C").CodingTest.Answer(0);
+
+            JobSearchSession revived = ReviveJob(play);
+
+            Assert.That(revived.Career, Is.EqualTo(Career.Civil));
+            Assert.That(revived.Current.Company.Name, Is.EqualTo("정부청사"));
+            Assert.That(revived.Current.CodingTest.Index, Is.EqualTo(1));
+        }
+
         // 옛 버전이 시험 도중 저장한 판에는 도움·정답 공개·해설 칸이 없어요. 0번, 공개 안 함으로 이어져요 (게시판 9).
         [Test]
         public void QuizSavedByTheOldVersionStillLoads()
@@ -279,6 +294,28 @@ namespace NthLife.UI.Tests
             AssertWorkRevives(play, loaded);
         }
 
+        // 결산을 지난 공무원 판이 JSON을 거쳐 같은 월급으로 이어져요 (게시판 13: 새 진로 번호가 든 저장).
+        [Test]
+        public void CivilWorkThroughJson()
+        {
+            WorkPlay play = WorkPlay.Begin(Career.Civil, basePay: 2348115);
+            play.Year();
+            play.Work.Settle();
+            var data = new SaveData();
+            play.Work.ToSave(data.life.career, data.life.work_life, data.life.dev);
+            data.life.work_start = play.Work.StartToSave();
+            LifeData loaded = RoundTrip(data).life;
+            var school = new SchoolLifeSession(TestData.Choices(), TestData.Schools(), play.Rules, new FakeRandom());
+            school.Restore(play.School.ToSave());
+            var start = WorkStart.From(loaded.work_start);
+            var work = new WorkSession(school, start, new LoanLedger(), new FakeRandom(0.9));
+
+            work.Restore(loaded.career, loaded.work_life, loaded.dev);
+
+            Assert.That((work.Career, work.TotalYears), Is.EqualTo((Career.Civil, 1)));
+            Assert.That(work.MonthlyPay, Is.EqualTo(play.Work.MonthlyPay));
+        }
+
         // 돈 세션(double[]·long[] 주식 칸, 소식 배열, 신문 글자)이 JSON을 거쳐도 같아요 (S15, 구현계획_저장 Task 4b).
         [Test]
         public void FinanceThroughJson()
@@ -332,12 +369,15 @@ namespace NthLife.UI.Tests
         }
 
         // 가족 칸(구현계획_가족 Task 4)과 주거의 배우자 보증금이 JSON을 거쳐도 같아요.
-        [Test]
-        public void FamilyThroughJson()
+        // 새 직업의 배우자 번호(게시판 13)도 그대로 되살아나요.
+        [TestCase(Career.Developer)]
+        [TestCase(Career.Researcher)]
+        [TestCase(Career.Civil)]
+        public void FamilyThroughJson(Career career)
         {
             var family = new FamilyLedger();
-            family.TakeOver(true, 2);
-            family.Marry(Career.Developer, new FakeRandom(0.0));
+            family.RollSlot(new FakeRandom(0.0, 0.0)); // 만남, 사내
+            family.Marry(career, new FakeRandom());
             var housing = new HousingLedger();
             housing.MoveTo(HomeStage.Officetel, 20_000_000);
             housing.HoneymoonMove();
@@ -348,6 +388,7 @@ namespace NthLife.UI.Tests
             LifeSaveAssert.AreSame(data.life.family, loaded.family);
             Assert.That(loaded.family.has_family && loaded.family.relation == (int)Relation.Married, Is.True);
             Assert.That(loaded.housing.spouse_deposit, Is.GreaterThan(0L));
+            Assert.That(loaded.family.spouse, Is.EqualTo((int)CareerTable.Of(career).Spouse));
             var revived = new FamilyLedger();
             revived.Restore(loaded.family);
             LifeSaveAssert.AreSame(family.ToSave(), revived.ToSave());

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using NthLife.DataModels;
 using NthLife.Gauges;
 using NthLife.Life;
@@ -15,6 +16,12 @@ namespace NthLife.UI
     {
         /// <summary>코딩 테스트 문항 머리 글자.</summary>
         public const string CodingTitle = "코딩 테스트";
+
+        /// <summary>합격선이 있는 진로(공무원)의 필기 머리 글자예요 (결정 654).</summary>
+        public const string ExamTitle = "필기 시험";
+
+        /// <summary>지금 진로의 필기 머리 글자예요.</summary>
+        public string TestTitle => CareerTable.Of(_job.Career).PassLine > 0 ? ExamTitle : CodingTitle;
 
         private const string Fence = "```";
         private const string LockedNotice = "고졸 첫 취업은 지원할 수 없어요 · 경력 3년 이상이면 이직으로 지원해요";
@@ -54,12 +61,13 @@ namespace NthLife.UI
 
         private static readonly string[] s_rateNames =
         {
-            "대학", "취업학교", "능력", "경력", "자격증", "코딩", "전공", "스터디", "정장", "연습",
+            "대학", "취업학교", "능력", "경력", "자격증", "코딩", "전공", "스터디", "정장", "연습", "학점",
         };
 
         /// <summary>면접 문항 머리 글자 ("큰별그룹 면접").</summary>
         public static string InterviewTitle(Company company) => company.Name + " 면접";
 
+        // 아직 만들지 않은 직업이에요 (게시판 13). 하나씩 만들 때마다 여기서 빼요.
         /// <summary>SCR-35 진로 고르기. 병역은 해 시작의 남성 미필만 갈 수 있어요 (R2).</summary>
         public CareerPickScreenData CareerPick(Action<Career> pick, Action serve)
         {
@@ -68,8 +76,11 @@ namespace NthLife.UI
                 Hud = Hud("진로"), Title = "어떤 일을 해 볼까요?", CanServe = _job.CanServeMilitaryNow,
                 ServeLabel = "병역 가기", Serve = serve,
             };
-            data.Options.Add(CareerOption(Career.Developer, "코딩 테스트를 봐요", pick));
-            data.Options.Add(CareerOption(Career.Office, AbilityNote(Career.Office), pick));
+            foreach (CareerInfo info in CareerTable.All)
+            {
+                AddCareer(data, info, pick);
+            }
+
             return data;
         }
 
@@ -77,18 +88,18 @@ namespace NthLife.UI
         /// SCR-36 회사 고르기. 카드마다 이름·종류, 힌트, 표시 합격률, 못 고르는 이유예요. 재직 중 이직 시즌이면 제목이
         /// "어느 회사로 옮길까요?", 아래 버튼이 "그만 알아보기"이고 지금 다니는 회사 카드에 안내가 붙어요 (결정 93).
         /// </summary>
-        public CompanyPickScreenData CompanyPick(
-            Action<string> apply, Action nextYear, WorkSession work = null, Action buySuit = null)
+        public CompanyPickScreenData CompanyPick(Action<string> apply, Action nextYear, WorkSession work = null,
+            Action buySuit = null, string onlyGrade = null)
         {
             bool transfer = _job.IsTransfer;
             var data = new CompanyPickScreenData
             {
-                Hud = Hud("지원 시즌"), Title = transfer ? "어느 회사로 옮길까요?" : "어느 회사에 지원할까요?",
+                Hud = Hud("지원 시즌"), Title = SeasonTitle(transfer),
                 NextLabel = transfer ? "그만 알아보기" : "다음 해로", NextYear = nextYear,
                 SuitLabel = SuitLine(), CanBuySuit = !_job.HasSuit && _session.Money >= _job.SuitPrice,
                 BuySuit = buySuit ?? (() => { }),
             };
-            foreach (CompanyOffer offer in _job.Offers())
+            foreach (CompanyOffer offer in _job.Offers().Where(o => onlyGrade == null || o.Company.Grade == onlyGrade))
             {
                 data.Cards.Add(CompanyCard(offer, apply, work));
             }
@@ -96,7 +107,17 @@ namespace NthLife.UI
             return data;
         }
 
-        // "정장 사기 · 20만 원 · 합격률 +1%p" (게시판 11).
+        private string SeasonTitle(bool transfer)
+        {
+            if (CareerTable.Of(_job.Career).Employer != null)
+            {
+                return "올해 공채 시험이에요";
+            }
+
+            return transfer ? "어느 회사로 옮길까요?" : "어느 회사에 지원할까요?";
+        }
+
+        // "정장 사기 · 200,000원 · 합격률 +1%p" (게시판 11·39).
         private string SuitLine()
         {
             string gain = $"합격률 +{HiringRules.SuitBonus}%p";
@@ -105,7 +126,7 @@ namespace NthLife.UI
                 return "정장 있음 · " + gain;
             }
 
-            string price = $"정장 사기 · {UiText.Number(_job.SuitPrice / 10000)}만 원";
+            string price = $"정장 사기 · {UiText.Won(_job.SuitPrice)}";
             return $"{price} · {(_session.Money >= _job.SuitPrice ? gain : "돈이 모자라요")}";
         }
 
@@ -154,16 +175,46 @@ namespace NthLife.UI
         public ApplyResultScreenData CodingResult(Action interview, Action other)
         {
             JobApplication app = _job.Current;
-            int before = HiringRules.ShownRate(_job.Profile(), app.Company.Grade, null);
             var data = new ApplyResultScreenData
             {
-                Hud = Hud("결과"), Headline = app.Company.Name, Title = $"{CodingTitle} {app.CodingScore}점",
+                Hud = Hud("결과"), Headline = _job.WorkplaceName(app.Company),
+                Title = $"{TestTitle} {app.CodingScore}점",
                 PrimaryLabel = "면접 보기", Primary = interview, SecondaryLabel = "다른 회사 고르기", Secondary = other,
             };
             data.Lines.Add($"{app.CodingTest.Items.Count}문항 가운데 {app.CodingTest.CorrectCount}문항을 맞혔어요");
+            int line = CareerTable.Of(_job.Career).PassLine;
+            if (line > 0)
+            {
+                ExamLines(data, line, app.ShownRate, other);
+            }
+            else
+            {
+                CodingLines(data, app);
+            }
+
+            return data;
+        }
+
+        private void CodingLines(ApplyResultScreenData data, JobApplication app)
+        {
+            int before = HiringRules.ShownRate(_job.Profile(), app.Company.Grade, null);
             data.Lines.Add($"합격률 {before}% → {app.ShownRate}%");
             data.Lines.Add(app.ShownRate > before ? "축하해요! 합격률이 올랐어요" : "면접에서 더 올릴 수 있어요");
-            return data;
+        }
+
+        // 공채 필기는 합격·불합격만 정해요 (결정 654). 지원할 곳이 하나라 다른 회사 단추는 없어요.
+        private void ExamLines(ApplyResultScreenData data, int line, int rate, Action back)
+        {
+            data.SecondaryLabel = string.Empty;
+            if (_job.PassedTest)
+            {
+                data.Lines.Add($"필기에 붙었어요! 면접 합격률 {rate}%");
+                return;
+            }
+
+            data.Lines.Add($"{line}점 이상이어야 면접을 봐요");
+            data.PrimaryLabel = "돌아가기";
+            data.Primary = back;
         }
 
         /// <summary>
@@ -174,7 +225,7 @@ namespace NthLife.UI
         {
             var data = new ApplyResultScreenData
             {
-                Hud = Hud("결과"), Headline = Companies.Of(result.CompanyGrade).Name,
+                Hud = Hud("결과"), Headline = _job.WorkplaceName(Companies.For(_job.Career, result.CompanyGrade)),
                 Title = result.Hired ? "합격했어요!" : "아쉽게 떨어졌어요", PrimaryLabel = "다음", Primary = next,
             };
             data.Lines.Add($"최종 합격률 {result.FinalRate}%");
@@ -241,6 +292,23 @@ namespace NthLife.UI
             code = text.Substring(open + Fence.Length, close - open - Fence.Length).Trim('\r', '\n');
         }
 
+        // 고를 수 있으면 버튼, 아니면 여는 조건을 적은 줄이에요 (게시판 13). 문제 묶음이 없으면 준비 중이에요.
+        private void AddCareer(CareerPickScreenData data, CareerInfo info, Action<Career> pick)
+        {
+            if (_job.CanChoose(info.Career))
+            {
+                string note = info.PassLine > 0 ? "필기 시험을 봐요"
+                    : info.CodingTest ? "코딩 테스트를 봐요" : AbilityNote(info.Career);
+                data.Options.Add(CareerOption(info.Career, note, pick));
+                return;
+            }
+
+            string why = info.Career == Career.Shop && _job.HadShop ? "가게는 한 번만 열 수 있어요"
+                : info.Career == Career.Shop && _job.ShopUnlocked && _job.NeedsMilitary ? "병역을 마치면 열려요"
+                : _job.Qualifies(info.Career) ? "준비 중이에요" : info.Condition;
+            data.Locked.Add($"{info.Name} · {why}");
+        }
+
         // 진로 능력치를 학력으로 읽어요: 고졸은 진로와 상관없이 기술이에요 (설계 4-3, 결정 110).
         private string AbilityNote(Career career)
         {
@@ -262,7 +330,7 @@ namespace NthLife.UI
             string grade = company.Grade;
             return new CompanyCardData
             {
-                Grade = grade, Line = $"{company.Name} · {company.Kind}", Hint = company.Hint,
+                Grade = grade, Line = $"{_job.WorkplaceName(company)} · {company.Kind}", Hint = company.Hint,
                 RateText = $"합격률 {offer.ShownRate}%", Open = offer.State == OfferState.Open,
                 PayText = PayLine(offer, work), RateDetail = RateDetail(grade),
                 Notice = NoticeOf(offer.State), Apply = () => apply(grade),
@@ -278,7 +346,7 @@ namespace NthLife.UI
             }
 
             string grade = offer.Company.Grade;
-            int starting = HiringRules.StartingPay(grade, _job.Education, _job.UniversityGrade);
+            int starting = HiringRules.StartingPay(_job.Career, grade, _job.Education, _job.UniversityGrade);
             string pay = $"{UiText.Number(work?.PayAt(starting) ?? starting)}원";
             bool moving = work != null && _job.IsTransfer;
             return moving ? $"월급 {UiText.Number(work.MonthlyPay)}원 → {pay}" : $"월급 {pay}";

@@ -105,6 +105,7 @@ namespace NthLife.Tests
             life.name = "하늘";
             life.rival.name = "바다";
             life.rival.seen = 1;
+            life.school_events.Add(1);
             life.retirement.filled.Add("Ceo");
             life.play_seconds = 99;
             life.age = 5;

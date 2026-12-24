@@ -208,6 +208,9 @@ namespace NthLife.Life
         /// <summary>고졸 직원 [공부] 보기 id (결정 356).</summary>
         public const string StudyTechnicalId = "choice_work_study_technical";
 
+        /// <summary>연구원 [공부] 보기 id (게시판 13).</summary>
+        public const string StudyMathId = "choice_work_study_math";
+
         /// <summary>개발자 [부업] 보기 id.</summary>
         public const string SideJobId = "choice_work_side_job";
 
@@ -266,7 +269,7 @@ namespace NthLife.Life
         public int PayCount { get; private set; }
 
         /// <summary>지금 월급(원). 기본 월급 × 직급 배율 (트랙에 따라 달라요).</summary>
-        public int MonthlyPay => WorkRules.MonthlyPay(_start.BasePay, _start.Career, Track, Level);
+        public int MonthlyPay => WorkRules.MonthlyPay(_start.BasePay, _start.Career, Track, Level, TotalYears);
 
         /// <summary>이번 해의 실적 (0~100). 해마다 진로 능력치 + 리팩토링 보너스 + 부채 깎기에서 시작해요.</summary>
         public int Performance { get; private set; }
@@ -296,7 +299,8 @@ namespace NthLife.Life
             {
                 GaugeType ability = CareerAbility;
                 return ability == GaugeType.Technical ? StudyTechnicalId
-                    : ability == GaugeType.Coding ? StudyCodingId : StudyLanguageId;
+                    : ability == GaugeType.Coding ? StudyCodingId
+                    : ability == GaugeType.MathScience ? StudyMathId : StudyLanguageId;
             }
         }
 
@@ -562,7 +566,8 @@ namespace NthLife.Life
                 return _hobbies.Contains(choice.id);
             }
 
-            if (choice.id == StudyCodingId || choice.id == StudyLanguageId || choice.id == StudyTechnicalId)
+            if (choice.id == StudyCodingId || choice.id == StudyLanguageId || choice.id == StudyTechnicalId
+                || choice.id == StudyMathId || choice.id == ShopSession.StudyArtId)
             {
                 return choice.id == StudyId;
             }
@@ -598,7 +603,7 @@ namespace NthLife.Life
                 return;
             }
 
-            int pay = WorkRules.MonthlyPay(_start.BasePay, _start.Career, Track, level);
+            int pay = WorkRules.MonthlyPay(_start.BasePay, _start.Career, Track, level, TotalYears);
             report.Severance = WorkRules.Severance(pay, CompanyYears + 1);
         }
 

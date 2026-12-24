@@ -35,7 +35,7 @@ namespace NthLife.UI
 
         private void ShowCompanyCard()
         {
-            ShowCard(_workPresenter.Company(
+            ShowOpened(_workPresenter.Company(
                 () => Guarded(OnSeekTransfer), () => Guarded(OnResignAsked), _clock.Today,
                 () => Guarded(OpenWeekendCard), () => Guarded(OpenTeamCard),
                 () => Guarded(ShowInbox), () => Guarded(CloseWorkCard)));
@@ -44,7 +44,7 @@ namespace NthLife.UI
         // 회사 카드 [주말 출근]: 같은 카드 자리를 주말 카드로 다시 그려요. 열 때마다 오늘 날짜를 새로 읽어요 (결정 419).
         private void OpenWeekendCard()
         {
-            ShowCard(_workPresenter.Weekend(_clock.Today, WorkFlow.OnLeave(_loop.Kind),
+            ShowOpened(_workPresenter.Weekend(_clock.Today, WorkFlow.OnLeave(_loop.Kind),
                 () => Guarded(OnWeekendWork), item => Guarded(() => OnExchange(item)), () => Guarded(ShowCompanyCard)));
         }
 
@@ -76,6 +76,7 @@ namespace NthLife.UI
         private void OnSeekTransfer()
         {
             _afterTransfer = null;
+            _offeredGrade = null;
             StartTransfer();
         }
 
@@ -101,7 +102,7 @@ namespace NthLife.UI
                 return;
             }
 
-            ShowCard(_workPresenter.ResignConfirm(() => Guarded(OnResignConfirmed), () => Guarded(ShowCompanyCard)));
+            ShowOpened(_workPresenter.ResignConfirm(() => Guarded(OnResignConfirmed), () => Guarded(ShowCompanyCard)));
         }
 
         private void OnResignConfirmed()
@@ -147,15 +148,29 @@ namespace NthLife.UI
         }
 
         // 두 번째 누락부터 결산 뒤에 떠요 (C9). 고를 때까지 다음 칸이 시작되지 않아요.
-        private void ShowTransferOffer()
+        private void ShowTransferOffer() => ShowCard(_workPresenter.TransferOffer(
+            OfferedGrade(), OfferedPay(), () => Guarded(OnOfferInterview), () => Guarded(OnOfferDeclined)));
+
+        private string OfferedGrade() => HiringRules.OfferedGrade(_work.CompanyGrade, _job.Education, _work.TotalYears);
+
+        private int OfferedPay() => _work.PayAt(
+            HiringRules.StartingPay(_job.Career, OfferedGrade(), _job.Education, _job.UniversityGrade));
+
+        // 지금 연봉보다 낮은 제안은 띄우지 않고 [남기]로 넘겨요 (93차 결정 678).
+        private void DropLowOffer()
         {
-            ShowCard(_workPresenter.TransferOffer(() => Guarded(OnOfferInterview), () => Guarded(OnOfferDeclined)));
+            if (_work.TransferOfferPending && OfferedPay() < _work.MonthlyPay)
+            {
+                _work.DeclineTransferOffer();
+            }
         }
 
-        // [면접 보기]: 이직 시즌이 끝나면 다음 칸으로 가요.
+        // [면접 보기]: 정장을 살 수 있는 회사 고르기를 거쳐 제안한 회사의 시험으로 가요 (게시판 49, 93차 결정 678). 이직 시즌이
+        // 끝나면 다음 칸으로 가요.
         private void OnOfferInterview()
         {
             _afterTransfer = NextAfterYearEnd;
+            _offeredGrade = OfferedGrade();
             StartTransfer();
         }
 
@@ -194,6 +209,7 @@ namespace NthLife.UI
         // 옮김 카드예요. 회사를 바꾼(이직·재입사) 바로 뒤라 먼저 저장해요 (S3 ③).
         private void ShowMoved(int severance, int oldPay)
         {
+            _celebrate = CelebrateSeconds;
             SaveLifeIfAllowed();
             RefreshTown();
             ShowOnly(_grade);

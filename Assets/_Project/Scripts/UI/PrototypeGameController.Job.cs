@@ -18,6 +18,10 @@ namespace NthLife.UI
         [SerializeField] private TextAsset _jobOfficeJson;
         [SerializeField] private TextAsset _companyInterviewJson;
         [SerializeField] private TextAsset _styleInterviewJson;
+        [SerializeField] private TextAsset _examResearcherJson;
+        [SerializeField] private TextAsset _jobResearcherJson;
+        [SerializeField] private TextAsset _examCivilJson;
+        [SerializeField] private TextAsset _jobCivilJson;
         [SerializeField] private CareerPickView _careerPick;
         [SerializeField] private CompanyPickView _companyPick;
         [SerializeField] private QuizView _quiz;
@@ -34,13 +38,24 @@ namespace NthLife.UI
 
         private ScreenView[] JobViews() => new ScreenView[] { _careerPick, _companyPick, _quiz, _applyResult, _hire };
 
-        // 문제 은행 6개를 읽어요. 오류가 있으면 그 문구를, 정상이면 null을 돌려줘요.
+        // 문제 은행을 읽어요. 오류가 있으면 그 문구를, 정상이면 null을 돌려줘요.
         private string LoadQuizBank()
         {
             _quizBank = new QuizBank(
                 Bank(_examDeveloperJson), Bank(_jobDeveloperJson), Bank(_jobOfficeJson),
                 Bank(_companyInterviewJson), Bank(_styleInterviewJson), Bank(_examOfficeJson));
+            AddBank(Career.Researcher, _examResearcherJson, _jobResearcherJson);
+            AddBank(Career.Civil, _examCivilJson, _jobCivilJson);
             return _quizBank.Validate();
+        }
+
+        // 새 직업 묶음은 씬에 연결돼 있을 때만 더해요. 없으면 그 직업이 잠겨요 (게시판 13).
+        private void AddBank(Career career, TextAsset exam, TextAsset job)
+        {
+            if (exam != null && job != null)
+            {
+                _quizBank.Add(career, Bank(exam), Bank(job));
+            }
         }
 
         private static QuizBankData Bank(TextAsset json) => JsonUtility.FromJson<QuizBankData>(json.text);
@@ -50,8 +65,12 @@ namespace NthLife.UI
         private void NewJob()
         {
             ClearWork();
+            ClearShop();
             _job?.Detach();
-            _job = new JobSearchSession(_session, _admissionSession, _university, _quizBank, _random);
+            _job = new JobSearchSession(_session, _admissionSession, _university, _quizBank, _random)
+            {
+                ShopUnlocked = true,
+            };
             _jobPresenter = new JobPresenter(_session, _job, _rules);
             _quizRun = null;
         }
@@ -72,6 +91,9 @@ namespace NthLife.UI
                     return true;
                 case JobStep.Join:
                     ShowJoin();
+                    return true;
+                case JobStep.ShopPick:
+                    ShowShopPick();
                     return true;
                 default:
                     return false;
@@ -125,11 +147,13 @@ namespace NthLife.UI
             ShowCompanyPick();
         }
 
+        private string _offeredGrade; // 이직 제안으로 왔으면 그 회사 등급이에요 (그 회사 한 곳만 보여요)
+
         private void ShowCompanyPick()
         {
             _companyPick.Bind(_jobPresenter.CompanyPick(
                 grade => Guarded(() => OnCompanyApply(grade)), () => Guarded(OnNextYear), _work,
-                () => Guarded(OnBuySuit)));
+                () => Guarded(OnBuySuit), _job.IsTransfer ? _offeredGrade : null));
             ShowOnly(_companyPick);
         }
 
@@ -160,11 +184,12 @@ namespace NthLife.UI
         // 개발자는 코딩 테스트부터, 회사원은 곧바로 면접이에요. 뽑은 문항을 바로 저장해요 (S3 ③, S16).
         private void OnCompanyApply(string grade)
         {
+            _offeredGrade = null; // 떨어진 뒤 다시 고를 때는 모든 회사예요
             JobApplication app = _job.Apply(grade);
             SaveLifeIfAllowed();
             bool coding = app.CodingTest != null;
             ShowQuiz(coding ? app.CodingTest : app.Interview,
-                coding ? JobPresenter.CodingTitle : JobPresenter.InterviewTitle(app.Company));
+                coding ? _jobPresenter.TestTitle : JobPresenter.InterviewTitle(app.Company));
         }
 
         private void ShowQuiz(InterviewSession run, string title)
@@ -279,7 +304,7 @@ namespace NthLife.UI
         {
             if (app.CodingTest.Showing)
             {
-                ShowQuiz(app.CodingTest, JobPresenter.CodingTitle);
+                ShowQuiz(app.CodingTest, _jobPresenter.TestTitle);
                 return;
             }
 
@@ -370,6 +395,13 @@ namespace NthLife.UI
         // 입사한 판의 최종 화면 머리글·제목과 요약 줄 (R19).
         private void MarkHired(FinalScreenData summary)
         {
+            if (_shop?.Books != null)
+            {
+                string shop = ShopPresenter.Summary(_shop);
+                summary.Enrollment =
+                    string.IsNullOrEmpty(summary.Enrollment) ? shop : summary.Enrollment + "\n" + shop;
+            }
+
             if (_job?.FirstHire == null)
             {
                 return;

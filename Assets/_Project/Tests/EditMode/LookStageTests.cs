@@ -152,5 +152,15 @@ namespace NthLife.Tests
         {
             Assert.That(GameCalendar.SeasonOf(month), Is.EqualTo(season));
         }
+
+        // 방학에는 중·고등학생만 사복이에요 (게시판 31).
+        [Test]
+        public void TeensDressCasuallyOnBreak()
+        {
+            Assert.AreEqual("casual", _wardrobe.DefaultFor("male", "high", null, true).id);
+            Assert.AreEqual("high_uniform", _wardrobe.DefaultFor("male", "high", null).id);
+            Assert.AreEqual("casual", _wardrobe.DefaultFor("female", "middle", null, true).id);
+            Assert.AreNotEqual("casual", _wardrobe.DefaultFor("female", "elementary", null, true).id);
+        }
     }
 }

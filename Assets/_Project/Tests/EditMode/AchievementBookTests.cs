@@ -6,19 +6,19 @@ using NUnit.Framework;
 
 namespace NthLife.Tests
 {
-    /// <summary>업적 18개 표와 한 번만 주는 장부 (결정 6, 32, 콘텐츠 목록 4장).</summary>
+    /// <summary>업적 20개 표와 한 번만 주는 장부 (결정 6, 32, 콘텐츠 목록 4장).</summary>
     public sealed class AchievementBookTests
     {
         [Test]
         public void TableMatchesContentList()
         {
-            Assert.AreEqual(18, AchievementTable.All.Count);
-            for (int i = 0; i < 18; i++)
+            Assert.AreEqual(20, AchievementTable.All.Count);
+            for (int i = 0; i < 20; i++)
             {
                 Assert.AreEqual("ACH-" + (i + 1).ToString("00"), AchievementTable.All[i].Id);
             }
 
-            Assert.AreEqual(52, AchievementTable.All.Sum(row => row.Stones));
+            Assert.AreEqual(54, AchievementTable.All.Sum(row => row.Stones));
             string[] titled = AchievementTable.All.Where(row => row.Title != null).Select(row => row.Id).ToArray();
             CollectionAssert.AreEqual(new[] { "ACH-01", "ACH-02", "ACH-03", "ACH-04", "ACH-14", "ACH-17" }, titled);
             Assert.AreEqual("회사의 등불", AchievementTable.Find("ACH-01").Name);

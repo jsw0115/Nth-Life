@@ -14,6 +14,9 @@ namespace NthLife.UI
     {
         // 버튼 글자 크기예요. 가장 긴 야식 버튼("컵라면 · 멘탈 +2 · 체력 +2 · 건강 −2")이 한 줄에 들어가게 기본(20)보다 작아요.
         private const float ButtonTextSize = 17f;
+        private const float ButtonMinTextSize = 12f; // 긴 버튼 글자가 줄어드는 가장 작은 크기 (초안)
+
+        private const float FigureHeight = 96f; // 상품 카드의 옷 그림 (시안 단위, 초안, 게시판 29)
 
         private const float GapHeight = 12f; // 위험한 버튼 위 틈 (시안 단위, 초안, 게시판 35)
 
@@ -25,7 +28,10 @@ namespace NthLife.UI
         [SerializeField] private ClayButton[] _buttons;
         [SerializeField] private ClayButton _footer;
 
+        private const float PictureWidth = 260f; // 장면 그림의 가장 큰 너비 (디자인 px)
+
         private RectTransform _gap; // 위험한 버튼 위의 틈 (실행할 때 만들어요)
+        private RawImage _picture; // 장면 그림 (실행할 때 만들어요)
 
         /// <summary>
         /// 값을 보여 줘요. 버튼은 필요한 만큼만 보이고, 맨 아래 줄은 글자가 있을 때만 보여요.
@@ -35,7 +41,10 @@ namespace NthLife.UI
             LockInput();
             _title.text = data.Title;
             _message.text = data.Message;
-            BindFace(data.Face);
+            BindFace(_face, data.Face);
+            BindMove(data.Move);
+            BindFigure(data.Dress);
+            BindPicture(data.Picture);
             for (int i = 0; i < _buttons.Length; i++)
             {
                 BindButton(_buttons[i], i < data.Buttons.Count ? data.Buttons[i] : null);
@@ -59,41 +68,93 @@ namespace NthLife.UI
             for (int i = 0; i < _buttons.Length; i++)
             {
                 _buttons[i] = ui.ActionButton(modal, "버튼", ButtonKind.Primary);
-                _buttons[i].GetComponentInChildren<TextMeshProUGUI>().fontSize = UiFactory.Px(ButtonTextSize);
+                _buttons[i].GetComponentInChildren<TextMeshProUGUI>().fontSize = UiFactory.Px(ButtonTextSize) * ui.TextScale;
             }
 
             _footer = ui.ActionButton(modal, string.Empty, ButtonKind.Secondary);
             UiFactory.Size(_footer, -1f, 40f);
         }
 
-        // 그림의 위쪽(머리와 어깨)만 잘라 보여요.
-        private static RawImage BuildFace(UiFactory ui, Transform modal)
+        private SeatMoveView _move; // 씬에 저장하지 않고 처음 쓸 때 만들어요
+
+        // 승진 카드의 자리 옮기기 그림은 안내 글 위에 넣어요 (게시판 3-2-5).
+        private void BindMove(SeatMoveData move)
         {
-            RectTransform frame = ui.Node(modal, "Face");
-            UiFactory.Size(frame, -1f, 52f);
-            RectTransform picture = ui.Node(frame, "Picture");
-            picture.sizeDelta = new Vector2(UiFactory.Px(64f), UiFactory.Px(52f));
-            var image = picture.gameObject.AddComponent<RawImage>();
-            image.uvRect = new Rect(0f, 0.36f, 1f, 0.59f);
-            image.raycastTarget = false;
-            return image;
+            if (move != null && _move == null)
+            {
+                _move = SeatMoveView.Create(Ui, _message.transform.parent);
+                _move.transform.SetSiblingIndex(_message.transform.GetSiblingIndex());
+            }
+
+            if (_move != null)
+            {
+                _move.gameObject.SetActive(move != null);
+            }
+
+            if (move != null)
+            {
+                _move.Show(move);
+            }
         }
 
-        // shortcut: 이 변경 전에 저장된 씬에는 얼굴 칸이 없어요. 씬을 다시 만들면 보여요.
-        private void BindFace(Texture2D face)
+        // 제목 바로 밑에 그림 전체를 두 배 안에서 보여요. 씬을 다시 만들지 않아도 보여요.
+        private void BindPicture(Texture2D picture)
         {
-            if (_face == null)
+            if (_picture == null && picture != null)
+            {
+                _picture = NewPicture();
+            }
+
+            if (_picture == null)
             {
                 return;
             }
 
-            _face.texture = face;
-            _face.transform.parent.gameObject.SetActive(face != null);
+            _picture.transform.parent.gameObject.SetActive(picture != null);
+            if (picture != null)
+            {
+                float scale = Mathf.Min(2f, PictureWidth / picture.width);
+                _picture.texture = picture;
+                _picture.rectTransform.sizeDelta = new Vector2(
+                    UiFactory.Px(picture.width * scale), UiFactory.Px(picture.height * scale));
+                UiFactory.Size(_picture.transform.parent, -1f, picture.height * scale);
+            }
+        }
+
+        private RawImage NewPicture()
+        {
+            var frame = new GameObject("장면", typeof(RectTransform));
+            frame.transform.SetParent(_title.transform.parent, false);
+            frame.transform.SetSiblingIndex(_title.transform.GetSiblingIndex() + 1);
+            var image = new GameObject("그림", typeof(RectTransform), typeof(RawImage));
+            image.transform.SetParent(frame.transform, false);
+            var picture = image.GetComponent<RawImage>();
+            picture.raycastTarget = false;
+            return picture;
         }
 
         /// <inheritdoc />
         protected override void Wire()
         {
+        }
+
+        private CharacterRig _figure; // 씬에 저장하지 않고 처음 쓸 때 만들어요
+
+        // 상품 카드의 옷 그림도 안내 글 위에 넣어요 (게시판 29).
+        private void BindFigure(Action<CharacterRig> dress)
+        {
+            if (dress != null && _figure == null)
+            {
+                _figure = SceneArt.Figure(Ui, _message.transform.parent, FigureHeight);
+                _figure.transform.parent.parent.SetSiblingIndex(_message.transform.GetSiblingIndex());
+            }
+
+            if (_figure != null)
+            {
+                _figure.transform.parent.parent.gameObject.SetActive(dress != null);
+            }
+
+            dress?.Invoke(_figure);
         }
 
         // 위험한 버튼은 위 버튼과 떨어뜨려요 (게시판 35). 첫 칸이면 틈이 필요 없어요.
@@ -144,6 +205,9 @@ namespace NthLife.UI
                 return;
             }
 
+            // 큰 글자에서 긴 글자는 한 줄로 줄여요 (결정 650).
+            var label = button.GetComponentInChildren<TextMeshProUGUI>(true);
+            UiFactory.ShrinkToFit(UiFactory.NoWrap(label), ButtonMinTextSize);
             button.SetLabel(data.Label);
             button.SetKind(data.Kind);
             button.SetInteractable(data.Enabled);

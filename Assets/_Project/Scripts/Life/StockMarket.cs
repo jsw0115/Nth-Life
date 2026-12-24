@@ -190,12 +190,12 @@ namespace NthLife.Life
             }
         }
 
-        /// <summary>이름이 같은 기업 번호를 찾아요. 없으면 -1이에요.</summary>
+        /// <summary>회사 이름의 기업 번호를 찾아요. 뒤에 일터 말이 붙어도("큰별그룹 연구소") 같은 기업이에요. 없으면 -1이에요.</summary>
         public int EmployerIndex(string companyName)
         {
             for (int i = 0; i < Companies.Length; i++)
             {
-                if (Companies[i].Name == companyName)
+                if ((companyName + " ").StartsWith(Companies[i].Name + " ", StringComparison.Ordinal))
                 {
                     return i;
                 }

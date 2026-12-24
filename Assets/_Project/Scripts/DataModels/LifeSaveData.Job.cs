@@ -42,6 +42,8 @@ namespace NthLife.DataModels
         public int practice_carry;
         /// <summary>자격증 칸 이월 (<c>_certificateCarry</c>, S11).</summary>
         public int certificate_carry;
+        /// <summary>가게를 연 적이 있는 판인지예요 (게시판 13). 가게는 한 판에 한 번이에요.</summary>
+        public bool shop_had;
         /// <summary>지원 시즌.</summary>
         public JobSeasonSaveData season = new JobSeasonSaveData();
         /// <summary>최근에 낸 시험 문항 id들, 오래된 것부터. 옛 세이브는 빈 목록이에요 (게시판 51).</summary>

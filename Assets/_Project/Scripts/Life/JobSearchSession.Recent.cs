@@ -21,7 +21,7 @@ namespace NthLife.Life
         private InterviewSession NewCodingTest(string grade)
         {
             InterviewSession test = InterviewSession.CodingTest(
-                _bank, grade, _random, Profile().Ability, _recentQuestions);
+                _bank, grade, _random, Profile().Ability, _recentQuestions, Career);
             RememberQuestions(test);
             return test;
         }

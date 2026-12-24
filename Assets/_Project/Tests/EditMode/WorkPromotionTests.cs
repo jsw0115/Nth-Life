@@ -12,7 +12,6 @@ namespace NthLife.Tests
     /// </summary>
     public sealed class WorkPromotionTests
     {
-        private const double NeverSpecial = WorkSessionTests.NeverSpecial;
         private PrototypeRulesData _rules;
 
         [SetUp]
@@ -27,13 +26,13 @@ namespace NthLife.Tests
 
         private static void Year(SchoolLifeSession school) => WorkSessionTests.Year(school, Place.Home);
 
-        // 한 해를 지나 결산해요. 시험 해면 score로 시험을 봐요 (특급 주사위는 늘 떨어져요).
+        // 한 해를 지나 결산해요. 시험 해면 score로 시험을 봐요 .
         private static YearEndReport SettleYear(SchoolLifeSession school, WorkSession work, int score = 0)
         {
             Year(school);
             if (work.ExamDue)
             {
-                work.RecordExam(score, new FakeRandom(NeverSpecial));
+                work.RecordExam(score);
             }
 
             return work.Settle();
@@ -100,7 +99,7 @@ namespace NthLife.Tests
             WorkSessionTests.ChooseCards(work, track);
             if (work.ExamDue)
             {
-                work.RecordExam(100, new FakeRandom(NeverSpecial));
+                work.RecordExam(100);
             }
         }
 
@@ -119,7 +118,7 @@ namespace NthLife.Tests
 
             Year(school);
             Assert.That(work.ExamDue, Is.True, "3년째(특급 해)");
-            work.RecordExam(0, new FakeRandom(NeverSpecial));
+            work.RecordExam(0);
             Assert.That(work.ExamTaken, Is.True);
             Assert.That(work.ExamDue, Is.False, "본 뒤에는 다시 볼 수 없어요");
             work.Settle();
@@ -133,19 +132,17 @@ namespace NthLife.Tests
         public void RecordExamRules()
         {
             var (school, work) = Begun(40, Start());
-            var random = new FakeRandom(NeverSpecial);
-            Assert.Throws<InvalidOperationException>(() => work.RecordExam(50, random), "결산 전");
+            Assert.Throws<InvalidOperationException>(() => work.RecordExam(50), "결산 전");
             Year(school);
-            Assert.Throws<InvalidOperationException>(() => work.RecordExam(50, random), "1년째는 시험 해가 아니에요");
+            Assert.Throws<InvalidOperationException>(() => work.RecordExam(50), "1년째는 시험 해가 아니에요");
 
             var (_, due) = AtSpecialYear(Start());
-            Assert.Throws<ArgumentOutOfRangeException>(() => due.RecordExam(-1, random));
-            Assert.Throws<ArgumentOutOfRangeException>(() => due.RecordExam(101, random));
-            Assert.Throws<ArgumentNullException>(() => due.RecordExam(50, null));
+            Assert.Throws<ArgumentOutOfRangeException>(() => due.RecordExam(-1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => due.RecordExam(101));
             Assert.That(due.ExamTaken, Is.False);
-            due.RecordExam(50, random);
+            due.RecordExam(50);
             Assert.That(due.ExamScore, Is.EqualTo(50));
-            Assert.Throws<InvalidOperationException>(() => due.RecordExam(60, random), "한 해에 한 번만");
+            Assert.Throws<InvalidOperationException>(() => due.RecordExam(60), "한 해에 한 번만");
             Assert.That(due.ExamScore, Is.EqualTo(50));
         }
 
@@ -156,7 +153,7 @@ namespace NthLife.Tests
             Assert.Throws<InvalidOperationException>(() => work.Settle());
             Assert.That(work.YearEndPending, Is.True, "예외는 아무것도 바꾸지 않아요");
             Assert.That(work.TotalYears, Is.EqualTo(2));
-            work.RecordExam(0, new FakeRandom(NeverSpecial));
+            work.RecordExam(0);
             Assert.That(work.Settle().Promotion, Is.EqualTo(PromotionOutcome.NotYet));
         }
 
@@ -166,11 +163,11 @@ namespace NthLife.Tests
         public void ExamScoreUsed(int exam, PromotionOutcome outcome, double score)
         {
             var (school, work) = AtSpecialYear(Start(), 74);
-            work.RecordExam(0, new FakeRandom(NeverSpecial));
+            work.RecordExam(0);
             work.Settle();
             Year(school);
             Assert.That(work.Performance, Is.EqualTo(80));
-            work.RecordExam(exam, new FakeRandom(NeverSpecial));
+            work.RecordExam(exam);
             YearEndReport report = work.Preview();
             Assert.That(report.Promotion, Is.EqualTo(outcome));
             Assert.That(report.Score, Is.EqualTo(score));
@@ -181,7 +178,7 @@ namespace NthLife.Tests
         public void SpecialPromotion()
         {
             WorkSession work = SpecialBoard(Education.University);
-            work.RecordExam(100, new FakeRandom(0.29));
+            work.RecordExam(100);
             YearEndReport preview = work.Preview();
             Assert.That(preview.Score, Is.EqualTo(90.0));
             Assert.That(preview.Promotion, Is.EqualTo(PromotionOutcome.Promoted));
@@ -194,18 +191,18 @@ namespace NthLife.Tests
             Assert.That(work.YearsInRank, Is.EqualTo(0));
 
             WorkSession other = SpecialBoard(Education.University);
-            other.RecordExam(100, new FakeRandom(0.30));
+            other.RecordExam(39); // 77.8점
             Assert.That(other.Preview().Promotion, Is.EqualTo(PromotionOutcome.NotYet));
             Assert.That(other.Preview().Special, Is.False);
         }
 
-        // 8-4 WU-02 첫 줄(구현계획_저장 Task 4a): 시험을 본 뒤 사건이 와서 점수가 90 아래로 내려가면 주사위를 이겼어도
-        // 특급이 되지 않아요. 판정이 지금 점수로 SpecialPasses를 다시 봐서, 미리 보기·결산이 주사위 때의 점수와 어긋나지 않아요.
+        // 8-4 WU-02 첫 줄(구현계획_저장 Task 4a): 시험을 본 뒤 사건이 와서 점수가 78 아래로 내려가면 특급이 되지 않아요.
+        // 판정이 지금 점수로 SpecialPasses를 봐서 미리 보기와 결산이 어긋나지 않아요.
         [Test]
         public void NoEventsAfterExam()
         {
             WorkSession work = SpecialBoard(Education.University);
-            work.RecordExam(100, new FakeRandom(0.29));
+            work.RecordExam(40); // 78.0점
             Assert.That(work.Preview().Special, Is.True);
             work.FinishDeadline(false, LateSnack.None);
             YearEndReport preview = work.Preview();
@@ -217,58 +214,25 @@ namespace NthLife.Tests
             Assert.That(work.Level, Is.EqualTo(1));
         }
 
-        // 확률 대졸 30%·전문대 20%·고졸 15% (결정 149). 난수가 확률보다 작으면 붙어요.
-        [TestCase(Education.HighSchool, 0.149, true)]
-        [TestCase(Education.HighSchool, 0.15, false)]
-        [TestCase(Education.JuniorCollege, 0.199, true)]
-        [TestCase(Education.JuniorCollege, 0.20, false)]
-        public void SpecialChanceByEducation(Education education, double roll, bool promoted)
+        // 특급은 점수 78 이상이면 학력과 상관없이 꼭 돼요. 주사위가 없어요 (결정 661). 점수 = 40 + 20 + 10 + 시험×0.2.
+        [TestCase(Education.HighSchool, 40, PromotionOutcome.Promoted)]
+        [TestCase(Education.University, 40, PromotionOutcome.Promoted)]
+        [TestCase(Education.University, 39, PromotionOutcome.NotYet)]
+        public void SpecialPromotionNeedsNoDice(Education education, int exam, PromotionOutcome expected)
         {
             WorkSession work = SpecialBoard(education);
-            work.RecordExam(100, new FakeRandom(roll));
+            work.RecordExam(exam);
             YearEndReport report = work.Preview();
-            Assert.That(report.Promotion, Is.EqualTo(promoted ? PromotionOutcome.Promoted : PromotionOutcome.NotYet));
-            Assert.That(report.Special, Is.EqualTo(promoted));
-        }
-
-        [Test]
-        public void NoRollBelowNinety()
-        {
-            WorkSession work = SpecialBoard(Education.University);
-            var random = new FakeRandom(0.0);
-            work.RecordExam(90, random);
-            Assert.That(random.Remaining, Is.EqualTo(1), "90점이 안 되면 굴리지 않아요");
-            YearEndReport report = work.Preview();
-            Assert.That(report.Score, Is.EqualTo(88.0));
-            Assert.That(report.Promotion, Is.EqualTo(PromotionOutcome.NotYet));
-            Assert.That(report.Special, Is.False);
-        }
-
-        [Test]
-        public void SpecialRollOnce()
-        {
-            WorkSession work = SpecialBoard(Education.University);
-            var random = new FakeRandom(0.29, 0.29);
-            work.RecordExam(100, random);
-            YearEndReport first = work.Preview();
-            YearEndReport second = work.Preview();
-            YearEndReport settled = work.Settle();
-            Assert.That(first.Promotion, Is.EqualTo(PromotionOutcome.Promoted));
-            foreach (YearEndReport report in new[] { second, settled })
-            {
-                Assert.That(report.Promotion, Is.EqualTo(first.Promotion));
-                Assert.That(report.Special, Is.EqualTo(first.Special));
-                Assert.That(report.Score, Is.EqualTo(first.Score));
-            }
-
-            Assert.That(random.Remaining, Is.EqualTo(1), "주사위는 RecordExam에서 한 번만");
+            Assert.That(report.Promotion, Is.EqualTo(expected));
+            Assert.That(report.Special, Is.EqualTo(expected == PromotionOutcome.Promoted));
+            Assert.That(work.Settle().Promotion, Is.EqualTo(expected));
         }
 
         [Test]
         public void SpecialMissIsNotMiss()
         {
             WorkSession work = SpecialBoard(Education.University);
-            work.RecordExam(100, new FakeRandom(0.30));
+            work.RecordExam(39); // 77.8점: 78에 모자라요
             Assert.That(work.YearsInRank, Is.EqualTo(2));
             Assert.That(work.Settle().Promotion, Is.EqualTo(PromotionOutcome.NotYet));
             Assert.That(work.Grit, Is.False, "특급 해 NotYet에는 독기가 없어요");
@@ -284,14 +248,14 @@ namespace NthLife.Tests
             var (school, work) = Begun(58, Start(firstYears: 1));
             Year(school);
             Assert.That(work.Preview().Grit, Is.False);
-            work.RecordExam(0, new FakeRandom(NeverSpecial));
+            work.RecordExam(0);
             Assert.That(work.Settle().Promotion, Is.EqualTo(PromotionOutcome.Missed));
             Assert.That(work.Grit, Is.True);
             Assert.That(work.MissStreak, Is.EqualTo(1));
 
             Year(school);
             Assert.That(work.Performance, Is.EqualTo(60));
-            work.RecordExam(50, new FakeRandom(NeverSpecial));
+            work.RecordExam(50);
             YearEndReport report = work.Preview();
             Assert.That(report.Grit, Is.True);
             Assert.That(report.Bonus, Is.EqualTo(WorkRules.Bonus(work.MonthlyPay, 72)));
@@ -305,7 +269,7 @@ namespace NthLife.Tests
             SettleYear(school2, passing);
             Assert.That(passing.Grit, Is.True);
             Year(school2);
-            passing.RecordExam(60, new FakeRandom(NeverSpecial));
+            passing.RecordExam(60);
             YearEndReport pass = passing.Preview();
             Assert.That(pass.Score, Is.EqualTo(71.2), "실적 82 → 98. 독기가 없으면 64.8로 누락이에요");
             Assert.That(passing.Settle().Promotion, Is.EqualTo(PromotionOutcome.Promoted));

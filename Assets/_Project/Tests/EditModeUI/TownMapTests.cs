@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using NthLife.Life;
 using NUnit.Framework;
+using TMPro;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
@@ -30,6 +31,20 @@ namespace NthLife.UI.Tests
 
         [TearDown]
         public void TearDown() => Object.DestroyImmediate(_root);
+
+        [Test] // 글자 크기 [크게]면 머리 위 말풍선 글자도 커요. 칸 높이 때문에 다시 줄지 않아요 (결정 650).
+        public void SpeechBubbleKeepsTheLargeTextSize()
+        {
+            _root.AddComponent<Canvas>(); // 캔버스 밑이어야 글자 자동 크기가 계산돼요
+            _map.Bubble("너무 힘들어...");
+            TMP_Text text = _root.GetComponentsInChildren<TMP_Text>().Single(t => t.text == "너무 힘들어...");
+            UiFactory.Rescale(text, UiTheme.LargeTextScale);
+            _map.Bubble("너무 힘들어...");
+            _map.Step(0f);
+            LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)text.transform.parent.parent);
+            text.ForceMeshUpdate();
+            Assert.That(text.fontSize, Is.EqualTo(UiFactory.Px(11f) * UiTheme.LargeTextScale).Within(0.2f));
+        }
 
         [Test]
         public void WalksThereAndReportsArrivalOnce()
@@ -429,6 +444,25 @@ namespace NthLife.UI.Tests
             Assert.That(PeopleShown(), Is.Zero);
             _map.SetSleeping(false);
             Assert.That(PeopleShown(), Is.GreaterThan(0));
+        }
+
+        // 밤에 자면 베개에 눕고, 생활관 침상에서는 늘 누워요. 유학 기숙사도 자면 누워요 (게시판 28).
+        [Test]
+        public void LiesOnThePillowAtNight()
+        {
+            Assert.That(_map.Lying, Is.False, "깨어 있어요");
+            _map.SetSleeping(true);
+            Assert.That(_map.Lying, Is.True);
+            var walker = Named<RectTransform>("캐릭터");
+            float middle = (walker.anchorMin.x + walker.anchorMax.x) / 2f;
+            Assert.That(middle, Is.EqualTo(PixelScenes.Pillow("home").Value.x / PixelScenes.Size).Within(0.01f));
+            _map.SetAway("dorm");
+            Assert.That(_map.Lying, Is.True, "기숙사");
+            _map.SetSleeping(false);
+            _map.SetAway("barracks");
+            Assert.That(_map.Lying, Is.True, "생활관");
+            _map.SetAway(null);
+            Assert.That(_map.Lying, Is.False);
         }
 
         private string[] FamilyLooks()

@@ -61,7 +61,7 @@
       "stages": ["university"], "genders": [], "defaults": ["university:humanities"] },
     { "id": "campus_science", "name": "실험실 가운", "top": "shirt", "outer": "coat", "bottom": "pants", "shoes": "sneaker",
       "colors": { "top": "#C9D6DE", "outer": "#F6F6F3", "bottom": "#4D4C57", "shoes": "#EFE9DF" },
-      "stages": ["university"], "genders": [], "defaults": ["university:science"] },
+      "stages": ["university", "worker"], "genders": [], "defaults": ["university:science", "worker:researcher"] },
     { "id": "campus_arts", "name": "미대 작업복", "top": "tee", "outer": "apron", "bottom": "jeans", "shoes": "sneaker", "props": ["beret"],
       "colors": { "top": "#F2EEE6", "outer": "#B7876A", "bottom": "#5B7293", "shoes": "#EFE9DF" },
       "stages": ["university"], "genders": [], "defaults": ["university:arts"] },

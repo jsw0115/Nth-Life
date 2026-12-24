@@ -30,8 +30,9 @@ namespace NthLife.Life
         /// 결산을 기다리는 중(마지막 칸과 결산 카드 사이)이 아니고, 육아휴직 칸이 남아 있지 않고, 은퇴 예약이 없어요
         /// (C7, 결정 156·485·500).
         /// </summary>
-        public bool CanSeekTransfer => _attached && !IsRetired && !ResignPending && !_soughtThisYear
-            && !YearEndPending && !OnParentalLeave && !RetirePending && TotalYears >= WorkRules.TransferMinYears;
+        public bool CanSeekTransfer => _attached && CareerTable.Of(Career).Employer == null && !IsRetired
+            && !ResignPending && !_soughtThisYear && !YearEndPending && !OnParentalLeave && !RetirePending
+            && TotalYears >= WorkRules.TransferMinYears;
 
         /// <summary>이직 제안 카드([면접 보기][남기])를 띄울지. 두 번째 누락부터 누락한 결산 뒤에 켜져요 (C9).</summary>
         public bool TransferOfferPending => _transferOffer && CanSeekTransfer;
@@ -108,7 +109,11 @@ namespace NthLife.Life
         /// 셈이에요 (게시판 83-6).
         /// </summary>
         public int PayAt(int startingPay) =>
-            WorkRules.MonthlyPay(WorkRules.Negotiated(startingPay), _start.Career, Track, Level);
+            WorkRules.MonthlyPay(Negotiate(startingPay), _start.Career, Track, Level, TotalYears);
+
+        // 공무원 봉급은 정해져 있어서 다시 들어가도 협상이 없어요 (게시판 13, 결정 654).
+        private int Negotiate(int startingPay) =>
+            CareerTable.Of(_start.Career).Employer != null ? startingPay : WorkRules.Negotiated(startingPay);
 
         /// <summary>이직에 성공한 횟수예요. ChangeCompany마다 1씩 늘고 판 안에서 이어져요 (업적 이직 성공, 결정 32).</summary>
         public int CompanyChanges { get; private set; }
@@ -213,7 +218,7 @@ namespace NthLife.Life
             _start = new WorkStart
             {
                 CompanyGrade = next.CompanyGrade, CompanyName = next.CompanyName, Career = next.Career,
-                Education = next.Education, BasePay = WorkRules.Negotiated(next.BasePay),
+                Education = next.Education, BasePay = Negotiate(next.BasePay),
                 FirstPromotionYears = _start.FirstPromotionYears,
             };
             CompanyYears = 0;
@@ -227,7 +232,8 @@ namespace NthLife.Life
         }
 
         // 결산 끝: 그 회사 근속 +1, 올해 이직 표시를 비우고, 두 번째 누락부터 이직 제안을 켜요. 사직 예약은 이번 결산으로
-        // 처리돼요 (은퇴와 겹치면 은퇴가 먼저라 사직 없음). 승진을 반영한 뒤라 MonthlyPay가 그만둘 때 월급이에요.
+        // 처리돼요 (은퇴와 겹치면 은퇴가 먼저라 사직 없음). 마지막 월급은 퇴직금과 같은 기준이에요: 승진은 반영하고,
+        // 근속은 방금 늘린 한 해를 빼요 (해마다 오르는 직업, 게시판 13).
         private void EndCareerYear(YearEndReport report)
         {
             CompanyYears++;
@@ -238,7 +244,7 @@ namespace NthLife.Life
             Resigned = report.Resigned;
             if (report.Retired || report.Resigned)
             {
-                LastPay = MonthlyPay;
+                LastPay = WorkRules.MonthlyPay(_start.BasePay, _start.Career, Track, Level, TotalYears - 1);
             }
         }
 

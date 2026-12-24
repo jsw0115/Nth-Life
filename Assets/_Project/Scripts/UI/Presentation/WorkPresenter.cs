@@ -47,7 +47,8 @@ namespace NthLife.UI
             var data = new YearEndScreenData
             {
                 Hud = Hud("연말 결산"),
-                Title = $"{_session.Age}세 결산", RepayPercent = _work.RepayPercent, ShowRepay = hasLoan,
+                // 지난 한 해의 결산이에요. 칸 수로 센 나이는 이미 다음 해라 1을 빼요 (게시판 53).
+                Title = $"{_session.Age - 1}세 결산", RepayPercent = _work.RepayPercent, ShowRepay = hasLoan,
                 PickRepay = pickRepay, Confirm = confirm, Highlights = Highlights(report), Note = Note(report),
             };
             data.Lines.Add(BonusLine(report));
@@ -183,17 +184,17 @@ namespace NthLife.UI
         /// </summary>
         public string ClosedReason(Place place)
         {
-            return place == Place.Academy && _work.Career == Career.Office ? "개발자만 할 수 있어요" : null;
+            return place == Place.Academy && _work.Career != Career.Developer ? "개발자만 할 수 있어요" : null;
         }
 
         /// <summary>
-        /// 승진 시험 안내 카드 ("대리 → 과장 승진 시험이에요", 10문항 · 시간 제한 없음, 승진 점수 식). 특급 해면 특급 조건과
-        /// 확률을 더해요. 결정 149·263·344, 게시판 50·51.
+        /// 승진 시험 안내 카드 ("대리 → 과장 승진 시험이에요", 10문항 · 시간 제한 없음, 승진 점수 식). 특급 해면
+        /// 특급 조건을 더해요. 결정 263·344·661, 게시판 50·51.
         /// </summary>
         public WorkCardData ExamIntro(Action start)
         {
             string special = _work.IsSpecialYear
-                ? $"\n특급승진: 승진 점수 {WorkRules.SpecialScore}점 이상이면 {_work.SpecialChance}% 확률" : string.Empty;
+                ? $"\n특급승진: 승진 점수 {WorkRules.SpecialScore}점 이상이면 확정" : string.Empty;
             return new WorkCardData
             {
                 Title = "승진 시험",
@@ -279,13 +280,12 @@ namespace NthLife.UI
         public WorkCardData Company(
             Action seek, Action resign, DateTime today, Action weekend, Action team, Action inbox, Action close)
         {
-            return new WorkCardData
+            var card = new WorkCardData
             {
-                Title = UiText.CompanyTitle(_work.CompanyName, _work.CompanyGrade),
+                Title = HasEmployer ? _work.CompanyName : UiText.CompanyTitle(_work.CompanyName, _work.CompanyGrade),
                 Message = string.Join("\n", CompanyLines()),
                 Buttons = new List<CardButton>
                 {
-                    WorkEventPresenter.Button("이직 알아보기", seek, _work.CanSeekTransfer),
                     WorkEventPresenter.Button(_work.ResignPending ? "사직 취소" : "사직서", resign),
                     WorkEventPresenter.Button(WorkRules.IsWeekend(today) ? "주말 출근!" : "주말 출근", weekend),
                     WorkEventPresenter.Button("팀", team),
@@ -293,6 +293,12 @@ namespace NthLife.UI
                     WorkEventPresenter.Button("닫기", close),
                 },
             };
+            if (!HasEmployer)
+            {
+                card.Buttons.Insert(0, WorkEventPresenter.Button("이직 알아보기", seek, _work.CanSeekTransfer));
+            }
+
+            return card; // 공무원은 이직이 없어서 버튼도 없어요 (93차 결정 684)
         }
 
         /// <summary>
@@ -402,13 +408,23 @@ namespace NthLife.UI
             return "올해 결산 뒤에 그만둬요\n" + rule;
         }
 
+        // 공무원처럼 등급이 없는 일터예요 (게시판 13). 그런 직업은 이직이 없어서 옮긴 카드는 다시 들어간 것뿐이에요.
+        private bool HasEmployer => CareerTable.Of(_work.Career).Employer != null;
+
+        private string MovedTitle() => HasEmployer ? $"{_work.CompanyName}에 다시 들어갔어요"
+            : $"{UiText.CompanyTitle(_work.CompanyName, _work.CompanyGrade)}으로 옮겼어요";
+
         /// <summary>이직 제안 카드 (승진에서 두 번 연속 누락한 결산 뒤). [남기]는 다음 누락 때 다시 떠요 (인생 초안 3-2).</summary>
-        public WorkCardData TransferOffer(Action interview, Action stay)
+        public WorkCardData TransferOffer(string grade, int newPay, Action interview, Action stay)
         {
+            string workplace = Companies.Of(grade).Name + CareerTable.Of(_work.Career).Workplace; // … 연구소
+            string company = UiText.CompanyTitle(workplace, grade);
             return new WorkCardData
             {
                 Title = "이직 제안",
-                Message = "다른 회사에서 같이 일하자는 제안이 왔어요\n면접을 볼까요?",
+                // 어느 회사에서 얼마를 주는지 보여 줘요 (게시판 49). 연봉은 월급 12달치예요.
+                Message = $"{company}에서 같이 일하자는 제안이 왔어요\n지금 연봉 {UiText.Number(_work.MonthlyPay * 12L)}원\n"
+                    + $"새 연봉 {UiText.Number(newPay * 12L)}원\n면접을 볼까요?",
                 Buttons = new List<CardButton>
                 {
                     WorkEventPresenter.Button("면접 보기", interview), WorkEventPresenter.Button("남기", stay),
@@ -431,7 +447,7 @@ namespace NthLife.UI
 
             return new WorkCardData
             {
-                Title = $"{UiText.CompanyTitle(_work.CompanyName, _work.CompanyGrade)}으로 옮겼어요",
+                Title = MovedTitle(),
                 Message = string.Join("\n", lines),
                 Buttons = new List<CardButton> { WorkEventPresenter.Button("확인", ok) },
             };
@@ -531,10 +547,14 @@ namespace NthLife.UI
                 case PromotionOutcome.Missed:
                     // 정년 해는 다음 심사가 없어서 독기를 약속하지 않아요.
                     return report.Retired ? "승진 누락" : $"승진 누락 · 독기! 다음 심사까지 실적 +{WorkRules.GritPercent}%";
-                case PromotionOutcome.Top: return "승진 · 가장 높은 직급이에요";
+                case PromotionOutcome.Top: return TopLine();
                 default: return $"승진 · 아직 심사 전이에요 ({_work.RankName} {_work.YearsInRank + 1}년째)";
             }
         }
+
+        // 같은 말을 해마다 되풀이하지 않게, 다음 해부터는 햇수를 알려요 (게시판 75).
+        private string TopLine() => _work.YearsInRank == 0
+            ? "승진 · 가장 높은 직급이에요" : $"승진 · {_work.RankName} {_work.YearsInRank + 1}년째";
 
         /// <summary>
         /// 결산 카드의 돈 줄이에요 (M18): "투자 주식 +5% · 예금 이자 +36,000원"(가진 것만, 없으면 줄 없음)과

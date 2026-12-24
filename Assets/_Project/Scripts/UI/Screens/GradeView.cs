@@ -58,6 +58,9 @@ namespace NthLife.UI
         /// <summary>마을.</summary>
         public TownMap Map => _map;
 
+        /// <summary>상사의 얼굴과 한마디를 장면에 띄워요 (게시판 3-2-4).</summary>
+        public void Remark(Texture2D face, string text) => _map.Say(Ui, face, text);
+
         /// <summary>위쪽 칩 줄 (월급 글자가 돈 칩에서 떠올라요).</summary>
         public HudBar Hud => _hud;
 
@@ -69,6 +72,7 @@ namespace NthLife.UI
             _hud.Show(data.Hud);
             _map.SetLook(data.Gender, data.Stage, data.Track);
             _map.SetStage(data.TownStage);
+            _map.SetShopOwner(data.ShopOwner);
             _map.SetHome(data.Home);
             _warningHint.text = data.WarningHint;
             ShowGauges(_survival, data.Survival);
@@ -245,7 +249,7 @@ namespace NthLife.UI
             UiFactory.EqualWidth(_status);
             _status.enableAutoSizing = true;
             _status.fontSizeMin = UiFactory.Px(StatusMinSize);
-            _status.fontSizeMax = UiFactory.Px(12f);
+            _status.fontSizeMax = UiFactory.Px(12f) * ui.TextScale;
         }
 
         // 배속 버튼: "▶▶ 1x" 도트 그림과 글자. 메뉴 알약과 같은 높이 44로 눈에 띄게 둬요.

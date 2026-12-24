@@ -218,7 +218,8 @@ namespace NthLife.UI.Tests
         public void SevenBadgesGrantAch14()
         {
             var files = new MemorySaveStore();
-            Seed(files, account => account.badges.AddRange(Enum.GetNames(typeof(EndingKind))
+            // 새 직업의 정점은 "엔딩 수집가"에 안 들어가요 (결정 656): 원래 일곱 가지만 있으면 받아요.
+            Seed(files, account => account.badges.AddRange(AchievementJudge.CollectorEndings
                 .Where(name => name != nameof(EndingKind.EarlyEnd))));
             using (TownRig rig = TownRig.Build(files))
             {

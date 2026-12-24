@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using NthLife.Life;
+using UnityEngine;
 
 namespace NthLife.UI
 {
@@ -48,7 +49,7 @@ namespace NthLife.UI
         public HudData Hud { get; set; } = new HudData();
         /// <summary>제목.</summary>
         public string Title { get; set; } = string.Empty;
-        /// <summary>등록금, 국가장학금, 낼 돈.</summary>
+        /// <summary>등록금, 국가장학금, (성적 장학금), 낼 돈.</summary>
         public List<BillLine> Lines { get; set; } = new List<BillLine>();
         /// <summary>현금으로 낼 수 있는지 (모자라면 대출로만 내요).</summary>
         public bool CashOk { get; set; }
@@ -58,8 +59,10 @@ namespace NthLife.UI
         public string LoanLabel { get; set; } = string.Empty;
         /// <summary>[현금으로 내기] 글자.</summary>
         public string CashLabel { get; set; } = string.Empty;
-        /// <summary>생활비 대출 토글 글자.</summary>
+        /// <summary>생활비 대출 토글 글자 (꺼진 상태).</summary>
         public string LivingLabel { get; set; } = string.Empty;
+        /// <summary>생활비 대출 토글 글자 (켜진 상태, 게시판 21).</summary>
+        public string LivingOffLabel { get; set; } = string.Empty;
         /// <summary>[섞어 내기] 글자. 비면 섞어 낼 일이 없어요 (게시판 21).</summary>
         public string MixLabel { get; set; } = string.Empty;
         /// <summary>대출 이자와 갚는 때 (게시판 21).</summary>
@@ -77,6 +80,8 @@ namespace NthLife.UI
         public string Title { get; set; } = string.Empty;
         /// <summary>한 줄 안내 ("헤어졌어요 · 멘탈 −15").</summary>
         public string Message { get; set; } = string.Empty;
+        /// <summary>함께 보여 줄 사람의 얼굴이에요 (소꿉친구, 게시판 18). 없으면 null이에요.</summary>
+        public Texture2D Face { get; set; }
         /// <summary>버튼 글자. 기본은 "확인", POP-20은 "병역 가기"예요.</summary>
         public string ButtonLabel { get; set; } = "확인";
     }

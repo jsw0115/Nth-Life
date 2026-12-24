@@ -74,9 +74,6 @@ namespace NthLife.Life
     /// </summary>
     public sealed partial class JobSearchSession
     {
-        /// <summary>첫 직급 (인생전체 3-1).</summary>
-        public const string FirstRank = "사원";
-
         private readonly HashSet<string> _appliedThisSeason = new HashSet<string>();
         private string _currentGrade;
 
@@ -159,7 +156,8 @@ namespace NthLife.Life
             RequirePhase(JobPhase.Season);
             HireProfile profile = Profile();
             var offers = new List<CompanyOffer>();
-            foreach (Company company in Companies.All)
+            Company only = CareerTable.Of(Career).Employer; // 공채는 지원할 곳이 하나예요 (게시판 13)
+            foreach (Company company in only != null ? new[] { only } : Companies.All)
             {
                 offers.Add(new CompanyOffer
                 {
@@ -183,10 +181,10 @@ namespace NthLife.Life
                 throw new InvalidOperationException("지금은 이 회사에 지원할 수 없어요.");
             }
 
-            Company company = Companies.Of(grade);
+            Company company = Companies.For(Career, grade);
             int shown = HiringRules.ShownRate(Profile(), grade, null);
             var app = new JobApplication { Company = company, ShownRate = shown };
-            if (Career == Career.Developer)
+            if (CareerTable.Of(Career).CodingTest)
             {
                 app.CodingTest = NewCodingTest(grade);
             }
@@ -215,6 +213,9 @@ namespace NthLife.Life
             return score;
         }
 
+        /// <summary>필기를 마쳤고 합격선을 넘었는지예요. 합격선이 없는 진로는 마치면 면접을 봐요.</summary>
+        public bool PassedTest => Current?.CodingScore >= CareerTable.Of(Career).PassLine;
+
         /// <summary>코딩 테스트 뒤 [다른 회사 고르기]. 그 회사는 이번 시즌에 지원한 것으로 쳐요 (R12).</summary>
         public void Withdraw()
         {
@@ -231,7 +232,7 @@ namespace NthLife.Life
         public void StartInterview()
         {
             RequirePhase(JobPhase.Season);
-            if (Current == null || !Current.CodingScore.HasValue || Current.Interview != null)
+            if (Current == null || !PassedTest || Current.Interview != null)
             {
                 throw new InvalidOperationException("지금은 면접을 시작할 수 없어요.");
             }
@@ -358,7 +359,8 @@ namespace NthLife.Life
             {
                 Applied = ReadApplied(data.applied_this_season),
                 CurrentGrade = ReadGrade(data.current_grade, true),
-                Hired = data.has_hired_company ? Companies.Of(data.hired_company_grade) : null,
+                Hired = data.has_hired_company
+                    ? Companies.For((Career)job.career, data.hired_company_grade) : null,
                 Hire = data.has_hire ? ReadRecord(data.hire) : null,
                 FirstHire = data.has_first_hire ? ReadRecord(data.first_hire) : null,
             };
@@ -432,10 +434,10 @@ namespace NthLife.Life
             };
         }
 
-        // 개발자는 코딩 테스트(점수가 나온 뒤에만 면접)를, 회사원은 면접만 가져요. 점수는 코딩 테스트를 다 푼 뒤에만 있어요.
+        // 필기가 있는 직업은 코딩 테스트(점수가 나온 뒤에만 면접)를, 없는 직업은 면접만 가져요. 점수는 다 푼 뒤에만 있어요.
         private static JobApplication ReadApplication(JobApplicationSaveData data, Career career)
         {
-            if (!IsApplicationShaped(data, career == Career.Developer))
+            if (!IsApplicationShaped(data, CareerTable.Of(career).CodingTest))
             {
                 throw new ArgumentException("지원 세이브의 시험이 진로와 맞지 않아요.", nameof(data));
             }
@@ -443,7 +445,7 @@ namespace NthLife.Life
             bool scored = data.coding_score >= 0;
             var app = new JobApplication
             {
-                Company = Companies.Of(data.company_grade), ShownRate = data.shown_rate,
+                Company = Companies.For(career, data.company_grade), ShownRate = data.shown_rate,
                 CodingTest = data.has_coding_test ? InterviewSession.Restore(data.coding_test) : null,
                 CodingScore = scored ? data.coding_score : (int?)null,
                 Interview = data.has_interview ? InterviewSession.Restore(data.interview) : null,
@@ -456,12 +458,12 @@ namespace NthLife.Life
             return app;
         }
 
-        private static bool IsApplicationShaped(JobApplicationSaveData data, bool developer)
+        private static bool IsApplicationShaped(JobApplicationSaveData data, bool tested)
         {
             bool scored = data != null && data.coding_score >= 0;
             return data != null && data.shown_rate >= 0 && data.coding_score >= -1
-                && data.has_coding_test == developer && (data.has_interview || developer)
-                && (!scored || developer) && (!developer || scored || !data.has_interview);
+                && data.has_coding_test == tested && (data.has_interview || tested)
+                && (!scored || tested) && (!tested || scored || !data.has_interview);
         }
 
         private void ApplySeason(SeasonState state, JobSeasonSaveData data)
@@ -478,12 +480,16 @@ namespace NthLife.Life
             FirstHire = state.FirstHire;
         }
 
+        /// <summary>그 진로의 일터 이름이에요 (연구원은 "큰별그룹 연구소").</summary>
+        public string WorkplaceName(Company company) => company.Name + CareerTable.Of(Career).Workplace;
+
         private HireRecord BuildRecord(Company company)
         {
             return new HireRecord
             {
-                CompanyGrade = company.Grade, CompanyName = company.Name, Rank = FirstRank,
-                MonthlyPay = HiringRules.StartingPay(company.Grade, Education, UniversityGrade),
+                CompanyGrade = company.Grade, CompanyName = WorkplaceName(company),
+                Rank = CareerTable.Of(Career).FirstRank,
+                MonthlyPay = HiringRules.StartingPay(Career, company.Grade, Education, UniversityGrade),
                 AgeAtHire = _school.Age, Education = Education, Career = Career,
                 FirstPromotionYears = HiringRules.FirstPromotionYears(Education),
                 LoanBalance = UniversityStarted ? _university.Loan.Balance : 0,

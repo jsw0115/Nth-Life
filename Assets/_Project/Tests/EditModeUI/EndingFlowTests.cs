@@ -115,6 +115,49 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 노후의 [돈] 메뉴는 닫히지 않아요. 카드를 다시 띄우는 Update가 메뉴를 창으로 봐야 해요.
+        [Test]
+        public void MoneyMenuStaysOpenInOldAge()
+        {
+            using (TownRig rig = Retired(out _, out _))
+            {
+                Click(rig, "돈 관리");
+                rig.Call("Update");
+                Assert.That(rig.Get<MoneyMenuView>("_moneyMenu").gameObject.activeSelf, Is.True);
+            }
+        }
+
+        // 끝난 노후 판의 [메뉴]에는 [핸드폰]이 없어요. 직장은 남아 있어도 핸드폰은 판이 있을 때만 열어요.
+        [Test]
+        public void MenuAfterARetiredLifeHasNoPhone()
+        {
+            using (TownRig rig = Retired(out _, out _))
+            {
+                rig.Call("ShowFinal");
+                rig.Call("OpenMenu");
+                Assert.That(Title(rig), Is.EqualTo("메뉴"));
+                Assert.That(Buttons(rig), Has.No.Member("핸드폰"));
+            }
+        }
+
+        // 노후에도 핸드폰을 봐요 (설계 12장). [메뉴]의 [핸드폰]으로 열면 카드를 접고, 닫으면 카드가 돌아와요.
+        [Test]
+        public void OldAgeMenuOpensThePhone()
+        {
+            using (TownRig rig = Retired(out _, out _))
+            {
+                Click(rig, "메뉴");
+                Click(rig, "핸드폰");
+                rig.Call("Update");
+                var view = rig.Get<PhoneView>("_phoneView");
+                Assert.That(view.IsOpen, Is.True);
+                Assert.That(Title(rig), Is.Null, "카드를 접어요");
+                view.Close();
+                rig.Call("Update");
+                Assert.That(Title(rig), Is.EqualTo(OldAgeTitle));
+            }
+        }
+
         [Test]
         public void RetireAt60OpensOldAgeNotFinal()
         {
@@ -750,7 +793,7 @@ namespace NthLife.UI.Tests
             JobFlowTests.PrepSlots(jobs);
             if (work.ExamDue)
             {
-                work.RecordExam(100, new FakeRandom(0.99));
+                work.RecordExam(100);
             }
 
             work.Settle();
@@ -812,6 +855,22 @@ namespace NthLife.UI.Tests
 
             rig.Call("NextSlot");
             rig.Call("OnYearEndConfirmed");
+        }
+
+        // 노후에 핸드폰 뒤의 장소 단추는 안 눌려요: 직장용 워라밸 카드가 열리지 않아요 (게시판 3-5).
+        [Test]
+        public void RetiredTownPlacesIgnoreTaps()
+        {
+            using (TownRig rig = Retired(out _, out _))
+            {
+                Popup(rig).Hide();
+                rig.Call("ShowPhone", PhoneApp.Home);
+                rig.Call("OnPlaceTapped", Place.Playground);
+                Assert.That(Title(rig), Is.Null);
+                rig.Get<PhoneView>("_phoneView").Close();
+                rig.Call("OnPlaceTapped", Place.Playground);
+                Assert.That(Title(rig), Is.Null, "핸드폰을 닫아도 은퇴한 판이에요");
+            }
         }
 
         private static void AwayForEightHours(TownRig rig)

@@ -8,7 +8,7 @@ namespace NthLife.UI
 {
     /// <summary>
     /// [돈] 메뉴와 돈 소식을 직장 마을에 이어요 (구현계획_돈메뉴 Task 6, 결정 140·141·143·354·370). 직장을 시작하면 돈 세션이
-    /// 생기고, HUD 돈 칩을 누르면 메뉴가 열려요. 메뉴와 소식 카드가 떠 있는 동안은 PopupOpen이라 날짜가 흐르지 않아요.
+    /// 생기고, HUD 돈 칩을 누르면 메뉴가 열려요. 소식 카드가 떠 있는 동안은 날짜가 흐르지 않고, 메뉴를 보는 동안은 흘러요 (E-10).
     /// 소식(폭락·적금 만기·복권 1·2등)은 카드로 한 장씩 차례로 떠요. 돈 메뉴 버튼은 모두 Guarded로 한 번만 처리해요.
     /// </summary>
     public sealed partial class PrototypeGameController
@@ -43,14 +43,14 @@ namespace NthLife.UI
         // 돈 칩과 [돈] 메뉴가 열리는 때: 직장·노후이거나, 취준 해인데 생활비 대출이 남아 있을 때예요 (결정 549, C5).
         // 취준 해 값은 Task 5의 JobSeekingYear를 그대로 써요.
         private bool MoneyOpen => _finance != null
-            && (Employed != null || Retired || (JobSeekingYear && _finance.LivingLoan.IsOpen));
+            && (Employed != null || ShopRunning || Retired || (JobSeekingYear && _finance.LivingLoan.IsOpen));
 
         private void RefreshMoneyChip() => _grade.Hud.SetMoneyButton(MoneyOpen);
 
         private void LinkFinance(FinanceSession finance)
         {
             _finance = finance;
-            _moneyPresenter = new MoneyPresenter(_session, finance, () => _work?.Loan.Balance ?? 0);
+            _moneyPresenter = new MoneyPresenter(_session, finance, () => Owed);
             _presenter.SetFinance(finance);
             _workPresenter?.SetFinance(finance);
         }
@@ -59,9 +59,9 @@ namespace NthLife.UI
         // 돈 칩은 저장하지 않고 MoneyOpen이면 켜요. 당첨 카드 상금과 못 띄운 복권 글자는 저장 칸에서 읽어요 (Task 4b).
         private void AttachSavedFinance(FinanceSession finance, FinanceSaveData data)
         {
-            if (_work == null)
+            if (_work == null && (_shop == null || _shop.State == ShopState.NotOpened))
             {
-                throw new InvalidOperationException("직장이 없는데 돈 세션이 저장되어 있어요.");
+                throw new InvalidOperationException("직장도 가게도 없는데 돈 세션이 저장되어 있어요.");
             }
 
             if (data.lottery_prize < 0)
@@ -102,7 +102,7 @@ namespace NthLife.UI
 
         // 올해 시장 계획의 소문 날에 소문 사건을 잡아요. 폭락 해는 날이 -1이라 잡히지 않아요 (M10, 결정 143).
         // WorkEvents.PlanYear가 앞 해 사건을 비우므로, 해마다 PlanYear 뒤에 불러요.
-        private void ScheduleRumor() => _work.Events.Schedule(WorkEventKind.StockRumor, _finance.Market.RumorDay);
+        private void ScheduleRumor() => _work?.Events.Schedule(WorkEventKind.StockRumor, _finance.Market.RumorDay);
 
         // 연말 결산 확인 앞: 이번 해 실적·회사를 읽어 둬요 (Settle이 실적을 새 해로 바꿔요). 못 뜬 소문은 해가 끝날 때 버려졌어요.
         private (string company, int performance) BeforeWorkSettle() => (_work.CompanyName, _work.Performance);
@@ -157,6 +157,7 @@ namespace NthLife.UI
         private void RefreshMoneyMenu()
         {
             _moneyPresenter.Restricted = JobSeekingYear; // 취준 해 메뉴는 빼기·팔기·갚기만 켜요 (결정 550)
+            _moneyPresenter.ShopOwed = Retired ? _shop?.Liabilities ?? 0 : 0;
             _moneyMenu.Bind(_moneyPresenter.Menu(_moneyTab, NewMoneyActions()));
         }
 
@@ -170,14 +171,15 @@ namespace NthLife.UI
                 Join = monthly => Guarded(() => OnMoneyJoin(monthly)),
                 Cancel = () => Guarded(OnMoneyCancel),
                 Select = stock => Guarded(() => OnMoneySelect(stock)),
-                Buy = budget => Guarded(() => OnMoneyBuy(budget)),
-                SellHalfOrAll = all => Guarded(() => OnMoneySell(all)),
+                Buy = budget => Guarded(() => ConfirmBuy(budget)),
+                SellHalfOrAll = all => Guarded(() => ConfirmSell(all)),
                 Newspaper = on => Guarded(() => OnMoneyNewspaper(on)),
                 Ticket = () => Guarded(OnMoneyTicket),
                 Move = stage => Guarded(() => OnHouseMove(stage)),
                 BuyHouse = () => Guarded(OnHouseBuy),
                 SellHouse = () => Guarded(OnHouseSell),
                 PayLiving = amount => Guarded(() => OnMoneyPayLiving(amount)),
+                PayShop = amount => Guarded(() => OnMoneyPayShop(amount)),
             };
         }
 
@@ -190,24 +192,55 @@ namespace NthLife.UI
 
         private void OnMoneyPut(long amount) => AfterMoneyAction(_finance.PutDeposit(amount));
 
-        private void OnMoneyTake(long amount) => AfterMoneyAction(_finance.TakeDeposit(amount));
+        private void OnMoneyTake(long amount) => AfterCashIn(_finance.TakeDeposit(amount));
 
         // 적금은 달마다 나가는 돈이라 한 번 더 물어요 (게시판 57).
-        private void OnMoneyJoin(int monthly) => ShowCard(new WorkCardData
-        {
-            Title = "적금", Message = $"다달이 {UiText.Number(monthly)}원씩 넣을까요?",
-            Buttons = new List<CardButton>
-            {
-                WorkEventPresenter.Button("가입하기", () => Guarded(() =>
-                {
-                    _workCard.Hide();
-                    AfterMoneyAction(_finance.JoinSaving(monthly));
-                })),
-            },
-            Footer = "돌아가기", FooterTap = () => Guarded(_workCard.Hide),
-        });
+        private void OnMoneyJoin(int monthly) => ShowConfirm("적금", $"다달이 {UiText.Number(monthly)}원씩 넣을까요?",
+            "가입하기", () => AfterMoneyAction(_finance.JoinSaving(monthly)));
 
-        private void OnMoneyCancel() => AfterMoneyAction(_finance.CancelSaving() > 0);
+        // 주식 사고팔기도 한 번 더 물어요. 메뉴를 보는 동안 흐르던 시간이 이 카드에서는 멈춰요 (결정 586, E-10).
+        private void ConfirmBuy(long budget) => ShowConfirm("주식",
+            $"{SelectedStockName} 주식을 {UiText.Won(budget)}어치 살까요?", "사기", () => OnMoneyBuy(budget));
+
+        private void ConfirmSell(bool all) => ShowConfirm("주식",
+            $"{SelectedStockName} 주식을 {(all ? "모두" : "절반")} 팔까요?", "팔기", () => OnMoneySell(all));
+
+        private string SelectedStockName => _finance.Market.Stocks[_moneyPresenter.SelectedStock].Name;
+
+        private bool _confirming; // 지금 카드가 확인 카드예요. 접어도 잃는 것이 없어요
+
+        private void ShowConfirm(string title, string message, string label, Action confirm, Action back = null)
+        {
+            ShowCard(new WorkCardData
+            {
+                Title = title, Message = message,
+                Buttons = new List<CardButton>
+                {
+                    WorkEventPresenter.Button(label, () => Guarded(() => CloseConfirm(confirm))),
+                },
+                Footer = "돌아가기", FooterTap = () => Guarded(() => CloseConfirm(back)),
+            });
+            _confirming = true;
+        }
+
+        private void CloseConfirm(Action then)
+        {
+            _confirming = false;
+            _workCard.Hide();
+            then?.Invoke();
+        }
+
+        // 고르는 중이라 시간이 멈춘 것(핸드폰, 확인 카드)을 접어요.
+        private void DropChoices()
+        {
+            ClosePhone();
+            if (_confirming)
+            {
+                CloseConfirm(null);
+            }
+        }
+
+        private void OnMoneyCancel() => AfterCashIn(_finance.CancelSaving() > 0);
 
         private void OnMoneyBuy(long budget) =>
             AfterMoneyAction(_finance.BuyStock(_moneyPresenter.SelectedStock, budget) > 0);
@@ -218,7 +251,7 @@ namespace NthLife.UI
             int stock = _moneyPresenter.SelectedStock;
             int shares = _finance.Market.Shares(stock);
             int count = all ? shares : MoneyPresenter.HalfShares(shares);
-            AfterMoneyAction(shares > 0 && _finance.SellStock(stock, count) > 0);
+            AfterCashIn(shares > 0 && _finance.SellStock(stock, count) > 0);
         }
 
         private void OnMoneyNewspaper(bool on)
@@ -231,6 +264,9 @@ namespace NthLife.UI
         private void OnMoneyPayLiving(long amount) => AfterMoneyAction(_finance.PayOffLivingLoan(amount) > 0);
 
         private void OnMoneyTicket() => AfterMoneyAction(_finance.BuyTicket());
+
+        // 예금·적금·주식·보증금을 돈으로 바꾼 뒤예요.
+        private void AfterCashIn(bool changed) => AfterMoneyAction(changed);
 
         // 돈이 움직였으면 HUD 돈 칩과 메뉴를 새로 그려요. 안 됐으면 메뉴만 그대로 둬요 (버튼이 꺼져 있어야 해서 누를 일이 없어요).
         private void AfterMoneyAction(bool changed)
@@ -278,7 +314,7 @@ namespace NthLife.UI
         // 기다리던 추첨 글자를 마을이 보일 때 띄워요 (없으면 아무것도 안 해요).
         private void ShowLotteryFloat()
         {
-            if (_lotteryFloat != null && TownOpen())
+            if (_lotteryFloat != null && TownOpen() && !_grade.Hud.MoneyFloatBusy)
             {
                 _grade.Hud.FloatMoney(_lotteryFloat);
                 _lotteryFloat = null;
@@ -289,8 +325,10 @@ namespace NthLife.UI
         // 화면이 마을을 덮어요) 아니에요. jobSeeking이면 직장이 없는 취준 해도 돼요 (빚으로 끝난 마무리 화면용, 결정 548).
         private bool TownOpen(bool jobSeeking = false)
         {
-            return (Employed != null || jobSeeking) && _finance != null && _loop != null && _grade.gameObject.activeSelf
-                && !PopupOpen() && _loop.Slot != null && _loop.DayIndex < _loop.DaysInSlot;
+            return (Employed != null || ShopRunning || jobSeeking) && _finance != null && _loop != null
+                && _grade.gameObject.activeSelf
+                && !PopupOpen() // [돈] 메뉴를 보는 동안 시간은 흘러도 소식은 기다려요
+                && _loop.Slot != null && _loop.DayIndex < _loop.DaysInSlot;
         }
 
         // 쌓인 돈 소식을 하나 꺼내 카드로 띄워요. 카드를 닫으면 다음 소식이 이어서 떠요. 다른 팝업이 떠 있거나 마을이 안 보이거나

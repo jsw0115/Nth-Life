@@ -5,6 +5,7 @@ using System.Globalization;
 using NthLife.DataModels;
 using NthLife.Gauges;
 using NthLife.Life;
+using UnityEngine;
 
 namespace NthLife.UI
 {
@@ -126,12 +127,14 @@ namespace NthLife.UI
         /// 은퇴하는 날의 송별회 카드예요 (게시판 76). 직급은 내려가지 않아서 마지막 직급이 최고 직급이에요. 후배가 없으면 그 줄이
         /// 없어요.
         /// </summary>
-        public static WorkCardData Farewell(int years, string rank, IReadOnlyList<string> juniors, Action close)
+        public static WorkCardData Farewell(
+            int years, string rank, IReadOnlyList<string> juniors, Action close, Texture2D picture = null)
         {
             string together = juniors.Count > 0 ? $"\n함께한 후배 · {string.Join(", ", juniors)}" : string.Empty;
             return new WorkCardData
             {
                 Title = "송별회",
+                Picture = picture,
                 Message = $"동료들이 꽃다발을 들고 모였어요\n다닌 햇수 · {years}년\n최고 직급 · {rank}{together}",
                 Buttons = new List<CardButton> { Button("고마웠어요", close) },
             };
@@ -159,7 +162,7 @@ namespace NthLife.UI
         {
             string income = session.GapNotice ? "소득 공백" : $"연금 월 {UiText.Number(session.Pension)}원";
             string text = $"{school.Age}세 · 건강 {school.Gauges.Get(GaugeType.Health)} · "
-                + $"멘탈 {school.Gauges.Get(GaugeType.Mental)}\n{UiText.Money(school.Money)}\n"
+                + $"멘탈 {school.Gauges.Get(GaugeType.Mental)}\n가진 돈 {UiText.Number(school.Money)}원\n"
                 + $"생활비 월 {UiText.Number(session.Living)}원 · {income}"; // 생활비 줄은 제안 (결정 532)
             return firstCard && session.GapNotice
                 ? text + $"\n{RetirementRules.PensionAge}세부터 연금이 나와요. 모은 돈으로 지내요"
@@ -169,8 +172,10 @@ namespace NthLife.UI
         /// <summary>
         /// 한 묶음 결과 카드예요. 돈은 가진 돈(현금)의 변화만이고, 자녀 소식에는 나이를 적지 않아요 (묶음 끝의 나이와 달라요).
         /// </summary>
-        public static WorkCardData Result(BundleReport report, Action close) => new WorkCardData
+        public static WorkCardData Result(
+            BundleReport report, Action close, Texture2D picture = null) => new WorkCardData
         {
+            Picture = picture,
             Title = report.FromAge == report.ToAge ? $"{report.FromAge}세" : $"{report.FromAge}세 → {report.ToAge}세",
             Message = string.Join("\n", ResultLines(report)),
             Buttons = new List<CardButton> { Button("확인", close) },

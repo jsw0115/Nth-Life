@@ -15,6 +15,7 @@ namespace NthLife.UI
         CompanyPick,
         /// <summary>합격했거나 입사했어요: POP-20 또는 입사(SCR-37).</summary>
         Join,
+        ShopPick,
     }
 
     /// <summary>
@@ -36,7 +37,8 @@ namespace NthLife.UI
                 case JobPhase.PickCareer:
                     return JobStep.PickCareer;
                 case JobPhase.Preparing:
-                    return job.SeasonReady ? JobStep.OpenSeason : JobStep.None;
+                    return !job.SeasonReady ? JobStep.None
+                        : job.Career == Career.Shop ? JobStep.ShopPick : JobStep.OpenSeason;
                 case JobPhase.Season:
                     return JobStep.CompanyPick;
                 case JobPhase.Hired:

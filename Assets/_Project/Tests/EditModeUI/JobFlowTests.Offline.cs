@@ -1,7 +1,9 @@
+using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using NthLife.Characters;
 using NthLife.Core;
+using NthLife.DataModels;
 using NthLife.Gauges;
 using NthLife.Life;
 using NthLife.Tests;
@@ -288,23 +290,24 @@ namespace NthLife.UI.Tests
             }
         }
 
-        // 직장 칸 끝에 만남이 나오는 꺼 둔 진행은 그 칸 끝에서 멈춰요. 요약을 닫으면 연애 카드예요 (구현계획_가족 Task 5).
+        // 연애 카드는 꺼 둔 진행을 멈추지 않아요 (E-08). 만남 뒤에 칸이 더 지나면 답 없이 사귀는 중이라 만남 카드는 없어요.
         [Test]
-        public void OfflineStopsAtLove()
+        public void OfflineDoesNotStopAtLove()
         {
             using (TownRig rig = WorkingRig())
             {
                 rig.Get<WorkSession>("_work").Events.Clear();
-                rig.Set("_familyRandom", new FakeRandom(0.0, 0.9, 0.99)); // 만남, 사외, (다음 칸 굴림이 있다면) 이별 없음
+                rig.Set("_familyRandom", new FakeRandom(0.0, 0.9, 0.99, 0.99, 0.99, 0.99, 0.99, 0.99, 0.99, 0.99));
                 int slots = rig.Session.SlotsDone;
-                BackgroundFor(rig, 10 * Minute);
+                long days = rig.Loop.DaysInSlot * 2 + 5; // 두 칸 남짓
+                BackgroundFor(rig, (long)(days * GameCalendar.DaySeconds * 1000f));
                 Assert.That(FamilyTitle(rig), Is.EqualTo(OfflinePresenter.Title), "요약이 먼저예요");
-                Assert.That(rig.Session.SlotsDone, Is.EqualTo(slots + 1), "그 칸 끝에서 멈췄어요");
-                Assert.That(rig.Loop.Slot, Is.Null);
+                Assert.That(rig.Session.SlotsDone, Is.GreaterThan(slots + 1), "만남에서 멈추지 않았어요");
                 rig.Call("OnPopupConfirmed");
-                Assert.That(CardTitle(rig), Is.EqualTo("연애"));
-                Assert.That(CardText(rig), Does.Contain("연애를 시작했어요"));
+                rig.Call("Update");
+                Assert.That(CardTitle(rig), Is.Not.EqualTo("새 인연"));
                 Assert.That(rig.Get<FinanceSession>("_finance").Family.Relation, Is.EqualTo(Relation.Dating));
+                Assert.That(rig.Get<Partner>("_partner").MeetMental, Is.EqualTo(-1));
             }
         }
 
@@ -391,6 +394,21 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 직접 연 카드([메뉴]·상점)는 띄운 채 앱을 내리면 접고 꺼 둔 시간을 흘려요 (93차 결정 681).
+        [Test]
+        public void OpenedMenuFoldsAndTimeRuns()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                (float, int) before = (rig.Loop.Elapsed, rig.Session.SlotsDone);
+                rig.Call("OnApplicationPause", true);
+                rig.Call("OpenMenu");
+                rig.Get<FakeClock>("_clock").UtcNow = TownRig.DefaultDay.AddMinutes(3);
+                rig.Call("OnApplicationPause", false);
+                Assert.That((rig.Loop.Elapsed, rig.Session.SlotsDone), Is.Not.EqualTo(before));
+            }
+        }
+
         // 팝업이 떠 있던 채 돌아오면 시간이 멈춘 화면이라 진행하지 않아요. 백그라운드로 간 적 없이 온 알림도 그래요.
         [Test]
         public void PopupOpenStopsOfflineRun()
@@ -399,11 +417,14 @@ namespace NthLife.UI.Tests
             {
                 float elapsed = rig.Loop.Elapsed;
                 rig.Call("OnApplicationPause", true);
-                rig.Call("OpenMenu");
+                rig.Call("ShowCard", new WorkCardData
+                {
+                    Title = "알림", Message = string.Empty, Buttons = new List<CardButton>(),
+                });
                 rig.Get<FakeClock>("_clock").UtcNow = TownRig.DefaultDay.AddMinutes(3);
                 rig.Call("OnApplicationPause", false);
-                Assert.That(rig.Loop.Slot, Is.Not.Null, "메뉴 카드가 떠 있었어요");
-                Assert.That(rig.Loop.Elapsed, Is.EqualTo(elapsed), "메뉴 카드가 떠 있었어요");
+                Assert.That(rig.Loop.Slot, Is.Not.Null, "카드가 떠 있었어요");
+                Assert.That(rig.Loop.Elapsed, Is.EqualTo(elapsed), "카드가 떠 있었어요");
                 Assert.That(FamilyTitle(rig), Is.Null);
                 rig.Get<WorkCardPopup>("_workCard").Hide();
                 rig.Get<FakeClock>("_clock").UtcNow = TownRig.DefaultDay.AddMinutes(6);
@@ -549,19 +570,25 @@ namespace NthLife.UI.Tests
             }
         }
 
-        // 대학 장소 칸이 끝나 가족 사건이 나면: 요약을 먼저, 닫으면 가족 팝업이고 칸 사이 쉬는 시간이 남아요. 가짜 난수가
-        // 값을 다 쓰면 0이라 굴릴 때마다 가족 사건이 나요.
+        // 대학에서 꺼 둔 동안의 연애 사건은 진행을 멈추지 않고, 답을 기다려요 (E-08). 가짜 난수가 값을 다 쓰면
+        // 0이라 굴릴 때마다 연애 사건이 나요.
         [Test]
-        public void OfflineFamilyStopAfterSummary()
+        public void OfflineLoveEventWaitsForTown()
         {
             using (TownRig rig = UniversityPlaceRig())
             {
-                BackgroundFor(rig, OfflineRules.CapMillis);
+                if (CardTitle(rig) != null)
+                {
+                    ClickCard(rig, "만나 보기"); // 앞 칸의 만남 카드
+                }
+
+                int slots = rig.Session.SlotsDone;
+                long days = rig.Loop.DaysInSlot * 2;
+                BackgroundFor(rig, (long)(days * GameCalendar.DaySeconds * 1000f));
                 Assert.That(FamilyTitle(rig), Is.EqualTo(OfflinePresenter.Title), "요약이 먼저예요");
-                Assert.That(rig.Loop.Slot, Is.Null);
-                rig.Call("OnPopupConfirmed");
-                Assert.That(FamilyTitle(rig), Is.Not.Null.And.Not.EqualTo(OfflinePresenter.Title), "가족 팝업");
-                Assert.That(rig.Get<float>("_delay"), Is.EqualTo(3f), "닫으면 쉬는 시간 뒤 다음 칸");
+                Assert.That(rig.Session.SlotsDone, Is.GreaterThan(slots), "학기 끝까지는 칸이 지나가요");
+                // 학기 끝 화면에서 멈춰서 카드는 마을로 돌아오면 떠요. 그때까지 위기는 남아 있어요.
+                Assert.That(rig.Get<Partner>("_partner").CrisisSlot, Is.GreaterThanOrEqualTo(0), "연애 사건");
             }
         }
 
@@ -685,6 +712,93 @@ namespace NthLife.UI.Tests
         }
 
         // 백그라운드로 갔다가 그만큼 지나 돌아와요.
+        // 꺼 둔 진행이 새 칸을 시작하고 멈추면, 결과의 바뀐 값은 화면처럼 칸을 시작한 뒤부터예요 (용돈이 섞이지 않아요).
+        [Test]
+        public void OfflineNewSlotSnapshotsAfterTheAllowance()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                rig.PassDaysUntil(() => rig.Loop.Slot == null);
+                rig.Call("OnResultConfirmed");
+                long before = rig.Session.Money;
+                rig.Call("RunOffline", 5000L); // 새 칸 하나만 시작해요
+                Assert.That(rig.Session.SlotAllowance, Is.GreaterThan(0));
+                var data = new DayFlowSaveData();
+                rig.Get<PrototypePresenter>("_presenter").CaptureSlotStart(data);
+                Assert.That((long)data.money_before, Is.EqualTo(before + rig.Session.SlotAllowance));
+            }
+        }
+
+        // 연애 카드, 답장 고르기, 주식 확인 카드, [돈] 메뉴를 연 채 다녀와도 시간은 흐르고 요약 팝업 하나만 떠요 (E-08, E-10).
+        [TestCase("love")]
+        [TestCase("reply")]
+        [TestCase("stock")]
+        [TestCase("money")]
+        [TestCase("propose")]
+        [TestCase("rejected")]
+        public void OfflineSummaryComesAloneOverAnOpenScreen(string open)
+        {
+            using (TownRig rig = DatingRig(30))
+            {
+                rig.Get<WorkSession>("_work").Events.Clear();
+                OpenBeforeLeaving(rig, open);
+                (int slots, int day) = (rig.Session.SlotsDone, rig.Loop.DayIndex);
+                BackgroundFor(rig, (long)(rig.Loop.DaysInSlot * 2 * GameCalendar.DaySeconds * 1000f));
+                Assert.That((rig.Session.SlotsDone, rig.Loop.DayIndex), Is.Not.EqualTo((slots, day)), "시간이 흘렀어요");
+                Assert.That(FamilyTitle(rig), Is.EqualTo(OfflinePresenter.Title), "요약 팝업");
+                Assert.That(CardTitle(rig), Is.Null, "다른 카드는 접혀요");
+                Assert.That(rig.Get<MoneyMenuView>("_moneyMenu").gameObject.activeSelf, Is.False, "[돈] 메뉴");
+                var phone = rig.Get<PhoneView>("_phoneView");
+                Assert.That(phone == null || !phone.IsOpen, Is.True, "핸드폰");
+            }
+        }
+
+        private static void OpenBeforeLeaving(TownRig rig, string open)
+        {
+            if (open == "love")
+            {
+                SetSlotsDone(rig, rig.Session.SlotsDone / 4 * 4 + 1); // 첫째 칸 끝
+                rig.Set("_familyRandom", new ConstantRandom(0.99));
+                rig.Call("RollFamilyAtSlotEnd");
+                rig.Call("ShowFamilyCards");
+                Assert.That(CardTitle(rig), Is.EqualTo("데이트"));
+            }
+            else if (open == "propose")
+            {
+                rig.Call("ShowFamilyAtHome"); // 상대 이름은 마을을 그릴 때 정해져요
+                rig.Call("OnProposeMenu");
+                Assert.That(CardTitle(rig), Is.Not.Null, "청혼 장소 카드");
+            }
+            else if (open == "rejected")
+            {
+                rig.Call("ShowFamilyAtHome");
+                rig.Set("_loveRandom", new ConstantRandom(0.99));
+                rig.Call("OnProposed");
+                Assert.That(CardTitle(rig), Is.EqualTo("아직은 아니래요"));
+            }
+            else if (open == "reply")
+            {
+                for (int i = 0; i < Phone.MessageGap; i++)
+                {
+                    rig.Get<Phone>("_phone").PassDay(PhoneStage.Working, false, false);
+                }
+
+                rig.Call("ShowPhone", PhoneApp.Messenger);
+                Assert.That((bool)rig.Call("TimeRuns"), Is.False, "답장을 고르는 중이에요");
+            }
+            else if (open == "stock")
+            {
+                rig.Call("ShowPhone", PhoneApp.Stock);
+                rig.Call("ConfirmMockTrade", 0, true);
+                Assert.That(CardTitle(rig), Is.EqualTo("모의 투자"));
+            }
+            else
+            {
+                rig.Call("OpenMoneyMenu", MoneyTab.Saving);
+                Assert.That(rig.Get<MoneyMenuView>("_moneyMenu").gameObject.activeSelf, Is.True);
+            }
+        }
+
         private static void BackgroundFor(TownRig rig, long millis)
         {
             var clock = rig.Get<FakeClock>("_clock");

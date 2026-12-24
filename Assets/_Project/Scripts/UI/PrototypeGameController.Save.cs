@@ -45,11 +45,14 @@ namespace NthLife.UI
             sections.Add(new LoanSection(loan));
             sections.Add(new JobSection(_job));
             sections.Add(new WorkSection(() => _work, start => NewWork(start, loan)));
+            sections.Add(new ShopSection(() => _shop, NewShop));
             sections.Add(new EventsSection(() => _work));
             sections.Add(new FinanceSection(_session, _random, () => _finance, AttachSavedFinance));
             sections.Add(new HousingSection(_session, () => _finance));
             sections.Add(new FamilySection(() => _finance, _university));
             sections.Add(new RetirementSection(() => _endings, endings => _endings = endings));
+            sections.Add(new SchoolEventsSection(_schoolEvents));
+            sections.Add(new PhoneSection(_phone));
             AddSlotAndFlowSections(sections);
             return sections;
         }
@@ -94,6 +97,7 @@ namespace NthLife.UI
         {
             try
             {
+                RecordPhotos();
                 var life = new LifeData();
                 LifeSectionsFor().CaptureAll(life);
                 CaptureExtras(life);
@@ -114,6 +118,7 @@ namespace NthLife.UI
         {
             life.name = _name;
             life.rival = _rival.ToSave();
+            _partner.Save(life.family);
             life.play_seconds = (long)Math.Max(0f, Time.realtimeSinceStartup - _startedAt);
             life.pending_events.claimed_kind = _claimedEvent;
             if (life.finance.has_finance)
@@ -158,6 +163,7 @@ namespace NthLife.UI
                     return false;
                 }
 
+                SkipPastPhotos(); // 첫 화면이 저장하기 전이에요
                 StampAttendance(); // 직장·노후를 되살린 뒤, 첫 화면(노후 카드)이 뜨기 전에 찍어요 (게시판 83-7)
                 _lifeActive = true; // 첫 화면이 곧바로 마무리(정년)로 가면 ShowFinal이 다시 꺼요
                 ShowResumed(life);
@@ -181,6 +187,7 @@ namespace NthLife.UI
             {
                 _name = life.name ?? string.Empty;
                 _rival = Rival.From(life.rival);
+                _partner = Partner.From(life.family, _session.SlotsDone);
                 RestorePlaySeconds(life.play_seconds);
                 RestoreClaimed(life.pending_events.claimed_kind);
                 SyncTeamRest(); // 의자 쉬기 덤은 저장하지 않아서 팀에서 다시 넣어요 (주거가 없어도 해요)
@@ -237,6 +244,7 @@ namespace NthLife.UI
         {
             _session = new SchoolLifeSession(_choices, _schools, _rules, _random);
             _presenter = new PrototypePresenter(_session, _rules, _schools);
+            _session.SlotCompleted += _ => _phone?.AddAllowance(_session.SlotAllowance);
         }
 
         private void RestorePlaySeconds(long seconds)
@@ -261,7 +269,10 @@ namespace NthLife.UI
             }
 
             ShowMoveCardIfDue(); // 이사 카드를 못 본 채 껐으면 다시 띄워요 (카드가 뜨면 꺼 둔 진행은 쉬어요)
-            ShowFamilyCardIfDue(); // 청혼·결혼 카드도 같아요 (이사 카드가 떠 있으면 그 뒤 Update가 띄워요)
+            if (FamilyStopsDue || (FamilyCardsWaiting && NothingLeftToRun))
+            {
+                ShowFamilyCardIfDue(); // 청혼·결혼 카드도 같아요 (이사 카드가 떠 있으면 그 뒤 Update가 띄워요)
+            } // 연애 카드는 꺼 둔 진행 뒤에 Update가 띄워요 (E-08). 진행할 시간이 없으면 지금 띄워요
             Debug.Log($"[Prototype] 이어 하기: {_session.EnrolledSchoolId}, {_session.SlotsDone}칸");
         }
 

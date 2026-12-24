@@ -46,6 +46,21 @@ namespace NthLife.UI.Tests
 
             Assert.That(nothing.Performance[0], Is.EqualTo(ability), "안 해도 깎이지 않아요");
             Assert.That(now.Promoted.First(), Is.LessThanOrEqualTo(late.Promoted.DefaultIfEmpty(Years).First()));
+            if (ability == 60)
+            {
+                AssertPromotionYears(career, now, late, nothing);
+            }
+        }
+
+        // 결정 661(특급 78점 확정)의 승진 해예요: 바로 3·6년차, 늦게 4·8년차, 아무것도 안 하는 사무직은 9년차 (계산 값).
+        private static void AssertPromotionYears(Career career, Result now, Result late, Result nothing)
+        {
+            Assert.That(now.Promoted.Take(2), Is.EqualTo(new[] { 3, 6 }), "바로");
+            Assert.That(late.Promoted.Take(2), Is.EqualTo(new[] { 4, 8 }), "늦게");
+            if (career == Career.Office)
+            {
+                Assert.That(nothing.Promoted.First(), Is.EqualTo(9), "안 함");
+            }
         }
 
         private static Result Run(Career career, int ability, Habit habit)
@@ -102,7 +117,7 @@ namespace NthLife.UI.Tests
         {
             if (work.ExamDue)
             {
-                work.RecordExam(ExamScore, new FakeRandom(0.99));
+                work.RecordExam(ExamScore);
             }
 
             bool promoted = work.Settle().Promotion == PromotionOutcome.Promoted;

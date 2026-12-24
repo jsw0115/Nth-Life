@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using NUnit.Framework;
 using NthLife.DataModels;
@@ -38,11 +39,11 @@ namespace NthLife.Tests
             school.Gauges.Set(GaugeType.Sports, sports);
         }
 
-        // 수능 4영역은 오프셋 0(0.5)으로 보고, 그 뒤 합격 판정용 값을 이어서 줘요.
+        // [맡기기] 놀이 점수는 65로 보고, 합격 판정용 값을 줘요.
         private static AdmissionSession Admission(SchoolLifeSession school, params double[] afterExam)
         {
-            double[] values = new[] { 0.5, 0.5, 0.5, 0.5 }.Concat(afterExam).ToArray();
-            return new AdmissionSession(school, TestData.Schools(), TestData.Universities(), new FakeRandom(values));
+            return new AdmissionSession(
+                school, TestData.Schools(), TestData.Universities(), new FakeRandom(afterExam), new PlayRandom());
         }
 
         [Test]
@@ -162,6 +163,26 @@ namespace NthLife.Tests
             }
         }
 
+        [Test] // 취업학교만 수능 없이 [바로 취업]으로 가고, 저장해도 이어져요 (게시판 82)
+        public void VocationalSchoolCanGoStraightToWork()
+        {
+            AdmissionSession general = Admission(FinishedSchool(TestData.GeneralHigh));
+            Assert.That(general.CanGoStraightToWork, Is.False);
+            Assert.Throws<InvalidOperationException>(() => general.GoStraightToWork());
+
+            SchoolLifeSession school = FinishedSchool(AdmissionSession.VocationalSchoolId);
+            AdmissionSession admission = Admission(school);
+            admission.GoStraightToWork();
+            Assert.That(admission.Phase, Is.EqualTo(AdmissionPhase.Result));
+            Assert.That(admission.SkippedCollege, Is.True);
+            Assert.That(admission.Exam, Is.Null);
+
+            AdmissionSession resumed = Admission(school);
+            resumed.Restore(admission.ToSave());
+            Assert.That(resumed.Phase, Is.EqualTo(AdmissionPhase.Result));
+            Assert.That(resumed.SkippedCollege, Is.True);
+        }
+
         [Test]
         public void SkipCollegeAndJuniorCollegeWorkForLowestGrade()
         {
@@ -243,7 +264,7 @@ namespace NthLife.Tests
         {
             SchoolLifeSession school = FinishedSchool(TestData.GeneralHigh);
             SetAbilities(school, 30, 30, 0, 0);
-            AdmissionSession admission = Admission(school, 0.99, 0.5, 0.5, 0.5, 0.5, 0.0);
+            AdmissionSession admission = Admission(school, 0.99, 0.0);
             admission.ChooseTrack("humanities");
             admission.ContinueToPath();
             Assert.That(admission.Apply("univ_b", "major_humanities").Admitted, Is.False);

@@ -30,6 +30,51 @@ namespace NthLife.Save
         public void Restore(LifeData life) => _session.Restore(life.school);
     }
 
+    /// <summary>핸드폰을 담고 되살려요 (게시판 3-5, <c>life.phone_*</c>).</summary>
+    public sealed class PhoneSection : ILifeSection
+    {
+        private readonly Phone _phone;
+
+        public PhoneSection(Phone phone)
+        {
+            _phone = phone ?? throw new ArgumentNullException(nameof(phone));
+        }
+
+        /// <inheritdoc />
+        public string Name => "핸드폰";
+
+        /// <inheritdoc />
+        public void Capture(LifeData life) => _phone.Save(life);
+
+        /// <inheritdoc />
+        public void Restore(LifeData life) => _phone.Restore(life);
+    }
+
+    /// <summary>학교 사건을 담고 되살려요 (게시판 2, <c>life.school_events</c>). 직장 사건 섹션과 따로예요.</summary>
+    public sealed class SchoolEventsSection : ILifeSection
+    {
+        private readonly SchoolEvents _events;
+
+        /// <summary>담고 되살릴 사건을 받아요.</summary>
+        public SchoolEventsSection(SchoolEvents events)
+        {
+            _events = events ?? throw new ArgumentNullException(nameof(events));
+        }
+
+        /// <inheritdoc />
+        public string Name => "학교 사건";
+
+        /// <inheritdoc />
+        public void Capture(LifeData life)
+        {
+            life.school_events = _events.ToSave();
+            life.school_events_done = _events.Done;
+        }
+
+        /// <inheritdoc />
+        public void Restore(LifeData life) => _events.Restore(life.school_events, life.school_events_done);
+    }
+
     /// <summary>
     /// 학교 세션의 칸 중간 값(지금 칸의 보기 id, 쌓는 효과)을 담고 되살려요 (<c>life.school_slot</c>). 보기 id를 찾으니
     /// 대학이 더한 보기까지 붙은 뒤인 대학·취준·직장 다음 차례에 등록해요 (S14).
@@ -210,6 +255,37 @@ namespace NthLife.Save
 
         /// <inheritdoc />
         public void Restore(LifeData life) => _session.Restore(life.job);
+    }
+
+    /// <summary>
+    /// 자영업 가게를 담고 되살려요 (<c>life.shop_*</c>). 학교·학자금 장부·취준 다음 차례예요. 가게가 없는 판은 아무것도 안 해요.
+    /// </summary>
+    public sealed class ShopSection : ILifeSection
+    {
+        private readonly Func<ShopSession> _current;
+        private readonly Func<ShopSession> _create;
+
+        /// <summary>지금 가게(없으면 null)와, 빈 가게를 만들어 붙이는 동작을 받아요.</summary>
+        public ShopSection(Func<ShopSession> current, Func<ShopSession> create)
+        {
+            _current = current ?? throw new ArgumentNullException(nameof(current));
+            _create = create ?? throw new ArgumentNullException(nameof(create));
+        }
+
+        /// <inheritdoc />
+        public string Name => "가게";
+
+        /// <inheritdoc />
+        public void Capture(LifeData life) => _current()?.ToSave(life);
+
+        /// <inheritdoc />
+        public void Restore(LifeData life)
+        {
+            if (life.shop_state != (int)ShopState.NotOpened)
+            {
+                _create().Restore(life);
+            }
+        }
     }
 
     /// <summary>
@@ -589,7 +665,7 @@ namespace NthLife.Save
         {
             DayFlowSaveData data = life.day_flow ?? throw new ArgumentNullException(nameof(life));
             bool shaped = data.before != null && data.before.Length == LifeSaveSizes.Gauges
-                && data.running_title != null && data.result_category != null && data.paid_before >= 0;
+                && data.running_title != null && data.result_category != null;
             bool timed = data.delay >= 0f && !float.IsInfinity(data.delay) && !float.IsNaN(data.delay);
             if (!shaped || !timed || !Enum.IsDefined(typeof(LeaveKind), data.span_kind))
             {

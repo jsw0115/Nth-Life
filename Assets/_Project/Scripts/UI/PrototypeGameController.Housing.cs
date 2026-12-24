@@ -21,7 +21,7 @@ namespace NthLife.UI
         // 돌아올 때(RunOfflineSince)가 다시 불러서 팝업이 닫히면 곧바로 떠요.
         private bool ShowMoveCardIfDue()
         {
-            if (!MoveCardDue || Employed == null || !_grade.gameObject.activeSelf || PopupOpen())
+            if (!MoveCardDue || (Employed == null && !AtShop) || !_grade.gameObject.activeSelf || CardOpen())
             {
                 return false;
             }
@@ -45,7 +45,7 @@ namespace NthLife.UI
         }
 
         // [집] 탭의 이사 버튼: 옮겼으면 돈 칩과 메뉴를 새로 그려요 (메뉴를 닫을 때 저장해요).
-        private void OnHouseMove(HomeStage stage) => AfterMoneyAction(_finance.MoveHome(stage));
+        private void OnHouseMove(HomeStage stage) => AfterCashIn(_finance.MoveHome(stage));
 
         // [집] 탭의 [사기]: 메뉴를 가리고 사기 카드를 띄워요 (카드가 떠 있는 동안 날이 안 흘러요). 살 수 없으면 아무 일도 안 해요
         // (버튼이 꺼져 있어서 누를 일은 없어요).
@@ -100,7 +100,7 @@ namespace NthLife.UI
         // 기다렸다가 ShowDay가 다시 불러요 (쪽지는 장부에 남아 있어요).
         private void ShowHousingNotes()
         {
-            if (_finance == null || !_finance.Housing.HasNotes || !TownOpen() || _grade.Hud.MoneyFloatShown)
+            if (_finance == null || !_finance.Housing.HasNotes || !TownOpen() || _grade.Hud.MoneyFloatBusy)
             {
                 return;
             }

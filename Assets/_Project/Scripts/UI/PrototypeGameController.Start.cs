@@ -19,14 +19,28 @@ namespace NthLife.UI
         private string _pendingName = string.Empty; // 골랐지만 아직 태어나기 전인 이름이에요
         private int _rolledTier = -1; // 태어나기 전에 굴린 집안 형편이에요. 뒤로 가도 다시 안 뽑아요
 
+        private string _pendingPartner = string.Empty; // 고른 연애 상대 성별이에요 (빈 글자면 나와 다른 성별, 결정 630)
+
         // 성별을 누르면 이름부터 골라요. 고르면 next, [돌아가기]는 back이에요.
-        private void PickName(Action next, Action back)
+        private void PickName(string gender, Action next, Action back)
         {
             _pendingName = string.Empty;
             _nameRandom = _nameRandom ?? new SystemRandom(Environment.TickCount + 2);
-            List<CardButton> buttons = ChildNames.Pick(_nameRandom, StartNameChoices)
+            ShowNames(gender, ChildNames.Pick(_nameRandom, StartNameChoices), next, back);
+        }
+
+        // 이름 카드예요. 연애 상대 성별은 여기서 함께 골라요 (게시판 69, 결정 630): 눌러서 바꾸고 이름 후보는 그대로예요.
+        private void ShowNames(string gender, IReadOnlyList<string> names, Action next, Action back)
+        {
+            List<CardButton> buttons = names
                 .Select(name => WorkEventPresenter.Button(name, () => Guarded(() => TakeName(name, next)))).ToList();
-            buttons.Add(WorkEventPresenter.Button("다시 뽑기", () => Guarded(() => PickName(next, back))));
+            buttons.Add(WorkEventPresenter.Button("다시 뽑기", () => Guarded(() => PickName(gender, next, back))));
+            bool male = new Partner { Preference = _pendingPartner }.GenderFor(gender) == "male";
+            buttons.Add(WorkEventPresenter.Button(male ? "연애 상대: 남자" : "연애 상대: 여자", () => Guarded(() =>
+            {
+                _pendingPartner = male ? "female" : "male";
+                ShowNames(gender, names, next, back);
+            })));
             ShowCard(new WorkCardData
             {
                 Title = UiText.NameCardTitle, Message = "이번 인생에서 불릴 이름이에요", Buttons = buttons,
@@ -42,7 +56,7 @@ namespace NthLife.UI
         }
 
         // 첫 인생의 [남자 아이]·[여자 아이]예요. 학교 고르기의 [돌아가기]는 이름 고르기로 와요.
-        private void OnGenderChosen(string gender) => PickName(() => StartLife(gender), _workCard.Hide);
+        private void OnGenderChosen(string gender) => PickName(gender, () => StartLife(gender), _workCard.Hide);
 
         private void BackToName(string gender)
         {
@@ -69,6 +83,8 @@ namespace NthLife.UI
             }
 
             _pendingName = string.Empty;
+            _partner.Preference = _pendingPartner;
+            _pendingPartner = string.Empty;
             _rolledTier = -1;
         }
 
@@ -121,7 +137,7 @@ namespace NthLife.UI
             1 => (_session.Tendency.Score != 0, UiText.TendencyWord),
             2 => (_closet.Coins > 0, UiText.CoinWord),
             3 => (account.rebirth_stones > 0, UiText.StoneWord),
-            _ => (_work != null && _work.PayCount >= 1, UiText.MoneyEntryWord),
+            _ => (_work?.PayCount >= 1 || (_shop != null && _shop.HadPayday), UiText.MoneyEntryWord),
         };
 
         // 판에 한 번인 때의 코인을 주고, 받았으면 저장해요.

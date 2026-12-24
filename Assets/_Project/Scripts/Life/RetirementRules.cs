@@ -71,6 +71,10 @@ namespace NthLife.Life
         /// <summary>LateDecayAge부터 해마다 줄어드는 건강. 초안 (결정 492, 인생 초안 6-1).</summary>
         public const int LateYearlyDecay = 5;
 
+        /// <summary>그 나이의 월 연금(원)이에요. PensionAge 전에는 0이에요.</summary>
+        public static int PensionAt(int age, int lastPay) =>
+            age < PensionAge ? 0 : (int)((long)lastPay * PensionPercent / 100);
+
         /// <summary>그 나이의 해에 줄어드는 건강이에요.</summary>
         public static int HealthDecay(int age) =>
             age >= LateDecayAge ? LateYearlyDecay : age >= DecayAge ? YearlyDecay : 0;

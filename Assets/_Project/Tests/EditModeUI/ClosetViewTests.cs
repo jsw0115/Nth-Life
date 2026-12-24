@@ -151,6 +151,31 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 산 결제 옷은 옷장에 보이고 입을 수 있어요. 안 산 것은 그대로 숨겨요 (게시판 29).
+        [Test]
+        public void BoughtPaidOutfitShowsAndCanBeWorn()
+        {
+            _data.owned.Add("premium_campus");
+            Assert.That(ClosetView.ActionFor(Find("premium_campus"), _closet, "female", "high"),
+                Is.EqualTo(("입기", true)));
+            var assets = AssetDatabase.LoadAssetAtPath<UiAssets>("Assets/_Project/Art/UI/UiAssets.asset");
+            var root = new GameObject("root", typeof(RectTransform), typeof(Canvas));
+            try
+            {
+                ClosetView view = new GameObject("옷장", typeof(RectTransform)).AddComponent<ClosetView>();
+                view.transform.SetParent(root.transform, false);
+                view.EnsureBuilt(new UiFactory(assets));
+                view.Open(_closet, new Appearance(), "female", "high", Places.TrackOf(TestData.GeneralHigh));
+                string[] shown = view.GetComponentsInChildren<TMP_Text>().Select(t => t.text).ToArray();
+                Assert.That(shown, Does.Contain("캠퍼스 룩"));
+                Assert.That(shown, Does.Not.Contain("화이트 정장"));
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
         [Test]
         public void ScreensRiseInQuicklyThenSettle()
         {

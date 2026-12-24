@@ -43,6 +43,7 @@ namespace NthLife.UI
         private long _moneyBefore;
         private long _paidBefore;
         private WorkSession _work;
+        private ShopSession _shop;
         private FinanceSession _finance;
         private UniversitySession _university;
         private const string InternReview = "평가 좋음"; // 인턴이 끝나면 한 줄 (게시판 8). 합격률은 게시판 73이 적어요
@@ -98,10 +99,15 @@ namespace NthLife.UI
             data.paid_before = _paidBefore;
         }
 
+        /// <summary>가게를 붙여요 (게시판 13). 직장처럼 칩 줄과 겉모습이 가게를 봐요. null이면 떼어요.</summary>
+        public void SetShop(ShopSession shop) => _shop = shop;
+
+        private bool Retired => (_work != null && _work.IsRetired) || _shop?.State == ShopState.Retired;
+
         /// <summary>저장한 칸 시작 값으로 되돌려요. 직장을 붙인 뒤(<see cref="SetWork"/> 뒤)에 불러요.</summary>
         public void RestoreSlotStart(DayFlowSaveData data)
         {
-            if (data.before == null || data.before.Length != _before.Length || data.paid_before < 0)
+            if (data.before == null || data.before.Length != _before.Length)
             {
                 throw new ArgumentException("칸 시작 값의 꼴이 맞지 않아요.", nameof(data));
             }
@@ -128,6 +134,7 @@ namespace NthLife.UI
                 Stage = stage,
                 Campus = campus,
                 TownStage = _session.TownStage,
+                ShopOwner = _shop != null && _shop.IsRunning,
                 Track = track,
                 Home = _finance?.Housing.Stage ?? HomeStage.Parents,
                 Survival = Lines(s_survival, true),
@@ -145,8 +152,8 @@ namespace NthLife.UI
         private (string Stage, string Track) Look(int slot)
         {
             return LookStage.Of(_session.Stage, slot >= _rules.years * _rules.slots_per_year,
-                _work != null && _work.IsRetired, _session.EnrolledSchoolId, _university?.Major?.id,
-                _work?.Career ?? Career.Developer);
+                Retired, _session.EnrolledSchoolId, _university?.Major?.id,
+                _work?.Career ?? (ShopFlow.Owns(_shop) ? Career.Shop : Career.Developer));
         }
 
         /// <summary>
@@ -177,7 +184,14 @@ namespace NthLife.UI
                 parts.Add($"{change.Name} {change.DeltaText}");
             }
 
-            return UiText.SlotFloat(string.Join(" · ", parts), JustInterned ? $"인턴 {InternReview}" : string.Empty);
+            // 한 줄에 셋까지예요. 인턴처럼 게이지 셋에 돈과 합격률이 붙으면 글자 칸을 넘어요 (게시판 8).
+            var lines = new List<string>();
+            for (var i = 0; i < parts.Count; i += 3)
+            {
+                lines.Add(string.Join(" · ", parts.GetRange(i, Math.Min(3, parts.Count - i))));
+            }
+
+            return UiText.SlotFloat(string.Join("\n", lines), JustInterned ? $"인턴 {InternReview}" : string.Empty);
         }
 
         /// <summary>
@@ -274,6 +288,9 @@ namespace NthLife.UI
             AddHireRate(changes);
             return changes;
         }
+
+        /// <summary>가게 월급날에 움직인 돈이에요. 칸 끝 글자에서 직장 월급처럼 빼요 (결정 411).</summary>
+        public void AddShopPay(long amount) => _paidBefore -= amount; // 저장하는 값이라 이어 해도 맞아요
 
         // 직장 단계에서 월급날에 받은 돈 합계예요. 칸 끝 글자는 이만큼을 빼서 월급을 보이지 않아요 (결정 411).
         private long PaidSoFar() => _work != null ? _work.PaidTotal : 0;
@@ -386,9 +403,14 @@ namespace NthLife.UI
 
         private HudData Hud(int slotIndex)
         {
-            if (_work != null && _work.IsRetired)
+            if (Retired)
             {
                 return RetiredHud();
+            }
+
+            if (_shop != null && _shop.IsRunning)
+            {
+                return ShopHud(slotIndex);
             }
 
             return _work != null && _session.IsWorkPhase ? WorkHud(slotIndex) : SchoolHud(slotIndex);
@@ -444,6 +466,20 @@ namespace NthLife.UI
             HudData hud = Hud(slotIndex);
             hud.TimeTappable = _work != null && _session.IsWorkPhase && !_work.Resigned && !_work.IsRetired;
             return hud;
+        }
+
+        // 가게 주인의 칩 줄이에요. 직급 자리에 가게 단계, 통근 자리에 가게 종류를 적어요.
+        private HudData ShopHud(int slotIndex)
+        {
+            int perYear = _rules.slots_per_year;
+            int age = SchoolLifeSession.FirstAge + slotIndex / perYear + _session.LeaveYears;
+            return new HudData
+            {
+                Time = UiText.WorkTime(age, ShopPresenter.StageName(_shop.Books), slotIndex % perYear),
+                Tier = _session.WealthTier,
+                TierText = ShopPresenter.KindName(_shop.Books.Kind),
+                Money = _session.Money,
+            };
         }
 
         // 직장에는 칸 수 제한이 없어서 자르지 않아요. 나이는 SchoolLifeSession.Age와 같은 식이에요 (W8).
@@ -526,7 +562,7 @@ namespace NthLife.UI
             return new ChoiceCardData
             {
                 Title = choice.title,
-                CategoryKey = choice.category,
+                CategoryKey = UiText.CategoryOf(choice),
                 Cost = UiText.Won(-_session.SlotMoney(-choice.cost.money)),
                 Effect = CardEffect(choice),
                 Enabled = enabled,
@@ -655,12 +691,18 @@ namespace NthLife.UI
             return _session.Gauges.LowestSurvival() <= 0 ? "쓰러졌어요. 다음 칸은 입원해요" : string.Empty;
         }
 
+        // 취업학교는 우대 조건을 함께 적어요 (게시판 82).
+        private static string SchoolBonusText(SchoolData school) =>
+            school.id != AdmissionSession.VocationalSchoolId ? school.bonus_text
+            : $"{school.bonus_text} · 기술 {HiringRules.VocationalTechnicalMin}이면 합격률 "
+                + $"+{HiringRules.VocationalPreferred}%p";
+
         private static SchoolCardData SchoolCard(SchoolData school, bool affordable, Action<string> pick)
         {
             return new SchoolCardData
             {
                 Name = school.name,
-                Bonus = school.bonus_text,
+                Bonus = SchoolBonusText(school),
                 Condition = school.tuition == 0 ? "입학금 무료" : "입학금 " + UiText.Won(school.tuition),
                 Eligible = affordable,
                 State = affordable ? "입학 가능" : "돈 부족",
@@ -673,7 +715,7 @@ namespace NthLife.UI
             SchoolData school = Array.Find(_schools.schools, item => item.id == _session.EnrolledSchoolId);
             data.Headline = "고교 졸업!";
             data.Title = school != null ? $"{school.name} 졸업" : "졸업";
-            data.Bonus = school?.bonus_text ?? string.Empty;
+            data.Bonus = school == null ? string.Empty : SchoolBonusText(school);
             data.Preferred = school != null ? Preferred(school) : string.Empty;
             data.CanTour = school != null;
         }

@@ -42,7 +42,8 @@ namespace NthLife.UI
         // 뜬 사건의 남은 시간을 줄여요(실제 시간, E5). 마을이 가려졌거나 팝업이 떠 있으면 멈춰요 (E6).
         private void TickWorkEvents(float seconds)
         {
-            if (ShownWorkEvent() == null || !_grade.gameObject.activeSelf || PopupOpen())
+            // 핸드폰·[돈] 메뉴에 가려진 동안에도 말풍선 시간은 멈춰요. 날짜는 흘러요 (93차 결정 680).
+            if (ShownWorkEvent() == null || !_grade.gameObject.activeSelf || PopupOpen() || PhoneOpen)
             {
                 return;
             }
@@ -72,7 +73,8 @@ namespace NthLife.UI
                 return false;
             }
 
-            _grade.Map.SetTapBubble(UiText.WorkEventLabel(shown.Kind), shown.Remaining);
+            _grade.Map.SetTapBubble(
+                UiText.WorkEventLabel(shown.Kind), shown.Remaining, PixelIcons.WorkBubble(shown.Kind));
             return true;
         }
 
@@ -128,8 +130,20 @@ namespace NthLife.UI
 
         private void ShowCard(WorkCardData data)
         {
+            _openedCard = false;
+            _familyCardOpen = false;
+            _confirming = false; // 다른 카드가 덮으면 접을 것이 아니에요
             _workCard.Bind(data);
             _workCard.Show();
+        }
+
+        private bool _openedCard; // [메뉴]·[가족]·상점·회사처럼 직접 연 카드예요
+
+        // 직접 연 카드는 띄운 채 앱을 내리면 접고 꺼 둔 시간을 흘려요 (93차 결정 681).
+        private void ShowOpened(WorkCardData data)
+        {
+            ShowCard(data);
+            _openedCard = true;
         }
 
         // 카드를 닫아요. 꺼낸 사건 카드였으면 끝난 것이라 비우고, 카드에서 정한 것(사건 처리·주말 출근·사직서 등)과 함께
@@ -147,7 +161,8 @@ namespace NthLife.UI
         {
             ShowEventCard(WorkEventPresenter.Overtime(
                 () => Guarded(() => ShowSnacks("야근해요", snack => OnOvertimeSnack(snack, late))),
-                () => Guarded(() => OnOvertimeDeclined(late)), LaterButton(late)), WorkEventKind.ForcedOvertime, late);
+                () => Guarded(() => OnOvertimeDeclined(late)), LaterButton(late),
+                CareerTable.Of(_work.Career).OvertimeMental), WorkEventKind.ForcedOvertime, late);
         }
 
         private void ShowSnacks(string title, Action<LateSnack> pick)
@@ -175,7 +190,7 @@ namespace NthLife.UI
         {
             _rushItem = late;
             _workCard.Hide();
-            _tapRush.Begin();
+            _tapRush.Begin(BossPresenter.PaperLabel(_work));
         }
 
         // 마감 야근은 성공·실패 모두 야식을 고른 뒤 결과를 받아요 (E8).

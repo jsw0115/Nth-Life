@@ -16,9 +16,6 @@ namespace NthLife.Life
         private const int MinExamScore = 0;
         private const int MaxExamScore = 100;
 
-        // 특급 심사 해에 RecordExam에서 굴린 결과예요 (P5·P11). 결산 끝에서 비워요.
-        private bool _specialWon;
-
         /// <summary>개발자 트랙 (회사원과 트랙을 고르기 전은 None).</summary>
         public WorkTrack Track { get; private set; }
 
@@ -61,7 +58,7 @@ namespace NthLife.Life
         // 심사 해: 가장 높은 직급 아래이고, 이번 결산으로 근속이 최소 근속 − 1년(특급 해) 이상이에요.
         private bool IsReviewYear => Level < TopLevel && YearsInRank + 1 >= MinYears - 1;
 
-        private int MinYears => WorkRules.MinYears(Level, _start.FirstPromotionYears);
+        private int MinYears => WorkRules.MinYears(Career, Level, _start.FirstPromotionYears);
 
         // 승진 점수에 쓰는 실적이에요. 육아 칸이 있던 해는 4칸 치로 늘린 값이고(결정 481), 독기가 켜져 있으면 그 위에
         // × 1.2 (100에서 자름). 성과급은 늘리지 않은 실적이에요 (YearBonus, 결정 483).
@@ -70,20 +67,12 @@ namespace NthLife.Life
         // 사직서를 낸 해와 네 칸 모두 육아 칸인 해는 심사가 없어요 (결정 418·481·501).
         private bool SkipsReview => ResignYear || AllParenting;
 
-        /// <summary>
-        /// 승진 시험 점수를 넣어요 (0~100). 시험 해에 한 번만 돼요. 특급 해에 점수가 90 이상이면 그 자리에서 주사위를
-        /// 한 번 굴려(대졸 30·전문대 20·고졸 15%) 결과를 결산까지 들고 있어요. 미리 보기를 몇 번 그려도 같아요.
-        /// </summary>
-        public void RecordExam(int score, IRandom random)
+        /// <summary>승진 시험 점수를 넣어요 (0~100). 시험 해에 한 번만 돼요.</summary>
+        public void RecordExam(int score)
         {
             if (score < MinExamScore || score > MaxExamScore)
             {
                 throw new ArgumentOutOfRangeException(nameof(score), score, "시험 점수는 0~100이에요.");
-            }
-
-            if (random == null)
-            {
-                throw new ArgumentNullException(nameof(random));
             }
 
             if (!ExamDue)
@@ -93,7 +82,6 @@ namespace NthLife.Life
 
             ExamTaken = true;
             ExamScore = score;
-            _specialWon = IsSpecialYear && WorkRules.SpecialPasses(ReviewScore()) && RollSpecial(random);
         }
 
         /// <summary>개발자 트랙을 골라요. 시니어가 되어 고를 때 한 번만 되고, 기술·관리만 돼요 (P6).</summary>
@@ -116,11 +104,6 @@ namespace NthLife.Life
         public bool IsSpecialYear => IsReviewYear && YearsInRank + 1 < MinYears;
 
         private double ReviewScore() => WorkRules.PromotionScore(ReviewPerformance, Reputation, BossFavor, ExamScore);
-
-        /// <summary>특급 조건을 채웠을 때 특급승진할 확률(%)이에요. 학력마다 달라요 (결정 149).</summary>
-        public int SpecialChance => WorkRules.SpecialChancePercent(_start.Education);
-
-        private bool RollSpecial(IRandom random) => random.NextDouble() < SpecialChance / 100.0;
 
         // 결산 앞에 마칠 일: 해 끝 → 시험 → 트랙 → 서버 증설 순서로 보고, 남았으면 예외예요.
         private void EnsureCanSettle()
@@ -148,10 +131,8 @@ namespace NthLife.Life
         }
 
         // 심사: 가장 높은 직급 → 근속(정규 해 / 특급 해 / NotYet) → 점수 순서예요. 정규 해는 70.0 이상 합격,
-        // 특급 해는 RecordExam에서 정한 주사위 결과에 점수 90 이상을 지금 점수로도 다시 봐요 (인생 초안 3-2, 결정 149).
-        // 시험을 본 뒤 사건이 실적·평판·호감을 바꿔도 90 아래에서 특급이 되지 않아요. 저장·불러오기 때문에 시험 뒤 사건
-        // 카드(결정 429)가 올 수 있어서 이 쪽을 골랐어요 (제안: 8-4 WU-02 첫 줄의 두 제안 중 "Judge가 SpecialPasses도
-        // 본다". 사건을 막는 쪽은 이미 꺼낸 카드의 보상·벌을 못 받게 해서 고르지 않았어요).
+        // 특급 해는 시험을 보고 지금 점수가 78 이상이면 꼭 돼요 (인생 초안 3-2, 결정 661). 시험 전에는 점수가 높아도
+        // 아직이에요. 시험 뒤 사건이 실적·평판·호감을 바꾸면 그 값으로 다시 봐요.
         private PromotionOutcome Judge()
         {
             if (Level >= TopLevel)
@@ -164,7 +145,7 @@ namespace NthLife.Life
                 return WorkRules.Passes(ReviewScore()) ? PromotionOutcome.Promoted : PromotionOutcome.Missed;
             }
 
-            return IsSpecialYear && _specialWon && WorkRules.SpecialPasses(ReviewScore())
+            return IsSpecialYear && ExamTaken && WorkRules.SpecialPasses(ReviewScore())
                 ? PromotionOutcome.Promoted : PromotionOutcome.NotYet;
         }
 
@@ -202,7 +183,6 @@ namespace NthLife.Life
         {
             ExamTaken = false;
             ExamScore = 0;
-            _specialWon = false;
             ExamRun = null;
         }
 
@@ -215,19 +195,18 @@ namespace NthLife.Life
             career.grit = Grit;
             career.exam_taken = ExamTaken;
             career.exam_score = ExamScore;
-            career.special_won = _specialWon;
             career.has_exam_run = ExamRun != null;
             career.exam_run = ExamRun != null ? ExamRun.ToSave() : new QuizSaveData();
         }
 
-        // 트랙은 개발자가 시니어(3단계) 이상에서만 골랐고, 시험을 안 봤으면 점수도 특급 주사위 결과도 없어요.
+        // 트랙은 개발자가 시니어(3단계) 이상에서만 골랐고, 시험을 안 봤으면 점수가 없어요.
         private void CheckPromotionSave(CareerData career)
         {
             bool track = Enum.IsDefined(typeof(WorkTrack), career.track)
                 && (career.track == (int)WorkTrack.None
                     || (_start.Career == Career.Developer && career.level >= TrackLevel));
             bool exam = career.exam_score >= MinExamScore && career.exam_score <= MaxExamScore
-                && (career.exam_taken || (career.exam_score == 0 && !career.special_won));
+                && (career.exam_taken || career.exam_score == 0);
             if (!track || !exam || career.miss_streak < 0)
             {
                 throw new ArgumentException("직장 세이브의 승진 값이 맞지 않아요.", nameof(career));
@@ -242,7 +221,6 @@ namespace NthLife.Life
             Grit = career.grit;
             ExamTaken = career.exam_taken;
             ExamScore = career.exam_score;
-            _specialWon = career.special_won;
         }
     }
 }

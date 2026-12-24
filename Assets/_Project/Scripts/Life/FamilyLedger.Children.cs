@@ -27,7 +27,8 @@ namespace NthLife.Life
         /// </summary>
         public bool RollBirth(int age, IRandom random)
         {
-            if (Relation != Relation.Married || BirthDue || _children.Count >= FamilyRules.MaxChildren
+            bool waiting = Plan == BabyPlan.Later || Plan == BabyPlan.TwoOnly;
+            if (Relation != Relation.Married || waiting || BirthDue || _children.Count >= FamilyRules.MaxChildren
                 || age < FamilyRules.BirthMinAge || age > FamilyRules.BirthMaxAge)
             {
                 return false;
@@ -60,6 +61,7 @@ namespace NthLife.Life
             int voucher = _children.Count == 0 ? FamilyRules.FirstMeetFirst : FamilyRules.FirstMeetMore;
             _children.Add(new Child(name, PendingSex, slotsDone));
             BirthDue = false;
+            HomeDue |= _children.Count == 2; // 나·배우자·아이 둘이면 식구 넷이에요 (3-3-7)
             return voucher;
         }
 

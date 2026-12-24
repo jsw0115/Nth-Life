@@ -68,14 +68,19 @@ namespace NthLife.Life
         private readonly UniversityTable _table;
         private readonly UniversitySystem _universities;
         private readonly IRandom _random;
+        private readonly IRandom _delegateRandom; // [맡기기] 놀이 점수는 합격 판정과 따로 뽑아요 (91차 670)
+        private int _delegatePlay; // 이 시험에 뽑은 맡기기 놀이 점수. 0이면 아직이에요
+        private int _examCuts = SuneungRules.NewestCuts; // 보는 중인 시험을 매길 컷 버전
         private readonly HashSet<string> _rejected = new HashSet<string>();
         private readonly List<int> _examScores = new List<int>();
 
         /// <summary>
-        /// 끝난(또는 곧 끝날) 고교 세션과 데이터, 무작위 수를 받아 만들어요.
+        /// 끝난(또는 곧 끝날) 고교 세션과 데이터, 무작위 수를 받아 만들어요. delegateRandom은 [맡기기] 점수를 뽑는 무작위예요.
         /// </summary>
-        public AdmissionSession(SchoolLifeSession school, SchoolTable schools, UniversityTable universities, IRandom random)
+        public AdmissionSession(SchoolLifeSession school, SchoolTable schools, UniversityTable universities,
+            IRandom random, IRandom delegateRandom = null)
         {
+            _delegateRandom = delegateRandom ?? random;
             _school = school;
             _schools = new SchoolSystem(schools);
             _table = universities;
@@ -106,6 +111,26 @@ namespace NthLife.Life
 
         /// <summary>진학 안 함을 골랐는지.</summary>
         public bool SkippedCollege { get; private set; }
+
+        /// <summary>취업학교 id예요 (결정 90).</summary>
+        public const string VocationalSchoolId = "school_vocational_high";
+
+        /// <summary>고3 겨울에 수능 없이 바로 취업 준비로 갈 수 있는지예요. 취업학교만이에요 (게시판 82).</summary>
+        public bool CanGoStraightToWork => Phase == AdmissionPhase.PickTrack && RetakeCount == 0
+            && _school.IsSchoolLifeComplete && !_school.IsEarlyEnded
+            && _school.EnrolledSchoolId == VocationalSchoolId;
+
+        /// <summary>수능 없이 입학 결과(진학 안 함)로 가요 (게시판 82).</summary>
+        public void GoStraightToWork()
+        {
+            if (!CanGoStraightToWork)
+            {
+                throw new InvalidOperationException("지금은 바로 취업할 수 없어요.");
+            }
+
+            SkippedCollege = true;
+            Phase = AdmissionPhase.Result;
+        }
 
         /// <summary>전문대에 떨어졌는지. 재수 전까지 다시 지원할 수 없어요 (화면 명세 11-3, 결정 254).</summary>
         public bool JuniorCollegeRejected => _rejected.Contains(RejectKey(_universities.JuniorCollege.id, null));
@@ -158,7 +183,20 @@ namespace NthLife.Life
             SuneungSystem.CheckTrack(track);
             Track = track;
             _examScores.Clear();
+            _delegatePlay = 0;
+            _examCuts = SuneungRules.NewestCuts;
             Phase = AdmissionPhase.Exam;
+        }
+
+        // 맡긴 영역의 놀이 점수는 시험마다 한 번만 뽑아요 (91차 670). 뽑아 둔 값은 저장해서 다시 켜도 같아요.
+        private int DelegatedPlay()
+        {
+            if (_delegatePlay == 0)
+            {
+                _delegatePlay = SuneungSystem.DrawPlay(_delegateRandom);
+            }
+
+            return _delegatePlay;
         }
 
         /// <summary>
@@ -173,11 +211,11 @@ namespace NthLife.Life
                 throw new InvalidOperationException("지금 볼 영역이 아니에요.");
             }
 
-            _examScores.Add(SuneungSystem.AreaScore(_school.Gauges, Track, area, play, _random));
+            _examScores.Add(SuneungSystem.AreaScore(_school.Gauges, Track, area, play ?? DelegatedPlay()));
             AreaStarts = 0;
             if (_examScores.Count == SuneungRules.Areas)
             {
-                Exam = SuneungSystem.Grade(Track, _examScores);
+                Exam = SuneungSystem.Grade(Track, _examScores, _examCuts);
                 _examScores.Clear();
                 Phase = AdmissionPhase.ExamResult;
             }
@@ -288,6 +326,8 @@ namespace NthLife.Life
                 enrolled_major_id = EnrolledMajorId ?? string.Empty,
                 skipped_college = SkippedCollege,
                 area_starts = AreaStarts,
+                delegate_play = _delegatePlay,
+                exam_cuts = _examScores.Count > 0 && _examCuts == SuneungRules.NewestCuts ? _examCuts : 0, // 끝낸 영역만큼
             };
             if (Exam != null)
             {
@@ -305,7 +345,10 @@ namespace NthLife.Life
             {
                 track = exam.Track ?? string.Empty,
                 korean = exam.Korean, math = exam.Math, english = exam.English, inquiry = exam.Inquiry,
-                score = exam.Score, grade = exam.Grade ?? string.Empty, new_cuts = !exam.OldScale,
+                score = exam.Score, grade = exam.Grade ?? string.Empty,
+                new_cuts = exam.CutVersion >= SuneungRules.PlayCuts,
+                // 컷을 올리기 전 시험은 예전처럼 0으로 남겨 new_cuts로 읽어요 (91차 665)
+                cut_version = exam.CutVersion == SuneungRules.NewestCuts ? SuneungRules.NewestCuts : 0,
             };
         }
 
@@ -321,6 +364,12 @@ namespace NthLife.Life
             Track = data.has_exam || Phase == AdmissionPhase.Exam ? data.track : null;
             _examScores.AddRange(data.exam_scores);
             AreaStarts = data.area_starts;
+            bool drawn = data.delegate_play >= SuneungRules.DelegateMinPlay
+                && data.delegate_play <= SuneungRules.DelegateMaxPlay;
+            _delegatePlay = drawn ? data.delegate_play : 0; // 이상한 값은 다시 뽑아요 (판을 버리지 않아요)
+            // exam_cuts 칸이 없는 세이브에서 이미 끝낸 영역이 있으면 옛 식으로 본 것이라 옛 컷으로 매겨요 (91차 665).
+            _examCuts = data.exam_cuts == SuneungRules.NewestCuts || data.exam_scores.Count == 0
+                ? SuneungRules.NewestCuts : SuneungRules.PlayCuts;
             Exam = data.has_exam ? ExamFromSave(data.exam) : null;
             RetakeCount = data.retake_count;
             EnrolledUniversityId = NullIfEmpty(data.enrolled_university_id);
@@ -352,16 +401,22 @@ namespace NthLife.Life
             return new SuneungResult
             {
                 Track = exam.track, Korean = exam.korean, Math = exam.math, English = exam.english,
-                Inquiry = exam.inquiry, Score = exam.score, Grade = exam.grade, OldScale = !exam.new_cuts,
+                Inquiry = exam.inquiry, Score = exam.score, Grade = exam.grade, CutVersion = CutVersionOf(exam),
             };
         }
+
+        // cut_version 칸이 없는 세이브는 new_cuts가 참이면 컷을 올리기 전, 거짓이면 놀이를 넣기 전 시험이에요 (91차 665).
+        private static int CutVersionOf(SuneungSaveData exam) =>
+            exam.cut_version == SuneungRules.NewestCuts ? SuneungRules.NewestCuts
+                : exam.new_cuts ? SuneungRules.PlayCuts : SuneungRules.OldScaleCuts;
 
         // 수능 결과는 시험을 다 본 뒤에만 있고(진로 성향 고르기와 시험 중이 아니면 있어요), 입학한 곳은 입학 결과 단계에만 있어요.
         private void CheckSave(AdmissionSaveData data)
         {
             bool valid = Enum.IsDefined(typeof(AdmissionPhase), data.phase) && data.retake_count >= 0
                 && data.rejected != null && !data.rejected.Contains(null)
-                && data.has_exam == (data.phase != (int)AdmissionPhase.PickTrack && !InExam(data))
+                && (WentStraightToWork(data)
+                    || data.has_exam == (data.phase != (int)AdmissionPhase.PickTrack && !InExam(data)))
                 && ExamScoresFit(data) && data.area_starts >= 0
                 && (!data.has_exam || (_school.EnrolledSchoolId != null && IsKnownExam(data)))
                 && IsKnownEnrollment(data);
@@ -370,6 +425,10 @@ namespace NthLife.Life
                 throw new ArgumentException("입시 세이브의 값이 맞지 않아요.", nameof(data));
             }
         }
+
+        // [바로 취업]은 수능 없이 입학 결과에 있어요 (게시판 82).
+        private static bool WentStraightToWork(AdmissionSaveData data) =>
+            data.phase == (int)AdmissionPhase.Result && data.skipped_college && !data.has_exam;
 
         private static bool InExam(AdmissionSaveData data) => data.phase == (int)AdmissionPhase.Exam;
 
@@ -413,7 +472,7 @@ namespace NthLife.Life
         {
             bool arts = major.track == SuneungRules.Arts;
             double score = arts ? SuneungSystem.ArtsScore(Exam.Score, _school.Gauges) : Exam.Score;
-            string grade = arts ? SuneungSystem.GradeOf(score, true, Exam.OldScale) : Exam.Grade;
+            string grade = arts ? SuneungSystem.GradeOf(score, true, Exam.CutVersion) : Exam.Grade;
             return new MajorOption
             {
                 Major = major, Score = score, Grade = grade, Bonus = UniversitySystem.Bonus(school, major),

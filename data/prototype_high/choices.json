@@ -147,7 +147,7 @@
         "money": 30000
       },
       "effects": {
-        "technical": 15,
+        "technical": 12,
         "mental": -6
       },
       "tendency": "diligent",
@@ -724,7 +724,8 @@
       "conditions": {
         "min_age": 19,
         "max_age": 60
-      }
+      },
+      "earn_money": 8945200
     },
     {
       "id": "choice_work_rest_at_home",
@@ -949,6 +950,44 @@
       },
       "effects": {},
       "tendency": "free",
+      "weight": 1,
+      "conditions": {
+        "min_age": 19,
+        "max_age": 60
+      }
+    },
+    {
+      "id": "choice_work_study_math",
+      "category": "study",
+      "stage": "work",
+      "slot": "any",
+      "title": "수리·과학 공부",
+      "cost": {
+        "money": 0
+      },
+      "effects": {
+        "math_science": 2
+      },
+      "tendency": "diligent",
+      "weight": 1,
+      "conditions": {
+        "min_age": 19,
+        "max_age": 60
+      }
+    },
+    {
+      "id": "choice_work_study_art",
+      "category": "study",
+      "stage": "work",
+      "slot": "any",
+      "title": "미술 공부",
+      "cost": {
+        "money": 0
+      },
+      "effects": {
+        "art": 2
+      },
+      "tendency": "diligent",
       "weight": 1,
       "conditions": {
         "min_age": 19,

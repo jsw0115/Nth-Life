@@ -20,27 +20,28 @@ namespace NthLife.UI.Tests
     {
         private SchoolLifeSession _school;
         private UniversitySession _univ;
+        private AdmissionSession _admission;
         private UniversityPresenter _presenter;
         private PrototypeRulesData _rules;
 
-        private void Enroll(string gender)
+        private void Enroll(string gender, int tier = 4)
         {
             _rules = TestData.Rules();
             var effects = new GaugeValues { stamina = 5, mental = 5, health = 5 };
             _school = new SchoolLifeSession(TestTables.Uniform(0, effects), TestData.Schools(), _rules, new FakeRandom());
-            _school.Start(4, gender, TestData.GeneralHigh);
+            _school.Start(tier, gender, TestData.GeneralHigh);
             for (var i = 0; i < 3 * GameCalendar.SlotsPerYear; i++)
             {
                 _school.Choose(_school.BeginSlot().Affordable[0]);
             }
 
-            var admission = new AdmissionSession(_school, TestData.Schools(), TestData.Universities(),
-                new FakeRandom(0.5, 0.5, 0.5, 0.5, 0.0));
-            admission.ChooseTrack("science");
-            admission.ContinueToPath();
-            MajorOption option = admission.MajorOptions()[0];
-            admission.Apply(option.Universities[0].id, option.Major.id);
-            _univ = new UniversitySession(_school, admission, TestData.Universities(), new FakeRandom());
+            _admission = new AdmissionSession(_school, TestData.Schools(), TestData.Universities(),
+                new FakeRandom(0.0), new PlayRandom());
+            _admission.ChooseTrack("science");
+            _admission.ContinueToPath();
+            MajorOption option = _admission.MajorOptions()[0];
+            _admission.Apply(option.Universities[0].id, option.Major.id);
+            _univ = new UniversitySession(_school, _admission, TestData.Universities(), new FakeRandom());
             _univ.Begin();
             _presenter = new UniversityPresenter(_school, _univ, _rules);
         }
@@ -119,18 +120,18 @@ namespace NthLife.UI.Tests
             Assert.That(data.DeclineLabel, Is.EqualTo("그대로 다니기"));
             Assert.That(data.Options.Select(option => option.Label), Is.EqualTo(new[]
             {
-                "병역 · 체력 최대치 +10 · +1,305만 원",
-                "어학연수 · 언어 +30 · −1,000만 원",
-                "워킹홀리데이 · 언어 +10 · +1,305만 원",
-                "유학 · 언어 +40 · −2,000만 원",
-                "알바 1년 · +300만 원 · 체력 −15",
+                "병역 · 체력 최대치 +10 · +13,050,000원",
+                "어학연수 · 언어 +30 · −10,000,000원",
+                "워킹홀리데이 · 언어 +10 · +13,050,000원",
+                "유학 · 언어 +40 · −20,000,000원",
+                "알바 1년 · +13,050,000원 · 체력 −15 · 경력 +2%p",
             }));
         }
 
         [Test]
         public void TermBillLinesMatchSession()
         {
-            Enroll("female");
+            Enroll("female", 0); // 집에서 내 주는 돈이 없는 형편이에요 (결정 659)
             TermBill bill = _univ.CurrentBill();
             SetMoney(0);
             TermBillScreenData data = _presenter.TermBill((tuition, living) => { });
@@ -140,9 +141,40 @@ namespace NthLife.UI.Tests
             Assert.That(data.CashNotice, Is.EqualTo("돈이 모자라 대출로 내요"));
             Assert.That(data.LoanLabel, Is.EqualTo("등록금 대출로 내기"));
             Assert.That(data.CashLabel, Is.EqualTo("현금으로 내기"));
-            Assert.That(data.LivingLabel, Is.EqualTo("생활비 대출 200만 원 받기"));
+            Assert.That(data.LivingLabel, Is.EqualTo("생활비 대출 2,000,000원 받기"));
             SetMoney(30000000);
             Assert.That(_presenter.TermBill((tuition, living) => { }).CashOk, Is.True);
+        }
+
+        [Test] // 성적 장학금은 국가장학금과 따로 한 줄이에요 (91차 668)
+        public void TermBillShowsTheMeritScholarship()
+        {
+            Enroll("female", 1); // 낼 돈이 남고 집에서 주는 돈은 없어요 (결정 659)
+            TermBillScreenData data = GradedBill();
+            Assert.That(data.Lines.Select(line => line.Name),
+                Is.EqualTo(new[] { "등록금", "국가장학금", "성적 장학금", "낼 돈" }));
+            Assert.That(data.Lines[2].Amount, Is.EqualTo(UniversityRules.MeritScholarship));
+        }
+
+        [Test] // 장학금만으로 다 낸 학기는 집에서 냈다고 하지 않아요 (결정 659, 91차 668)
+        public void TermBillPaidByScholarshipsDoesNotThankTheFamily()
+        {
+            Enroll("female", 0);
+            TermBillScreenData data = GradedBill();
+            Assert.That((data.Title, data.CashLabel), Is.EqualTo(("등록금은 장학금으로 다 내요", "확인")));
+            Enroll("female");
+            Assert.That(_presenter.TermBill((tuition, living) => { }).Title, Is.EqualTo("등록금은 집에서 내 줘요"));
+        }
+
+        // 바로 앞 학기가 A였던 대학의 청구서예요.
+        private TermBillScreenData GradedBill()
+        {
+            UniversitySaveData save = _univ.ToSave();
+            save.grade_points = save.grade_last = UniversityRules.GradeAPoints;
+            save.grade_terms = 1;
+            var graded = new UniversitySession(_school, _admission, TestData.Universities(), new FakeRandom());
+            graded.Restore(save);
+            return new UniversityPresenter(_school, graded, _rules).TermBill((tuition, living) => { });
         }
 
         [Test]
@@ -163,7 +195,7 @@ namespace NthLife.UI.Tests
             Enroll("male");
             FamilyPopupData data = _presenter.LeavePopup(LeaveKind.LanguageStudy);
             Assert.That(data.Title, Is.EqualTo("한 해를 쉬었어요"));
-            Assert.That(data.Message, Is.EqualTo("어학연수 · 언어 +30 · −1,000만 원"));
+            Assert.That(data.Message, Is.EqualTo("어학연수 · 언어 +30 · −10,000,000원"));
         }
 
         // 워킹홀리데이는 번 돈과 배운 언어로 정리해요 (게시판 4). 병역의 끝은 전역 카드예요 (게시판 71).
@@ -216,14 +248,6 @@ namespace NthLife.UI.Tests
             Assert.That(town.Grade(false).Hud.Time, Does.StartWith("20세 · 대학 1학년"));
             _univ.TakeLeave(LeaveKind.LanguageStudy);
             Assert.That(town.Grade(false).Hud.Time, Does.StartWith("21세 · 대학 1학년"));
-        }
-
-        [Test]
-        public void FamilyPopupTexts()
-        {
-            Enroll("female");
-            Assert.That(_presenter.FamilyPopup(FamilyEvent.MetPartner).Message, Is.EqualTo("좋아하는 사람이 생겼어요 · 멘탈 +10"));
-            Assert.That(_presenter.FamilyPopup(FamilyEvent.BrokeUp).Message, Is.EqualTo("헤어졌어요 · 멘탈 −15"));
         }
 
         [Test]

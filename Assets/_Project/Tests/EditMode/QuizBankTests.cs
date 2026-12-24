@@ -15,6 +15,7 @@ namespace NthLife.Tests
         {
             "exam_developer", "exam_office", "job_developer", "job_office", "company_interview", "style_interview",
             "suneung_korean", "suneung_math", "suneung_english", "suneung_inquiry",
+            "exam_researcher", "job_researcher", "exam_civil", "job_civil",
         };
 
         [Test]
