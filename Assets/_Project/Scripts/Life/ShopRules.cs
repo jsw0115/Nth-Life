@@ -83,6 +83,12 @@ namespace NthLife.Life
         /// <summary>이만큼 이어서 적자면 계속할지 물어요.</summary>
         public const int AskMonths = 6;
 
+        /// <summary>결산 때 나이(다음 해 나이)가 이 이상인 병역 전 주인은 입대를 미룰 수 없어요. 초안 (결정 697).</summary>
+        public const int EnlistAge = 28;
+
+        /// <summary>병역 해에 주인이 받는 흑자 몫(%)이에요. 초안 (결정 698).</summary>
+        public const int ServicePercent = 30;
+
         /// <summary>문을 열 때 정해지는 자리 운과 달마다의 순이익에 쓰는 흔들림 폭이에요.</summary>
         public const double Noise = 0.1;
 
@@ -173,6 +179,9 @@ namespace NthLife.Life
 
         /// <summary>한 달 생활비예요. 순이익의 70%이고, 적게 벌거나 적자인 달에도 최저임금의 70%는 써요.</summary>
         public static int Living(long profit) => WorkRules.LivingCost((int)Math.Max(profit, FloorPay));
+
+        /// <summary>병역 해의 한 달 내 몫이에요. 흑자의 <see cref="ServicePercent"/>%이고 적자 달은 0이에요 (결정 698).</summary>
+        public static long ServicePay(long profit) => (long)Math.Round(Math.Max(0L, profit) * ServicePercent / 100.0);
 
         /// <summary>노후에 쓰는 기준 월급이에요: 마지막 세 해의 한 달 평균 순이익, 하한은 최저임금 월 환산액이에요.</summary>
         public static int BasePay(IReadOnlyList<long> yearProfits)

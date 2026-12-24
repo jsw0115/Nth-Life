@@ -70,25 +70,49 @@ namespace NthLife.UI
         public static string Summary(ShopSession shop) =>
             $"{KindName(shop.Books.Kind)} {StageName(shop.Books)} · 장사 {shop.Books.Years.Count}년";
 
-        /// <summary>한 해 결산 카드예요. 학자금이 남았으면 상환 비율 버튼이 붙어요 (93차 결정 687).</summary>
-        public static WorkCardData YearEnd(ShopSession shop, Action<int> pickRepay, Action confirm)
+        /// <summary>
+        /// 한 해 결산 카드예요. 학자금이 남았으면 상환 비율 버튼이 붙어요 (93차 결정 687). enlist가 있으면 [입대하기]가 붙고,
+        /// confirm이 null이면 [확인] 없이 입대만 해요 (결정 697).
+        /// </summary>
+        public static WorkCardData YearEnd(
+            ShopSession shop, Action<int> pickRepay, Action confirm, Action enlist = null)
         {
             List<string> lines = YearLines(shop);
             var buttons = new List<CardButton>();
-            if (shop.StudentLoan.Balance > 0)
+            AddRepay(shop, pickRepay, lines, buttons);
+            if (enlist != null)
             {
-                YearEndReport student = shop.PreviewStudentLoan();
-                lines.Add($"학자금 상환 {Money(student.Repaid)} · 남은 {Money(student.LoanLeft)}");
-                foreach (int percent in new[] { 5, 10, 20 })
+                string forced = confirm == null ? "이제 입대를 미룰 수 없어요 · " : string.Empty;
+                lines.Add($"{forced}병역 해에는 흑자의 {ShopRules.ServicePercent}%만 받아요");
+            }
+
+            foreach ((string label, Action tap) in new[] { ("확인", confirm), ("입대하기", enlist) })
+            {
+                if (tap != null)
                 {
-                    int picked = percent;
-                    string label = "상환 " + YearEndView.RepayLabel(percent, shop.RepayPercent);
-                    buttons.Add(WorkEventPresenter.Button(label, () => pickRepay(picked)));
+                    buttons.Add(WorkEventPresenter.Button(label, tap));
                 }
             }
 
-            buttons.Add(WorkEventPresenter.Button("확인", confirm));
             return Card("올해 장사 결산", lines, buttons.ToArray());
+        }
+
+        private static void AddRepay(
+            ShopSession shop, Action<int> pickRepay, List<string> lines, List<CardButton> buttons)
+        {
+            if (shop.StudentLoan.Balance <= 0)
+            {
+                return;
+            }
+
+            YearEndReport student = shop.PreviewStudentLoan();
+            lines.Add($"학자금 상환 {Money(student.Repaid)} · 남은 {Money(student.LoanLeft)}");
+            foreach (int percent in new[] { 5, 10, 20 })
+            {
+                int picked = percent;
+                string label = "상환 " + YearEndView.RepayLabel(percent, shop.RepayPercent);
+                buttons.Add(WorkEventPresenter.Button(label, () => pickRepay(picked)));
+            }
         }
 
         private static List<string> YearLines(ShopSession shop)

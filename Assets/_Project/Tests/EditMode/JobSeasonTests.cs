@@ -107,17 +107,17 @@ namespace NthLife.Tests
             NewJob(rolls);
         }
 
-        // 자영업은 가게 화면이 갖춰질 때까지 닫혀 있고, 병역을 안 마친 남자는 못 골라요 (게시판 13).
-        [TestCase("female", true)]
-        [TestCase("male", false)]
-        public void ShopOpensOnlyWhenUnlockedAndServed(string gender, bool open)
+        // 자영업은 가게 화면이 갖춰질 때까지 닫혀 있어요 (게시판 13). 병역을 안 마친 남자도 골라요 (결정 697).
+        [TestCase("female")]
+        [TestCase("male")]
+        public void ShopOpensOnlyWhenUnlocked(string gender)
         {
             HighSchoolOnly(gender);
             Assert.That(_job.CanChoose(Career.Shop), Is.False);
 
             _job.ShopUnlocked = true;
 
-            Assert.That(_job.CanChoose(Career.Shop), Is.EqualTo(open));
+            Assert.That(_job.CanChoose(Career.Shop), Is.True);
         }
 
         // 가게는 지원 시즌 없이 열고, 직장에 다닌 적 없으면 접은 뒤 어느 진로든 다시 골라요. 다시 열 수도 있어요 (결정 655·696).

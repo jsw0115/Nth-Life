@@ -56,11 +56,20 @@ namespace NthLife.Life
             return new ShopBooks(kind, Math.Round(1 + place * (2 * random.NextDouble() - 1), 9));
         }
 
-        /// <summary>한 달 장사를 해요. 난수는 불경기, 흔들림 차례로 두 번 뽑아요. 순이익(적자는 음수)을 돌려줘요.</summary>
-        public long Month(int ability, IRandom random)
+        /// <summary>
+        /// 불경기와 흔들림을 차례로 뽑아(난수 두 번) 한 달 순이익을 셈해요. 올해 순이익·단골·적자 달은 안 바꿔요 (병역 해,
+        /// 결정 698).
+        /// </summary>
+        public long Roll(int ability, IRandom random)
         {
             Slump = ShopRules.Slumps(Slump, random.NextDouble());
-            long profit = ShopRules.Profit(Kind, Stage, PlaceLuck, ability, Slump, random.NextDouble());
+            return ShopRules.Profit(Kind, Stage, PlaceLuck, ability, Slump, random.NextDouble());
+        }
+
+        /// <summary>한 달 장사를 해서 장부에 적어요. 순이익(적자는 음수)을 돌려줘요.</summary>
+        public long Month(int ability, IRandom random)
+        {
+            long profit = Roll(ability, random);
             YearProfit += profit;
             Regulars = Math.Max(0, Regulars + (profit >= 0 ? 1 : -1));
             LossStreak = profit < 0 ? LossStreak + 1 : 0;

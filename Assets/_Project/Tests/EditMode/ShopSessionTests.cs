@@ -69,6 +69,17 @@ namespace NthLife.Tests
             }
         }
 
+        // 병역 해의 월급날은 3월부터 2월까지 25일 열두 번이에요 (결정 698, Ruling R5).
+        private static readonly int[] s_serviceDays = Enumerable.Range(0, SpanLoop.DaysInSpan)
+            .Where(day => GameCalendar.DateOfYear(day).day == WorkRules.PayDay).ToArray();
+
+        private static ShopMonth ServiceMonth(ShopSession shop, int month)
+        {
+            ShopMonth paid = shop.PassServiceDay(s_serviceDays[month % s_serviceDays.Length]).Value;
+            shop.SettleDebt();
+            return paid;
+        }
+
         private static void Year(SchoolLifeSession school) => WorkSessionTests.Year(school, Place.Home);
 
         private static void Age(SchoolLifeSession school, int age)
@@ -565,6 +576,75 @@ namespace NthLife.Tests
 
             life.shop_state = 1; // 장사 중이라는데 일하는 해가 아니에요
             Assert.Throws<ArgumentException>(() => shop.Restore(life));
+        }
+
+        [Test]
+        public void ServicePaydayGivesShareOfProfitWithoutLivingCost()
+        {
+            ShopSession shop = Opened(ShopKind.Cafe, 0.5, 10_000_000, out SchoolLifeSession school);
+            long money = school.Money;
+            Assert.That(shop.PassServiceDay(s_serviceDays[0] - 1), Is.Null, "월급날이 아니에요");
+
+            ShopMonth month = ServiceMonth(shop, 0);
+
+            // 흑자 3,350,000의 30%를 받고 창업 대출만 내요
+            Assert.That((month.Profit, month.Living, month.Pension, month.Installment),
+                Is.EqualTo((1_005_000L, 0, 0, 452_910L)));
+            Assert.That(school.Money, Is.EqualTo(money + 1_005_000 - 452_910));
+        }
+
+        [Test]
+        public void ServiceYearLeavesTheBooksAlone()
+        {
+            ShopSession shop = Opened(ShopKind.Cafe, 0.5, 30_000_000, out _);
+            Months(shop, 3);
+            ShopBooks books = shop.Books;
+            var before = (books.Regulars, books.LossStreak, books.YearProfit, books.Stage, books.Years.Count,
+                shop.LastPay);
+
+            for (var i = 0; i < s_serviceDays.Length; i++)
+            {
+                ServiceMonth(shop, i);
+            }
+
+            Assert.That((books.Regulars, books.LossStreak, books.YearProfit, books.Stage, books.Years.Count,
+                shop.LastPay), Is.EqualTo(before));
+            Assert.That((s_serviceDays.Length, shop.Startup.MonthsLeft), Is.EqualTo((12, 45)));
+        }
+
+        [Test]
+        public void ServiceLossMonthGivesNothingAndShortfallIsDebtWithInterest()
+        {
+            ShopSession shop = Opened(ShopKind.Cafe, 0.0, CafeOwn, out _);
+
+            ShopMonth month = ServiceMonth(shop, 0);
+
+            Assert.That((month.Profit, shop.Debt, shop.Books.LossStreak), Is.EqualTo((0L, 452_910L, 0)));
+            for (var i = 1; i <= 12; i++)
+            {
+                ServiceMonth(shop, i); // 열세 번째 월급날에 지난 열두 달의 빚 이자가 붙어요
+            }
+
+            Assert.That(shop.Debt, Is.EqualTo(13 * 452_910L + (long)Math.Round(12 * 452_910L * 0.05)));
+        }
+
+        [Test]
+        public void DebtClosesTheShopDuringServiceWithoutLivingCost()
+        {
+            ShopSession shop = Opened(ShopKind.Cafe, 0.0, CafeOwn, out _);
+            Months(shop, 8); // 빚 28,596,160
+            for (var i = 0; i < 4; i++)
+            {
+                ServiceMonth(shop, i);
+            }
+
+            long left = 8 * CafeLoss + 4 * 452_910L - 9_000_000; // 접고 받은 900만 원으로 갚은 뒤예요
+            Assert.That((shop.State, shop.Debt), Is.EqualTo((ShopState.Closed, left)));
+
+            ShopMonth month = ServiceMonth(shop, 4);
+
+            Assert.That((month.Profit, month.Living, month.Installment), Is.EqualTo((0L, 0, 452_910L)));
+            Assert.That(shop.Debt, Is.EqualTo(22_931_100)); // 이자 1,070,390과 납입만 더해져요
         }
     }
 }

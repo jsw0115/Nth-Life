@@ -25,9 +25,9 @@ namespace NthLife.UI.Tests
         private const string LossTitle = "여섯 달 이어 적자예요";
 
         // 진로에서 자영업을 골라 취준 해를 마친 판이에요. 돈은 4,000만 원이에요.
-        private static TownRig AtPick(double roll, out JobPlay jobs, bool graduated = false)
+        private static TownRig AtPick(double roll, out JobPlay jobs, bool graduated = false, string gender = "female")
         {
-            jobs = graduated ? JobPlay.Graduated("female", 0.0) : JobPlay.HighSchoolOnly("female", 0.0);
+            jobs = graduated ? JobPlay.Graduated(gender, 0.0) : JobPlay.HighSchoolOnly(gender, 0.0);
             jobs.Job.ShopUnlocked = true;
             jobs.Job.ChooseCareer(Career.Shop);
             for (var i = 0; i < GameCalendar.SlotsPerYear; i++)
@@ -108,13 +108,13 @@ namespace NthLife.UI.Tests
             }
         }
 
-        // 못 고를 때는 까닭을 적어요: 병역 전이거나, 남은 가게 빚이 있어요 (결정 694).
+        // 못 고를 때는 까닭을 적어요: 남은 가게 빚이 있어요 (결정 694). 병역 전에도 열 수 있어요 (결정 697).
         [Test]
         public void CareerPickSaysWhyTheShopIsClosed()
         {
             JobPlay male = JobPlay.HighSchoolOnly("male");
             male.Job.ShopUnlocked = true;
-            Assert.That(Locked(male), Does.Contain("자영업 · 병역을 마치면 열려요"));
+            Assert.That(Locked(male), Has.None.StartsWith("자영업"));
 
             JobPlay again = JobPlay.HighSchoolOnly("female");
             again.Job.ShopUnlocked = true;

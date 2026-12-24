@@ -35,6 +35,8 @@ namespace NthLife.UI
         CareerPick,
         /// <summary>입사 (합격 뒤 병역, <c>ShowJoin</c>).</summary>
         Join,
+        /// <summary>가게로 돌아가기 (가게 결산의 [입대하기], <c>CloseShopCard</c>, 결정 697).</summary>
+        Shop,
     }
 
     /// <summary>다시 띄울 입시 화면이에요 (S5 ⑤). None이면 입시 화면이 아니에요.</summary>

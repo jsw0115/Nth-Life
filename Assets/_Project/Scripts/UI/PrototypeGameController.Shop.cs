@@ -113,8 +113,15 @@ namespace NthLife.UI
             return show != null;
         }
 
-        private void ShowShopYearEnd() => ShowShopCard(ShopPresenter.YearEnd(
-            _shop, percent => Guarded(() => OnShopRepayPicked(percent)), () => Guarded(OnShopYearConfirmed)));
+        // 병역 전 주인의 결산에는 [입대하기]가 있고, 다음 해 나이가 28세 이상이면 [확인]이 없어요 (결정 697).
+        private void ShowShopYearEnd()
+        {
+            bool serve = _shop.State == ShopState.Open && _job.NeedsMilitary;
+            bool must = serve && _session.Age >= ShopRules.EnlistAge; // 해가 끝난 뒤라 지금 나이가 다음 해 나이예요
+            ShowShopCard(ShopPresenter.YearEnd(_shop, percent => Guarded(() => OnShopRepayPicked(percent)),
+                must ? null : (Action)(() => Guarded(OnShopYearConfirmed)),
+                serve ? () => Guarded(OnShopEnlisted) : (Action)null));
+        }
 
         private void OnShopRepayPicked(int percent)
         {
@@ -126,8 +133,23 @@ namespace NthLife.UI
         private void ShowShopLossCard() =>
             ShowShopCard(ShopPresenter.Loss(_shop, () => Guarded(OnShopPushedOn), () => Guarded(OnShopClosed)));
 
-        // 가게의 결산이에요: 학자금·돈 세션을 직장 결산처럼 넘겨요. 접은 해였으면 진로를 다시 골라요.
         private void OnShopYearConfirmed()
+        {
+            SettleShopYear();
+            CloseShopCard();
+        }
+
+        // [입대하기]: 결산을 마치고 병역 한 해를 보내요. 끝나면 가게로 돌아와요 (결정 697·698).
+        private void OnShopEnlisted()
+        {
+            SettleShopYear();
+            CloseWorkCard();
+            RefreshMoneyChip();
+            StartSpan(_job.StartMilitary(), LeaveKind.Military, SpanEnd.Shop);
+        }
+
+        // 가게의 결산이에요: 학자금·돈 세션을 직장 결산처럼 넘겨요. 접은 해였으면 진로를 다시 골라요.
+        private void SettleShopYear()
         {
             int stage = _shop.Books.Stage;
             ShopYearReport report = _shop.Settle();
@@ -140,7 +162,16 @@ namespace NthLife.UI
             }
 
             FollowShopExit();
-            CloseShopCard();
+        }
+
+        // 병역 중에 빚으로 닫힌 가게는 전역하는 날 떠나요 (결정 698). 전역 카드 뒤로 미루면 꺼 둔 진행이 닫힌 가게를 저장해요.
+        private void LeaveShopClosedInService()
+        {
+            if (_shop != null && _shop.State == ShopState.Closed)
+            {
+                _shop.LeaveAtYearEnd();
+                FollowShopExit();
+            }
         }
 
         // 가게가 끝났으면 진로를 다시 고르거나 노후예요.
@@ -224,15 +255,51 @@ namespace NthLife.UI
             }
         }
 
-        private ShopMonth? PassShopMonth(int slotInYear, int dayInSlot)
+        // 병역 중인 가게의 하루예요: 월급날 셈(몫·창업 대출·가게 빚)만 해요 (Ruling R5). 화면과 꺼 둔 진행이 같은 기간을 흘려서
+        // 길이 하나예요. 장사 중이 아닌 가게(접고 떠난 뒤)는 다른 기간처럼 쉬어요.
+        private void PassShopServiceDay(int dayInSpan)
         {
-            (_, int day) = GameCalendar.Date(slotInYear, dayInSlot);
-            if (day == WorkRules.PayDay)
+            if (!ShopRunning)
             {
-                _shopChange = 0; // 새 월급날부터 다시 세요
-                _shopDebtBefore = _shop?.Debt ?? 0;
+                return;
             }
 
+            StartShopMonth(GameCalendar.DateOfYear(dayInSpan).day);
+            long before = _session.Money;
+            ShopMonth? month = _shop.PassServiceDay(dayInSpan);
+            CountShopPay(before);
+            SettleShopDebt(month);
+            ShowServicePay(month);
+        }
+
+        // 병역 중 월급날 글자는 가게 돈만이에요 (돈 세션은 쉬어요). 꺼 둔 동안은 요약 줄 하나예요.
+        private void ShowServicePay(ShopMonth? month)
+        {
+            if (!month.HasValue || _offlineRunning)
+            {
+                return;
+            }
+
+            string text = ShopPresenter.ChangeLine(_shopChange, _shop.Debt - _shopDebtBefore);
+            if (text.Length > 0)
+            {
+                _grade.Hud.FloatMoney(text);
+            }
+        }
+
+        // 새 월급날부터 늘거나 준 돈을 다시 세요.
+        private void StartShopMonth(int day)
+        {
+            if (day == WorkRules.PayDay)
+            {
+                _shopChange = 0;
+                _shopDebtBefore = _shop?.Debt ?? 0;
+            }
+        }
+
+        private ShopMonth? PassShopMonth(int slotInYear, int dayInSlot)
+        {
+            StartShopMonth(GameCalendar.Date(slotInYear, dayInSlot).day);
             long before = _session.Money;
             ShopMonth? month = _shop?.PassDay(slotInYear, dayInSlot);
             CountShopPay(before);

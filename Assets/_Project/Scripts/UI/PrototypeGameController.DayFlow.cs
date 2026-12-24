@@ -367,6 +367,7 @@ namespace NthLife.UI
             _spanEnd = after;
             span.Speed = _speed;
             span.DayPassed += _ => _dayPassed = _daySaveDue = true;
+            span.DayPassed += PassShopServiceDay; // 병역 중인 가게의 월급날 (결정 698)
             span.SleepChanged += OnSleepChanged;
         }
 
@@ -391,7 +392,8 @@ namespace NthLife.UI
 
             return () =>
             {
-                ShowSpanCard(_universityPresenter.Discharged());
+                bool closed = end == SpanEnd.Shop && _shop.State == ShopState.Left; // 병역 해에는 결산 카드가 없어요
+                ShowSpanCard(_universityPresenter.Discharged(closed));
                 _afterPopup = next;
             };
         }
@@ -409,6 +411,8 @@ namespace NthLife.UI
                     return ShowCareerPick;
                 case SpanEnd.Join:
                     return ShowJoin;
+                case SpanEnd.Shop:
+                    return CloseShopCard;
                 default:
                     return null;
             }
@@ -477,6 +481,7 @@ namespace NthLife.UI
         {
             Action next = AfterSpanOf(_spanEnd);
             ClearSpan();
+            LeaveShopClosedInService();
             _grade.SetStatus(string.Empty);
             return next;
         }

@@ -26,7 +26,7 @@ namespace NthLife.Life
     /// <summary>월급날 하루의 가게 셈이에요 (원).</summary>
     public struct ShopMonth
     {
-        /// <summary>순이익이에요 (적자는 음수, 장사 중이 아니면 0).</summary>
+        /// <summary>순이익이에요 (적자는 음수, 장사 중이 아니면 0). 병역 중에는 내 몫이에요.</summary>
         public long Profit;
 
         /// <summary>생활비예요.</summary>
@@ -165,6 +165,29 @@ namespace NthLife.Life
                 month.Living = ShopRules.Living(month.Profit);
                 month.Pension = RetirementRules.PensionAt(_school.Age, LastPay);
                 Move(month.Profit + month.Pension - month.Living);
+            }
+
+            month.Installment = PayStartup(Startup.Due);
+            return month;
+        }
+
+        /// <summary>
+        /// 병역 중에 하루가 지났어요 (결정 698, Ruling R5). 월급날이면 흑자의 30%를 받고 창업 대출만 내요 (생활비·연금 없음).
+        /// 올해 순이익·단골·적자 달은 그대로예요. 아니면 null이에요. 월급날이면 <see cref="SettleDebt"/>를 불러요.
+        /// </summary>
+        public ShopMonth? PassServiceDay(int dayOfYear)
+        {
+            if (!IsRunning || GameCalendar.DateOfYear(dayOfYear).day != WorkRules.PayDay)
+            {
+                return null;
+            }
+
+            AccrueInterest();
+            var month = new ShopMonth();
+            if (State == ShopState.Open)
+            {
+                month.Profit = ShopRules.ServicePay(Books.Roll(Ability, _random));
+                Move(month.Profit);
             }
 
             month.Installment = PayStartup(Startup.Due);

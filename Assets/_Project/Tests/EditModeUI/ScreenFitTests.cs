@@ -2234,6 +2234,8 @@ namespace NthLife.UI.Tests
             {
                 ShopPresenter.Pick(999_999_999L, kind => { }, () => { }),
                 ShopPresenter.YearEnd(shop, percent => { }, () => { }), ShopPresenter.Loss(shop, () => { }, () => { }),
+                ShopPresenter.YearEnd(shop, percent => { }, () => { }, () => { }), // [입대하기]까지 (결정 697)
+                ShopPresenter.YearEnd(shop, percent => { }, null, () => { }),
             })
             {
                 popup.Bind(card);

@@ -222,13 +222,14 @@ namespace NthLife.Life
         }
 
         /// <summary>
-        /// 병역 한 해(365일)를 시작해요. 해 시작(진로 고르기)이거나, 합격한 뒤 미필일 때만 돼요. 대학에 다녔으면
+        /// 병역 한 해(365일)를 시작해요. 해 시작(진로 고르기)이거나, 합격한 뒤나 가게 결산(결정 697)에서 미필일 때만 돼요. 대학에 다녔으면
         /// 대학 쪽 병역으로 가서 두 곳의 기록이 같아요. 끝나면 체력 상한 +10, 병역을 마친 것이 돼요 (R2·R20).
         /// </summary>
         public SpanLoop StartMilitary()
         {
-            bool hired = Phase == JobPhase.Hired && NeedsMilitary && !_school.IsSpanRunning;
-            if (!CanServeMilitaryNow && !hired)
+            bool waiting = (Phase == JobPhase.Hired || Phase == JobPhase.Shop)
+                && NeedsMilitary && !_school.IsSpanRunning;
+            if (!CanServeMilitaryNow && !waiting)
             {
                 throw new InvalidOperationException("지금은 병역을 갈 수 없어요.");
             }
@@ -248,7 +249,7 @@ namespace NthLife.Life
         /// <summary>
         /// 저장한 취준 병역 기간을 이어 갈 루프로 되살려요 (S6·S14). 끝난 뒤 동작은 주인(<c>JobMilitary</c>)으로 다시 만든
         /// <c>FinishMilitary</c>예요. 대학에 다녔으면 병역은 대학 쪽이라(<c>UniversitySession.ResumeSpan</c>) 여기서는 안 돼요.
-        /// 주인·종류가 맞지 않으면 ArgumentException, 취준 단계(해 시작·입사 확정 전)나 대학 여부가 맞지 않으면
+        /// 주인·종류가 맞지 않으면 ArgumentException, 단계(해 시작·입사 확정 전·가게)나 대학 여부가 맞지 않으면
         /// InvalidOperationException이에요 (S9).
         /// </summary>
         public SpanLoop ResumeMilitary(SpanSaveData data)
@@ -258,7 +259,8 @@ namespace NthLife.Life
                 throw new ArgumentException("취준 병역 기간의 주인이나 종류가 저장과 맞지 않아요.", nameof(data));
             }
 
-            if (UniversityStarted || (Phase != JobPhase.PickCareer && Phase != JobPhase.Hired))
+            if (UniversityStarted
+                || (Phase != JobPhase.PickCareer && Phase != JobPhase.Hired && Phase != JobPhase.Shop))
             {
                 throw new InvalidOperationException("지금 단계에서는 취준 병역을 이어 갈 수 없어요.");
             }
@@ -276,9 +278,9 @@ namespace NthLife.Life
         public bool Qualifies(Career career) =>
             !CareerTable.Of(career).FourYearOnly || Education == Education.University;
 
-        /// <summary>조건을 채웠고 그 직업의 문제 묶음도 있어서 지금 고를 수 있는지예요.</summary>
+        /// <summary>조건을 채웠고 그 직업의 문제 묶음도 있어서 지금 고를 수 있는지예요. 자영업은 병역 전에도 돼요 (697).</summary>
         public bool CanChoose(Career career) => career == Career.Shop
-            ? ShopUnlocked && !NeedsMilitary && !OwesShopMoney
+            ? ShopUnlocked && !OwesShopMoney
             : (!CareerFixed || career == FixedCareer) && Qualifies(career) && (_bank == null || _bank.Has(career));
 
         /// <summary>
