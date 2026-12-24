@@ -22,10 +22,10 @@ namespace NthLife.UI
         private InterviewSession _examRun; // 지금 풀고 있는 승진 시험 (없으면 null)
         private int _heldPay; // 대출 카드를 기다리는 월급날의 순수입 (돈 칩 글자용, 꺼 둔 동안 멈췄으면 0). 저장하지 않아요
 
-        // 사직하고 다시 들어가기 전인 취준 해예요. 입사 전(직장 없음)과 노후는 아니에요: 노후는 RetirementSession이 생활비 대출을
-        // 내요. 이 해에는 월급날마다 생활비 대출 납입만 흘러요 (결정 548).
-        private bool JobSeekingYear =>
-            _work != null ? _work.Resigned && !Retired : _shop != null && _shop.State == ShopState.Left;
+        // 사직하고 다시 들어가기 전인 취준 해(가게를 접은 뒤도)예요. 입사 전(직장 없음)·장사 중·노후는 아니에요: 노후는
+        // RetirementSession이 생활비 대출을 내요. 이 해에는 월급날마다 생활비 대출 납입만 흘러요 (결정 548).
+        private bool JobSeekingYear => !ShopRunning
+            && (_work != null ? _work.Resigned && !Retired : _shop != null && _shop.State == ShopState.Left);
 
         private ScreenView[] WorkViews() => new ScreenView[] { _yearEnd, _workCard, _tapRush, _moneyMenu };
 

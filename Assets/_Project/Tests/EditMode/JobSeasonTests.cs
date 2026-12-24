@@ -120,7 +120,7 @@ namespace NthLife.Tests
             Assert.That(_job.CanChoose(Career.Shop), Is.EqualTo(open));
         }
 
-        // 가게는 지원 시즌 없이 열고, 접으면 어느 진로든 다시 골라요. 가게는 한 판에 한 번이에요 (결정 655).
+        // 가게는 지원 시즌 없이 열고, 직장에 다닌 적 없으면 접은 뒤 어느 진로든 다시 골라요. 다시 열 수도 있어요 (결정 655·696).
         [Test]
         public void ShopSkipsTheSeasonAndReturnsToAnyCareer()
         {
@@ -142,7 +142,7 @@ namespace NthLife.Tests
             _job.LeaveShop();
 
             Assert.That((_job.Phase, _job.CareerFixed, _job.CanChoose(Career.Shop), _job.CanChoose(Career.Developer)),
-                Is.EqualTo((JobPhase.PickCareer, false, false, true)));
+                Is.EqualTo((JobPhase.PickCareer, false, true, true)));
         }
 
         private void GraduatedFemale(params double[] rolls) => Graduated("female", 0, false, null, rolls);

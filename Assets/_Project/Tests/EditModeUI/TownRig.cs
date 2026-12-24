@@ -94,6 +94,7 @@ namespace NthLife.UI.Tests
             ("OnProposeMenu", true), ("OnProposed", true), ("ShowFamilyAtHome", true),
             ("OnQuizNext", true), ("OnQuizHelp", true), ("OnExamNext", true), ("OnExamHelp", true),
             ("OnWorkDay", true), ("get_JobSeekingYear", true), ("PassJobSeekingDayOffline", true),
+            ("OnCareerPicked", true), ("Facts", true), ("SettlementFacts", true), ("RetireMenuButton", true),
             ("OpenCompanyCard", true), ("OpenLifePoints", true), ("SyncTeamRest", true), ("ShowInbox", true),
             ("OnRushFinished", true), ("_sound", false), ("LateUpdate", true), ("ShowYearEnd", true),
             ("ShowFamilyFloats", true), ("ShowAchievementNews", true),

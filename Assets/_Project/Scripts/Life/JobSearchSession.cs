@@ -168,7 +168,7 @@ namespace NthLife.Life
 
         /// <summary>
         /// 사직 뒤 다시 취업을 알아봐요 (구현계획_이직휴직 C11). 입사한 뒤에만 되고, 직장 세션이 비운 보기 거르기와 칸 알림을
-        /// 다시 붙여요. 진로는 그대로 고정이라 PickCareer에서 같은 진로만 골라요 (Q2 A, 결정 374). 경력 연수는 전체 근속이에요.
+        /// 다시 붙여요. PickCareer에서 사직 전 진로나 자영업만 골라요 (결정 374·693). 경력 연수는 전체 근속이에요.
         /// </summary>
         public void Rejoin(int careerYears)
         {
@@ -181,6 +181,7 @@ namespace NthLife.Life
             Reattach();
             CareerYears = careerYears;
             CareerFixed = true;
+            FixedCareer = Career;
             InterviewStudyPending = false; // 지난 취준 해의 면접 스터디 보정은 한 시즌만이라 다시 고를 수 있어요
             _appliedThisSeason.Clear();
             Current = null; // 첫 입사 지원서가 남아 있으면 재취업 시즌의 첫 지원이 막혀요
@@ -277,13 +278,25 @@ namespace NthLife.Life
 
         /// <summary>조건을 채웠고 그 직업의 문제 묶음도 있어서 지금 고를 수 있는지예요.</summary>
         public bool CanChoose(Career career) => career == Career.Shop
-            ? ShopUnlocked && !HadShop && !NeedsMilitary
-            : Qualifies(career) && (_bank == null || _bank.Has(career));
+            ? ShopUnlocked && !NeedsMilitary && !OwesShopMoney
+            : (!CareerFixed || career == FixedCareer) && Qualifies(career) && (_bank == null || _bank.Has(career));
+
+        /// <summary>
+        /// 사직 전 진로예요 (<see cref="CareerFixed"/>일 때만 뜻이 있어요, 결정 703). 재취준 해에 자영업을 고르면
+        /// <see cref="Career"/>가 바뀌어서 따로 들어요.
+        /// </summary>
+        public Career FixedCareer { get; private set; }
+
+        /// <summary>남은 창업 대출과 가게 빚을 알려 줘요. 게임은 판을 만들 때 이어요. 없으면 빚이 없어요.</summary>
+        public Func<long> ShopOwed { get; set; }
+
+        /// <summary>갚을 가게 돈이 남았는지예요. 다 갚아야 다시 열어요 (결정 694).</summary>
+        public bool OwesShopMoney => (ShopOwed?.Invoke() ?? 0) > 0;
 
         /// <summary>자영업을 고를 수 있게 열었는지예요. 게임은 판을 만들 때 열어요 (게시판 13). 저장하지 않아요.</summary>
         public bool ShopUnlocked { get; set; }
 
-        /// <summary>가게를 연 적이 있는 판인지예요. 가게는 한 판에 한 번이에요.</summary>
+        /// <summary>가게를 연 적이 있는 판인지예요. 여는 횟수에는 제한이 없어요 (결정 696).</summary>
         public bool HadShop { get; private set; }
 
         /// <summary>취준 해를 마치고 가게를 여는 판으로 넘어가요. 지원 시즌은 없어요.</summary>
@@ -304,7 +317,10 @@ namespace NthLife.Life
             Phase = JobPhase.PickCareer;
         }
 
-        /// <summary>가게를 접은 해가 끝났어요. 어느 진로든 다시 골라요 (결정 655).</summary>
+        /// <summary>
+        /// 가게를 접은 해가 끝났어요. 직장에 다닌 적 없으면 어느 진로든, 사직했으면 사직 전 진로나 자영업만 골라요
+        /// (결정 655·703).
+        /// </summary>
         public void LeaveShop()
         {
             RequirePhase(JobPhase.Shop);
@@ -322,7 +338,7 @@ namespace NthLife.Life
 
         /// <summary>
         /// 진로를 고르고 취업 준비 해(칸 4개)를 시작해요. 진로 고르기에서만 돼요. 진로가 바뀌면 연습 레벨이 0이에요.
-        /// 재취업(CareerFixed)에서 다른 진로를 고르면 ArgumentException이에요.
+        /// 재취업(CareerFixed)에서 사직 전 진로도 자영업도 아닌 것을 고르면 ArgumentException이에요.
         /// </summary>
         public void ChooseCareer(Career career)
         {
@@ -345,14 +361,9 @@ namespace NthLife.Life
             Phase = JobPhase.Preparing;
         }
 
-        // 재취업은 같은 진로만이고(Q2 A), 진로가 바뀌면 연습이 0에서 다시 시작해요.
+        // 진로가 바뀌면 연습이 0에서 다시 시작해요. 재취업의 진로 제한은 CanChoose가 봐요.
         private void SwitchCareer(Career career)
         {
-            if (CareerFixed && career != Career)
-            {
-                throw new ArgumentException("사직 뒤 재취업은 같은 진로만 골라요: " + career, nameof(career));
-            }
-
             if (HasCareer && career != Career)
             {
                 PracticeLevel = 0;
@@ -392,6 +403,8 @@ namespace NthLife.Life
             practice_carry = _practiceCarry,
             certificate_carry = _certificateCarry,
             shop_had = HadShop,
+            // 지금 진로와 같으면 0(빈 칸)이에요. 0은 Developer의 번호라 1을 더해 담아요.
+            resigned_career = CareerFixed && FixedCareer != Career ? (int)FixedCareer + 1 : 0,
             season = SeasonToSave(),
             recent_questions = new List<string>(_recentQuestions),
         };
@@ -438,7 +451,8 @@ namespace NthLife.Life
                 && data.certificate_progress >= 0 && data.certificate_progress < JobPrepRules.CertificateStepsPerCert
                 && data.practice_level >= 0 && data.practice_level <= JobPrepRules.MaxPracticeLevel
                 && Math.Abs(data.practice_carry) < SlotWeight.Denominator
-                && Math.Abs(data.certificate_carry) < SlotWeight.Denominator;
+                && Math.Abs(data.certificate_carry) < SlotWeight.Denominator
+                && data.resigned_career >= 0 && data.resigned_career <= (int)Career.Shop; // 0 또는 직장 진로 + 1
             // 진로를 고른 뒤의 단계에는 진로가 있고, 시작하지 않은 판에는 붙은 것도 군 다녀온 것도 없어요.
             bool staged = data.phase == (int)JobPhase.NotStarted
                 ? !data.has_career && !data.attached && !data.served_here && data.prep_years == 0
@@ -470,6 +484,7 @@ namespace NthLife.Life
             Phase = (JobPhase)data.phase;
             HasCareer = data.has_career;
             Career = (Career)data.career;
+            FixedCareer = data.resigned_career == 0 ? Career : (Career)(data.resigned_career - 1);
             Education = (Education)data.education;
             UniversityGrade = data.university_grade.Length == 0 ? null : data.university_grade;
             PrepYears = data.prep_years;

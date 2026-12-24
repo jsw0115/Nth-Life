@@ -57,6 +57,7 @@ namespace NthLife.UI.Tests
                     "shop_loan_balance", "shop_loan_months", "shop_debt", "shop_start_slot", "shop_months",
                     "shop_repay",
                 }),
+                ["사직 뒤 가게 준비"] = (ResignedShopRig, new[] { "resigned_career" }),
                 ["핸드폰"] = (PhoneRig, new[]
                 {
                     "phone_days", "phone_messages", "phone_allowance", "phone_photos", "phone_tap_best", "phone_seed",
@@ -428,6 +429,20 @@ namespace NthLife.UI.Tests
                 shop_debt = 9, shop_start_slot = 3, shop_months = 4, shop_repay = 5,
             });
             rig.Set("_shop", shop);
+            return rig;
+        }
+
+        // 사직하고 재취준 해에 자영업을 골라 첫 칸을 지나는 중이에요 (결정 693).
+        private static TownRig ResignedShopRig()
+        {
+            JobPlay jobs = EndingFlowTests.Hired(out WorkSession work);
+            jobs.Job.ShopUnlocked = true;
+            TownRig rig = EndingFlowTests.Rig(jobs, work);
+            work.Events.Clear();
+            work.RequestResign();
+            EndingFlowTests.SettleOnly(rig, jobs);
+            jobs.Job.ChooseCareer(Career.Shop);
+            rig.Call("NextSlot");
             return rig;
         }
 

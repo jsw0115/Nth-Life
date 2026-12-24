@@ -78,7 +78,11 @@ namespace NthLife.UI
             };
             foreach (CareerInfo info in CareerTable.All)
             {
-                AddCareer(data, info, pick);
+                // 사직 뒤에는 사직 전 진로와 자영업만 보여요 (결정 693)
+                if (!_job.CareerFixed || info.Career == _job.FixedCareer || info.Career == Career.Shop)
+                {
+                    AddCareer(data, info, pick);
+                }
             }
 
             return data;
@@ -303,7 +307,7 @@ namespace NthLife.UI
                 return;
             }
 
-            string why = info.Career == Career.Shop && _job.HadShop ? "가게는 한 번만 열 수 있어요"
+            string why = info.Career == Career.Shop && _job.OwesShopMoney ? "남은 가게 빚을 갚아야 열려요"
                 : info.Career == Career.Shop && _job.ShopUnlocked && _job.NeedsMilitary ? "병역을 마치면 열려요"
                 : _job.Qualifies(info.Career) ? "준비 중이에요" : info.Condition;
             data.Locked.Add($"{info.Name} · {why}");

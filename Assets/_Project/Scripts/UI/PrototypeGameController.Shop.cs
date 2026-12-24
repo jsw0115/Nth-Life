@@ -25,14 +25,18 @@ namespace NthLife.UI
 
         private bool ShopRetired => _shop != null && _shop.State == ShopState.Retired;
 
+        // 장사 중이 아닐 때 갚아야 하는 창업 대출과 가게 빚이에요 (결정 694, R3). 장사 중에는 월급날에 저절로 갚아요.
+        private long ShopOwedNow => _shop != null && _shop.State != ShopState.Open ? _shop.Liabilities : 0;
+
         // 학자금에 가게가 남긴 빚(창업 대출과 가게 빚)을 더한 빚이에요. 순자산에서 빼요.
         private long Owed => StudentLoan + (_shop?.Liabilities ?? 0);
 
-        // 가게 세션을 만들어요. 학자금은 대학 장부를 이어 써요 (대학을 안 갔으면 빈 장부예요).
+        // 가게 세션을 만들어요. 학자금은 직장 장부를, 직장에 다닌 적 없으면 대학 장부를 이어 써요 (저장도 같은 장부예요).
+        // 다시 열면 앞 가게를 갈아 끼워서 처음부터예요 (결정 695).
         private ShopSession NewShop()
         {
             _shopRandom = _shopRandom ?? new SystemRandom(System.Environment.TickCount + 7);
-            _shop = new ShopSession(_session, _university.Loan, _shopRandom, () => _finance);
+            _shop = new ShopSession(_session, _work?.Loan ?? _university.Loan, _shopRandom, () => _finance);
             _shop.ReserveUsed += NoteReserveUsed;
             _presenter.SetShop(_shop);
             return _shop;
@@ -169,7 +173,7 @@ namespace NthLife.UI
         // [가게 빚 갚기] (결정 672, 93차 676). 은퇴한 뒤에는 저절로 갚지 않아요.
         private void OnMoneyPayShop(long amount) => AfterMoneyAction(_shop.PayDebts(amount) > 0);
 
-        // 직장이 없는 날이에요: 장사 중이면 가게 월급날, 아니면 취준 해예요 (가게를 접은 뒤에는 남은 창업 대출도 갚아요).
+        // 재직 중이 아닌 날이에요: 장사 중이면 가게 월급날, 아니면 취준 해예요 (가게를 접은 뒤에는 남은 창업 대출도 갚아요).
         private void PassFreeDay(int dayInSlot)
         {
             int slotInYear = _session.SlotsDone % _rules.slots_per_year;

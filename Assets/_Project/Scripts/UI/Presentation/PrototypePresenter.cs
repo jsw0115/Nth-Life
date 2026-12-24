@@ -153,7 +153,7 @@ namespace NthLife.UI
         {
             return LookStage.Of(_session.Stage, slot >= _rules.years * _rules.slots_per_year,
                 Retired, _session.EnrolledSchoolId, _university?.Major?.id,
-                _work?.Career ?? (ShopFlow.Owns(_shop) ? Career.Shop : Career.Developer));
+                ShopFlow.Owns(_shop) ? Career.Shop : _work?.Career ?? Career.Developer);
         }
 
         /// <summary>

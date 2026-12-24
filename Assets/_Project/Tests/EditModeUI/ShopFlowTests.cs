@@ -14,7 +14,7 @@ using static NthLife.UI.Tests.EndingFlowTests;
 namespace NthLife.UI.Tests
 {
     // 자영업의 화면 흐름이에요 (게시판 13, 결정 655). 카드는 직장과 같은 창을 써요.
-    public sealed class ShopFlowTests
+    public sealed partial class ShopFlowTests
     {
         private const double Usual = 0.5; // 흔들림도 불경기도 없어요
         private const double Slump = 0.0; // 늘 불경기라 적자예요
@@ -108,7 +108,7 @@ namespace NthLife.UI.Tests
             }
         }
 
-        // 못 고를 때는 까닭을 적어요: 병역 전이거나, 가게를 이미 한 번 열었어요.
+        // 못 고를 때는 까닭을 적어요: 병역 전이거나, 남은 가게 빚이 있어요 (결정 694).
         [Test]
         public void CareerPickSaysWhyTheShopIsClosed()
         {
@@ -126,7 +126,10 @@ namespace NthLife.UI.Tests
 
             again.Job.OpenShop();
             again.Job.LeaveShop();
-            Assert.That(Locked(again), Does.Contain("자영업 · 가게는 한 번만 열 수 있어요"));
+            Assert.That(Locked(again), Has.None.StartsWith("자영업"), "다시 열 수 있어요 (결정 696)");
+
+            again.Job.ShopOwed = () => 1;
+            Assert.That(Locked(again), Does.Contain("자영업 · 남은 가게 빚을 갚아야 열려요"));
         }
 
         private static List<string> Locked(JobPlay play) =>

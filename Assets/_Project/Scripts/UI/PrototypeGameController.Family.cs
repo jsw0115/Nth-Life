@@ -158,7 +158,7 @@ namespace NthLife.UI
         // 꺼져도 켤 때 결혼 카드부터 다시 떠요 (결정 476).
         private void OnMarry()
         {
-            _finance.Marry(_work, _familyRandom);
+            _finance.Marry(ShopOwner ? null : _work, _familyRandom); // 사직하고 가게를 하면 가게 주인이에요
             _partner.Wed();
             ShowFamilyAtHome();
             if (CanSaveLife) // 받은 기록을 못 남기면 코인도 주지 않아요 (게시판 30)

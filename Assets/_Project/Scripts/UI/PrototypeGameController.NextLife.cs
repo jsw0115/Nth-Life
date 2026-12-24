@@ -52,7 +52,8 @@ namespace NthLife.UI
                 InDebt = InDebt,
                 NetWorth = FinalNetWorth(), Children = children, PlaySeconds = playSeconds,
                 Name = _name.Length > 0 ? _name : ChildNames.Pick(_random, 1)[0],
-                Rank = _work?.RankName ?? (_shop?.Books != null ? ShopPresenter.StageName(_shop.Books) : string.Empty),
+                Rank = !ShopOwner && _work != null ? _work.RankName
+                    : _shop?.Books != null ? ShopPresenter.StageName(_shop.Books) : string.Empty,
                 Family = FamilyText(),
             };
         }

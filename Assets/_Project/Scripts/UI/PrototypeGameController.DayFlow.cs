@@ -500,7 +500,7 @@ namespace NthLife.UI
 
         // 번아웃이면 병원이 아니라 휴직이에요. 쓰러졌거나 예전 세이브의 "hospital"은 그대로 입원이에요. 화면, 선택 기록,
         // 꺼 둔 진행의 요약이 같이 봐요 (게시판 83-1).
-        private bool BurnoutLeave => _work != null && _work.PendingLeave == LeaveCause.Burnout;
+        private bool BurnoutLeave => !ShopOwner && _work != null && _work.PendingLeave == LeaveCause.Burnout;
 
         private void OnHospitalConfirmed()
         {
