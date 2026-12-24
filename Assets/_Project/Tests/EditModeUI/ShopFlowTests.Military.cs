@@ -292,6 +292,22 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 접으면 은퇴하는 나이에도 전역 카드가 폐업을 알려요.
+        [Test]
+        public void ShopClosedInServiceTellsARetiringOwnerToo()
+        {
+            using (TownRig rig = AtYearEnd(out _, age: 58, roll: Slump))
+            {
+                SetDebt(rig, 29_900_000);
+                Enlist(rig);
+
+                ServeDays(rig, SpanLoop.DaysInSpan);
+
+                Assert.That(Shop(rig).State, Is.EqualTo(ShopState.Retired));
+                Assert.That(PopupText(rig), Does.Contain("전역했어요").And.Contain("문을 닫았어요"));
+            }
+        }
+
         private static void AssertLeftAtDischarge(TownRig rig)
         {
             ServeDays(rig, SpanLoop.DaysInSpan);

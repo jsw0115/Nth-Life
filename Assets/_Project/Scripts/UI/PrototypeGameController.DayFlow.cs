@@ -392,7 +392,7 @@ namespace NthLife.UI
 
             return () =>
             {
-                bool closed = end == SpanEnd.Shop && _shop.State == ShopState.Left; // 병역 해에는 결산 카드가 없어요
+                bool closed = end == SpanEnd.Shop && _shop.State != ShopState.Open; // 병역 해에는 결산 카드가 없어요
                 ShowSpanCard(_universityPresenter.Discharged(closed));
                 _afterPopup = next;
             };
