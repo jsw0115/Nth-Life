@@ -49,6 +49,8 @@ namespace NthLife.UI.Tests
         {
             PlayUntil(rig, LossTitle);
             Click(rig, "가게 접기");
+            AssertResumesAs(rig, Career.Shop, ShopState.Closed);
+            AssertNotTheOldEmployee(rig);
             PlayUntil(rig, YearTitle);
             Click(rig, "확인");
         }
@@ -91,13 +93,19 @@ namespace NthLife.UI.Tests
             ShopSession shop = Shop(rig);
             Assert.That((shop.State, shop.Books.Stage, shop.Books.Regulars), Is.EqualTo((ShopState.Open, 0, 0)));
             Assert.That(shop.StudentLoan, Is.SameAs(rig.Get<WorkSession>("_work").Loan), "학자금 장부는 직장의 것");
+            AssertNotTheOldEmployee(rig);
+            Assert.That(rig.Get<PrototypePresenter>("_presenter").Grade(false).Track,
+                Is.EqualTo(CareerTable.Of(Career.Shop).Outfit));
+        }
+
+        // 장사 중이든 접었든 은퇴했든, 사직한 직장이 아니라 가게 주인이에요.
+        private static void AssertNotTheOldEmployee(TownRig rig)
+        {
             Assert.That((bool)rig.Call("get_JobSeekingYear"), Is.False);
             Assert.That(((EndingFacts)rig.Call("Facts")).Career, Is.EqualTo(Career.Shop));
             Assert.That(rig.Call("RetireMenuButton"), Is.Null);
             Assert.That(((SettlementInput)rig.Call("SettlementFacts", 0L)).Rank,
-                Is.EqualTo(ShopPresenter.StageName(shop.Books)));
-            Assert.That(rig.Get<PrototypePresenter>("_presenter").Grade(false).Track,
-                Is.EqualTo(CareerTable.Of(Career.Shop).Outfit));
+                Is.EqualTo(ShopPresenter.StageName(Shop(rig).Books)));
         }
 
         [Test]
@@ -143,6 +151,10 @@ namespace NthLife.UI.Tests
                 if (state == ShopState.Open)
                 {
                     AssertShopOwner(again);
+                }
+                else if (state == ShopState.Closed)
+                {
+                    AssertNotTheOldEmployee(again);
                 }
                 else if (state == null)
                 {
@@ -229,6 +241,35 @@ namespace NthLife.UI.Tests
 
                 Assert.That((Shop(rig).State, work.IsRetired), Is.EqualTo((ShopState.Open, false)));
             }
+        }
+
+        // 59세 뒤에 접으면 다시 취업하지 않고 은퇴해요 (결정 655). 사직한 직장이 아니라 가게의 노후예요.
+        [Test]
+        public void ResignedOwnerWhoClosesLateRetiresFromTheShop()
+        {
+            using (TownRig rig = ResignedAtPick(out JobPlay jobs, out _, Slump, age: 58))
+            {
+                OpenShop(rig, jobs, "카페");
+                PlayUntil(rig, LossTitle);
+                Click(rig, "가게 접기");
+                PlayUntil(rig, () => Shop(rig).State == ShopState.Retired);
+                AssertShopRetired(rig);
+                rig.Call("SaveLife");
+                using (TownRig again = TownRig.Resumed(rig.Files))
+                {
+                    AssertShopRetired(again);
+                }
+            }
+        }
+
+        private static void AssertShopRetired(TownRig rig)
+        {
+            var work = rig.Get<WorkSession>("_work");
+            Assert.That((Shop(rig).State, work.Resigned, work.IsRetired),
+                Is.EqualTo((ShopState.Retired, true, false)));
+            AssertNotTheOldEmployee(rig);
+            Assert.That((int)rig.Call("get_RetiredPay"), Is.EqualTo(Shop(rig).LastPay));
+            Assert.That(Title(rig), Is.EqualTo("노후"));
         }
 
         // 가게를 준비하는 해에 예약한 은퇴는 그해 끝에 지켜요 (결정 439·491).

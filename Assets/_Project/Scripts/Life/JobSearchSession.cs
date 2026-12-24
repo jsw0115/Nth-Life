@@ -403,8 +403,7 @@ namespace NthLife.Life
             practice_carry = _practiceCarry,
             certificate_carry = _certificateCarry,
             shop_had = HadShop,
-            // 지금 진로와 같으면 0(빈 칸)이에요. 0은 Developer의 번호라 1을 더해 담아요.
-            resigned_career = CareerFixed && FixedCareer != Career ? (int)FixedCareer + 1 : 0,
+            resigned_career = CareerFixed && FixedCareer != Career ? (int)FixedCareer + 1 : 0, // 0이면 career와 같아요
             season = SeasonToSave(),
             recent_questions = new List<string>(_recentQuestions),
         };
