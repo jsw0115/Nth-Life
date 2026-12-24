@@ -278,10 +278,12 @@ namespace NthLife.Life
         public void Dispose() => Detach();
 
         // 넓히는 조건은 가진 돈 + 예금 + 주식 값이에요. 가진 돈이 모자란 만큼만 깨요 (결정 702).
+        // 마지막 해에는 바로 넘기고(SellNow) 넘기는 값은 단계를 안 봐서 넓히지 않아요.
         private int Expand()
         {
+            bool grows = State == ShopState.Open && _school.Age < RetirementRules.EndAge;
             long reserve = _finance?.Invoke()?.Reserve ?? 0;
-            int cost = Books.CloseYear(State == ShopState.Open ? _school.Money + reserve : -1);
+            int cost = Books.CloseYear(grows ? _school.Money + reserve : -1);
             if (cost > 0)
             {
                 Raise(cost - _school.Money);

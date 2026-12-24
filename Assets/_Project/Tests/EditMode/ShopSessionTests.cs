@@ -239,6 +239,20 @@ namespace NthLife.Tests
                 Is.EqualTo((8_000_000L, 699, 5_000_000L)));
         }
 
+        // 100세 결산에서는 바로 가게를 넘기고 넘기는 값은 단계를 안 봐요. 넓히지 않고 예금·주식도 그대로예요.
+        [Test]
+        public void FinalYearNeverExpands()
+        {
+            ShopSession shop = ReadyToExpand(5_000_000, 100_000_000, 10_000_000, out SchoolLifeSession school);
+            Age(school, RetirementRules.EndAge);
+
+            ShopYearReport report = shop.Settle();
+
+            Assert.That((report.StageCost, shop.Books.Stage, shop.State),
+                Is.EqualTo((0, 1, ShopState.Retired)));
+            Assert.That((_finance.Deposit.Balance, _finance.Market.Shares(0)), Is.EqualTo((100_000_000L, 1000)));
+        }
+
         [Test]
         public void ClosedShopStillPaysLoanAndYearlyInterest()
         {
