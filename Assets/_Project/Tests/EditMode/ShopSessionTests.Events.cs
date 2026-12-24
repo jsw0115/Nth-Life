@@ -89,6 +89,8 @@ namespace NthLife.Tests
             Assert.That((shop.CanHandle(WorkEventKind.PartTimer), shop.Handle(WorkEventKind.PartTimer, item)),
                 Is.EqualTo((false, false)));
             Assert.That((school.Money, shop.Inbox.Count), Is.EqualTo((499_999L, 1)));
+            school.AddMoney(-500_000); // 현금이 모자라 음수여도 돈을 버는 일은 해요
+            Assert.That(shop.CanHandle(WorkEventKind.GroupGuests), Is.True);
         }
 
         [Test]

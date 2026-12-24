@@ -32,8 +32,16 @@ namespace NthLife.Life
             ShopRules.EventEffect(kind, ShopRules.BaseSales(Books.Kind, Books.Stage, Books.Spot), late);
 
         /// <summary>장사 중이고, 돈이 드는 일이면 돈이 있는지예요.</summary>
-        public bool CanHandle(WorkEventKind kind) =>
-            State == ShopState.Open && _school.Money + Offer(kind, false).money >= 0;
+        public bool CanHandle(WorkEventKind kind)
+        {
+            if (State != ShopState.Open)
+            {
+                return false;
+            }
+
+            int money = Offer(kind, false).money;
+            return money >= 0 || _school.Money + money >= 0;
+        }
 
         /// <summary>
         /// 사건을 해요. late는 업무함에서 연 일이에요 (말풍선이면 null). 못 하거나 이미 한 일이면 false예요. 돈은 가진 돈만
