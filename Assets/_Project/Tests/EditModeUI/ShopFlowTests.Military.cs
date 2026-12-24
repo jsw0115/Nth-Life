@@ -105,6 +105,21 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 100세 결산은 가게를 넘기고 끝이라, 병역 전이어도 [입대하기] 없이 [확인]으로 마쳐요.
+        [Test]
+        public void HundredYearOldOwnerConfirmsInsteadOfEnlisting()
+        {
+            using (TownRig rig = AtYearEnd(out _, age: 100))
+            {
+                Assert.That((rig.Session.Age, string.Join(",", Buttons(rig))), Is.EqualTo((100, "확인")));
+
+                Click(rig, "확인");
+
+                Assert.That((Shop(rig).State, rig.Get<SpanLoop>("_span")),
+                    Is.EqualTo((ShopState.Retired, (SpanLoop)null)));
+            }
+        }
+
         // 접은 해의 결산에는 [입대하기]가 없어요. 진로 고르기에서 가요.
         [Test]
         public void ClosedShopYearEndHasNoEnlistment([Values] bool graduated)

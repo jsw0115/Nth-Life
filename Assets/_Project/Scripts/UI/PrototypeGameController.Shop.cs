@@ -117,10 +117,11 @@ namespace NthLife.UI
             return show != null;
         }
 
-        // 병역 전 주인의 결산에는 [입대하기]가 있고, 다음 해 나이가 28세 이상이면 [확인]이 없어요 (결정 697).
+        // 병역 전 주인의 결산에는 [입대하기]가 있고, 다음 해 나이가 28세 이상이면 [확인]이 없어요 (결정 697). 100세 결산은
+        // 가게를 넘기고 끝이라 [입대하기]가 없어요.
         private void ShowShopYearEnd()
         {
-            bool serve = _shop.State == ShopState.Open && _job.NeedsMilitary;
+            bool serve = _shop.State == ShopState.Open && _job.NeedsMilitary && _session.Age < RetirementRules.EndAge;
             bool must = serve && _session.Age >= ShopRules.EnlistAge; // 해가 끝난 뒤라 지금 나이가 다음 해 나이예요
             ShowShopCard(ShopPresenter.YearEnd(_shop, percent => Guarded(() => OnShopRepayPicked(percent)),
                 must ? null : (Action)(() => Guarded(OnShopYearConfirmed)),
