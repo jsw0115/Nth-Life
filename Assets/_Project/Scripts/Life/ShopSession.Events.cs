@@ -44,8 +44,8 @@ namespace NthLife.Life
         }
 
         /// <summary>
-        /// 사건을 해요. late는 업무함에서 연 일이에요 (말풍선이면 null). 못 하거나 이미 한 일이면 false예요. 돈은 가진 돈만
-        /// 바꾸고 올해 순이익 장부는 그대로예요.
+        /// 사건을 해요. late는 업무함에서 연 일이에요 (말풍선이면 null). 못 하거나 이미 한 일이면 false예요. 돈은 가진 돈과
+        /// 올해 순이익에 같이 넣어요 (결정 706).
         /// </summary>
         public bool Handle(WorkEventKind kind, InboxItem late)
         {
@@ -56,6 +56,7 @@ namespace NthLife.Life
 
             (int money, GaugeType gauge, int change) = Offer(kind, late != null);
             _school.AddMoney(money);
+            Books.YearProfit += money;
             WorkRules.AddSurvival(_school, gauge, change);
             return true;
         }

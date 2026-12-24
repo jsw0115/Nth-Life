@@ -65,8 +65,39 @@ namespace NthLife.Tests
 
             Assert.That((school.Money - before, school.Gauges.Get(GaugeType.Stamina) - 50,
                 school.Gauges.Get(GaugeType.Mental) - 50), Is.EqualTo(((long)money, stamina, mental)));
-            Assert.That((shop.Inbox.Count, shop.Books.YearProfit), Is.EqualTo((0, 0L)), "장사 장부는 그대로예요");
+            Assert.That((shop.Inbox.Count, shop.Books.YearProfit), Is.EqualTo((0, (long)money)),
+                "올해 순이익에도 넣어요 (결정 706)");
             Assert.That(late && shop.Handle(kind, item), Is.False, "같은 일은 두 번 못 해요");
+        }
+
+        // 사건 돈이 올해 순이익에 들어서 결산에 보이고 넓히는 판정도 넘겨요 (결정 706).
+        [Test]
+        public void EventMoneyCountsForTheYearReportAndExpansion()
+        {
+            ShopSession shop = WithEvents(out SchoolLifeSession school);
+            Year(school);
+            school.AddMoney(30_000_000);
+            shop.Books.Stage = 1;
+            shop.Books.Regulars = 84;
+            shop.Books.YearProfit = 43_200_000 - shop.Offer(WorkEventKind.GroupGuests, true).money;
+            InboxItem item = shop.Inbox.Items.First(i => i.Kind == WorkEventKind.GroupGuests);
+
+            Assert.That(shop.Handle(item.Kind, item), Is.True);
+            ShopYearReport report = shop.Settle();
+
+            Assert.That((report.Profit, shop.Books.Stage), Is.EqualTo((43_200_000L, 2)));
+        }
+
+        // 알바를 뽑아 올해 순이익이 음수여도 저장한 판을 그대로 되살려요.
+        [Test]
+        public void NegativeYearProfitFromHiringSurvivesReload()
+        {
+            ShopSession shop = WithEvents(out SchoolLifeSession school);
+            shop.Handle(WorkEventKind.PartTimer, null);
+
+            ShopSession restored = Reloaded(shop, school, data => { });
+
+            Assert.That(restored.Books.YearProfit, Is.EqualTo(-500_000L));
         }
 
         [Test]
