@@ -11,6 +11,7 @@ using NthLife.Save;
 using NthLife.Tests;
 using NUnit.Framework;
 using TMPro;
+using UnityEngine;
 using UnityEngine.UI;
 
 namespace NthLife.UI.Tests
@@ -140,6 +141,24 @@ namespace NthLife.UI.Tests
                 Assert.That(title.fontSize, Is.EqualTo(normal).Within(0.01f));
                 Assert.That(card.spacing, Is.EqualTo(gap).Within(0.01f));
                 Assert.That(NewLine(rig).fontSize, Is.EqualTo(15f * UiTheme.Unit).Within(0.01f));
+            }
+        }
+
+        // 화면을 보여 준 뒤 글자 크기를 바꿔도 "경고" 꼬리표 폭이 새 글자에 맞아요 (결정 704).
+        [Test]
+        public void TextSizeSettingRefitsTheWarnTag()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                rig.Session.Gauges.Set(GaugeType.Stamina, 10);
+                rig.Call("RefreshTown");
+                rig.Call("OnSettingToggled", SettingKey.TextSize);
+
+                TMP_Text tag = rig.Get<GradeView>("_grade").GetComponentsInChildren<TMP_Text>(true)
+                    .First(t => t.text == "경고" && t.transform.parent.gameObject.activeSelf);
+                Component box = tag.transform.parent;
+                float need = tag.preferredWidth + box.GetComponent<LayoutGroup>().padding.horizontal;
+                Assert.That(box.GetComponent<LayoutElement>().minWidth, Is.EqualTo(need).Within(1f));
             }
         }
 

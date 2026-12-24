@@ -46,6 +46,9 @@ namespace NthLife.UI
             FitLabel(warning);
         }
 
+        /// <summary>글자 크기를 바꾼 뒤 경고 꼬리표 폭을 다시 맞춰요 (결정 704).</summary>
+        public void Refit() => FitLabel(_warnTag.activeSelf);
+
         // 이름("체력 최대 110")은 좁으면 줄여 한 줄이고 경고 꼬리표는 안 줄어요. 저장된 씬에도 걸리게 보여 줄 때 맞춰요
         // (결정 704).
         private void FitLabel(bool warning)
@@ -53,7 +56,7 @@ namespace NthLife.UI
             UiFactory.ShrinkToFit(UiFactory.NoWrap(_label), LabelMinFontSize);
             if (warning)
             {
-                TMP_Text tag = _warnTag.GetComponentInChildren<TMP_Text>();
+                TMP_Text tag = _warnTag.GetComponentInChildren<TMP_Text>(true);
                 float width = tag.preferredWidth + _warnTag.GetComponent<LayoutGroup>().padding.horizontal;
                 UiFactory.Size(_warnTag.transform, width / UiTheme.Unit, -1f);
             }

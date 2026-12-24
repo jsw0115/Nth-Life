@@ -1042,6 +1042,11 @@ namespace NthLife.UI.Tests
             var button = (RectTransform)phone.GetComponentsInChildren<Button>().Single().transform;
             LayoutRebuilder.ForceRebuildLayoutImmediate(button);
             AssertOneLineInside(button, 2f);
+            if (unread == 0 && !Large) // 보통 글자의 "폰"은 크기가 그대로예요
+            {
+                Assert.That(button.GetComponentInChildren<TMP_Text>().fontSize,
+                    Is.EqualTo(UiFactory.Px(20f)).Within(0.5f));
+            }
         }
 
         // 손해뿐인 돈 글자는 빨간색, 벌이가 섞이면 초록색이에요. 두 줄은 줄마다 따로예요 (결정 704).
@@ -1078,10 +1083,15 @@ namespace NthLife.UI.Tests
                 AssertFits(view);
             }
 
-            AssertWholeLine(HudText(view, $"{data.Survival[0].Name} 최대 110"));
+            TMP_Text name = HudText(view, $"{data.Survival[0].Name} 최대 110");
+            AssertWholeLine(name);
             if (warning)
             {
                 AssertWholeLine(HudText(view, "경고"));
+            }
+            else if (!Large) // 보통 글자에서는 크기가 그대로예요
+            {
+                Assert.That(name.fontSize, Is.EqualTo(UiFactory.Px(13f)).Within(0.5f));
             }
         }
 
