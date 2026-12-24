@@ -93,17 +93,22 @@ namespace NthLife.UI.Tests
             Assert.That(ids, Is.Not.Empty.And.None.EqualTo(WorkSession.OvertimeId));
         }
 
-        [TestCase("male", 27, "확인,입대하기")]
-        [TestCase("male", 28, "입대하기")]
-        [TestCase("female", 28, "확인")]
-        public void YearEndOffersEnlistmentAndForcesItAt28(string gender, int age, string buttons)
+        // [확인]이 함께 있으면 [입대하기]는 흰 버튼이고, 입대만 남으면 그대로예요 (결정 707).
+        [TestCase("male", 27, "확인,입대하기", "Primary,Secondary")]
+        [TestCase("male", 28, "입대하기", "Primary")]
+        [TestCase("female", 28, "확인", "Primary")]
+        public void YearEndOffersEnlistmentAndForcesItAt28(string gender, int age, string buttons, string styles)
         {
             using (TownRig rig = AtYearEnd(out _, age: age, gender: gender))
             {
                 Assert.That((rig.Session.Age, string.Join(",", Buttons(rig))), Is.EqualTo((age, buttons)));
+                Assert.That(Styles(rig), Is.EqualTo(styles));
                 AssertCardComesBack(rig, YearTitle);
             }
         }
+
+        private static string Styles(TownRig rig) => string.Join(",", rig.Get<WorkCardPopup>("_workCard")
+            .GetComponentsInChildren<ClayButton>().Select(button => Private<ButtonKind>(button, "_kind")));
 
         // 100세 결산은 가게를 넘기고 끝이라, 병역 전이어도 [입대하기] 없이 [확인]으로 마쳐요.
         [Test]

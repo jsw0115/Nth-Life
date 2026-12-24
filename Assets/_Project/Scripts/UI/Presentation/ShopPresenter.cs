@@ -101,7 +101,7 @@ namespace NthLife.UI
 
         /// <summary>
         /// 한 해 결산 카드예요. 학자금이 남았으면 상환 비율 버튼이 붙어요 (93차 결정 687). enlist가 있으면 [입대하기]가 붙고,
-        /// confirm이 null이면 [확인] 없이 입대만 해요 (결정 697).
+        /// confirm이 null이면 [확인] 없이 입대만 해요 (결정 697). [확인]이 함께 있으면 [입대하기]는 흰 버튼이에요 (결정 707).
         /// </summary>
         public static WorkCardData YearEnd(
             ShopSession shop, Action<int> pickRepay, Action confirm, Action enlist = null)
@@ -109,18 +109,18 @@ namespace NthLife.UI
             List<string> lines = YearLines(shop);
             var buttons = new List<CardButton>();
             AddRepay(shop, pickRepay, lines, buttons);
+            if (confirm != null)
+            {
+                buttons.Add(WorkEventPresenter.Button("확인", confirm));
+            }
+
             if (enlist != null)
             {
                 string forced = confirm == null ? "이제 입대를 미룰 수 없어요 · " : string.Empty;
                 lines.Add($"{forced}병역 해에는 흑자의 {ShopRules.ServicePercent}%만 받아요");
-            }
-
-            foreach ((string label, Action tap) in new[] { ("확인", confirm), ("입대하기", enlist) })
-            {
-                if (tap != null)
-                {
-                    buttons.Add(WorkEventPresenter.Button(label, tap));
-                }
+                CardButton serve = WorkEventPresenter.Button("입대하기", enlist);
+                serve.Kind = confirm == null ? ButtonKind.Primary : ButtonKind.Secondary;
+                buttons.Add(serve);
             }
 
             return Card("올해 장사 결산", lines, buttons.ToArray());
