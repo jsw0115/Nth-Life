@@ -190,11 +190,7 @@ namespace NthLife.UI
             FitFloat();
             string line = split < 0 ? text : text.Substring(0, split);
             _moneyFloat.text = line;
-            // 손해뿐인 줄은 빨간색이에요 (결정 704). "+₩"가 섞이면 벌이로 보고, "가게 빚"은 늘면(+) 손해예요.
-            bool loss = line.StartsWith("가게 빚 ", StringComparison.Ordinal)
-                ? line.Contains("+₩")
-                : line.Contains("−₩") && !line.Contains("+₩");
-            _moneyFloat.color = loss ? UiTheme.DangerInk : UiTheme.Good;
+            _moneyFloat.color = SoundPlayer.IsLoss(line) ? UiTheme.DangerInk : UiTheme.Good; // 결정 704
             _floatLeft = TownMap.FloatSeconds;
             Apply();
         }

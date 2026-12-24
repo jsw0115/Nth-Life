@@ -150,6 +150,9 @@ namespace NthLife.UI.Tests
         [TestCase("생활비 대출 −₩200,000", "MoneyOut")]
         [TestCase("복권 꽝", null)]
         [TestCase("부모님 잔소리… 멘탈 −2", null)]
+        [TestCase("가게 빚 +₩354,395", "MoneyOut")] // 빚이 늘면 손해예요. 글자 색과 같아요 (결정 704)
+        [TestCase("가게 빚 −₩354,395", "MoneyIn")]
+        [TestCase("가게 −₩354,395\n+₩1,000", "MoneyOut")] // 소리는 먼저 뜨는 줄을 따라요
         public void MoneyFloatSoundFollowsItsSign(string text, string expected)
         {
             SoundPlayer player = Player(Assets());
