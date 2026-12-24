@@ -272,6 +272,52 @@ namespace NthLife.UI.Tests
             Assert.That(Title(rig), Is.EqualTo("노후"));
         }
 
+        // 가게를 열지 않고 [다음 해로]를 누르면 취준 해를 보낸 거예요. 60세면 은퇴해요 (결정 491, R4).
+        [TestCase(58, true)]
+        [TestCase(21, false)]
+        public void PassingTheShopRetiresAResignedPersonAtSixty(int age, bool retired)
+        {
+            using (TownRig rig = ResignedAtPick(out JobPlay jobs, out WorkSession work, age: age))
+            {
+                PrepYear(rig, jobs, Career.Shop);
+                Click(rig, "다음 해로");
+
+                Assert.That(work.IsRetired, Is.EqualTo(retired));
+                using (TownRig again = TownRig.Resumed(rig.Files))
+                {
+                    Assert.That(again.Get<WorkSession>("_work").IsRetired, Is.EqualTo(retired));
+                }
+            }
+        }
+
+        // 월급날에 남은 가게 빚을 저절로 다 갚으면, 생활비 대출이 없는 취준 해는 돈 칩이 꺼져요 (C5).
+        [Test]
+        public void PaydayThatClearsTheShopDebtTurnsTheMoneyChipOff()
+        {
+            using (TownRig rig = ResignedAtPick(out JobPlay jobs, out _, Slump))
+            {
+                OpenShop(rig, jobs, "카페");
+                CloseShop(rig);
+                rig.Session.AddMoney(-rig.Session.Money);
+                PassPayDay(rig); // 못 낸 창업 대출 납입은 가게 빚이에요
+                Shop(rig).Startup.PayOff(Shop(rig).Startup.Balance);
+                Assert.That((Shop(rig).Debt > 0, rig.Grade.Hud.MoneyButtonOn), Is.EqualTo((true, true)));
+
+                rig.Session.AddMoney(100_000_000);
+                PassPayDay(rig);
+
+                Assert.That((Shop(rig).Liabilities, rig.Grade.Hud.MoneyButtonOn), Is.EqualTo((0L, false)));
+            }
+        }
+
+        // 지금 칸의 월급날 하루를 지나요.
+        private static void PassPayDay(TownRig rig)
+        {
+            int slot = rig.Session.SlotsDone % GameCalendar.SlotsPerYear;
+            rig.Call("PassFreeDay",
+                Enumerable.Range(0, 100).First(day => GameCalendar.Date(slot, day).day == WorkRules.PayDay));
+        }
+
         // 가게를 준비하는 해에 예약한 은퇴는 그해 끝에 지켜요 (결정 439·491).
         [Test]
         public void ReservedRetirementStillHappensInTheShopPrepYear()

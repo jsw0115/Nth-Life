@@ -81,6 +81,11 @@ namespace NthLife.UI
         private void OnShopPassed()
         {
             _job.PassShop();
+            if (_work != null && _work.RetireIfDue()) // 가게를 안 열면 취준 해를 보낸 사직자예요 (결정 491, R4)
+            {
+                SettleCrisisNow();
+            }
+
             CloseShopCard();
         }
 
@@ -258,6 +263,7 @@ namespace NthLife.UI
                 long before = _session.Money;
                 _shop.SettleDebt();
                 CountShopPay(before);
+                RefreshMoneyChip(); // 빚을 다 갚으면 취준 해의 돈 칩이 꺼져요 (C5)
                 RefreshOpenMoneyMenu(); // 예금·주식을 깼을 수 있어요
             }
         }
