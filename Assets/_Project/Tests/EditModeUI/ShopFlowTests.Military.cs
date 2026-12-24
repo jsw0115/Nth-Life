@@ -228,6 +228,31 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 병역 중에는 업무함이 안 열려서 시간 칩도 안 눌려요. 이어 해도 같고, 전역하면 다시 눌려요.
+        [Test]
+        public void TimeChipIsOffInServiceAndOnAfterDischarge()
+        {
+            using (TownRig rig = AtYearEnd(out _))
+            {
+                Enlist(rig);
+                Assert.That(TimeTappable(rig), Is.False, "입대한 날");
+                ServeDays(rig, 100);
+                Assert.That(TimeTappable(rig), Is.False, "복무 중");
+                rig.Call("SaveLife");
+                using (TownRig again = ResumedWithRoll(rig.Files, Usual))
+                {
+                    Assert.That(TimeTappable(again), Is.False, "이어 한 뒤");
+                }
+
+                ServeDays(rig, SpanLoop.DaysInSpan);
+                rig.Call("OnPopupConfirmed");
+
+                Assert.That(TimeTappable(rig), Is.True, "전역 뒤");
+            }
+        }
+
+        private static bool TimeTappable(TownRig rig) => Private<bool>(Hud(rig), "_timeTappable");
+
         [Test]
         public void OfflineServiceMatchesLive()
         {
