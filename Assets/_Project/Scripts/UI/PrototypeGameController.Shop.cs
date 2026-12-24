@@ -124,11 +124,12 @@ namespace NthLife.UI
         // 가게의 결산이에요: 학자금·돈 세션을 직장 결산처럼 넘겨요. 접은 해였으면 진로를 다시 골라요.
         private void OnShopYearConfirmed()
         {
+            int stage = _shop.Books.Stage;
             ShopYearReport report = _shop.Settle();
             _finance.StudentLoanSettled(report.Student);
             _finance.Settle(string.Empty, 0);
             _finance.YearEndHobby();
-            if (report.StageCost > 0)
+            if (_shop.Books.Stage > stage) // 단골집은 값이 없어서 단계로 봐요 (결정 704)
             {
                 _familyFloats.Enqueue(ShopPresenter.ExpandLine(_shop.Books, report.StageCost)); // 돈 칩 소식 줄이에요
             }

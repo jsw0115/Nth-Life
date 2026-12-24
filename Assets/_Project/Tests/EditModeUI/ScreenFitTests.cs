@@ -1031,6 +1031,115 @@ namespace NthLife.UI.Tests
             AssertWordsWhole(view);
         }
 
+        // 두 자리 수 배지("폰 30")도 핸드폰 버튼 안에 한 줄이에요 (결정 704).
+        [TestCase(0)]
+        [TestCase(30)]
+        [TestCase(99)]
+        public void PhoneBadgeStaysOnOneLine(int unread)
+        {
+            PhoneView phone = PhoneView.Create(_ui, (RectTransform)_root.transform);
+            phone.SetBadge(unread);
+            var button = (RectTransform)phone.GetComponentsInChildren<Button>().Single().transform;
+            LayoutRebuilder.ForceRebuildLayoutImmediate(button);
+            AssertOneLineInside(button, 2f);
+        }
+
+        // 손해뿐인 돈 글자는 빨간색, 벌이가 섞이면 초록색이에요. 두 줄은 줄마다 따로예요 (결정 704).
+        [Test]
+        public void LossOnlyMoneyFloatIsRed()
+        {
+            GradeView view = Build<GradeView>();
+            view.Bind(WorkGrade());
+            view.Hud.FloatMoney("가게 −₩354,395\n+₩1,000", true);
+            TMP_Text label = HudText(view, "가게 −₩354,395");
+            Assert.That(label.color, Is.EqualTo(UiTheme.DangerInk));
+            view.Hud.Step(TownMap.FloatSeconds + 0.1f);
+            Assert.That(label.text, Is.EqualTo("+₩1,000"));
+            Assert.That(label.color, Is.EqualTo(UiTheme.Good));
+            view.Hud.FloatMoney("+₩1,000 · 대출 −₩500", true);
+            Assert.That(label.color, Is.EqualTo(UiTheme.Good));
+        }
+
+        // 늘어난 상한의 게이지 이름("체력 최대 110")은 큰 글자에서도 한 줄이에요. 경고 꼬리표가 붙어도 같아요 (결정 704).
+        [Test]
+        public void RaisedGaugeNameStaysOnOneLine([Values] bool warning, [Values] bool saved)
+        {
+            GradeView view = saved ? Saved<GradeView>() : Build<GradeView>();
+            GradeScreenData data = _presenter.Grade(false);
+            data.Survival[0].Max = 110;
+            data.Survival[0].Warning = warning;
+            view.Bind(data);
+            if (saved) // 저장된 화면의 지도 글자는 실행 때 맞춰져서 게이지만 봐요
+            {
+                LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)view.transform.Find("Content"));
+            }
+            else
+            {
+                AssertFits(view);
+            }
+
+            AssertWholeLine(HudText(view, $"{data.Survival[0].Name} 최대 110"));
+            if (warning)
+            {
+                AssertWholeLine(HudText(view, "경고"));
+            }
+        }
+
+        private static void AssertWholeLine(TMP_Text text)
+        {
+            text.ForceMeshUpdate();
+            Assert.That(text.textInfo.lineCount, Is.EqualTo(1), text.text);
+            Assert.That(TextWidth(text), Is.LessThanOrEqualTo(text.rectTransform.rect.width + 1f), text.text);
+        }
+
+        // 긴 카드 버튼 글자는 큰 글자에서도 버튼 양옆에 닿지 않아요 (결정 704).
+        [Test]
+        public void LongCardButtonKeepsAGutter([Values] bool saved)
+        {
+            WorkCardPopup popup = saved ? Saved<WorkCardPopup>() : Build<WorkCardPopup>();
+            var button = new CardButton { Label = "생활비 100% · 86세에 돈이 떨어져요", Click = () => { } };
+            popup.Bind(new WorkCardData { Title = "노후", Buttons = new List<CardButton> { button } });
+            AssertCardFits(popup);
+            var shown = (RectTransform)popup.GetComponentsInChildren<ClayButton>().Single().transform;
+            AssertOneLineInside(shown, Large ? 6f : 0f);
+        }
+
+        // 게임이 쓰는 Main.unity에 저장된 화면이에요. 큰 글자면 게임처럼 글자를 먼저 키워요.
+        private T Saved<T>() where T : ScreenView
+        {
+            Scene scene = EditorSceneManager.OpenPreviewScene("Assets/_Project/Scenes/Main.unity");
+            try
+            {
+                T saved = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<T>(true)).First();
+                T view = UnityEngine.Object.Instantiate(saved, _root.transform);
+                view.gameObject.SetActive(true);
+                var rect = (RectTransform)view.transform;
+                rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+                rect.sizeDelta = new Vector2(Width, Height);
+                foreach (TMP_Text text in view.GetComponentsInChildren<TMP_Text>(true))
+                {
+                    UiFactory.Rescale(text, _ui.TextScale);
+                }
+
+                view.EnsureBuilt(_ui);
+                return view;
+            }
+            finally
+            {
+                EditorSceneManager.ClosePreviewScene(scene);
+            }
+        }
+
+        // 버튼 글자가 한 줄이고 양옆에 gutter(디자인 단위)만큼 남아요.
+        private static void AssertOneLineInside(RectTransform button, float gutter)
+        {
+            TMP_Text text = button.GetComponentInChildren<TMP_Text>();
+            text.ForceMeshUpdate();
+            Assert.That(text.textInfo.lineCount, Is.EqualTo(1), text.text);
+            float room = button.rect.width - UiFactory.Px(gutter) * 2f;
+            Assert.That(text.renderedWidth, Is.LessThanOrEqualTo(room + 1f), text.text);
+        }
+
         [Test] // 가장 낮은 장면 틀(172)에서도 뒤로·닫기가 안에 있고 목록이 한 칸 넘게 보여요 (게시판 3-5)
         public void PhonePanelFitsTheShortestScene()
         {

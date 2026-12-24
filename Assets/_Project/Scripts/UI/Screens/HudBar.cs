@@ -188,7 +188,10 @@ namespace NthLife.UI
             int split = text.IndexOf('\n');
             _nextFloat = split < 0 ? null : text.Substring(split + 1);
             FitFloat();
-            _moneyFloat.text = split < 0 ? text : text.Substring(0, split);
+            string line = split < 0 ? text : text.Substring(0, split);
+            _moneyFloat.text = line;
+            // 손해뿐인 줄은 빨간색이에요 (결정 704). 돈 소리처럼 "+₩"가 섞이면 벌이로 봐요.
+            _moneyFloat.color = line.Contains("−₩") && !line.Contains("+₩") ? UiTheme.DangerInk : UiTheme.Good;
             _floatLeft = TownMap.FloatSeconds;
             Apply();
         }

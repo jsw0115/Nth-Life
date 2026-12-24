@@ -45,7 +45,7 @@ namespace NthLife.Life
         /// <summary>올해 순이익 합계예요.</summary>
         public long Profit;
 
-        /// <summary>넓히는 데 든 돈이에요. 0이면 안 넓혔어요.</summary>
+        /// <summary>넓히는 데 든 돈이에요. 안 넓혔거나 값이 없는 단계(단골집)면 0이에요.</summary>
         public int StageCost;
 
         /// <summary>학자금 이자와 상환이에요 (돈 세션이 신용을 볼 때 써요).</summary>

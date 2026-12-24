@@ -59,8 +59,9 @@ namespace NthLife.UI
             return pay.Length > 0 && bills.Length > 0 ? pay + "\n" + bills : pay + bills;
         }
 
+        /// <summary>가게를 넓혔을 때의 소식 줄이에요. 값이 없으면 돈은 안 적어요 (결정 704).</summary>
         public static string ExpandLine(ShopBooks books, int cost) =>
-            $"가게를 넓혔어요 ({StageName(books)}) −₩{UiText.Number(cost)}";
+            $"가게를 넓혔어요 ({StageName(books)})" + (cost > 0 ? $" −₩{UiText.Number(cost)}" : string.Empty);
 
         /// <summary>가게 때문에 예금·주식을 깼을 때의 소식 줄이에요 (결정 702).</summary>
         public static string ReserveLine(long amount) => $"예금·주식 ₩{UiText.Number(amount)}으로 메웠어요";

@@ -494,16 +494,18 @@ namespace NthLife.UI.Tests
             }
         }
 
-        [Test]
-        public void ExpandingSaysSoWithTheCost()
+        // 값이 없는 단골집 확장도 알려요. "−₩0"은 안 붙여요 (결정 704).
+        [TestCase(1, 84, "가게를 넓혔어요 (2호점) −₩20,000,000")]
+        [TestCase(0, 36, "가게를 넓혔어요 (단골집)")]
+        public void ExpandingSaysSo(int stage, int regulars, string line)
         {
             using (TownRig rig = AtPick(Usual, out _))
             {
                 Click(rig, "카페");
                 PlayUntil(rig, YearTitle);
                 ShopBooks books = Shop(rig).Books;
-                books.Stage = 1;
-                books.Regulars = 84;
+                books.Stage = stage;
+                books.Regulars = regulars;
                 books.YearProfit = 43_200_000;
                 rig.Session.AddMoney(30_000_000);
                 Hud(rig).DropFloat(); // 시험에서는 앞 월급날 글자가 시간이 지나도 안 사라져요
@@ -520,7 +522,7 @@ namespace NthLife.UI.Tests
                     return false;
                 });
 
-                Assert.That(Hud(rig).MoneyFloatText, Is.EqualTo("가게를 넓혔어요 (2호점) −₩20,000,000"));
+                Assert.That(Hud(rig).MoneyFloatText, Is.EqualTo(line));
             }
         }
 
