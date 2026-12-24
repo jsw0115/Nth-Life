@@ -6,6 +6,7 @@ namespace NthLife.UI
     public enum ShopStep
     {
         None,
+        Inbox,
         YearEnd,
         Ending,
         OldAge,
@@ -29,7 +30,7 @@ namespace NthLife.UI
 
             if (shop.YearEndPending)
             {
-                return ShopStep.YearEnd;
+                return shop.InboxReviewDue ? ShopStep.Inbox : ShopStep.YearEnd; // 업무함을 먼저 정리해요 (직장과 같아요)
             }
 
             if (endingDue)

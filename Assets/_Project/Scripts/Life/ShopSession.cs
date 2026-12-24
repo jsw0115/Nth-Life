@@ -66,21 +66,23 @@ namespace NthLife.Life
         private readonly SchoolLifeSession _school;
         private readonly IRandom _random;
         private readonly Func<FinanceSession> _finance;
+        private readonly IRandom _eventRandom;
         private bool _attached;
         private int _startSlot;
         private int _months;
 
         /// <summary>
         /// 학교 세션, 학자금 장부, 가게 전용 무작위를 받아요. finance는 지금 돈 세션(없으면 null)이에요. 되살릴 때는 돈 세션이
-        /// 가게보다 늦게 생겨서 쓸 때마다 물어요.
+        /// 가게보다 늦게 생겨서 쓸 때마다 물어요. eventRandom은 사건 날짜만 뽑고, 없으면 사건이 없어요 (결정 699).
         /// </summary>
         public ShopSession(SchoolLifeSession school, LoanLedger studentLoan, IRandom random,
-            Func<FinanceSession> finance = null)
+            Func<FinanceSession> finance = null, IRandom eventRandom = null)
         {
             _school = school ?? throw new ArgumentNullException(nameof(school));
             StudentLoan = studentLoan ?? throw new ArgumentNullException(nameof(studentLoan));
             _random = random ?? throw new ArgumentNullException(nameof(random));
             _finance = finance;
+            _eventRandom = eventRandom;
         }
 
         /// <summary>폐업·확장 판정에서 예금·주식을 깼을 때 알려요. 값은 마련한 돈이에요 (결정 702).</summary>
@@ -142,6 +144,7 @@ namespace NthLife.Life
             _startSlot = _school.SlotsDone;
             State = ShopState.Open;
             Attach();
+            PlanEvents();
         }
 
         /// <summary>
@@ -223,6 +226,8 @@ namespace NthLife.Life
             Require(State == ShopState.Open, "장사 중이 아니에요.");
             Books.Close();
             State = ShopState.Closed;
+            Events.Clear(); // 접은 가게의 일은 두고 가요
+            Inbox.Clear();
             _school.AddMoney(ShopRules.Salvage(Books.Kind));
             Repay();
         }
@@ -295,6 +300,8 @@ namespace NthLife.Life
                 SellNow();
             }
 
+            Inbox.Clear(); // 남은 일은 새 해로 넘기지 않아요 (직장 결산과 같아요)
+            PlanEvents();
             return report;
         }
 
@@ -331,6 +338,7 @@ namespace NthLife.Life
             if (_attached)
             {
                 _school.SetChoiceFilter(null);
+                _school.SlotCompleted -= OnSlotCompleted;
                 _attached = false;
             }
         }
@@ -365,6 +373,7 @@ namespace NthLife.Life
         private void Attach()
         {
             _school.SetChoiceFilter(Allows);
+            _school.SlotCompleted += OnSlotCompleted;
             _attached = true;
         }
 

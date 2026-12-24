@@ -13,7 +13,7 @@ namespace NthLife.Tests
     /// 자영업 한 판 (게시판 13, 결정 655): 문 열기, 달마다의 돈, 가게 빚과 폐업, 연말, 100세, 저장. 무작위 0.5는 흔들림도 불경기도
     /// 없는 달, 0은 늘 불경기인 달이에요.
     /// </summary>
-    public sealed class ShopSessionTests
+    public sealed partial class ShopSessionTests
     {
         private const long CafeLoss = 3_574_520; // 적자 1,556,200 + 생활비 1,565,410 + 납입 452,910
         private const int CafeOwn = 6_000_000;

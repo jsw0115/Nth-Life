@@ -29,6 +29,7 @@ namespace NthLife.Life
             life.shop_start_slot = _startSlot;
             life.shop_months = _months;
             life.shop_repay = RepayPercent == WorkRules.DefaultRepayPercent ? 0 : RepayPercent; // 0은 기본(10%)
+            InboxToSave(life);
         }
 
         private void BooksToSave(LifeData life)
@@ -72,6 +73,7 @@ namespace NthLife.Life
             _startSlot = life.shop_start_slot;
             _months = life.shop_months;
             RepayPercent = life.shop_repay == 0 ? WorkRules.DefaultRepayPercent : life.shop_repay;
+            RestoreInbox(life);
             if (IsRunning || state == ShopState.Retired)
             {
                 Attach();
@@ -89,7 +91,7 @@ namespace NthLife.Life
                 && life.shop_start_slot >= 0 && life.shop_start_slot <= _school.SlotsDone
                 && (life.shop_repay == 0 || WorkRules.IsRepayPercent(life.shop_repay));
             bool working = life.shop_state != (int)ShopState.Left;
-            return shape && counts && (!working || _school.IsWorkPhase);
+            return shape && counts && IsInboxValid(life) && (!working || _school.IsWorkPhase);
         }
     }
 }

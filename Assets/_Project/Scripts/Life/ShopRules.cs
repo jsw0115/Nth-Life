@@ -97,6 +97,27 @@ namespace NthLife.Life
         /// <summary>병역 해에 주인이 받는 흑자 몫(%)이에요. 초안 (결정 698).</summary>
         public const int ServicePercent = 30;
 
+        /// <summary>한 해에 가게 사건 하나가 오는 수예요. 셋이라 한 해 6번이에요. 초안 (결정 699).</summary>
+        public const int EventsPerKind = 2;
+
+        /// <summary>단체 손님을 받으면 더 버는 몫(기본 월 매출의 %)이에요. 초안 (결정 700).</summary>
+        public const int GroupPercent = 8;
+
+        /// <summary>단체 손님의 체력 변화예요. 초안 (결정 700).</summary>
+        public const int GroupStamina = -8;
+
+        /// <summary>새 거래처를 찾아 아끼는 몫(기본 월 매출의 %)이에요. 초안 (결정 700).</summary>
+        public const int SupplyPercent = 4;
+
+        /// <summary>새 거래처를 찾는 멘탈 변화예요. 초안 (결정 700).</summary>
+        public const int SupplyMental = -4;
+
+        /// <summary>아르바이트생을 뽑는 돈이에요. 초안 (결정 700).</summary>
+        public const int HireCost = 500_000;
+
+        /// <summary>아르바이트생을 뽑으면 얻는 체력이에요. 초안 (결정 700).</summary>
+        public const int HireStamina = 8;
+
         /// <summary>문을 열 때 정해지는 자리 운과 달마다의 순이익에 쓰는 흔들림 폭이에요.</summary>
         public const double Noise = 0.1;
 
@@ -173,6 +194,34 @@ namespace NthLife.Life
 
         /// <summary>빚이 창업 자금만큼 쌓였는지예요. 그러면 묻지 않고 접어요 (결정 655).</summary>
         public static bool OverDebt(ShopKind kind, long debt) => debt >= Of(kind).Cost;
+
+        /// <summary>가게 업무함 사건인지예요 (결정 699).</summary>
+        public static bool IsShopEvent(WorkEventKind kind) =>
+            kind == WorkEventKind.GroupGuests || kind == WorkEventKind.SupplyPrice || kind == WorkEventKind.PartTimer;
+
+        /// <summary>그 단계·자리의 기본 월 매출이에요. 운·능력·불경기는 안 봐요 (Ruling R6).</summary>
+        public static int BaseSales(ShopKind kind, int stage, ShopSpot spot) =>
+            (int)Math.Round(Of(kind).Sales * StageOf(stage).Sales * SpotOf(spot).Sales);
+
+        /// <summary>
+        /// 가게 사건을 하면 바뀌는 돈(원)과 게이지예요. late(업무함에서 늦게)면 이로운 값만 절반이에요 (E-02, 결정 700).
+        /// </summary>
+        public static (int money, GaugeType gauge, int change) EventEffect(WorkEventKind kind, int sales, bool late)
+        {
+            switch (kind)
+            {
+                case WorkEventKind.GroupGuests:
+                    int earned = WorkRules.Gain(WorkRules.Share(sales, GroupPercent), late);
+                    return (earned, GaugeType.Stamina, GroupStamina);
+                case WorkEventKind.SupplyPrice:
+                    int saved = WorkRules.Gain(WorkRules.Share(sales, SupplyPercent), late);
+                    return (saved, GaugeType.Mental, SupplyMental);
+                case WorkEventKind.PartTimer:
+                    return (-HireCost, GaugeType.Stamina, WorkRules.Gain(HireStamina, late));
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(kind), kind, "가게 사건이 아니에요.");
+            }
+        }
 
         /// <summary>
         /// 한 달 순이익이에요. roll은 0~1 난수로 흔들림을 정해요 (0.5면 흔들림 없음). 적자면 음수예요.

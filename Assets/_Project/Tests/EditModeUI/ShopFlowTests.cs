@@ -38,6 +38,7 @@ namespace NthLife.UI.Tests
 
             TownRig rig = TownRig.WithPlay(jobs);
             rig.Set("_shopRandom", new ConstantRandom(roll));
+            rig.Set("_shopEventRandom", new ConstantRandom(roll)); // 가게 사건 날짜도 고정해요
             jobs.School.AddMoney(40_000_000 - jobs.School.Money);
             rig.Call("NextSlot");
             return rig;
@@ -57,13 +58,15 @@ namespace NthLife.UI.Tests
         }
 
         // 조건이 될 때까지 하루씩 지나요. 게이지는 가득 채워 입원 칸이 끼지 않게 하고, 다른 안내는 첫 단추로 닫아요.
+        // 연말 업무함은 [모두 정리]로 닫아요 (일을 열면 돈이 바뀌어요).
         private static void PlayUntil(TownRig rig, Func<bool> done)
         {
             for (var i = 0; i < 3000 && !done(); i++)
             {
                 if (Title(rig) != null)
                 {
-                    Click(rig, Buttons(rig)[0]);
+                    string[] buttons = Buttons(rig);
+                    Click(rig, buttons.Contains("모두 정리") ? "모두 정리" : buttons[0]);
                 }
 
                 foreach (GaugeType type in GaugeTypes.Survival)

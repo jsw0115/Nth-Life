@@ -33,6 +33,7 @@ namespace NthLife.UI.Tests
             ("_grade", false), ("_result", false), ("_loop", false), ("_session", false), ("_rules", false), ("_presenter", false),
             ("_work", false), ("_shop", false),
             ("_shopRandom", false), ("_workPresenter", false), ("_speed", false), ("_locked", false),
+            ("_shopEventRandom", false), ("RefreshHud", true), ("WorkTodo", true),
             ("_workCard", false), ("_moneyMenu", false), ("_moneyTab", false), ("_moneyPresenter", false),
             ("_finance", false), ("_job", false),
             ("Start", true), ("BeginLife", true), ("OnChoicePicked", true), ("NewLoop", true), ("ShowOnly", true),

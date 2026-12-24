@@ -323,7 +323,9 @@ namespace NthLife.UI.Tests
             {
                 WorkSession work = InboxWork(rig);
                 HireTired(work, TeamRules.FatigueMax);
-                foreach (WorkEventKind kind in kinds.Where(k => k != WorkEventKind.StockRumor))
+                // 가게 사건의 카드는 ShopFlowTests.Events가 봐요 (결정 699)
+                foreach (WorkEventKind kind in kinds.Where(
+                    k => k != WorkEventKind.StockRumor && !ShopRules.IsShopEvent(k)))
                 {
                     var item = new InboxItem(kind, 3);
                     work.Inbox.Add(item);

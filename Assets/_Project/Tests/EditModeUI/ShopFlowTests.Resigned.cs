@@ -20,6 +20,7 @@ namespace NthLife.UI.Tests
             TownRig rig = Rig(jobs, work);
             jobs.Job.ShopOwed = () => Shop(rig)?.Liabilities ?? 0;
             rig.Set("_shopRandom", new ConstantRandom(roll));
+            rig.Set("_shopEventRandom", new ConstantRandom(roll));
             if (loan > 0)
             {
                 Finance(rig).BorrowLiving(loan);

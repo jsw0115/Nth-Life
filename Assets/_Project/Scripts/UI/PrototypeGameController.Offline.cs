@@ -120,7 +120,7 @@ namespace NthLife.UI
 
         private OfflineRun NewOfflineRun(IOfflineHost host)
         {
-            var run = new OfflineRun(_loop, _session, _work, host);
+            var run = new OfflineRun(_loop, _session, _work, host, _shop);
             run.SlotBegan += _presenter.Snapshot; // 화면처럼 용돈을 받은 뒤부터 바뀐 값을 재요 (StartSlot)
             return run;
         }

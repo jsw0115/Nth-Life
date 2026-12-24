@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
+using NthLife.Gauges;
 using NthLife.Life;
 
 namespace NthLife.UI
@@ -168,6 +170,48 @@ namespace NthLife.UI
             WorkEventPresenter.Button("더 버티기", keep), WorkEventPresenter.Button("가게 접기", close));
 
         private static string AfterClosing(ShopSession shop) => shop.ClosingRetires ? "은퇴해요" : "다시 취업을 준비해요";
+
+        /// <summary>
+        /// 가게 업무함 사건 카드예요 (결정 699·700). later가 있으면 업무함에서 늦게 연 카드라 이로운 값이 절반이고 [나중에]가
+        /// 있어요. 돈이 모자라면 [뽑기]가 닫혀요. 글자는 제안이에요.
+        /// </summary>
+        public static WorkCardData Event(
+            WorkEventKind kind, ShopSession shop, Action take, Action pass, Action later = null)
+        {
+            (int money, GaugeType gauge, int change) = shop.Offer(kind, later != null);
+            (string news, string label) = EventWords(kind);
+            string cash = (money > 0 ? "+₩" : "−₩") + UiText.Number(Math.Abs(money));
+            string message = $"{news}\n{label}: {cash} · {UiText.GaugeName(gauge)} {UiText.Signed(change)}";
+            bool can = shop.CanHandle(kind);
+            return WorkEventPresenter.EventCard(kind, message, later,
+                WorkEventPresenter.Button(can ? label : label + " 불가 · 돈 부족", take, can),
+                WorkEventPresenter.Button("넘기기", pass));
+        }
+
+        private static (string news, string label) EventWords(WorkEventKind kind)
+        {
+            switch (kind)
+            {
+                case WorkEventKind.GroupGuests: return ("단체 손님이 예약하고 싶대요", "받기");
+                case WorkEventKind.SupplyPrice: return ("재료값이 올랐어요", "새 거래처 찾기");
+                default: return ("아르바이트를 하고 싶다는 사람이 왔어요", "뽑기");
+            }
+        }
+
+        /// <summary>
+        /// 가게 업무함 카드예요 (직장 업무함과 같아요). 해가 끝났으면 [모두 정리], 해 중간이면 [닫기]예요. 한 해에 6건뿐이라 다
+        /// 보여요.
+        /// </summary>
+        public static WorkCardData Inbox(
+            WorkInbox inbox, bool yearEnd, Action<InboxItem> open, Action clear, Action close)
+        {
+            List<CardButton> buttons = inbox.Items
+                .Select(item => WorkEventPresenter.Button(UiText.InboxItemLabel(item), () => open(item))).ToList();
+            buttons.Add(yearEnd
+                ? WorkEventPresenter.Button("모두 정리", clear) : WorkEventPresenter.Button("닫기", close));
+            var lines = new List<string> { "늦게 해도 돼요. 보상만 절반이고 벌점은 없어요" };
+            return Card(yearEnd ? "올해 남은 일" : "업무함", lines, buttons.ToArray());
+        }
 
         private static WorkCardData Card(string title, List<string> lines, params CardButton[] buttons) =>
             new WorkCardData

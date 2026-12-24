@@ -263,6 +263,9 @@ namespace NthLife.DataModels
         public int shop_start_slot;
         public int shop_months;
         public int shop_repay;
+        /// <summary>가게 업무함에 쌓인 일의 종류(<c>WorkEventKind</c>)와 원래 날이에요 (결정 699). 예전 세이브는 비어 있어요.</summary>
+        public List<int> shop_inbox_kinds = new List<int>();
+        public List<int> shop_inbox_days = new List<int>();
 
         /// <summary>
         /// 모든 칸을 새 기본값으로 되돌려요 (S10: 새 판·엔딩·조기 종료). 예전 칸도 같이 되돌려요.
@@ -318,6 +321,8 @@ namespace NthLife.DataModels
             shop_start_slot = fresh.shop_start_slot;
             shop_months = fresh.shop_months;
             shop_repay = fresh.shop_repay;
+            shop_inbox_kinds = fresh.shop_inbox_kinds;
+            shop_inbox_days = fresh.shop_inbox_days;
         }
 
         private void ResetSlots(LifeData fresh)

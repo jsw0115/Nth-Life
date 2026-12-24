@@ -2253,11 +2253,31 @@ namespace NthLife.UI.Tests
                 ShopPresenter.YearEnd(shop, percent => { }, () => { }), ShopPresenter.Loss(shop, () => { }, () => { }),
                 ShopPresenter.YearEnd(shop, percent => { }, () => { }, () => { }), // [입대하기]까지 (결정 697)
                 ShopPresenter.YearEnd(shop, percent => { }, null, () => { }),
-            })
+            }.Concat(ShopEventCards(shop)))
             {
                 popup.Bind(card);
                 AssertCardFits(popup);
             }
+        }
+
+        // 가게 업무함 사건과 업무함 카드예요 (결정 699·700).
+        private static IEnumerable<WorkCardData> ShopEventCards(ShopSession shop)
+        {
+            yield return ShopPresenter.Event(WorkEventKind.GroupGuests, shop, () => { }, () => { }, () => { });
+            yield return ShopPresenter.Event(WorkEventKind.SupplyPrice, shop, () => { }, () => { }, () => { });
+            yield return ShopPresenter.Event(WorkEventKind.PartTimer, shop, () => { }, () => { }, () => { });
+            yield return ShopPresenter.Inbox(SixShopEvents(), true, item => { }, () => { }, () => { });
+        }
+
+        private static WorkInbox SixShopEvents()
+        {
+            var inbox = new WorkInbox();
+            for (var i = 0; i < 6; i++)
+            {
+                inbox.Add(new InboxItem(WorkEventKind.SupplyPrice, 300 + i));
+            }
+
+            return inbox;
         }
 
         // 새 직업의 상황 글도 가장 긴 카드에 들어가요 (게시판 13). 진로 고르기와 일터 고르기도 함께 재요.

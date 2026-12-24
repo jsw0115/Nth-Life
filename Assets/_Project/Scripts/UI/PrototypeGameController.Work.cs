@@ -386,11 +386,16 @@ namespace NthLife.UI
                 SettleShopDebt(shopMonth);
             }
 
-            // 사건은 날마다 차례로 날짜를 넘겨요. 여행·입원 칸이면 줄에서 기다려요 (구현계획_직장말풍선 E1).
-            // 밤에도 기다렸다가 아침 첫날에 떠요 (결정 388, 달력 개편 1-3). 육아 칸의 사건은 사직서만 남겨요 (결정 472).
+            PassEventDay(slotInYear, dayInSlot);
+        }
+
+        // 직장·가게 사건은 날마다 차례로 날짜를 넘겨요. 여행·입원 칸이면 줄에서 기다려요 (구현계획_직장말풍선 E1).
+        // 밤에도 기다렸다가 아침 첫날에 떠요 (결정 388, 달력 개편 1-3). 육아 칸의 사건은 사직서만 남겨요 (결정 472).
+        private void PassEventDay(int slotInYear, int dayInSlot)
+        {
             int day = GameCalendar.DayOfYear(slotInYear, dayInSlot);
             bool open = WorkFlow.EventsOpen(_loop.Kind, _loop.Place) && !_loop.Asleep;
-            _work.Events.PassDay(day, open, _loop.Kind == SlotKind.Parenting);
+            OwnerEvents.PassDay(day, open, _loop.Kind == SlotKind.Parenting);
         }
 
         // 취준 해의 하루예요: 월급날이면 생활비 대출만 내고, 빚으로 끝났으면 날을 멈춰 마무리 화면이에요 (ShowPaydayLoanCard,
@@ -531,9 +536,9 @@ namespace NthLife.UI
         private void PassWorkEventsAtDawn()
         {
             int yesterday = GameCalendar.DayOfYear(_session.SlotsDone % _rules.slots_per_year, 0) - 1;
-            if (Employed != null && yesterday >= 0)
+            if ((Employed != null || ShopRunning) && yesterday >= 0)
             {
-                _work.Events.PassDay(yesterday, WorkFlow.EventsOpen(_loop.Kind, _loop.Place));
+                OwnerEvents.PassDay(yesterday, WorkFlow.EventsOpen(_loop.Kind, _loop.Place));
             }
         }
 

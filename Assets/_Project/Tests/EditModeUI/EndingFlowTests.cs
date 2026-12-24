@@ -873,7 +873,7 @@ namespace NthLife.UI.Tests
             }
         }
 
-        private static void AwayForEightHours(TownRig rig)
+        internal static void AwayForEightHours(TownRig rig)
         {
             var clock = (FakeClock)rig.Get<IClock>("_clock");
             rig.Call("OnApplicationPause", true);

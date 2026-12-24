@@ -121,8 +121,9 @@ namespace NthLife.Tests
             {
                 WorkEventKind.ForcedOvertime, WorkEventKind.DeadlineOvertime, WorkEventKind.ServerOutage,
                 WorkEventKind.StockRumor, WorkEventKind.TeamResignation, WorkEventKind.ColleagueFavor,
+                WorkEventKind.GroupGuests, WorkEventKind.SupplyPrice, WorkEventKind.PartTimer,
             }));
-            Assert.That(kinds.Select(kind => (int)kind), Is.EqualTo(new[] { 0, 1, 2, 3, 4, 5 }));
+            Assert.That(kinds.Select(kind => (int)kind), Is.EqualTo(new[] { 0, 1, 2, 3, 4, 5, 6, 7, 8 }));
         }
 
         [Test]

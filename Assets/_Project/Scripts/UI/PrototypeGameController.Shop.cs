@@ -36,7 +36,9 @@ namespace NthLife.UI
         private ShopSession NewShop()
         {
             _shopRandom = _shopRandom ?? new SystemRandom(System.Environment.TickCount + 7);
-            _shop = new ShopSession(_session, _work?.Loan ?? _university.Loan, _shopRandom, () => _finance);
+            _shopEventRandom = _shopEventRandom ?? new SystemRandom(System.Environment.TickCount + 11);
+            _shop = new ShopSession(
+                _session, _work?.Loan ?? _university.Loan, _shopRandom, () => _finance, _shopEventRandom);
             _shop.ReserveUsed += NoteReserveUsed;
             _presenter.SetShop(_shop);
             return _shop;
@@ -107,6 +109,7 @@ namespace NthLife.UI
         {
             Action show = ShopFlow.BeforeSlot(_shop, EndingDue) switch
             {
+                ShopStep.Inbox => ShowShopInbox,
                 ShopStep.YearEnd => ShowShopYearEnd,
                 ShopStep.Ending => ShowEnding,
                 ShopStep.OldAge => ShowOldAge,
@@ -223,6 +226,7 @@ namespace NthLife.UI
             if (ShopRunning)
             {
                 PassShopOwnerDay(slotInYear, dayInSlot, month);
+                PassEventDay(slotInYear, dayInSlot); // 월급날(폐업 판정) 뒤예요. 접은 가게에는 사건이 없어요
                 return;
             }
 

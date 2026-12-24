@@ -16,6 +16,7 @@ namespace NthLife.Life
         private readonly TownLoop _loop;
         private readonly SchoolLifeSession _school;
         private readonly WorkSession _work;
+        private readonly ShopSession _shop;
         private readonly IOfflineHost _host;
         private readonly Dictionary<GaugeType, int> _floors = new Dictionary<GaugeType, int>();
         private readonly Dictionary<GaugeType, int> _before = new Dictionary<GaugeType, int>();
@@ -25,9 +26,11 @@ namespace NthLife.Life
         /// <summary>새 칸을 시작해 용돈과 줄어든 몫을 넣은 바로 뒤예요. 화면은 여기서부터 바뀐 값을 재요.</summary>
         public event Action SlotBegan;
 
-        /// <summary>work는 직장 전이면 null이에요.</summary>
-        public OfflineRun(TownLoop loop, SchoolLifeSession school, WorkSession work, IOfflineHost host)
+        /// <summary>work는 직장 전이면, shop은 가게가 없으면 null이에요.</summary>
+        public OfflineRun(TownLoop loop, SchoolLifeSession school, WorkSession work, IOfflineHost host,
+            ShopSession shop = null)
         {
+            _shop = shop;
             _loop = loop;
             _school = school;
             _work = work;
@@ -245,6 +248,10 @@ namespace NthLife.Life
             }
 
             EndDay();
+            if (_shop != null && _shop.State == ShopState.Open)
+            {
+                PassEvents(_shop.Events, _shop.Miss, dayInSlot); // 화면처럼 월급날(폐업 판정) 뒤예요
+            }
         }
 
         // 기간의 하루가 지났어요 (직장 하루 처리 없이 생존 바닥과 호스트만).
@@ -258,8 +265,7 @@ namespace NthLife.Life
             ApplyFloor(); // 호스트의 하루 처리(본가 월말 체력 -1)도 바닥 밑으로 내리지 못해요
         }
 
-        // 컨트롤러의 OnWorkDay와 같은 규칙이에요: 월급날 순수입, 사건 날짜 넘기기(여행·입원·밤에는 기다려요, O11).
-        // 뜬 사건은 바로 놓친 것으로 쳐서 업무함에 넣어요 (O6, 결정 580).
+        // 컨트롤러의 OnWorkDay와 같은 규칙이에요: 월급날 순수입, 사건 날짜 넘기기.
         private void WorkDay(int dayInSlot)
         {
             int slotInYear = _school.SlotsDone % GameCalendar.SlotsPerYear;
@@ -268,24 +274,31 @@ namespace NthLife.Life
                 _report.Pays++;
             }
 
-            // 화면(WorkFlow.EventsOpen)과 같은 규칙: 입원·육아 칸·여행·밤에는 사건이 뜨지 않고, 육아 칸의 사건은 사직서만 남겨요.
+            PassEvents(_work.Events, _work.Miss, dayInSlot);
+        }
+
+        // 화면(WorkFlow.EventsOpen)과 같은 규칙: 입원·육아 칸·여행·밤에는 사건이 뜨지 않고(O11), 육아 칸의 사건은 사직서만
+        // 남겨요. 뜬 사건은 바로 놓친 것으로 쳐서 그 일의 업무함에 넣어요 (O6, 결정 580·699).
+        private void PassEvents(WorkEvents events, Func<WorkEvent, bool> miss, int dayInSlot)
+        {
             bool open = WorkEvents.OpenIn(_loop.Kind, _loop.Place) && !_loop.Asleep;
-            _work.Events.PassDay(GameCalendar.DayOfYear(slotInYear, dayInSlot), open, _loop.Kind == SlotKind.Parenting);
+            int day = GameCalendar.DayOfYear(_school.SlotsDone % GameCalendar.SlotsPerYear, dayInSlot);
+            events.PassDay(day, open, _loop.Kind == SlotKind.Parenting);
             WorkEvent shown;
-            while (open && (shown = _work.Events.Claim()) != null)
+            while (open && (shown = events.Claim()) != null)
             {
-                Miss(shown);
+                if (miss(shown))
+                {
+                    Note(shown);
+                }
             }
         }
 
-        // 놓친 일은 화면과 같은 규칙으로 업무함에 넣고 원래 날짜로 적어요 (게시판 72). 줄이 넘치면 요약이 "그 밖에 N건"으로 줄여요.
-        private void Miss(WorkEvent missed)
+        // 업무함에 넣은 일을 원래 날짜로 요약에 적어요 (게시판 72). 줄이 넘치면 요약이 "그 밖에 N건"으로 줄여요.
+        private void Note(WorkEvent missed)
         {
-            if (_work.Miss(missed))
-            {
-                string date = missed.Day == WorkEvents.UnknownDay ? string.Empty : GameCalendar.Text(missed.Day) + " ";
-                _report.Lines.Add($"{date}{MissedName(missed.Kind)} · 업무함에 넣었어요");
-            }
+            string date = missed.Day == WorkEvents.UnknownDay ? string.Empty : GameCalendar.Text(missed.Day) + " ";
+            _report.Lines.Add($"{date}{MissedName(missed.Kind)} · 업무함에 넣었어요");
         }
 
         // 요약 줄에 쓰는 이름이에요. UiText는 UI 쪽이라 여기 따로 둬요.
@@ -297,6 +310,9 @@ namespace NthLife.Life
                 case WorkEventKind.DeadlineOvertime: return "마감 야근";
                 case WorkEventKind.ServerOutage: return "서버 장애";
                 case WorkEventKind.TeamResignation: return "사직서";
+                case WorkEventKind.GroupGuests: return "단체 손님";
+                case WorkEventKind.SupplyPrice: return "재료값 오름";
+                case WorkEventKind.PartTimer: return "알바 지원";
                 default: throw new ArgumentOutOfRangeException(nameof(kind), kind, "업무함에 없는 종류예요.");
             }
         }

@@ -460,11 +460,13 @@ namespace NthLife.UI
             };
         }
 
-        // 마을 화면의 칩 줄이에요. 시간 칩은 직장 재직 중에만 눌러요 (결정 412). 사직 결산 뒤에는 직장 단계가 아니에요.
+        // 마을 화면의 칩 줄이에요. 시간 칩은 직장 재직 중(회사 카드)과 장사 중(가게 업무함)에만 눌러요 (결정 412·699). 사직 결산
+        // 뒤에는 직장 단계가 아니에요.
         private HudData GradeHud(int slotIndex)
         {
             HudData hud = Hud(slotIndex);
-            hud.TimeTappable = _work != null && _session.IsWorkPhase && !_work.Resigned && !_work.IsRetired;
+            hud.TimeTappable = _shop?.State == ShopState.Open
+                || (_work != null && _session.IsWorkPhase && !_work.Resigned && !_work.IsRetired);
             return hud;
         }
 

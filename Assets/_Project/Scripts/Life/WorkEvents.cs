@@ -25,6 +25,15 @@ namespace NthLife.Life
         TeamResignation,
         /// <summary>동료의 부탁이에요. 업무함에만 있고 갚을 때까지 남아요 (게시판 74, E-04).</summary>
         ColleagueFavor,
+
+        /// <summary>가게의 단체 손님 (결정 699·700).</summary>
+        GroupGuests,
+
+        /// <summary>가게의 재료값 오름 (결정 699·700).</summary>
+        SupplyPrice,
+
+        /// <summary>가게의 아르바이트생 (결정 699·700).</summary>
+        PartTimer,
     }
 
     /// <summary>지금 말풍선으로 떠 있는 사건 하나예요.</summary>
@@ -102,6 +111,16 @@ namespace NthLife.Life
             Plan(WorkEventKind.ForcedOvertime, forced, random, taken);
             Plan(WorkEventKind.DeadlineOvertime, deadline, random, taken);
             Plan(WorkEventKind.ServerOutage, outage, random, taken);
+        }
+
+        /// <summary>가게의 새 해 사건 날짜를 정해요 (결정 699). 단체 손님, 재료값, 알바 차례로 perKind번씩 뽑아요.</summary>
+        public void PlanShopYear(int perKind, IRandom random)
+        {
+            Clear();
+            var taken = new HashSet<int>();
+            Plan(WorkEventKind.GroupGuests, perKind, random, taken);
+            Plan(WorkEventKind.SupplyPrice, perKind, random, taken);
+            Plan(WorkEventKind.PartTimer, perKind, random, taken);
         }
 
         /// <summary>
