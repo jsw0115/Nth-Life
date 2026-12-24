@@ -699,6 +699,7 @@ namespace NthLife.UI
         {
             switch (step)
             {
+                case ShopStep.Inbox: return "업무함 정리";
                 case ShopStep.YearEnd: return "장사 결산";
                 case ShopStep.Ending: return "엔딩";
                 case ShopStep.OldAge: return "노후 계획";
@@ -854,6 +855,9 @@ namespace NthLife.UI
                 case WorkEventKind.StockRumor: return "급등 소문!"; // 구현계획_돈메뉴 M10
                 case WorkEventKind.TeamResignation: return "사직서 도착!"; // 구현계획_팀부서장비 T7
                 case WorkEventKind.ColleagueFavor: return "동료의 부탁!"; // 게시판 74
+                case WorkEventKind.GroupGuests: return "단체 손님!"; // 결정 700
+                case WorkEventKind.SupplyPrice: return "재료값 오름!";
+                case WorkEventKind.PartTimer: return "알바 지원!";
                 default: return "서버 장애!";
             }
         }

@@ -25,6 +25,12 @@ namespace NthLife.UI
         // 시간 칩을 눌렀어요 (결정 412). 결산을 기다리는 동안(한 해 끝 마을)이나 팝업이 떠 있으면 열지 않아요.
         private void OpenCompanyCard()
         {
+            if (ShopRunning)
+            {
+                OpenShopInbox(); // 가게 주인은 업무함이에요 (결정 699)
+                return;
+            }
+
             if (Employed == null || _work.IsRetired || _work.YearEndPending || _touring || PopupOpen())
             {
                 return;

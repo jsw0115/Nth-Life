@@ -224,8 +224,8 @@ namespace NthLife.UI
             OpenMoneyMenu(tab);
         };
 
-        private List<string> WorkTodo() => Employed == null ? new List<string>()
-            : _work.Inbox.Items.Select(item => UiText.WorkEventLabel(item.Kind)).ToList();
+        private List<string> WorkTodo() => (ShopRunning ? _shop.Inbox : Employed?.Inbox)?.Items
+            .Select(item => UiText.WorkEventLabel(item.Kind)).ToList() ?? new List<string>();
 
         private void OnPhoneTodo(SchoolEvent missed)
         {

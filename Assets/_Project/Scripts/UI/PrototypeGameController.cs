@@ -575,7 +575,7 @@ namespace NthLife.UI
         // 칸에 쓰러져 잡힌 취준 첫 칸, 재입사 때 잡혀 있던 입원 칸도 휴직 안내예요 (휴직 까닭이 남아 있어요).
         private void BindHospital()
         {
-            if (_work != null && _work.PendingLeave != LeaveCause.None)
+            if (!ShopOwner && _work != null && _work.PendingLeave != LeaveCause.None) // 사직 전 휴직 까닭은 빼요
             {
                 _hospital.Bind(_workPresenter.Leave(_work.PendingLeave, _presenter.HospitalRecovery()));
                 return;

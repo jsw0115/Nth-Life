@@ -83,7 +83,7 @@ namespace NthLife.Life
         /// </summary>
         public bool IsTransfer { get; private set; }
 
-        /// <summary>진로가 정해져 있는지. 사직 뒤 재취업은 그 진로만 골라요 (Q2 A, 결정 374).</summary>
+        /// <summary>진로가 정해져 있는지. 사직 뒤에는 그 진로나 자영업만 골라요 (결정 374·693).</summary>
         public bool CareerFixed { get; private set; }
 
         /// <summary>전체 근속 연수. 합격률 경력 보정과 고졸 S·A 잠금에 써요 (첫 취업은 0, 결정 156).</summary>

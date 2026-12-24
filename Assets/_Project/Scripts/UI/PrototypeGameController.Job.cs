@@ -70,6 +70,7 @@ namespace NthLife.UI
             _job = new JobSearchSession(_session, _admissionSession, _university, _quizBank, _random)
             {
                 ShopUnlocked = true,
+                ShopOwed = () => ShopOwedNow,
             };
             _jobPresenter = new JobPresenter(_session, _job, _rules);
             _quizRun = null;
@@ -109,12 +110,13 @@ namespace NthLife.UI
             ShowCareerPick();
         }
 
-        // 사직 뒤 재취업은 진로가 정해져 있어서 진로 고르기 화면 없이 그 진로로 취준 해를 시작해요 (Q2 A, 결정 374).
+        // 사직 뒤에는 '같은 진로'와 자영업을 골라요 (결정 693). 자영업을 못 열면 화면 없이 사직 전 진로로 취준 해를
+        // 시작해요 (Q2 A, 결정 374, R2).
         private void ShowCareerPick()
         {
-            if (_job.CareerFixed)
+            if (_job.CareerFixed && !_job.CanChoose(Career.Shop))
             {
-                OnCareerPicked(_job.Career);
+                OnCareerPicked(_job.FixedCareer);
                 return;
             }
 

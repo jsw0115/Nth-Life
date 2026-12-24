@@ -40,10 +40,12 @@ namespace NthLife.UI
             RefreshMoneyChip();
         }
 
-        // 돈 칩과 [돈] 메뉴가 열리는 때: 직장·노후이거나, 취준 해인데 생활비 대출이 남아 있을 때예요 (결정 549, C5).
+        // 돈 칩과 [돈] 메뉴가 열리는 때: 직장·장사·노후이거나, 취준 해인데 생활비 대출이나 가게 빚이 남았을 때예요
+        // (결정 549·694, C5).
         // 취준 해 값은 Task 5의 JobSeekingYear를 그대로 써요.
         private bool MoneyOpen => _finance != null
-            && (Employed != null || ShopRunning || Retired || (JobSeekingYear && _finance.LivingLoan.IsOpen));
+            && (Employed != null || ShopRunning || Retired
+                || (JobSeekingYear && (_finance.LivingLoan.IsOpen || ShopOwedNow > 0)));
 
         private void RefreshMoneyChip() => _grade.Hud.SetMoneyButton(MoneyOpen);
 
@@ -102,7 +104,7 @@ namespace NthLife.UI
 
         // 올해 시장 계획의 소문 날에 소문 사건을 잡아요. 폭락 해는 날이 -1이라 잡히지 않아요 (M10, 결정 143).
         // WorkEvents.PlanYear가 앞 해 사건을 비우므로, 해마다 PlanYear 뒤에 불러요.
-        private void ScheduleRumor() => _work?.Events.Schedule(WorkEventKind.StockRumor, _finance.Market.RumorDay);
+        private void ScheduleRumor() => Employed?.Events.Schedule(WorkEventKind.StockRumor, _finance.Market.RumorDay);
 
         // 연말 결산 확인 앞: 이번 해 실적·회사를 읽어 둬요 (Settle이 실적을 새 해로 바꿔요). 못 뜬 소문은 해가 끝날 때 버려졌어요.
         private (string company, int performance) BeforeWorkSettle() => (_work.CompanyName, _work.Performance);
@@ -157,7 +159,7 @@ namespace NthLife.UI
         private void RefreshMoneyMenu()
         {
             _moneyPresenter.Restricted = JobSeekingYear; // 취준 해 메뉴는 빼기·팔기·갚기만 켜요 (결정 550)
-            _moneyPresenter.ShopOwed = Retired ? _shop?.Liabilities ?? 0 : 0;
+            _moneyPresenter.ShopOwed = ShopOwedNow;
             _moneyMenu.Bind(_moneyPresenter.Menu(_moneyTab, NewMoneyActions()));
         }
 

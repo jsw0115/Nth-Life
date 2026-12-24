@@ -25,18 +25,18 @@ namespace NthLife.UI
             SubscribeMoney();
         }
 
-        // 지금 말풍선으로 보여 줄 사건이에요. 직장이 아니거나(사직 뒤 취준 해 포함) 여행·입원 칸이면 null이에요 (E1). 자는 동안(밤·칸 사이)도
+        // 지금 말풍선으로 보여 줄 사건이에요. 직장도 가게도 아니거나(사직 뒤 취준 해 포함) 여행·입원 칸이면 null이에요 (E1). 자는 동안(밤·칸 사이)도
         // null이라 남은 시간이 멈췄다가 아침에 이어져요 (결정 388, 결정 349와 같은 멈춤). 위험해 시간이 멈춘 마을(_loop.Paused)도
         // null이라 말풍선이 감춰지고 남은 시간이 멈췄다가, 장소를 눌러 풀면 이어져요 (결정 453).
         private WorkEvent ShownWorkEvent()
         {
-            if (Employed == null || _span != null || _loop.Asleep || _loop.Paused
+            if ((Employed == null && !ShopRunning) || _span != null || _loop.Asleep || _loop.Paused
                 || !WorkFlow.EventsOpen(_loop.Kind, _loop.Place))
             {
                 return null;
             }
 
-            return _work.Events.Active;
+            return OwnerEvents.Active;
         }
 
         // 뜬 사건의 남은 시간을 줄여요(실제 시간, E5). 마을이 가려졌거나 팝업이 떠 있으면 멈춰요 (E6).
@@ -48,7 +48,7 @@ namespace NthLife.UI
                 return;
             }
 
-            WorkEvent missed = _work.Events.Tick(seconds);
+            WorkEvent missed = OwnerEvents.Tick(seconds);
             if (missed != null)
             {
                 OnWorkEventMissed(missed);
@@ -58,7 +58,7 @@ namespace NthLife.UI
         // 놓친 사건은 벌점 없이 업무함에 쌓여요 (결정 580). 소문은 흘려듣고, 떠날 팀원이 없는 사직서는 글자도 없어요.
         private void OnWorkEventMissed(WorkEvent missed)
         {
-            if (_work.Miss(missed) || missed.Kind == WorkEventKind.StockRumor)
+            if (MissOwnerEvent(missed) || missed.Kind == WorkEventKind.StockRumor)
             {
                 _grade.Map.Float(UiText.WorkEventMissed(missed.Kind));
             }
@@ -86,7 +86,7 @@ namespace NthLife.UI
                 return false;
             }
 
-            WorkEvent claimed = _work.Events.Claim();
+            WorkEvent claimed = OwnerEvents.Claim();
             _grade.Map.SetTapBubble(null);
             OpenWorkEvent(claimed, null);
             _claimedEvent = _workCard.gameObject.activeSelf ? (int)claimed.Kind : -1; // 폭락 해 소문은 카드가 없어요
@@ -104,6 +104,7 @@ namespace NthLife.UI
                 WorkEventKind.StockRumor => _ => ShowRumorCard(),
                 WorkEventKind.TeamResignation => ShowResignationCard,
                 WorkEventKind.ColleagueFavor => ShowFavorCard,
+                _ when ShopRules.IsShopEvent(e.Kind) => item => ShowShopEvent(e.Kind, item),
                 _ => ShowOutageCard,
             };
             show(late);

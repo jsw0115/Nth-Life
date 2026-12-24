@@ -221,6 +221,27 @@ namespace NthLife.Life
             return received;
         }
 
+        /// <summary>깨서 쓸 수 있는 돈이에요: 예금 잔액과 주식의 지금 값이에요. 적금은 안 깨요 (결정 702).</summary>
+        public long Reserve => Deposit.Balance + Market.Value;
+
+        /// <summary>
+        /// 예금, 그다음 주식 순으로 깨서 need만큼 가진 돈을 마련하고, 마련한 돈을 돌려줘요 (결정 702). 주식은 한 주 단위라
+        /// 조금 더 받을 수 있고, 다 깨도 모자라면 있는 만큼만이에요.
+        /// </summary>
+        public long Raise(long need)
+        {
+            long raised = Math.Max(0, Math.Min(need, Deposit.Balance));
+            TakeDeposit(raised);
+            for (int i = 0; i < FinanceRules.StockCount && raised < need; i++)
+            {
+                long price = Market.Price(i);
+                long shares = Math.Min((need - raised + price - 1) / price, Market.Shares(i));
+                raised += SellStock(i, (int)shares);
+            }
+
+            return raised;
+        }
+
         /// <summary>복권을 한 장 사요. 나이·한도·돈이 안 되면 false예요 (결정 140·153).</summary>
         public bool BuyTicket()
         {

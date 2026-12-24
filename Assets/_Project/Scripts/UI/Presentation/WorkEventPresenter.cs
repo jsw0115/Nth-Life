@@ -128,7 +128,7 @@ namespace NthLife.UI
         private static string Gain(int value, bool late) => UiText.Signed(WorkRules.Gain(value, late));
 
         // 사건 카드의 틀이에요. 업무함에서 연 카드(later)면 늦었다는 줄과 [나중에]를 붙여요.
-        private static WorkCardData EventCard(
+        internal static WorkCardData EventCard(
             WorkEventKind kind, string message, Action later, params CardButton[] buttons)
         {
             var card = new WorkCardData

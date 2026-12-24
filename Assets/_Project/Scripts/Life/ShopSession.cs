@@ -26,7 +26,7 @@ namespace NthLife.Life
     /// <summary>월급날 하루의 가게 셈이에요 (원).</summary>
     public struct ShopMonth
     {
-        /// <summary>순이익이에요 (적자는 음수, 장사 중이 아니면 0).</summary>
+        /// <summary>순이익이에요 (적자는 음수, 장사 중이 아니면 0). 병역 중에는 내 몫이에요.</summary>
         public long Profit;
 
         /// <summary>생활비예요.</summary>
@@ -45,7 +45,7 @@ namespace NthLife.Life
         /// <summary>올해 순이익 합계예요.</summary>
         public long Profit;
 
-        /// <summary>넓히는 데 든 돈이에요. 0이면 안 넓혔어요.</summary>
+        /// <summary>넓히는 데 든 돈이에요. 안 넓혔거나 값이 없는 단계(단골집)면 0이에요.</summary>
         public int StageCost;
 
         /// <summary>학자금 이자와 상환이에요 (돈 세션이 신용을 볼 때 써요).</summary>
@@ -65,17 +65,28 @@ namespace NthLife.Life
 
         private readonly SchoolLifeSession _school;
         private readonly IRandom _random;
+        private readonly Func<FinanceSession> _finance;
+        private readonly IRandom _eventRandom;
         private bool _attached;
         private int _startSlot;
         private int _months;
 
-        /// <summary>학교 세션, 학자금 장부, 가게 전용 무작위를 받아요.</summary>
-        public ShopSession(SchoolLifeSession school, LoanLedger studentLoan, IRandom random)
+        /// <summary>
+        /// 학교 세션, 학자금 장부, 가게 전용 무작위를 받아요. finance는 지금 돈 세션(없으면 null)이에요. 되살릴 때는 돈 세션이
+        /// 가게보다 늦게 생겨서 쓸 때마다 물어요. eventRandom은 사건 날짜만 뽑고, 없으면 사건이 없어요 (결정 699).
+        /// </summary>
+        public ShopSession(SchoolLifeSession school, LoanLedger studentLoan, IRandom random,
+            Func<FinanceSession> finance = null, IRandom eventRandom = null)
         {
             _school = school ?? throw new ArgumentNullException(nameof(school));
             StudentLoan = studentLoan ?? throw new ArgumentNullException(nameof(studentLoan));
             _random = random ?? throw new ArgumentNullException(nameof(random));
+            _finance = finance;
+            _eventRandom = eventRandom;
         }
+
+        /// <summary>폐업·확장 판정에서 예금·주식을 깼을 때 알려요. 값은 마련한 돈이에요 (결정 702).</summary>
+        public event Action<long> ReserveUsed;
 
         /// <summary>상태예요.</summary>
         public ShopState State { get; private set; }
@@ -121,18 +132,19 @@ namespace NthLife.Life
         public bool CanAfford(ShopKind kind) => _school.Money >= ShopRules.OwnCost(kind);
 
         /// <summary>가게를 열어요. 내 돈 20%를 내고 80%를 빌려요. 학교 세션은 일하는 해를 시작해요.</summary>
-        public void Open(ShopKind kind)
+        public void Open(ShopKind kind, ShopSpot spot = ShopSpot.Commercial)
         {
             Require(State == ShopState.NotOpened && CanAfford(kind), "열 수 없는 가게예요.");
             _school.BeginWork();
             _school.AddMoney(-ShopRules.OwnCost(kind));
-            Books = ShopBooks.Open(kind, _random);
+            Books = ShopBooks.Open(kind, _random, spot);
             int loan = ShopRules.Loan(kind);
             Startup = HomeLoan.Restore(
                 loan, ShopRules.LoanRate, ShopRules.LoanMonths, ShopRules.Installment(loan), false);
             _startSlot = _school.SlotsDone;
             State = ShopState.Open;
             Attach();
+            PlanEvents();
         }
 
         /// <summary>
@@ -162,11 +174,44 @@ namespace NthLife.Life
             return month;
         }
 
-        /// <summary>월급날의 마지막이에요: 남은 돈으로 가게 빚을 갚고, 빚이 창업 자금만큼 남으면 접어요.</summary>
+        /// <summary>
+        /// 병역 중에 하루가 지났어요 (결정 698, Ruling R5). 월급날이면 흑자의 30%를 받고 창업 대출만 내요 (생활비·연금 없음).
+        /// 올해 순이익·단골·적자 달은 그대로예요. 아니면 null이에요. 월급날이면 <see cref="SettleDebt"/>를 불러요.
+        /// </summary>
+        public ShopMonth? PassServiceDay(int dayOfYear)
+        {
+            if (!IsRunning || GameCalendar.DateOfYear(dayOfYear).day != WorkRules.PayDay)
+            {
+                return null;
+            }
+
+            AccrueInterest();
+            var month = new ShopMonth();
+            if (State == ShopState.Open)
+            {
+                month.Profit = ShopRules.ServicePay(Books.Roll(Ability, _random));
+                Move(month.Profit);
+            }
+
+            month.Installment = PayStartup(Startup.Due);
+            return month;
+        }
+
+        /// <summary>
+        /// 월급날의 마지막이에요: 남은 돈으로 가게 빚을 갚아요. 빚이 창업 자금만큼 남으면 예금·주식을 깨서 마저 갚고, 그래도
+        /// 그만큼 남으면 접어요 (결정 702).
+        /// </summary>
         public void SettleDebt()
         {
             Repay();
-            if (State == ShopState.Open && ShopRules.OverDebt(Books.Kind, Debt))
+            if (State != ShopState.Open || !ShopRules.OverDebt(Books.Kind, Debt))
+            {
+                return;
+            }
+
+            Raise(Debt);
+            Repay();
+            if (ShopRules.OverDebt(Books.Kind, Debt))
             {
                 Close();
             }
@@ -181,6 +226,8 @@ namespace NthLife.Life
             Require(State == ShopState.Open, "장사 중이 아니에요.");
             Books.Close();
             State = ShopState.Closed;
+            Events.Clear(); // 접은 가게의 일은 두고 가요
+            Inbox.Clear();
             _school.AddMoney(ShopRules.Salvage(Books.Kind));
             Repay();
         }
@@ -243,8 +290,7 @@ namespace NthLife.Life
         {
             Require(YearEndPending, "결산할 해가 없어요.");
             var report = new ShopYearReport { Profit = Books.YearProfit, Student = SettleStudentLoan() };
-            report.StageCost = Books.CloseYear(State == ShopState.Open ? _school.Money : -1);
-            _school.AddMoney(-report.StageCost);
+            report.StageCost = Expand();
             if (State == ShopState.Closed)
             {
                 Leave();
@@ -254,10 +300,37 @@ namespace NthLife.Life
                 SellNow();
             }
 
+            Inbox.Clear(); // 남은 일은 새 해로 넘기지 않아요 (직장 결산과 같아요)
+            PlanEvents();
             return report;
         }
 
         public void Dispose() => Detach();
+
+        // 넓히는 조건은 가진 돈 + 예금 + 주식 값이에요. 가진 돈이 모자란 만큼만 깨요 (결정 702).
+        // 마지막 해에는 바로 넘기고(SellNow) 넘기는 값은 단계를 안 봐서 넓히지 않아요.
+        private int Expand()
+        {
+            bool grows = State == ShopState.Open && _school.Age < RetirementRules.EndAge;
+            long reserve = _finance?.Invoke()?.Reserve ?? 0;
+            int cost = Books.CloseYear(grows ? _school.Money + reserve : -1);
+            if (cost > 0)
+            {
+                Raise(cost - _school.Money);
+                _school.AddMoney(-cost);
+            }
+
+            return cost;
+        }
+
+        private void Raise(long need)
+        {
+            long raised = _finance?.Invoke()?.Raise(need) ?? 0;
+            if (raised > 0)
+            {
+                ReserveUsed?.Invoke(raised);
+            }
+        }
 
         /// <summary>보기 거르기를 떼요.</summary>
         public void Detach()
@@ -265,6 +338,7 @@ namespace NthLife.Life
             if (_attached)
             {
                 _school.SetChoiceFilter(null);
+                _school.SlotCompleted -= OnSlotCompleted;
                 _attached = false;
             }
         }
@@ -299,6 +373,7 @@ namespace NthLife.Life
         private void Attach()
         {
             _school.SetChoiceFilter(Allows);
+            _school.SlotCompleted += OnSlotCompleted;
             _attached = true;
         }
 

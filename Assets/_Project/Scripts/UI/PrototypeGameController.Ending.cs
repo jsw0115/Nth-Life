@@ -36,7 +36,7 @@ namespace NthLife.UI
         }
 
         // 지금의 엔딩 판정 값이에요. 정년퇴직은 예약·취준 해·대표가 아닌 정년 은퇴에 그 회사 10년이어야 해요 (G6, 결정 491·507).
-        private EndingFacts Facts() => _work != null
+        private EndingFacts Facts() => _work != null && !ShopOwner
             ? Facts(_work.Career, _work.Track, _work.Level,
                 _work.IsRetired && !_work.Resigned && !_work.RetirePending && !_work.IsCeo && _work.FullTenure)
             : Facts(Career.Shop, default, _shop.State == ShopState.Left ? 0 : _shop.Books.Stage + 1, false);
@@ -66,8 +66,20 @@ namespace NthLife.UI
         }
 
         // 사직한 사람의 취준 해가 끝나(지원 시즌 앞) 은퇴할 차례인지예요. 꺼 둔 진행이 멈춘 곳의 이름도 이것을 봐요.
-        private bool RetireAfterPrepDue =>
-            _work != null && JobFlow.BeforeSlot(_job) == JobStep.OpenSeason && _work.RetireDue;
+        // 가게를 여는 해는 정년 나이로는 은퇴하지 않고(결정 673, R4), 예약한 은퇴만 지켜요 (결정 439).
+        private bool RetireAfterPrepDue
+        {
+            get
+            {
+                if (_work == null || !_work.RetireDue)
+                {
+                    return false;
+                }
+
+                JobStep step = JobFlow.BeforeSlot(_job);
+                return step == JobStep.OpenSeason || (step == JobStep.ShopPick && _work.RetirePending);
+            }
+        }
 
         // 사직한 사람의 취준 해가 끝났으면 예약·정년 나이를 보고 은퇴해요 (결정 491).
         private void RetireAfterPrepYear()
@@ -93,7 +105,8 @@ namespace NthLife.UI
             }
 
             IReadOnlyList<EndingKind> kinds = _endings.NewlyMet(Facts());
-            bool fire = kinds.Contains(EndingKind.Fire) && _work != null && !_work.IsRetired; // 가게는 은퇴가 없어요
+            // 가게는 은퇴가 없어요 (결정 673)
+            bool fire = kinds.Contains(EndingKind.Fire) && !ShopOwner && _work != null && !_work.IsRetired;
             ShowCard(EndingPresenter.Card(kinds, fire, () => Guarded(() => OnStopHere(kinds)),
                 () => Guarded(() => OnEndingAnswered(kinds)), () => Guarded(() => OnRetireFromCard(kinds))));
         }
@@ -358,7 +371,7 @@ namespace NthLife.UI
         // [메뉴]의 은퇴 버튼이에요: 예약했으면(파이어족 예약도) [은퇴 취소], 대표면 [은퇴하기] (결정 161·439·499).
         private CardButton RetireMenuButton()
         {
-            if (_work == null || !LifeStarted || _work.IsRetired)
+            if (_work == null || ShopOwner || !LifeStarted || _work.IsRetired)
             {
                 return null;
             }

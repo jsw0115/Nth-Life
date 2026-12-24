@@ -188,7 +188,9 @@ namespace NthLife.UI
             int split = text.IndexOf('\n');
             _nextFloat = split < 0 ? null : text.Substring(split + 1);
             FitFloat();
-            _moneyFloat.text = split < 0 ? text : text.Substring(0, split);
+            string line = split < 0 ? text : text.Substring(0, split);
+            _moneyFloat.text = line;
+            _moneyFloat.color = SoundPlayer.IsLoss(line) ? UiTheme.DangerInk : UiTheme.Good; // 결정 704
             _floatLeft = TownMap.FloatSeconds;
             Apply();
         }

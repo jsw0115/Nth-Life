@@ -93,7 +93,7 @@ namespace NthLife.UI
             data.Rows.Add(Row(text, PayButtons(left, a.PayLiving)));
         }
 
-        // 은퇴한 뒤 남은 가게 빚이에요 (결정 672, 93차 676). 가게 빚을 먼저, 그다음 창업 대출을 갚아요.
+        // 장사하지 않는 동안 남은 가게 빚이에요 (결정 672·694, 93차 676). 가게 빚을 먼저, 그다음 창업 대출을 갚아요.
         private void AddShopRow(MoneyMenuData data, MoneyActions a)
         {
             if (ShopOwed > 0)

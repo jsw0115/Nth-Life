@@ -88,16 +88,24 @@ namespace NthLife.UI
             }
         }
 
-        /// <summary>돈 칩 글자에 맞는 소리예요: "+₩"이 있으면 들어옴, "−₩"만 있으면 나감, 돈이 아니면 없어요.</summary>
+        /// <summary>
+        /// 손해뿐인 줄인지예요 (결정 704). 돈 칩 글자의 색과 소리가 같이 써요. "+₩"가 섞이면 벌이로 보고, "가게 빚"은 늘면(+)
+        /// 손해예요.
+        /// </summary>
+        public static bool IsLoss(string line) => line.StartsWith("가게 빚 ", StringComparison.Ordinal)
+            ? line.Contains("+₩")
+            : line.Contains("−₩") && !line.Contains("+₩");
+
+        /// <summary>돈 칩 글자에 맞는 소리예요: 먼저 뜨는 돈 줄이 손해면 나감, 아니면 들어옴, 돈이 아니면 없어요.</summary>
         public static void PlayMoney(string text)
         {
-            if (text.Contains("+₩"))
+            foreach (string line in text.Split('\n'))
             {
-                Play(SfxId.MoneyIn);
-            }
-            else if (text.Contains("−₩"))
-            {
-                Play(SfxId.MoneyOut);
+                if (line.Contains("+₩") || line.Contains("−₩"))
+                {
+                    Play(IsLoss(line) ? SfxId.MoneyOut : SfxId.MoneyIn);
+                    return;
+                }
             }
         }
 

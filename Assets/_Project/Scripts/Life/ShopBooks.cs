@@ -11,11 +11,12 @@ namespace NthLife.Life
     {
         private readonly List<long> _years = new List<long>();
 
-        /// <summary>종류와 자리 운으로 만들어요.</summary>
-        public ShopBooks(ShopKind kind, double placeLuck)
+        /// <summary>종류, 자리 운, 자리로 만들어요.</summary>
+        public ShopBooks(ShopKind kind, double placeLuck, ShopSpot spot = ShopSpot.Commercial)
         {
             Kind = kind;
             PlaceLuck = placeLuck;
+            Spot = spot;
         }
 
         /// <summary>가게 종류예요.</summary>
@@ -23,6 +24,9 @@ namespace NthLife.Life
 
         /// <summary>자리 운이에요 (1이 보통). 문을 열 때 정해지고 안 바뀌어요.</summary>
         public double PlaceLuck { get; }
+
+        /// <summary>자리예요 (결정 701). 문을 열 때 고르고 안 바뀌어요.</summary>
+        public ShopSpot Spot { get; }
 
         /// <summary>단계예요 (0 작은 가게 ~ 3 브랜드).</summary>
         public int Stage { get; set; }
@@ -49,18 +53,27 @@ namespace NthLife.Life
         public IReadOnlyList<long> Years => _years;
 
         /// <summary>문을 열어요. 자리 운을 뽑아요.</summary>
-        public static ShopBooks Open(ShopKind kind, IRandom random)
+        public static ShopBooks Open(ShopKind kind, IRandom random, ShopSpot spot = ShopSpot.Commercial)
         {
             double place = ShopRules.Of(kind).Place;
             // 저장에 담는 자리(10억분의 1)까지만 써서 되살린 판과 같게 해요.
-            return new ShopBooks(kind, Math.Round(1 + place * (2 * random.NextDouble() - 1), 9));
+            return new ShopBooks(kind, Math.Round(1 + place * (2 * random.NextDouble() - 1), 9), spot);
         }
 
-        /// <summary>한 달 장사를 해요. 난수는 불경기, 흔들림 차례로 두 번 뽑아요. 순이익(적자는 음수)을 돌려줘요.</summary>
-        public long Month(int ability, IRandom random)
+        /// <summary>
+        /// 불경기와 흔들림을 차례로 뽑아(난수 두 번) 한 달 순이익을 셈해요. 올해 순이익·단골·적자 달은 안 바꿔요 (병역 해,
+        /// 결정 698).
+        /// </summary>
+        public long Roll(int ability, IRandom random)
         {
             Slump = ShopRules.Slumps(Slump, random.NextDouble());
-            long profit = ShopRules.Profit(Kind, Stage, PlaceLuck, ability, Slump, random.NextDouble());
+            return ShopRules.Profit(Kind, Stage, PlaceLuck, ability, Slump, random.NextDouble(), Spot);
+        }
+
+        /// <summary>한 달 장사를 해서 장부에 적어요. 순이익(적자는 음수)을 돌려줘요.</summary>
+        public long Month(int ability, IRandom random)
+        {
+            long profit = Roll(ability, random);
             YearProfit += profit;
             Regulars = Math.Max(0, Regulars + (profit >= 0 ? 1 : -1));
             LossStreak = profit < 0 ? LossStreak + 1 : 0;
@@ -95,9 +108,10 @@ namespace NthLife.Life
         }
 
         /// <summary>
-        /// 한 해를 마쳐요. 단골·지난해 순이익·가진 돈이 되면 한 단계 넓히고, 넓히는 데 든 돈을 돌려줘요 (없으면 0).
+        /// 한 해를 마쳐요. 단골·지난해 순이익·쓸 수 있는 돈(funds: 가진 돈 + 예금 + 주식, 결정 702)이 되면 한 단계 넓히고,
+        /// 넓히는 데 든 돈을 돌려줘요 (없으면 0).
         /// </summary>
-        public int CloseYear(long cash)
+        public int CloseYear(long funds)
         {
             long profit = YearProfit;
             _years.Add(profit);
@@ -108,7 +122,7 @@ namespace NthLife.Life
             }
 
             ShopStage next = ShopRules.StageOf(Stage + 1);
-            if (Regulars < next.Regulars || profit < next.MonthlyProfit * 12L || cash < next.Cost)
+            if (Regulars < next.Regulars || profit < next.MonthlyProfit * 12L || funds < next.Cost)
             {
                 return 0;
             }

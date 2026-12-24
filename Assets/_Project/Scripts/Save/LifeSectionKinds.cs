@@ -342,17 +342,20 @@ namespace NthLife.Save
     }
 
     /// <summary>
-    /// 직장 사건 일정·줄·떠 있는 사건(<c>life.pending_events</c>)을 담고 되살려요. 직장 세션의 <see cref="WorkSession.Events"/>에
-    /// 넣으니 직장(<see cref="WorkSection"/>) 다음 차례예요 (S14). 직장이 없는데 사건이 있으면 InvalidOperationException이에요.
+    /// 지금 일의 사건 일정·줄·떠 있는 사건(<c>life.pending_events</c>)을 담고 되살려요. 장사 중인 가게면 가게의
+    /// <see cref="ShopSession.Events"/>, 아니면 직장의 <see cref="WorkSession.Events"/>예요. 직장(<see cref="WorkSection"/>)과
+    /// 가게(<see cref="ShopSection"/>) 다음 차례예요 (S14). 둘 다 없는데 사건이 있으면 InvalidOperationException이에요.
     /// </summary>
     public sealed class EventsSection : ILifeSection
     {
         private readonly Func<WorkSession> _current;
+        private readonly Func<ShopSession> _shop;
 
-        /// <summary>지금 직장(없으면 null)을 돌려주는 함수를 받아요.</summary>
-        public EventsSection(Func<WorkSession> current)
+        /// <summary>지금 직장(없으면 null)과 지금 가게(없으면 null)를 돌려주는 함수를 받아요.</summary>
+        public EventsSection(Func<WorkSession> current, Func<ShopSession> shop = null)
         {
             _current = current ?? throw new ArgumentNullException(nameof(current));
+            _shop = shop;
         }
 
         /// <inheritdoc />
@@ -361,17 +364,17 @@ namespace NthLife.Save
         /// <inheritdoc />
         public void Capture(LifeData life)
         {
-            WorkSession work = _current();
-            life.pending_events = work != null ? work.Events.ToSave() : new WorkEventsSaveData();
+            WorkEvents events = Current();
+            life.pending_events = events != null ? events.ToSave() : new WorkEventsSaveData();
         }
 
         /// <inheritdoc />
         public void Restore(LifeData life)
         {
-            WorkSession work = _current();
-            if (work != null)
+            WorkEvents events = Current();
+            if (events != null)
             {
-                work.Events.Restore(life.pending_events);
+                events.Restore(life.pending_events);
                 return;
             }
 
@@ -380,6 +383,12 @@ namespace NthLife.Save
             {
                 throw new InvalidOperationException("직장이 없는데 직장 사건이 저장되어 있어요.");
             }
+        }
+
+        private WorkEvents Current()
+        {
+            ShopSession shop = _shop?.Invoke();
+            return shop != null && shop.IsRunning ? shop.Events : _current()?.Events;
         }
     }
 

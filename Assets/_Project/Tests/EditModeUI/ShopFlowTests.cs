@@ -14,20 +14,21 @@ using static NthLife.UI.Tests.EndingFlowTests;
 namespace NthLife.UI.Tests
 {
     // 자영업의 화면 흐름이에요 (게시판 13, 결정 655). 카드는 직장과 같은 창을 써요.
-    public sealed class ShopFlowTests
+    public sealed partial class ShopFlowTests
     {
         private const double Usual = 0.5; // 흔들림도 불경기도 없어요
         private const double Slump = 0.0; // 늘 불경기라 적자예요
 
         private const string PickTitle = "어떤 가게를 열까요?";
+        private const string SpotTitle = "어디에 열까요?";
         private const string YearTitle = "올해 장사 결산";
         private const string MoveTitle = "독립할까요?";
         private const string LossTitle = "여섯 달 이어 적자예요";
 
         // 진로에서 자영업을 골라 취준 해를 마친 판이에요. 돈은 4,000만 원이에요.
-        private static TownRig AtPick(double roll, out JobPlay jobs, bool graduated = false)
+        private static TownRig AtPick(double roll, out JobPlay jobs, bool graduated = false, string gender = "female")
         {
-            jobs = graduated ? JobPlay.Graduated("female", 0.0) : JobPlay.HighSchoolOnly("female", 0.0);
+            jobs = graduated ? JobPlay.Graduated(gender, 0.0) : JobPlay.HighSchoolOnly(gender, 0.0);
             jobs.Job.ShopUnlocked = true;
             jobs.Job.ChooseCareer(Career.Shop);
             for (var i = 0; i < GameCalendar.SlotsPerYear; i++)
@@ -37,9 +38,17 @@ namespace NthLife.UI.Tests
 
             TownRig rig = TownRig.WithPlay(jobs);
             rig.Set("_shopRandom", new ConstantRandom(roll));
+            rig.Set("_shopEventRandom", new ConstantRandom(roll)); // 가게 사건 날짜도 고정해요
             jobs.School.AddMoney(40_000_000 - jobs.School.Money);
             rig.Call("NextSlot");
             return rig;
+        }
+
+        // 종류를 고른 다음 자리를 골라요 (결정 701). 첫 단추를 누르는 시험 도구에 맡기면 골목이 되니 늘 자리를 눌러요.
+        private static void PickShop(TownRig rig, string kind, string spot = "상가")
+        {
+            Click(rig, kind);
+            Click(rig, spot);
         }
 
         private static void PlayUntil(TownRig rig, string title)
@@ -49,13 +58,15 @@ namespace NthLife.UI.Tests
         }
 
         // 조건이 될 때까지 하루씩 지나요. 게이지는 가득 채워 입원 칸이 끼지 않게 하고, 다른 안내는 첫 단추로 닫아요.
+        // 연말 업무함은 [모두 정리]로 닫아요 (일을 열면 돈이 바뀌어요).
         private static void PlayUntil(TownRig rig, Func<bool> done)
         {
             for (var i = 0; i < 3000 && !done(); i++)
             {
                 if (Title(rig) != null)
                 {
-                    Click(rig, Buttons(rig)[0]);
+                    string[] buttons = Buttons(rig);
+                    Click(rig, buttons.Contains("모두 정리") ? "모두 정리" : buttons[0]);
                 }
 
                 foreach (GaugeType type in GaugeTypes.Survival)
@@ -108,13 +119,13 @@ namespace NthLife.UI.Tests
             }
         }
 
-        // 못 고를 때는 까닭을 적어요: 병역 전이거나, 가게를 이미 한 번 열었어요.
+        // 못 고를 때는 까닭을 적어요: 남은 가게 빚이 있어요 (결정 694). 병역 전에도 열 수 있어요 (결정 697).
         [Test]
         public void CareerPickSaysWhyTheShopIsClosed()
         {
             JobPlay male = JobPlay.HighSchoolOnly("male");
             male.Job.ShopUnlocked = true;
-            Assert.That(Locked(male), Does.Contain("자영업 · 병역을 마치면 열려요"));
+            Assert.That(Locked(male), Has.None.StartsWith("자영업"));
 
             JobPlay again = JobPlay.HighSchoolOnly("female");
             again.Job.ShopUnlocked = true;
@@ -126,7 +137,10 @@ namespace NthLife.UI.Tests
 
             again.Job.OpenShop();
             again.Job.LeaveShop();
-            Assert.That(Locked(again), Does.Contain("자영업 · 가게는 한 번만 열 수 있어요"));
+            Assert.That(Locked(again), Has.None.StartsWith("자영업"), "다시 열 수 있어요 (결정 696)");
+
+            again.Job.ShopOwed = () => 1;
+            Assert.That(Locked(again), Does.Contain("자영업 · 남은 가게 빚을 갚아야 열려요"));
         }
 
         private static List<string> Locked(JobPlay play) =>
@@ -147,12 +161,47 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 자리를 고르기 전에는 돈도 가게도 그대로예요. 되돌아가거나 이어 하면 종류부터 다시 골라요 (결정 701, R7).
+        [Test]
+        public void PickingAKindAsksForTheSpotBeforeSpendingAnything()
+        {
+            using (TownRig rig = AtPick(Usual, out JobPlay jobs))
+            {
+                Click(rig, "카페");
+
+                Assert.That(Title(rig), Is.EqualTo(SpotTitle));
+                Assert.That(Buttons(rig), Is.EqualTo(new[] { "골목", "상가", "역세권", "다시 고를게요" }));
+                Assert.That((Shop(rig), rig.Session.Money, jobs.Job.Phase),
+                    Is.EqualTo(((ShopSession)null, 40_000_000L, JobPhase.Preparing)));
+                AssertCardComesBack(rig, PickTitle);
+                Click(rig, "다시 고를게요");
+                Assert.That(Title(rig), Is.EqualTo(PickTitle));
+                Assert.That((Shop(rig), rig.Session.Money), Is.EqualTo(((ShopSession)null, 40_000_000L)));
+            }
+        }
+
+        [TestCase("골목", ShopSpot.Alley)]
+        [TestCase("역세권", ShopSpot.Station)]
+        public void TheYearEndCardNamesThePickedSpot(string label, ShopSpot spot)
+        {
+            using (TownRig rig = AtPick(Usual, out _))
+            {
+                PickShop(rig, "카페", label);
+                Assert.That(Shop(rig).Books.Spot, Is.EqualTo(spot));
+
+                PlayUntil(rig, YearTitle);
+
+                Assert.That(Message(rig), Does.StartWith($"카페 · 작은 가게 · {label}"));
+                AssertCardComesBack(rig, YearTitle);
+            }
+        }
+
         [Test]
         public void OpeningStartsFinanceAndSurvivesReload()
         {
             using (TownRig rig = AtPick(Usual, out _))
             {
-                Click(rig, "카페");
+                PickShop(rig, "카페");
                 Click(rig, "본가에 남기");
 
                 Assert.That((Shop(rig).State, rig.Loop.Slot != null, Finance(rig) != null),
@@ -172,7 +221,7 @@ namespace NthLife.UI.Tests
         {
             using (TownRig rig = AtPick(Usual, out _))
             {
-                Click(rig, "공방");
+                PickShop(rig, "공방");
                 rig.StepMap();
                 rig.Frame(0f);
 
@@ -189,7 +238,7 @@ namespace NthLife.UI.Tests
             using (TownRig rig = AtPick(Usual, out JobPlay jobs, true))
             {
                 jobs.Univ.Loan.Borrow(3_000_000);
-                Click(rig, "공방");
+                PickShop(rig, "공방");
                 PlayUntil(rig, "올해 장사 결산");
                 Click(rig, "확인");
                 int left = rig.Get<ShopSession>("_shop").StudentLoan.Balance;
@@ -208,7 +257,7 @@ namespace NthLife.UI.Tests
         {
             using (TownRig rig = AtPick(Usual, out _))
             {
-                Click(rig, "카페");
+                PickShop(rig, "카페");
 
                 PlayUntil(rig, YearTitle);
 
@@ -224,7 +273,7 @@ namespace NthLife.UI.Tests
         {
             using (TownRig rig = AtPick(Slump, out JobPlay jobs))
             {
-                Click(rig, "카페");
+                PickShop(rig, "카페");
                 FinanceSession finance = Finance(rig);
                 Assert.That(finance.PutDeposit(1_000_000), Is.True);
 
@@ -276,7 +325,7 @@ namespace NthLife.UI.Tests
         {
             using (TownRig rig = AtPick(Usual, out _))
             {
-                Click(rig, "카페");
+                PickShop(rig, "카페");
                 Shop(rig).Books.Stage = 3; // 브랜드
                 PlayUntil(rig, "엔딩 조건을 채웠어요");
                 Assert.That(Message(rig), Does.StartWith("우리 동네 브랜드"));
@@ -310,7 +359,7 @@ namespace NthLife.UI.Tests
         {
             using (TownRig rig = AtPick(Usual, out _))
             {
-                Click(rig, "카페");
+                PickShop(rig, "카페");
 
                 Assert.That(Title(rig), Is.EqualTo(MoveTitle));
                 Assert.That(rig.Get<LifeCoins>("_coins").ForMoment(CoinMoment.Hired), Is.EqualTo(LifeCoins.MomentBonus),
@@ -325,7 +374,7 @@ namespace NthLife.UI.Tests
         {
             using (TownRig rig = AtPick(Usual, out JobPlay jobs))
             {
-                Click(rig, "카페");
+                PickShop(rig, "카페");
                 PlayUntil(rig, YearTitle);
                 ShopBooks books = Shop(rig).Books;
                 books.Restore(false, 0, true, false, new List<long>(books.Years));
@@ -353,7 +402,7 @@ namespace NthLife.UI.Tests
         {
             using (TownRig rig = AtPick(Usual, out _))
             {
-                Click(rig, "카페");
+                PickShop(rig, "카페");
                 if (midYear)
                 {
                     PlayUntil(rig, () => !rig.Session.IsYearComplete);
@@ -374,7 +423,7 @@ namespace NthLife.UI.Tests
         {
             using (TownRig rig = AtPick(Slump, out _))
             {
-                Click(rig, "카페");
+                PickShop(rig, "카페");
                 Assert.That(Finance(rig).PutDeposit(30_000_000), Is.True);
                 rig.Session.AddMoney(-rig.Session.Money);
                 PlayUntil(rig, LossTitle);
@@ -406,7 +455,7 @@ namespace NthLife.UI.Tests
         {
             using (TownRig rig = AtPick(Usual, out _))
             {
-                Click(rig, "카페");
+                PickShop(rig, "카페");
                 Assert.That(Private<PhoneStage>(rig.Controller, "CurrentPhoneStage"), Is.EqualTo(PhoneStage.Free));
                 Button[] places = Private<Button[]>(rig.Map, "_places");
                 Assert.That(places.Select(p => p.gameObject.activeSelf),
@@ -437,7 +486,7 @@ namespace NthLife.UI.Tests
         {
             using (TownRig rig = AtPick(roll, out _))
             {
-                Click(rig, "카페");
+                PickShop(rig, "카페");
                 rig.Session.AddMoney(-rig.Session.Money);
 
                 PlayUntil(rig, () => Shop(rig).Startup.MonthsLeft == 59);
@@ -452,7 +501,7 @@ namespace NthLife.UI.Tests
         {
             using (TownRig rig = AtPick(Usual, out _))
             {
-                Click(rig, "카페");
+                PickShop(rig, "카페");
                 var presenter = rig.Get<PrototypePresenter>("_presenter");
                 presenter.Snapshot();
                 int slot = rig.Session.SlotsDone % GameCalendar.SlotsPerYear;
@@ -478,7 +527,7 @@ namespace NthLife.UI.Tests
         {
             using (TownRig rig = AtPick(Usual, out _))
             {
-                Click(rig, "카페");
+                PickShop(rig, "카페");
                 Shop(rig).Close();
                 Shop(rig).Startup.PayOff(Shop(rig).Startup.Balance);
                 int slot = rig.Session.SlotsDone % GameCalendar.SlotsPerYear;
@@ -491,16 +540,18 @@ namespace NthLife.UI.Tests
             }
         }
 
-        [Test]
-        public void ExpandingSaysSoWithTheCost()
+        // 값이 없는 단골집 확장도 알려요. "−₩0"은 안 붙여요 (결정 704).
+        [TestCase(1, 84, "가게를 넓혔어요 (2호점) −₩20,000,000")]
+        [TestCase(0, 36, "가게를 넓혔어요 (단골집)")]
+        public void ExpandingSaysSo(int stage, int regulars, string line)
         {
             using (TownRig rig = AtPick(Usual, out _))
             {
-                Click(rig, "카페");
+                PickShop(rig, "카페");
                 PlayUntil(rig, YearTitle);
                 ShopBooks books = Shop(rig).Books;
-                books.Stage = 1;
-                books.Regulars = 84;
+                books.Stage = stage;
+                books.Regulars = regulars;
                 books.YearProfit = 43_200_000;
                 rig.Session.AddMoney(30_000_000);
                 Hud(rig).DropFloat(); // 시험에서는 앞 월급날 글자가 시간이 지나도 안 사라져요
@@ -517,7 +568,89 @@ namespace NthLife.UI.Tests
                     return false;
                 });
 
-                Assert.That(Hud(rig).MoneyFloatText, Is.EqualTo("가게를 넓혔어요 (2호점) −₩20,000,000"));
+                Assert.That(Hud(rig).MoneyFloatText, Is.EqualTo(line));
+            }
+        }
+
+        // 공방은 늘 불경기면 넷째 달에 빚이 창업 자금을 넘어요. 예금을 깨고 장사를 이어 가며 알려 줘요 (결정 702).
+        private static FinanceSession BrokeWorkshopWithDeposit(TownRig rig)
+        {
+            PickShop(rig, "공방");
+            Click(rig, "본가에 남기");
+            Assert.That(Finance(rig).PutDeposit(30_000_000), Is.True);
+            rig.Session.AddMoney(-rig.Session.Money);
+            return Finance(rig);
+        }
+
+        private const string Broke = "예금·주식 ₩";
+
+        [Test]
+        public void DebtOverTheLineBreaksTheDepositAndSaysSo()
+        {
+            using (TownRig rig = AtPick(Slump, out _))
+            {
+                FinanceSession finance = BrokeWorkshopWithDeposit(rig);
+
+                PlayUntil(rig, () =>
+                {
+                    if (Hud(rig).MoneyFloatText.StartsWith(Broke))
+                    {
+                        return true;
+                    }
+
+                    Hud(rig).DropFloat();
+                    return false;
+                });
+
+                Assert.That(Hud(rig).MoneyFloatText, Does.EndWith("으로 메웠어요"));
+                Assert.That((Shop(rig).State, finance.Deposit.Balance < 30_000_000),
+                    Is.EqualTo((ShopState.Open, true)));
+            }
+        }
+
+        [Test]
+        public void OfflineSummarySaysTheDepositWasBroken()
+        {
+            using (TownRig rig = AtPick(Slump, out _))
+            {
+                FinanceSession finance = BrokeWorkshopWithDeposit(rig);
+                var clock = (FakeClock)rig.Get<Core.IClock>("_clock");
+
+                rig.Call("OnApplicationPause", true);
+                clock.UtcNow = clock.UtcNow.AddHours(8);
+                rig.Call("OnApplicationPause", false);
+
+                string popup = string.Join("\n", rig.Get<FamilyEventPopup>("_familyEvent")
+                    .GetComponentsInChildren<TMPro.TMP_Text>().Select(text => text.text));
+                Assert.That(popup, Does.Contain(Broke));
+                Assert.That(finance.Deposit.Balance, Is.LessThan(30_000_000));
+            }
+        }
+
+        // 가게가 돈 세션보다 먼저 되살아나도 이어 한 판의 확장은 예금을 써요.
+        [Test]
+        public void ResumedShopExpandsWithTheDeposit()
+        {
+            using (TownRig rig = AtPick(Usual, out _))
+            {
+                PickShop(rig, "카페");
+                PlayUntil(rig, YearTitle);
+                rig.Session.AddMoney(25_000_000 - rig.Session.Money);
+                Assert.That(Finance(rig).PutDeposit(25_000_000), Is.True);
+                ShopBooks books = Shop(rig).Books;
+                books.Stage = 1;
+                books.Regulars = 84;
+                books.YearProfit = 43_200_000;
+                rig.Call("SaveLife");
+
+                using (TownRig again = TownRig.Resumed(rig.Files))
+                {
+                    PlayUntil(again, YearTitle);
+                    Click(again, "확인");
+
+                    Assert.That((Shop(again).Books.Stage, Finance(again).Deposit.Balance),
+                        Is.EqualTo((2, 5_000_000L)));
+                }
             }
         }
 
@@ -526,7 +659,7 @@ namespace NthLife.UI.Tests
         {
             using (TownRig rig = AtPick(Slump, out _))
             {
-                Click(rig, "카페");
+                PickShop(rig, "카페");
                 Click(rig, "본가에 남기");
                 var clock = (FakeClock)rig.Get<Core.IClock>("_clock");
 

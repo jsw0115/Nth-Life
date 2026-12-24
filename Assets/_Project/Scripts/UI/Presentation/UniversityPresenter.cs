@@ -163,10 +163,11 @@ namespace NthLife.UI
         public static FamilyPopupData Enlisted() =>
             Card("입대했어요", "한 해 동안 복무해요. 그동안에는 장소를 고를 수 없어요.");
 
-        /// <summary>전역 카드. 병역 한 해가 끝나면 어느 길에서든 보여 줘요 (게시판 71).</summary>
-        public FamilyPopupData Discharged() => Card("전역했어요",
+        /// <summary>전역 카드. 병역 한 해가 끝나면 어느 길에서든 보여 줘요 (게시판 71). shopClosed면 병역 중에 닫힌 가게를 알려요.</summary>
+        public FamilyPopupData Discharged(bool shopClosed = false) => Card("전역했어요",
             $"병역을 마쳤어요 · {WonChange(UniversityRules.MilitaryPay)}\n"
-            + $"체력 최대치 {UiText.Signed(UniversityRules.MilitaryStaminaMax)} · 최대 {_session.MaxOf(GaugeType.Stamina)}");
+            + $"체력 최대치 {UiText.Signed(UniversityRules.MilitaryStaminaMax)} · 최대 {_session.MaxOf(GaugeType.Stamina)}"
+            + (shopClosed ? "\n그사이 가게는 빚 때문에 문을 닫았어요" : string.Empty));
 
         /// <summary>
         /// 기간의 from일 뒤부터 to일까지 지나며 만난 마지막 카드(엽서·첫 휴가)예요. 없으면 null. 여러 날을 건너뛰어도 마지막 것만

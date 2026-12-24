@@ -22,7 +22,20 @@ namespace NthLife.Life
             }
 
             life.shop_state = (int)State;
+            BooksToSave(life);
+            life.shop_loan_balance = Startup.Balance;
+            life.shop_loan_months = Startup.MonthsLeft;
+            life.shop_debt = Debt;
+            life.shop_start_slot = _startSlot;
+            life.shop_months = _months;
+            life.shop_repay = RepayPercent == WorkRules.DefaultRepayPercent ? 0 : RepayPercent; // 0은 기본(10%)
+            InboxToSave(life);
+        }
+
+        private void BooksToSave(LifeData life)
+        {
             life.shop_kind = (int)Books.Kind;
+            life.shop_spot = (int)Books.Spot;
             life.shop_place_ppb = (int)Math.Round(Books.PlaceLuck * PlaceScale);
             life.shop_stage = Books.Stage;
             life.shop_regulars = Books.Regulars;
@@ -31,12 +44,6 @@ namespace NthLife.Life
             life.shop_loss_streak = Books.LossStreak;
             life.shop_loss_card = Books.LossCard;
             life.shop_years = new List<long>(Books.Years);
-            life.shop_loan_balance = Startup.Balance;
-            life.shop_loan_months = Startup.MonthsLeft;
-            life.shop_debt = Debt;
-            life.shop_start_slot = _startSlot;
-            life.shop_months = _months;
-            life.shop_repay = RepayPercent == WorkRules.DefaultRepayPercent ? 0 : RepayPercent; // 0은 기본(10%)
         }
 
         /// <summary>
@@ -52,7 +59,7 @@ namespace NthLife.Life
 
             var kind = (ShopKind)life.shop_kind;
             var state = (ShopState)life.shop_state;
-            var books = new ShopBooks(kind, life.shop_place_ppb / PlaceScale)
+            var books = new ShopBooks(kind, life.shop_place_ppb / PlaceScale, (ShopSpot)life.shop_spot)
             {
                 Stage = life.shop_stage, Regulars = life.shop_regulars, YearProfit = life.shop_year_profit,
             };
@@ -66,6 +73,7 @@ namespace NthLife.Life
             _startSlot = life.shop_start_slot;
             _months = life.shop_months;
             RepayPercent = life.shop_repay == 0 ? WorkRules.DefaultRepayPercent : life.shop_repay;
+            RestoreInbox(life);
             if (IsRunning || state == ShopState.Retired)
             {
                 Attach();
@@ -76,13 +84,14 @@ namespace NthLife.Life
         {
             bool shape = life.shop_state > (int)ShopState.NotOpened && life.shop_state <= (int)ShopState.Retired
                 && Enum.IsDefined(typeof(ShopKind), life.shop_kind) && life.shop_years != null
+                && Enum.IsDefined(typeof(ShopSpot), life.shop_spot)
                 && life.shop_place_ppb > 0 && life.shop_stage >= 0 && life.shop_stage < ShopRules.StageCount;
             bool counts = life.shop_regulars >= 0 && life.shop_loss_streak >= 0
                 && life.shop_loss_streak <= MaxSavedLossStreak && life.shop_debt >= 0 && life.shop_months >= 0
                 && life.shop_start_slot >= 0 && life.shop_start_slot <= _school.SlotsDone
                 && (life.shop_repay == 0 || WorkRules.IsRepayPercent(life.shop_repay));
             bool working = life.shop_state != (int)ShopState.Left;
-            return shape && counts && (!working || _school.IsWorkPhase);
+            return shape && counts && IsInboxValid(life) && (!working || _school.IsWorkPhase);
         }
     }
 }

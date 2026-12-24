@@ -12,6 +12,14 @@ namespace NthLife.Life
         Workshop,
     }
 
+    /// <summary>가게 자리예요 (결정 701). 저장에 숫자로 적으니 새 값은 맨 끝에만 더해요. 0(상가)은 예전 저장이에요.</summary>
+    public enum ShopSpot
+    {
+        Commercial,
+        Alley,
+        Station,
+    }
+
     /// <summary>가게 한 종류의 값이에요 (수치초안 8-1장 자영업 표, 원).</summary>
     public sealed class ShopInfo
     {
@@ -83,6 +91,33 @@ namespace NthLife.Life
         /// <summary>이만큼 이어서 적자면 계속할지 물어요.</summary>
         public const int AskMonths = 6;
 
+        /// <summary>결산 때 나이(다음 해 나이)가 이 이상인 병역 전 주인은 입대를 미룰 수 없어요. 초안 (결정 697).</summary>
+        public const int EnlistAge = 28;
+
+        /// <summary>병역 해에 주인이 받는 흑자 몫(%)이에요. 초안 (결정 698).</summary>
+        public const int ServicePercent = 30;
+
+        /// <summary>한 해에 가게 사건 하나가 오는 수예요. 셋이라 한 해 6번이에요. 초안 (결정 699).</summary>
+        public const int EventsPerKind = 2;
+
+        /// <summary>단체 손님을 받으면 더 버는 몫(기본 월 매출의 %)이에요. 초안 (결정 700).</summary>
+        public const int GroupPercent = 8;
+
+        /// <summary>단체 손님의 체력 변화예요. 초안 (결정 700).</summary>
+        public const int GroupStamina = -8;
+
+        /// <summary>새 거래처를 찾아 아끼는 몫(기본 월 매출의 %)이에요. 초안 (결정 700).</summary>
+        public const int SupplyPercent = 4;
+
+        /// <summary>새 거래처를 찾는 멘탈 변화예요. 초안 (결정 700).</summary>
+        public const int SupplyMental = -4;
+
+        /// <summary>아르바이트생을 뽑는 돈이에요. 초안 (결정 700).</summary>
+        public const int HireCost = 500_000;
+
+        /// <summary>아르바이트생을 뽑으면 얻는 체력이에요. 초안 (결정 700).</summary>
+        public const int HireStamina = 8;
+
         /// <summary>문을 열 때 정해지는 자리 운과 달마다의 순이익에 쓰는 흔들림 폭이에요.</summary>
         public const double Noise = 0.1;
 
@@ -127,6 +162,12 @@ namespace NthLife.Life
             },
         };
 
+        // 자리마다의 매출·월세 배율이에요. ShopSpot 차례(상가·골목·역세권)예요. 초안 · 결정 701
+        private static readonly (double Sales, double Rent)[] s_spots = { (1.0, 1.0), (0.75, 0.68), (1.35, 1.45) };
+
+        /// <summary>그 자리의 매출·월세 배율이에요.</summary>
+        public static (double Sales, double Rent) SpotOf(ShopSpot spot) => s_spots[(int)spot];
+
         /// <summary>단계 수예요.</summary>
         public static int StageCount => s_stages.Length;
 
@@ -154,18 +195,48 @@ namespace NthLife.Life
         /// <summary>빚이 창업 자금만큼 쌓였는지예요. 그러면 묻지 않고 접어요 (결정 655).</summary>
         public static bool OverDebt(ShopKind kind, long debt) => debt >= Of(kind).Cost;
 
+        /// <summary>가게 업무함 사건인지예요 (결정 699).</summary>
+        public static bool IsShopEvent(WorkEventKind kind) =>
+            kind == WorkEventKind.GroupGuests || kind == WorkEventKind.SupplyPrice || kind == WorkEventKind.PartTimer;
+
+        /// <summary>그 단계·자리의 기본 월 매출이에요. 운·능력·불경기는 안 봐요 (Ruling R6).</summary>
+        public static int BaseSales(ShopKind kind, int stage, ShopSpot spot) =>
+            (int)Math.Round(Of(kind).Sales * StageOf(stage).Sales * SpotOf(spot).Sales);
+
+        /// <summary>
+        /// 가게 사건을 하면 바뀌는 돈(원)과 게이지예요. late(업무함에서 늦게)면 이로운 값만 절반이에요 (E-02, 결정 700).
+        /// </summary>
+        public static (int money, GaugeType gauge, int change) EventEffect(WorkEventKind kind, int sales, bool late)
+        {
+            switch (kind)
+            {
+                case WorkEventKind.GroupGuests:
+                    int earned = WorkRules.Gain(WorkRules.Share(sales, GroupPercent), late);
+                    return (earned, GaugeType.Stamina, GroupStamina);
+                case WorkEventKind.SupplyPrice:
+                    int saved = WorkRules.Gain(WorkRules.Share(sales, SupplyPercent), late);
+                    return (saved, GaugeType.Mental, SupplyMental);
+                case WorkEventKind.PartTimer:
+                    return (-HireCost, GaugeType.Stamina, WorkRules.Gain(HireStamina, late));
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(kind), kind, "가게 사건이 아니에요.");
+            }
+        }
+
         /// <summary>
         /// 한 달 순이익이에요. roll은 0~1 난수로 흔들림을 정해요 (0.5면 흔들림 없음). 적자면 음수예요.
         /// </summary>
-        public static long Profit(ShopKind kind, int stage, double placeLuck, int ability, bool slump, double roll)
+        public static long Profit(ShopKind kind, int stage, double placeLuck, int ability, bool slump, double roll,
+            ShopSpot spot = ShopSpot.Commercial)
         {
             ShopInfo shop = Of(kind);
             ShopStage step = StageOf(stage);
+            (double sales, double rent) = SpotOf(spot);
             double skill = placeLuck * (1 + (ability - 50) * AbilityStep);
             double wave = 1 + Noise * (2 * roll - 1);
             double cut = slump ? 1 - shop.Slump * step.Slump : 1;
-            double margin = shop.Sales * step.Sales * skill * wave * cut * (1 - shop.Material);
-            return (long)Math.Round(margin - shop.Rent * step.Rent);
+            double margin = shop.Sales * step.Sales * sales * skill * wave * cut * (1 - shop.Material);
+            return (long)Math.Round(margin - shop.Rent * step.Rent * rent);
         }
 
         /// <summary>이번 달이 불경기인지 뽑아요. 지난달이 불경기면 이어지기 쉬워요.</summary>
@@ -173,6 +244,9 @@ namespace NthLife.Life
 
         /// <summary>한 달 생활비예요. 순이익의 70%이고, 적게 벌거나 적자인 달에도 최저임금의 70%는 써요.</summary>
         public static int Living(long profit) => WorkRules.LivingCost((int)Math.Max(profit, FloorPay));
+
+        /// <summary>병역 해의 한 달 내 몫이에요. 흑자의 <see cref="ServicePercent"/>%이고 적자 달은 0이에요 (결정 698).</summary>
+        public static long ServicePay(long profit) => (long)Math.Round(Math.Max(0L, profit) * ServicePercent / 100.0);
 
         /// <summary>노후에 쓰는 기준 월급이에요: 마지막 세 해의 한 달 평균 순이익, 하한은 최저임금 월 환산액이에요.</summary>
         public static int BasePay(IReadOnlyList<long> yearProfits)

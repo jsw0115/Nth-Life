@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace NthLife.UI
 {
@@ -16,6 +17,8 @@ namespace NthLife.UI
 
         public const float Margin = 6f;
 
+        private const float BadgeMinFontSize = 10f; // "폰 30"이 줄어드는 가장 작은 크기 (초안, 결정 704)
+        private const float BadgeSidePadding = 3f; // 배지 글자 양옆 여백 (시안 단위, 초안, 결정 704)
         private const float PictureHeight = 90f;
         private const float ShakeSeconds = 0.6f;
         private const float ShakeDegrees = 8f;
@@ -125,6 +128,11 @@ namespace NthLife.UI
             button.sizeDelta = new Vector2(UiFactory.Px(ButtonSize), UiFactory.Px(ButtonSize));
             button.anchoredPosition = new Vector2(-UiFactory.Px(Margin), UiFactory.Px(Margin));
             _open.OnClick(() => Opened?.Invoke());
+
+            // 두 자리 수 배지도 한 줄이게 줄여요. 두 줄이면 "폰" 위가 잘려요 (결정 704).
+            UiFactory.ShrinkToFit(UiFactory.NoWrap(button.GetComponentInChildren<TextMeshProUGUI>()), BadgeMinFontSize);
+            int side = Mathf.RoundToInt(UiFactory.Px(BadgeSidePadding));
+            button.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(side, side, 0, 0);
         }
 
         private void BuildPanel(UiFactory ui, RectTransform root)

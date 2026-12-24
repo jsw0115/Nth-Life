@@ -220,6 +220,71 @@ namespace NthLife.Tests
             AssertPrepYear();
         }
 
+        // 결정 693·703: 사직한 사람은 사직 전 진로와 자영업만 골라요. 가게를 접어도 사직 전 진로로만 돌아와요.
+        [Test]
+        public void ResignedPicksTheSameCareerOrAShop()
+        {
+            RejoinedWithShop();
+            Assert.That(Choices(), Is.EqualTo((true, false, true)), "회사원, 개발자, 자영업");
+            _job.ChooseCareer(Career.Shop);
+            PrepYear();
+            _job.OpenShop();
+            _job.LeaveShop();
+
+            Assert.That((_job.FixedCareer, Choices()), Is.EqualTo((Career.Office, (true, false, true))));
+            Assert.Throws<ArgumentException>(() => _job.ChooseCareer(Career.Developer));
+            _job.ChooseCareer(Career.Office);
+            Assert.That((_job.Phase, _job.Career), Is.EqualTo((JobPhase.Preparing, Career.Office)));
+        }
+
+        // 사직 전 진로는 저장해요. 지금 진로와 같으면 빈 칸(0)이라 옛 세이브와 같아요.
+        [Test]
+        public void ResignedCareerSurvivesSaving()
+        {
+            RejoinedWithShop();
+            Assert.That(_job.ToSave().resigned_career, Is.Zero);
+            _job.ChooseCareer(Career.Shop);
+
+            var restored = new JobSearchSession(_school, null, null, TestData.Bank(), new FakeRandom());
+            restored.Restore(_job.ToSave());
+
+            Assert.That((restored.Career, restored.FixedCareer, restored.CareerFixed),
+                Is.EqualTo((Career.Shop, Career.Office, true)));
+        }
+
+        // 결정 694·696: 남은 가게 빚이 있으면 못 열고, 다 갚으면 몇 번이든 다시 열어요.
+        [Test]
+        public void ShopWaitsUntilTheMoneyIsPaid()
+        {
+            RejoinedWithShop();
+            long owed = 1;
+            _job.ShopOwed = () => owed;
+            Assert.That((_job.CanChoose(Career.Shop), _job.OwesShopMoney), Is.EqualTo((false, true)));
+            Assert.Throws<ArgumentException>(() => _job.ChooseCareer(Career.Shop));
+
+            owed = 0;
+            for (var i = 0; i < 2; i++)
+            {
+                _job.ChooseCareer(Career.Shop);
+                PrepYear();
+                _job.OpenShop();
+                _job.LeaveShop();
+            }
+
+            Assert.That(_job.CanChoose(Career.Shop), Is.True);
+        }
+
+        private void RejoinedWithShop()
+        {
+            Hired();
+            ResignFromWork();
+            _job.Rejoin(4);
+            _job.ShopUnlocked = true;
+        }
+
+        private (bool, bool, bool) Choices() => (_job.CanChoose(Career.Office), _job.CanChoose(Career.Developer),
+            _job.CanChoose(Career.Shop));
+
         // 이직·재취업으로 입사 기록이 바뀌거나 비어도 첫 입사 기록은 그대로예요 (WU-03 최종 리뷰).
         [Test]
         public void FirstHireStays()

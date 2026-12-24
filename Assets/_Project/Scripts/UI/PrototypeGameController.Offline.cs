@@ -120,7 +120,7 @@ namespace NthLife.UI
 
         private OfflineRun NewOfflineRun(IOfflineHost host)
         {
-            var run = new OfflineRun(_loop, _session, _work, host);
+            var run = new OfflineRun(_loop, _session, _work, host, _shop);
             run.SlotBegan += _presenter.Snapshot; // 화면처럼 용돈을 받은 뒤부터 바뀐 값을 재요 (StartSlot)
             return run;
         }
@@ -136,7 +136,7 @@ namespace NthLife.UI
             _offlineLiving = 0;
             _offlineSubsidy = 0;
             _offlineBenefit = 0;
-            _offlineShop = 0;
+            _offlineShop = _offlineReserve = 0;
             _offlineDebt = _shop?.Debt ?? 0;
             try
             {
@@ -158,11 +158,7 @@ namespace NthLife.UI
         private void AddHousingLines(OfflineReport report)
         {
             InsertLivingLine(report);
-            string shop = ShopPresenter.ChangeLine(_offlineShop, (_shop?.Debt ?? 0) - _offlineDebt);
-            if (shop.Length > 0)
-            {
-                report.Lines.Insert(0, shop);
-            }
+            InsertShopLines(report);
 
             if (_offlineRepaid > 0)
             {
@@ -179,6 +175,21 @@ namespace NthLife.UI
             if (_offlineBenefit > 0)
             {
                 report.Lines.Insert(0, OfflinePresenter.BenefitLine(_offlineBenefit));
+            }
+        }
+
+        // 가게로 늘거나 준 돈 줄이고, 그 뒤가 깬 예금·주식 줄이에요.
+        private void InsertShopLines(OfflineReport report)
+        {
+            if (_offlineReserve > 0)
+            {
+                report.Lines.Insert(0, ShopPresenter.ReserveLine(_offlineReserve));
+            }
+
+            string shop = ShopPresenter.ChangeLine(_offlineShop, (_shop?.Debt ?? 0) - _offlineDebt);
+            if (shop.Length > 0)
+            {
+                report.Lines.Insert(0, shop);
             }
         }
 

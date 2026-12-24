@@ -367,6 +367,7 @@ namespace NthLife.UI
             _spanEnd = after;
             span.Speed = _speed;
             span.DayPassed += _ => _dayPassed = _daySaveDue = true;
+            span.DayPassed += PassShopServiceDay; // 병역 중인 가게의 월급날 (결정 698)
             span.SleepChanged += OnSleepChanged;
         }
 
@@ -391,7 +392,8 @@ namespace NthLife.UI
 
             return () =>
             {
-                ShowSpanCard(_universityPresenter.Discharged());
+                bool closed = end == SpanEnd.Shop && _shop.State != ShopState.Open; // 병역 해에는 결산 카드가 없어요
+                ShowSpanCard(_universityPresenter.Discharged(closed));
                 _afterPopup = next;
             };
         }
@@ -409,6 +411,8 @@ namespace NthLife.UI
                     return ShowCareerPick;
                 case SpanEnd.Join:
                     return ShowJoin;
+                case SpanEnd.Shop:
+                    return CloseShopCard;
                 default:
                     return null;
             }
@@ -477,6 +481,7 @@ namespace NthLife.UI
         {
             Action next = AfterSpanOf(_spanEnd);
             ClearSpan();
+            LeaveShopClosedInService();
             _grade.SetStatus(string.Empty);
             return next;
         }
@@ -500,7 +505,7 @@ namespace NthLife.UI
 
         // 번아웃이면 병원이 아니라 휴직이에요. 쓰러졌거나 예전 세이브의 "hospital"은 그대로 입원이에요. 화면, 선택 기록,
         // 꺼 둔 진행의 요약이 같이 봐요 (게시판 83-1).
-        private bool BurnoutLeave => _work != null && _work.PendingLeave == LeaveCause.Burnout;
+        private bool BurnoutLeave => !ShopOwner && _work != null && _work.PendingLeave == LeaveCause.Burnout;
 
         private void OnHospitalConfirmed()
         {

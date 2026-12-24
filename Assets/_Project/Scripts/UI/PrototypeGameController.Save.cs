@@ -46,7 +46,7 @@ namespace NthLife.UI
             sections.Add(new JobSection(_job));
             sections.Add(new WorkSection(() => _work, start => NewWork(start, loan)));
             sections.Add(new ShopSection(() => _shop, NewShop));
-            sections.Add(new EventsSection(() => _work));
+            sections.Add(new EventsSection(() => _work, () => _shop));
             sections.Add(new FinanceSection(_session, _random, () => _finance, AttachSavedFinance));
             sections.Add(new HousingSection(_session, () => _finance));
             sections.Add(new FamilySection(() => _finance, _university));
@@ -197,10 +197,12 @@ namespace NthLife.UI
             return failed;
         }
 
-        // 꺼낸 사건 카드를 되살려요 (S13, 결정 429). 없으면 -1이고, 있으면 직장이 있어야 하고 사건 종류여야 해요.
+        // 꺼낸 사건 카드를 되살려요 (S13, 결정 429). 없으면 -1이고, 있으면 사건 종류여야 하고 가게 사건은 장사 중인 가게가,
+        // 직장 사건은 직장이 있어야 해요.
         private void RestoreClaimed(int kind)
         {
-            bool fits = kind == -1 || (_work != null && Enum.IsDefined(typeof(WorkEventKind), kind));
+            bool fits = kind == -1 || (Enum.IsDefined(typeof(WorkEventKind), kind)
+                && (ShopRules.IsShopEvent((WorkEventKind)kind) ? ShopRunning : _work != null));
             if (!fits)
             {
                 throw new ArgumentException("꺼낸 사건 카드가 맞지 않아요.", nameof(kind));

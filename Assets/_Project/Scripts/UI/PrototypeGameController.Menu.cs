@@ -64,7 +64,7 @@ namespace NthLife.UI
             ResizeScreens(ratio, _ui.GapScale / gap);
         }
 
-        // 이미 만든 화면의 글자, 세로 사이, 위쪽 칩 폭을 맞춰요.
+        // 이미 만든 화면의 글자, 세로 사이, 글자에 맞춘 폭을 맞춰요.
         private void ResizeScreens(float text, float gap)
         {
             ScreenView[] views = Views();
@@ -78,9 +78,20 @@ namespace NthLife.UI
                 column.spacing *= gap;
             }
 
+            RefitWidths(views);
+        }
+
+        // 위쪽 칩과 게이지 경고 꼬리표의 폭은 글자에서 재서 다시 맞춰요.
+        private static void RefitWidths(ScreenView[] views)
+        {
             foreach (HudBar hud in views.SelectMany(v => v.GetComponentsInChildren<HudBar>(true)))
             {
                 hud.RefitChips();
+            }
+
+            foreach (GaugeBar bar in views.SelectMany(v => v.GetComponentsInChildren<GaugeBar>(true)))
+            {
+                bar.Refit();
             }
         }
 
