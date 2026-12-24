@@ -75,7 +75,7 @@ cd tools/prototype_sim && python3 -I living_loan_calc.py params_life_draft_v7.js
 ```
 
 ```bash
-cd tools/prototype_sim && python3 -I career_calc.py params_life_draft_v8.json
+cd tools/prototype_sim && python3 -I career_calc.py params_life_draft_v9.json
 ```
 
 ```bash
@@ -117,7 +117,7 @@ cd tools/data_export && python3 -I verify_prototype.py ../../data/prototype ../p
 - `make_question_bank.py`는 승진 시험·코딩 테스트 문제 180개와 면접 질문 30개 초안을 만든다 (결정 171). v2는 진로·난이도마다 문항 틀을 10개로 늘렸다 (결정 194). 시드가 고정이라 결과가 매번 같고, `data/mvp_draft/`의 파일과 같아야 한다.
 - `life_calc.py`는 무작위 없이 대표 경로만 계산한다 (결정 120). v4는 v3에 대표가 60세 뒤에도 일하는 계산 예를 더한 것이다 (결정 195). v4의 대표 출력은 같은 문서 8장 "대표가 60세 뒤에도 일할 때" 표와 같아야 한다. v5는 v4에 대학 등급별 월급 가산을 더한 것이고(결정 255), 결과는 같은 문서 2-4·8장 표와 같아야 한다. v1~v4 파일로 돌리면 그 버전 결과(v3·v4는 결정 148의 대졸 +10% 기준)가 그대로 나와야 한다. v6은 v5에 D-20 유산 단계 비교를 더한 것이고(결정 493·512), 결과는 같은 문서 8장 "D-20 유산 단계 비교" 표와 같아야 한다.
 - `living_loan_calc.py`는 `life_calc.py`의 식을 가져다 써서 노후 생활비 대출이 바닥나는 경계를 달 단위로 계산한다 (결정 552, `life_calc.py`·수치 파일은 바꾸지 않음). 무작위가 없어 결과가 매번 같고, 결과는 [`docs/MVP_수치초안_인생전체.md`](docs/MVP_수치초안_인생전체.md) 8장 "노후 생활비 대출 경계" 표와 같아야 한다. v7로 돌리면 그 뒤에 생활비 단계 계산이 더 나오고, 같은 장 "노후 생활비 단계와 자녀 도움" 표와 같아야 한다.
-- `career_calc.py`는 새 직업 셋(연구원·공무원·자영업)의 수치를 회사원·개발자와 비교한다 (결정 585). `life_calc.py`·`living_loan_calc.py`의 식을 가져다 쓰고 바꾸지 않는다. 자영업만 시드를 고정한 무작위라 결과가 매번 같다. v7까지의 수치 파일에는 `careers`가 없어 v8로 돌린다. 결과는 [`docs/MVP_수치초안_인생전체.md`](docs/MVP_수치초안_인생전체.md) 8-1장 표와 같아야 한다.
+- `career_calc.py`는 새 직업 셋(연구원·공무원·자영업)의 수치를 회사원·개발자와 비교한다 (결정 585). `life_calc.py`·`living_loan_calc.py`의 식을 가져다 쓰고 바꾸지 않는다. 자영업만 시드를 고정한 무작위라 결과가 매번 같다. v7까지의 수치 파일에는 `careers`가 없어 v8 이후 파일로 돌린다. v9는 v8에 가게 자리 셋(`careers.shop.spots`, 결정 701)을 더한 파일이라 앞부분 출력은 v8과 같고 뒤에 자리 비교가 붙는다. 결과는 [`docs/MVP_수치초안_인생전체.md`](docs/MVP_수치초안_인생전체.md) 8-1장 표와 같아야 한다.
 - `campus_calc.py`는 대학 휴학 균형과 학점을 계산한다 (게시판 22·23, 결정 668). 무작위가 없고, 결과는 [`docs/MVP_수치초안_고교_취업.md`](docs/MVP_수치초안_고교_취업.md) 8-3·8-4 표와 같아야 한다.
 
 - **결과가 매번 같다.** 학교·형편 조합마다 같은 시드(`random.Random(t+str(tier))`)를 쓴다. 그래서 `params_draft_v2.json`으로 돌린 결과는 [`docs/프로토타입_수치초안.md`](docs/프로토타입_수치초안.md) 8장 표와 정확히 같아야 하고, 코드나 수치를 바꾼 뒤 확인하는 기준으로 쓴다.

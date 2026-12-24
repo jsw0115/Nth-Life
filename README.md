@@ -51,7 +51,7 @@ Nth Life: Idle Life Simulator
 | [구현계획_고객게시판사건.md](docs/구현계획_고객게시판사건.md) | 고객 게시판 CB-07~09 구현 계획 (Approved, 2026-12-23, CB-07 구현함) |
 | [구현계획_고객게시판가족노후.md](docs/구현계획_고객게시판가족노후.md) | 고객 게시판 CB-10·11 구현 계획 (Approved, 2026-12-23, CB-11 구현함) |
 | [소리_목록.md](docs/소리_목록.md) | 효과음 파일의 출처, 이용 조건, 쓰는 곳 (Draft, 2026-12-23) |
-| [구현계획_자영업후속.md](docs/구현계획_자영업후속.md) | 자영업 후속 구현 계획 (결정 686, Draft, 2026-12-24, 아직 구현하지 않음) |
+| [구현계획_자영업후속.md](docs/구현계획_자영업후속.md) | 자영업 후속 구현 계획 (결정 686·693~707, Approved, 2026-12-24, Task 1~5 구현함, 706·707은 구현 중) |
 | [구현계획_라이벌장면.md](docs/구현계획_라이벌장면.md) | WU-21 소꿉친구 라이벌 장면 구현 계획 (Approved, 2026-12-14 구현함, 결정 514~518) |
 | [구현계획_달력개편.md](docs/구현계획_달력개편.md) | 달력 개편: 한 해 4칸·240초, 한 달 = 하루, 밤에는 잠, 하늘·어둡기, 대학 계절학기 (결정 385·387~404) 구현 계획 (구현함, 2026-12-09, feature/calendar-4slots) |
 | [구현계획_대학4년.md](docs/구현계획_대학4년.md) | 대학 4년 구현 계획 (Task 9개, 결정 327로 실행함) |
@@ -84,7 +84,7 @@ Nth Life: Idle Life Simulator
 ## 도구
 | 도구 | 내용 |
 |---|---|
-| [tools/prototype_sim](tools/prototype_sim/) | 프로토타입 수치 시뮬레이터 (`python3 sim.py params_draft_v2.json`), 고교~취업 시뮬레이터 (`python3 -I sim_high.py params_high_draft_v4.json`, 지금 값은 91차를 넣은 `params_high_draft_v7.json`), 대학 이후 계산 예 (`python3 -I life_calc.py params_life_draft_v6.json`), 노후 생활비 대출 경계와 생활비 단계 계산 (`python3 -I living_loan_calc.py params_life_draft_v7.json`), 새 직업 수치 비교 (`python3 -I career_calc.py params_life_draft_v8.json`), 대학 휴학과 학점 (`python3 -I campus_calc.py params_campus_draft_v1.json`) |
+| [tools/prototype_sim](tools/prototype_sim/) | 프로토타입 수치 시뮬레이터 (`python3 sim.py params_draft_v2.json`), 고교~취업 시뮬레이터 (`python3 -I sim_high.py params_high_draft_v4.json`, 지금 값은 91차를 넣은 `params_high_draft_v7.json`), 대학 이후 계산 예 (`python3 -I life_calc.py params_life_draft_v6.json`), 노후 생활비 대출 경계와 생활비 단계 계산 (`python3 -I living_loan_calc.py params_life_draft_v7.json`), 새 직업 수치 비교 (`python3 -I career_calc.py params_life_draft_v9.json`), 대학 휴학과 학점 (`python3 -I campus_calc.py params_campus_draft_v1.json`) |
 | [tools/data_export](tools/data_export/) | 수치 초안 → 게임 데이터 변환(`convert_prototype.py`), 결과 확인(`verify_prototype.py`) |
 | [tools/content_gen](tools/content_gen/) | 문제 은행·면접 질문 초안 생성 (`python3 -I make_question_bank.py ../../data/mvp_draft`), 문제 은행 검사·변환 (`python3 -I build_quiz_bank.py ../../docs/quiz_bank/v2 ../../data/quiz_bank/v2`. v1도 같은 방법), v2 승진 시험 생성 (`make_exam_v2.py`), v2 정답 검사 (`verify_quiz_bank.py`) |
 | [data/mvp_draft](data/mvp_draft/) | MVP 콘텐츠 초안 JSON (문제 은행 180문항, 면접 질문 30개, 모두 제안) |
