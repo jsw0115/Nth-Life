@@ -39,6 +39,25 @@ namespace NthLife.UI
 
         private bool DateCardDue => DatingNow && _partner.DateDue;
 
+        // 꺼 둔 진행이 뽑은 위기 카드를 아직 못 봤으면 결산·휴학 같은 단계 화면보다 먼저 띄워요. 닫으면 쉬는 시간 뒤에 그
+        // 화면이 떠요 (93차 결정 682).
+        private bool ShowUnseenCrisis()
+        {
+            if (!CrisisCardDue || Retired || _loop == null || !(StageStepDue() || _session.IsSchoolLifeComplete))
+            {
+                return false;
+            }
+
+            ShowOnly(_grade);
+            if (!ShowFamilyCardIfDue())
+            {
+                return false;
+            }
+
+            _delay = RestSeconds;
+            return true;
+        }
+
         private bool LoveCardsWaiting => _loveNote != FamilyNote.None || MeetDue || CrisisCardDue || DateCardDue;
 
         // 연애를 한 번 굴려요. 막 만났으면 true예요. 이별은 위기로만 와요.

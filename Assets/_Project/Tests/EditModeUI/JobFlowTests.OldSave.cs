@@ -55,7 +55,7 @@ namespace NthLife.UI.Tests
                     "shop_had", "shop_state", "shop_kind", "shop_place_ppb", "shop_stage", "shop_regulars",
                     "shop_year_profit", "shop_slump", "shop_loss_streak", "shop_loss_card", "shop_years",
                     "shop_loan_balance", "shop_loan_months", "shop_debt", "shop_start_slot", "shop_months",
-                    "shop_kept", "shop_sale",
+                    "shop_repay",
                 }),
                 ["핸드폰"] = (PhoneRig, new[]
                 {
@@ -425,7 +425,7 @@ namespace NthLife.UI.Tests
                 shop_state = (int)ShopState.Left, shop_kind = (int)ShopKind.Cafe, shop_place_ppb = 1_040_000_000,
                 shop_stage = 1, shop_regulars = 5, shop_year_profit = 7, shop_slump = true, shop_loss_streak = 2,
                 shop_loss_card = true, shop_years = { 5L }, shop_loan_balance = 1000, shop_loan_months = 30,
-                shop_debt = 9, shop_start_slot = 3, shop_months = 4, shop_kept = true, shop_sale = true,
+                shop_debt = 9, shop_start_slot = 3, shop_months = 4, shop_repay = 5,
             });
             rig.Set("_shop", shop);
             return rig;

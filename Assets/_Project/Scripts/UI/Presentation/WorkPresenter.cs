@@ -280,13 +280,12 @@ namespace NthLife.UI
         public WorkCardData Company(
             Action seek, Action resign, DateTime today, Action weekend, Action team, Action inbox, Action close)
         {
-            return new WorkCardData
+            var card = new WorkCardData
             {
                 Title = HasEmployer ? _work.CompanyName : UiText.CompanyTitle(_work.CompanyName, _work.CompanyGrade),
                 Message = string.Join("\n", CompanyLines()),
                 Buttons = new List<CardButton>
                 {
-                    WorkEventPresenter.Button("이직 알아보기", seek, _work.CanSeekTransfer),
                     WorkEventPresenter.Button(_work.ResignPending ? "사직 취소" : "사직서", resign),
                     WorkEventPresenter.Button(WorkRules.IsWeekend(today) ? "주말 출근!" : "주말 출근", weekend),
                     WorkEventPresenter.Button("팀", team),
@@ -294,6 +293,12 @@ namespace NthLife.UI
                     WorkEventPresenter.Button("닫기", close),
                 },
             };
+            if (!HasEmployer)
+            {
+                card.Buttons.Insert(0, WorkEventPresenter.Button("이직 알아보기", seek, _work.CanSeekTransfer));
+            }
+
+            return card; // 공무원은 이직이 없어서 버튼도 없어요 (93차 결정 684)
         }
 
         /// <summary>

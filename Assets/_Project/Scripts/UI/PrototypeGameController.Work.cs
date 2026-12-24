@@ -97,6 +97,7 @@ namespace NthLife.UI
         // 칸을 시작하기 전에 직장 쪽 화면(트랙, 서버 증설, 업무함 정리, 승진 시험, 연말 결산)이 있으면 띄우고 true예요.
         private bool ShowWorkStep()
         {
+            DropLowOffer();
             WorkStep step = WorkFlow.BeforeSlot(_work);
             if (step != WorkStep.None)
             {
@@ -489,7 +490,9 @@ namespace NthLife.UI
         private void OnPaydayLoanTaken()
         {
             _finance.PassPaydayWithLoan(_session.SlotsDone % _rules.slots_per_year, _loop.DayIndex - 1);
+            long money = _session.Money;
             _shop?.SettleDebt(); // 가게 빚은 돈 세션의 월급날 뒤예요
+            CountShopPay(money);
             _loop.Held = false;
             CloseWorkCard();
             ShowPay(_heldPay);

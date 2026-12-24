@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using NthLife.DataModels;
 using NthLife.Gauges;
 using NthLife.Life;
@@ -87,8 +88,8 @@ namespace NthLife.UI
         /// SCR-36 회사 고르기. 카드마다 이름·종류, 힌트, 표시 합격률, 못 고르는 이유예요. 재직 중 이직 시즌이면 제목이
         /// "어느 회사로 옮길까요?", 아래 버튼이 "그만 알아보기"이고 지금 다니는 회사 카드에 안내가 붙어요 (결정 93).
         /// </summary>
-        public CompanyPickScreenData CompanyPick(
-            Action<string> apply, Action nextYear, WorkSession work = null, Action buySuit = null)
+        public CompanyPickScreenData CompanyPick(Action<string> apply, Action nextYear, WorkSession work = null,
+            Action buySuit = null, string onlyGrade = null)
         {
             bool transfer = _job.IsTransfer;
             var data = new CompanyPickScreenData
@@ -98,7 +99,7 @@ namespace NthLife.UI
                 SuitLabel = SuitLine(), CanBuySuit = !_job.HasSuit && _session.Money >= _job.SuitPrice,
                 BuySuit = buySuit ?? (() => { }),
             };
-            foreach (CompanyOffer offer in _job.Offers())
+            foreach (CompanyOffer offer in _job.Offers().Where(o => onlyGrade == null || o.Company.Grade == onlyGrade))
             {
                 data.Cards.Add(CompanyCard(offer, apply, work));
             }

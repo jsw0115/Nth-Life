@@ -33,7 +33,7 @@ namespace NthLife.UI
         private void OpenShop()
         {
             Action restore = Store == null ? (Action)null : () => Guarded(OnRestore);
-            ShowCard(StorePresenter.Shop(Clothes?.Products ?? Array.Empty<OutfitData>(),
+            ShowOpened(StorePresenter.Shop(Clothes?.Products ?? Array.Empty<OutfitData>(),
                 outfit => Guarded(() => OpenProduct(outfit)), () => Guarded(OpenHistory), restore,
                 () => Guarded(OpenClosetFromCard), () => Guarded(OpenMenu), _saves.CanWrite));
         }
@@ -43,7 +43,7 @@ namespace NthLife.UI
             TownMap map = _grade.Map;
             (string, bool) buy = StorePresenter.BuyButton(
                 outfit, _closet, map.Gender, map.Stage, Store != null, _saves.CanWrite);
-            ShowCard(StorePresenter.Product(outfit, Store?.Price(outfit.product), buy, note,
+            ShowOpened(StorePresenter.Product(outfit, Store?.Price(outfit.product), buy, note,
                 () => Guarded(() => OnBuy(outfit)), () => Guarded(OpenShop),
                 figure => figure.Dress(_look, outfit, map.Gender, map.Stage)));
         }
@@ -67,10 +67,10 @@ namespace NthLife.UI
         {
             int count = Purchases.Restore(_saves.Data.account, Clothes, Store.Past(), UnixNow());
             SaveAccount();
-            ShowCard(StorePresenter.Restored(count, () => Guarded(OpenShop)));
+            ShowOpened(StorePresenter.Restored(count, () => Guarded(OpenShop)));
         }
 
-        private void OpenHistory() => ShowCard(
+        private void OpenHistory() => ShowOpened(
             StorePresenter.History(_saves.Data.account.purchases, Clothes, () => Guarded(OpenShop)));
     }
 }

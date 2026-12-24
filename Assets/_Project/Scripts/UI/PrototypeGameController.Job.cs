@@ -147,11 +147,13 @@ namespace NthLife.UI
             ShowCompanyPick();
         }
 
+        private string _offeredGrade; // 이직 제안으로 왔으면 그 회사 등급이에요 (그 회사 한 곳만 보여요)
+
         private void ShowCompanyPick()
         {
             _companyPick.Bind(_jobPresenter.CompanyPick(
                 grade => Guarded(() => OnCompanyApply(grade)), () => Guarded(OnNextYear), _work,
-                () => Guarded(OnBuySuit)));
+                () => Guarded(OnBuySuit), _job.IsTransfer ? _offeredGrade : null));
             ShowOnly(_companyPick);
         }
 
@@ -182,6 +184,7 @@ namespace NthLife.UI
         // 개발자는 코딩 테스트부터, 회사원은 곧바로 면접이에요. 뽑은 문항을 바로 저장해요 (S3 ③, S16).
         private void OnCompanyApply(string grade)
         {
+            _offeredGrade = null; // 떨어진 뒤 다시 고를 때는 모든 회사예요
             JobApplication app = _job.Apply(grade);
             SaveLifeIfAllowed();
             bool coding = app.CodingTest != null;

@@ -1868,7 +1868,12 @@ namespace NthLife.UI.Tests
                 Assert.That(EndingFlowTests.Message(saved), Does.Contain("꿈틀소프트 D급") // 지금(E)보다 한 등급 위
                     .And.Contain($"연봉 {UiText.Number(current.MonthlyPay * 12L)}원")
                     .And.Contain($"{UiText.Number(current.PayAt(starting) * 12L)}원"), "게시판 49");
-                saved.Call("OnOfferInterview");
+                saved.Call("OnOfferInterview"); // 정장을 살 수 있는 화면에 제안한 회사 한 곳이에요 (93차 결정 678)
+                var pick = saved.Get<CompanyPickView>("_companyPick");
+                Assert.That(pick.gameObject.activeSelf, Is.True);
+                Assert.That(pick.GetComponentsInChildren<Transform>(true).Select(t => t.name),
+                    Does.Contain("D").And.No.Member("C").And.No.Member("E"));
+                saved.Call("OnCompanyApply", "D");
                 Assert.That(saved.Get<QuizView>("_quiz").gameObject.activeSelf, Is.True);
                 Assert.That(jobs.Job.Current.Company.Grade, Is.EqualTo("D"), "제안한 회사의 면접이에요");
                 saved.Call("SaveLife");

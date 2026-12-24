@@ -157,6 +157,7 @@ namespace NthLife.UI
         private void RefreshMoneyMenu()
         {
             _moneyPresenter.Restricted = JobSeekingYear; // 취준 해 메뉴는 빼기·팔기·갚기만 켜요 (결정 550)
+            _moneyPresenter.ShopOwed = Retired ? _shop?.Liabilities ?? 0 : 0;
             _moneyMenu.Bind(_moneyPresenter.Menu(_moneyTab, NewMoneyActions()));
         }
 
@@ -178,6 +179,7 @@ namespace NthLife.UI
                 BuyHouse = () => Guarded(OnHouseBuy),
                 SellHouse = () => Guarded(OnHouseSell),
                 PayLiving = amount => Guarded(() => OnMoneyPayLiving(amount)),
+                PayShop = amount => Guarded(() => OnMoneyPayShop(amount)),
             };
         }
 
@@ -264,11 +266,7 @@ namespace NthLife.UI
         private void OnMoneyTicket() => AfterMoneyAction(_finance.BuyTicket());
 
         // 예금·적금·주식·보증금을 돈으로 바꾼 뒤예요.
-        private void AfterCashIn(bool changed)
-        {
-            RepayShopDebtAfterRetiring();
-            AfterMoneyAction(changed);
-        }
+        private void AfterCashIn(bool changed) => AfterMoneyAction(changed);
 
         // 돈이 움직였으면 HUD 돈 칩과 메뉴를 새로 그려요. 안 됐으면 메뉴만 그대로 둬요 (버튼이 꺼져 있어야 해서 누를 일이 없어요).
         private void AfterMoneyAction(bool changed)
@@ -390,7 +388,6 @@ namespace NthLife.UI
         private void OnCrashSold()
         {
             _finance.SellAllStocks();
-            RepayShopDebtAfterRetiring();
             CloseNewsCard();
         }
 

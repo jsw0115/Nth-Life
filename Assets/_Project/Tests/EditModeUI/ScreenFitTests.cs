@@ -1720,10 +1720,10 @@ namespace NthLife.UI.Tests
             AssertMoneyFloatFits(UiText.PayDayFloat(9_999_999, 0, 9_999_999, false, false, 9_999_999, 9_999_999));
             AssertMoneyFloatFits(UiText.PayDayFloat(9_999_999, 0, 0, false, true, 9_999_999, 9_999_999));
             AssertMoneyFloatFits(UiText.PayDayFloat(9_999_999, 9_999_999, 0, false, false, 9_999_999, 9_999_999));
-            var month = new ShopMonth { Installment = 99_999_999 }; // 가게 월급날과 가장 비싼 확장 (게시판 13)
-            AssertMoneyFloatFits(ShopPresenter.PayText(month,
+            const long change = -99_999_999; // 가게 월급날과 가장 비싼 확장 (게시판 13)
+            AssertMoneyFloatFits(ShopPresenter.PayText(change, 0,
                 UiText.PayDayFloat(0, 0, 9_999_999, false, false, 9_999_999, 9_999_999)));
-            AssertMoneyFloatFits(ShopPresenter.PayText(month,
+            AssertMoneyFloatFits(ShopPresenter.PayText(change, 0,
                 UiText.PayDayFloat(0, 0, 9_999_999, false, false, 9_999_999, 0)));
             var brand = new ShopBooks(ShopKind.Workshop, 1.0) { Stage = ShopRules.StageCount - 1 };
             AssertMoneyFloatFits(ShopPresenter.ExpandLine(brand, ShopRules.StageOf(brand.Stage).Cost));
@@ -2089,7 +2089,9 @@ namespace NthLife.UI.Tests
         {
             var school = new SchoolLifeSession(
                 TestData.Choices(), TestData.Schools(), TestData.Rules(), new SystemRandom(1));
-            var shop = new ShopSession(school, new LoanLedger(), new ConstantRandom(0.5));
+            var loan = new LoanLedger();
+            loan.Borrow(99_999_999); // 결산 카드에 상환 줄과 비율 버튼이 붙어요 (93차 결정 687)
+            var shop = new ShopSession(school, loan, new ConstantRandom(0.5));
             shop.Restore(new LifeData
             {
                 shop_state = (int)ShopState.Left, shop_kind = (int)ShopKind.Workshop, shop_place_ppb = 1_000_000_000,
@@ -2099,8 +2101,8 @@ namespace NthLife.UI.Tests
             WorkCardPopup popup = Build<WorkCardPopup>();
             foreach (WorkCardData card in new[]
             {
-                ShopPresenter.Pick(999_999_999L, kind => { }, () => { }), ShopPresenter.YearEnd(shop, () => { }),
-                ShopPresenter.Age(shop, () => { }, () => { }), ShopPresenter.Loss(shop, () => { }, () => { }),
+                ShopPresenter.Pick(999_999_999L, kind => { }, () => { }),
+                ShopPresenter.YearEnd(shop, percent => { }, () => { }), ShopPresenter.Loss(shop, () => { }, () => { }),
             })
             {
                 popup.Bind(card);

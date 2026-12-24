@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using NthLife.Characters;
@@ -393,6 +394,21 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 직접 연 카드([메뉴]·상점)는 띄운 채 앱을 내리면 접고 꺼 둔 시간을 흘려요 (93차 결정 681).
+        [Test]
+        public void OpenedMenuFoldsAndTimeRuns()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                (float, int) before = (rig.Loop.Elapsed, rig.Session.SlotsDone);
+                rig.Call("OnApplicationPause", true);
+                rig.Call("OpenMenu");
+                rig.Get<FakeClock>("_clock").UtcNow = TownRig.DefaultDay.AddMinutes(3);
+                rig.Call("OnApplicationPause", false);
+                Assert.That((rig.Loop.Elapsed, rig.Session.SlotsDone), Is.Not.EqualTo(before));
+            }
+        }
+
         // 팝업이 떠 있던 채 돌아오면 시간이 멈춘 화면이라 진행하지 않아요. 백그라운드로 간 적 없이 온 알림도 그래요.
         [Test]
         public void PopupOpenStopsOfflineRun()
@@ -401,11 +417,14 @@ namespace NthLife.UI.Tests
             {
                 float elapsed = rig.Loop.Elapsed;
                 rig.Call("OnApplicationPause", true);
-                rig.Call("OpenMenu");
+                rig.Call("ShowCard", new WorkCardData
+                {
+                    Title = "알림", Message = string.Empty, Buttons = new List<CardButton>(),
+                });
                 rig.Get<FakeClock>("_clock").UtcNow = TownRig.DefaultDay.AddMinutes(3);
                 rig.Call("OnApplicationPause", false);
-                Assert.That(rig.Loop.Slot, Is.Not.Null, "메뉴 카드가 떠 있었어요");
-                Assert.That(rig.Loop.Elapsed, Is.EqualTo(elapsed), "메뉴 카드가 떠 있었어요");
+                Assert.That(rig.Loop.Slot, Is.Not.Null, "카드가 떠 있었어요");
+                Assert.That(rig.Loop.Elapsed, Is.EqualTo(elapsed), "카드가 떠 있었어요");
                 Assert.That(FamilyTitle(rig), Is.Null);
                 rig.Get<WorkCardPopup>("_workCard").Hide();
                 rig.Get<FakeClock>("_clock").UtcNow = TownRig.DefaultDay.AddMinutes(6);

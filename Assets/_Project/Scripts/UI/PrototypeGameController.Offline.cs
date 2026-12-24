@@ -72,6 +72,7 @@ namespace NthLife.UI
 
             DropChoices(); // 고르는 중에 내렸어도 꺼 둔 시간은 사라지지 않게 접고 진행해요
             FoldFamilyCard();
+            FoldOpenedScreens();
             if (!TimeRuns() || ShowMoveCardIfDue() || (FamilyStopsDue && ShowFamilyCardIfDue()))
             {
                 return; // 이사·가족 카드를 못 본 채면 진행하지 않고 카드부터 띄워요 (이어 하기와 같아요, H7)
@@ -98,6 +99,25 @@ namespace NthLife.UI
             }
         }
 
+        // 직접 연 카드와 옷장·업적 화면이에요 (93차 결정 681). 노후는 시간이 없어서 그대로 둬요. CloseWorkCard는 저장 때를
+        // 지금으로 바꿔서 여기서 쓰지 않아요.
+        private void FoldOpenedScreens()
+        {
+            if (Retired)
+            {
+                return;
+            }
+
+            if (_openedCard && _workCard.gameObject.activeSelf)
+            {
+                _workCard.Hide();
+                _openedCard = false;
+            }
+
+            _closetView.Hide();
+            _achievements.Hide();
+        }
+
         private OfflineRun NewOfflineRun(IOfflineHost host)
         {
             var run = new OfflineRun(_loop, _session, _work, host);
@@ -117,6 +137,7 @@ namespace NthLife.UI
             _offlineSubsidy = 0;
             _offlineBenefit = 0;
             _offlineShop = 0;
+            _offlineDebt = _shop?.Debt ?? 0;
             try
             {
                 (OfflineReport report, Action showStop) =
@@ -137,9 +158,10 @@ namespace NthLife.UI
         private void AddHousingLines(OfflineReport report)
         {
             InsertLivingLine(report);
-            if (_offlineShop != 0)
+            string shop = ShopPresenter.ChangeLine(_offlineShop, (_shop?.Debt ?? 0) - _offlineDebt);
+            if (shop.Length > 0)
             {
-                report.Lines.Insert(0, ShopPresenter.ProfitLine(_offlineShop));
+                report.Lines.Insert(0, shop);
             }
 
             if (_offlineRepaid > 0)

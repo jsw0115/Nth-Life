@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using NthLife.Characters;
 using NthLife.DataModels;
 using NthLife.Gauges;
 using NthLife.Life;
@@ -20,7 +21,7 @@ namespace NthLife.UI.Tests
 
         private const string PickTitle = "어떤 가게를 열까요?";
         private const string YearTitle = "올해 장사 결산";
-        private const string AgeTitle = "60세가 됐어요";
+        private const string MoveTitle = "독립할까요?";
         private const string LossTitle = "여섯 달 이어 적자예요";
 
         // 진로에서 자영업을 골라 취준 해를 마친 판이에요. 돈은 4,000만 원이에요.
@@ -152,6 +153,7 @@ namespace NthLife.UI.Tests
             using (TownRig rig = AtPick(Usual, out _))
             {
                 Click(rig, "카페");
+                Click(rig, "본가에 남기");
 
                 Assert.That((Shop(rig).State, rig.Loop.Slot != null, Finance(rig) != null),
                     Is.EqualTo((ShopState.Open, true, true)));
@@ -268,8 +270,9 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 60세 카드도 [가게 넘기기]도 없어요. 100세 결산에서 가게를 넘기고 인생이 끝나요 (결정 673·675).
         [Test]
-        public void BrandEndingThenSellingAtSixtyEndsInOldAge()
+        public void BrandOwnerKeepsSellingUntilAHundred()
         {
             using (TownRig rig = AtPick(Usual, out _))
             {
@@ -284,17 +287,35 @@ namespace NthLife.UI.Tests
                     rig.Session.AddLeaveYear();
                 }
 
-                PlayUntil(rig, AgeTitle);
-                AssertCardComesBack(rig, AgeTitle);
-                Click(rig, "가게 넘기기");
                 PlayUntil(rig, YearTitle);
                 Click(rig, "확인");
+                Assert.That(Shop(rig).State, Is.EqualTo(ShopState.Open), "60세에도 그대로 장사해요");
+                rig.Call("OpenMenu");
+                Assert.That(Buttons(rig), Has.None.EqualTo("가게 넘기기"));
+                Click(rig, "닫기");
 
-                Assert.That((Shop(rig).State, Title(rig)), Is.EqualTo((ShopState.Retired, "노후")));
-                using (TownRig again = TownRig.Resumed(rig.Files))
+                while (rig.Session.Age < 99)
                 {
-                    Assert.That((Shop(again).State, Title(again)), Is.EqualTo((ShopState.Retired, "노후")));
+                    rig.Session.AddLeaveYear();
                 }
+
+                PlayUntil(rig, () => Shop(rig).State == ShopState.Retired);
+                Assert.That(rig.Get<FinalView>("_final").gameObject.activeSelf, Is.True);
+            }
+        }
+
+        // 첫 입사처럼 이사 카드가 뜨고, 첫 취업 코인은 없어요 (93차 결정 689).
+        [Test]
+        public void OpeningAsksAboutMovingAndPaysNoHireCoin()
+        {
+            using (TownRig rig = AtPick(Usual, out _))
+            {
+                Click(rig, "카페");
+
+                Assert.That(Title(rig), Is.EqualTo(MoveTitle));
+                Assert.That(rig.Get<LifeCoins>("_coins").ForMoment(CoinMoment.Hired), Is.EqualTo(LifeCoins.MomentBonus),
+                    "첫 취업 코인을 아직 안 줬어요");
+                AssertCardComesBack(rig, MoveTitle);
             }
         }
 
@@ -347,9 +368,9 @@ namespace NthLife.UI.Tests
             }
         }
 
-        // 은퇴하면 월급날이 없어요. 자산을 돈으로 바꾼 자리에서 남은 가게 빚을 갚아요.
+        // 은퇴한 뒤에는 돈이 생겨도 저절로 안 갚아요. [돈]의 [가게 빚 갚기]로 갚아요 (결정 672, 93차 676).
         [Test]
-        public void RetiredOwnerRepaysShopDebtFromTheDeposit()
+        public void RetiredOwnerRepaysShopDebtWithTheButton()
         {
             using (TownRig rig = AtPick(Slump, out _))
             {
@@ -364,13 +385,16 @@ namespace NthLife.UI.Tests
 
                 Click(rig, "가게 접기");
                 PlayUntil(rig, () => Shop(rig).State == ShopState.Retired);
-                long debt = Shop(rig).Debt;
-                Assert.That((debt > 0, rig.Session.Money), Is.EqualTo((true, 0L)), "빚이 남고 현금은 없어요");
+                long owed = Shop(rig).Liabilities;
+                Assert.That((Shop(rig).Debt > 0, rig.Session.Money), Is.EqualTo((true, 0L)), "빚이 남고 현금은 없어요");
 
                 rig.Call("OnMoneyTake", 30_000_000L);
+                Assert.That(Shop(rig).Liabilities, Is.EqualTo(owed), "저절로 안 갚아요");
 
-                Assert.That(Shop(rig).Debt, Is.EqualTo(Math.Max(0, debt - 30_000_000)));
-                Assert.That(rig.Session.Money, Is.EqualTo(Math.Max(0, 30_000_000 - debt)));
+                rig.Call("OnMoneyPayShop", 1_000_000L);
+
+                Assert.That((Shop(rig).Liabilities, rig.Session.Money),
+                    Is.EqualTo((owed - 1_000_000, 29_000_000L)));
             }
         }
 
@@ -408,7 +432,7 @@ namespace NthLife.UI.Tests
 
         // 월급날 글자는 생활비와 창업 대출까지 뺀 실제 증감이에요. 돈이 없어 빚이 늘어도 보여요.
         [TestCase(Usual, "가게 +₩")]
-        [TestCase(Slump, "가게 −₩")]
+        [TestCase(Slump, "가게 빚 +₩")]
         public void PaydayTextShowsWhatReallyChanged(double roll, string start)
         {
             using (TownRig rig = AtPick(roll, out _))
@@ -448,9 +472,9 @@ namespace NthLife.UI.Tests
             }
         }
 
-        // 움직인 돈이 없는 가게 월급날(접었고 창업 대출도 다 갚음)은 "₩0" 글자를 띄우지 않아요.
+        // 가게를 접은 해의 남은 달에는 창업 대출을 다 갚았어도 생활비가 나가고 그만큼 글자로 떠요 (93차 결정 690).
         [Test]
-        public void PaydayWithNothingToPayFloatsNothing()
+        public void ClosedShopPaydayShowsTheLivingCost()
         {
             using (TownRig rig = AtPick(Usual, out _))
             {
@@ -463,7 +487,7 @@ namespace NthLife.UI.Tests
 
                 rig.Call("PassFreeDay", payday);
 
-                Assert.That(Hud(rig).MoneyFloatText, Does.Not.Contain("가게"));
+                Assert.That(Hud(rig).MoneyFloatText, Does.StartWith("가게 −₩"));
             }
         }
 
@@ -482,7 +506,16 @@ namespace NthLife.UI.Tests
                 Hud(rig).DropFloat(); // 시험에서는 앞 월급날 글자가 시간이 지나도 안 사라져요
 
                 Click(rig, "확인");
-                PlayUntil(rig, () => Hud(rig).MoneyFloatText.Contains("넓혔어요"));
+                PlayUntil(rig, () =>
+                {
+                    if (Hud(rig).MoneyFloatText.Contains("넓혔어요"))
+                    {
+                        return true;
+                    }
+
+                    Hud(rig).DropFloat(); // 다른 글자가 먼저 뜨면 시험에서는 안 사라져 확장 안내를 막아요
+                    return false;
+                });
 
                 Assert.That(Hud(rig).MoneyFloatText, Is.EqualTo("가게를 넓혔어요 (2호점) −₩20,000,000"));
             }
@@ -494,6 +527,7 @@ namespace NthLife.UI.Tests
             using (TownRig rig = AtPick(Slump, out _))
             {
                 Click(rig, "카페");
+                Click(rig, "본가에 남기");
                 var clock = (FakeClock)rig.Get<Core.IClock>("_clock");
 
                 rig.Call("OnApplicationPause", true);

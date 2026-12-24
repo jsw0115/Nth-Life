@@ -33,18 +33,28 @@ namespace NthLife.UI
             };
         }
 
-        public static string ProfitLine(long profit) =>
-            profit < 0 ? $"가게 적자 {Money(-profit)}" : $"가게 순이익 {Money(profit)}";
+        /// <summary>
+        /// 가게로 가진 돈이 실제 늘거나 준 만큼(cash, 돈 칩과 같아요)이에요. 돈이 안 움직였으면 가게 빚의 증감(debt)을 보여요.
+        /// 둘 다 0이면 비어요.
+        /// </summary>
+        public static string ChangeLine(long cash, long debt)
+        {
+            long value = cash != 0 ? cash : debt;
+            if (value == 0)
+            {
+                return string.Empty;
+            }
+
+            return (cash != 0 ? "가게 " : "가게 빚 ") + (value < 0 ? "−₩" : "+₩") + UiText.Number(Math.Abs(value));
+        }
 
         /// <summary>
-        /// 월급날 글자예요: 순이익에서 생활비와 창업 대출을 뺀 실제 증감, 아랫줄은 직장 월급날 글자(salaryText)에서 월급 뒤에
-        /// 붙는 주택·생활비 대출과 부모급여예요. 움직인 것이 없으면 비어요.
+        /// 월급날 글자예요: <see cref="ChangeLine"/>, 아랫줄은 직장 월급날 글자(salaryText)에서 월급 뒤에 붙는 주택·생활비
+        /// 대출과 부모급여예요. 움직인 것이 없으면 비어요.
         /// </summary>
-        public static string PayText(ShopMonth month, string salaryText)
+        public static string PayText(long cash, long debt, string salaryText)
         {
-            long change = month.Profit - month.Living - month.Installment;
-            string pay = change == 0 ? string.Empty
-                : (change < 0 ? "가게 −₩" : "가게 +₩") + UiText.Number(Math.Abs(change));
+            string pay = ChangeLine(cash, debt);
             string bills = salaryText.Substring(UiText.PayFloat(0).Length).TrimStart(' ', '·');
             return pay.Length > 0 && bills.Length > 0 ? pay + "\n" + bills : pay + bills;
         }
@@ -56,8 +66,26 @@ namespace NthLife.UI
         public static string Summary(ShopSession shop) =>
             $"{KindName(shop.Books.Kind)} {StageName(shop.Books)} · 장사 {shop.Books.Years.Count}년";
 
-        public static WorkCardData YearEnd(ShopSession shop, Action confirm) =>
-            Card("올해 장사 결산", YearLines(shop), WorkEventPresenter.Button("확인", confirm));
+        /// <summary>한 해 결산 카드예요. 학자금이 남았으면 상환 비율 버튼이 붙어요 (93차 결정 687).</summary>
+        public static WorkCardData YearEnd(ShopSession shop, Action<int> pickRepay, Action confirm)
+        {
+            List<string> lines = YearLines(shop);
+            var buttons = new List<CardButton>();
+            if (shop.StudentLoan.Balance > 0)
+            {
+                YearEndReport student = shop.PreviewStudentLoan();
+                lines.Add($"학자금 상환 {Money(student.Repaid)} · 남은 {Money(student.LoanLeft)}");
+                foreach (int percent in new[] { 5, 10, 20 })
+                {
+                    int picked = percent;
+                    string label = "상환 " + YearEndView.RepayLabel(percent, shop.RepayPercent);
+                    buttons.Add(WorkEventPresenter.Button(label, () => pickRepay(picked)));
+                }
+            }
+
+            buttons.Add(WorkEventPresenter.Button("확인", confirm));
+            return Card("올해 장사 결산", lines, buttons.ToArray());
+        }
 
         private static List<string> YearLines(ShopSession shop)
         {
@@ -79,10 +107,6 @@ namespace NthLife.UI
 
             return lines;
         }
-
-        public static WorkCardData Age(ShopSession shop, Action keep, Action sell) => Card("60세가 됐어요",
-            new List<string> { "가게를 계속할까요?", $"넘기면 {Money(shop.SalePrice)}을 받고 은퇴해요" },
-            WorkEventPresenter.Button("계속하기", keep), WorkEventPresenter.Button("가게 넘기기", sell));
 
         public static WorkCardData Loss(ShopSession shop, Action keep, Action close) => Card("여섯 달 이어 적자예요",
             new List<string> { $"가게 빚 {Money(shop.Debt)}", "접으면 창업 자금의 30%를 돌려받고 " + AfterClosing(shop) },

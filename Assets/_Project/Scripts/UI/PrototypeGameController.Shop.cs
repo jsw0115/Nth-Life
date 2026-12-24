@@ -12,7 +12,10 @@ namespace NthLife.UI
     {
         private ShopSession _shop;
         private IRandom _shopRandom; // 가게 전용 무작위예요 (다른 흐름의 굴림을 바꾸지 않아요). 테스트가 먼저 넣으면 그것이에요
-        private long _offlineShop; // 꺼 둔 진행의 가게 순이익 합계 (끝에 요약 줄 하나로 보여요)
+        private long _offlineShop; // 꺼 둔 진행에서 가게로 늘거나 준 돈 (끝에 요약 줄 하나로 보여요)
+        private long _shopChange; // 마지막 가게 월급날에 늘거나 준 돈 (떠오르는 글자)
+        private long _shopDebtBefore; // 그 월급날 전의 가게 빚
+        private long _offlineDebt; // 꺼 둔 진행을 시작할 때의 가게 빚
         private ShopMonth? _heldShop; // 아직 글자를 못 띄운 가게 월급날이에요. 저장하지 않아요
 
         private bool ShopOwner => ShopFlow.Owns(_shop);
@@ -53,7 +56,8 @@ namespace NthLife.UI
             ShowCard(card);
         }
 
-        // 가게를 열면 첫 일이라 돈 세션을 시작하고 대학 연애를 이어받아요 (직장의 첫 출근과 같아요).
+        // 가게를 열면 첫 일이라 돈 세션을 시작하고 대학 연애를 이어받아요. 첫 입사처럼 "독립할까요?" 카드도 떠요. 첫 취업
+        // 코인은 없어요 (93차 결정 689).
         private void OnShopPicked(ShopKind kind)
         {
             _job.OpenShop();
@@ -64,8 +68,8 @@ namespace NthLife.UI
                 TakeOverUniversityLove();
             }
 
-            PayMoment(CoinMoment.Hired, "취업");
             CloseShopCard();
+            ShowMoveCardIfDue();
         }
 
         private void OnShopPassed()
@@ -91,7 +95,6 @@ namespace NthLife.UI
                 ShopStep.YearEnd => ShowShopYearEnd,
                 ShopStep.Ending => ShowEnding,
                 ShopStep.OldAge => ShowOldAge,
-                ShopStep.AgeCard => ShowShopAgeCard,
                 ShopStep.LossCard => ShowShopLossCard,
                 _ => null,
             };
@@ -99,11 +102,15 @@ namespace NthLife.UI
             return show != null;
         }
 
-        private void ShowShopYearEnd() =>
-            ShowShopCard(ShopPresenter.YearEnd(_shop, () => Guarded(OnShopYearConfirmed)));
+        private void ShowShopYearEnd() => ShowShopCard(ShopPresenter.YearEnd(
+            _shop, percent => Guarded(() => OnShopRepayPicked(percent)), () => Guarded(OnShopYearConfirmed)));
 
-        private void ShowShopAgeCard() =>
-            ShowShopCard(ShopPresenter.Age(_shop, () => Guarded(OnShopKept), () => Guarded(OnShopSold)));
+        private void OnShopRepayPicked(int percent)
+        {
+            _shop.SetRepayPercent(percent);
+            SaveLifeIfAllowed();
+            ShowShopYearEnd();
+        }
 
         private void ShowShopLossCard() =>
             ShowShopCard(ShopPresenter.Loss(_shop, () => Guarded(OnShopPushedOn), () => Guarded(OnShopClosed)));
@@ -139,29 +146,6 @@ namespace NthLife.UI
             CheckWorkAchievements();
         }
 
-        private void OnShopKept()
-        {
-            _shop.KeepAfterSixty();
-            CloseShopCard();
-        }
-
-        // 결산 바로 뒤면 그 자리에서 넘기고, 해 중간이면 올해 결산에 넘겨요.
-        private void OnShopSold()
-        {
-            _shop.KeepAfterSixty(); // 어느 쪽이든 이 카드는 다시 안 떠요
-            if (_session.IsYearComplete && !_shop.YearEndPending)
-            {
-                _shop.Sell();
-                SettleCrisisNow();
-            }
-            else
-            {
-                _shop.ReserveSale();
-            }
-
-            CloseShopCard();
-        }
-
         private void OnShopPushedOn()
         {
             _shop.KeepOpen();
@@ -180,14 +164,8 @@ namespace NthLife.UI
             CloseShopCard();
         }
 
-        // 은퇴하면 월급날이 없어요. 자산을 돈으로 바꾼 자리에서 남은 가게 빚을 갚아요.
-        private void RepayShopDebtAfterRetiring()
-        {
-            if (Retired)
-            {
-                _shop?.SettleDebt();
-            }
-        }
+        // [가게 빚 갚기] (결정 672, 93차 676). 은퇴한 뒤에는 저절로 갚지 않아요.
+        private void OnMoneyPayShop(long amount) => AfterMoneyAction(_shop.PayDebts(amount) > 0);
 
         // 직장이 없는 날이에요: 장사 중이면 가게 월급날, 아니면 취준 해예요 (가게를 접은 뒤에는 남은 창업 대출도 갚아요).
         private void PassFreeDay(int dayInSlot)
@@ -224,7 +202,7 @@ namespace NthLife.UI
         {
             if (_heldShop.HasValue)
             {
-                string text = ShopPresenter.PayText(_heldShop.Value, PayFloatText(0));
+                string text = ShopPresenter.PayText(_shopChange, _shop.Debt - _shopDebtBefore, PayFloatText(0));
                 if (text.Length > 0)
                 {
                     _grade.Hud.FloatMoney(text);
@@ -236,18 +214,33 @@ namespace NthLife.UI
 
         private ShopMonth? PassShopMonth(int slotInYear, int dayInSlot)
         {
+            (_, int day) = GameCalendar.Date(slotInYear, dayInSlot);
+            if (day == WorkRules.PayDay)
+            {
+                _shopChange = 0; // 새 월급날부터 다시 세요
+                _shopDebtBefore = _shop?.Debt ?? 0;
+            }
+
             long before = _session.Money;
             ShopMonth? month = _shop?.PassDay(slotInYear, dayInSlot);
             CountShopPay(before);
             return month;
         }
 
-        // 장사하며 가게 월급날에 움직인 돈은 직장 월급처럼 칸 끝 글자에서 빼요 (결정 411).
+        // 장사하며 가게 월급날에 움직인 돈은 직장 월급처럼 칸 끝 글자에서 빼요 (결정 411). 월급날 글자와 꺼 둔 요약도 이 돈이에요.
         private void CountShopPay(long before)
         {
-            if (ShopRunning)
+            if (!ShopRunning)
             {
-                _presenter.AddShopPay(_session.Money - before);
+                return;
+            }
+
+            long change = _session.Money - before;
+            _presenter.AddShopPay(change);
+            _shopChange += change;
+            if (_offlineRunning)
+            {
+                _offlineShop += change;
             }
         }
 
@@ -269,37 +262,7 @@ namespace NthLife.UI
                 return null;
             }
 
-            ShopMonth? month = PassShopMonth(_session.SlotsDone % _rules.slots_per_year, _loop.DayIndex - 1);
-            _offlineShop += month?.Profit ?? 0;
-            return month;
-        }
-
-        // [메뉴]의 가게 넘기기예요 (60세부터). 해 중간이라 올해 결산에 넘겨요.
-        private CardButton ShopSaleButton()
-        {
-            if (!LifeStarted || _shop == null || !_shop.CanSell)
-            {
-                return null;
-            }
-
-            return _shop.SalePending
-                ? WorkEventPresenter.Button("넘기기 취소", () => Guarded(() => OnShopSaleChanged(false)))
-                : WorkEventPresenter.Button("가게 넘기기", () => Guarded(() => OnShopSaleChanged(true)));
-        }
-
-        private void OnShopSaleChanged(bool reserve)
-        {
-            if (reserve)
-            {
-                _shop.ReserveSale();
-            }
-            else
-            {
-                _shop.CancelSale();
-            }
-
-            SaveLifeIfAllowed();
-            OpenMenu();
+            return PassShopMonth(_session.SlotsDone % _rules.slots_per_year, _loop.DayIndex - 1);
         }
     }
 }

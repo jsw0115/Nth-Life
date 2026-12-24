@@ -47,6 +47,7 @@ namespace NthLife.UI
 
             AddLoanRow(data, housing);
             AddLivingRow(data, a);
+            AddShopRow(data, a);
             data.Rows.Add(BuyRow(a));
         }
 
@@ -59,6 +60,7 @@ namespace NthLife.UI
             data.Rows.Add(Row(price, Gated("팔기", a.SellHouse, sale.CanSell)));
             AddLoanRow(data, housing);
             AddLivingRow(data, a);
+            AddShopRow(data, a);
             data.Rows.Add(Row(sale.CanSell ? "팔아야 이사할 수 있어요" : "받는 돈이 모자라서 못 팔아요"));
         }
 
@@ -88,14 +90,29 @@ namespace NthLife.UI
 
             long left = loan.Balance;
             string text = $"생활비 대출 남은 {UiText.Number(left)}원 · 월 {UiText.Number(loan.Due)}원";
-            data.Rows.Add(Row(text, PayButton("100만", 1_000_000L, left, a), PayButton("1,000만", 10_000_000L, left, a),
-                PayButton("전부", left, left, a)));
+            data.Rows.Add(Row(text, PayButtons(left, a.PayLiving)));
         }
 
-        private CardButton PayButton(string label, long amount, long left, MoneyActions a)
+        // 은퇴한 뒤 남은 가게 빚이에요 (결정 672, 93차 676). 가게 빚을 먼저, 그다음 창업 대출을 갚아요.
+        private void AddShopRow(MoneyMenuData data, MoneyActions a)
         {
-            long pay = Math.Min(amount, left);
-            return WorkEventPresenter.Button(label, () => a.PayLiving(pay), _school.Money >= pay);
+            if (ShopOwed > 0)
+            {
+                string text = $"가게 빚 남은 {UiText.Number(ShopOwed)}원";
+                data.Rows.Add(Row(text, PayButtons(ShopOwed, a.PayShop)));
+            }
+        }
+
+        private CardButton[] PayButtons(long left, Action<long> pay) => new[]
+        {
+            PayButton("100만", 1_000_000L, left, pay), PayButton("1,000만", 10_000_000L, left, pay),
+            PayButton("전부", left, left, pay),
+        };
+
+        private CardButton PayButton(string label, long amount, long left, Action<long> pay)
+        {
+            long part = Math.Min(amount, left);
+            return WorkEventPresenter.Button(label, () => pay(part), _school.Money >= part);
         }
 
         // 집값과 계약금, [사기] (계약금이 모자라면 꺼요). 누르면 카드가 떠요.

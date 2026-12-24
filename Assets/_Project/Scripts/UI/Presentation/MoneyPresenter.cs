@@ -103,6 +103,9 @@ namespace NthLife.UI
 
         /// <summary>생활비 대출을 그 금액(원)만큼 먼저 갚아요 ([집] 탭, 결정 553). 남은 빚보다 많으면 빚만큼만 갚아요.</summary>
         public Action<long> PayLiving { get; set; } = amount => { };
+
+        /// <summary>[가게 빚 갚기]예요 (결정 672).</summary>
+        public Action<long> PayShop { get; set; } = amount => { };
     }
 
     /// <summary>
@@ -139,6 +142,9 @@ namespace NthLife.UI
         /// 옮기는 버튼은 모두 꺼요. 꺼야 하는 버튼은 <see cref="Gated"/>로 만들어서 이 깃발 하나로 꺼져요.
         /// </summary>
         public bool Restricted { get; set; }
+
+        /// <summary>[가게 빚 갚기] 줄에 보일 남은 가게 빚이에요. 0이면 줄이 없어요 (결정 672).</summary>
+        public long ShopOwed { get; set; }
 
         /// <summary>주식 탭에서 골라 둔 기업 (0~9). 소문 카드의 [사러 가기]가 바꿔요.</summary>
         public int SelectedStock

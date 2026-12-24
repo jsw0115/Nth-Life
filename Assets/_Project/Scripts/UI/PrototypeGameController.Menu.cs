@@ -170,7 +170,7 @@ namespace NthLife.UI
         {
             Action abandon = LifeStarted ? () => Guarded(AskAbandonLife) : (Action)null;
             Action phone = LifeStarted && Retired ? () => Guarded(OpenPhoneFromOldAge) : (Action)null;
-            ShowCard(MenuPresenter.Menu(_closet.Coins, () => Guarded(OpenClosetFromCard), () => Guarded(OpenShop),
+            ShowOpened(MenuPresenter.Menu(_closet.Coins, () => Guarded(OpenClosetFromCard), () => Guarded(OpenShop),
                 () => Guarded(OpenAchievements), () => Guarded(OpenSettings), () => Guarded(CloseWorkCard), abandon,
                 FamilyMenuAction(), RetireMenuButton(), phone));
         }
@@ -178,7 +178,7 @@ namespace NthLife.UI
         // 판 포기 확인 카드예요. [포기하기]는 판을 버리고, [취소]는 메뉴로 돌아가요 (결정 433).
         private void AskAbandonLife()
         {
-            ShowCard(MenuPresenter.AbandonLife(() => Guarded(AbandonLife), () => Guarded(OpenMenu)));
+            ShowOpened(MenuPresenter.AbandonLife(() => Guarded(AbandonLife), () => Guarded(OpenMenu)));
         }
 
         // 이어 한 판이 나중에 깨져도 빠져나갈 길이에요 (결정 433, 구현계획_저장 S9). 세이브의 판만 비워(in_progress = false)
@@ -205,7 +205,7 @@ namespace NthLife.UI
 
         private void OpenSettings()
         {
-            ShowCard(MenuPresenter.Settings(_saves.Data.account.settings,
+            ShowOpened(MenuPresenter.Settings(_saves.Data.account.settings,
                 key => Guarded(() => OnSettingToggled(key)), () => Guarded(OpenMenu), Application.version));
         }
 

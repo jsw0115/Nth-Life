@@ -392,7 +392,7 @@ namespace NthLife.UI
                 return;
             }
 
-            if (ShowStageStep())
+            if (ShowUnseenCrisis() || ShowStageStep())
             {
                 return;
             }

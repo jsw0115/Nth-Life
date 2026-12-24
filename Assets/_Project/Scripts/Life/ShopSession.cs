@@ -19,7 +19,7 @@ namespace NthLife.Life
         /// <summary>접고 그해를 마쳤어요. 남은 창업 대출과 가게 빚은 다른 일을 하면서 갚아요.</summary>
         Left,
 
-        /// <summary>가게에서 은퇴했어요 (60세 뒤에 넘겼거나 60세를 앞두고 접었어요).</summary>
+        /// <summary>가게 일이 끝났어요 (59세 이상에 접었거나 100세에 넘겼어요).</summary>
         Retired,
     }
 
@@ -34,6 +34,9 @@ namespace NthLife.Life
 
         /// <summary>창업 대출 납입액이에요.</summary>
         public long Installment;
+
+        /// <summary>65세부터 받는 연금이에요 (93차 결정 677). 순이익과 따로라 기준 월급에 안 들어가요.</summary>
+        public int Pension;
     }
 
     /// <summary>가게의 한 해 결산이에요.</summary>
@@ -59,12 +62,10 @@ namespace NthLife.Life
         public const string StudyArtId = "choice_work_study_art";
 
         private const string StudyPrefix = "choice_work_study_";
-        private const string HobbyPrefix = "choice_work_hobby_";
 
         private readonly SchoolLifeSession _school;
         private readonly IRandom _random;
         private bool _attached;
-        private bool _keptAfterSixty;
         private int _startSlot;
         private int _months;
 
@@ -91,6 +92,9 @@ namespace NthLife.Life
         /// <summary>학자금 장부예요.</summary>
         public LoanLedger StudentLoan { get; }
 
+        /// <summary>학자금을 갚는 비율(연봉의 5·10·20%)이에요 (93차 결정 687).</summary>
+        public int RepayPercent { get; private set; } = WorkRules.DefaultRepayPercent;
+
         /// <summary>학교 세션이 가게에서 해를 보내는 중인지예요.</summary>
         public bool IsRunning => State == ShopState.Open || State == ShopState.Closed;
 
@@ -104,16 +108,7 @@ namespace NthLife.Life
         public bool YearEndPending => IsRunning && _school.IsYearComplete
             && Books.Years.Count < (_school.SlotsDone - _startSlot) / GameCalendar.SlotsPerYear;
 
-        /// <summary>해 중간에 넘기기로 해 둬서 올해 결산에 넘기는지예요.</summary>
-        public bool SalePending { get; private set; }
-
-        /// <summary>60세가 넘어 [계속하기]·[가게 넘기기]를 처음 골라야 하는지예요.</summary>
-        public bool AgeCard => CanSell && !_keptAfterSixty && !YearEndPending;
-
-        /// <summary>가게를 넘길 수 있는지예요 (60세부터).</summary>
-        public bool CanSell => State == ShopState.Open && _school.Age >= WorkRules.RetireAge;
-
-        /// <summary>가게를 넘기면 받는 돈이에요: 기준 월급 × 장사한 햇수.</summary>
+        /// <summary>100세에 가게를 넘기면 받는 돈이에요: 기준 월급 × 장사한 햇수 (93차 결정 675).</summary>
         public long SalePrice => (long)LastPay * Books.Years.Count;
 
         /// <summary>노후에 쓰는 기준 월급이에요.</summary>
@@ -141,8 +136,9 @@ namespace NthLife.Life
         }
 
         /// <summary>
-        /// 하루가 지났어요. 월급날(25일)이면 장사·생활비·창업 대출을 셈하고 돌려줘요. 아니거나 은퇴했으면 null이에요. 월급날이면
-        /// 돈 세션의 월급날까지 지난 뒤 <see cref="SettleDebt"/>를 불러요.
+        /// 하루가 지났어요. 월급날(25일)이면 장사·생활비·연금·창업 대출을 셈하고 돌려줘요. 아니거나 은퇴했으면 null이에요. 가게를
+        /// 접은 해의 남은 달에도 생활비가 나가요 (93차 결정 690). 월급날이면 돈 세션의 월급날까지 지난 뒤
+        /// <see cref="SettleDebt"/>를 불러요.
         /// </summary>
         public ShopMonth? PassDay(int slotInYear, int dayInSlot)
         {
@@ -154,11 +150,12 @@ namespace NthLife.Life
 
             AccrueInterest();
             var month = new ShopMonth();
-            if (State == ShopState.Open)
+            if (IsRunning)
             {
-                month.Profit = Books.Month(Ability, _random);
+                month.Profit = State == ShopState.Open ? Books.Month(Ability, _random) : 0;
                 month.Living = ShopRules.Living(month.Profit);
-                Move(month.Profit - month.Living);
+                month.Pension = RetirementRules.PensionAt(_school.Age, LastPay);
+                Move(month.Profit + month.Pension - month.Living);
             }
 
             month.Installment = PayStartup(Startup.Due);
@@ -198,6 +195,49 @@ namespace NthLife.Life
             Leave();
         }
 
+        /// <summary>
+        /// [가게 빚 갚기]예요 (결정 672, 93차 676). 가게 빚을 먼저, 그다음 남은 창업 대출을 amount와 가진 돈 안에서 갚고 갚은 돈을
+        /// 돌려줘요.
+        /// </summary>
+        public long PayDebts(long amount)
+        {
+            long pay = Math.Max(0, Math.Min(Math.Min(amount, _school.Money), Liabilities));
+            if (pay == 0)
+            {
+                return 0;
+            }
+
+            long debt = Math.Min(pay, Debt);
+            Debt -= debt;
+            Startup.PayOff(pay - debt);
+            _school.AddMoney(-pay);
+            return pay;
+        }
+
+        /// <summary>학자금 상환 비율을 정해요. 5·10·20만 돼요 (93차 결정 687).</summary>
+        public void SetRepayPercent(int percent)
+        {
+            if (!WorkRules.IsRepayPercent(percent))
+            {
+                throw new ArgumentOutOfRangeException(nameof(percent), percent, "상환 비율은 5, 10, 20 중 하나예요.");
+            }
+
+            RepayPercent = percent;
+        }
+
+        /// <summary>결산 카드에 보여 줄 학자금 이자와 상환이에요. 아무것도 바꾸지 않아요.</summary>
+        public YearEndReport PreviewStudentLoan()
+        {
+            int interest = (int)Math.Round(StudentLoan.Balance * StudentLoan.Rate);
+            int balance = StudentLoan.Balance + interest;
+            int wanted = WorkRules.RepayAmount(LastPay, RepayPercent);
+            var report = new YearEndReport { Interest = interest };
+            report.Repaid = (int)Math.Min(Math.Min(wanted, balance), Math.Max(0L, _school.Money));
+            report.LoanLeft = balance - report.Repaid;
+            report.RepayShort = report.Repaid < Math.Min(wanted, balance);
+            return report;
+        }
+
         /// <summary>한 해를 결산해요. 접은 해면 일하는 해를 끝내고, 100세면 가게를 넘겨요.</summary>
         public ShopYearReport Settle()
         {
@@ -209,33 +249,13 @@ namespace NthLife.Life
             {
                 Leave();
             }
-            else if (SalePending || _school.Age >= RetirementRules.EndAge)
+            else if (_school.Age >= RetirementRules.EndAge)
             {
                 SellNow();
             }
 
             return report;
         }
-
-        /// <summary>[계속하기]예요. 그 뒤로는 메뉴에서 넘겨요.</summary>
-        public void KeepAfterSixty() => _keptAfterSixty = true;
-
-        /// <summary>해가 끝나고 결산을 마친 자리에서 가게를 넘기고 은퇴해요 (60세 카드).</summary>
-        public void Sell()
-        {
-            Require(CanSell && _school.IsYearComplete && !YearEndPending, "결산을 마친 해 끝에 넘겨요.");
-            SellNow();
-        }
-
-        /// <summary>해 중간의 [가게 넘기기]예요. 올해를 결산하고 넘겨요.</summary>
-        public void ReserveSale()
-        {
-            Require(CanSell, "가게는 60세부터 넘겨요.");
-            SalePending = true;
-        }
-
-        /// <inheritdoc />
-        public void CancelSale() => SalePending = false;
 
         public void Dispose() => Detach();
 
@@ -249,7 +269,7 @@ namespace NthLife.Life
             }
         }
 
-        /// <summary>가게 주인에게 나오는 보기인지예요: 공부는 가게에 맞는 하나, 야근·부업·취미는 없어요.</summary>
+        /// <summary>가게 주인에게 나오는 보기인지예요: 공부는 가게에 맞는 하나, 야근·부업은 없어요. 취미는 다 나와요 (688).</summary>
         public bool Allows(ChoiceData choice)
         {
             string id = choice.id;
@@ -258,8 +278,7 @@ namespace NthLife.Life
                 return id == StudyId;
             }
 
-            return id != WorkSession.OvertimeId && !id.StartsWith(WorkSession.SideJobId, StringComparison.Ordinal)
-                && !id.StartsWith(HobbyPrefix, StringComparison.Ordinal);
+            return id != WorkSession.OvertimeId && !id.StartsWith(WorkSession.SideJobId, StringComparison.Ordinal);
         }
 
         private string StudyId
@@ -324,24 +343,22 @@ namespace NthLife.Life
 
         private YearEndReport SettleStudentLoan()
         {
-            int interest = (int)Math.Round(StudentLoan.Balance * StudentLoan.Rate);
-            int balance = StudentLoan.Balance + interest;
-            int wanted = WorkRules.RepayAmount(LastPay, WorkRules.DefaultRepayPercent);
-            var report = new YearEndReport { Interest = interest };
-            report.Repaid = (int)Math.Min(Math.Min(wanted, balance), Math.Max(0L, _school.Money));
-            report.LoanLeft = balance - report.Repaid;
-            report.RepayShort = report.Repaid < Math.Min(wanted, balance);
+            YearEndReport report = PreviewStudentLoan();
             StudentLoan.AddInterest(StudentLoan.Rate);
             StudentLoan.Repay(report.Repaid);
             _school.AddMoney(-report.Repaid);
             return report;
         }
 
+        // 100세에는 넘기는 값을 받고 남은 창업 대출과 가게 빚을 갚은 뒤 정산해요 (93차 결정 675). 버튼으로 갚을 때가 없어서요.
         private void SellNow()
         {
             _school.AddMoney(SalePrice);
-            SalePending = false;
-            Retire();
+            long left = Startup.Balance;
+            Move(-left);
+            Startup.PayOff(left);
+            Repay();
+            State = ShopState.Retired;
         }
 
         // 접은 해가 끝났어요. 다음 취준 해가 끝나면 60세가 되는 나이면 다시 취업하지 않고 바로 은퇴해요.
@@ -349,23 +366,13 @@ namespace NthLife.Life
         {
             if (ClosingRetires)
             {
-                Retire();
+                State = ShopState.Retired; // 남은 빚은 [가게 빚 갚기]로 갚아요 (672, 93차 690)
                 return;
             }
 
             _school.EndWork();
             Detach();
             State = ShopState.Left;
-        }
-
-        // 직장 은퇴처럼 일하는 해에 남아요. 월급날이 없으니 남은 창업 대출을 한 번에 갚아요.
-        private void Retire()
-        {
-            long left = Startup.Balance;
-            Move(-left);
-            Startup.PayOff(left);
-            Repay();
-            State = ShopState.Retired;
         }
 
         private static void Require(bool ok, string message)

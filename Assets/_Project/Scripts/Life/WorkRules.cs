@@ -273,6 +273,9 @@ namespace NthLife.Life
         /// <summary>빚 갚기 기본 비율(%)이에요. 연봉 대비. 제안값.</summary>
         public const int DefaultRepayPercent = 10;
 
+        /// <summary>학자금 상환 비율로 고를 수 있는 값인지예요 (5·10·20%).</summary>
+        public static bool IsRepayPercent(int percent) => percent == 5 || percent == 10 || percent == 20;
+
         /// <summary>번아웃으로 세는 멘탈 기준이에요. 이 값 미만인 칸이 이어지면 번아웃이에요. 결정 346·401.</summary>
         public const int BurnoutMental = 30;
 

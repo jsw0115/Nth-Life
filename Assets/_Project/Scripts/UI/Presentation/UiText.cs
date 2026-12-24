@@ -702,7 +702,6 @@ namespace NthLife.UI
                 case ShopStep.YearEnd: return "장사 결산";
                 case ShopStep.Ending: return "엔딩";
                 case ShopStep.OldAge: return "노후 계획";
-                case ShopStep.AgeCard: return "가게 정하기";
                 case ShopStep.LossCard: return "적자 대책";
                 default: return string.Empty;
             }

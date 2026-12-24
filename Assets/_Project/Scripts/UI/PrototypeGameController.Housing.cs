@@ -21,7 +21,7 @@ namespace NthLife.UI
         // 돌아올 때(RunOfflineSince)가 다시 불러서 팝업이 닫히면 곧바로 떠요.
         private bool ShowMoveCardIfDue()
         {
-            if (!MoveCardDue || Employed == null || !_grade.gameObject.activeSelf || CardOpen())
+            if (!MoveCardDue || (Employed == null && !AtShop) || !_grade.gameObject.activeSelf || CardOpen())
             {
                 return false;
             }
@@ -85,7 +85,6 @@ namespace NthLife.UI
         private void OnHouseSold()
         {
             _finance.SellHouse();
-            RepayShopDebtAfterRetiring();
             CloseHouseCard();
         }
 

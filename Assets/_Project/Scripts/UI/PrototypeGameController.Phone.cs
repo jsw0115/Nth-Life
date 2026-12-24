@@ -82,7 +82,7 @@ namespace NthLife.UI
             var facts = new List<PhotoKind>();
             Fact(facts, _session.EnrolledSchoolId != null, PhotoKind.Entrance);
             Fact(facts, _session.SlotsDone >= _session.HighSchoolSlots, PhotoKind.Graduation);
-            Fact(facts, Employed != null, PhotoKind.FirstWork);
+            Fact(facts, Employed != null || AtShop, PhotoKind.FirstWork); // 가게를 연 사람도 남겨요 (93차 결정 685)
             Fact(facts, family?.Relation == Relation.Married, PhotoKind.Wedding);
             Fact(facts, family != null && family.Children.Count > 0, PhotoKind.Baby);
             Fact(facts, _work != null && _work.Level > 1, PhotoKind.Promotion);

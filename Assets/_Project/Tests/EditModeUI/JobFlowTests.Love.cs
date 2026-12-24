@@ -594,6 +594,10 @@ namespace NthLife.UI.Tests
                 partner.Meet("지우");
                 partner.StartCrisis(rig.Session.SlotsDone);
                 rig.Call("NextSlot");
+                // 아직 못 본 위기 카드가 은퇴 화면보다 먼저예요 (93차 결정 682).
+                Assert.That((CardTitle(rig), work.IsRetired), Is.EqualTo(("요즘 서운해 보여요", false)));
+                ClickCard(rig, "그대로 두기");
+                rig.Call("NextSlot");
                 Assert.That(work.IsRetired, Is.True);
                 Assert.That(partner.CrisisSlot, Is.LessThan(0));
                 Assert.That(rig.Get<FinanceSession>("_finance").Family.Relation, Is.EqualTo(Relation.Single));

@@ -261,8 +261,7 @@ namespace NthLife.DataModels
         public long shop_debt;
         public int shop_start_slot;
         public int shop_months;
-        public bool shop_kept;
-        public bool shop_sale;
+        public int shop_repay;
 
         /// <summary>
         /// 모든 칸을 새 기본값으로 되돌려요 (S10: 새 판·엔딩·조기 종료). 예전 칸도 같이 되돌려요.
@@ -316,8 +315,7 @@ namespace NthLife.DataModels
             shop_debt = fresh.shop_debt;
             shop_start_slot = fresh.shop_start_slot;
             shop_months = fresh.shop_months;
-            shop_kept = fresh.shop_kept;
-            shop_sale = fresh.shop_sale;
+            shop_repay = fresh.shop_repay;
         }
 
         private void ResetSlots(LifeData fresh)

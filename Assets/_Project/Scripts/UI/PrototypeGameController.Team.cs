@@ -13,7 +13,7 @@ namespace NthLife.UI
         // 회사 카드 [팀]: 같은 카드 자리를 팀 카드로 다시 그려요. [닫기]는 회사 카드로 돌아가요.
         private void OpenTeamCard()
         {
-            ShowCard(TeamPresenter.Card(_work,
+            ShowOpened(TeamPresenter.Card(_work,
                 () => Guarded(AskHire), index => Guarded(() => AskDept(index)),
                 equipment => Guarded(() => OnBuy(equipment)), () => Guarded(ShowCompanyCard)));
         }
@@ -21,7 +21,7 @@ namespace NthLife.UI
         // 돈이 크게 드는 일이라 먼저 물어요 (게시판 74). [그만두기]는 팀 카드로 돌아가요.
         private void AskHire()
         {
-            ShowCard(TeamPresenter.HireConfirm(_work, () => Guarded(OnHire), () => Guarded(OpenTeamCard)));
+            ShowOpened(TeamPresenter.HireConfirm(_work, () => Guarded(OnHire), () => Guarded(OpenTeamCard)));
         }
 
         private void OnHire()
@@ -43,7 +43,7 @@ namespace NthLife.UI
                 return;
             }
 
-            ShowCard(TeamPresenter.PickDept(
+            ShowOpened(TeamPresenter.PickDept(
                 _work, index, dept => Guarded(() => OnAssign(index, dept)), () => Guarded(OpenTeamCard)));
         }
 

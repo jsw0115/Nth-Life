@@ -34,8 +34,7 @@ namespace NthLife.Life
         private const int MaxCoverSteps = 1000;
 
         // 그 나이의 월 연금이에요. 65세 전에는 0이에요.
-        private int PensionAt(int age) =>
-            age < RetirementRules.PensionAge ? 0 : (int)((long)_lastPay * RetirementRules.PensionPercent / 100);
+        private int PensionAt(int age) => RetirementRules.PensionAt(age, _lastPay);
 
         // 월급날 한 번의 연금 − 생활비예요. 실제 차감(PayPensionAndLiving)과 어림이 모두 이 식을 써요 (게시판 77).
         private long NetAt(int age, int level) => PensionAt(age) - LivingAt(level);

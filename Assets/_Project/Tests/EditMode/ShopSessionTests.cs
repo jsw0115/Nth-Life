@@ -10,7 +10,7 @@ using NUnit.Framework;
 namespace NthLife.Tests
 {
     /// <summary>
-    /// 자영업 한 판 (게시판 13, 결정 655): 문 열기, 달마다의 돈, 가게 빚과 폐업, 연말, 60세, 저장. 무작위 0.5는 흔들림도 불경기도
+    /// 자영업 한 판 (게시판 13, 결정 655): 문 열기, 달마다의 돈, 가게 빚과 폐업, 연말, 100세, 저장. 무작위 0.5는 흔들림도 불경기도
     /// 없는 달, 0은 늘 불경기인 달이에요.
     /// </summary>
     public sealed class ShopSessionTests
@@ -149,13 +149,14 @@ namespace NthLife.Tests
             long debt = shop.Debt;
 
             Months(shop, 1);
-            Assert.That(shop.Debt, Is.EqualTo(debt + 452_910), "벌지도 생활비를 쓰지도 않아요");
+            long closed = 452_910 + ShopRules.Living(0); // 접은 해의 남은 달에도 생활비가 나가요 (93차 결정 690)
+            Assert.That(shop.Debt, Is.EqualTo(debt + closed), "벌지는 않아요");
             Months(shop, 8);
             long carried = shop.Debt;
             Months(shop, 1);
 
             long interest = (long)Math.Round(carried * ShopRules.LoanRate);
-            Assert.That(shop.Debt, Is.EqualTo(carried + interest + 452_910));
+            Assert.That(shop.Debt, Is.EqualTo(carried + interest + closed));
         }
 
         [Test]
@@ -179,16 +180,19 @@ namespace NthLife.Tests
         }
 
         [Test]
-        public void ClosingJustBeforeSixtyRetires()
+        public void ClosingJustBeforeSixtyRetiresAndLeavesTheLoan()
         {
             ShopSession shop = Opened(ShopKind.Cafe, 0.5, 100_000_000, out SchoolLifeSession school);
             Age(school, 58);
             shop.Close();
             Year(school);
+            long money = school.Money;
 
             shop.Settle();
 
-            Assert.That((shop.State, shop.Startup.Balance), Is.EqualTo((ShopState.Retired, 0L)));
+            // 은퇴해도 창업 대출은 저절로 안 갚아요 (결정 672, 93차 690).
+            Assert.That((shop.State, shop.Startup.Balance, school.Money),
+                Is.EqualTo((ShopState.Retired, 24_000_000L, money)));
         }
 
         [Test]
@@ -226,26 +230,71 @@ namespace NthLife.Tests
             Assert.That((loan.Balance, school.Money), Is.EqualTo((10_000_000 + interest - wanted, money - wanted)));
         }
 
+        // 60세 카드도 넘기기도 없어요. 100세까지 장사해요 (결정 673).
         [Test]
-        public void SixtyAsksOnceAndSellingPaysYearsOfBasePay()
+        public void OwnerKeepsSellingPastSixty()
         {
             ShopSession shop = Opened(ShopKind.Cafe, 0.5, 30_000_000, out SchoolLifeSession school);
-            Months(shop, 12);
-            Year(school);
             Age(school, 60);
-            Assert.That(shop.AgeCard, Is.False, "결산이 먼저예요");
+            Year(school);
+
             shop.Settle();
-            Assert.That(shop.AgeCard, Is.True);
-            shop.KeepAfterSixty();
-            Assert.That((shop.AgeCard, shop.CanSell, shop.SalePrice), Is.EqualTo((false, true, 3_350_000L)));
+
+            Assert.That(shop.State, Is.EqualTo(ShopState.Open));
+        }
+
+        // 65세부터 기준 월급의 30%를 가게 월급날에 받아요. 순이익에는 안 들어가요 (93차 결정 677).
+        [TestCase(64, 0)]
+        [TestCase(65, 670_890)] // 아직 결산이 없어서 기준 월급은 최저임금 월 환산(2,236,300원)이에요
+        public void PensionComesOnPaydayFromSixtyFive(int age, int pension)
+        {
+            ShopSession shop = Opened(ShopKind.Cafe, 0.5, 30_000_000, out SchoolLifeSession school);
+            Age(school, age);
             long money = school.Money;
+
+            (int slot, int day) = s_paydays[0];
+            ShopMonth month = shop.PassDay(slot, day).Value;
+
+            Assert.That((month.Pension, month.Profit), Is.EqualTo((pension, 3_350_000L)));
+            Assert.That(school.Money, Is.EqualTo(money + 552_090 + pension));
+        }
+
+        // 가게 빚을 먼저, 그다음 창업 대출을 갚아요. 가진 돈까지만이에요 (93차 결정 676).
+        [Test]
+        public void PayDebtsTakesShopDebtBeforeStartupLoan()
+        {
+            ShopSession shop = Opened(ShopKind.Cafe, 0.0, CafeOwn, out SchoolLifeSession school);
+            Months(shop, 1);
+            long debt = shop.Debt;
             long loan = shop.Startup.Balance;
+            school.AddMoney(debt + 1_000_000);
 
-            shop.Sell();
+            Assert.That(shop.PayDebts(debt - 1), Is.EqualTo(debt - 1));
+            Assert.That((shop.Debt, shop.Startup.Balance), Is.EqualTo((1L, loan)));
 
-            Assert.That((shop.State, shop.Startup.Balance), Is.EqualTo((ShopState.Retired, 0L)));
-            Assert.That(school.Money, Is.EqualTo(money + 3_350_000 - loan));
-            Assert.That(shop.PassDay(s_paydays[0].slot, s_paydays[0].day), Is.Null);
+            Assert.That(shop.PayDebts(long.MaxValue), Is.EqualTo(1_000_001L));
+            Assert.That((shop.Debt, shop.Startup.Balance, school.Money), Is.EqualTo((0L, loan - 1_000_000, 0L)));
+        }
+
+        // 가게 주인도 학자금 상환 비율을 골라요. 저장해서 되살려도 남아요 (93차 결정 687).
+        [Test]
+        public void OwnerPicksStudentLoanRepayPercent()
+        {
+            var loan = new LoanLedger();
+            loan.Borrow(10_000_000);
+            ShopSession shop = Opened(ShopKind.Cafe, 0.5, 30_000_000, out SchoolLifeSession school, loan);
+            Assert.Throws<ArgumentOutOfRangeException>(() => shop.SetRepayPercent(15));
+            shop.SetRepayPercent(20);
+            var life = new LifeData();
+            shop.ToSave(life);
+            var restored = new ShopSession(school, loan, new ConstantRandom(0.5));
+            restored.Restore(life);
+            Year(school);
+
+            int wanted = WorkRules.RepayAmount(restored.LastPay, 20);
+            Assert.That((restored.RepayPercent, restored.PreviewStudentLoan().Repaid),
+                Is.EqualTo((20, wanted)));
+            Assert.That(restored.Settle().Student.Repaid, Is.EqualTo(wanted));
         }
 
         // 빚 갚기는 돈 세션의 월급날 뒤예요. 먼저 갚으면 대출·적금을 낼 돈이 없어져요.
@@ -266,42 +315,20 @@ namespace NthLife.Tests
             Assert.That(shop.Debt, Is.Zero);
         }
 
-        // 해 중간에 넘기기로 하면 그해를 결산하고 넘겨요 (학자금·올해 순이익을 빼먹지 않아요).
-        [Test]
-        public void ReservedSaleHappensAtYearEnd()
-        {
-            ShopSession shop = Opened(ShopKind.Cafe, 0.5, 30_000_000, out SchoolLifeSession school);
-            Assert.Throws<InvalidOperationException>(() => shop.ReserveSale(), "60세부터예요");
-            Age(school, 60);
-            Months(shop, 1);
-            shop.ReserveSale();
-            Assert.That((shop.State, shop.SalePending), Is.EqualTo((ShopState.Open, true)));
-            Year(school);
-
-            shop.Settle();
-
-            Assert.That((shop.State, shop.Books.Years.Count, shop.Startup.Balance),
-                Is.EqualTo((ShopState.Retired, 1, 0L)));
-        }
-
-        // 어떻게 은퇴하든 직장 은퇴처럼 일하는 해에 남고 보기 거르기도 같아요. 되살려도 그대로예요.
+        // 어떻게 끝나든 직장 은퇴처럼 일하는 해에 남고 보기 거르기도 같아요. 되살려도 그대로예요.
         [TestCase(true)]
         [TestCase(false)]
-        public void RetiredShopRestoresTheSameWay(bool sold)
+        public void RetiredShopRestoresTheSameWay(bool hundred)
         {
             ShopSession shop = Opened(ShopKind.Cafe, 0.5, 100_000_000, out SchoolLifeSession school);
-            Age(school, sold ? 60 : 59);
-            if (!sold)
+            Age(school, hundred ? 99 : 59);
+            if (!hundred)
             {
                 shop.Close();
             }
 
             Year(school);
             shop.Settle();
-            if (sold)
-            {
-                shop.Sell();
-            }
 
             Assert.That((shop.State, school.IsWorkPhase), Is.EqualTo((ShopState.Retired, true)));
             var life = new LifeData();
@@ -313,16 +340,23 @@ namespace NthLife.Tests
                 Is.EqualTo(new[] { WorkSession.RestId }));
         }
 
+        // 100세에는 넘기는 값(기준 월급 × 장사 햇수)을 받고 남은 빚을 갚고 끝나요 (93차 결정 675).
         [Test]
         public void HundredYearsOldSellsAtYearEnd()
         {
             ShopSession shop = Opened(ShopKind.Cafe, 0.5, 30_000_000, out SchoolLifeSession school);
+            Months(shop, 12);
             Age(school, 99);
             Year(school);
+            long money = school.Money;
+            long loan = shop.Startup.Balance;
 
             shop.Settle();
 
-            Assert.That(shop.State, Is.EqualTo(ShopState.Retired));
+            Assert.That((shop.State, shop.Startup.Balance, shop.SalePrice),
+                Is.EqualTo((ShopState.Retired, 0L, 3_350_000L)));
+            Assert.That(school.Money, Is.EqualTo(money + 3_350_000 - loan));
+            Assert.That(shop.PassDay(s_paydays[0].slot, s_paydays[0].day), Is.Null);
         }
 
         [TestCase(ShopKind.Snack, "choice_work_study_technical")]
@@ -334,7 +368,11 @@ namespace NthLife.Tests
             string[] work = TestData.Choices().choices.Where(c => c.stage == "work" && shop.Allows(c))
                 .Select(c => c.id).ToArray();
 
-            Assert.That(work, Is.EquivalentTo(new[] { WorkSession.RestId, study }));
+            Assert.That(work, Is.EquivalentTo(new[]
+            {
+                WorkSession.RestId, study, "choice_work_hobby_exercise", "choice_work_hobby_instrument",
+                "choice_work_hobby_reading",
+            }));
             Assert.That(school.OptionsAt(Place.Home, school.SlotsDone), Is.Not.Empty);
         }
 

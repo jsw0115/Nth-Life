@@ -214,7 +214,7 @@ namespace NthLife.UI
             Action propose = CanPropose ? () => Guarded(OnProposeMenu) : (Action)null;
             Action plan = _finance.Family.CanHaveChild(_session.Age)
                 ? () => Guarded(ShowPlanFromMenu) : (Action)null;
-            ShowCard(FamilyPresenter.FamilyMenu(_finance.Family, _session.Age,
+            ShowOpened(FamilyPresenter.FamilyMenu(_finance.Family, _session.Age,
                 () => Guarded(() => AskUnmarried(OpenFamilyMenu)), () => Guarded(CloseWorkCard),
                 _session.SlotsDone, _work?.ParentalSlotsLeft ?? 0, HasPartner ? _partner.Name : null, propose, plan));
         }

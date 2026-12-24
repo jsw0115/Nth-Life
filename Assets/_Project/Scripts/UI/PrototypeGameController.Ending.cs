@@ -93,7 +93,7 @@ namespace NthLife.UI
             }
 
             IReadOnlyList<EndingKind> kinds = _endings.NewlyMet(Facts());
-            bool fire = kinds.Contains(EndingKind.Fire) && _work != null && !_work.IsRetired; // 가게는 60세에 넘겨요
+            bool fire = kinds.Contains(EndingKind.Fire) && _work != null && !_work.IsRetired; // 가게는 은퇴가 없어요
             ShowCard(EndingPresenter.Card(kinds, fire, () => Guarded(() => OnStopHere(kinds)),
                 () => Guarded(() => OnEndingAnswered(kinds)), () => Guarded(() => OnRetireFromCard(kinds))));
         }
@@ -358,12 +358,7 @@ namespace NthLife.UI
         // [메뉴]의 은퇴 버튼이에요: 예약했으면(파이어족 예약도) [은퇴 취소], 대표면 [은퇴하기] (결정 161·439·499).
         private CardButton RetireMenuButton()
         {
-            if (_work == null)
-            {
-                return ShopSaleButton();
-            }
-
-            if (!LifeStarted || _work.IsRetired)
+            if (_work == null || !LifeStarted || _work.IsRetired)
             {
                 return null;
             }
@@ -378,7 +373,7 @@ namespace NthLife.UI
                 ? WorkEventPresenter.Button("은퇴하기", () => Guarded(AskRetire)) : null;
         }
 
-        private void AskRetire() => ShowCard(EndingPresenter.RetireConfirm(
+        private void AskRetire() => ShowOpened(EndingPresenter.RetireConfirm(
             () => Guarded(OnRetireReserved), () => Guarded(OpenMenu)));
 
         private void OnRetireReserved()
