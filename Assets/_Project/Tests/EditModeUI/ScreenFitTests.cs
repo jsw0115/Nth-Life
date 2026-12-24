@@ -1065,6 +1065,18 @@ namespace NthLife.UI.Tests
             Assert.That(label.color, Is.EqualTo(UiTheme.Good));
         }
 
+        // 가게 빚 글자는 부호가 거꾸로예요. 늘면(+) 손해라 빨간색, 갚으면(−) 초록색이에요 (결정 704).
+        [TestCase(354_395, true)]
+        [TestCase(-354_395, false)]
+        public void ShopDebtFloatIsRedOnlyWhenTheDebtGrows(long debt, bool loss)
+        {
+            GradeView view = Build<GradeView>();
+            view.Bind(WorkGrade());
+            string line = ShopPresenter.ChangeLine(0, debt);
+            view.Hud.FloatMoney(line, true);
+            Assert.That(HudText(view, line).color, Is.EqualTo(loss ? UiTheme.DangerInk : UiTheme.Good));
+        }
+
         // 늘어난 상한의 게이지 이름("체력 최대 110")은 큰 글자에서도 한 줄이에요. 경고 꼬리표가 붙어도 같아요 (결정 704).
         [Test]
         public void RaisedGaugeNameStaysOnOneLine([Values] bool warning, [Values] bool saved)
