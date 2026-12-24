@@ -243,11 +243,12 @@ namespace NthLife.DataModels
         public List<int> phone_shares = new List<int>();
 
         /// <summary>
-        /// 자영업 가게 (게시판 13): 상태(0은 가게 없음), 종류, 자리 운(10억분의 1), 단계, 단골, 올해 순이익, 불경기, 이어진 적자,
+        /// 자영업 가게 (게시판 13): 상태(0은 가게 없음), 종류, 자리(0은 상가, 결정 701), 자리 운(10억분의 1), 단계, 단골, 올해 순이익, 불경기, 이어진 적자,
         /// 카드, 해마다 순이익, 창업 대출, 가게 빚, 문 연 칸, 지난 달 수, 60세에 계속하기, 넘기기 예약. 예전 세이브는 모두 0이나 빈 목록이에요.
         /// </summary>
         public int shop_state;
         public int shop_kind;
+        public int shop_spot;
         public int shop_place_ppb;
         public int shop_stage;
         public int shop_regulars;
@@ -302,6 +303,7 @@ namespace NthLife.DataModels
         {
             shop_state = fresh.shop_state;
             shop_kind = fresh.shop_kind;
+            shop_spot = fresh.shop_spot;
             shop_place_ppb = fresh.shop_place_ppb;
             shop_stage = fresh.shop_stage;
             shop_regulars = fresh.shop_regulars;

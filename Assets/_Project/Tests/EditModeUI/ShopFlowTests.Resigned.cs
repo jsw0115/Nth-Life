@@ -39,10 +39,10 @@ namespace NthLife.UI.Tests
             rig.Call("NextSlot");
         }
 
-        private static void OpenShop(TownRig rig, JobPlay jobs, string kind)
+        private static void OpenShop(TownRig rig, JobPlay jobs, string kind, string spot = "상가")
         {
             PrepYear(rig, jobs, Career.Shop);
-            Click(rig, kind);
+            PickShop(rig, kind, spot);
         }
 
         private static void CloseShop(TownRig rig)
@@ -132,7 +132,7 @@ namespace NthLife.UI.Tests
                 Assert.That(Title(rig), Is.EqualTo(PickTitle));
                 AssertResumesAs(rig, Career.Shop, null);
 
-                Click(rig, "카페");
+                PickShop(rig, "카페");
 
                 Assert.That(Finance(rig), Is.SameAs(finance), "돈 세션은 이어 써요");
                 AssertShopOwner(rig);
@@ -180,8 +180,9 @@ namespace NthLife.UI.Tests
                 FinishRunningYear(rig, jobs);
                 rig.Call("OnYearEndConfirmed");
                 AssertPickOffersOldCareerAndShop(rig);
-                OpenShop(rig, jobs, "공방");
+                OpenShop(rig, jobs, "공방", "골목");
 
+                Assert.That(Shop(rig).Books.Spot, Is.EqualTo(ShopSpot.Alley), "다시 열 때도 자리를 골라요");
                 Assert.That(Shop(rig), Is.Not.SameAs(first), "새 가게예요");
                 AssertShopOwner(rig);
             }
@@ -235,7 +236,7 @@ namespace NthLife.UI.Tests
             {
                 PrepYear(rig, jobs, Career.Shop);
                 Assert.That((rig.Session.Age >= 60, Title(rig)), Is.EqualTo((true, PickTitle)));
-                Click(rig, "카페");
+                PickShop(rig, "카페");
                 PlayUntil(rig, YearTitle);
                 Click(rig, "확인");
 

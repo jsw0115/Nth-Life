@@ -130,12 +130,12 @@ namespace NthLife.Life
         public bool CanAfford(ShopKind kind) => _school.Money >= ShopRules.OwnCost(kind);
 
         /// <summary>가게를 열어요. 내 돈 20%를 내고 80%를 빌려요. 학교 세션은 일하는 해를 시작해요.</summary>
-        public void Open(ShopKind kind)
+        public void Open(ShopKind kind, ShopSpot spot = ShopSpot.Commercial)
         {
             Require(State == ShopState.NotOpened && CanAfford(kind), "열 수 없는 가게예요.");
             _school.BeginWork();
             _school.AddMoney(-ShopRules.OwnCost(kind));
-            Books = ShopBooks.Open(kind, _random);
+            Books = ShopBooks.Open(kind, _random, spot);
             int loan = ShopRules.Loan(kind);
             Startup = HomeLoan.Restore(
                 loan, ShopRules.LoanRate, ShopRules.LoanMonths, ShopRules.Installment(loan), false);

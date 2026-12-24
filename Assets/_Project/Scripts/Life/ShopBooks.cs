@@ -11,11 +11,12 @@ namespace NthLife.Life
     {
         private readonly List<long> _years = new List<long>();
 
-        /// <summary>종류와 자리 운으로 만들어요.</summary>
-        public ShopBooks(ShopKind kind, double placeLuck)
+        /// <summary>종류, 자리 운, 자리로 만들어요.</summary>
+        public ShopBooks(ShopKind kind, double placeLuck, ShopSpot spot = ShopSpot.Commercial)
         {
             Kind = kind;
             PlaceLuck = placeLuck;
+            Spot = spot;
         }
 
         /// <summary>가게 종류예요.</summary>
@@ -23,6 +24,9 @@ namespace NthLife.Life
 
         /// <summary>자리 운이에요 (1이 보통). 문을 열 때 정해지고 안 바뀌어요.</summary>
         public double PlaceLuck { get; }
+
+        /// <summary>자리예요 (결정 701). 문을 열 때 고르고 안 바뀌어요.</summary>
+        public ShopSpot Spot { get; }
 
         /// <summary>단계예요 (0 작은 가게 ~ 3 브랜드).</summary>
         public int Stage { get; set; }
@@ -49,11 +53,11 @@ namespace NthLife.Life
         public IReadOnlyList<long> Years => _years;
 
         /// <summary>문을 열어요. 자리 운을 뽑아요.</summary>
-        public static ShopBooks Open(ShopKind kind, IRandom random)
+        public static ShopBooks Open(ShopKind kind, IRandom random, ShopSpot spot = ShopSpot.Commercial)
         {
             double place = ShopRules.Of(kind).Place;
             // 저장에 담는 자리(10억분의 1)까지만 써서 되살린 판과 같게 해요.
-            return new ShopBooks(kind, Math.Round(1 + place * (2 * random.NextDouble() - 1), 9));
+            return new ShopBooks(kind, Math.Round(1 + place * (2 * random.NextDouble() - 1), 9), spot);
         }
 
         /// <summary>
@@ -63,7 +67,7 @@ namespace NthLife.Life
         public long Roll(int ability, IRandom random)
         {
             Slump = ShopRules.Slumps(Slump, random.NextDouble());
-            return ShopRules.Profit(Kind, Stage, PlaceLuck, ability, Slump, random.NextDouble());
+            return ShopRules.Profit(Kind, Stage, PlaceLuck, ability, Slump, random.NextDouble(), Spot);
         }
 
         /// <summary>한 달 장사를 해서 장부에 적어요. 순이익(적자는 음수)을 돌려줘요.</summary>

@@ -103,6 +103,33 @@ namespace NthLife.Tests
             Assert.That(ShopRules.Profit(kind, stage, 1.0, 50, true, 0.5), Is.EqualTo(slump));
         }
 
+        // 자리마다 매출·월세 배율이 달라요 (결정 701). 카페 작은 가게의 보통 달과 불경기 달이에요.
+        [TestCase(ShopSpot.Alley, 2_960_500, 35_500)]
+        [TestCase(ShopSpot.Commercial, 3_350_000, -550_000)]
+        [TestCase(ShopSpot.Station, 3_882_500, -1_382_500)]
+        public void SpotChangesSalesAndRent(ShopSpot spot, int normal, int slump)
+        {
+            Assert.That(ShopRules.Profit(ShopKind.Cafe, 0, 1.0, 50, false, 0.5, spot), Is.EqualTo(normal));
+            Assert.That(ShopRules.Profit(ShopKind.Cafe, 0, 1.0, 50, true, 0.5, spot), Is.EqualTo(slump));
+        }
+
+        // 확장 조건의 지난해 순이익은 자리의 매출·월세로 번 돈이에요. 같은 가게라도 역세권만 2호점이 돼요.
+        [TestCase(ShopSpot.Alley, 1)]
+        [TestCase(ShopSpot.Commercial, 1)]
+        [TestCase(ShopSpot.Station, 2)]
+        public void ExpansionFollowsTheSpotProfit(ShopSpot spot, int stage)
+        {
+            var books = new ShopBooks(ShopKind.Cafe, 0.92, spot) { Stage = 1, Regulars = 84 };
+            for (var month = 0; month < Months; month++)
+            {
+                books.Month(30, new ConstantRandom(0.5));
+            }
+
+            books.CloseYear(100_000_000);
+
+            Assert.That(books.Stage, Is.EqualTo(stage));
+        }
+
         [TestCase(ShopKind.Snack, 4_000_000, 16_000_000, 301_940, 6_000_000)]
         [TestCase(ShopKind.Cafe, 6_000_000, 24_000_000, 452_910, 9_000_000)]
         [TestCase(ShopKind.Workshop, 3_000_000, 12_000_000, 226_455, 4_500_000)]

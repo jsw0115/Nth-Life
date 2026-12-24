@@ -1,5 +1,6 @@
 # 새 직업 셋(연구원·공무원·자영업)의 수치를 회사원·개발자와 비교해요 (결정 585, 구현설계_고객게시판 18장·E-14).
-# 사용법: python3 -I career_calc.py params_life_draft_v8.json   (v7까지는 'careers'가 없어서 쓸 수 없어요)
+# 사용법: python3 -I career_calc.py params_life_draft_v9.json   (v7까지는 'careers'가 없어서 쓸 수 없어요)
+# 수치 파일에 careers.shop.spots가 있으면(v9, 결정 701) 끝에 가게 자리 비교가 더 나와요. v8 출력은 그대로예요.
 # life_calc.py의 월급·자산 식을 가져다 써요. 기존 파일은 바꾸지 않아요.
 # 자영업만 무작위예요. 시드가 고정이라 결과가 매번 같아요 (가게 종류마다 표본 samples개, 표본마다 시드 "종류/번호").
 # 은퇴 때 돈 = 저축으로 모은 돈 + 퇴직금(자영업은 가게를 넘기고 받는 돈). 성과급·지출 이벤트·투자 손실·학자금은 넣지 않아요.
@@ -144,8 +145,9 @@ def loan_payment(principal):
 class Shop:
     """가게 한 판이에요. 해마다 cash를 불리고, 접으면 rejoin이 회사원으로 이어요."""
 
-    def __init__(self, kind, index, ability, policy):
+    def __init__(self, kind, index, ability, policy, spot=(1.0, 1.0)):
         self.k, self.rng, self.policy = S['kinds'][kind], random.Random(f'{kind}/{index}'), policy
+        self.spot_sales, self.spot_rent = spot  # 자리의 매출·월세 배율 (결정 701). 상가는 1·1
         place = 1 + self.k['place'] * (2 * self.rng.random() - 1)  # 자리 운: 문을 열 때 한 번 정해지고 안 바뀌어요
         self.skill = place * (1 + (ability - 50) * S['ability_step'])
         self.due, self.left = loan_payment(self.k['cost'] * S['loan_share']), S['loan_months']
@@ -158,7 +160,8 @@ class Shop:
         self.slump = self.rng.random() < (S['slump_stay'] if self.slump else S['slump_start'])
         wave = 1 + S['noise'] * (2 * self.rng.random() - 1)
         cut = 1 - self.k['slump'] * slump if self.slump else 1
-        return self.k['sales'] * sales * self.skill * wave * cut * (1 - self.k['material']) - self.k['rent'] * rent
+        margin = self.k['sales'] * sales * self.spot_sales * self.skill * wave * cut * (1 - self.k['material'])
+        return margin - self.k['rent'] * rent * self.spot_rent
 
     def installment(self):
         self.left -= 1
@@ -234,8 +237,8 @@ class Shop:
         return self
 
 
-def shops(kind, ability=S['ability'], policy='여유', start=START, retire=RETIRE):
-    return [Shop(kind, i, ability, policy).run(start, retire) for i in range(S['samples'])]
+def shops(kind, ability=S['ability'], policy='여유', start=START, retire=RETIRE, spot=(1.0, 1.0)):
+    return [Shop(kind, i, ability, policy, spot).run(start, retire) for i in range(S['samples'])]
 
 
 def spread(values):
@@ -293,9 +296,10 @@ def print_shop():
         print_shop_detail(shops(kind))
 
 
-def monthly_profits(k):
+def monthly_profits(k, spot=(1.0, 1.0)):
     # 단계마다 (이름, 보통 달 순이익, 불경기 달 순이익). 능력 50, 자리 운과 흔들림이 없을 때
     for name, sales, rent, slump, *_ in S['stages']:
+        sales, rent = sales * spot[0], rent * spot[1]
         margin = k['sales'] * sales * (1 - k['material'])
         yield name, margin - k['rent'] * rent, margin * (1 - k['slump'] * slump) - k['rent'] * rent
 
@@ -305,14 +309,30 @@ def print_shop_detail(rows):
     print(f'    적자 달 {sum(r.losses for r in rows) / sum(r.months for r in rows):.0%}, '
           f'폐업한 나이 {closed_ages(rows)}, 폐업한 판 은퇴 때 {spread_text([r.net for r in rows if r.closed is not None])}, '
           f'계속한 판 {spread_text([r.net for r in open_rows])}')
-    stages = [f'{s[0]} {share(rows, lambda r: s[0] in r.reached)}'
-              f'({spread([r.reached[s[0]] for r in rows if s[0] in r.reached])[1]}세)' for s in S['stages'][1:]]
-    print(f'    단계에 오른 판(가운데 나이): {" · ".join(stages)}')
+    print(f'    단계에 오른 판(가운데 나이): {stage_text(rows)}')
     for years in (1, 3):
         pays = ' · '.join(f'{v:,.0f}' for v in spread([r.base_pay(years) for r in open_rows]))
         print(f'    기준 월급 {years}년 평균: {pays}원, 10년 평균과 20% 넘게 다름 '
               f'{share(open_rows, lambda r: abs(r.base_pay(years) / r.base_pay(10) - 1) > 0.2)}, '
               f'100세까지 돈이 남음 {share(open_rows, lambda r: r.net >= r.base_pay(years) * LASTS)}')
+
+
+def stage_text(rows):
+    return ' · '.join(f'{s[0]} {share(rows, lambda r: s[0] in r.reached)}'
+                      f'({spread([r.reached[s[0]] for r in rows if s[0] in r.reached])[1]}세)' for s in S['stages'][1:])
+
+
+def print_shop_spots():
+    print(f'가게 자리 비교 ({S["pick"]}안, 결정 701. 순이익은 능력 50·운 없음, 판은 능력 {S["ability"]}, '
+          '값은 하위 10% · 가운데 · 상위 10%)')
+    for spot, scale in S['spots'].items():
+        print(f'  {spot}: 매출 ×{scale[0]}, 월세 ×{scale[1]}')
+        for kind, k in S['kinds'].items():
+            rows = shops(kind, spot=scale)
+            profits = ' · '.join(f'{n} {a:,.0f}/{b:,.0f}' for n, a, b in monthly_profits(k, scale))
+            print(f'    [{kind}] 보통 달/불경기 달: {profits}')
+            print(f'      {shop_line(rows)}')
+            print(f'      단계에 오른 판(가운데 나이): {stage_text(rows)}')
 
 
 def closed_ages(rows):
@@ -356,3 +376,5 @@ print_civil()
 print_exam()
 print_shop()
 print_shop_choices()
+if 'spots' in S:
+    print_shop_spots()

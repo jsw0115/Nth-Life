@@ -27,7 +27,7 @@ namespace NthLife.UI.Tests
                 rig.Set("_shopRandom", random);
             }
 
-            Click(rig, "카페");
+            PickShop(rig, "카페");
             while (rig.Session.Age < age - 1)
             {
                 rig.Session.AddLeaveYear();
@@ -111,7 +111,7 @@ namespace NthLife.UI.Tests
         {
             using (TownRig rig = AtPick(Usual, out JobPlay jobs, graduated, "male"))
             {
-                Click(rig, "카페");
+                PickShop(rig, "카페");
                 Shop(rig).Close();
                 PlayUntil(rig, YearTitle);
 

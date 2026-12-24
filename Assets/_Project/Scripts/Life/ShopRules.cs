@@ -12,6 +12,14 @@ namespace NthLife.Life
         Workshop,
     }
 
+    /// <summary>가게 자리예요 (결정 701). 저장에 숫자로 적으니 새 값은 맨 끝에만 더해요. 0(상가)은 예전 저장이에요.</summary>
+    public enum ShopSpot
+    {
+        Commercial,
+        Alley,
+        Station,
+    }
+
     /// <summary>가게 한 종류의 값이에요 (수치초안 8-1장 자영업 표, 원).</summary>
     public sealed class ShopInfo
     {
@@ -133,6 +141,12 @@ namespace NthLife.Life
             },
         };
 
+        // 자리마다의 매출·월세 배율이에요. ShopSpot 차례(상가·골목·역세권)예요. 초안 · 결정 701
+        private static readonly (double Sales, double Rent)[] s_spots = { (1.0, 1.0), (0.75, 0.68), (1.35, 1.45) };
+
+        /// <summary>그 자리의 매출·월세 배율이에요.</summary>
+        public static (double Sales, double Rent) SpotOf(ShopSpot spot) => s_spots[(int)spot];
+
         /// <summary>단계 수예요.</summary>
         public static int StageCount => s_stages.Length;
 
@@ -163,15 +177,17 @@ namespace NthLife.Life
         /// <summary>
         /// 한 달 순이익이에요. roll은 0~1 난수로 흔들림을 정해요 (0.5면 흔들림 없음). 적자면 음수예요.
         /// </summary>
-        public static long Profit(ShopKind kind, int stage, double placeLuck, int ability, bool slump, double roll)
+        public static long Profit(ShopKind kind, int stage, double placeLuck, int ability, bool slump, double roll,
+            ShopSpot spot = ShopSpot.Commercial)
         {
             ShopInfo shop = Of(kind);
             ShopStage step = StageOf(stage);
+            (double sales, double rent) = SpotOf(spot);
             double skill = placeLuck * (1 + (ability - 50) * AbilityStep);
             double wave = 1 + Noise * (2 * roll - 1);
             double cut = slump ? 1 - shop.Slump * step.Slump : 1;
-            double margin = shop.Sales * step.Sales * skill * wave * cut * (1 - shop.Material);
-            return (long)Math.Round(margin - shop.Rent * step.Rent);
+            double margin = shop.Sales * step.Sales * sales * skill * wave * cut * (1 - shop.Material);
+            return (long)Math.Round(margin - shop.Rent * step.Rent * rent);
         }
 
         /// <summary>이번 달이 불경기인지 뽑아요. 지난달이 불경기면 이어지기 쉬워요.</summary>

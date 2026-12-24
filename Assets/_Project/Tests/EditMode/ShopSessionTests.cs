@@ -49,13 +49,13 @@ namespace NthLife.Tests
         }
 
         private ShopSession Opened(ShopKind kind, double roll, long money, out SchoolLifeSession school,
-            LoanLedger loan = null)
+            LoanLedger loan = null, ShopSpot spot = ShopSpot.Commercial)
         {
             school = WorkSessionTests.FinishedJobPrep(_rules);
             school.AddMoney(money - school.Money);
             school.Gauges.Set(ShopRules.Of(kind).Ability, 50);
             var shop = new ShopSession(school, loan ?? new LoanLedger(), new ConstantRandom(roll), () => _finance);
-            shop.Open(kind);
+            shop.Open(kind, spot);
             return shop;
         }
 
@@ -533,6 +533,24 @@ namespace NthLife.Tests
                 Is.EqualTo(serializer.ToJson(new SaveData { life = life })));
             Assert.That((restored.LossCard, restored.LastPay, restored.Liabilities),
                 Is.EqualTo((shop.LossCard, shop.LastPay, shop.Liabilities)));
+        }
+
+        // 자리는 저장해요. 0은 상가라 옛 저장은 상가이고, 모르는 값은 거절해요 (결정 701).
+        [TestCase(ShopSpot.Commercial, 0)]
+        [TestCase(ShopSpot.Alley, 1)]
+        [TestCase(ShopSpot.Station, 2)]
+        public void SaveKeepsTheSpot(ShopSpot spot, int saved)
+        {
+            ShopSession shop = Opened(ShopKind.Cafe, 0.5, 10_000_000, out SchoolLifeSession school, spot: spot);
+            var life = new LifeData();
+            shop.ToSave(life);
+            var restored = new ShopSession(school, shop.StudentLoan, new ConstantRandom(0.5));
+            restored.Restore(life);
+
+            Assert.That((life.shop_spot, restored.Books.Spot), Is.EqualTo((saved, spot)));
+            life.shop_spot = 3;
+            var other = new ShopSession(school, shop.StudentLoan, new ConstantRandom(0.5));
+            Assert.Throws<ArgumentException>(() => other.Restore(life));
         }
 
         // 나중에 적자 달 수나 대출 달 수를 줄여도 저장한 판은 버리지 않아요.

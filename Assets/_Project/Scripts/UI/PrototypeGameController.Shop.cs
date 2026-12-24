@@ -53,7 +53,11 @@ namespace NthLife.UI
 
         // 자영업 취준 해가 끝났어요: 지원 시즌 대신 가게를 골라요.
         private void ShowShopPick() => ShowShopCard(ShopPresenter.Pick(
-            _session.Money, kind => Guarded(() => OnShopPicked(kind)), () => Guarded(OnShopPassed)));
+            _session.Money, kind => Guarded(() => ShowShopSpot(kind)), () => Guarded(OnShopPassed)));
+
+        // 종류를 고르면 자리를 물어요 (결정 701, R7). 아직 아무것도 안 바꿔서, 끄고 켜면 종류부터 다시 골라요.
+        private void ShowShopSpot(ShopKind kind) => ShowShopCard(ShopPresenter.Spot(
+            spot => Guarded(() => OnShopPicked(kind, spot)), () => Guarded(ShowShopPick)));
 
         private void ShowShopCard(WorkCardData card)
         {
@@ -64,10 +68,10 @@ namespace NthLife.UI
 
         // 가게를 열면 첫 일이라 돈 세션을 시작하고 대학 연애를 이어받아요. 첫 입사처럼 "독립할까요?" 카드도 떠요. 첫 취업
         // 코인은 없어요 (93차 결정 689).
-        private void OnShopPicked(ShopKind kind)
+        private void OnShopPicked(ShopKind kind, ShopSpot spot)
         {
             _job.OpenShop();
-            NewShop().Open(kind);
+            NewShop().Open(kind, spot);
             if (_finance == null)
             {
                 BeginFinance();

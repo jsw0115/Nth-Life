@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using NthLife.Life;
 
 namespace NthLife.UI
@@ -10,7 +11,11 @@ namespace NthLife.UI
         private static readonly string[] s_kinds = { "분식집", "카페", "공방" };
         private static readonly string[] s_stages = { "작은 가게", "단골집", "2호점", "브랜드" };
 
+        private static readonly string[] s_spots = { "상가", "골목", "역세권" }; // ShopSpot 차례예요
+
         public static string KindName(ShopKind kind) => s_kinds[(int)kind];
+
+        public static string SpotName(ShopSpot spot) => s_spots[(int)spot];
 
         public static string StageName(ShopBooks books) => s_stages[books.Stage];
 
@@ -32,6 +37,28 @@ namespace NthLife.UI
                 Footer = "다음 해로", FooterTap = nextYear,
             };
         }
+
+        /// <summary>가게 종류를 고른 다음의 자리 고르기 카드예요 (결정 701, Ruling R7).</summary>
+        public static WorkCardData Spot(Action<ShopSpot> open, Action back)
+        {
+            var buttons = new List<CardButton>();
+            var lines = new List<string>();
+            foreach (ShopSpot spot in new[] { ShopSpot.Alley, ShopSpot.Commercial, ShopSpot.Station })
+            {
+                ShopSpot picked = spot;
+                (double sales, double rent) = ShopRules.SpotOf(spot);
+                lines.Add($"{SpotName(spot)} · 매출 {Times(sales)}배, 월세 {Times(rent)}배");
+                buttons.Add(WorkEventPresenter.Button(SpotName(spot), () => open(picked)));
+            }
+
+            return new WorkCardData
+            {
+                Title = "어디에 열까요?", Message = string.Join("\n", lines), Buttons = buttons,
+                Footer = "다시 고를게요", FooterTap = back,
+            };
+        }
+
+        private static string Times(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 
         /// <summary>
         /// 가게로 가진 돈이 실제 늘거나 준 만큼(cash, 돈 칩과 같아요)이에요. 돈이 안 움직였으면 가게 빚의 증감(debt)을 보여요.
@@ -119,7 +146,7 @@ namespace NthLife.UI
         {
             var lines = new List<string>
             {
-                $"{KindName(shop.Books.Kind)} · {StageName(shop.Books)}",
+                $"{KindName(shop.Books.Kind)} · {StageName(shop.Books)} · {SpotName(shop.Books.Spot)}",
                 $"올해 순이익 {Money(shop.Books.YearProfit)}",
                 $"남은 창업 대출 {Money(shop.Startup.Balance)}",
             };

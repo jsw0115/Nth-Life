@@ -2243,11 +2243,13 @@ namespace NthLife.UI.Tests
                 shop_state = (int)ShopState.Left, shop_kind = (int)ShopKind.Workshop, shop_place_ppb = 1_000_000_000,
                 shop_stage = 3, shop_year_profit = 999_999_999, shop_years = { 999_999_999L },
                 shop_loan_balance = 99_999_999, shop_loan_months = 1, shop_debt = 999_999_999,
+                shop_spot = (int)ShopSpot.Station,
             });
             WorkCardPopup popup = Build<WorkCardPopup>();
             foreach (WorkCardData card in new[]
             {
                 ShopPresenter.Pick(999_999_999L, kind => { }, () => { }),
+                ShopPresenter.Spot(spot => { }, () => { }),
                 ShopPresenter.YearEnd(shop, percent => { }, () => { }), ShopPresenter.Loss(shop, () => { }, () => { }),
                 ShopPresenter.YearEnd(shop, percent => { }, () => { }, () => { }), // [입대하기]까지 (결정 697)
                 ShopPresenter.YearEnd(shop, percent => { }, null, () => { }),
