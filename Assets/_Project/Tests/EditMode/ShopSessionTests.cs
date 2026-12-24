@@ -21,12 +21,14 @@ namespace NthLife.Tests
 
         private PrototypeRulesData _rules;
         private int _month;
+        private FinanceSession _finance;
 
         [SetUp]
         public void SetUp()
         {
             _rules = TestData.Rules();
             _month = 0;
+            _finance = null;
         }
 
         private static (int, int)[] Paydays()
@@ -52,7 +54,7 @@ namespace NthLife.Tests
             school = WorkSessionTests.FinishedJobPrep(_rules);
             school.AddMoney(money - school.Money);
             school.Gauges.Set(ShopRules.Of(kind).Ability, 50);
-            var shop = new ShopSession(school, loan ?? new LoanLedger(), new ConstantRandom(roll));
+            var shop = new ShopSession(school, loan ?? new LoanLedger(), new ConstantRandom(roll), () => _finance);
             shop.Open(kind);
             return shop;
         }
@@ -138,6 +140,103 @@ namespace NthLife.Tests
 
             Assert.That((shop.State, shop.LossCard, school.Money), Is.EqualTo((ShopState.Closed, false, 0L)));
             Assert.That(shop.Debt, Is.EqualTo(9 * CafeLoss - 9_000_000), "창업 자금의 30%로 빚부터 갚아요");
+        }
+
+        // 예금을 든 돈 세션이에요. 가진 돈은 그대로 둬요.
+        private FinanceSession Reserve(SchoolLifeSession school, long deposit)
+        {
+            _finance = new FinanceSession(school, FinanceSessionTests.Year());
+            school.AddMoney(deposit);
+            Assert.That(_finance.PutDeposit(deposit), Is.True);
+            return _finance;
+        }
+
+        // 가게 빚이 창업 자금만큼 될 때만 예금을 깨서 갚고 장사를 이어 가요 (결정 702).
+        [Test]
+        public void OverDebtBreaksTheDepositInsteadOfClosing()
+        {
+            ShopSession shop = Opened(ShopKind.Cafe, 0.0, CafeOwn, out SchoolLifeSession school);
+            FinanceSession finance = Reserve(school, 100_000_000);
+            var used = new List<long>();
+            shop.ReserveUsed += used.Add;
+
+            Months(shop, 8);
+            Assert.That((finance.Deposit.Balance, shop.Debt), Is.EqualTo((100_000_000L, 8 * CafeLoss)),
+                "창업 자금보다 적으면 안 깨요");
+            Months(shop, 1);
+
+            Assert.That((shop.State, shop.Debt, school.Money), Is.EqualTo((ShopState.Open, 0L, 0L)));
+            Assert.That(finance.Deposit.Balance, Is.EqualTo(100_000_000 - 9 * CafeLoss));
+            Assert.That(used, Is.EqualTo(new[] { 9 * CafeLoss }));
+        }
+
+        [Test]
+        public void OverDebtClosesWhenTheReserveIsNotEnough()
+        {
+            ShopSession shop = Opened(ShopKind.Cafe, 0.0, CafeOwn, out SchoolLifeSession school);
+            FinanceSession finance = Reserve(school, 1_000_000);
+
+            Months(shop, 9);
+
+            Assert.That((shop.State, finance.Deposit.Balance), Is.EqualTo((ShopState.Closed, 0L)));
+            Assert.That(shop.Debt, Is.EqualTo(9 * CafeLoss - 1_000_000 - 9_000_000));
+        }
+
+        // 손으로 접을 때와 접은 뒤의 월급날에는 안 깨요.
+        [Test]
+        public void ClosingByHandKeepsTheDeposit()
+        {
+            ShopSession shop = Opened(ShopKind.Cafe, 0.0, CafeOwn, out SchoolLifeSession school);
+            FinanceSession finance = Reserve(school, 100_000_000);
+            Months(shop, 3);
+
+            shop.Close();
+            Months(shop, 1);
+
+            Assert.That((finance.Deposit.Balance, shop.Debt > 0), Is.EqualTo((100_000_000L, true)));
+        }
+
+        // 2호점(2,000만 원) 조건을 채운 해 끝의 카페예요. 가진 돈·예금·주식을 정해 줘요.
+        private ShopSession ReadyToExpand(long cash, long deposit, long stocks, out SchoolLifeSession school)
+        {
+            ShopSession shop = Opened(ShopKind.Cafe, 0.5, CafeOwn, out school);
+            Year(school);
+            FinanceSession finance = Reserve(school, deposit);
+            school.AddMoney(stocks);
+            finance.BuyStock(0, stocks);
+            school.AddMoney(cash - school.Money);
+            shop.Books.Stage = 1;
+            shop.Books.Regulars = 84;
+            shop.Books.YearProfit = 43_200_000;
+            return shop;
+        }
+
+        // 확장은 가진 돈 + 예금 + 주식 값으로 보고, 모자란 만큼만 예금 → 주식(한 주씩) 순으로 깨요.
+        [Test]
+        public void ExpansionBreaksOnlyWhatCashDoesNotCover()
+        {
+            ShopSession shop = ReadyToExpand(5_005_000, 8_000_000, 10_000_000, out SchoolLifeSession school);
+            var used = new List<long>();
+            shop.ReserveUsed += used.Add;
+
+            ShopYearReport report = shop.Settle();
+
+            Assert.That((report.StageCost, shop.Books.Stage), Is.EqualTo((20_000_000, 2)));
+            Assert.That((_finance.Deposit.Balance, _finance.Market.Shares(0), school.Money),
+                Is.EqualTo((0L, 300, 5_000L)));
+            Assert.That(used, Is.EqualTo(new[] { 15_000_000L }));
+        }
+
+        [Test]
+        public void ExpansionWaitsWhenEvenTheReserveIsShort()
+        {
+            ShopSession shop = ReadyToExpand(5_000_000, 8_000_000, 6_990_000, out SchoolLifeSession school);
+
+            ShopYearReport report = shop.Settle();
+
+            Assert.That((report.StageCost, shop.Books.Stage), Is.EqualTo((0, 1)));
+            Assert.That((_finance.Deposit.Balance, _finance.Market.Shares(0), school.Money),
+                Is.EqualTo((8_000_000L, 699, 5_000_000L)));
         }
 
         [Test]

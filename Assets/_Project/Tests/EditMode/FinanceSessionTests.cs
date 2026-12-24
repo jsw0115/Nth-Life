@@ -84,6 +84,32 @@ namespace NthLife.Tests
             Assert.AreEqual(3_000_000, school.Money + finance.Deposit.Balance);
         }
 
+        // 모자란 돈은 예금, 그다음 주식을 한 주씩 팔아 마련해요. 적금은 안 깨요 (결정 702).
+        [Test]
+        public void RaiseBreaksTheDepositThenSellsStocksButKeepsTheSaving()
+        {
+            var finance = Begin(3_000_000, out var school);
+            finance.PutDeposit(1_000_000);
+            finance.JoinSaving(100_000);
+            finance.PassDay(Slot, Payday, true);
+            finance.BuyStock(0, 500_000);
+            finance.BuyStock(1, 500_000);
+            long cash = school.Money;
+            Assert.AreEqual(2_000_000, finance.Reserve);
+
+            Assert.AreEqual(600_000, finance.Raise(600_000));
+            Assert.AreEqual(400_000, finance.Deposit.Balance);
+            Assert.AreEqual(50, finance.Market.Shares(0), "예금부터 깨요");
+            Assert.AreEqual(710_000, finance.Raise(705_000), "주식은 한 주씩이라 조금 더 받아요");
+            Assert.AreEqual(19, finance.Market.Shares(0));
+            Assert.AreEqual(690_000, finance.Raise(10_000_000), "있는 만큼만이에요");
+            Assert.AreEqual(0, finance.Raise(1));
+            Assert.AreEqual(0, finance.Raise(-5));
+
+            Assert.AreEqual(cash + 2_000_000, school.Money);
+            Assert.AreEqual(100_000, finance.Saving.Paid);
+        }
+
         [Test]
         public void PutNeedsCash()
         {

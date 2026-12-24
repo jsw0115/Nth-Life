@@ -65,17 +65,26 @@ namespace NthLife.Life
 
         private readonly SchoolLifeSession _school;
         private readonly IRandom _random;
+        private readonly Func<FinanceSession> _finance;
         private bool _attached;
         private int _startSlot;
         private int _months;
 
-        /// <summary>학교 세션, 학자금 장부, 가게 전용 무작위를 받아요.</summary>
-        public ShopSession(SchoolLifeSession school, LoanLedger studentLoan, IRandom random)
+        /// <summary>
+        /// 학교 세션, 학자금 장부, 가게 전용 무작위를 받아요. finance는 지금 돈 세션(없으면 null)이에요. 되살릴 때는 돈 세션이
+        /// 가게보다 늦게 생겨서 쓸 때마다 물어요.
+        /// </summary>
+        public ShopSession(SchoolLifeSession school, LoanLedger studentLoan, IRandom random,
+            Func<FinanceSession> finance = null)
         {
             _school = school ?? throw new ArgumentNullException(nameof(school));
             StudentLoan = studentLoan ?? throw new ArgumentNullException(nameof(studentLoan));
             _random = random ?? throw new ArgumentNullException(nameof(random));
+            _finance = finance;
         }
+
+        /// <summary>폐업·확장 판정에서 예금·주식을 깼을 때 알려요. 값은 마련한 돈이에요 (결정 702).</summary>
+        public event Action<long> ReserveUsed;
 
         /// <summary>상태예요.</summary>
         public ShopState State { get; private set; }
@@ -162,11 +171,21 @@ namespace NthLife.Life
             return month;
         }
 
-        /// <summary>월급날의 마지막이에요: 남은 돈으로 가게 빚을 갚고, 빚이 창업 자금만큼 남으면 접어요.</summary>
+        /// <summary>
+        /// 월급날의 마지막이에요: 남은 돈으로 가게 빚을 갚아요. 빚이 창업 자금만큼 남으면 예금·주식을 깨서 마저 갚고, 그래도
+        /// 그만큼 남으면 접어요 (결정 702).
+        /// </summary>
         public void SettleDebt()
         {
             Repay();
-            if (State == ShopState.Open && ShopRules.OverDebt(Books.Kind, Debt))
+            if (State != ShopState.Open || !ShopRules.OverDebt(Books.Kind, Debt))
+            {
+                return;
+            }
+
+            Raise(Debt);
+            Repay();
+            if (ShopRules.OverDebt(Books.Kind, Debt))
             {
                 Close();
             }
@@ -243,8 +262,7 @@ namespace NthLife.Life
         {
             Require(YearEndPending, "결산할 해가 없어요.");
             var report = new ShopYearReport { Profit = Books.YearProfit, Student = SettleStudentLoan() };
-            report.StageCost = Books.CloseYear(State == ShopState.Open ? _school.Money : -1);
-            _school.AddMoney(-report.StageCost);
+            report.StageCost = Expand();
             if (State == ShopState.Closed)
             {
                 Leave();
@@ -258,6 +276,29 @@ namespace NthLife.Life
         }
 
         public void Dispose() => Detach();
+
+        // 넓히는 조건은 가진 돈 + 예금 + 주식 값이에요. 가진 돈이 모자란 만큼만 깨요 (결정 702).
+        private int Expand()
+        {
+            long reserve = _finance?.Invoke()?.Reserve ?? 0;
+            int cost = Books.CloseYear(State == ShopState.Open ? _school.Money + reserve : -1);
+            if (cost > 0)
+            {
+                Raise(cost - _school.Money);
+                _school.AddMoney(-cost);
+            }
+
+            return cost;
+        }
+
+        private void Raise(long need)
+        {
+            long raised = _finance?.Invoke()?.Raise(need) ?? 0;
+            if (raised > 0)
+            {
+                ReserveUsed?.Invoke(raised);
+            }
+        }
 
         /// <summary>보기 거르기를 떼요.</summary>
         public void Detach()

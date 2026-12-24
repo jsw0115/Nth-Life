@@ -521,6 +521,88 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 공방은 늘 불경기면 넷째 달에 빚이 창업 자금을 넘어요. 예금을 깨고 장사를 이어 가며 알려 줘요 (결정 702).
+        private static FinanceSession BrokeWorkshopWithDeposit(TownRig rig)
+        {
+            Click(rig, "공방");
+            Click(rig, "본가에 남기");
+            Assert.That(Finance(rig).PutDeposit(30_000_000), Is.True);
+            rig.Session.AddMoney(-rig.Session.Money);
+            return Finance(rig);
+        }
+
+        private const string Broke = "예금·주식 ₩";
+
+        [Test]
+        public void DebtOverTheLineBreaksTheDepositAndSaysSo()
+        {
+            using (TownRig rig = AtPick(Slump, out _))
+            {
+                FinanceSession finance = BrokeWorkshopWithDeposit(rig);
+
+                PlayUntil(rig, () =>
+                {
+                    if (Hud(rig).MoneyFloatText.StartsWith(Broke))
+                    {
+                        return true;
+                    }
+
+                    Hud(rig).DropFloat();
+                    return false;
+                });
+
+                Assert.That(Hud(rig).MoneyFloatText, Does.EndWith("으로 메웠어요"));
+                Assert.That((Shop(rig).State, finance.Deposit.Balance < 30_000_000),
+                    Is.EqualTo((ShopState.Open, true)));
+            }
+        }
+
+        [Test]
+        public void OfflineSummarySaysTheDepositWasBroken()
+        {
+            using (TownRig rig = AtPick(Slump, out _))
+            {
+                FinanceSession finance = BrokeWorkshopWithDeposit(rig);
+                var clock = (FakeClock)rig.Get<Core.IClock>("_clock");
+
+                rig.Call("OnApplicationPause", true);
+                clock.UtcNow = clock.UtcNow.AddHours(8);
+                rig.Call("OnApplicationPause", false);
+
+                string popup = string.Join("\n", rig.Get<FamilyEventPopup>("_familyEvent")
+                    .GetComponentsInChildren<TMPro.TMP_Text>().Select(text => text.text));
+                Assert.That(popup, Does.Contain(Broke));
+                Assert.That(finance.Deposit.Balance, Is.LessThan(30_000_000));
+            }
+        }
+
+        // 가게가 돈 세션보다 먼저 되살아나도 이어 한 판의 확장은 예금을 써요.
+        [Test]
+        public void ResumedShopExpandsWithTheDeposit()
+        {
+            using (TownRig rig = AtPick(Usual, out _))
+            {
+                Click(rig, "카페");
+                PlayUntil(rig, YearTitle);
+                rig.Session.AddMoney(25_000_000 - rig.Session.Money);
+                Assert.That(Finance(rig).PutDeposit(25_000_000), Is.True);
+                ShopBooks books = Shop(rig).Books;
+                books.Stage = 1;
+                books.Regulars = 84;
+                books.YearProfit = 43_200_000;
+                rig.Call("SaveLife");
+
+                using (TownRig again = TownRig.Resumed(rig.Files))
+                {
+                    PlayUntil(again, YearTitle);
+                    Click(again, "확인");
+
+                    Assert.That((Shop(again).Books.Stage, Finance(again).Deposit.Balance),
+                        Is.EqualTo((2, 5_000_000L)));
+                }
+            }
+        }
+
         [Test]
         public void OfflineTimeRunsTheShopMonths()
         {

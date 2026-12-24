@@ -62,6 +62,9 @@ namespace NthLife.UI
         public static string ExpandLine(ShopBooks books, int cost) =>
             $"가게를 넓혔어요 ({StageName(books)}) −₩{UiText.Number(cost)}";
 
+        /// <summary>가게 때문에 예금·주식을 깼을 때의 소식 줄이에요 (결정 702).</summary>
+        public static string ReserveLine(long amount) => $"예금·주식 ₩{UiText.Number(amount)}으로 메웠어요";
+
         /// <summary>마무리 화면의 가게 줄이에요.</summary>
         public static string Summary(ShopSession shop) =>
             $"{KindName(shop.Books.Kind)} {StageName(shop.Books)} · 장사 {shop.Books.Years.Count}년";

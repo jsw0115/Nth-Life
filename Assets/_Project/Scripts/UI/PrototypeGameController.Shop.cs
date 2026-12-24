@@ -16,6 +16,7 @@ namespace NthLife.UI
         private long _shopChange; // 마지막 가게 월급날에 늘거나 준 돈 (떠오르는 글자)
         private long _shopDebtBefore; // 그 월급날 전의 가게 빚
         private long _offlineDebt; // 꺼 둔 진행을 시작할 때의 가게 빚
+        private long _offlineReserve; // 꺼 둔 진행에서 가게 때문에 깬 예금·주식 합계
         private ShopMonth? _heldShop; // 아직 글자를 못 띄운 가게 월급날이에요. 저장하지 않아요
 
         private bool ShopOwner => ShopFlow.Owns(_shop);
@@ -31,7 +32,8 @@ namespace NthLife.UI
         private ShopSession NewShop()
         {
             _shopRandom = _shopRandom ?? new SystemRandom(System.Environment.TickCount + 7);
-            _shop = new ShopSession(_session, _university.Loan, _shopRandom);
+            _shop = new ShopSession(_session, _university.Loan, _shopRandom, () => _finance);
+            _shop.ReserveUsed += NoteReserveUsed;
             _presenter.SetShop(_shop);
             return _shop;
         }
@@ -251,6 +253,20 @@ namespace NthLife.UI
                 long before = _session.Money;
                 _shop.SettleDebt();
                 CountShopPay(before);
+                RefreshOpenMoneyMenu(); // 예금·주식을 깼을 수 있어요
+            }
+        }
+
+        // 가게 때문에 예금·주식을 깼으면 알려요. 꺼 둔 동안은 모아서 요약 줄 하나예요 (결정 702).
+        private void NoteReserveUsed(long amount)
+        {
+            if (_offlineRunning)
+            {
+                _offlineReserve += amount;
+            }
+            else
+            {
+                _familyFloats.Enqueue(ShopPresenter.ReserveLine(amount));
             }
         }
 

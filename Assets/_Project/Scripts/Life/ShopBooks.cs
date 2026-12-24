@@ -95,9 +95,10 @@ namespace NthLife.Life
         }
 
         /// <summary>
-        /// 한 해를 마쳐요. 단골·지난해 순이익·가진 돈이 되면 한 단계 넓히고, 넓히는 데 든 돈을 돌려줘요 (없으면 0).
+        /// 한 해를 마쳐요. 단골·지난해 순이익·쓸 수 있는 돈(funds: 가진 돈 + 예금 + 주식, 결정 702)이 되면 한 단계 넓히고,
+        /// 넓히는 데 든 돈을 돌려줘요 (없으면 0).
         /// </summary>
-        public int CloseYear(long cash)
+        public int CloseYear(long funds)
         {
             long profit = YearProfit;
             _years.Add(profit);
@@ -108,7 +109,7 @@ namespace NthLife.Life
             }
 
             ShopStage next = ShopRules.StageOf(Stage + 1);
-            if (Regulars < next.Regulars || profit < next.MonthlyProfit * 12L || cash < next.Cost)
+            if (Regulars < next.Regulars || profit < next.MonthlyProfit * 12L || funds < next.Cost)
             {
                 return 0;
             }
