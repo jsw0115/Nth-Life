@@ -246,6 +246,21 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 병역 중에 가게가 닫히면 전역 카드에 한 줄이 더 붙어요 (결정 698).
+        [Test]
+        public void DischargeCardWithClosedShopFits()
+        {
+            _session.Start(2, "male", TestData.GeneralHigh);
+            FamilyPopupData card = new UniversityPresenter(_session, null, TestData.Rules()).Discharged(true);
+            AssertPopupFits(card);
+
+            var assets = AssetDatabase.LoadAssetAtPath<UiAssets>("Assets/_Project/Art/UI/UiAssets.asset");
+            foreach (char c in card.Message.Replace("\n", string.Empty))
+            {
+                Assert.That(assets.BodyFont.HasCharacter(c, true, true), Is.True, $"폰트에 없는 글자 U+{(int)c:X4}");
+            }
+        }
+
         private void AssertWorkHudFitsWithMark(long money, string expected)
         {
             GradeView view = Build<GradeView>();

@@ -107,15 +107,17 @@ namespace NthLife.UI.Tests
 
         // 접은 해의 결산에는 [입대하기]가 없어요. 진로 고르기에서 가요.
         [Test]
-        public void ClosedShopYearEndHasNoEnlistment()
+        public void ClosedShopYearEndHasNoEnlistment([Values] bool graduated)
         {
-            using (TownRig rig = AtPick(Usual, out _, gender: "male"))
+            using (TownRig rig = AtPick(Usual, out JobPlay jobs, graduated, "male"))
             {
                 Click(rig, "카페");
                 Shop(rig).Close();
                 PlayUntil(rig, YearTitle);
 
-                Assert.That(Buttons(rig), Is.EqualTo(new[] { "확인" }));
+                Assert.That(Buttons(rig), Does.Contain("확인").And.Not.Contain("입대하기"));
+                Click(rig, "확인");
+                Assert.That(jobs.Job.CanServeMilitaryNow, Is.True, "진로 고르기에서 갈 수 있어요");
             }
         }
 
