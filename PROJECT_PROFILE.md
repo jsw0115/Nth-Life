@@ -371,6 +371,7 @@ cd tools/prototype_sim && python3 sim.py params_draft_v2.json
 | MISMATCH-119 | [`docs/결정사항.md`](docs/결정사항.md) 결정 506, `PrototypeGameController.Shop.cs` | 가게 결산에서 [입대하기]를 누른 해의 엔딩 카드 | 결정 506은 한 해 마지막 칸에서 채운 엔딩을 결산 뒤에 띄워요. [입대하기]를 누르면 그 카드는 전역 뒤에 떠요. 매우 드물어요 (Task 리뷰에서 코드로 봄, 2026-12-24) | **해결** (2026-12-25): 지금대로 두기로 했어요 (결정 709) |
 | MISMATCH-120 | `AdmissionPresenter.TrackPick`, 결정 720, [`docs/구현계획_고교자퇴.md`](docs/구현계획_고교자퇴.md) R10 | 자퇴생이 [한 해 더] 뒤 합격하면 진로 성향 고르기가 "고3 겨울"로 나와요 (나이는 20세 이상) | `확인 필요`: 오너가 아직 안 정했어요 (2026-12-26) |
 | MISMATCH-121 | `SchoolLifeSession.TownStage`, 결정 718·719, 게시판 83-2 | 검정고시에 붙은 자퇴생의 진짜 재수 해에도 마을이 "자퇴"·"도서관"이고 알바가 보여요 (일반 판의 재수 해는 "재수" 표시) | `확인 필요`: 오너가 아직 안 정했어요 (2026-12-26) |
+| MISMATCH-122 | [`docs/구현계획_고교자퇴.md`](docs/구현계획_고교자퇴.md) R8, 결정 721, `PrototypePresenter.ApplyDropout`, 컨트롤러 `MarkHired`·`MarkEnding` | 자퇴한 판의 마무리 화면 "○○ 자퇴"와 "고교 시절 끝!"은 첫 취업을 했거나 은퇴·[여기서 끝내기]로 끝나면 다른 제목으로 덮어써요 | `확인 필요`: 코드를 읽어 본 것이고 실행하지 않았어요 (2026-12-26) |
 
 ---
 
@@ -752,4 +753,4 @@ cd tools/prototype_sim && python3 sim.py params_draft_v2.json
 | 0.4.93 | 2026-12-25 | Claude Code | 1장 "지금" 줄의 전체 테스트 수와 결정 범위, 7-2 MISMATCH-119 해결 (결정 709) |
 | 0.4.94 | 2026-12-25 | Claude Code | 1장 "지금" 줄: PR #62 머지, 게시판 됨 113 · 일부 10 (결정 715), 고교 자퇴·검정고시 계획 승인 (결정 710~714·716·717) |
 | 0.4.95 | 2026-12-26 | Claude Code | 7-2 MISMATCH-052를 1배속 한 해 300초(결정 722)로 다시 계산 |
-| 0.4.96 | 2026-12-26 | Claude Code | 1장 "지금" 줄의 고교 자퇴 상태, 7-2 MISMATCH-116 해결, MISMATCH-120·121 추가 |
+| 0.4.96 | 2026-12-26 | Claude Code | 1장 "지금" 줄의 고교 자퇴 상태, 7-2 MISMATCH-116 해결, MISMATCH-120~122 추가 |
