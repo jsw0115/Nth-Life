@@ -241,6 +241,25 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 연락처만 Free예요. 학생 화면(모의 투자)은 그대로라서 시세도 흘러야 해요.
+        [Test]
+        public void MockMarketMovesAfterDropout()
+        {
+            using (TownRig rig = New())
+            {
+                Dropped(rig);
+                Assert.That(rig.Call("get_CurrentPhoneStage"), Is.EqualTo(PhoneStage.Free));
+                var phone = rig.Get<Phone>("_phone");
+                int months = phone.Months;
+                for (int day = 0; day < Phone.MarketMonthDays; day++)
+                {
+                    rig.Call("OnPhoneDay", 1);
+                }
+
+                Assert.That(phone.Months, Is.EqualTo(months + 1));
+            }
+        }
+
         [Test]
         public void OfflineStopsAtDropoutCards()
         {

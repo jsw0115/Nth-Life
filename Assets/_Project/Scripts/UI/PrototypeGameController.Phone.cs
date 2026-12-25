@@ -42,7 +42,7 @@ namespace NthLife.UI
                 || family?.Relation == Relation.Dating || family?.Relation == Relation.Married;
             PhoneMessage last = _phone.Messages.LastOrDefault();
             int month = _phone.Months;
-            _phone.PassDay(CurrentPhoneStage, partner, family != null && family.Children.Count > 0);
+            _phone.PassDay(CurrentPhoneStage, partner, family != null && family.Children.Count > 0, Studying);
             RecordPhotos();
             RedrawPhone(_phone.Messages.LastOrDefault() != last, _phone.Months != month);
         }
