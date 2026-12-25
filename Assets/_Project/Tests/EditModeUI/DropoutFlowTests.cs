@@ -209,17 +209,7 @@ namespace NthLife.UI.Tests
                 rig.Set("_random", new FakeRandom()); // 전문대에 꼭 붙어요
                 rig.Call("BeginLife", 0, "female", TestData.GeneralHigh);
                 PassedToTrackPick(rig);
-                AdmissionSession admission = Admission(rig);
-                admission.ChooseTrack(SuneungRules.Science);
-                admission.ContinueToPath();
-                Assert.That(admission.ApplyJuniorCollege().Admitted, Is.True);
-                rig.Set("_locked", false);
-                rig.Call("OnEnrollNext");
-                rig.Call("OnTermSettled", true, true); // 첫 학기 등록금 화면이에요
-                rig.Set("_locked", false);
-                rig.Call("OnChoicePicked", rig.Loop.Slot.Affordable[0]);
-                rig.StepMap();
-                rig.PassDay();
+                EnterJuniorCollege(rig);
                 GradeScreenData town = rig.Get<PrototypePresenter>("_presenter").Grade(false);
                 Assert.That((town.TownStage, town.Stage), Is.EqualTo(("university", "university")));
                 Assert.That(town.Track, Is.Not.EqualTo(Characters.LookStage.Casual), "전공 옷이에요");
@@ -452,6 +442,22 @@ namespace NthLife.UI.Tests
             PlayUntil(rig, () => CardIs(rig, PassTitle), 100);
             Click(rig, "확인");
             PlayUntil(rig, () => Active<TrackPickView>(rig, "_trackPick"));
+        }
+
+        // 전문대에 가서 첫 칸의 하루를 지나요 (선택 화면은 앞 해 밤의 날짜라서요).
+        private static void EnterJuniorCollege(TownRig rig)
+        {
+            AdmissionSession admission = Admission(rig);
+            admission.ChooseTrack(SuneungRules.Science);
+            admission.ContinueToPath();
+            Assert.That(admission.ApplyJuniorCollege().Admitted, Is.True);
+            rig.Set("_locked", false);
+            rig.Call("OnEnrollNext");
+            rig.Call("OnTermSettled", true, true); // 첫 학기 등록금 화면이에요
+            rig.Set("_locked", false);
+            rig.Call("OnChoicePicked", rig.Loop.Slot.Affordable[0]);
+            rig.StepMap();
+            rig.PassDay();
         }
 
         // 진행 중인 칸 하나를 끝까지 보내요. 고르는 칸은 첫 보기, 결과 화면은 확인이에요. 칸 사이 쉬는 시간에 멈춰요.

@@ -348,20 +348,26 @@ namespace NthLife.Tests
                     plans.Add(loop.PlanOptions(Place.Playground).ConvertAll(choice => choice.id));
                 }
 
-                if (loop.Begin() == SlotKind.Choice)
-                {
-                    school.Choose(loop.Slot.Affordable[0]);
-                    loop.Finish(Place.Home);
-                    continue;
-                }
-
-                loop.Arrive();
-                while (!loop.Tick(TownLoop.MaxStep))
-                {
-                }
+                RunSlot(school, loop);
             }
 
             return plans;
+        }
+
+        // 다음 칸 하나를 끝까지 보내요. 고르는 칸은 첫 보기예요.
+        private static void RunSlot(SchoolLifeSession school, TownLoop loop)
+        {
+            if (loop.Begin() == SlotKind.Choice)
+            {
+                school.Choose(loop.Slot.Affordable[0]);
+                loop.Finish(Place.Home);
+                return;
+            }
+
+            loop.Arrive();
+            while (!loop.Tick(TownLoop.MaxStep))
+            {
+            }
         }
 
         private static SchoolLifeSession New(string schoolId = TestData.GeneralHigh, ChoiceTable table = null)
