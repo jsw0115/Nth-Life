@@ -268,12 +268,17 @@ namespace NthLife.UI
                 return UiText.StageName(ShopFlow.BeforeSlot(_shop, EndingDue));
             }
 
+            if (_session.DropoutDue || _session.GedDue) // ShowDropoutStep과 같아요. 고교 나이에는 엔딩·직장 화면이 없어요
+            {
+                return _session.DropoutDue ? "자퇴" : "검정고시";
+            }
+
             string step = WorkFlow.BeforeSlot(_work, EndingDue) == WorkStep.Ending ? UiText.StageName(WorkStep.Ending)
                 : RetireAfterPrepDue ? UiText.StageName(WorkStep.OldAge)
                 : Employed != null ? UiText.StageName(WorkFlow.BeforeSlot(_work))
                 : UiText.StageName(JobFlow.BeforeSlot(_job), _university.NextStep());
             return step.Length > 0 || !_session.IsSchoolLifeComplete ? step
-                : _university.Started ? "대학 졸업" : "수능 준비"; // ShowSchoolLifeEnd와 같아요
+                : _university.Started ? "대학 졸업" : GedFailed ? "검정고시" : "수능 준비"; // ShowSchoolLifeEnd와 같아요
         }
 
         // 멈춘 곳의 화면: 끝난 선택·입원 칸이면 결과 화면, 아니면 이어 하기와 같은 규칙(S5)으로 정하고 가족 카드를 얹어요.
@@ -312,7 +317,7 @@ namespace NthLife.UI
         // 라이벌 카드는 빼요: 꺼 둔 진행에서는 안 띄우고 돌아온 뒤 NextSlot에서 떠요.
         private bool StageStepDue() => ShopOwner
             ? ShopFlow.BeforeSlot(_shop, EndingDue) != ShopStep.None
-            : EndingDue || (Employed != null
+            : EndingDue || _session.DropoutDue || _session.GedDue || (Employed != null
                 ? WorkFlow.BeforeSlot(_work) != WorkStep.None
                 : JobFlow.BeforeSlot(_job) != JobStep.None || _university.NextStep() != CampusStep.None);
 

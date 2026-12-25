@@ -69,13 +69,7 @@ namespace NthLife.UI
 
             if (_admission.CanGoStraightToWork)
             {
-                data.Tracks.Add(new TrackCardData
-                {
-                    Key = WorkKey, Name = "바로 취업",
-                    Description = $"수능 없이 취업 준비로 가요 · 기술 {HiringRules.VocationalTechnicalMin}이면 "
-                        + $"합격률 +{HiringRules.VocationalPreferred}%p",
-                    Pick = () => pick(WorkKey),
-                });
+                data.Tracks.Add(WorkCard(pick));
             }
 
             return data;
@@ -123,10 +117,22 @@ namespace NthLife.UI
             };
         }
 
-        // 재수 뒤 수능은 졸업 뒤예요 (게시판 83-2).
+        // 취업학교 회사 우대는 자퇴하면 없어져서 그 말도 빼요 (결정 717).
+        private TrackCardData WorkCard(Action<string> pick)
+        {
+            string preferred = _session.DroppedOut ? string.Empty
+                : $" · 기술 {HiringRules.VocationalTechnicalMin}이면 합격률 +{HiringRules.VocationalPreferred}%p";
+            return new TrackCardData
+            {
+                Key = WorkKey, Name = "바로 취업", Description = "수능 없이 취업 준비로 가요" + preferred,
+                Pick = () => pick(WorkKey),
+            };
+        }
+
+        // 재수 뒤 수능은 졸업 뒤예요 (게시판 83-2). 자퇴생이 [한 해 더]로 보낸 해는 재수가 아니라 진짜 재수만 세요 (R10).
         private void MarkRetake(TrackPickScreenData data)
         {
-            int retakes = _session.RetakeYears;
+            int retakes = _session.DroppedOut ? _admission.RetakeCount : _session.RetakeYears;
             if (retakes <= 0)
             {
                 return;
@@ -215,9 +221,10 @@ namespace NthLife.UI
         public EnrollResultScreenData EnrollResult()
         {
             var data = new EnrollResultScreenData { Hud = Hud("입학") };
-            if (_admission.RetakeCount == 0)
+            // 졸업 말은 수능 결과 뒤에 해요 (게시판 45). 자퇴생은 검정고시에 붙었을 때만 고졸이에요 (R10).
+            if (_admission.RetakeCount == 0 && (!_session.DroppedOut || _session.GedPassed))
             {
-                data.Lines.Add("고등학교를 졸업했어요"); // 졸업 말은 수능 결과 뒤에 해요 (게시판 45)
+                data.Lines.Add(_session.DroppedOut ? "검정고시로 고졸이 됐어요" : "고등학교를 졸업했어요");
             }
 
             if (_admission.SkippedCollege)

@@ -17,7 +17,8 @@ namespace NthLife.UI
 
         // 수능을 한 번도 안 본 고교 판에서만이에요. 재수 뒤 진로 성향 고르기도 PickTrack이라 재수 횟수도 봐요.
         // 저장 안내는 새 판 첫 칸만 피해요 (NextSlot 뒤에 떠요). 이어 하기에서 못 띄운 안내가 남아도 다음 칸은 막지 않아요.
-        private bool RivalCardDue => _rival.Known && _admissionSession.Phase == AdmissionPhase.PickTrack
+        private bool RivalCardDue => _rival.Known && !_session.DroppedOut // 자퇴생은 모의고사를 안 봐요 (결정 717)
+            && _admissionSession.Phase == AdmissionPhase.PickTrack
             && _admissionSession.Exam == null && _admissionSession.RetakeCount == 0
             && (_saveNotice.Length == 0 || _session.SlotsDone > 0)
             && (_rival.Seen == 0 || (_rival.Seen == 1 && _session.SlotsDone >= RivalRules.MockSlots));

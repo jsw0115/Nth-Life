@@ -134,6 +134,44 @@ namespace NthLife.Tests
             Assert.That((school.GedDue, school.TownStage), Is.EqualTo((false, "dropout")), "합격 뒤에는 다시 안 봐요");
         }
 
+        [Test] // 12칸에 불합격해 한 해 더 보내면 16칸에 다시 봐요 (결정 720)
+        public void GedAgainAfterExtraYear()
+        {
+            SchoolLifeSession school = Dropped();
+            for (int year = 0; year < 2; year++)
+            {
+                Play(school, PerYear);
+                Assert.That(TakeGed(school, 40, 39), Is.False);
+            }
+
+            Assert.That((school.SlotsDone, school.IsSchoolLifeComplete), Is.EqualTo((3 * PerYear, true)));
+            school.AddRetakeYear();
+            Assert.That(school.GedDue, Is.False);
+            Play(school, PerYear);
+            Assert.That((school.SlotsDone, school.GedDue), Is.EqualTo((4 * PerYear, true)));
+            Assert.That(TakeGed(school, 40, 40), Is.True);
+        }
+
+        [Test] // 결정 718: 자퇴한 판의 [밖 놀기] 보기 셋에는 알바가 한 번씩 늘 있어요. 더 보낸 해에도요
+        public void PartTimeAlwaysOffered()
+        {
+            List<List<string>> plans = PlaygroundPlans(Dropped());
+            Assert.That(plans.Count, Is.EqualTo(4 * (PerYear - 1)), "2~5년차의 해 첫 칸(카드 칸)을 뺀 칸");
+            foreach (List<string> ids in plans)
+            {
+                Assert.That(ids.Distinct().Count(), Is.EqualTo(3));
+                Assert.That(ids, Does.Contain(DropoutRules.PartTimeId));
+            }
+        }
+
+        [Test] // 자퇴하지 않은 판의 할 일 보기는 그대로예요
+        public void NoPartTimeInUsualPlans()
+        {
+            SchoolLifeSession school = New();
+            Play(school, PerYear);
+            Assert.That(PlaygroundPlans(school).SelectMany(ids => ids), Has.No.Member(DropoutRules.PartTimeId));
+        }
+
         [Test]
         public void PartTimeOnlyForDropout()
         {
@@ -289,6 +327,41 @@ namespace NthLife.Tests
             school.Start(4, "female", TestData.GeneralHigh);
             Assert.That((school.DroppedOut, school.GedPassed, school.ToSave().ged_slot), Is.EqualTo((false, false, 0)));
             Assert.That(PartTime(school), Is.Null);
+        }
+
+        // 5년차 끝까지 마을을 돌리며 장소 칸마다 [밖 놀기]의 할 일 보기를 모아요. 고교 3년 뒤에는 해를 더해요.
+        private static List<List<string>> PlaygroundPlans(SchoolLifeSession school)
+        {
+            var loop = new TownLoop(school, TestData.Rules());
+            var plans = new List<List<string>>();
+            while (school.SlotsDone < 5 * PerYear)
+            {
+                if (school.IsSchoolLifeComplete)
+                {
+                    school.AddRetakeYear();
+                }
+
+                Rest(school);
+                if (school.SlotsDone % PerYear != 0) // 진행 중에 누르면 다음 칸이라, 칸 사이에 눌러요. 해 첫 칸은 카드예요
+                {
+                    loop.Tap(Place.Playground);
+                    plans.Add(loop.PlanOptions(Place.Playground).ConvertAll(choice => choice.id));
+                }
+
+                if (loop.Begin() == SlotKind.Choice)
+                {
+                    school.Choose(loop.Slot.Affordable[0]);
+                    loop.Finish(Place.Home);
+                    continue;
+                }
+
+                loop.Arrive();
+                while (!loop.Tick(TownLoop.MaxStep))
+                {
+                }
+            }
+
+            return plans;
         }
 
         private static SchoolLifeSession New(string schoolId = TestData.GeneralHigh, ChoiceTable table = null)

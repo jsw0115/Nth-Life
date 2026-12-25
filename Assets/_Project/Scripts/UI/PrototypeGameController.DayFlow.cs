@@ -274,7 +274,7 @@ namespace NthLife.UI
             }
 
             (int slotInYear, int day) = ShownDay;
-            return _session.IsWorkPhase
+            return _session.IsWorkPhase || _session.TownStage == "dropout" // 자퇴 구간은 직장 칸 이름이에요 (결정 719)
                 ? UiText.WorkDate(slotInYear, day, phase)
                 : UiText.SlotDate(slotInYear, day, phase);
         }

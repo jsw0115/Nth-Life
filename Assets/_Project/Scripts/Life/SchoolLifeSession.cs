@@ -1099,7 +1099,7 @@ namespace NthLife.Life
             RestoreGauges(data);
             RestoreProgress(data);
             EnrolledSchoolId = school.id;
-            RestoreDropout(data); // 동아리는 학교 id를 넣은 뒤에 정해요
+            RestoreSchoolPerks(data); // 동아리는 학교 id를 넣은 뒤에 정해요
         }
 
         private static void CheckSaveArrays(SchoolSaveData data)

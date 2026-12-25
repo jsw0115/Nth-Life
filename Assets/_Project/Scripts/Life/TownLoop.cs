@@ -218,8 +218,8 @@ namespace NthLife.Life
         public string Reserved { get; private set; } = string.Empty;
 
         /// <summary>
-        /// 누른 장소에서 다음에 할 일 후보예요 (최대 3개, 칸마다 돌아가며). 고교·대학에서 그 장소로 갈 장소 칸이 있을 때만이고,
-        /// 고를 것이 하나뿐이면 비어요. 무작위를 쓰지 않아요 (게시판 1).
+        /// 누른 장소에서 다음에 할 일 후보예요 (최대 3개, 칸마다 돌아가며). 고교·대학(자퇴한 해도)에서 그 장소로 갈 장소 칸이
+        /// 있을 때만이고, 고를 것이 하나뿐이면 비어요. 무작위를 쓰지 않아요 (게시판 1).
         /// </summary>
         public List<ChoiceData> PlanOptions(Place place)
         {
@@ -240,7 +240,18 @@ namespace NthLife.Life
                 options.Add(pool[((turn + i) % count + count) % count]);
             }
 
+            OfferPartTime(options, pool);
             return options;
+        }
+
+        // 자퇴생 알바는 늘 보이게 마지막 자리와 바꿔요 (결정 718). 알바는 자퇴한 판의 고교 단계 보기에만 있어요.
+        private static void OfferPartTime(List<ChoiceData> options, List<ChoiceData> pool)
+        {
+            ChoiceData job = pool.Find(c => c.id == DropoutRules.PartTimeId);
+            if (job != null && options.Count > 0 && !options.Contains(job))
+            {
+                options[options.Count - 1] = job;
+            }
         }
 
         /// <summary>
@@ -259,7 +270,7 @@ namespace NthLife.Life
         private bool Plannable(Place place, int slot)
         {
             string stage = _session.TownStage;
-            bool school = stage == "high" || stage == "university";
+            bool school = stage == "high" || stage == "university" || stage == "dropout";
             Place next = SlotLocked ? Queued ?? StayingPlace(slot) : Place;
             bool placeSlot = slot / _rules.slots_per_year == _choiceYear && (SlotLocked || Slot == null || InPlaceSlot);
             return school && placeSlot && place == next && CanDo(place);

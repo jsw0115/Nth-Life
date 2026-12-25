@@ -183,7 +183,7 @@ namespace NthLife.UI
             Action phone = LifeStarted && Retired ? () => Guarded(OpenPhoneFromOldAge) : (Action)null;
             ShowOpened(MenuPresenter.Menu(_closet.Coins, () => Guarded(OpenClosetFromCard), () => Guarded(OpenShop),
                 () => Guarded(OpenAchievements), () => Guarded(OpenSettings), () => Guarded(CloseWorkCard), abandon,
-                FamilyMenuAction(), RetireMenuButton(), phone));
+                FamilyMenuAction(), RetireMenuButton() ?? DropoutMenuButton(), phone));
         }
 
         // 판 포기 확인 카드예요. [포기하기]는 판을 버리고, [취소]는 메뉴로 돌아가요 (결정 433).

@@ -104,7 +104,7 @@ namespace NthLife.Life
         }
 
         // 자퇴 칸을 되살리고, 학교 id가 정하는 동아리를 맞춘 뒤에 자퇴한 판이면 끊어요.
-        private void RestoreDropout(SchoolSaveData data)
+        private void RestoreSchoolPerks(SchoolSaveData data)
         {
             DropoutReserved = data.dropout_reserved;
             _dropoutSlot = data.dropout_slot;

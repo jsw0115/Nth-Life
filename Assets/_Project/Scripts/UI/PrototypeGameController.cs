@@ -361,7 +361,8 @@ namespace NthLife.UI
             return next.Length > 0 ? UiText.NextSlotHint(next) : "다음에 할 일을 아래에서 골라 주세요";
         }
 
-        private string TargetTerm() => _session.IsWorkPhase
+        // 자퇴한 고교 구간은 학기 대신 직장 칸 이름이에요 (결정 719).
+        private string TargetTerm() => _session.IsWorkPhase || _session.TownStage == "dropout"
             ? UiText.WorkTerm(_loop.TargetSlotInYear) : UiText.TermName(_loop.TargetSlotInYear);
 
         // 칸 사이 쉬는 시간(결과를 읽는 시간)이 지나면 다음 칸을 시작해요. 날짜는 건너뛰지 않아요.
@@ -424,7 +425,7 @@ namespace NthLife.UI
         // 사직해 취준 해를 지나는 동안은 다시 취업 분기예요 (구현계획_이직휴직 Task 6).
         // 엔딩 카드와 노후는 그보다 먼저예요 (구현계획_엔딩대물림 G3·G5).
         private bool ShowStageStep() =>
-            ShowLifeStep() || ShowRivalStep()
+            ShowLifeStep() || ShowDropoutStep() || ShowRivalStep()
             || (Employed != null ? ShowWorkStep() : ShowJobStep() || ShowCampusStep());
 
         // 대학 한 해·학기가 시작될 때 처리할 일(휴학 제안, 등록금)이 있으면 그 화면을 띄우고 true예요.
@@ -443,12 +444,19 @@ namespace NthLife.UI
             return step != CampusStep.None;
         }
 
-        // 고교(재수 포함)가 끝나면 진로 성향 고르기로, 대학이 끝나면 졸업 화면으로 가요.
+        // 고교(재수 포함)가 끝나면 진로 성향 고르기로, 대학이 끝나면 졸업 화면으로 가요. 검정고시에 붙지 않은 자퇴생은 수능 전에
+        // [한 해 더]·[취업 준비]를 골라요 (구현계획_고교자퇴 R5).
         private void ShowSchoolLifeEnd()
         {
             if (_university.Started)
             {
                 ShowGraduation();
+                return;
+            }
+
+            if (GedFailed)
+            {
+                ShowFailedAtGraduation();
                 return;
             }
 
