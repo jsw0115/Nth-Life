@@ -871,6 +871,51 @@ namespace NthLife.Tests
         private static void ElapsedAt(TownSaveData data, float days, float offset) =>
             data.elapsed = (data.day_index + days) * GameCalendar.DaySeconds + offset;
 
+        // 옛 속도(한 해 240초)로 칸 중간에 저장한 판은 시간이 오늘보다 앞이라, 되살릴 때 오늘의 시작으로 올려요 (결정 722).
+        private const float OldDaySeconds = 240f / GameCalendar.DaysInYear;
+
+        [Test]
+        public void TownSavedAtOldSpeedStartsAtToday()
+        {
+            Rig cut = NewRig("place");
+            TickDays(cut.Loop, 40);
+            TownSaveData data = cut.Loop.ToSave();
+            int today = data.day_index;
+            data.elapsed = today * OldDaySeconds + 0.01f;
+            var loop = new TownLoop(ReviveMid(cut.Session), _rules);
+            loop.Restore(data);
+            Assert.That(loop.Elapsed, Is.GreaterThanOrEqualTo(today * GameCalendar.DaySeconds));
+            int dayOfYear = GameCalendar.DayOfYear(2, today); // place는 2학기 칸이에요
+            Assert.That(loop.ClockMinutes, Is.EqualTo(GameCalendar.ClockMinutes(dayOfYear, 0f)));
+            for (int i = 0; i < 4; i++)
+            {
+                loop.Tick(GameCalendar.DaySeconds / 4f);
+            }
+
+            loop.Tick(0.01f); // float 오차 몫
+            Assert.That(loop.DayIndex, Is.EqualTo(today + 1));
+        }
+
+        [Test]
+        public void SpanSavedAtOldSpeedStartsAtToday()
+        {
+            SchoolLifeSession session = SessionBeforeSpan();
+            SpanLoop part = NewSpan(session, null);
+            RunDays(part, 100);
+            SpanSaveData data = part.ToSave();
+            data.elapsed = data.day_index * OldDaySeconds + 0.01f;
+            SpanLoop revived = SpanLoop.Resume(ReviveMid(session), data, null);
+            Assert.That(revived.Elapsed, Is.GreaterThanOrEqualTo(100 * GameCalendar.DaySeconds));
+            Assert.That(revived.ClockMinutes, Is.EqualTo(GameCalendar.ClockMinutes(100, 0f)));
+            for (int i = 0; i < 4; i++)
+            {
+                revived.Tick(GameCalendar.DaySeconds / 4f);
+            }
+
+            revived.Tick(0.01f); // float 오차 몫
+            Assert.That(revived.DayIndex, Is.EqualTo(101));
+        }
+
         [Test]
         public void BadTownDataIsReportedAsKnownExceptions()
         {

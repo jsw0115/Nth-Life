@@ -7,7 +7,7 @@ namespace NthLife.Tests
 {
     /// <summary>
     /// 달력: 한 해는 3월 1일부터 다음 해 2월 28일까지 365일이고, 칸 4개(1학기 122일, 여름방학 62일,
-    /// 2학기 122일, 겨울방학 59일)가 하루씩 차례로 지나가요. 1배속 한 해는 240초예요 (결정 385·387·393).
+    /// 2학기 122일, 겨울방학 59일)가 하루씩 차례로 지나가요. 1배속 한 해는 300초예요 (결정 385·387·393·722).
     /// </summary>
     public sealed class GameCalendarTests
     {
@@ -77,10 +77,10 @@ namespace NthLife.Tests
         }
 
         [Test]
-        public void YearIs240Seconds()
+        public void YearIs300Seconds()
         {
-            Assert.That(GameCalendar.YearSeconds, Is.EqualTo(240f));
-            Assert.That(GameCalendar.DaySeconds * GameCalendar.DaysInYear, Is.EqualTo(240f).Within(1e-3f));
+            Assert.That(GameCalendar.YearSeconds, Is.EqualTo(300f));
+            Assert.That(GameCalendar.DaySeconds * GameCalendar.DaysInYear, Is.EqualTo(300f).Within(1e-3f));
         }
 
         [Test]

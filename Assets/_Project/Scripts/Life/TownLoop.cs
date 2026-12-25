@@ -704,7 +704,8 @@ namespace NthLife.Life
             Arrived = data.arrived;
             Paused = data.paused;
             Pick = pick;
-            Elapsed = data.elapsed;
+            // 하루가 짧던 때(한 해 240초)의 저장은 오늘보다 앞이라 오늘의 시작으로 올려요 (결정 722).
+            Elapsed = Math.Max(data.elapsed, data.day_index * GameCalendar.DaySeconds);
             DayIndex = data.day_index;
             _accruing = data.accruing;
             _choiceYear = data.choice_year;
