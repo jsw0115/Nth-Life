@@ -740,7 +740,8 @@ namespace NthLife.UI
         {
             data.Headline = "고교 시절 끝!";
             data.Title = $"{school?.name} 자퇴" + (_session.GedPassed ? " · 검정고시 합격" : string.Empty);
-            data.Bonus = data.Preferred = string.Empty;
+            data.Bonus = data.Title; // 취업·은퇴가 제목을 덮어써도 자퇴 줄은 아랫줄에 남아요
+            data.Preferred = string.Empty;
             data.CanTour = false;
         }
 

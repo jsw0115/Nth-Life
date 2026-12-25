@@ -51,7 +51,7 @@ namespace NthLife.UI.Tests
             ("_saves", false), ("_closet", false), ("OpenMenu", true), ("OpenShop", true), ("OpenSettings", true),
             ("OnSettingToggled", true), ("OnOutfitChanged", true),
             ("OnApplicationPause", true), ("OpenCloset", true),
-            ("_closetView", false), ("_start", false), ("ShowFinal", true),
+            ("_closetView", false), ("_start", false), ("ShowFinal", true), ("OnStopHere", true),
             ("_clock", false), ("_achievements", false), ("_attendanceNews", false), ("_achievementNews", false),
             ("OpenAchievements", true), ("OnTitleTapped", true), ("CheckWorkAchievements", true),
             ("TryResumeLife", true), ("SaveLife", true), ("LifeSectionsFor", true), ("BuildSessions", true),

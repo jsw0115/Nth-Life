@@ -328,7 +328,22 @@ namespace NthLife.UI.Tests
                 string school = TestData.Schools().schools.First(s => s.id == Science).name;
                 Assert.That((data.Headline, data.Title), Is.EqualTo(("고교 시절 끝!", $"{school} {tail}")));
                 Assert.That((data.Bonus, data.Preferred, data.CanTour),
-                    Is.EqualTo((string.Empty, string.Empty, false)));
+                    Is.EqualTo(($"{school} {tail}", string.Empty, false)));
+            }
+        }
+
+        // [여기서 끝내기]는 제목을 엔딩 이름으로 바꿔요. 자퇴 줄은 그 아래에 한 번만 남아요 (결정 721).
+        [Test]
+        public void StopHereKeepsDropoutLine()
+        {
+            using (TownRig rig = New(4, Science))
+            {
+                Dropped(rig);
+                rig.Call("OnStopHere", new[] { EndingKind.Fire });
+                string school = TestData.Schools().schools.First(s => s.id == Science).name;
+                string[] lines = EndingFlowTests.FinalTexts(rig).Split('\n');
+                Assert.That(lines, Does.Contain("인생 마무리"));
+                Assert.That(lines.Count(line => line == $"{school} 자퇴"), Is.EqualTo(1));
             }
         }
 
