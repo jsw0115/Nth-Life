@@ -110,6 +110,14 @@ namespace NthLife.DataModels
         public int card_year;
         /// <summary>지난 카드 칸에 나온 보기 id (게시판 6). 다음 카드 칸에서 빼요.</summary>
         public List<string> last_cards = new List<string>();
+        /// <summary>자퇴를 예약했는지 (결정 711). 옛 세이브는 거짓이에요.</summary>
+        public bool dropout_reserved;
+        /// <summary>자퇴한 때의 끝낸 칸 수. 0이면 자퇴하지 않았어요.</summary>
+        public int dropout_slot;
+        /// <summary>검정고시에 합격했는지 (결정 713).</summary>
+        public bool ged_passed;
+        /// <summary>검정고시를 마지막으로 본 때의 끝낸 칸 수.</summary>
+        public int ged_slot;
     }
 
     /// <summary>지난 칸 기록 한 줄이에요 (<c>SlotRecord</c>).</summary>

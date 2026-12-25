@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using NthLife.Characters;
+using NthLife.Core;
 using NthLife.DataModels;
 using NthLife.Gauges;
 using NthLife.Life;
@@ -48,6 +49,8 @@ namespace NthLife.UI.Tests
                 ["지난 카드"] = (() => TownRig.AtAcademy(), new[] { "card_year", "last_cards" }),
                 ["수능 본 뒤"] = (ExamDoneRig, new[] { "cut_version", "delegate_play" }),
                 ["휴학 거절"] = (RefusedLeaveRig, new[] { "refused_slot" }),
+                ["자퇴 예약"] = (ReservedDropoutRig, new[] { "dropout_reserved" }),
+                ["검정고시 합격"] = (GedRig, new[] { "dropout_slot", "ged_passed", "ged_slot" }),
                 ["할 일 예약"] = (ReservedRig, new[] { "reserved_id" }),
                 ["학점"] = (GradedRig, new[] { "grade_points", "grade_terms", "grade_last" }),
                 ["가게를 접은 뒤"] = (LeftShopRig, new[]
@@ -381,6 +384,43 @@ namespace NthLife.UI.Tests
             rig.Session.Choose(rig.Session.BeginSlot().Affordable[0]); // 2학년 1학기 칸
             rig.Call("NextSlot"); // 다음 칸의 카드를 저장해서 옛 세이브도 같은 카드예요
             return rig;
+        }
+
+        private static TownRig ReservedDropoutRig()
+        {
+            TownRig rig = TownRig.AtAcademy();
+            rig.Session.ReserveDropout();
+            return rig;
+        }
+
+        // 고1 끝에 자퇴해 고3까지 보내고 검정고시에 붙은 뒤 수능 결과를 보고 있어요. 고교 칸 중간이 아니라서,
+        // 자퇴 칸을 지운 세이브도 같은 화면으로 이어져요.
+        private static TownRig GedRig()
+        {
+            PrototypeRulesData rules = TestData.Rules();
+            var school = new SchoolLifeSession(TestData.Choices(), TestData.Schools(), rules, new SystemRandom(7));
+            school.Start(rules.allowance_per_slot.Length - 1, "female", TestData.GeneralHigh);
+            school.ReserveDropout();
+            PlaySchoolSlots(school, GameCalendar.SlotsPerYear);
+            school.ApplyDropout();
+            PlaySchoolSlots(school, 2 * GameCalendar.SlotsPerYear);
+            school.Gauges.Set(GaugeType.Language, DropoutRules.PassSum);
+            Assert.That(school.TakeGed(), Is.True);
+            TownRig rig = TownRig.Build();
+            rig.UseSchool(school, rules);
+            rig.Call("BuildSessions");
+            rig.Set("_lifeActive", true);
+            rig.Get<AdmissionSession>("_admissionSession").ChooseTrack(SuneungRules.Science);
+            rig.Call("ShowExamResult");
+            return rig;
+        }
+
+        private static void PlaySchoolSlots(SchoolLifeSession school, int slots)
+        {
+            for (int i = 0; i < slots; i++)
+            {
+                PlaySchoolSlot(school);
+            }
         }
 
         private static TownRig ReservedRig()

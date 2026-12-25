@@ -11,7 +11,7 @@ namespace NthLife.Life
     /// 한 판(고1~고3 9칸)을 진행해요 (결정 314). 처리 순서는 게임 흐름 4-2와 같아요.
     /// 화면은 값을 읽기만 하고, 값을 바꾸는 것은 공개 메서드만 해요 (기술 설계 4-3).
     /// </summary>
-    public sealed class SchoolLifeSession
+    public sealed partial class SchoolLifeSession
     {
         private const string ForcedRestLabel = "강제 휴식";
         private const string HospitalLabel = "입원";
@@ -131,8 +131,9 @@ namespace NthLife.Life
         public string Stage =>
             _working ? "work" : IsJobPrepPhase ? "jobprep" : _universityYears > 0 ? "university" : "high";
 
-        /// <summary>마을 버튼 이름의 단계예요. 재수 해는 "retake"예요 (게시판 83-2).</summary>
-        public string TownStage => Stage == "high" && _retakeYears > 0 ? "retake" : Stage;
+        /// <summary>마을 버튼 이름의 단계예요. 자퇴한 판은 "dropout", 재수 해는 "retake"예요 (게시판 83-2).</summary>
+        public string TownStage =>
+            Stage != "high" ? Stage : DroppedOut ? "dropout" : _retakeYears > 0 ? "retake" : Stage;
 
         /// <summary>직장을 시작했는지. 직장 단계는 취준 해를 끝낸 뒤에만 열려요 (직장 뼈대 설계 3-8).</summary>
         public bool IsWorkPhase => _working;
@@ -288,6 +289,7 @@ namespace NthLife.Life
             _workStartSlot = -1;
             _workSlots = 0;
             _technicalAtGraduation = -1;
+            ResetDropout();
             _choiceSystem.ClearAdded();
             _choiceSystem.SetFilter(null);
             _current = null;
@@ -681,11 +683,14 @@ namespace NthLife.Life
         /// 그 칸(0부터 센 번호)에 학교가 쉬는지. 여름방학은 늘 쉬고, 겨울방학은 고교(와 그 아래)만 쉬어요. 대학은 겨울에
         /// 캠퍼스를 열어요(계절학기 칸). 단계는 지금 단계로 봐요 (결정 312·394, 달력 개편 C8). 취준·직장에서도 겨울에
         /// true지만, 그 단계에는 학교 버튼이 회사(Place.Work)로 바뀌고(Places.InStage) 회사는 방학이 없어 쓰이지 않아요.
+        /// 자퇴한 판의 학교 버튼은 도서관이라 방학에도 열어요 (구현계획_고교자퇴 R2).
         /// </summary>
         public bool SchoolClosedIn(int slotIndex)
         {
             int inYear = slotIndex % _rules.slots_per_year;
-            return inYear == GameCalendar.SummerSlot || (inYear == GameCalendar.WinterSlot && Stage != "university");
+            bool vacation = inYear == GameCalendar.SummerSlot
+                || (inYear == GameCalendar.WinterSlot && Stage != "university");
+            return vacation && TownStage != "dropout";
         }
 
         /// <summary>그 장소에서 지금 가진 돈으로 지금 칸에 할 수 있는 일이 있는지 (결정 310·390).</summary>
@@ -808,7 +813,7 @@ namespace NthLife.Life
         // 지금까지 ApplyChoice가 효과 뒤에 하던 일이에요. 성장 보정은 이 칸 효과로 오른 만큼(plan)만 봐요.
         private void FinishChoice(ChoiceData choice, EffectPlan plan)
         {
-            if (SlotsDone < HighSchoolSlots && !IsRetakeYear)
+            if (SlotsDone < HighSchoolSlots && !IsRetakeYear && !DroppedOut)
             {
                 _growth.Apply(Gauges, BeforeEffect(plan), SlotsDone / _rules.slots_per_year);
             }
@@ -911,7 +916,7 @@ namespace NthLife.Life
                 return _choiceSystem.DrawOptions(Stage, SlotInYear);
             }
 
-            string[] school = Stage == "high" && !IsRetakeYear
+            string[] school = Stage == "high" && !IsRetakeYear && !DroppedOut
                 ? _schoolSystem.Find(EnrolledSchoolId)?.growth.abilities : null;
             List<ChoiceData> cards = _choiceSystem.DrawOptions(Stage, SlotInYear, (category, pool) =>
                 _cards.Narrow(category, pool, school, c => ChoiceSystem.CanPay(c, Money, SlotInYear)));
@@ -1049,6 +1054,7 @@ namespace NthLife.Life
             data.parenting_pending = _parentingPending;
             data.spanning = _spanning;
             data.slot_allowance = SlotAllowance;
+            CaptureDropout(data);
         }
 
         private void CaptureGauges(SchoolSaveData data)
@@ -1093,7 +1099,7 @@ namespace NthLife.Life
             RestoreGauges(data);
             RestoreProgress(data);
             EnrolledSchoolId = school.id;
-            _choiceSystem.ClubsAtSchool = school.id == ChoiceSystem.ClubSchoolId;
+            RestoreDropout(data); // 동아리는 학교 id를 넣은 뒤에 정해요
         }
 
         private static void CheckSaveArrays(SchoolSaveData data)
