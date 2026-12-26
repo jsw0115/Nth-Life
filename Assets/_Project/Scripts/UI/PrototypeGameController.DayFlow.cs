@@ -439,6 +439,7 @@ namespace NthLife.UI
             }
 
             GoToBedIfNight();
+            _grade.Map.SetDate(DateLine(TimeOfDay.PhaseOf(ClockNow))); // 카드가 덮으면 ShowDay가 안 돌아요
         }
 
         private void ShowSlotTown()
