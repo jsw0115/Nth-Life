@@ -42,7 +42,7 @@ namespace NthLife.UI
                 || family?.Relation == Relation.Dating || family?.Relation == Relation.Married;
             PhoneMessage last = _phone.Messages.LastOrDefault();
             int month = _phone.Months;
-            _phone.PassDay(CurrentPhoneStage, partner, family != null && family.Children.Count > 0);
+            _phone.PassDay(CurrentPhoneStage, partner, family != null && family.Children.Count > 0, Studying);
             RecordPhotos();
             RedrawPhone(_phone.Messages.LastOrDefault() != last, _phone.Months != month);
         }
@@ -57,7 +57,8 @@ namespace NthLife.UI
             }
         }
 
-        private PhoneStage CurrentPhoneStage => _session.Stage == "high" ? PhoneStage.High
+        private PhoneStage CurrentPhoneStage => _session.TownStage == "dropout" ? PhoneStage.Free // 학교 사람이 없어요
+            : _session.Stage == "high" ? PhoneStage.High
             : _session.Stage == "university" ? PhoneStage.University
             : Employed != null && !Retired ? PhoneStage.Working : PhoneStage.Free; // 가게 주인은 상사·동기가 없어요
 
@@ -81,7 +82,7 @@ namespace NthLife.UI
             FamilyLedger family = _finance?.Family;
             var facts = new List<PhotoKind>();
             Fact(facts, _session.EnrolledSchoolId != null, PhotoKind.Entrance);
-            Fact(facts, _session.SlotsDone >= _session.HighSchoolSlots, PhotoKind.Graduation);
+            Fact(facts, !_session.DroppedOut && _session.SlotsDone >= _session.HighSchoolSlots, PhotoKind.Graduation);
             Fact(facts, Employed != null || AtShop, PhotoKind.FirstWork); // 가게를 연 사람도 남겨요 (93차 결정 685)
             Fact(facts, family?.Relation == Relation.Married, PhotoKind.Wedding);
             Fact(facts, family != null && family.Children.Count > 0, PhotoKind.Baby);

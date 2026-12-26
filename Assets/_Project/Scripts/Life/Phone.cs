@@ -103,8 +103,11 @@ namespace NthLife.Life
         /// <summary>가짜 돈과 가진 주식의 지금 값이에요.</summary>
         public long Value => Cash + Enumerable.Range(0, _shares.Length).Sum(i => _shares[i] * Market.Price(i));
 
-        /// <summary>하루를 보내요. 글이 오고, 학생이면 모의 시장이 흘러요.</summary>
-        public void PassDay(PhoneStage stage, bool partner, bool child)
+        /// <summary>
+        /// 하루를 보내요. 글이 오고, 학생이면 모의 시장이 흘러요. <paramref name="studying"/>은 연락처는 학생이 아닌데
+        /// 학생 화면을 쓰는 판(자퇴)에 줘요.
+        /// </summary>
+        public void PassDay(PhoneStage stage, bool partner, bool child, bool studying = false)
         {
             _days++;
             Nag();
@@ -114,7 +117,7 @@ namespace NthLife.Life
                 Add(pool[(_days / MessageGap - 1) % pool.Length]);
             }
 
-            bool student = stage == PhoneStage.High || stage == PhoneStage.University;
+            bool student = studying || stage == PhoneStage.High || stage == PhoneStage.University;
             if (student && _days % MarketMonthDays == 0)
             {
                 StockMarket market = Market;

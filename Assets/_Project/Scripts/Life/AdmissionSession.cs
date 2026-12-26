@@ -115,10 +115,10 @@ namespace NthLife.Life
         /// <summary>취업학교 id예요 (결정 90).</summary>
         public const string VocationalSchoolId = "school_vocational_high";
 
-        /// <summary>고3 겨울에 수능 없이 바로 취업 준비로 갈 수 있는지예요. 취업학교만이에요 (게시판 82).</summary>
+        /// <summary>고3 겨울에 수능 없이 바로 취업 준비로 갈 수 있는지예요. 취업학교와 자퇴한 판이에요 (게시판 82, 결정 94).</summary>
         public bool CanGoStraightToWork => Phase == AdmissionPhase.PickTrack && RetakeCount == 0
             && _school.IsSchoolLifeComplete && !_school.IsEarlyEnded
-            && _school.EnrolledSchoolId == VocationalSchoolId;
+            && (_school.DroppedOut || _school.EnrolledSchoolId == VocationalSchoolId);
 
         /// <summary>수능 없이 입학 결과(진학 안 함)로 가요 (게시판 82).</summary>
         public void GoStraightToWork()
@@ -236,7 +236,7 @@ namespace NthLife.Life
         public IReadOnlyList<MajorOption> MajorOptions()
         {
             RequirePhase(AdmissionPhase.PickPath);
-            SchoolData school = _schools.Find(_school.EnrolledSchoolId);
+            SchoolData school = _school.DroppedOut ? null : _schools.Find(_school.EnrolledSchoolId); // 결정 717
             return _table.majors.Select(major => Option(major, school)).ToList();
         }
 

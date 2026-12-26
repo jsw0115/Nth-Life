@@ -441,7 +441,7 @@ namespace NthLife.UI.Tests
             using (TownRig rig = SpanRig(SpanEnd.LeavePopup))
             {
                 int leaves = rig.Get<UniversitySession>("_university").LeaveCount;
-                BackgroundFor(rig, 5 * Minute);
+                BackgroundFor(rig, 6 * Minute); // 한 해(300초, 결정 722)보다 길게 꺼 둬요
                 Assert.That(rig.Get<SpanLoop>("_span"), Is.Null, "기간이 끝났어요");
                 Assert.That(FamilyTitle(rig), Is.EqualTo(OfflinePresenter.Title), "요약 팝업");
                 Assert.That(rig.Get<UniversitySession>("_university").LeaveCount, Is.EqualTo(leaves + 1));

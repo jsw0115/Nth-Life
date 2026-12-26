@@ -14,7 +14,7 @@ namespace NthLife.Life
     /// <summary>
     /// 마을에 보여 주는 달력이에요. 한 해는 3월 1일부터 다음 해 2월 28일까지 365일이고, 칸 4개가 하루씩 차례로
     /// 지나가요: 1학기(3/1~6/30) 122일, 여름방학(7/1~8/31) 62일, 2학기(9/1~12/31) 122일, 겨울방학(1/1~2/28) 59일.
-    /// 1배속 한 해는 240초, 하루는 240/365초예요 (결정 385·387·393). 값은 초안이에요 (확인 필요).
+    /// 1배속 한 해는 300초, 하루는 300/365초예요 (결정 385·387·393·722). 값은 초안이에요 (확인 필요).
     /// </summary>
     public static class GameCalendar
     {
@@ -31,9 +31,9 @@ namespace NthLife.Life
         public const int DaysInYear = 365;
 
         /// <summary>1배속으로 한 해가 지나가는 데 걸리는 시간(초).</summary>
-        public const float YearSeconds = 240f;
+        public const float YearSeconds = 300f;
 
-        /// <summary>하루가 지나가는 데 걸리는 시간(초). 한 해 240초를 365일로 나눈 값이에요.</summary>
+        /// <summary>하루가 지나가는 데 걸리는 시간(초). 한 해 300초를 365일로 나눈 값이에요.</summary>
         public const float DaySeconds = YearSeconds / DaysInYear;
 
         private const int FirstMonth = 3;

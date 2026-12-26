@@ -151,7 +151,10 @@ namespace NthLife.UI
         // 그 칸의 겉모습 단계와 계열 (게시판 31). 해가 막 끝난 때는 끝난 해의 칸이라 졸업하기 전까지 교복이에요.
         private (string Stage, string Track) Look(int slot)
         {
-            return LookStage.Of(_session.Stage, slot >= _rules.years * _rules.slots_per_year,
+            // 자퇴한 판의 고교 구간은 교복이 아니라 사복이에요. 진짜 재수 해도 끝난 고3 칸을 보여 줄 때 교복이 없어요.
+            // TownStage를 그대로 넘기면 일반 학생의 재수 직전 옷이 바뀌어요.
+            string stage = _session.DroppedOut && _session.Stage == "high" ? "dropout" : _session.Stage;
+            return LookStage.Of(stage, slot >= _rules.years * _rules.slots_per_year,
                 Retired, _session.EnrolledSchoolId, _university?.Major?.id,
                 ShopFlow.Owns(_shop) ? Career.Shop : _work?.Career ?? Career.Developer);
         }
@@ -424,14 +427,19 @@ namespace NthLife.UI
             int workYears = _session.WorkSlots / _rules.slots_per_year;
             var hud = new HudData
             {
-                Time = UiText.SlotTime(ClampSlot(study), _rules, _session.RetakeYears, leaveYears + workYears,
-                    _session.UniversityYears),
+                Time = _session.TownStage == "dropout" ? DropoutTime(ClampSlot(study))
+                    : UiText.SlotTime(ClampSlot(study), _rules, _session.RetakeYears, leaveYears + workYears,
+                        _session.UniversityYears),
                 Tier = _session.WealthTier,
                 Money = _session.Money,
             };
             MarkRejoinPrep(hud, study);
             return hud;
         }
+
+        // 자퇴한 고교 구간은 학년 자리에 "자퇴", 학기 자리에 직장 칸 이름이에요 (결정 719).
+        private string DropoutTime(int slot) => UiText.WorkTime(
+            SchoolLifeSession.FirstAge + slot / _rules.slots_per_year, "자퇴", slot % _rules.slots_per_year);
 
         // 사직 뒤 취준은 신입과 다르게 적고, 지금 사는 집을 보여 줘요 (게시판 83-5).
         private void MarkRejoinPrep(HudData hud, int study)
@@ -715,11 +723,27 @@ namespace NthLife.UI
         private void ApplySchool(FinalScreenData data)
         {
             SchoolData school = Array.Find(_schools.schools, item => item.id == _session.EnrolledSchoolId);
+            if (_session.DroppedOut)
+            {
+                ApplyDropout(data, school);
+                return;
+            }
+
             data.Headline = "고교 졸업!";
             data.Title = school != null ? $"{school.name} 졸업" : "졸업";
             data.Bonus = school == null ? string.Empty : SchoolBonusText(school);
             data.Preferred = school != null ? Preferred(school) : string.Empty;
             data.CanTour = school != null;
+        }
+
+        // 자퇴한 판은 학교 혜택도 고교 생활 구경도 없어요 (결정 717, 구현계획_고교자퇴 R8). 머리글은 제안이에요.
+        private void ApplyDropout(FinalScreenData data, SchoolData school)
+        {
+            data.Headline = "고교 시절 끝!";
+            data.Title = $"{school?.name} 자퇴" + (_session.GedPassed ? " · 검정고시 합격" : string.Empty);
+            data.Bonus = data.Title; // 취업·은퇴가 제목을 덮어써도 자퇴 줄은 아랫줄에 남아요
+            data.Preferred = string.Empty;
+            data.CanTour = false;
         }
 
         private static string Preferred(SchoolData school)

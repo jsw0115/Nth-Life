@@ -4,7 +4,7 @@ namespace NthLife.Tests
 {
     /// <summary>
     /// 테스트용 하루 시계예요. TownLoop·SpanLoop의 Tick은 한 번에 MaxStep(0.25초)까지만 흐르는데, 하루는
-    /// GameCalendar.DaySeconds(약 0.66초)라서 한 번 Tick으로 한 날이 지나지 않아요. 여기서는 그 한 번이
+    /// GameCalendar.DaySeconds(약 0.82초)라서 한 번 Tick으로 한 날이 지나지 않아요. 여기서는 그 한 번이
     /// 꼭 하루가 되도록 배속을 잠깐 바꿔요. 말풍선 같은 실제 시간은 Tick과 똑같이 MaxStep만 흘러요.
     /// </summary>
     public static class DayClock

@@ -181,6 +181,7 @@ namespace NthLife.Life
         /// 기간 중이어야 하고(끝난 기간이면 기간이 아니어야 해요) <c>BeginSpanAccrual</c>은 부르지 않아요.
         /// <paramref name="onComplete"/>는 주인으로 다시 만든 끝 동작이에요. 저장이 맞지 않으면 ArgumentException,
         /// 세션 상태가 저장과 어긋나면 InvalidOperationException이에요 (S9).
+        /// 하루가 짧던 때(한 해 240초)의 저장은 시간이 오늘보다 앞이라 오늘의 시작으로 올려요 (결정 722).
         /// </summary>
         public static SpanLoop Resume(SchoolLifeSession session, SpanSaveData data, Action onComplete)
         {
@@ -197,7 +198,7 @@ namespace NthLife.Life
 
             return new SpanLoop(session, onComplete)
             {
-                Elapsed = data.elapsed,
+                Elapsed = Math.Max(data.elapsed, data.day_index * GameCalendar.DaySeconds),
                 DayIndex = data.day_index,
                 Done = data.done,
                 Owner = (SpanOwner)data.owner,

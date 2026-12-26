@@ -547,8 +547,9 @@ namespace NthLife.Life
             }
         }
 
-        // 취업학교를 기술 70 이상으로 졸업했는지 (결정 90, R15).
-        private bool VocationalPreferred => _school.EnrolledSchoolId == AdmissionSession.VocationalSchoolId
+        // 취업학교를 기술 70 이상으로 졸업했는지 (결정 90, R15). 자퇴하면 우대가 없어요 (결정 717).
+        private bool VocationalPreferred => !_school.DroppedOut
+            && _school.EnrolledSchoolId == AdmissionSession.VocationalSchoolId
             && _school.TechnicalAtGraduation >= HiringRules.VocationalTechnicalMin;
 
         // 취준 칸의 보기를 마쳤을 때 준비 상태를 올려요.

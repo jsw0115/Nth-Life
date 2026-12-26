@@ -59,10 +59,12 @@ namespace NthLife.Life
 
         /// <summary>
         /// 학교의 대입 가산을 돌려줘요. 학교의 계열이 지원 전공의 계열과 같을 때만 더해요 (결정 316).
+        /// 학교가 null(자퇴)이면 0이에요 (결정 717).
         /// </summary>
         public static int Bonus(SchoolData school, MajorData major)
         {
-            bool same = !string.IsNullOrEmpty(school.college_bonus.track) && school.college_bonus.track == major.track;
+            bool same = school != null && !string.IsNullOrEmpty(school.college_bonus.track)
+                && school.college_bonus.track == major.track;
             return same ? school.college_bonus.percent : 0;
         }
 

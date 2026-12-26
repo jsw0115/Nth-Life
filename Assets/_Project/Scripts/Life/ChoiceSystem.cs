@@ -31,6 +31,9 @@ namespace NthLife.Life
         /// <summary>지금 다니는 학교가 [학교]에서도 동아리를 하는지.</summary>
         public bool ClubsAtSchool { get; set; }
 
+        /// <summary>지금 풀에서 뺄 보기예요. 거르기(SetFilter)와 따로라 다른 세션이 덮어쓰지 않아요.</summary>
+        public Predicate<ChoiceData> Closed { get; set; }
+
         /// <summary>
         /// 선택지 데이터, 규칙, 무작위 수를 받아 만들어요.
         /// </summary>
@@ -85,7 +88,8 @@ namespace NthLife.Life
         /// </summary>
         public bool HasAnyAt(Place place, string stage) => TownPool(place, stage, long.MaxValue, 0).Count > 0;
 
-        private bool Allowed(ChoiceData choice, int slotInYear) => _allowed == null || _allowed(choice, slotInYear);
+        private bool Allowed(ChoiceData choice, int slotInYear) =>
+            Closed?.Invoke(choice) != true && (_allowed == null || _allowed(choice, slotInYear));
 
         /// <summary>
         /// 그 칸(한 해 안 번호)의 비례 비용(CanPay, 결정 390)이 가진 돈 이하인 보기만 돌려줘요.

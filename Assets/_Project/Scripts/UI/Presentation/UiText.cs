@@ -92,7 +92,7 @@ namespace NthLife.UI
 
         /// <summary>
         /// 단계("high", "university", "jobprep")에 맞는 마을 버튼 이름. 대학은 학교가 "대학", 학원이 "도서관"(결정 325),
-        /// 취준은 학교 버튼이 "회사", 학원이 "도서관"이에요 (취업 구현 계획 R5).
+        /// 취준은 학교 버튼이 "회사", 학원이 "도서관"이에요 (취업 구현 계획 R5). 자퇴는 학교가 "도서관", 학원은 그대로예요.
         /// </summary>
         public static string TownName(Place place, string stage)
         {
@@ -106,7 +106,7 @@ namespace NthLife.UI
                 case Place.Home: return "집 쉬기";
                 case Place.HomeStudy: return "집 공부";
                 case Place.School: return SchoolName(stage);
-                case Place.Academy: return stage == "high" || stage == "retake" ? "학원" : "도서관";
+                case Place.Academy: return stage == "high" || stage == "retake" || stage == "dropout" ? "학원" : "도서관";
                 case Place.Playground: return "밖 놀기";
                 case Place.Work: return "회사";
                 default: return "놀러가기";
@@ -120,6 +120,7 @@ namespace NthLife.UI
                 case "jobprep": return "회사";
                 case "university": return "대학";
                 case "retake": return "재수 학원";
+                case "dropout": return "도서관";
                 default: return "학교";
             }
         }

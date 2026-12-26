@@ -248,6 +248,11 @@ namespace NthLife.UI
                 return _away;
             }
 
+            if (place == Place.School && _townStage == "dropout")
+            {
+                return "library"; // 자퇴한 판의 학교 자리는 도서관이에요 (구현계획_고교자퇴 R2)
+            }
+
             string scene = place == Place.Outing ? _venue
                 : place == Place.Work ? WorkScene : Places.SceneOf(place, null);
             if (scene == "academy" && _studyRoom) // 앉아서 하는 공부는 체육관이 아니라 교실·도서관이에요 (게시판 3)
@@ -599,7 +604,8 @@ namespace NthLife.UI
             }
 
             _studyRoom = CharacterPose.Sitting(_action);
-            bool academy = CurrentScene == "academy" || CurrentScene == "academy_class" || CurrentScene == "library";
+            bool academy = CurrentScene == "academy" || CurrentScene == "academy_class"
+                || (CurrentScene == "library" && _townStage != "dropout"); // 자퇴한 판의 도서관은 학교 자리예요
             if (academy && SceneFor(Place.Academy) != CurrentScene)
             {
                 Show(SceneFor(Place.Academy));
