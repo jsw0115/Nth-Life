@@ -308,6 +308,10 @@ namespace NthLife.UI.Tests
             {
                 Assert.That(EndingFlowTests.Title(resumed), Is.EqualTo(FailedTitle));
                 Assert.That(Active<TrackPickView>(resumed, "_trackPick"), Is.False);
+
+                // 카드가 덮여 시간이 안 흘러도 날짜 칩은 초기 글자("1학기")가 아니라 그 판의 것이에요.
+                Assert.That(resumed.Map.DateText, Does.Contain("· 겨울"));
+                Assert.That(resumed.Map.Sky, Is.EqualTo(SkyPhase.Night)); // 칩이 "밤"이면 장면도 밤이에요
             }
         }
 
