@@ -19,6 +19,10 @@ namespace NthLife.Life
         /// <summary>검정고시에 합격했는지.</summary>
         public bool GedPassed { get; private set; }
 
+        // 합격한 뒤에 더한 해만 진짜 재수예요. 고교 나이 안에 붙었거나 [한 해 더] 해에 붙은 때까지는 자퇴예요 (결정 724).
+        private bool RealRetake => GedPassed
+            && HighSchoolSlots > Math.Max(_gedSlot, _rules.years * _rules.slots_per_year);
+
         /// <summary>지금 자퇴를 예약할 수 있는지. 칸 도중에도 돼요.</summary>
         public bool CanReserveDropout => Stage == "high" && !DroppedOut && !DropoutReserved && !IsEarlyEnded
             && SlotsDone < DropoutRules.ReserveYears * _rules.slots_per_year;

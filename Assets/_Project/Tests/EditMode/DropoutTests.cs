@@ -131,7 +131,7 @@ namespace NthLife.Tests
             Assert.That((school.GedScore, school.GedPassed, school.GedDue), Is.EqualTo((40, true, false)));
             school.AddRetakeYear();
             Play(school, PerYear);
-            Assert.That((school.GedDue, school.TownStage), Is.EqualTo((false, "dropout")), "합격 뒤에는 다시 안 봐요");
+            Assert.That((school.GedDue, school.TownStage), Is.EqualTo((false, "retake")), "합격 뒤에는 다시 안 봐요");
         }
 
         [Test] // 12칸에 불합격해 한 해 더 보내면 16칸에 다시 봐요 (결정 720)
@@ -150,6 +150,50 @@ namespace NthLife.Tests
             Play(school, PerYear);
             Assert.That((school.SlotsDone, school.GedDue), Is.EqualTo((4 * PerYear, true)));
             Assert.That(TakeGed(school, 40, 40), Is.True);
+        }
+
+        [Test] // 결정 724: 합격한 자퇴생의 진짜 재수 해는 일반 재수처럼이고, 저장해도 그대로예요
+        public void RealRetakeAfterPassLooksLikeRetake()
+        {
+            SchoolLifeSession school = Dropped();
+            Play(school, PerYear);
+            TakeGed(school, 40, 40);
+            Play(school, PerYear);
+            Assert.That(school.TownStage, Is.EqualTo("dropout"), "고교 나이의 남은 해는 자퇴예요");
+            school.AddRetakeYear();
+            for (int i = 0; i < PerYear; i++)
+            {
+                AssertRetake(school);
+                AssertRetake(Revive(school));
+                Rest(school);
+                SlotStart slot = school.BeginSlot();
+                Assert.That(slot.Options.Select(c => c.id), Has.No.Member(DropoutRules.PartTimeId));
+                school.Choose(slot.Affordable[0]);
+            }
+
+            AssertRetake(school);
+            AssertRetake(Revive(school));
+        }
+
+        [Test] // 결정 724: 불합격해 [한 해 더] 보낸 해는 합격한 뒤에도 자퇴이고, 그 뒤에 더한 해만 재수예요
+        public void ExtraYearStaysDropoutUntilRealRetake()
+        {
+            SchoolLifeSession school = Dropped();
+            for (int year = 0; year < 2; year++)
+            {
+                Play(school, PerYear);
+                TakeGed(school, 40, 39);
+            }
+
+            school.AddRetakeYear();
+            Play(school, PerYear);
+            Assert.That((school.TownStage, PartTime(school)?.title), Is.EqualTo(("dropout", "알바")));
+            TakeGed(school, 40, 40);
+            Assert.That((school.TownStage, Revive(school).TownStage), Is.EqualTo(("dropout", "dropout")));
+            Assert.That(PartTime(Revive(school)), Is.Not.Null);
+            school.AddRetakeYear();
+            AssertRetake(school);
+            AssertRetake(Revive(school));
         }
 
         [Test] // 결정 718: 자퇴한 판의 [밖 놀기] 보기 셋에는 알바가 한 번씩 늘 있어요. 더 보낸 해에도요
@@ -412,6 +456,13 @@ namespace NthLife.Tests
             school.Gauges.Set(GaugeType.Language, language);
             school.Gauges.Set(GaugeType.MathScience, mathScience);
             return school.TakeGed();
+        }
+
+        private static void AssertRetake(SchoolLifeSession school)
+        {
+            Assert.That((school.TownStage, PartTime(school)), Is.EqualTo(("retake", (ChoiceData)null)));
+            int summer = school.SlotsDone / PerYear * PerYear + GameCalendar.SummerSlot;
+            Assert.That(school.SchoolClosedIn(summer), Is.True, "재수 학원은 방학에 쉬어요");
         }
 
         private static ChoiceData PartTime(SchoolLifeSession school) =>

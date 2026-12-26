@@ -151,8 +151,9 @@ namespace NthLife.UI
         // 그 칸의 겉모습 단계와 계열 (게시판 31). 해가 막 끝난 때는 끝난 해의 칸이라 졸업하기 전까지 교복이에요.
         private (string Stage, string Track) Look(int slot)
         {
-            // 자퇴한 고교 구간은 교복이 아니라 사복이에요. TownStage를 그대로 넘기면 일반 학생의 재수 직전 옷이 바뀌어요.
-            string stage = _session.TownStage == "dropout" ? "dropout" : _session.Stage;
+            // 자퇴한 판의 고교 구간은 교복이 아니라 사복이에요. 진짜 재수 해도 끝난 고3 칸을 보여 줄 때 교복이 없어요.
+            // TownStage를 그대로 넘기면 일반 학생의 재수 직전 옷이 바뀌어요.
+            string stage = _session.DroppedOut && _session.Stage == "high" ? "dropout" : _session.Stage;
             return LookStage.Of(stage, slot >= _rules.years * _rules.slots_per_year,
                 Retired, _session.EnrolledSchoolId, _university?.Major?.id,
                 ShopFlow.Owns(_shop) ? Career.Shop : _work?.Career ?? Career.Developer);

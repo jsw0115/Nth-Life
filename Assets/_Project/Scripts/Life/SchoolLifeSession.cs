@@ -57,6 +57,8 @@ namespace NthLife.Life
         {
             _rules = rules;
             _choiceSystem = new ChoiceSystem(choices, rules, random);
+            // 진짜 재수 해에는 알바가 없어요 (결정 724). 저장한 칸을 id로 되살리게 보기는 지우지 않고 풀에서만 빼요.
+            _choiceSystem.Closed = choice => choice.id == DropoutRules.PartTimeId && RealRetake;
             _schoolSystem = new SchoolSystem(schools);
             _effects = new EffectApplier(rules);
             Gauges = new GaugeSet(rules.start_ability, rules.start_survival);
@@ -131,9 +133,12 @@ namespace NthLife.Life
         public string Stage =>
             _working ? "work" : IsJobPrepPhase ? "jobprep" : _universityYears > 0 ? "university" : "high";
 
-        /// <summary>마을 버튼 이름의 단계예요. 자퇴한 판은 "dropout", 재수 해는 "retake"예요 (게시판 83-2).</summary>
+        /// <summary>
+        /// 마을 버튼 이름의 단계예요. 자퇴한 판은 "dropout", 재수 해는 "retake"예요 (게시판 83-2). 검정고시에 붙은 자퇴생의
+        /// 진짜 재수 해도 "retake"예요 (결정 724).
+        /// </summary>
         public string TownStage =>
-            Stage != "high" ? Stage : DroppedOut ? "dropout" : _retakeYears > 0 ? "retake" : Stage;
+            Stage != "high" ? Stage : DroppedOut && !RealRetake ? "dropout" : _retakeYears > 0 ? "retake" : Stage;
 
         /// <summary>직장을 시작했는지. 직장 단계는 취준 해를 끝낸 뒤에만 열려요 (직장 뼈대 설계 3-8).</summary>
         public bool IsWorkPhase => _working;

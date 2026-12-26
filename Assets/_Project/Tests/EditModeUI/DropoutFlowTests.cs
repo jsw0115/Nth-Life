@@ -385,6 +385,31 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 결정 724: 진짜 재수 해는 이름·옷·폰·날짜가 일반 재수와 같고 알바가 없어요. 이어 해도요.
+        [Test]
+        public void RealRetakeLooksLikeUsualRetake()
+        {
+            using (TownRig rig = New())
+            {
+                PassedToTrackPick(rig);
+                StartRealRetake(rig);
+                // 첫 칸 전에 끝난 해를 보여 줘도 교복이 아니에요
+                Assert.That(rig.Get<PrototypePresenter>("_presenter").Grade(true).Track,
+                    Is.EqualTo(Characters.LookStage.Casual));
+                AssertRetakeTown(rig, "1학기", "1학기");
+                EndSlot(rig); // 해 첫 칸(카드)을 마치고 쉬는 시간이에요
+                rig.Call("TapPlace", Place.Playground);
+                Assert.That(rig.Loop.PlanOptions(Place.Playground).Select(c => c.id),
+                    Has.No.Member(DropoutRules.PartTimeId));
+                Next(rig);
+                rig.Call("OnApplicationPause", true);
+                using (TownRig resumed = TownRig.Resumed(rig.Files))
+                {
+                    AssertRetakeTown(resumed, "여름방학", "방학");
+                }
+            }
+        }
+
         // 알바를 하던 칸에서 꺼도 판을 버리지 않고, 이어서 벌어요.
         [Test]
         public void PartTimeSlotSurvivesResume()
@@ -584,6 +609,32 @@ namespace NthLife.UI.Tests
             Assert.That(rig.Map.CurrentScene, Is.EqualTo("library"));
             rig.Map.SetAction("write");
             Assert.That(rig.Map.CurrentScene, Is.EqualTo("library"), "책상 공부를 해도 도서관이에요");
+        }
+
+        private static void StartRealRetake(TownRig rig)
+        {
+            AdmissionSession admission = Admission(rig);
+            admission.ChooseTrack(SuneungRules.Science);
+            admission.ContinueToPath();
+            rig.Set("_locked", false);
+            rig.Call("OnRetake");
+        }
+
+        private static void AssertRetakeTown(TownRig rig, string term, string date)
+        {
+            rig.Frame(0.01f);
+            string[] names = rig.Map.GetComponentsInChildren<TMP_Text>(true).Select(t => t.text).ToArray();
+            Assert.That(names, Does.Contain("재수 학원").And.Member("학원").And.No.Member("도서관"));
+            Assert.That(rig.Grade.Hud.TimeText, Is.EqualTo($"20세 · 재수 · {term}"));
+            Assert.That(rig.Map.DateText, Does.Contain(date));
+            Assert.That(rig.Call("TargetTerm"), Is.EqualTo(UiText.TermName(rig.Loop.TargetSlotInYear)));
+            Assert.That(rig.Call("get_CurrentPhoneStage"), Is.EqualTo(PhoneStage.High));
+            Assert.That(rig.Get<PrototypePresenter>("_presenter").Grade(false).Track,
+                Is.EqualTo(Characters.LookStage.Casual));
+            Assert.That(rig.Session.OptionsAt(Place.Playground, rig.Session.SlotsDone).Select(c => c.id),
+                Has.No.Member(DropoutRules.PartTimeId));
+            rig.Map.Teleport(Place.School);
+            Assert.That(rig.Map.CurrentScene, Is.Not.EqualTo("library"));
         }
 
         private static void AssertJobPrepLooksUsual(TownRig rig)
