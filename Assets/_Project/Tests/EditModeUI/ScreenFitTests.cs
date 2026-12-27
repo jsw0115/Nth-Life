@@ -1819,7 +1819,6 @@ namespace NthLife.UI.Tests
             AssertCardFits(popup);
         }
 
-        // 가장 긴 결산 카드(개발자·돈 줄·집값) 끝에 비혼 취미 줄이 붙어도 들어가요.
         [Test] // 장면 그림을 넣어도 늦은 사건(안내 두 줄)과 가장 긴 능력치, 버튼 넷(학원)까지 들어가요 (작업 E)
         public void SchoolEventCardFitsWithScene()
         {
@@ -1835,6 +1834,7 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 가장 긴 결산 카드(개발자·돈 줄·집값) 끝에 비혼 취미 줄이 붙어도 들어가요.
         [Test]
         public void YearEndCardFitsWithHobbyLine()
         {

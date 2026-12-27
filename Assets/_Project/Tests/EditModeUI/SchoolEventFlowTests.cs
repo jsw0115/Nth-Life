@@ -6,7 +6,6 @@ using UnityEngine;
 using NthLife.Gauges;
 using NthLife.Life;
 using NUnit.Framework;
-using UnityEngine;
 
 namespace NthLife.UI.Tests
 {
@@ -117,12 +116,13 @@ namespace NthLife.UI.Tests
             Assert.That(seats, Is.Not.EqualTo(CardPictures.ClassSeats(boy).GetPixels32()));
             Assert.That(CardPictures.NightDesk(girl).GetPixels32(),
                 Is.Not.EqualTo(CardPictures.NightDesk(boy).GetPixels32()));
-            Assert.That(PixelFigure.Draw(girl, new PixelPose(CharacterPose.For("raise", 0f))).ToTexture("a").GetPixels32(),
-                Is.Not.EqualTo(PixelFigure.Draw(girl, new PixelPose(CharacterPose.For("doze", 0f)))
-                    .ToTexture("b").GetPixels32()));
+            Assert.That(Posed(girl, "raise"), Is.Not.EqualTo(Posed(girl, "doze")));
             Assert.That(CardPictures.ClassSeats(null), Is.Null);
             Assert.That(CardPictures.NightDesk(null), Is.Null);
         }
+
+        private static Color32[] Posed(PixelLook look, string action) =>
+            PixelFigure.Draw(look, new PixelPose(CharacterPose.For(action, 0f))).ToTexture(action).GetPixels32();
 
         // 카드에 보이는 장면 그림의 이름. 없으면 null이에요.
         private static string Scene(TownRig rig) => rig.Get<WorkCardPopup>("_workCard")

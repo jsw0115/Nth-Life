@@ -9,7 +9,7 @@ namespace NthLife.UI
         public const int Height = 52;
         private const int Step = 26;
         private const int PropWidth = 18;
-        private const int DeskTop = 36; // 학생 책상 윗면. 고교·대학 몸에서 손 바로 아래, 조는 머리 아래예요
+        private const int DeskTop = 36; // 학생 책상 윗면. 고교·대학 몸에서 손 바로 아래, 조는 머리 아래예요 (초안)
 
         /// <summary>
         /// looks를 왼쪽부터 세워요. null은 건너뛰어요. prop(baby·flowers·guitar·book·suitcase)이 있으면 오른쪽에 그려요.
@@ -35,7 +35,7 @@ namespace NthLife.UI
             return canvas.ToTexture(name);
         }
 
-        /// <summary>학기 끝 시험 전날 밤 책상이에요 (게시판 3-1-1). 겉모습이 없으면 null이에요.</summary>
+        /// <summary>학기 끝 시험 전날 밤 책상이에요 (게시판 3-1-1, 그림 배치는 초안). 겉모습이 없으면 null이에요.</summary>
         public static Texture2D NightDesk(PixelLook look)
         {
             if (look == null)
@@ -49,20 +49,18 @@ namespace NthLife.UI
             c.Rect(46, 5, 24, 18, PixelCanvas.Rgb(0x5A4038));
             c.Rect(48, 7, 20, 14, PixelCanvas.Rgb(0x141B38));
             c.Ellipse(61, 12, 3f, 3f, PixelCanvas.Rgb(0xF6F1E7)); // 달
-            for (int row = 0; row < 8; row++)
-            {
-                c.Rect(40 - row, DeskTop - 8 + row, 8 + row * 2, 1, PixelCanvas.Rgb(0x55567A)); // 스탠드 불빛
-            }
-
+            LampLight(c);
             Student(c, look, "write", 8);
             Desk(c, 6, 50);
-            c.Rect(43, DeskTop - 8, 2, 8, PixelCanvas.Rgb(0x6C7A93));
-            c.Rect(40, DeskTop - 11, 8, 3, PixelCanvas.Rgb(0xF2C14E));
+            Lamp(c);
             c.Rect(14, DeskTop - 1, 11, 1, PixelCanvas.Rgb(0xF6F1E7)); // 펼친 공책
             return c.ToTexture("밤 책상");
         }
 
-        /// <summary>수업 중 두 모습이에요: 왼쪽은 손들기, 오른쪽은 졸기 (게시판 3-1-2). 겉모습이 없으면 null이에요.</summary>
+        /// <summary>
+        /// 수업 중 두 모습이에요: 왼쪽은 손들기, 오른쪽은 졸기 (게시판 3-1-2). 카드가 뜰 때 둘을 함께 보여 줘요 (초안).
+        /// 겉모습이 없으면 null이에요.
+        /// </summary>
         public static Texture2D ClassSeats(PixelLook look)
         {
             if (look == null)
@@ -81,6 +79,21 @@ namespace NthLife.UI
             Zed(c, 73, 14, 5);
             Zed(c, 78, 7, 4);
             return c.ToTexture("수업 중");
+        }
+
+        // 불빛은 학생 뒤에, 등은 책상 위에 그려요.
+        private static void LampLight(PixelCanvas c)
+        {
+            for (int row = 0; row < 8; row++)
+            {
+                c.Rect(40 - row, DeskTop - 8 + row, 8 + row * 2, 1, PixelCanvas.Rgb(0x55567A));
+            }
+        }
+
+        private static void Lamp(PixelCanvas c)
+        {
+            c.Rect(43, DeskTop - 8, 2, 8, PixelCanvas.Rgb(0x6C7A93));
+            c.Rect(40, DeskTop - 11, 8, 3, PixelCanvas.Rgb(0xF2C14E));
         }
 
         private static void Student(PixelCanvas c, PixelLook look, string action, int left) =>
