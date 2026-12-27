@@ -114,6 +114,9 @@ namespace NthLife.UI
                 case AchievementTable.CompanyLamp: return Of(work?.OvertimeCount ?? 0, AchievementJudge.OvertimeGoal);
                 case AchievementTable.WeekendStreak:
                     return Of(work?.WeekendWeekStreak ?? 0, AchievementJudge.WeekendWeekGoal);
+                case AchievementTable.LeaveMaster:
+                    return Of((work?.DaysOffUsed ?? 0) * WorkRules.DaysPerUse,
+                        WorkRules.DaysOffPerYear * WorkRules.DaysPerUse);
                 case AchievementTable.WorkLifeBalance:
                     return Of(work?.LifePointsEarned ?? 0, AchievementJudge.LifePointsGoal);
                 case AchievementTable.PerfectAttendance:

@@ -102,6 +102,25 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 회사 카드 [연차]는 한 번 더 묻고, 쓰면 회사 카드로 돌아와요. 돌아가면 그대로예요 (결정 750).
+        [Test]
+        public void DaysOffAsksThenComesBack()
+        {
+            using (TownRig rig = WorkingRig())
+            {
+                rig.Session.AddGauge(GaugeType.Mental, 50 - rig.Session.Gauges.Get(GaugeType.Mental));
+                rig.Call("OpenCompanyCard");
+                ClickCard(rig, "연차 (남은 5번)");
+                Assert.That(CardTitle(rig), Is.EqualTo("연차"));
+                ClickCard(rig, "돌아가기");
+                Assert.That(CardButtons(rig), Does.Contain("연차 (남은 5번)"));
+                ClickCard(rig, "연차 (남은 5번)");
+                ClickCard(rig, "연차 쓰기");
+                Assert.That(CardButtons(rig), Does.Contain("연차 (남은 4번)"));
+                Assert.That(rig.Session.Gauges.Get(GaugeType.Mental), Is.EqualTo(65));
+            }
+        }
+
         // 학생에게는 점심과 퇴근길이 없고 퀘스트만 있어요.
         [Test]
         public void StudentPhoneHasNoLunchOrCommute()

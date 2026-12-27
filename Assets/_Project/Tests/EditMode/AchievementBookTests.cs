@@ -89,16 +89,9 @@ namespace NthLife.Tests
         }
 
         [Test]
-        public void LockedRowsNameWu()
+        public void EveryRowIsTurnedOn()
         {
-            AchievementRow[] locked = AchievementTable.All.Where(row => row.TurnedOnBy != null).ToArray();
-
-            CollectionAssert.AreEqual(
-                new[] { "ACH-04" },
-                locked.Select(row => row.Id).ToArray());
-            CollectionAssert.AreEqual(
-                new[] { "확인 필요" },
-                locked.Select(row => row.TurnedOnBy).ToArray());
+            Assert.IsEmpty(AchievementTable.All.Where(row => row.TurnedOnBy != null).Select(row => row.Id));
         }
     }
 }

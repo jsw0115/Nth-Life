@@ -270,6 +270,12 @@ namespace NthLife.Life
         /// <summary>여행(연차) 한 번의 실적 변화예요. 제안값.</summary>
         public const int TripPerformance = -5;
 
+        /// <summary>연차는 한 번에 3일이에요 (결정 750).</summary>
+        public const int DaysPerUse = 3;
+
+        /// <summary>한 해에 연차를 쓰는 횟수예요. 3일씩 5번이라 15일이에요 (결정 750, 인생 초안 3-5).</summary>
+        public const int DaysOffPerYear = 5;
+
         /// <summary>빚 갚기 기본 비율(%)이에요. 연봉 대비. 제안값.</summary>
         public const int DefaultRepayPercent = 10;
 

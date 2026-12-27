@@ -16,10 +16,10 @@ namespace NthLife.UI.Tests
         public void SetUp() => _account = new AccountData();
 
         [Test]
-        public void ScreenHasNineteenLinesInOrder()
+        public void ScreenHasEveryLineInOrder()
         {
             AchievementScreenData data = AchievementPresenter.Screen(_account);
-            Assert.That(data.Lines.Count, Is.EqualTo(19), "켜지지 않은 업적은 빼요 (게시판 33)");
+            Assert.That(data.Lines.Count, Is.EqualTo(20));
             Assert.That(data.Lines[0].Name, Is.EqualTo("회사의 등불"));
             Assert.That(data.Lines[0].Condition, Is.EqualTo("누적 야근 50번"));
             Assert.That(data.Lines.Any(l => l.Done), Is.False);
@@ -48,7 +48,7 @@ namespace NthLife.UI.Tests
         {
             var data = AchievementPresenter.Screen(_account);
             Assert.That(data.Lines[0].Progress, Is.EqualTo("0/50"));
-            Assert.That(data.Lines[4].Progress, Is.Empty);
+            Assert.That(data.Lines[5].Progress, Is.Empty);
             AchievementLine streak = data.Lines.Single(l => l.Name == "개근상");
             Assert.That(streak.Progress, Is.EqualTo("0/30"));
             new AchievementBook(_account).Grant(AchievementTable.CompanyLamp);
@@ -58,16 +58,16 @@ namespace NthLife.UI.Tests
         [Test]
         public void RewardWithoutTitleHasOnlyStones()
         {
-            AchievementLine firstPay = AchievementPresenter.Screen(_account).Lines[3];
+            AchievementLine firstPay = AchievementPresenter.Screen(_account).Lines[4];
             Assert.That(firstPay.Name, Is.EqualTo("첫 월급"));
             Assert.That(firstPay.Reward, Is.EqualTo("환생석 1"));
         }
 
         [Test]
-        public void LineNotTurnedOnYetIsHidden()
+        public void DaysOffLineIsShown()
         {
             AchievementScreenData data = AchievementPresenter.Screen(_account);
-            Assert.That(data.Lines.Select(l => l.Name), Has.None.EqualTo("연차 장인"));
+            Assert.That(data.Lines.Single(l => l.Name == "연차 장인").Progress, Is.EqualTo("0/15"));
             Assert.That(data.Lines.Select(l => l.Condition), Has.Some.EqualTo("엔딩 7개를 모두 봄").And.None.Contains("MVP"));
         }
 

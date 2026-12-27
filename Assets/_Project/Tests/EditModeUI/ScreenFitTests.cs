@@ -2455,7 +2455,7 @@ namespace NthLife.UI.Tests
             return work.Inbox.Items.Last(i => i.Kind == kind);
         }
 
-        // 회사 카드는 줄이 셋이고 버튼이 여섯이에요. 번아웃 단계가 가장 긴 "지침" 쪽으로 가도 한 카드에 들어가요 (결정 412).
+        // 회사 카드는 줄이 셋이고 버튼이 일곱이에요. 번아웃 단계가 가장 긴 "지침" 쪽으로 가도 한 카드에 들어가요 (결정 412).
         [Test]
         public void CompanyCardFits()
         {
@@ -2465,7 +2465,7 @@ namespace NthLife.UI.Tests
             WorkCardPopup popup = Build<WorkCardPopup>();
             var saturday = new DateTime(2026, 12, 12);
             popup.Bind(play.Presenter().Company(
-                () => { }, () => { }, saturday, () => { }, () => { }, () => { }, () => { }));
+                () => { }, () => { }, saturday, () => { }, () => { }, () => { }, () => { }, () => { }));
             AssertCardFits(popup);
             var texts = popup.GetComponentsInChildren<TMP_Text>().Select(t => t.text).ToList();
             Assert.That(texts, Does.Contain("사직 취소"));
