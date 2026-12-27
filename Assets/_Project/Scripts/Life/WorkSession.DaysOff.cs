@@ -19,7 +19,7 @@ namespace NthLife.Life
         public bool CanTakeDaysOff(bool onLeave) => IsEmployed && !onLeave && DaysOffLeft > 0;
 
         /// <summary>
-        /// 연차 3일을 써요. 효과는 여행 칸과 같아요: 멘탈 +15, 실적 −5, 번아웃을 처음부터 세요 (제안). 못 쓰면 false예요.
+        /// 연차 3일을 써요. 효과는 여행 칸과 같아요: 멘탈 +15, 실적 −5, 번아웃을 처음부터 세요 (결정 750·758). 못 쓰면 false예요.
         /// </summary>
         public bool TakeDaysOff(bool onLeave)
         {
