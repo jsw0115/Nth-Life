@@ -126,7 +126,39 @@ namespace NthLife.Tests
             Assert.That(check.Status, Is.EqualTo(CloudCheckStatus.Broken));
             Assert.That(check.CloudData, Is.Null);
             AssertDeviceUntouched();
-            Assert.That(Upload(), Is.True, "읽지 못하는 백업은 기기 세이브로 다시 올려요");
+            Assert.That(Upload(), Is.False, "깨진 백업도 고르기 전에는 덮어쓰지 않아요");
+            _backup.Chose();
+            Assert.That(Upload(), Is.True);
+        }
+
+        // 비교한 뒤에 계정을 잇거나 다른 기기가 올려서 서버 백업이 바뀌면 덮어쓰지 않아요.
+        [TestCase(false)]
+        [TestCase(true)]
+        public void BackupChangedAfterTheCheckIsNotOverwritten(bool hadBackup)
+        {
+            if (hadBackup)
+            {
+                PutInCloud(_saves.Data);
+            }
+
+            Check();
+            SaveData other = Copy(_saves.Data);
+            other.life.age = 40;
+            PutInCloud(other);
+            CloudCopy before = _cloud.Copy;
+            Assert.That(Upload(), Is.False);
+            Assert.That(Upload(), Is.False, "다시 비교하기 전에는 올리지 않아요");
+            Assert.That(_cloud.Copy, Is.SameAs(before));
+        }
+
+        [Test]
+        public void UploadsKeepWorkingAsTheDeviceMovesOn()
+        {
+            Check();
+            Assert.That(Upload(), Is.True);
+            _saves.Data.life.age = 18;
+            Assert.That(Upload(), Is.True);
+            Assert.That(_cloud.Copy.Json, Is.EqualTo(Json.ToJson(_saves.Data)));
         }
 
         [Test]
@@ -147,9 +179,12 @@ namespace NthLife.Tests
         public void UploadFailureKeepsTheDeviceSave()
         {
             Check();
-            _cloud.Fails = true;
+            _cloud.UploadFails = true;
             Assert.That(Upload(), Is.False);
+            Assert.That(_cloud.Copy, Is.Null);
             AssertDeviceUntouched();
+            _cloud.UploadFails = false;
+            Assert.That(Upload(), Is.True, "다음 때에 다시 올려요");
         }
 
         [Test]

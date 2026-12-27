@@ -30,7 +30,10 @@ namespace NthLife.Save
     /// </summary>
     public interface ICloudBackup
     {
-        /// <summary>백업을 올려요(덮어써요). 실패면 false예요.</summary>
+        /// <summary>
+        /// 백업을 올려요(덮어써요). 실패면 false예요. 부르는 쪽은 바로 앞에 서버 백업이 그대로인지 받아서 확인하지만, 그 사이에
+        /// 다른 기기가 올릴 수 있어요. Firebase를 붙일 때 트랜잭션이나 조건부 쓰기로 막아요.
+        /// </summary>
         void Upload(string json, string checksum, Action<bool> done);
 
         /// <summary>
@@ -52,7 +55,7 @@ namespace NthLife.Save
         /// <summary>내용이 달라요. 이용자가 골라야 해요 (결정 163).</summary>
         Different,
 
-        /// <summary>백업이 깨져서 읽지 못해요.</summary>
+        /// <summary>백업이 깨져서 읽지 못해요. 덮어쓰려면 이용자가 골라야 해요.</summary>
         Broken,
 
         /// <summary>앱보다 새로운 백업이에요. 덮어쓰지 않고 앱 업데이트를 안내해야 해요.</summary>
@@ -120,6 +123,7 @@ namespace NthLife.Save
         private readonly SaveMigrator _migrator;
         private bool _mayUpload;
         private bool _choicePending;
+        private string _known; // 마지막으로 비교했거나 올린 서버 백업의 JSON. 없었으면 null이에요.
 
         /// <summary>백업 창구, 기기 세이브, 직렬화, 키, 마이그레이션을 받아 만들어요.</summary>
         public CloudBackup(ICloudBackup cloud, GameSaveStore saves, ISaveSerializer serializer, SaveKeys keys,
@@ -142,17 +146,17 @@ namespace NthLife.Save
             _cloud.Download((received, copy) =>
             {
                 CloudCheck check = Compare(received, copy);
-                // 깨진 백업은 되살릴 수 없어서 다시 올리게 둬요 (초안)
-                _mayUpload = check.Status == CloudCheckStatus.NoBackup || check.Status == CloudCheckStatus.Same
-                    || check.Status == CloudCheckStatus.Broken;
-                _choicePending = check.Status == CloudCheckStatus.Different;
+                _known = copy?.Json;
+                _mayUpload = check.Status == CloudCheckStatus.NoBackup || check.Status == CloudCheckStatus.Same;
+                // 깨진 백업도 저절로 덮어쓰지 않아요: 키가 달라 깨진 것처럼 보일 수도 있어요 (초안)
+                _choicePending = check.Status == CloudCheckStatus.Different || check.Status == CloudCheckStatus.Broken;
                 done(check);
             });
         }
 
         /// <summary>
-        /// <see cref="CloudCheckStatus.Different"/>에서 이용자가 고른 뒤 불러요. 백업을 골랐으면 기기에 적용한 다음에
-        /// 불러요. 이때부터 기기 세이브가 백업을 덮어써요.
+        /// <see cref="CloudCheckStatus.Different"/>나 <see cref="CloudCheckStatus.Broken"/>에서 이용자가 고른 뒤 불러요.
+        /// 백업을 골랐으면 기기에 적용한 다음에 불러요. 이때부터 기기 세이브가 백업을 덮어써요.
         /// </summary>
         public void Chose()
         {
@@ -162,7 +166,8 @@ namespace NthLife.Save
 
         /// <summary>
         /// 지금 기기 세이브를 올려요 ("다음 해로"와 결제 완료 때, 결정 163). <see cref="Check"/>로 덮어써도 된다고 알기
-        /// 전이거나 기기 세이브를 쓸 수 없으면 올리지 않고 false예요.
+        /// 전이거나 기기 세이브를 쓸 수 없으면 올리지 않고 false예요. 그 뒤에 서버 백업이 바뀌었으면(계정 연결, 다른 기기)
+        /// 올리지 않고 false이고, 다시 <see cref="Check"/>해야 해요.
         /// </summary>
         public void Upload(Action<bool> done)
         {
@@ -172,8 +177,27 @@ namespace NthLife.Save
                 return;
             }
 
+            _cloud.Download((received, copy) =>
+            {
+                if (received && copy?.Json == _known)
+                {
+                    Send(done);
+                    return;
+                }
+
+                _mayUpload &= !received;
+                done(false);
+            });
+        }
+
+        private void Send(Action<bool> done)
+        {
             string json = _serializer.ToJson(_saves.Data);
-            _cloud.Upload(json, SaveChecksum.Compute(_macKey, json), done);
+            _cloud.Upload(json, SaveChecksum.Compute(_macKey, json), ok =>
+            {
+                _known = ok ? json : _known;
+                done(ok);
+            });
         }
 
         // 쓸 수 없는 세이브의 Data는 빈 자리예요 (GameSaveStore.Load).

@@ -17,6 +17,9 @@ namespace NthLife.Save
         /// <summary>true면 올리기와 받기가 모두 실패해요.</summary>
         public bool Fails { get; set; }
 
+        /// <summary>true면 올리기만 실패해요.</summary>
+        public bool UploadFails { get; set; }
+
         /// <summary>true면 받기 결과를 <see cref="Arrive"/>를 부를 때 줘요.</summary>
         public bool Delayed { get; set; }
 
@@ -26,12 +29,13 @@ namespace NthLife.Save
         /// <inheritdoc />
         public void Upload(string json, string checksum, Action<bool> done)
         {
-            if (!Fails)
+            bool ok = !Fails && !UploadFails;
+            if (ok)
             {
                 Copy = new CloudCopy(json, checksum, Now);
             }
 
-            done(!Fails);
+            done(ok);
         }
 
         /// <inheritdoc />
