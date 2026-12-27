@@ -120,7 +120,7 @@ namespace NthLife.Life
 
         /// <summary>
         /// 마감 야근이 끝났어요. 성공 실적 +8·500000원·호감 +3, 실패 실적 -5·평판 -3. 택시비와 야식은 늘 받아요. 업무함에서 늦게 하면
-        /// 실적·호감·돈의 이로운 값만 절반이고 실패 벌점은 그대로예요 (E-02).
+        /// 실적·호감·돈의 이로운 값이 절반이고 실패해도 벌점이 없어요 (E-02, 결정 747).
         /// </summary>
         public void FinishDeadline(bool success, LateSnack snack, InboxItem late = null)
         {
@@ -134,7 +134,7 @@ namespace NthLife.Life
             {
                 PassDeadline(percent);
             }
-            else
+            else if (late == null)
             {
                 AddPerformance(WorkRules.DeadlineFailPerformance);
                 Reputation = Clamp100(Reputation + WorkRules.DeadlineFailReputation);

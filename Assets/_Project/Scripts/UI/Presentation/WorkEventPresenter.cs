@@ -100,7 +100,7 @@ namespace NthLife.UI
             string win = $"성공: 실적 {Gain(WorkRules.DeadlinePassPerformance, late)}{Dot}"
                 + $"{UiText.Won(WorkRules.Gain(WorkRules.DeadlineReward, late))}{Dot}"
                 + $"상사 호감 {Gain(WorkRules.DeadlinePassFavor, late)}";
-            string lose = $"실패: 실적 {UiText.Signed(WorkRules.DeadlineFailPerformance)}{Dot}"
+            string lose = late ? "실패해도 벌점은 없어요" : $"실패: 실적 {UiText.Signed(WorkRules.DeadlineFailPerformance)}{Dot}"
                 + $"평판 {UiText.Signed(WorkRules.DeadlineFailReputation)}";
             return EventCard(WorkEventKind.DeadlineOvertime,
                 $"{(int)WorkRules.RushSeconds}초 안에 {WorkRules.RushGoal}번 눌러요\n{win}\n{lose}", later,
