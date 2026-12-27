@@ -49,5 +49,19 @@ namespace NthLife.DataModels
                 default: return health;
             }
         }
+
+        /// <summary>
+        /// 모든 값을 divisor로 나눈(0 쪽으로 버림) 새 값을 돌려줘요. 원래 값은 그대로예요.
+        /// </summary>
+        public GaugeValues DividedBy(int divisor)
+        {
+            return new GaugeValues
+            {
+                language = language / divisor, math_science = math_science / divisor, coding = coding / divisor,
+                art = art / divisor, technical = technical / divisor, sports = sports / divisor,
+                stamina = stamina / divisor, mental = mental / divisor, health = health / divisor,
+                highest_ability = highest_ability / divisor,
+            };
+        }
     }
 }

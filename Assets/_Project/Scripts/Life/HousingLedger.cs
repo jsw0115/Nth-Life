@@ -39,6 +39,18 @@ namespace NthLife.Life
         // 쪽지마다 쌓을 때의 신용 등급을 같이 들어요: 보여 줄 때는 등급이 더 바뀌었을 수 있어서예요 (최종 리뷰 M-4).
         private readonly Queue<(HousingNote note, int grade)> notes = new Queue<(HousingNote, int)>();
 
+        // 산 가구예요. 이사하거나 집을 팔아도 가져가요 (결정 231, 가져가는 것은 제안).
+        private readonly List<Furniture> _interior = new List<Furniture>();
+
+        /// <summary>그 가구가 있는지 봐요.</summary>
+        public bool Has(Furniture item) => _interior.Contains(item);
+
+        /// <summary>가구가 [집 쉬기]에 더하는 회복량(%)이에요.</summary>
+        public int FurniturePercent => _interior.Count * HousingRules.FurnitureRestPercent;
+
+        // 돈은 돈 세션이 내고, 있는지도 거기서 봐요.
+        internal void Place(Furniture item) => _interior.Add(item);
+
         /// <summary>지금 사는 곳이에요. 처음은 본가예요.</summary>
         public HomeStage Stage { get; private set; } = HomeStage.Parents;
 

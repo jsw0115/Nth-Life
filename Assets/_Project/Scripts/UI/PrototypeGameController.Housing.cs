@@ -47,6 +47,9 @@ namespace NthLife.UI
         // [집] 탭의 이사 버튼: 옮겼으면 돈 칩과 메뉴를 새로 그려요 (메뉴를 닫을 때 저장해요).
         private void OnHouseMove(HomeStage stage) => AfterCashIn(_finance.MoveHome(stage));
 
+        // [집] 탭의 가구 버튼이에요 (결정 231). 메뉴를 닫을 때 저장해요.
+        private void OnFurnitureBuy(Furniture item) => AfterMoneyAction(_finance.BuyFurniture(item));
+
         // [집] 탭의 [사기]: 메뉴를 가리고 사기 카드를 띄워요 (카드가 떠 있는 동안 날이 안 흘러요). 살 수 없으면 아무 일도 안 해요
         // (버튼이 꺼져 있어서 누를 일은 없어요).
         private void OnHouseBuy()

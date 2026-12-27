@@ -22,6 +22,8 @@ namespace NthLife.Life
         Result,
         /// <summary>수능을 영역마다 보는 중 (게시판 14). 정수로 저장해서 맨 끝에 있어요.</summary>
         Exam,
+        /// <summary>대학 학과 면접을 보는 중 (SCR-31, 결정 730). 정수로 저장해서 맨 끝에 더해요.</summary>
+        Interview,
     }
 
     /// <summary>
@@ -50,6 +52,10 @@ namespace NthLife.Life
         public bool Admitted { get; set; }
         /// <summary>합격률(%).</summary>
         public int Odds { get; set; }
+        /// <summary>가산과 답 보정을 더하기 전의 기본 합격률(%).</summary>
+        public int BaseOdds { get; set; }
+        /// <summary>학과 면접 답이 바꾼 값(%p).</summary>
+        public int AnswerAdjust { get; set; }
         /// <summary>더해진 대입 가산(%p).</summary>
         public int Bonus { get; set; }
         /// <summary>지원한 대학.</summary>
@@ -61,7 +67,7 @@ namespace NthLife.Life
     /// <summary>
     /// 고교 졸업 뒤 수능·대학 입학을 진행해요. 화면은 값을 읽기만 하고, 값을 바꾸는 것은 공개 메서드만 해요.
     /// </summary>
-    public sealed class AdmissionSession
+    public sealed partial class AdmissionSession
     {
         private readonly SchoolLifeSession _school;
         private readonly SchoolSystem _schools;
@@ -102,6 +108,15 @@ namespace NthLife.Life
 
         /// <summary>재수한 횟수.</summary>
         public int RetakeCount { get; private set; }
+
+        /// <summary>재수할 수 있는 횟수예요 (결정 728, 인생 초안 2-2). 자퇴생의 [한 해 더]는 세지 않아요 (결정 720).</summary>
+        public const int MaxRetakes = 2;
+
+        /// <summary>앞으로 재수할 수 있는 횟수예요. 한도가 없던 때의 세이브가 한도를 넘었으면 0이에요.</summary>
+        public int RetakesLeft => Math.Max(0, MaxRetakes - RetakeCount);
+
+        /// <summary>지금 재수를 시작할 수 있는지 (전공·대학 고르기이고 횟수가 남았어요).</summary>
+        public bool CanRetake => Phase == AdmissionPhase.PickPath && RetakesLeft > 0;
 
         /// <summary>입학한 대학 id (진학 안 함이면 null).</summary>
         public string EnrolledUniversityId { get; private set; }
@@ -236,38 +251,26 @@ namespace NthLife.Life
         public IReadOnlyList<MajorOption> MajorOptions()
         {
             RequirePhase(AdmissionPhase.PickPath);
-            SchoolData school = _school.DroppedOut ? null : _schools.Find(_school.EnrolledSchoolId); // 결정 717
-            return _table.majors.Select(major => Option(major, school)).ToList();
+            return Options(Exam, _rejected);
         }
 
         /// <summary>
-        /// 4년제 대학과 전공에 지원해요. 합격하면 입학 결과로 가고, 불합격이면 고르기에 남아요.
+        /// 4년제 대학과 전공에 면접 없이 지원해요. 합격하면 입학 결과로 가고, 불합격이면 고르기에 남아요. 화면은 학과 면접
+        /// (<see cref="BeginInterview"/>)을 쓰고, 이 메서드는 면접 문제가 없을 때 써요.
         /// </summary>
         public ApplyResult Apply(string universityId, string majorId)
         {
             RequirePhase(AdmissionPhase.PickPath);
-            MajorOption option = MajorOptions().FirstOrDefault(o => o.Major.id == majorId)
-                ?? throw new ArgumentException("알 수 없는 전공이에요.", nameof(majorId));
-            UniversityData target = option.Universities.FirstOrDefault(u => u.id == universityId)
-                ?? throw new ArgumentException("지원할 수 없거나 이미 떨어진 대학이에요.", nameof(universityId));
-            int odds = UniversitySystem.Odds(option.Grade, target, option.Bonus, 0);
-            return Decide(odds, option.Bonus, target.id, majorId);
+            return Decide(ApplicationFor(universityId, majorId, MajorOptions()), 0);
         }
 
         /// <summary>
-        /// 전문대에 지원해요 (모두에게 열려 있어요).
+        /// 전문대에 면접 없이 지원해요 (모두에게 열려 있어요).
         /// </summary>
         public ApplyResult ApplyJuniorCollege()
         {
-            RequirePhase(AdmissionPhase.PickPath);
-            if (JuniorCollegeRejected)
-            {
-                throw new InvalidOperationException("떨어진 전문대에는 재수 전까지 다시 지원할 수 없어요.");
-            }
-
-            UniversityData junior = _universities.JuniorCollege;
-            int odds = UniversitySystem.Odds(Exam.Grade, junior, 0, 0);
-            return Decide(odds, 0, junior.id, null);
+            RequireJuniorOpen();
+            return Decide(JuniorApplication(Exam), 0);
         }
 
         /// <summary>
@@ -283,11 +286,16 @@ namespace NthLife.Life
         }
 
         /// <summary>
-        /// 재수를 시작해요. 고교 세션에 한 해를 더하고 마을에서 보내요 (결정 126).
+        /// 재수를 시작해요. 고교 세션에 한 해를 더하고 마을에서 보내요 (결정 126). 횟수를 다 썼으면 예외예요 (결정 728).
         /// </summary>
         public void StartRetake()
         {
             RequirePhase(AdmissionPhase.PickPath);
+            if (RetakesLeft == 0)
+            {
+                throw new InvalidOperationException($"재수는 {MaxRetakes}번까지만 할 수 있어요.");
+            }
+
             _school.AddRetakeYear();
             RetakeCount++;
             Phase = AdmissionPhase.Retake;
@@ -321,6 +329,7 @@ namespace NthLife.Life
                 phase = (int)Phase,
                 track = Track ?? string.Empty,
                 has_exam = Exam != null,
+                exam = Exam == null ? new SuneungSaveData() : ExamToSave(Exam),
                 retake_count = RetakeCount,
                 enrolled_university_id = EnrolledUniversityId ?? string.Empty,
                 enrolled_major_id = EnrolledMajorId ?? string.Empty,
@@ -329,13 +338,10 @@ namespace NthLife.Life
                 delegate_play = _delegatePlay,
                 exam_cuts = _examScores.Count > 0 && _examCuts == SuneungRules.NewestCuts ? _examCuts : 0, // 끝낸 영역만큼
             };
-            if (Exam != null)
-            {
-                data.exam = ExamToSave(Exam);
-            }
 
             data.rejected.AddRange(_rejected.OrderBy(key => key, StringComparer.Ordinal));
             data.exam_scores.AddRange(_examScores);
+            InterviewToSave(data);
             return data;
         }
 
@@ -360,6 +366,7 @@ namespace NthLife.Life
         public void Restore(AdmissionSaveData data)
         {
             CheckRestorable(data);
+            RestoreInterview(data); // 값이 맞지 않으면 여기서 멈춰서, 다른 값을 넣기 전에 해요
             Phase = (AdmissionPhase)data.phase;
             Track = data.has_exam || Phase == AdmissionPhase.Exam ? data.track : null;
             _examScores.AddRange(data.exam_scores);
@@ -468,36 +475,47 @@ namespace NthLife.Life
             return majorKnown && universityKnown && consistent;
         }
 
-        private MajorOption Option(MajorData major, SchoolData school)
+        private List<MajorOption> Options(SuneungResult exam, ICollection<string> rejected)
+        {
+            SchoolData school = _school.DroppedOut ? null : _schools.Find(_school.EnrolledSchoolId); // 결정 717
+            return _table.majors.Select(major => Option(major, school, exam, rejected)).ToList();
+        }
+
+        private MajorOption Option(
+            MajorData major, SchoolData school, SuneungResult exam, ICollection<string> rejected)
         {
             bool arts = major.track == SuneungRules.Arts;
-            double score = arts ? SuneungSystem.ArtsScore(Exam.Score, _school.Gauges) : Exam.Score;
-            string grade = arts ? SuneungSystem.GradeOf(score, true, Exam.CutVersion) : Exam.Grade;
+            double score = arts ? SuneungSystem.ArtsScore(exam.Score, _school.Gauges) : exam.Score;
+            string grade = arts ? SuneungSystem.GradeOf(score, true, exam.CutVersion) : exam.Grade;
             return new MajorOption
             {
                 Major = major, Score = score, Grade = grade, Bonus = UniversitySystem.Bonus(school, major),
-                Universities = _universities.Applicable(grade).Where(u => !_rejected.Contains(RejectKey(u.id, major.id))).ToList(),
+                Universities = _universities.Applicable(grade)
+                    .Where(u => !rejected.Contains(RejectKey(u.id, major.id))).ToList(),
             };
         }
 
-        private ApplyResult Decide(int odds, int bonus, string universityId, string majorId)
+        // 합격률을 정하고 붙었는지 굴려요. answerAdjust는 학과 면접 답 보정(%p)이에요.
+        private ApplyResult Decide(Application target, int answerAdjust)
         {
+            int odds = target.Odds(answerAdjust);
             bool admitted = UniversitySystem.Admit(odds, _random);
             if (admitted)
             {
-                EnrolledUniversityId = universityId;
-                EnrolledMajorId = majorId;
+                EnrolledUniversityId = target.University.id;
+                EnrolledMajorId = target.MajorId;
                 SkippedCollege = false;
                 Phase = AdmissionPhase.Result;
             }
             else
             {
-                _rejected.Add(RejectKey(universityId, majorId));
+                _rejected.Add(RejectKey(target.University.id, target.MajorId));
             }
 
             return new ApplyResult
             {
-                Admitted = admitted, Odds = odds, Bonus = bonus, UniversityId = universityId, MajorId = majorId,
+                Admitted = admitted, Odds = odds, BaseOdds = target.BaseOdds, AnswerAdjust = answerAdjust,
+                Bonus = target.Bonus, UniversityId = target.University.id, MajorId = target.MajorId,
             };
         }
 

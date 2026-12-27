@@ -295,9 +295,10 @@ namespace NthLife.UI
         {
             _work.RecordExam(_examRun.Score);
             SaveLifeIfAllowed(); // 점수를 넣은 바로 뒤 (S3 ③)
-            Debug.Log($"[Prototype] 승진 시험: {_examRun.Score}점");
+            Debug.Log($"[Prototype] 승진 시험: {_work.ExamScore}점");
             ShowOnly(_grade);
-            ShowCard(_workPresenter.ExamResult(_examRun.Score, () => Guarded(OnExamResultClosed)));
+            ShowCard(_workPresenter.ExamResult(
+                _work.ExamScore, () => Guarded(OnExamResultClosed), _work.ExamScore - _examRun.Score));
         }
 
         // [결산 보기]: 마을로 돌아가지 않고 곧바로 결산 카드예요 (시험과 결산 사이에 칸이 시작되지 않아요).

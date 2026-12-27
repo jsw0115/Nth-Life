@@ -89,7 +89,7 @@ namespace NthLife.Tests
         }
 
         [Test]
-        public void LateDeadlineHalvesTheRewardButNotThePenalty()
+        public void LateDeadlineHalvesTheRewardAndHasNoPenalty()
         {
             var before = Ledger();
             _work.FinishDeadline(true, LateSnack.None, Missed(_work, WorkEventKind.DeadlineOvertime));
@@ -99,6 +99,15 @@ namespace NthLife.Tests
 
             before = Ledger();
             _work.FinishDeadline(false, LateSnack.None, Missed(_work, WorkEventKind.DeadlineOvertime));
+            Assert.That(_work.Performance, Is.EqualTo(before.performance), "업무함에서는 벌점이 없어요 (결정 747)");
+            Assert.That(_work.Reputation, Is.EqualTo(before.reputation));
+        }
+
+        [Test]
+        public void FailedDeadlineOnTimeStillHasThePenalty()
+        {
+            var before = Ledger();
+            _work.FinishDeadline(false, LateSnack.None);
             Assert.That(_work.Performance - before.performance, Is.EqualTo(WorkRules.DeadlineFailPerformance));
             Assert.That(_work.Reputation - before.reputation, Is.EqualTo(WorkRules.DeadlineFailReputation));
         }

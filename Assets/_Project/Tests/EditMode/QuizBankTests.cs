@@ -16,6 +16,7 @@ namespace NthLife.Tests
             "exam_developer", "exam_office", "job_developer", "job_office", "company_interview", "style_interview",
             "suneung_korean", "suneung_math", "suneung_english", "suneung_inquiry",
             "exam_researcher", "job_researcher", "exam_civil", "job_civil",
+            "major_engineering", "major_science", "major_humanities", "major_arts",
         };
 
         [Test]
@@ -27,6 +28,35 @@ namespace NthLife.Tests
             Assert.That(bank.Knowledge(Career.Developer, "easy").Count, Is.EqualTo(10));
             Assert.That(bank.CompanySpecific("S").Count, Is.EqualTo(3));
             Assert.That(bank.Style(Career.Office).Any(q => q.career == "any"), Is.True);
+        }
+
+        // 학과 면접 묶음은 전공마다 따로예요. 전문대는 전공이 없어서 모든 분야를 섞어요 (결정 731).
+        [Test]
+        public void MajorBanks()
+        {
+            QuizBank bank = TestData.Bank();
+            foreach (string difficulty in new[] { "easy", "normal", "hard" })
+            {
+                Assert.That(bank.Major("major_engineering", difficulty).Count, Is.EqualTo(10));
+                Assert.That(bank.Major(null, difficulty).Count, Is.EqualTo(40));
+            }
+
+            Assert.That(bank.Major("major_natural_science", "easy").All(q => q.id.StartsWith("IU-SCI-E")), Is.True);
+            Assert.That(bank.Major("major_humanities", "hard").All(q => q.id.StartsWith("IU-HUM-H")), Is.True);
+        }
+
+        [Test]
+        public void ValidateChecksMajorBanks()
+        {
+            QuizBank bank = TestData.Bank();
+            QuizBankData few = TestData.QuizBank("major_arts");
+            few.questions = few.questions.Where(q => q.difficulty != "hard").ToArray();
+            bank.AddMajor("major_arts", few);
+            Assert.That(bank.Validate(), Does.Contain("학과 면접 hard"));
+            QuizBankData broken = TestData.QuizBank("major_arts");
+            broken.questions[0].options = new[] { "가", "나" };
+            bank.AddMajor("major_arts", broken);
+            Assert.That(bank.Validate(), Does.Contain(broken.questions[0].id));
         }
 
         [Test]

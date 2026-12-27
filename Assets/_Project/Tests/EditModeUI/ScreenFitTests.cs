@@ -178,7 +178,29 @@ namespace NthLife.UI.Tests
         }
 
         [Test]
-        public void StartScreenFits() => AssertFits(Build<StartView>());
+        public void StartScreenFits()
+        {
+            StartView view = Build<StartView>();
+            AssertFits(view);
+            Assert.That(view.GetComponentsInChildren<TMP_Text>().Any(t => t.text.EndsWith(UiText.PolicyNotice)));
+        }
+
+        [Test] // 저장된 씬의 시작 화면에도 제도 안내가 있어요 (결정 733)
+        public void SavedStartScreenShowsThePolicyNotice()
+        {
+            Scene scene = EditorSceneManager.OpenPreviewScene("Assets/_Project/Scenes/Main.unity");
+            try
+            {
+                StartView saved = scene.GetRootGameObjects()
+                    .SelectMany(root => root.GetComponentsInChildren<StartView>(true)).First();
+                TMP_Text[] texts = saved.GetComponentsInChildren<TMP_Text>(true);
+                Assert.That(texts.Any(t => t.text.EndsWith(UiText.PolicyNotice)));
+            }
+            finally
+            {
+                EditorSceneManager.ClosePreviewScene(scene);
+            }
+        }
 
         [Test]
         public void TownAtGraduationFits()
@@ -1184,7 +1206,7 @@ namespace NthLife.UI.Tests
             frame.SetParent(_root.transform, false);
             frame.sizeDelta = new Vector2(UiFactory.Px(336f), UiFactory.Px(172f));
             PhoneView phone = PhoneView.Create(_ui, frame);
-            phone.Show(PhonePresenter.Home(12, 9, app => { }));
+            phone.Show(PhonePresenter.Home(12, 9, 3, app => { }));
             var panel = (RectTransform)phone.transform.Find("핸드폰 화면");
             for (int i = 0; i < 3; i++)
             {
@@ -1999,6 +2021,46 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 대학 학과 면접의 문항·정답·결과 화면이에요 (결정 730). S는 보기 5개, 전문대는 2개예요.
+        [TestCase(true)]
+        [TestCase(false)]
+        public void MajorInterviewFits(bool four)
+        {
+            AdmissionPresenter presenter = AfterSchool(80);
+            _admission.ContinueToPath();
+            InterviewSession run = BeginMajorInterview(four);
+            QuizView quiz = Build<QuizView>();
+            while (!run.Done)
+            {
+                AssertNoScroll(quiz, presenter.InterviewQuiz(i => { }, () => { }));
+                run.Answer(0);
+                AssertNoScroll(quiz, presenter.InterviewQuiz(i => { }, () => { }));
+                run.Next();
+            }
+
+            ApplyResultView result = Build<ApplyResultView>();
+            result.Bind(presenter.InterviewResult(
+                _admission.FinishInterview(), run, () => { }, () => { }, () => { }));
+            AssertFits(result);
+        }
+
+        // four면 첫 전공의 첫 대학, 아니면 전문대 면접을 시작해요.
+        private InterviewSession BeginMajorInterview(bool four)
+        {
+            MajorOption option = _admission.MajorOptions()[0];
+            if (four)
+            {
+                string university = option.Universities[0].id;
+                _admission.BeginInterview(university, option.Major.id, TestData.Bank(), new FakeRandom());
+            }
+            else
+            {
+                _admission.BeginJuniorInterview(TestData.Bank(), new FakeRandom());
+            }
+
+            return _admission.Interview;
+        }
+
         private static void AssertNoScroll(QuizView quiz, QuizScreenData data)
         {
             quiz.Bind(data);
@@ -2045,6 +2107,20 @@ namespace NthLife.UI.Tests
             AssertCardFits(popup);
             Assert.That(popup.GetComponentsInChildren<TMP_Text>().Select(t => t.text),
                 Does.Contain("컵라면 · 멘탈 +2 · 체력 +2 · 건강 −2"));
+        }
+
+        // 퇴근길 카드: 버튼 다섯과 학원 점수 줄까지 있어도 넘치지 않아요 (결정 229).
+        [Test]
+        public void CommuteAndLunchCardsFit()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            play.School.AddMoney(99_999_999);
+            play.Work.StopBy(CommuteStop.Academy);
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            popup.Bind(DailyPresenter.Commute(play.Work, play.School.Money, stop => { }, () => { }));
+            AssertCardFits(popup);
+            popup.Bind(DailyPresenter.Lunch(() => { }, () => { }));
+            AssertCardFits(popup);
         }
 
         [Test]
@@ -2379,7 +2455,7 @@ namespace NthLife.UI.Tests
             return work.Inbox.Items.Last(i => i.Kind == kind);
         }
 
-        // 회사 카드는 줄이 셋이고 버튼이 여섯이에요. 번아웃 단계가 가장 긴 "지침" 쪽으로 가도 한 카드에 들어가요 (결정 412).
+        // 회사 카드는 줄이 셋이고 버튼이 일곱이에요. 번아웃 단계가 가장 긴 "지침" 쪽으로 가도 한 카드에 들어가요 (결정 412).
         [Test]
         public void CompanyCardFits()
         {
@@ -2389,7 +2465,7 @@ namespace NthLife.UI.Tests
             WorkCardPopup popup = Build<WorkCardPopup>();
             var saturday = new DateTime(2026, 12, 12);
             popup.Bind(play.Presenter().Company(
-                () => { }, () => { }, saturday, () => { }, () => { }, () => { }, () => { }));
+                () => { }, () => { }, saturday, () => { }, () => { }, () => { }, () => { }, () => { }));
             AssertCardFits(popup);
             var texts = popup.GetComponentsInChildren<TMP_Text>().Select(t => t.text).ToList();
             Assert.That(texts, Does.Contain("사직 취소"));
@@ -2524,7 +2600,7 @@ namespace NthLife.UI.Tests
             popup.Bind(MenuPresenter.AbandonLife(() => { }, () => { }));
             AssertCardFits(popup);
             var settings = new SettingsData { large_text = true };
-            popup.Bind(MenuPresenter.Settings(settings, key => { }, () => { }, "10.20.30"));
+            popup.Bind(MenuPresenter.Settings(settings, key => { }, () => { }, () => { }, () => { }, "10.20.30"));
             AssertCardFits(popup);
         }
 
@@ -2536,7 +2612,8 @@ namespace NthLife.UI.Tests
             WorkCardPopup popup = Build<WorkCardPopup>();
             foreach (Action restore in new Action[] { () => { }, null })
             {
-                popup.Bind(StorePresenter.Shop(products, p => { }, () => { }, restore, () => { }, () => { }));
+                popup.Bind(StorePresenter.Shop(
+                    products, p => { }, () => { }, () => { }, restore, () => { }, () => { }));
                 AssertStoreCard(popup);
             }
 
@@ -2545,6 +2622,34 @@ namespace NthLife.UI.Tests
             {
                 popup.Bind(StorePresenter.Product(outfit, "시험 결제라 돈이 안 나가요", ("지금은 살 수 없어요", false),
                     note, () => { }, () => { }, figure => figure.Dress(new Appearance(), outfit, "female", "high")));
+                AssertStoreCard(popup);
+            }
+        }
+
+        // 계정·계정 삭제·광고·앱 정보 카드도 한 카드에 들어가고 글자가 폰트에 있어요 (결정 734~738).
+        [Test]
+        public void AccountAdAndAppInfoCardsFit()
+        {
+            Action none = () => { };
+            var app = new AppProfile("열두 글자쯤 되는 개발자", "support.address@example.com", "https://example.com");
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            foreach (WorkCardData card in new[]
+            {
+                AccountPresenter.Account(SignInProvider.Guest, AccountPresenter.DeleteFailed, null, none, none, none),
+                AccountPresenter.Account(SignInProvider.Google, AccountPresenter.SignInFailed, null, none, none, none),
+                AccountPresenter.AskDelete(true, none, none), AccountPresenter.ConfirmDelete(none, none),
+                AccountPresenter.Ads(AccountPresenter.AdsMessage(5, 9999, 99999, AccountPresenter.AdNotFinished),
+                    null, false, prize => { }, none, none, none),
+                StorePresenter.Packs(pack => { }, none), StorePresenter.AskAge(none, none, none),
+                StorePresenter.AskGuardian(none, none),
+                StorePresenter.Pack(CurrencyPacks.Find("coins_1000"), "시험 결제라 돈이 안 나가요", ("사기", true),
+                    StorePresenter.NotGranted, none, none),
+                StorePresenter.RemoveAds("시험 결제라 돈이 안 나가요", ("사기", true), StorePresenter.AdsRemoved, none, none),
+                AccountPresenter.AppInfo(app, "10.20.30", none, none, none),
+                AccountPresenter.AppInfo(AppProfile.Current, "10.20.30", none, none, none),
+            })
+            {
+                popup.Bind(card);
                 AssertStoreCard(popup);
             }
         }

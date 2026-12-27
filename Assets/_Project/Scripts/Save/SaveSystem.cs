@@ -139,6 +139,19 @@ namespace NthLife.Save
             _store.Move(TempFile, MainFile);
         }
 
+        /// <summary>
+        /// 세이브 파일을 백업과 깨진 파일까지 모두 지워요 (계정 삭제, 결정 222). save.json을 맨 끝에 지워서 도중에 실패하면
+        /// 예외를 던지고 지금 세이브는 그대로예요.
+        /// </summary>
+        public void Erase()
+        {
+            foreach (string name in new[]
+                { TempFile, MainFile + BadSuffix, BackupFile + BadSuffix, BackupFile, MainFile })
+            {
+                _store.Delete(name);
+            }
+        }
+
         private void WriteTemp(string text)
         {
             _store.Write(TempFile, text);

@@ -150,6 +150,11 @@ namespace NthLife.UI
 
         private void ShowPhone(PhoneApp app)
         {
+            if (app == PhoneApp.Today)
+            {
+                StampAttendance(); // 켜 둔 채 날이 바뀌었으면 여기서 찍어요
+            }
+
             DrawPhone(app);
             if (app == PhoneApp.Messenger)
             {
@@ -187,12 +192,14 @@ namespace NthLife.UI
                 case PhoneApp.Game: return PhonePresenter.Game(_phone, _taps, _tapStartedAt >= 0f, student, OnPhoneTap);
                 case PhoneApp.Album: return PhonePresenter.Album(_phone);
                 case PhoneApp.Todo: return PhonePresenter.Todo(_schoolEvents.Missed, OnPhoneTodo, WorkTodo());
+                case PhoneApp.Today: return DailyPresenter.Page(DailyPage());
                 default: return HomePage();
             }
         }
 
         private PhonePage HomePage() =>
-            PhonePresenter.Home(_phone.Unread, _schoolEvents.Missed.Count + WorkTodo().Count, ShowPhone);
+            PhonePresenter.Home(_phone.Unread, _schoolEvents.Missed.Count + WorkTodo().Count,
+                DailyPresenter.Count(DailyPage()), ShowPhone);
 
         private void OnPhoneReply(PhoneMessage message, int option)
         {

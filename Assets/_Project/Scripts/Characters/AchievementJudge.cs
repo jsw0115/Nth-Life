@@ -49,7 +49,7 @@ namespace NthLife.Characters
             return met;
         }
 
-        /// <summary>직장 세션에서 채운 업적이에요 (ACH-01·02·03·05·06·08·12·13·15·16). 표 순서대로 돌려줘요.</summary>
+        /// <summary>직장 세션에서 채운 업적이에요 (ACH-01·02·03·04·05·06·08·12·13·15·16). 표 순서대로 돌려줘요.</summary>
         public static IReadOnlyList<string> Work(WorkSession work)
         {
             if (work == null)
@@ -61,6 +61,7 @@ namespace NthLife.Characters
             Check(met, work.OvertimeCount >= OvertimeGoal, AchievementTable.CompanyLamp);
             Check(met, work.WeekendWeekStreak >= WeekendWeekGoal, AchievementTable.WeekendStreak);
             Check(met, work.Level >= KaltoeLevel && work.ForcedAccepted == 0, AchievementTable.KaltoeGod);
+            Check(met, work.DaysOffLeft == 0, AchievementTable.LeaveMaster);
             Check(met, work.PayCount >= 1, AchievementTable.FirstPay);
             Check(met, work.Level >= 2, AchievementTable.FirstPromotion);
             Check(met, work.Loan.Borrowed > 0 && work.Loan.Balance == 0, AchievementTable.DebtFree);

@@ -35,7 +35,7 @@ namespace NthLife.UI.Tests
             Assert.That(overtime.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "받기", "거절", "나중에" }));
             WorkCardData deadline = WorkEventPresenter.Deadline(s_none, s_none, s_none);
             Assert.That(deadline.Message, Does.Contain("성공: 실적 +4"));
-            Assert.That(deadline.Message, Does.Contain("실패: 실적 −5 · 평판 −3"), "실패 벌점은 그대로예요");
+            Assert.That(deadline.Message, Does.Contain("실패해도 벌점은 없어요").And.Not.Contain("평판 −3"), "결정 747");
             Assert.That(WorkEventPresenter.Outage(s_none, s_none).Message, Does.Contain("실적 +1 · 평판 +1"));
             Assert.That(WorkEventPresenter.Resignation("김하늘", true, 1000, s_none, s_none, s_none).Message,
                 Does.Contain("평판 +1"));

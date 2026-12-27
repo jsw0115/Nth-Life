@@ -44,7 +44,24 @@ namespace NthLife.UI
             ShowOpened(_workPresenter.Company(
                 () => Guarded(OnSeekTransfer), () => Guarded(OnResignAsked), _clock.Today,
                 () => Guarded(OpenWeekendCard), () => Guarded(OpenTeamCard),
-                () => Guarded(ShowInbox), () => Guarded(CloseWorkCard)));
+                () => Guarded(ShowInbox),
+                _work.CanTakeDaysOff(WorkFlow.OnLeave(_loop.Kind)) ? () => Guarded(AskDaysOff) : (Action)null,
+                () => Guarded(CloseWorkCard)));
+        }
+
+        // 회사 카드 [연차]: 실적이 깎여서 한 번 더 물어요 (결정 750).
+        private void AskDaysOff() =>
+            ShowConfirm("연차", _workPresenter.DaysOffMessage(), "연차 쓰기", OnDaysOff, ShowCompanyCard);
+
+        private void OnDaysOff()
+        {
+            if (_work.TakeDaysOff(WorkFlow.OnLeave(_loop.Kind)))
+            {
+                RefreshHud();
+                CheckWorkAchievements(); // 연차 장인
+            }
+
+            ShowCompanyCard();
         }
 
         // 회사 카드 [주말 출근]: 같은 카드 자리를 주말 카드로 다시 그려요. 열 때마다 오늘 날짜를 새로 읽어요 (결정 419).

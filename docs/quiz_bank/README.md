@@ -65,7 +65,7 @@ cd tools/content_gen && python3 -I verify_quiz_bank.py ../../data/quiz_bank/v2 .
 | `job_*`, `company_interview`, `major_*` | 너무 뻔하던 오답을 다시 썼어요. 바꾼 문항은 각 파일의 변경 이력에 있어요 |
 | [`style_interview`](./v2/style_interview.md) | 정답이 없어서 해설에 "무엇을 보는 질문인지"를 적었어요. 보기는 그대로예요 |
 
-- 게임이 읽는 열 파일(`exam_*`, `job_*`, `company_interview`, `style_interview`, 2-2의 새 직업 넷 포함)은 `Assets/_Project/Data/QuizBank/v1/`에 있어요. 폴더 이름은 v1이지만 내용은 `data/quiz_bank/v2/`와 같아요 (씬 연결과 C# 경로를 지키려고 자리만 그대로 둠).
+- 게임이 읽는 열네 파일(`exam_*`, `job_*`, `major_*`, `company_interview`, `style_interview`, 2-2의 새 직업 넷 포함. `major_*` 넷은 2026-12-27에 더함, 결정 730)은 `Assets/_Project/Data/QuizBank/v1/`에 있어요. 폴더 이름은 v1이지만 내용은 `data/quiz_bank/v2/`와 같아요 (씬 연결과 C# 경로를 지키려고 자리만 그대로 둠).
 - 시험의 오답을 다시 고른 까닭: v1 개발자 90문항은 정답이 모두 "보기에서 두 번째로 작은 수"였어요.
 - 3문항 이상인 틀이 난이도마다 10개 넘게 있어요. 지난 두 해의 20문항을 빼도 틀이 안 겹치게 10문항을 뽑을 수 있어요.
 - 시험의 수 문항은 문제를 안 읽고 고르는 방법(같은 간격으로 모인 수, 가장 둥근 수, 몇 번째로 작은 수, 가장 긴 보기 등)이 찍기(20%)와 10%p 넘게 벌어지면 `verify_quiz_bank.py`가 실패해요.

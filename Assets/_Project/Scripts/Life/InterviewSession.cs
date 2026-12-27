@@ -201,6 +201,30 @@ namespace NthLife.Life
         }
 
         /// <summary>
+        /// 대학 학과 면접을 만들어요 (SCR-31, 결정 730). 전공 문제만 나오고 성향 문항과 보기 지우기는 없어요. grade는 지원한 대학의
+        /// 등급이고, majorId가 null이면 전문대라 모든 전공의 문제를 섞어요.
+        /// </summary>
+        public static InterviewSession MajorInterview(QuizBank bank, string majorId, string grade, IRandom random)
+        {
+            int options = HiringRules.OptionCount(grade);
+            var pools = new Dictionary<string, List<QuizQuestionData>>();
+            var templates = new HashSet<string>();
+            var items = new List<QuizItem>();
+            foreach (string difficulty in HiringRules.MajorDifficulties(grade))
+            {
+                if (!pools.ContainsKey(difficulty))
+                {
+                    pools[difficulty] = bank.Major(majorId, difficulty);
+                }
+
+                QuizQuestionData question = DrawFresh(pools[difficulty], templates, new List<string>(), random);
+                items.Add(BuildKnowledge(question, options, random));
+            }
+
+            return new InterviewSession(items, null, 0);
+        }
+
+        /// <summary>
         /// 보기 번호로 답하고 바로 채점해요. 지식 문항은 정답이면, 성향 문항은 회사 성향이면 true예요. 지식 문항은 정답을 보여 주는
         /// 상태가 되고 (<see cref="Next"/>로 닫아요), 성향 문항은 회사 성향이 드러나서 보여 주지 않아요 (결정 134).
         /// 끝난 뒤에는 예외, 고를 수 없는 보기면 ArgumentOutOfRangeException이에요.

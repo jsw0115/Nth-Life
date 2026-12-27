@@ -45,6 +45,8 @@ namespace NthLife.DataModels
         public long bought_price;
         /// <summary>배우자가 보탠 보증금 (원, 결정 470). 예전 세이브는 0이에요.</summary>
         public long spouse_deposit;
+        /// <summary>산 가구 (<c>Furniture</c> 값, 산 차례, 결정 231). 예전 세이브는 비어 있어요.</summary>
+        public List<int> interior = new List<int>();
     }
 
     /// <summary>신용 등급이에요 (<c>life.credit_grade</c>, <c>CreditGrade</c>). 처음 값은 3등급·연속 0이에요.</summary>

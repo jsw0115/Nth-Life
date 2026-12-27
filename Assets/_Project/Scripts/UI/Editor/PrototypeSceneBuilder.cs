@@ -208,6 +208,7 @@ namespace NthLife.UI.Editor
             var so = new SerializedObject(controller);
             so.FindProperty("_assets").objectReferenceValue = assets;
             WireData(so);
+            WireMajorBanks(so);
             WireSchoolViews(so, safeArea);
             WireJobViews(so, safeArea);
             WireWorkViews(so, safeArea);
@@ -241,6 +242,14 @@ namespace NthLife.UI.Editor
             so.FindProperty("_suneungMathJson").objectReferenceValue = Quiz("suneung_math.json");
             so.FindProperty("_suneungEnglishJson").objectReferenceValue = Quiz("suneung_english.json");
             so.FindProperty("_suneungInquiryJson").objectReferenceValue = Quiz("suneung_inquiry.json");
+        }
+
+        private static void WireMajorBanks(SerializedObject so)
+        {
+            so.FindProperty("_majorEngineeringJson").objectReferenceValue = Quiz("major_engineering.json");
+            so.FindProperty("_majorNaturalScienceJson").objectReferenceValue = Quiz("major_science.json");
+            so.FindProperty("_majorHumanitiesJson").objectReferenceValue = Quiz("major_humanities.json");
+            so.FindProperty("_majorArtsJson").objectReferenceValue = Quiz("major_arts.json");
         }
 
         private static void WireSchoolViews(SerializedObject so, RectTransform safeArea)

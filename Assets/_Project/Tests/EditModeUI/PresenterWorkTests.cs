@@ -1048,7 +1048,7 @@ namespace NthLife.UI.Tests
             WorkPlay play = WorkPlay.Tenured(2);
             play.TiredSlots(2);
             WorkCardData card = play.Presenter().Company(
-                () => { }, () => { }, s_mon, () => { }, () => { }, () => { }, () => { });
+                () => { }, () => { }, s_mon, () => { }, () => { }, () => { }, () => { }, () => { });
             Assert.That(card.Title, Is.EqualTo("테스트 C급"));
             Assert.That(card.Message.Split('\n'), Is.EqualTo(new[]
             {
@@ -1064,7 +1064,7 @@ namespace NthLife.UI.Tests
             WorkPlay play = WorkPlay.Tenured(3);
             play.MoveToBrightLabs();
             WorkCardData card = play.Presenter().Company(
-                () => { }, () => { }, s_mon, () => { }, () => { }, () => { }, () => { });
+                () => { }, () => { }, s_mon, () => { }, () => { }, () => { }, () => { }, () => { });
             string line = card.Message.Split('\n')[0];
             Assert.That(line, Is.EqualTo("사원 · 이 회사 0년 · 전체 3년"));
         }
@@ -1076,13 +1076,28 @@ namespace NthLife.UI.Tests
             WorkPlay play = WorkPlay.Tenured(1);
             WorkCardData card = play.Presenter().Company(
                 () => clicks.Add("seek"), () => clicks.Add("resign"), s_mon, () => clicks.Add("weekend"),
-                () => clicks.Add("team"), () => clicks.Add("inbox"), () => clicks.Add("close"));
-            Assert.That(card.Buttons.Select(b => b.Label),
-                Is.EqualTo(new[] { "이직 알아보기", "사직서", "주말 출근", "팀", "업무함 0", "닫기" }));
+                () => clicks.Add("team"), () => clicks.Add("inbox"), () => clicks.Add("off"),
+                () => clicks.Add("close"));
+            Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(
+                new[] { "이직 알아보기", "사직서", "주말 출근", "팀", "업무함 0", "연차 (남은 5번)", "닫기" }));
             Assert.That(card.Buttons.Select(b => b.Enabled),
-                Is.EqualTo(new[] { true, true, true, true, false, true }), "놓친 일이 없으면 업무함은 꺼져요");
+                Is.EqualTo(new[] { true, true, true, true, false, true, true }), "놓친 일이 없으면 업무함은 꺼져요");
             card.Buttons.ForEach(b => b.Click());
-            Assert.That(clicks, Is.EqualTo(new[] { "seek", "resign", "weekend", "team", "inbox", "close" }));
+            Assert.That(clicks, Is.EqualTo(new[] { "seek", "resign", "weekend", "team", "inbox", "off", "close" }));
+        }
+
+        // 연차를 쓸 수 없으면(휴직 중, 다 씀) 꺼지고, 묻는 글은 효과와 남은 날을 알려요 (결정 750).
+        [Test]
+        public void CompanyCardDaysOff()
+        {
+            WorkPlay play = WorkPlay.Tenured(1);
+            Assert.That(play.Work.TakeDaysOff(false), Is.True);
+            WorkCardData card = play.Presenter().Company(
+                () => { }, () => { }, s_mon, () => { }, () => { }, () => { }, null, () => { });
+            Assert.That(card.Buttons[5].Label, Is.EqualTo("연차 (남은 4번)"));
+            Assert.That(card.Buttons[5].Enabled, Is.False);
+            Assert.That(play.Presenter().DaysOffMessage(), Is.EqualTo(
+                "3일 쉬고 와요. 번아웃은 처음부터 다시 세요\n멘탈 +15 · 실적 −5\n올해 남은 연차 12일"));
         }
 
         [Test]
@@ -1090,7 +1105,7 @@ namespace NthLife.UI.Tests
         {
             WorkPlay play = WorkPlay.Begin();
             WorkCardData card = play.Presenter().Company(
-                () => { }, () => { }, s_mon, () => { }, () => { }, () => { }, () => { });
+                () => { }, () => { }, s_mon, () => { }, () => { }, () => { }, () => { }, () => { });
             Assert.That(play.Work.CanSeekTransfer, Is.False);
             Assert.That(card.Buttons[0].Enabled, Is.False);
             Assert.That(card.Buttons[1].Enabled, Is.True);
@@ -1102,9 +1117,9 @@ namespace NthLife.UI.Tests
             WorkPlay play = WorkPlay.Tenured(2);
             play.Work.RequestResign();
             WorkCardData card = play.Presenter().Company(
-                () => { }, () => { }, s_mon, () => { }, () => { }, () => { }, () => { });
-            Assert.That(card.Buttons.Select(b => b.Label),
-                Is.EqualTo(new[] { "이직 알아보기", "사직 취소", "주말 출근", "팀", "업무함 0", "닫기" }));
+                () => { }, () => { }, s_mon, () => { }, () => { }, () => { }, () => { }, () => { });
+            Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(
+                new[] { "이직 알아보기", "사직 취소", "주말 출근", "팀", "업무함 0", "연차 (남은 5번)", "닫기" }));
             Assert.That(card.Buttons[0].Enabled, Is.False, "사직서를 낸 동안은 이직을 알아볼 수 없어요");
             Assert.That(card.Buttons[1].Enabled, Is.True);
         }
@@ -1125,7 +1140,7 @@ namespace NthLife.UI.Tests
         {
             WorkPlay play = TwoMissed();
             WorkCardData company = play.Presenter().Company(
-                () => { }, () => { }, s_mon, () => { }, () => { }, () => { }, () => { });
+                () => { }, () => { }, s_mon, () => { }, () => { }, () => { }, () => { }, () => { });
             Assert.That(company.Buttons[4].Label, Is.EqualTo("업무함 2"));
             Assert.That(company.Buttons[4].Enabled, Is.True);
 
@@ -1160,8 +1175,10 @@ namespace NthLife.UI.Tests
             var clicks = new List<string>();
             WorkPresenter presenter = WorkPlay.Tenured(1).Presenter();
             Action weekend = () => clicks.Add("weekend");
-            WorkCardData sat = presenter.Company(() => { }, () => { }, s_sat, weekend, () => { }, () => { }, () => { });
-            WorkCardData mon = presenter.Company(() => { }, () => { }, s_mon, weekend, () => { }, () => { }, () => { });
+            WorkCardData sat = presenter.Company(
+                () => { }, () => { }, s_sat, weekend, () => { }, () => { }, () => { }, () => { });
+            WorkCardData mon = presenter.Company(
+                () => { }, () => { }, s_mon, weekend, () => { }, () => { }, () => { }, () => { });
             Assert.That(sat.Buttons[2].Label, Is.EqualTo("주말 출근!"));
             Assert.That(mon.Buttons[2].Label, Is.EqualTo("주말 출근"));
             Assert.That(sat.Buttons[2].Enabled && mon.Buttons[2].Enabled, Is.True, "평일에도 눌러 이유를 봐요");

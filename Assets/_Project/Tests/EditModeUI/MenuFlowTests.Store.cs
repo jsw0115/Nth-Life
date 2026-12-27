@@ -56,11 +56,36 @@ namespace NthLife.UI.Tests
                 Click(rig, "뒤로");
                 rig.Saves.Data.account.closet.owned.Remove(SuitId);
                 Click(rig, "구매 복원");
-                Assert.That(Message(rig), Does.Contain("옷 1벌"));
+                Assert.That(Message(rig), Does.Contain("구매한 것 1개"));
                 rig.Call("AbandonLife");
                 AccountData account = rig.Reload().Data.account;
                 Assert.That(account.purchases.Count, Is.EqualTo(1), "판을 버려도 남아요");
                 Assert.That(account.closet.owned, Does.Contain(SuitId));
+            }
+        }
+
+        // 미성년자는 보호자 동의를 한 번 더 묻고, 한 번 답하면 다시 묻지 않아요 (결정 755). 묶음은 살 때마다 줘요.
+        [Test]
+        public void MinorIsAskedOnceAndPacksCanBeBoughtAgain()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                rig.Set("_store", new FakeStore());
+                int before = rig.Saves.Data.account.rebirth_stones;
+                rig.Call("OpenShop");
+                Click(rig, "환생석·코인 받기");
+                Click(rig, "묶음 사기");
+                Click(rig, "환생석 30개");
+                Click(rig, "사기");
+                Click(rig, "만 19세 미만이에요");
+                Click(rig, "취소");
+                Assert.That(rig.Saves.Data.account.purchases, Is.Empty, "동의하지 않으면 사지 않아요");
+                Click(rig, "사기");
+                Click(rig, "만 19세 미만이에요");
+                Click(rig, "동의를 받았어요");
+                Click(rig, "사기");
+                AccountData saved = rig.Reload().Data.account;
+                Assert.That((saved.rebirth_stones, saved.purchases.Count), Is.EqualTo((before + 60, 2)));
             }
         }
 
@@ -73,6 +98,7 @@ namespace NthLife.UI.Tests
                 rig.Call("OpenShop");
                 Click(rig, SuitName);
                 Click(rig, "사기");
+                Click(rig, "만 19세 이상이에요");
                 Assert.That(CardButtonOf(rig, "사기").interactable, Is.True);
                 Assert.That(rig.Saves.Data.account.purchases, Is.Empty);
                 Assert.That(rig.Saves.Data.account.closet.owned, Is.Empty);
@@ -114,6 +140,7 @@ namespace NthLife.UI.Tests
             Click(rig, SuitName);
             Assert.That(Message(rig), Does.Contain("시험 결제"));
             Click(rig, "사기");
+            Click(rig, "만 19세 이상이에요");
         }
 
         private static string Message(TownRig rig) => string.Join("\n", Texts(rig));

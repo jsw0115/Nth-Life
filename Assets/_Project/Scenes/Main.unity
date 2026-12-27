@@ -39816,6 +39816,10 @@ MonoBehaviour:
   _jobResearcherJson: {fileID: 4900000, guid: a9c60078e11c14eceba483dfa890f005, type: 3}
   _examCivilJson: {fileID: 4900000, guid: 8efcabad721b240a091e236fbceeaf65, type: 3}
   _jobCivilJson: {fileID: 4900000, guid: 12f58326a711a4412b4fcfe38baceacf, type: 3}
+  _majorEngineeringJson: {fileID: 4900000, guid: cdb807ca9b0145d896a6710415aa58cd, type: 3}
+  _majorNaturalScienceJson: {fileID: 4900000, guid: c08d231dede54b1481a3445e633762f6, type: 3}
+  _majorHumanitiesJson: {fileID: 4900000, guid: 9f5b09f78258452993de2ca9ca9b22b6, type: 3}
+  _majorArtsJson: {fileID: 4900000, guid: 0c18cd0daba741bcbd41b1e15bf1334e, type: 3}
   _careerPick: {fileID: 1575176985}
   _companyPick: {fileID: 788937444}
   _quiz: {fileID: 1091384129}
@@ -80321,7 +80325,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\uC5B4\uB5A4 \uC9D1\uC5D0\uC11C \uD0DC\uC5B4\uB0A0\uC9C0\uB294 \uC2DC\uC791\uD560 \uB54C \uC815\uD574\uC838\uC694"
+  m_text: "\uC5B4\uB5A4 \uC9D1\uC5D0\uC11C \uD0DC\uC5B4\uB0A0\uC9C0\uB294 \uC2DC\uC791\uD560 \uB54C \uC815\uD574\uC838\uC694\n\uAC8C\uC784 \uC18D \uC81C\uB3C4\uB294 \uC2E4\uC81C\uC640 \uB2E4\uB97C \uC218 \uC788\uC5B4\uC694.\n\uC2E4\uC81C \uC2E0\uCCAD\uC740 \uACF5\uC2DD \uAE30\uAD00\uC5D0\uC11C \uD655\uC778\uD558\uC138\uC694."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 80ec28cf935004a5f867f340065c218e, type: 2}
   m_sharedMaterial: {fileID: 2916381955983135580, guid: 80ec28cf935004a5f867f340065c218e, type: 2}

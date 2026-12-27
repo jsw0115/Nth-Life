@@ -963,5 +963,62 @@ namespace NthLife.Tests
             Assert.IsTrue(school.IsEarlyEnded);
             Assert.IsTrue(school.EndedByDebt);
         }
+
+        // ---- 인테리어: 침대·소파·조명 (결정 225·231) ----
+
+        // 하나씩 한 번만 사고, 하나마다 [집 쉬기]가 5% 늘어요. 이사해도 그대로예요.
+        [Test]
+        public void FurnitureRaisesRestOnce()
+        {
+            var finance = Begin(2_000_000, out var school);
+
+            Assert.IsTrue(finance.BuyFurniture(Furniture.Bed));
+            Assert.IsFalse(finance.BuyFurniture(Furniture.Bed), "같은 것은 한 번만 사요");
+            Assert.AreEqual((1_000_000L, 5), (school.Money, school.RecoveryBonusPercent));
+            Assert.IsTrue(finance.BuyFurniture(Furniture.Sofa));
+            Assert.IsTrue(finance.BuyFurniture(Furniture.Lamp));
+
+            Assert.AreEqual((300_000L, 15), (school.Money, school.RecoveryBonusPercent));
+            Assert.IsTrue(finance.MoveHome(HomeStage.OneRoom));
+            Assert.AreEqual(15, school.RecoveryBonusPercent);
+        }
+
+        [Test]
+        public void FurnitureNeedsMoney()
+        {
+            var finance = Begin(199_999, out var school);
+
+            Assert.IsFalse(finance.BuyFurniture(Furniture.Lamp));
+
+            Assert.AreEqual((199_999L, 0), (school.Money, school.RecoveryBonusPercent));
+            Assert.IsFalse(finance.Housing.Has(Furniture.Lamp));
+        }
+
+        // 저장했다 되살려도 산 가구가 남고, 예전 세이브는 하나도 없어요.
+        [Test]
+        public void FurnitureIsSaved()
+        {
+            var finance = Begin(2_000_000, out _);
+            finance.BuyFurniture(Furniture.Sofa);
+
+            FinanceSession loaded = Owner(Begin(0, out var school), finance.Housing.ToSave());
+            loaded.ApplyRestBonus();
+
+            Assert.AreEqual((false, true, false), (loaded.Housing.Has(Furniture.Bed),
+                loaded.Housing.Has(Furniture.Sofa), loaded.Housing.Has(Furniture.Lamp)));
+            Assert.AreEqual(5, school.RecoveryBonusPercent);
+            Assert.IsEmpty(new HousingSaveData().interior);
+        }
+
+        [TestCase(3)]
+        [TestCase(-1)]
+        [TestCase(0, 0)]
+        public void BadFurnitureSaveThrows(params int[] kinds)
+        {
+            var save = new HousingSaveData { has_housing = true };
+            save.interior.AddRange(kinds);
+
+            Assert.Throws<ArgumentException>(() => new HousingLedger().Restore(save, new CreditSaveData()));
+        }
     }
 }

@@ -35,6 +35,69 @@ namespace NthLife.Tests
             Assert.That(store.CanWrite, Is.True);
         }
 
+        // 계정 삭제 (결정 222): 백업과 깨진 파일까지 모두 지우고 빈 세이브로 시작해요.
+        [Test]
+        public void EraseDeletesEveryFileAndStartsEmpty()
+        {
+            var memory = new MemorySaveStore();
+            GameSaveStore store = Loaded(memory);
+            store.Data.account.rebirth_stones = 9;
+            store.Data.account.ad_removed = true;
+            store.Data.life.in_progress = true;
+            store.Commit();
+            store.Commit();
+            memory.Write(SaveSystem.TempFile, "x");
+            memory.Write(SaveSystem.MainFile + SaveSystem.BadSuffix, "x");
+            memory.Write(SaveSystem.BackupFile + SaveSystem.BadSuffix, "x");
+
+            Assert.That(store.Erase(), Is.True);
+
+            foreach (string name in new[] { SaveSystem.MainFile, SaveSystem.BackupFile, SaveSystem.TempFile,
+                SaveSystem.MainFile + SaveSystem.BadSuffix, SaveSystem.BackupFile + SaveSystem.BadSuffix })
+            {
+                Assert.That(memory.Exists(name), Is.False, name);
+            }
+
+            Assert.That((store.Status, store.CanWrite), Is.EqualTo((SaveLoadStatus.FirstRun, true)));
+            Assert.That((store.Data.account.rebirth_stones, store.Data.account.ad_removed, store.Data.life.in_progress),
+                Is.EqualTo((0, false, false)));
+            Assert.That(store.Commit(), Is.True, "지운 뒤에도 새로 저장할 수 있어요");
+        }
+
+        [Test] // 지우다 실패하면 지금 세이브는 그대로예요: save.json을 맨 끝에 지워요
+        public void EraseFailureKeepsTheSave()
+        {
+            var memory = new MemorySaveStore();
+            GameSaveStore store = Loaded(memory);
+            store.Data.account.rebirth_stones = 9;
+            store.Commit();
+            memory.DeleteFailure = new IOException("잠김");
+            Assert.That(store.Erase(), Is.False);
+            Assert.That(store.Data.account.rebirth_stones, Is.EqualTo(9));
+            Assert.That(Loaded(memory).Data.account.rebirth_stones, Is.EqualTo(9));
+        }
+
+        [Test]
+        public void EraseWithoutAStoreDoesNothing()
+        {
+            Assert.That(GameSaveStore.Unavailable().Erase(), Is.False);
+        }
+
+        [Test] // 광고 횟수와 광고 제거도 껐다 켜도 남아요 (결정 735)
+        public void CommitKeepsAdFields()
+        {
+            var memory = new MemorySaveStore();
+            GameSaveStore first = Loaded(memory);
+            first.Data.account.ads_today.date = "2026-12-27";
+            first.Data.account.ads_today.count = 3;
+            first.Data.account.ad_removed = true;
+            first.Data.account.buyer_checked = true;
+            first.Commit();
+            AccountData again = Loaded(memory).Data.account;
+            Assert.That((again.ads_today.date, again.ads_today.count, again.ad_removed, again.buyer_checked),
+                Is.EqualTo(("2026-12-27", 3, true, true)));
+        }
+
         [Test]
         public void CommitThenLoadKeepsAccount()
         {

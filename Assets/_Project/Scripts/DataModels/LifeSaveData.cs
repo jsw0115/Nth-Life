@@ -274,6 +274,12 @@ namespace NthLife.DataModels
         public int delegate_play;
         /// <summary>보는 중인 수능이 새 컷이면 3, 아니면 0이에요 (91차 665). 칸이 없고 끝낸 영역이 있으면 옛 컷이에요.</summary>
         public int exam_cuts;
+        /// <summary>학과 면접을 보는 대학 id (결정 730). 면접 중이 아니거나 옛 세이브는 빈 글자예요.</summary>
+        public string applied_university_id = "";
+        /// <summary>학과 면접을 보는 전공 id. 면접 중이 아니거나 전문대면 빈 글자예요.</summary>
+        public string applied_major_id = "";
+        /// <summary>풀던 학과 면접. 면접 중이 아니면 문항이 없어요.</summary>
+        public QuizSaveData interview = new QuizSaveData();
     }
 
     /// <summary>수능 결과예요 (<c>SuneungResult</c>).</summary>

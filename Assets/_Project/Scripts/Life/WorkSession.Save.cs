@@ -27,6 +27,8 @@ namespace NthLife.Life
             WeekendToSave(life);
             TeamToSave(life);
             InboxToSave(life);
+            life.exam_boost = ExamBoost;
+            life.days_off_used = DaysOffUsed;
             DeveloperToSave(dev);
         }
 
@@ -67,6 +69,8 @@ namespace NthLife.Life
             RestoreWeekend(life);
             RestoreTeam(life);
             RestoreInbox(life);
+            ExamBoost = life.exam_boost;
+            DaysOffUsed = life.days_off_used;
         }
 
         // 막 만든 세션이에요 (Begin도 입사 뒤 어떤 일도 아직 없어요).
@@ -114,6 +118,8 @@ namespace NthLife.Life
             CheckWeekendSave(life);
             CheckTeamSave(career, life);
             CheckInboxSave(life);
+            CheckCommuteSave(life);
+            CheckDaysOffSave(life);
             CheckDeveloperSave(dev);
         }
 

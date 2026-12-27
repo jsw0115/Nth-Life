@@ -136,6 +136,7 @@ namespace NthLife.UI.Tests
             WorkCardData card = FamilyPresenter.BirthCard(() => log += "A", () => log += "D");
 
             Assert.That(card.Title, Is.EqualTo("아기 소식"));
+            Assert.That(card.Message, Does.EndWith(UiText.PolicyNotice), "제도 안내 (결정 733)");
             Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "아이를 맞이하기", "지금은 아니에요" }));
             card.Buttons.ForEach(b => b.Click());
             Assert.That(log, Is.EqualTo("AD"));
@@ -164,6 +165,7 @@ namespace NthLife.UI.Tests
             WorkCardData card = FamilyPresenter.LeaveCard(3_000_000, 0, picked.Add);
 
             Assert.That(card.Message, Does.Contain("월 최대 2,500,000원 (2026년 기준)"));
+            Assert.That(card.Message, Does.EndWith(UiText.PolicyNotice), "제도 안내 (결정 733)");
             Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "쓰지 않기", "4개월", "6개월", "1년" }));
             card.Buttons.ForEach(b => b.Click());
             Assert.That(picked, Is.EqualTo(new[] { 0, 1, 2, 3 }));

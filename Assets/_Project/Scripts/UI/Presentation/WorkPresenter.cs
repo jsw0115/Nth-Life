@@ -219,12 +219,13 @@ namespace NthLife.UI
         }
 
         /// <summary>시험을 마친 카드. 승진은 연말 결산에서 정해져요.</summary>
-        public WorkCardData ExamResult(int score, Action next)
+        public WorkCardData ExamResult(int score, Action next, int boost = 0)
         {
+            string academy = boost > 0 ? $"퇴근길 학원 {UiText.Signed(boost)}점을 더했어요\n" : string.Empty;
             return new WorkCardData
             {
                 Title = $"승진 시험 {score}점",
-                Message = "승진은 연말 결산에서 정해져요",
+                Message = academy + "승진은 연말 결산에서 정해져요",
                 Buttons = new List<CardButton> { WorkEventPresenter.Button("결산 보기", next) },
             };
         }
@@ -275,10 +276,12 @@ namespace NthLife.UI
         /// 번아웃이에요. [이직 알아보기]는 이직을 알아볼 수 없으면 꺼지고, 사직서를 냈으면 [사직서]가 [사직 취소]예요.
         /// [주말 출근]은 늘 켜져 있고, 토·일이면 "주말 출근!"이에요 (평일에 눌러도 주말 카드가 이유를 보여줘요, 결정 419).
         /// [팀]은 팀 카드를 열어요 (결정 566, 구현계획_팀부서장비 T8). [업무함 N]은 놓친 일이 없으면 꺼져요 (결정 580).
+        /// [연차]는 daysOff가 null이면 꺼져요 (휴직 중이거나 다 썼을 때, 결정 750).
         /// 문구는 모두 제안이에요.
         /// </summary>
         public WorkCardData Company(
-            Action seek, Action resign, DateTime today, Action weekend, Action team, Action inbox, Action close)
+            Action seek, Action resign, DateTime today, Action weekend, Action team, Action inbox,
+            Action daysOff, Action close)
         {
             var card = new WorkCardData
             {
@@ -290,6 +293,8 @@ namespace NthLife.UI
                     WorkEventPresenter.Button(WorkRules.IsWeekend(today) ? "주말 출근!" : "주말 출근", weekend),
                     WorkEventPresenter.Button("팀", team),
                     WorkEventPresenter.Button($"업무함 {_work.Inbox.Count}", inbox, _work.Inbox.Count > 0),
+                    WorkEventPresenter.Button(
+                        $"연차 (남은 {_work.DaysOffLeft}번)", daysOff ?? (() => { }), daysOff != null),
                     WorkEventPresenter.Button("닫기", close),
                 },
             };
@@ -300,6 +305,12 @@ namespace NthLife.UI
 
             return card; // 공무원은 이직이 없어서 버튼도 없어요 (93차 결정 684)
         }
+
+        /// <summary>연차를 쓰기 전에 묻는 글이에요 (결정 750, 문구는 제안).</summary>
+        public string DaysOffMessage() =>
+            $"{WorkRules.DaysPerUse}일 쉬고 와요. 번아웃은 처음부터 다시 세요\n"
+            + $"멘탈 {UiText.Signed(Outings.WorkMental)} · 실적 {UiText.Signed(WorkRules.TripPerformance)}\n"
+            + $"올해 남은 연차 {_work.DaysOffLeft * WorkRules.DaysPerUse}일";
 
         /// <summary>
         /// 업무함 카드 (게시판 48·72, 결정 580): 놓친 일을 날짜 순서로 보여 주고, 누르면 그 일의 카드가 열려요. 해가 끝났으면 "올해

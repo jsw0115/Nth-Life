@@ -39,11 +39,17 @@ namespace NthLife.UI
                 _saves = GameSaveStore.Unavailable();
             }
 
+            BindAccount();
+            AnnounceSaveStatus();
+        }
+
+        // 지금 세이브의 계정에 옷장·업적·코인 알약·글자 크기를 맞춰요 (앱을 켤 때와 계정을 지운 뒤).
+        private void BindAccount()
+        {
             _closet = new Closet(_saves.Data.account.closet);
             _book = new AchievementBook(_saves.Data.account);
             _grade.SetCoins(_closet.Coins);
             ApplyTextSize();
-            AnnounceSaveStatus();
         }
 
         // 화면을 만드는 팩토리예요. 글자 배율을 들고 있어서 뒤에 만드는 글자도 커져요 (결정 650).
@@ -217,7 +223,8 @@ namespace NthLife.UI
         private void OpenSettings()
         {
             ShowOpened(MenuPresenter.Settings(_saves.Data.account.settings,
-                key => Guarded(() => OnSettingToggled(key)), () => Guarded(OpenMenu), Application.version));
+                key => Guarded(() => OnSettingToggled(key)), () => Guarded(OpenAccount), () => Guarded(OpenAppInfo),
+                () => Guarded(OpenMenu), Application.version));
         }
 
         // 설정을 뒤집고 저장한 뒤 카드를 다시 그려요.

@@ -37,6 +37,7 @@ namespace NthLife.UI
         {
             HidePlanBar();
             _loop.Reserve(choice);
+            MarkDailyChoice();
             _grade.Map.Bubble($"다음엔 {choice.title}!");
             ShowStatus();
             SaveLifeIfAllowed();

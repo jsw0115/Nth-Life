@@ -10,7 +10,8 @@ namespace NthLife.UI
     /// </summary>
     public sealed partial class MoneyPresenter
     {
-        private const string SavingNotice = "이자는 연말에 한꺼번에 들어와요 · 적금은 해지하면 기여금이 없어요";
+        private const string SavingNotice = "이자는 연말에 한꺼번에 들어와요 · 적금은 해지하면 기여금이 없어요\n"
+            + UiText.PolicyNotice;
 
         private static readonly long[] s_depositSteps = { 100_000L, 1_000_000L, 10_000_000L };
 

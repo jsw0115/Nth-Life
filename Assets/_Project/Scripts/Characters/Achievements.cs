@@ -111,7 +111,7 @@ namespace NthLife.Characters
             Row(CompanyLamp, "회사의 등불", "누적 야근 50번", 5, true, null),
             Row(WeekendStreak, "월화수목금금금", "주말 출근 4주 연속", 5, true, null),
             Row(KaltoeGod, "칼퇴의 신", "강제 야근을 한 번도 받지 않고 3단계 승진", 5, true, null),
-            Row(LeaveMaster, "연차 장인", "한 해 연차 15일 모두 사용", 3, true, "확인 필요"),
+            Row(LeaveMaster, "연차 장인", "한 해 연차 15일 모두 사용", 3, true, null),
             Row(FirstPay, "첫 월급", "첫 월급 받기", 1, false, null),
             Row(FirstPromotion, "진급 심사 통과", "처음 승진", 2, false, null),
             Row(FirstStock, "첫 주식 매수", "주식을 처음 삼", 1, false, null),

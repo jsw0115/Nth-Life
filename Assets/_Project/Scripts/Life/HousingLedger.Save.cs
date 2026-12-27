@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using NthLife.DataModels;
 
 namespace NthLife.Life
@@ -16,13 +17,13 @@ namespace NthLife.Life
             {
                 has_housing = true,
                 stage = (int)Stage,
-                deposit = Deposit,
-                subsidy_left = SubsidyLeft,
+                deposit = Deposit, subsidy_left = SubsidyLeft,
                 parent_months = ParentMonths,
                 move_asked = MoveAsked,
                 house_price = House.Price,
                 bought_price = BoughtPrice,
                 spouse_deposit = SpouseDeposit,
+                interior = _interior.ConvertAll(item => (int)item),
             };
             foreach ((HousingNote note, int grade) in notes)
             {
@@ -83,6 +84,7 @@ namespace NthLife.Life
             MoveAsked = housing.move_asked;
             BoughtPrice = housing.bought_price;
             SpouseDeposit = housing.spouse_deposit;
+            _interior.AddRange(housing.interior.ConvertAll(item => (Furniture)item));
         }
 
         // 바꾸기 전에 값을 모두 검사하고 쪽지·등급·대출·집값을 만들어 둬요 (틀리면 ArgumentException, 아무것도 안 바뀌어요).
@@ -90,17 +92,29 @@ namespace NthLife.Life
             HousingSaveData housing, CreditSaveData credit)
         {
             HousingNote[] queued = Check(housing);
+            CheckInterior(housing);
             CreditGrade.Check(credit);
             int[] grades = NoteGrades(housing, credit.grade);
             HomeLoan loan = housing.has_loan ? RestoreLoan(housing) : null;
             return (queued, grades, loan, new HouseMarket(housing.house_price));
         }
 
+        // 가구는 있는 종류이고 하나씩만이에요 (결정 231).
+        private static void CheckInterior(HousingSaveData data)
+        {
+            if (data.interior == null || data.interior.Exists(item => !Enum.IsDefined(typeof(Furniture), item))
+                || new HashSet<int>(data.interior).Count != data.interior.Count)
+            {
+                throw new ArgumentException("주거 세이브의 가구가 맞지 않아요.", nameof(data));
+            }
+        }
+
         private void EnsureFresh()
         {
             if (Stage != HomeStage.Parents || Deposit != 0 || SubsidyLeft != HousingRules.SubsidyMonths
                 || ParentMonths != 0 || MoveAsked || notes.Count != 0 || Loan != null || BoughtPrice != 0
-                || House.Price != HousingRules.HouseStartPrice || SpouseDeposit != 0)
+                || House.Price != HousingRules.HouseStartPrice || SpouseDeposit != 0
+                || _interior.Count != 0)
             {
                 throw new InvalidOperationException("이미 쓴 장부에는 되살릴 수 없어요.");
             }

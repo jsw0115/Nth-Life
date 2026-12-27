@@ -15,6 +15,7 @@ namespace NthLife.UI
         Game,
         Album,
         Todo,
+        Today,
     }
 
     /// <summary>사진첩의 그림 한 장이에요. 그림은 장면을 다시 그려요 (설계 12장).</summary>
@@ -56,9 +57,10 @@ namespace NthLife.UI
         private static readonly string[] s_photoScenes =
             { "school", "festival", "school", "company", "home", "home", "company" };
 
-        public static PhonePage Home(int unread, int todo, Action<PhoneApp> open)
+        public static PhonePage Home(int unread, int todo, int today, Action<PhoneApp> open)
         {
             var page = new PhonePage { Title = "핸드폰" };
+            page.Button(Count(DailyPresenter.Title, today), () => open(PhoneApp.Today));
             page.Button(Count("메신저", unread), () => open(PhoneApp.Messenger));
             page.Button("은행", () => open(PhoneApp.Bank));
             page.Button("주식", () => open(PhoneApp.Stock));

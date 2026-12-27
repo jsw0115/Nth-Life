@@ -81,17 +81,23 @@ namespace NthLife.UI
                 return;
             }
 
-            if (e.Kind == SchoolEventKind.Festival)
-            {
-                _phone.AddPhoto(PhotoKind.Festival, _session.Age);
-            }
-
+            RememberSchoolEvent(e);
             _grade.Map.Float(reward);
             _dayPassed = true; // 게이지를 바로 새로 보여 줘요
             SaveLifeIfAllowed();
             if (e.Kind == SchoolEventKind.Exam)
             {
                 ShowCard(SchoolEventPresenter.ReportCard(_session.Gauges, reward, () => Guarded(_workCard.Hide)));
+            }
+        }
+
+        // 해낸 사건은 오늘의 업무 처리로 치고, 축제는 사진도 남겨요.
+        private void RememberSchoolEvent(SchoolEvent e)
+        {
+            MarkDailyWork();
+            if (e.Kind == SchoolEventKind.Festival)
+            {
+                _phone.AddPhoto(PhotoKind.Festival, _session.Age);
             }
         }
 

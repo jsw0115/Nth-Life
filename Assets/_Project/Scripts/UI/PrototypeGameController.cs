@@ -859,6 +859,9 @@ namespace NthLife.UI
                 case AdmissionScreen.PathPick:
                     ShowPathPick();
                     break;
+                case AdmissionScreen.MajorInterview:
+                    ResumeMajorInterview();
+                    break;
                 case AdmissionScreen.EnrollResult:
                     ShowEnrollResult();
                     break;
@@ -876,17 +879,38 @@ namespace NthLife.UI
             ShowOnly(_pathPick);
         }
 
+        // 학과 면접을 봐요 (결정 730). 그 전공의 문제가 없으면(씬에 묶음이 안 이어짐) 예전처럼 바로 판정해요.
         private void OnApply(string universityId, string majorId)
         {
-            Guarded(() => OnApplied(_admissionSession.Apply(universityId, majorId)));
+            Guarded(() =>
+            {
+                if (_quizBank.HasMajor(majorId))
+                {
+                    StartMajorInterview(() =>
+                        _admissionSession.BeginInterview(universityId, majorId, _quizBank, _random));
+                    return;
+                }
+
+                OnApplied(_admissionSession.Apply(universityId, majorId));
+            });
         }
 
         private void OnJunior()
         {
-            Guarded(() => OnApplied(_admissionSession.ApplyJuniorCollege()));
+            Guarded(() =>
+            {
+                if (_quizBank.HasMajor(null))
+                {
+                    StartMajorInterview(() => _admissionSession.BeginJuniorInterview(_quizBank, _random));
+                    return;
+                }
+
+                OnApplied(_admissionSession.ApplyJuniorCollege());
+            });
         }
 
-        // 합격하면 입학 결과로, 불합격이면 안내를 띄우고 다시 고르게 해요. 굴린 판정이라 바로 저장해요 (S3 ③).
+        // 면접 없이 판정한 뒤예요. 합격하면 입학 결과로, 불합격이면 안내를 띄우고 다시 고르게 해요. 굴린 판정이라 바로
+        // 저장해요 (S3 ③).
         private void OnApplied(ApplyResult result)
         {
             SaveLifeIfAllowed();

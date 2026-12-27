@@ -35,7 +35,7 @@ namespace NthLife.UI.Tests
                 Is.EqualTo(ResumePoint.StageStep), "취준을 시작한 뒤의 입학 결과는 지난 화면이에요");
         }
 
-        // ExamResult·PickPath·Result만 화면이고, 대학·취준을 시작한 뒤의 Result는 지난 화면이에요. 고르기·재수는 NextSlot().
+        // ExamResult·PickPath·Interview·Result만 화면이고, 대학·취준을 시작한 뒤의 Result는 지난 화면이에요. 고르기·재수는 NextSlot().
         [Test]
         public void AdmissionScreenOf()
         {
@@ -43,6 +43,8 @@ namespace NthLife.UI.Tests
                 Is.EqualTo(AdmissionScreen.ExamResult));
             Assert.That(Screen(AdmissionPhase.PickPath, false, false),
                 Is.EqualTo(AdmissionScreen.PathPick));
+            Assert.That(Screen(AdmissionPhase.Interview, false, false),
+                Is.EqualTo(AdmissionScreen.MajorInterview));
             Assert.That(Screen(AdmissionPhase.Result, false, false),
                 Is.EqualTo(AdmissionScreen.EnrollResult));
             Assert.That(Screen(AdmissionPhase.Result, true, false), Is.EqualTo(AdmissionScreen.None));

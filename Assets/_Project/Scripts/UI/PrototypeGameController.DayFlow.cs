@@ -498,7 +498,11 @@ namespace NthLife.UI
 
         private void OnChoicePicked(ChoiceData choice)
         {
-            Guarded(() => RunChosen(choice.title, UiText.CategoryOf(choice), () => _loop.StartChosen(choice)));
+            Guarded(() =>
+            {
+                MarkDailyChoice();
+                RunChosen(choice.title, UiText.CategoryOf(choice), () => _loop.StartChosen(choice));
+            });
         }
 
         private void OnForcedRestPicked()
@@ -693,6 +697,11 @@ namespace NthLife.UI
                 ?? (_loop.Resting ? "rest" : _loop.Kind == SlotKind.Parenting ? UiText.ParentingKey : null);
             bool trip = _session.IsWorkPhase && Outings.IsVenueTitle(title);
             string doing = UiText.DoingPhrase(title, category ?? (trip ? UiText.TripKey : null));
+            if (_session.StudyingAlone)
+            {
+                doing = UiText.SelfStudy + doing; // 재수 학원비가 모자라 혼자 공부해요 (결정 729)
+            }
+
             bool vacation = category == null && _session.IsVacation(_session.SlotsDone);
             return UiText.SlotPhrase(doing, _loop.Place, vacation, _session.IsWorkPhase);
         }

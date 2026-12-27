@@ -16,6 +16,9 @@ namespace NthLife.UI
     {
         private static readonly string[] s_terms = { "1학기", "여름방학", "2학기", "겨울방학" };
 
+        /// <summary>제도 안내예요 (기획서 14장, 결정 733). 어느 화면에서든 한 문장이 한 줄에 들어가요.</summary>
+        public const string PolicyNotice = "게임 속 제도는 실제와 다를 수 있어요.\n실제 신청은 공식 기관에서 확인하세요.";
+
         /// <summary>밤에 집에서 자는 캐릭터의 말풍선 (결정 388, 제안 문구).</summary>
         public const string Snore = "쿨쿨";
 
@@ -465,6 +468,9 @@ namespace NthLife.UI
         /// <summary>합격률이 오른 만큼: "+2%p" (게시판 73).</summary>
         public static string PercentPoint(int value) => Signed(value) + "%p";
 
+        /// <summary>재수 학원비가 모자라 혼자 공부할 때 이름 앞에 붙여요 (결정 729).</summary>
+        public const string SelfStudy = "독학 · ";
+
         /// <summary>비용: "150,000원", 0이면 "무료".</summary>
         public static string Won(long value)
         {
@@ -888,6 +894,10 @@ namespace NthLife.UI
                 default: return "내 집";
             }
         }
+
+        /// <summary>가구 이름이에요 (결정 231).</summary>
+        public static string FurnitureName(Furniture item) =>
+            item == Furniture.Bed ? "침대" : item == Furniture.Sofa ? "소파" : "조명";
 
         /// <summary>
         /// 사는 곳의 효과 글자: 본가는 "체력 −1/달", 쉬기 회복이 있으면 "쉬기 회복 +5%", 없으면 빈 글자예요

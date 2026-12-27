@@ -84,6 +84,70 @@ namespace NthLife.Tests
             Assert.That(_account.purchases.Count, Is.EqualTo(2));
         }
 
+        // 광고 제거는 옷이 아니라 계정에 표시해요. 코인·환생석은 그대로예요 (명세서 8-2, 결정 735).
+        [Test]
+        public void RemoveAdsMarksTheAccountOnce()
+        {
+            var bought = new StoreTransaction("t1", Purchases.RemoveAds);
+            Assert.That(Grant(bought, 1L), Is.EqualTo(GrantResult.Granted));
+            Assert.That(Grant(bought, 2L), Is.EqualTo(GrantResult.AlreadyGranted));
+            Assert.That(_account.ad_removed, Is.True);
+            Assert.That(_account.closet.owned, Is.Empty);
+            Assert.That((_account.closet.coins, _account.rebirth_stones), Is.EqualTo((0, 0)));
+            Assert.That(_account.purchases.Count, Is.EqualTo(1));
+        }
+
+        // 묶음은 적힌 만큼만 주고, 같은 거래는 한 번만 줘요 (결정 739).
+        [TestCase("stones_30", 30, 0)]
+        [TestCase("stones_100", 100, 0)]
+        [TestCase("stones_300", 300, 0)]
+        [TestCase("coins_100", 0, 100)]
+        [TestCase("coins_330", 0, 330)]
+        [TestCase("coins_1000", 0, 1000)]
+        public void PackGivesItsAmountOnce(string product, int stones, int coins)
+        {
+            var bought = new StoreTransaction("t1", product);
+            Assert.That(Grant(bought, 1L), Is.EqualTo(GrantResult.Granted));
+            Assert.That(Grant(bought, 2L), Is.EqualTo(GrantResult.AlreadyGranted));
+            Assert.That((_account.rebirth_stones, _account.closet.coins), Is.EqualTo((stones, coins)));
+            Assert.That(Grant(new StoreTransaction("t2", product), 3L), Is.EqualTo(GrantResult.Granted), "또 살 수 있어요");
+            Assert.That((_account.rebirth_stones, _account.closet.coins), Is.EqualTo((stones * 2, coins * 2)));
+        }
+
+        [Test]
+        public void SixPacksAreListedOnce()
+        {
+            Assert.That(CurrencyPacks.All.Select(pack => pack.Product), Is.EqualTo(new[]
+                { "stones_30", "stones_100", "stones_300", "coins_100", "coins_330", "coins_1000" }));
+            Assert.That(CurrencyPacks.All.Select(pack => pack.Name), Is.EqualTo(new[]
+                { "환생석 30개", "환생석 100개", "환생석 300개", "코인 100개", "코인 330개", "코인 1,000개" }));
+            Assert.That(CurrencyPacks.Find("remove_ads"), Is.Null);
+            Assert.That(CurrencyPacks.Find(null), Is.Null);
+        }
+
+        // 쓰면 없어지는 상품이라 복원으로 다시 받지 못해요. 계정을 지운 뒤에도 같아요.
+        [Test]
+        public void RestoreNeverGivesPacksAgain()
+        {
+            Grant(new StoreTransaction("t1", "stones_30"), 1L);
+            _account.rebirth_stones = 0;
+            var past = new[] { new StoreTransaction("t1", "stones_30"), new StoreTransaction("t2", "coins_100") };
+            Assert.That(Purchases.Restore(_account, _wardrobe, past, 2L), Is.Zero);
+            Assert.That((_account.rebirth_stones, _account.closet.coins), Is.EqualTo((0, 0)));
+            Assert.That(_account.purchases.Count, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void RestoreBringsBackRemoveAds()
+        {
+            Grant(new StoreTransaction("t1", Purchases.RemoveAds), 1L);
+            _account.ad_removed = false;
+            var nothing = new StoreTransaction[0];
+            Assert.That(Purchases.Restore(_account, _wardrobe, nothing, 2L), Is.EqualTo(1));
+            Assert.That(_account.ad_removed, Is.True);
+            Assert.That(Purchases.Restore(_account, _wardrobe, nothing, 3L), Is.Zero);
+        }
+
         // 기록에 있는 상품이 데이터에서 사라져도 복원이 죽지 않아요.
         [Test]
         public void RestoreSkipsProductsTheDataNoLongerHas()
