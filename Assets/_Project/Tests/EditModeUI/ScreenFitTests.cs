@@ -2006,18 +2006,7 @@ namespace NthLife.UI.Tests
         {
             AdmissionPresenter presenter = AfterSchool(80);
             _admission.ContinueToPath();
-            MajorOption option = _admission.MajorOptions()[0];
-            if (four)
-            {
-                string university = option.Universities[0].id;
-                _admission.BeginInterview(university, option.Major.id, TestData.Bank(), new FakeRandom());
-            }
-            else
-            {
-                _admission.BeginJuniorInterview(TestData.Bank(), new FakeRandom());
-            }
-
-            InterviewSession run = _admission.Interview;
+            InterviewSession run = BeginMajorInterview(four);
             QuizView quiz = Build<QuizView>();
             while (!run.Done)
             {
@@ -2031,6 +2020,23 @@ namespace NthLife.UI.Tests
             result.Bind(presenter.InterviewResult(
                 _admission.FinishInterview(), run, () => { }, () => { }, () => { }));
             AssertFits(result);
+        }
+
+        // four면 첫 전공의 첫 대학, 아니면 전문대 면접을 시작해요.
+        private InterviewSession BeginMajorInterview(bool four)
+        {
+            MajorOption option = _admission.MajorOptions()[0];
+            if (four)
+            {
+                string university = option.Universities[0].id;
+                _admission.BeginInterview(university, option.Major.id, TestData.Bank(), new FakeRandom());
+            }
+            else
+            {
+                _admission.BeginJuniorInterview(TestData.Bank(), new FakeRandom());
+            }
+
+            return _admission.Interview;
         }
 
         private static void AssertNoScroll(QuizView quiz, QuizScreenData data)

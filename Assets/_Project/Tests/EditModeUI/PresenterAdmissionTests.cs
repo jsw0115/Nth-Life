@@ -336,15 +336,7 @@ namespace NthLife.UI.Tests
             Setup(TestData.GeneralHigh, 0.99);
             for (int i = 0; i < AdmissionSession.MaxRetakes; i++)
             {
-                _admission.ChooseTrack("science");
-                _admission.ContinueToPath();
-                _admission.StartRetake();
-                for (int slot = 0; slot < GameCalendar.SlotsPerYear; slot++)
-                {
-                    _school.Choose(_school.BeginSlot().Affordable[0]);
-                }
-
-                _admission.FinishRetake();
+                RetakeOnce();
             }
 
             _admission.ChooseTrack("science");
@@ -354,6 +346,19 @@ namespace NthLife.UI.Tests
             MajorOption option = _admission.MajorOptions()[0];
             ApplyResult rejected = _admission.Apply(option.Universities[0].id, option.Major.id);
             Assert.That(_presenter.RejectedNotice(rejected), Does.Not.Contain("재수"));
+        }
+
+        private void RetakeOnce()
+        {
+            _admission.ChooseTrack("science");
+            _admission.ContinueToPath();
+            _admission.StartRetake();
+            for (int slot = 0; slot < GameCalendar.SlotsPerYear; slot++)
+            {
+                _school.Choose(_school.BeginSlot().Affordable[0]);
+            }
+
+            _admission.FinishRetake();
         }
 
         [Test]
@@ -367,12 +372,7 @@ namespace NthLife.UI.Tests
             QuizScreenData quiz = _presenter.InterviewQuiz(i => { }, () => { });
             Assert.That(quiz.Header, Does.EndWith("면접 1/4 · 합격률 63%"));
             Assert.That((quiz.HelpLabel, quiz.Options.Count), Is.EqualTo((string.Empty, 4)));
-            while (!run.Done)
-            {
-                run.Answer(run.Current.AnswerIndex);
-                run.Next();
-            }
-
+            AnswerAllRight(run);
             ApplyResultScreenData data = _presenter.InterviewResult(
                 _admission.FinishInterview(), run, () => { }, () => { }, () => { });
             Assert.That((data.Title, data.PrimaryLabel, data.SecondaryLabel), Is.EqualTo(("합격!", "다음", "")));
@@ -380,6 +380,15 @@ namespace NthLife.UI.Tests
             {
                 "기본 합격률 60% · 학교 가산 +3%p", "4문항 가운데 4문항 맞힘 · 답 보정 +16%p", "최종 합격률 79%",
             }));
+        }
+
+        private static void AnswerAllRight(InterviewSession run)
+        {
+            while (!run.Done)
+            {
+                run.Answer(run.Current.AnswerIndex);
+                run.Next();
+            }
         }
 
         // 재수 해의 공부 카드는 학원비를, 돈이 모자라면 독학과 절반 효과를 보여 줘요 (결정 729).
