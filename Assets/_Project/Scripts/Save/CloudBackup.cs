@@ -123,6 +123,7 @@ namespace NthLife.Save
         private readonly SaveMigrator _migrator;
         private bool _mayUpload;
         private bool _choicePending;
+        private bool _uploading;
         private string _known; // 마지막으로 비교했거나 올린 서버 백업의 JSON. 없었으면 null이에요.
 
         /// <summary>백업 창구, 기기 세이브, 직렬화, 키, 마이그레이션을 받아 만들어요.</summary>
@@ -171,23 +172,29 @@ namespace NthLife.Save
         /// </summary>
         public void Upload(Action<bool> done)
         {
-            if (!_mayUpload || !DeviceReady)
+            // shortcut: 올리는 중의 요청은 거절해요. 그 진행은 다음 올리기에 함께 올라가요. 놓치면 안 되면 대기열을 둬요.
+            if (_uploading || !_mayUpload || !DeviceReady)
             {
                 done(false);
                 return;
             }
 
-            _cloud.Download((received, copy) =>
-            {
-                if (received && copy?.Json == _known)
-                {
-                    Send(done);
-                    return;
-                }
+            _uploading = true;
+            _cloud.Download((received, copy) => OnReadBeforeUpload(received, copy, done));
+        }
 
-                _mayUpload &= !received;
-                done(false);
-            });
+        // 기다리는 사이의 Check가 "다름"이라고 했을 수 있어서, 지금도 올려도 되는지 다시 봐요.
+        private void OnReadBeforeUpload(bool received, CloudCopy copy, Action<bool> done)
+        {
+            if (_mayUpload && received && copy?.Json == _known)
+            {
+                Send(done);
+                return;
+            }
+
+            _uploading = false;
+            _mayUpload &= !received;
+            done(false);
         }
 
         private void Send(Action<bool> done)
@@ -195,6 +202,7 @@ namespace NthLife.Save
             string json = _serializer.ToJson(_saves.Data);
             _cloud.Upload(json, SaveChecksum.Compute(_macKey, json), ok =>
             {
+                _uploading = false;
                 _known = ok ? json : _known;
                 done(ok);
             });

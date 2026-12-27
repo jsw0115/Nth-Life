@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System;
+using System.Collections.Generic;
 
 namespace NthLife.Save
 {
@@ -9,7 +10,7 @@ namespace NthLife.Save
     /// </summary>
     public sealed class FakeCloudBackup : ICloudBackup
     {
-        private Action _waiting;
+        private readonly Queue<Action> _waiting = new Queue<Action>();
 
         /// <summary>서버에 있는 백업. 없으면 null이에요.</summary>
         public CloudCopy Copy { get; set; }
@@ -41,15 +42,21 @@ namespace NthLife.Save
         /// <inheritdoc />
         public void Download(Action<bool, CloudCopy> done)
         {
-            _waiting = () => done(!Fails, Fails ? null : Copy);
-            if (!Delayed)
+            // 서버는 요청을 받은 때의 백업을 답해요. 답이 오기 전에 바뀐 것은 담기지 않아요.
+            bool ok = !Fails;
+            CloudCopy copy = ok ? Copy : null;
+            Action answer = () => done(ok, copy);
+            if (Delayed)
             {
-                Arrive();
+                _waiting.Enqueue(answer);
+                return;
             }
+
+            answer();
         }
 
-        /// <summary>미뤄 둔 받기 결과를 줘요.</summary>
-        public void Arrive() => _waiting();
+        /// <summary>미뤄 둔 받기 결과를 먼저 요청한 것부터 하나 줘요.</summary>
+        public void Arrive() => _waiting.Dequeue()();
     }
 }
 #endif

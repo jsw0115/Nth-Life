@@ -239,6 +239,46 @@ namespace NthLife.Tests
             Assert.That(check.Status, Is.EqualTo(CloudCheckStatus.Different));
         }
 
+        // 올리기의 받기가 오기 전에 비교가 먼저 끝나 "다름"이면, 늦게 온 올리기는 덮어쓰지 않아요.
+        [Test]
+        public void LateUploadDoesNotSkipTheUsersChoice()
+        {
+            Check();
+            SaveData other = Copy(_saves.Data);
+            other.life.age = 40;
+            PutInCloud(other, 1_790_000_000_000L);
+            CloudCopy theirs = _cloud.Copy;
+            bool? uploaded = null;
+            _cloud.Delayed = true;
+            _backup.Upload(ok => uploaded = ok);
+            _cloud.Delayed = false;
+            Assert.That(Check().Status, Is.EqualTo(CloudCheckStatus.Different));
+
+            _cloud.Arrive();
+
+            Assert.That(uploaded, Is.False);
+            Assert.That(_cloud.Copy, Is.SameAs(theirs));
+        }
+
+        // 올리는 중에 또 부르면(다음 해로 직후의 결제) 뒤의 것만 거절하고, 그 뒤의 올리기는 막히지 않아요.
+        [Test]
+        public void OverlappingUploadDoesNotBlockLaterOnes()
+        {
+            Check();
+            bool? first = null;
+            bool? second = null;
+            _cloud.Delayed = true;
+            _backup.Upload(ok => first = ok);
+            _backup.Upload(ok => second = ok);
+            _cloud.Delayed = false;
+            Assert.That(second, Is.False);
+
+            _cloud.Arrive();
+
+            Assert.That(first, Is.True);
+            Assert.That(Upload(), Is.True);
+        }
+
         [Test]
         public void FakeIsCompiledOnlyInTheEditor()
         {
