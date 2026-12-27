@@ -71,6 +71,7 @@ namespace NthLife.UI
         private void ShowFamilyAtHome()
         {
             SyncPartner();
+            _visit = Visit;
             List<int> ages = ChildAges();
             _grade.Map.SetFamily(Household(), ages.Contains(0), ages.Contains(1),
                 ages.Any(age => age >= BabyUntil && age < ToddlerUntil),

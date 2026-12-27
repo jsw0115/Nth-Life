@@ -8,6 +8,39 @@ namespace NthLife.Tests
     /// <summary>자녀·육아휴직 급여·아이 이름 규칙이에요 (구현계획_가족 Task 6, 결정 437·447·472·473·480). 값은 모두 초안이에요.</summary>
     public sealed class ChildTests
     {
+        // 생일은 태어난 칸(BornSlot) 안의 하루예요. 낮인 날이고, 같은 BornSlot이면 늘 같은 날이에요 (작업 F, 초안).
+        [Test]
+        public void BirthdayIsAnAwakeDayOfTheBornSlot()
+        {
+            for (var born = 0; born < 200; born++)
+            {
+                var child = new Child("하늘", Sex.Girl, born);
+                int slot = born % GameCalendar.SlotsPerYear;
+                (int month, int day) = GameCalendar.Date(slot, child.BirthdayInSlot);
+
+                Assert.That(month, Is.EqualTo(new[] { 3, 7, 9, 1 }[slot]), "칸 " + born);
+                Assert.That(day, Is.InRange(2, 21), "칸 " + born);
+                Assert.That(new Child("바다", Sex.Boy, born).BirthdayInSlot, Is.EqualTo(child.BirthdayInSlot));
+            }
+        }
+
+        // 친구는 2~19살 생일에만 놀러 와요. 아기와 어른 자녀에게는 안 와요 (작업 F, 초안).
+        [TestCase(-1, false)]
+        [TestCase(0, false)]
+        [TestCase(1, false)]
+        [TestCase(2, true)]
+        [TestCase(19, true)]
+        [TestCase(20, false)]
+        public void FriendComesFromTwoToNineteen(int age, bool comes)
+        {
+            var child = new Child("하늘", Sex.Girl, 10);
+            int slotsDone = 10 + age * GameCalendar.SlotsPerYear;
+
+            Assert.That(child.HasFriendOver(slotsDone, child.BirthdayInSlot), Is.EqualTo(comes));
+            Assert.That(child.HasFriendOver(slotsDone, child.BirthdayInSlot + 1), Is.False, "다음 날");
+            Assert.That(child.HasFriendOver(slotsDone + 1, child.BirthdayInSlot), Is.False, "다른 칸");
+        }
+
         // 칸 10에 태어난 아이: 달력 4칸이 1년이에요 (결정 480).
         [Test]
         public void ParentBenefitSteps()

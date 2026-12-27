@@ -44,6 +44,20 @@ namespace NthLife.Life
             return (slotsDone - BornSlot) / SlotsPerYear;
         }
 
+        /// <summary>
+        /// 생일인 날(칸 안의 날 번호)이에요. 태어난 날짜는 저장하지 않아서 태어난 칸으로 정해요 (초안): 태어난 칸 첫 달의
+        /// 2~20일이고, 20칸(5년) 터울이면 같은 날이에요.
+        /// </summary>
+        public int BirthdayInSlot => 1 + BornSlot * 7 % 20;
+
+        /// <summary>오늘이 친구가 놀러 오는 생일인지. 아기와 어른 자녀에게는 안 와요 (게시판 3-3-7, 초안).</summary>
+        public bool HasFriendOver(int slotsDone, int dayInSlot)
+        {
+            int age = AgeAt(slotsDone);
+            return age >= FamilyRules.FriendFromAge && age < FamilyRules.FriendBelowAge
+                && (slotsDone - BornSlot) % SlotsPerYear == 0 && dayInSlot == BirthdayInSlot;
+        }
+
         /// <summary>그 칸의 월급날에 받는 부모급여예요. 0세 100만, 1세 50만, 그 뒤 0 (결정 437·480).</summary>
         public int Benefit(int slotsDone)
         {

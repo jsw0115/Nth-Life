@@ -103,6 +103,12 @@ namespace NthLife.Life
         /// <summary>자녀 수 상한. 초안 (결정 446).</summary>
         public const int MaxChildren = 3;
 
+        /// <summary>생일에 친구가 놀러 오는 나이예요: 이 나이부터 (초안. 0~1살은 아기예요).</summary>
+        public const int FriendFromAge = 2;
+
+        /// <summary>이 나이가 되면 생일 친구가 안 와요: 자녀가 집에 없어요 (초안).</summary>
+        public const int FriendBelowAge = 20;
+
         /// <summary>자녀가 결혼하는 나이. 초안 (결정 447).</summary>
         public const int ChildMarryAge = 30;
 

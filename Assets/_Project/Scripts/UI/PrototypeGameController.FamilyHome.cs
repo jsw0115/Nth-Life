@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using NthLife.Core;
 using NthLife.Life;
 using UnityEngine;
 
@@ -8,13 +9,13 @@ namespace NthLife.UI
 {
     /// <summary>
     /// 결혼 뒤의 카드와 그림이에요 (게시판 3-3-4·3-3-5·70·3-3-7, 설계 13장): 결혼식 그림, 아기 계획, 태어나는 그림,
-    /// "집이 좁아졌어요" 카드, 명절 손님.
+    /// "집이 좁아졌어요" 카드, 명절·생일 손님.
     /// </summary>
     public sealed partial class PrototypeGameController
     {
         private const int ParentVisitUntil = 60; // 내가 이 나이 전까지 부모님이 명절에 와요 (초안)
 
-        private bool _holiday; // 지금 명절 손님을 세웠는지 (저장하지 않아요)
+        private (bool holiday, int birthday) _visit; // 지금 세운 손님의 날 (저장하지 않아요)
 
         private bool PlanCardDue => _finance != null && _finance.Family.PlanDue
             && _finance.Family.CanHaveChild(_session.Age);
@@ -98,7 +99,7 @@ namespace NthLife.UI
         private PixelLook Look(string name, string gender, string stage) =>
             _grade.Map.LookOf(new FamilyMember { Name = name, Gender = gender, Stage = stage });
 
-        // ---- 명절 손님 (3-3-7) ----------------------------------------------------------------
+        // ---- 명절·생일 손님 (3-3-7) -----------------------------------------------------------
 
         /// <summary>설(2월 1~3일)과 추석(9월 14~16일)이에요 (초안).</summary>
         public static bool IsHolidayDate(int month, int day) =>
@@ -119,27 +120,53 @@ namespace NthLife.UI
             }
         }
 
+        // 오늘 손님이 오는 날이에요. birthday는 친구가 오는 생일의 날 번호이고(1부터) 아니면 0이에요.
+        private (bool holiday, int birthday) Visit =>
+            (IsHoliday, BirthdayChildren().Any() ? ShownDay.day : 0);
+
         private void ShowHolidayVisit()
         {
-            if (IsHoliday != _holiday)
+            if (Visit != _visit)
             {
-                _holiday = !_holiday;
                 ShowFamilyAtHome();
             }
         }
 
-        // 명절에는 독립한 자녀가 오고, 따로 살면 부모님도 와요. 집의 가족 자리(4곳)까지만이에요.
-        private IEnumerable<FamilyMember> Visitors()
+        private IEnumerable<Child> BirthdayChildren()
         {
-            var visitors = new List<FamilyMember>();
-            if (!IsHoliday)
+            if (_finance == null || _loop?.Slot == null)
             {
-                return visitors;
+                return Enumerable.Empty<Child>();
             }
 
-            visitors.AddRange(_finance.Family.Children.Where(c => c.AgeAt(_session.SlotsDone) >= AdultAge)
-                .Select(ChildMember));
-            if (_finance.Housing.Stage != HomeStage.Parents && _session.Age < ParentVisitUntil)
+            int day = ShownDay.day;
+            return _finance.Family.Children.Where(c => c.HasFriendOver(_session.SlotsDone, day));
+        }
+
+        // 생일 아이의 친구예요. 아이와 성별·학교 모습이 같고(초안), 이름은 아이마다 늘 같아요. 게임 난수는 안 써요.
+        private FamilyMember FriendMember(Child child)
+        {
+            FamilyMember friend = ChildMember(child);
+            var random = new SystemRandom(Partner.Seed($"friend:{child.Name}:{child.BornSlot}"));
+            friend.Name = ChildNames.Pick(random, 1, TakenNames())[0];
+            friend.MySkin = false;
+            return friend;
+        }
+
+        // 명절에는 독립한 자녀가 오고 따로 살면 부모님도 와요. 생일에는 아이 친구가 와요. 앞에서부터 집의 가족 자리
+        // (4곳)까지만 서서, 함께 사는 가족이 먼저이고 겹친 날에는 친구가 부모님보다 먼저예요 (초안).
+        private IEnumerable<FamilyMember> Visitors()
+        {
+            bool holiday = IsHoliday;
+            var visitors = new List<FamilyMember>();
+            if (holiday)
+            {
+                visitors.AddRange(_finance.Family.Children.Where(c => c.AgeAt(_session.SlotsDone) >= AdultAge)
+                    .Select(ChildMember));
+            }
+
+            visitors.AddRange(BirthdayChildren().Select(FriendMember));
+            if (holiday && _finance.Housing.Stage != HomeStage.Parents && _session.Age < ParentVisitUntil)
             {
                 visitors.Add(new FamilyMember { Name = "아버지", Gender = "male", Stage = "parent" });
                 visitors.Add(new FamilyMember { Name = "어머니", Gender = "female", Stage = "parent" });
