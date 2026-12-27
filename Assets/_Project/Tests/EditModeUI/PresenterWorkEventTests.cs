@@ -437,13 +437,13 @@ namespace NthLife.UI.Tests
             Assert.That(lines[2], Is.EqualTo("오피스텔: 보증금이 10,000,000원 모자라요"), "못 고르는 까닭");
             string[] near = WorkEventPresenter.MoveCard(housing, 6_995_000, stage => { }).Message.Split('\n');
             Assert.That(near[2], Is.EqualTo("오피스텔: 보증금이 3,005,000원 모자라요"), "모자란 돈 그대로예요");
-            string rich = WorkEventPresenter.MoveCard(housing, 10_000_000, stage => { }).Message.Split('\n')[2];
-            Assert.That(rich, Does.Contain("· 보증금 10,000,000원 ·"), "이사 카드의 보증금도 전체 숫자예요");
+            WorkCardData rich = WorkEventPresenter.MoveCard(housing, 10_000_000, stage => { });
+            Assert.That(rich.Message, Does.Contain("· 보증금 10,000,000원 ·"), "이사 카드의 보증금도 전체 숫자예요");
             card.Buttons[1].Click();
             Assert.That(picked, Is.EqualTo(HomeStage.OneRoom));
             card.Buttons[0].Click();
             Assert.That(picked, Is.EqualTo(HomeStage.Parents));
-            Assert.That(WorkEventPresenter.MoveCard(housing, 10_000_000, stage => { }).Buttons[2].Enabled, Is.True);
+            Assert.That(rich.Buttons[2].Enabled, Is.True);
         }
 
         // 집 사기 카드: 집값, 계약금·대출, 월 상환액·기간, 금리·신용 등급, [사기][그만두기] (H15, 결정 460).
