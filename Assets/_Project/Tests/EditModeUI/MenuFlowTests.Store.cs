@@ -175,6 +175,23 @@ namespace NthLife.UI.Tests
             }
         }
 
+        [Test] // 연말 결산 화면에서 온 답도 지급하고 저장하고, 결산을 덮지 않아요.
+        public void LatePurchaseAtYearEndKeepsTheYearEndScreen()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            play.Year();
+            using (TownRig rig = TownRig.AtYearEnd(play, null))
+            {
+                LateStore store = AskForSuit(rig);
+                rig.Call("ShowYearEnd");
+                string before = Message(rig);
+                store.Buys[0](SuitTransaction);
+                Assert.That(Message(rig), Is.EqualTo(before));
+                Assert.That(CardTitle(rig), Is.Null);
+                Assert.That(rig.Reload().Data.account.closet.owned, Does.Contain(SuitId));
+            }
+        }
+
         [Test] // 답이 오기 전에 상품 카드를 다시 열었으면 그 카드를 새로 그려요. 산 옷에 [사기]가 남지 않아요.
         public void LatePurchaseRefreshesTheReopenedProductCard()
         {
