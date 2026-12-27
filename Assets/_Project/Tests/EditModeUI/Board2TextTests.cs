@@ -92,14 +92,14 @@ namespace NthLife.UI.Tests
             SchoolLifeSession school = Enrolled(4, out UniversitySession univ);
             TermBillScreenData paid = Presenter(school, univ).TermBill((t, l) => { });
             Assert.That(paid.Lines.Select(l => l.Name),
-                Is.EqualTo(new[] { "등록금", "국가장학금", "집에서 내 줘요", "낼 돈" }));
+                Is.EqualTo(new[] { "등록금", "국가장학금 (2026년 기준)", "집에서 내 줘요", "낼 돈" }));
             Assert.That(paid.Lines.Select(l => l.Text),
                 Is.EqualTo(new[] { "3,500,000원", "0원", "3,500,000원", "0원" }));
             Assert.That((paid.CashOk, paid.CashLabel, paid.LoanLabel), Is.EqualTo((true, "확인", string.Empty)));
 
             school = Enrolled(0, out univ);
             TermBillScreenData mine = Presenter(school, univ).TermBill((t, l) => { });
-            Assert.That(mine.Lines.Select(l => l.Name), Is.EqualTo(new[] { "등록금", "국가장학금", "낼 돈" }));
+            Assert.That(mine.Lines.Select(l => l.Name), Is.EqualTo(new[] { "등록금", "국가장학금 (2026년 기준)", "낼 돈" }));
         }
 
         // 생활비 대출을 켜면 버튼 글자가 바뀌고, 낼 돈이 없으면 [확인] 하나만 남아요 (게시판 21).

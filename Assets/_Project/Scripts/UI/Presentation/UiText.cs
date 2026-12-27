@@ -19,6 +19,9 @@ namespace NthLife.UI
         /// <summary>제도 안내예요 (기획서 14장, 결정 733). 어느 화면에서든 한 문장이 한 줄에 들어가요.</summary>
         public const string PolicyNotice = "게임 속 제도는 실제와 다를 수 있어요.\n실제 신청은 공식 기관에서 확인하세요.";
 
+        /// <summary>실제 제도 수치 뒤에 붙이는 기준일이에요 (기획서 14장). 게임이 정한 값에는 붙이지 않아요.</summary>
+        public const string BaseYear = "(2026년 기준)";
+
         /// <summary>밤에 집에서 자는 캐릭터의 말풍선 (결정 388, 제안 문구).</summary>
         public const string Snore = "쿨쿨";
 
@@ -480,13 +483,7 @@ namespace NthLife.UI
         /// <summary>가진 돈 칩: "₩ 152,000". 1억 이상은 "₩ 24억 9,000만"처럼 줄이고 만 원 아래는 버려요 (결정 365).</summary>
         public static string Money(long value)
         {
-            if (value < 100_000_000L)
-            {
-                return "₩ " + Number(value);
-            }
-
-            long man = value % 100_000_000L / 10_000L;
-            return "₩ " + Number(value / 100_000_000L) + "억" + (man > 0 ? " " + Number(man) + "만" : string.Empty);
+            return "₩ " + (value < 100_000_000L ? Number(value) : ManEok(value));
         }
 
         /// <summary>
@@ -501,7 +498,7 @@ namespace NthLife.UI
         }
 
         /// <summary>
-        /// 큰 돈을 짧게: "1,000만", "2억", "1억 5,000만". 만 원 아래는 버려요 ([집] 탭 보증금 글자, 구현계획_주거 H10, 제안).
+        /// 큰 돈을 짧게: "1,000만", "2억", "1억 5,000만". 만 원 아래는 버려요. 1억 이상인 돈 칩에만 써요 (결정 365).
         /// </summary>
         public static string ManEok(long value)
         {
@@ -1052,7 +1049,7 @@ namespace NthLife.UI
             string ending = ended ? EndingName(kind) : "평범한 삶";
             string rankPart = rank == ending ? string.Empty : rank + " · "; // "대표" 엔딩은 직급과 같은 말이에요 (게시판 83-8)
             return $"{entry.name} · {entry.age}세 · {ending}\n"
-                + $"{rankPart}{Money(entry.net_worth)} · {entry.family} · {PlayTime(entry.play_seconds)}";
+                + $"{rankPart}{Number(entry.net_worth)}원 · {entry.family} · {PlayTime(entry.play_seconds)}";
         }
 
         /// <summary>노후 카드의 일 이름 (결정 440).</summary>

@@ -147,7 +147,7 @@ namespace NthLife.UI
             return new WorkCardData
             {
                 Title = "아기 소식",
-                Message = $"{who} 찾아왔어요\n맞이하면 첫만남이용권을 받아요 {BaseYear}\n{UiText.PolicyNotice}",
+                Message = $"{who} 찾아왔어요\n맞이하면 첫만남이용권을 받아요 {UiText.BaseYear}\n{UiText.PolicyNotice}",
                 Picture = picture,
                 Buttons = new List<CardButton> { Button("아이를 맞이하기", accept), Button("지금은 아니에요", decline) },
             };
@@ -183,7 +183,7 @@ namespace NthLife.UI
             }
 
             string pay = UiText.Number(ParentalLeave.MonthlyPay(salary, 1));
-            string message = $"쉬는 동안 월급 대신 휴직 급여를 받아요\n월 최대 {pay}원 {BaseYear}\n"
+            string message = $"쉬는 동안 월급 대신 휴직 급여를 받아요\n월 최대 {pay}원 {UiText.BaseYear}\n"
                 + "육아휴직 동안에는 회복·실적·직장 사건이 없어요\n" + UiText.PolicyNotice;
             return new WorkCardData { Title = "육아휴직", Message = message, Buttons = buttons };
         }
@@ -201,8 +201,6 @@ namespace NthLife.UI
                     Button("지금 집에 살기", stay),
                 },
             };
-
-        private const string BaseYear = "(2026년 기준)";
 
         private static string MonthsLabel(int months) => months % 12 == 0 ? $"{months / 12}년" : $"{months}개월";
 
@@ -227,7 +225,7 @@ namespace NthLife.UI
             }
 
             string money = benefit > 0 ? $"월 {UiText.Number(benefit)}원" : "끝";
-            return lines + $"\n부모급여 {money} {BaseYear}";
+            return lines + $"\n부모급여 {money} {UiText.BaseYear}";
         }
 
         private static CardButton Button(string label, Action click) => WorkEventPresenter.Button(label, click);

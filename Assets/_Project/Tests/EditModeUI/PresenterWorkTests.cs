@@ -751,6 +751,19 @@ namespace NthLife.UI.Tests
             Assert.That(UiText.Money(-5000), Is.EqualTo("₩ -5,000"));
         }
 
+        // 돈 칩은 1억 원부터만 줄이고, 앨범 같은 기록 줄은 0원·음수까지 늘 전체 숫자예요 (결정 365, MN-11).
+        [TestCase(0L, "₩ 0", "0원")]
+        [TestCase(99_999_999L, "₩ 99,999,999", "99,999,999원")]
+        [TestCase(100_000_000L, "₩ 1억", "100,000,000원")]
+        [TestCase(-5_000L, "₩ -5,000", "-5,000원")]
+        [TestCase(-100_000_000L, "₩ -100,000,000", "-100,000,000원")]
+        public void ChipShortensButRecordsDoNot(long money, string chip, string record)
+        {
+            Assert.That(UiText.Money(money), Is.EqualTo(chip));
+            var entry = new AlbumEntry { name = "하늘", age = 60, rank = "과장", net_worth = money, family = "미혼" };
+            Assert.That(UiText.AlbumText(entry), Does.Contain($"과장 · {record} · 미혼"));
+        }
+
         [Test]
         public void NumberLong()
         {

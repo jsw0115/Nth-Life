@@ -87,12 +87,13 @@ namespace NthLife.UI
 
             if (_school.Age < FinanceRules.SavingMinAge)
             {
-                return $"청년미래적금은 {FinanceRules.SavingMinAge}세부터 들 수 있어요";
+                return $"청년미래적금은 {FinanceRules.SavingMinAge}세부터 들 수 있어요 {UiText.BaseYear}";
             }
 
             return _school.Age > FinanceRules.SavingMaxAge
-                ? $"청년미래적금은 {FinanceRules.SavingMaxAge}세까지 들 수 있어요"
-                : $"청년미래적금 · {FinanceRules.SavingMonths}달 · 만기에 기여금 {FinanceRules.SavingBonusPercent}%";
+                ? $"청년미래적금은 {FinanceRules.SavingMaxAge}세까지 들 수 있어요 {UiText.BaseYear}"
+                : $"청년미래적금 · {FinanceRules.SavingMonths}달 · 만기에 기여금 "
+                    + $"{FinanceRules.SavingBonusPercent}% {UiText.BaseYear}";
         }
 
         private static string BonusText(int monthly)

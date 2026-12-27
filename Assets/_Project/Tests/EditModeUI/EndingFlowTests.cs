@@ -172,7 +172,7 @@ namespace NthLife.UI.Tests
                     "1칸 · 건강 관리", "2칸 · 취미", "3칸 · 집 쉬기", SpendingButton(rig), "5년 보내기", "돈 관리", "메뉴",
                 }));
                 Assert.That(SpendingButton(rig), Does.StartWith("생활비 100% · "));
-                Assert.That(Message(rig), Does.Contain("소득 공백").And.Contain("65세부터"));
+                Assert.That(Message(rig), Does.Contain("소득 공백").And.Contain("65세부터 연금이 나와요 (2026년 기준)"));
                 rig.Call("CloseWorkCard");
                 Assert.That((bool)rig.Call("TimeRuns"), Is.False, "노후에는 날이 흐르지 않아요");
             }

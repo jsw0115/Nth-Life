@@ -977,8 +977,8 @@ namespace NthLife.UI.Tests
         }
 
         // 엔딩 이름과 직급이 같으면 한 번만 적어요 (게시판 83-8).
-        [TestCase(nameof(EndingKind.Ceo), "하늘 · 100세 · 대표\n₩ 5억 · 미혼 · 60분 0초")]
-        [TestCase(nameof(EndingKind.HappyOld), "하늘 · 100세 · 행복한 노후\n대표 · ₩ 5억 · 미혼 · 60분 0초")]
+        [TestCase(nameof(EndingKind.Ceo), "하늘 · 100세 · 대표\n500,000,000원 · 미혼 · 60분 0초")]
+        [TestCase(nameof(EndingKind.HappyOld), "하늘 · 100세 · 행복한 노후\n대표 · 500,000,000원 · 미혼 · 60분 0초")]
         public void AlbumNamesTheSameRankOnce(string ending, string expected)
         {
             string text = UiText.AlbumText(new AlbumEntry
@@ -1645,7 +1645,7 @@ namespace NthLife.UI.Tests
             MoneyMenuView view = Build<MoneyMenuView>();
             MoneyMenuData data = presenter.Menu(MoneyTab.House, new MoneyActions());
             Assert.That(data.Rows.Single(r => r.Text.StartsWith("이사")).Buttons.Select(b => b.Label),
-                Does.Contain("오피스텔 · 보증금 1,000만").And.Contain("전세 · 보증금 2억"));
+                Does.Contain("오피스텔 · 보증금 10,000,000원").And.Contain("전세 · 보증금 200,000,000원"));
             view.Bind(data);
             AssertFits(view);
             Assert.That(finance.MoveHome(HomeStage.Jeonse), Is.True);
@@ -1654,6 +1654,32 @@ namespace NthLife.UI.Tests
             WorkCardPopup popup = Build<WorkCardPopup>();
             popup.Bind(WorkEventPresenter.MoveCard(new HousingLedger(), 99_999_999_999L, stage => { }));
             AssertCardFits(popup);
+        }
+
+        // [집] 탭의 이사·가구 버튼은 금액을 전체 숫자로 써요 (MN-11). 버튼 글자는 줄을 바꾸거나 작아지니, 넘치지도
+        // 잘리지도 않고 버튼 안에 있는지 따로 봐요. 배우자가 보태지 않은 가장 큰 보증금이에요.
+        [Test]
+        public void HousingButtonsKeepFullMoney()
+        {
+            WorkPlay play = WorkPlay.DebtThirty(borrowed: 30000000);
+            play.School.AddMoney(99_999_999_999L);
+            var finance = new FinanceSession(play.School, new FakeRandom());
+            var presenter = new MoneyPresenter(play.School, finance, () => 123_456_789L);
+            MoneyMenuView view = Build<MoneyMenuView>();
+            foreach (HomeStage stage in new[] { HomeStage.Parents, HomeStage.Officetel, HomeStage.Jeonse })
+            {
+                if (stage != finance.Housing.Stage)
+                {
+                    Assert.That(finance.MoveHome(stage), Is.True);
+                }
+
+                view.Bind(presenter.Menu(MoneyTab.House, new MoneyActions()));
+                AssertFits(view);
+                Button[] buttons = view.GetComponentsInChildren<Button>();
+                AssertTextsFitButtons(buttons);
+                Assert.That(buttons.Select(b => b.GetComponentInChildren<TMP_Text>()).Where(t => t.isTextTruncated
+                    || t.isTextOverflowing).Select(t => t.text), Is.Empty, "버튼에서 잘린 글자");
+            }
         }
 
         // 내 집 [집] 탭(이사 버튼 넷 대신 "팔아야 이사" 한 줄)과 집 사기·팔기 카드의 가장 긴 모양이 가장 작은 화면에 들어가요

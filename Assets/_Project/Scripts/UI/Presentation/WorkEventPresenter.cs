@@ -318,20 +318,19 @@ namespace NthLife.UI
             };
         }
 
-        // "오피스텔: 매달 800,000원 · 보증금 1,000만 · 쉬기 회복 +5%", 못 고르면 "오피스텔: 보증금이 300만 원 모자라요".
-        // 모자란 돈은 만 원 단위로 올려요 (버리면 그만큼 모아도 또 모자라요).
+        // "오피스텔: 매달 800,000원 · 보증금 10,000,000원 · 쉬기 회복 +5%", 못 고르면 "오피스텔: 보증금이 3,000,000원 모자라요".
         internal static string MoveLine(HomeStage stage, long shortage)
         {
             if (shortage > 0)
             {
-                return $"{UiText.HomeStageName(stage)}: 보증금이 {UiText.ManEok(shortage + 9_999L)} 원 모자라요";
+                return $"{UiText.HomeStageName(stage)}: 보증금이 {UiText.Number(shortage)}원 모자라요";
             }
 
             var parts = new List<string> { $"매달 {UiText.Number(HousingRules.MonthlyCost[(int)stage])}원" };
             long deposit = HousingRules.Deposit[(int)stage];
             if (deposit > 0)
             {
-                parts.Add($"보증금 {UiText.ManEok(deposit)}");
+                parts.Add($"보증금 {UiText.Number(deposit)}원");
             }
 
             string effect = UiText.HomeEffect(stage);

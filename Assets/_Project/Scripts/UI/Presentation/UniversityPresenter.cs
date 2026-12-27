@@ -64,7 +64,7 @@ namespace NthLife.UI
                 LivingLabel = $"생활비 대출 {Won(bill.MaxLivingLoan)} 받기",
                 LivingOffLabel = $"생활비 대출 {Won(bill.MaxLivingLoan)} 안 받기", Settle = settle,
                 MixLabel = bill.MustBorrowTuition && _session.Money > 0 ? "섞어 내기 · 나머지만 대출" : string.Empty,
-                LoanNote = $"대출은 연 {UniversityRules.LoanRate * 100:0.0}% 이자 · 취업한 뒤 해마다 연봉에서 갚아요\n"
+                LoanNote = $"대출은 연 {UniversityRules.LoanRate * 100:0.0}% 이자 {UiText.BaseYear} · 취업한 뒤 해마다 연봉에서 갚아요\n"
                     + UiText.PolicyNotice,
                 Mix = mix ?? (living => { }),
             };
@@ -79,7 +79,7 @@ namespace NthLife.UI
         private static void AddBillLines(List<BillLine> lines, TermBill bill)
         {
             lines.Add(Line("등록금", bill.Tuition));
-            lines.Add(Line("국가장학금", bill.Scholarship));
+            lines.Add(Line("국가장학금 " + UiText.BaseYear, bill.Scholarship));
             if (bill.FamilyHelp > 0)
             {
                 lines.Add(Line("집에서 내 줘요", bill.FamilyHelp));

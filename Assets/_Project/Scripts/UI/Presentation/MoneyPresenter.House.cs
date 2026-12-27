@@ -46,7 +46,7 @@ namespace NthLife.UI
                 Furniture pick = item;
                 long price = HousingRules.FurniturePrice[(int)item];
                 bool has = housing.Has(item);
-                string label = $"{UiText.FurnitureName(item)} {(has ? "있음" : UiText.ManEok(price))}";
+                string label = $"{UiText.FurnitureName(item)} {(has ? "있음" : UiText.Number(price) + "원")}";
                 buttons.Add(Gated(label, () => a.BuyFurniture(pick), !has && _school.Money >= price));
             }
 
@@ -60,7 +60,7 @@ namespace NthLife.UI
             data.Rows.Add(Row(MoveText(housing), MoveButtons(housing, a)));
             if (SubsidyShown(housing))
             {
-                data.Rows.Add(Row($"청년월세 지원 남은 {housing.SubsidyLeft}달"));
+                data.Rows.Add(Row($"청년월세 지원 남은 {housing.SubsidyLeft}달 {UiText.BaseYear}"));
             }
 
             AddLoanRow(data, housing);
@@ -155,7 +155,7 @@ namespace NthLife.UI
         private static string MoveText(HousingLedger housing)
         {
             return housing.Deposit > 0
-                ? $"이사 · 맡긴 보증금 {UiText.ManEok(housing.Deposit)}은 나갈 때 돌려받아요"
+                ? $"이사 · 맡긴 보증금 {UiText.Number(housing.Deposit)}원은 나갈 때 돌려받아요"
                 : "이사 · 보증금은 나갈 때 돌려받아요";
         }
 
@@ -180,7 +180,7 @@ namespace NthLife.UI
         {
             long deposit = housing.MyNeed(stage); // 배우자가 보탠 몫은 빼요 (결정 470)
             string name = UiText.HomeStageName(stage);
-            return deposit > 0 ? $"{name} · 보증금 {UiText.ManEok(deposit)}" : name;
+            return deposit > 0 ? $"{name} · 보증금 {UiText.Number(deposit)}원" : name;
         }
 
         // 청년월세는 월세 사는 나이(19~34세)에 남은 달이 있을 때만 보여요 (결정 463).

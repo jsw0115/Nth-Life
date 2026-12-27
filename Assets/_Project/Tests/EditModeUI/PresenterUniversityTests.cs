@@ -135,7 +135,7 @@ namespace NthLife.UI.Tests
             TermBill bill = _univ.CurrentBill();
             SetMoney(0);
             TermBillScreenData data = _presenter.TermBill((tuition, living) => { });
-            Assert.That(data.Lines.Select(line => line.Name), Is.EqualTo(new[] { "등록금", "국가장학금", "낼 돈" }));
+            Assert.That(data.Lines.Select(line => line.Name), Is.EqualTo(new[] { "등록금", "국가장학금 (2026년 기준)", "낼 돈" }));
             Assert.That(data.Lines.Select(line => line.Amount), Is.EqualTo(new[] { bill.Tuition, bill.Scholarship, bill.NetTuition }));
             Assert.That(data.CashOk, Is.False);
             Assert.That(data.CashNotice, Is.EqualTo("돈이 모자라 대출로 내요"));
@@ -143,6 +143,7 @@ namespace NthLife.UI.Tests
             Assert.That(data.CashLabel, Is.EqualTo("현금으로 내기"));
             Assert.That(data.LivingLabel, Is.EqualTo("생활비 대출 2,000,000원 받기"));
             Assert.That(data.LoanNote, Does.EndWith(UiText.PolicyNotice), "제도 안내 (결정 733)");
+            Assert.That(data.LoanNote, Does.Contain("연 1.7% 이자 (2026년 기준) ·"), "금리의 기준일 (AC-11)");
             SetMoney(30000000);
             Assert.That(_presenter.TermBill((tuition, living) => { }).CashOk, Is.True);
         }
@@ -153,7 +154,7 @@ namespace NthLife.UI.Tests
             Enroll("female", 1); // 낼 돈이 남고 집에서 주는 돈은 없어요 (결정 659)
             TermBillScreenData data = GradedBill();
             Assert.That(data.Lines.Select(line => line.Name),
-                Is.EqualTo(new[] { "등록금", "국가장학금", "성적 장학금", "낼 돈" }));
+                Is.EqualTo(new[] { "등록금", "국가장학금 (2026년 기준)", "성적 장학금", "낼 돈" }));
             Assert.That(data.Lines[2].Amount, Is.EqualTo(UniversityRules.MeritScholarship));
         }
 

@@ -118,14 +118,14 @@ namespace NthLife.UI.Tests
             Assert.That(data.Rows[0].Text, Is.EqualTo("지금 본가 · 매달 0원 · 체력 −1/달"));
             MoneyRow move = data.Rows.Single(r => r.Text.StartsWith("이사"));
             Assert.That(move.Buttons.Select(b => b.Label),
-                Is.EqualTo(new[] { "원룸 월세", "오피스텔 · 보증금 1,000만", "전세 · 보증금 2억" }));
+                Is.EqualTo(new[] { "원룸 월세", "오피스텔 · 보증금 10,000,000원", "전세 · 보증금 200,000,000원" }));
             Assert.That(move.Buttons.Select(b => b.Enabled), Is.EqualTo(new[] { true, false, false }));
-            Assert.That(data.Rows.Select(r => r.Text), Does.Contain("청년월세 지원 남은 24달"));
+            Assert.That(data.Rows.Select(r => r.Text), Does.Contain("청년월세 지원 남은 24달 (2026년 기준)"));
             Assert.That(data.Rows.Select(r => r.Text), Does.Contain("신용 3등급 · 제때 갚은 달 0/12"));
             MoneyRow interior = data.Rows.Single(r => r.Text.StartsWith("인테리어"));
             Assert.That(interior.Text, Is.EqualTo("인테리어 · 하나마다 쉬기 회복 +5%"));
             Assert.That(interior.Buttons.Select(b => b.Label),
-                Is.EqualTo(new[] { "침대 100만", "소파 50만", "조명 20만" }));
+                Is.EqualTo(new[] { "침대 1,000,000원", "소파 500,000원", "조명 200,000원" }));
             Assert.That(interior.Buttons.Any(b => b.Enabled), Is.False, "돈이 없어요");
             Assert.That(data.Notice, Does.Contain("생활비(월급의 70%) 안"));
         }
@@ -141,7 +141,8 @@ namespace NthLife.UI.Tests
             MoneyMenuData data = _presenter.Menu(MoneyTab.House, new MoneyActions { BuyFurniture = picked.Add });
             MoneyRow row = data.Rows.Single(r => r.Text.StartsWith("인테리어"));
 
-            Assert.That(row.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "침대 100만", "소파 있음", "조명 20만" }));
+            Assert.That(row.Buttons.Select(b => b.Label),
+                Is.EqualTo(new[] { "침대 1,000,000원", "소파 있음", "조명 200,000원" }));
             Assert.That(row.Buttons.Select(b => b.Enabled), Is.EqualTo(new[] { false, false, true }));
             row.Buttons[2].Click();
             Assert.That(picked, Is.EqualTo(new[] { Furniture.Lamp }));
@@ -198,7 +199,7 @@ namespace NthLife.UI.Tests
             MoneyRow move = Menu(MoneyTab.House).Rows.Single(r => r.Text.StartsWith("이사"));
 
             Assert.That(move.Buttons.Select(b => b.Label),
-                Is.EqualTo(new[] { "본가", "원룸 월세", "전세 · 보증금 1억 9,000만" }));
+                Is.EqualTo(new[] { "본가", "원룸 월세", "전세 · 보증금 190,000,000원" }));
         }
 
         // 오피스텔에 살면 그 버튼은 없고 [본가]가 있어요. 쉬기 회복은 단계의 퍼센트 그대로예요 (결정 456).
@@ -213,7 +214,7 @@ namespace NthLife.UI.Tests
             Assert.That(data.Rows[0].Text, Is.EqualTo("지금 오피스텔 · 매달 800,000원(생활비 안) · 쉬기 회복 +5%"));
             MoneyRow move = data.Rows.Single(r => r.Text.StartsWith("이사"));
             Assert.That(move.Buttons.Select(b => b.Label),
-                Is.EqualTo(new[] { "본가", "원룸 월세", "전세 · 보증금 2억" }));
+                Is.EqualTo(new[] { "본가", "원룸 월세", "전세 · 보증금 200,000,000원" }));
             Assert.That(move.Buttons.Select(b => b.Enabled), Is.EqualTo(new[] { true, true, false }));
         }
 
@@ -380,7 +381,20 @@ namespace NthLife.UI.Tests
 
             MoneyRow join = data.Rows.Single(r => r.Buttons.Count == 5);
             Assert.That(join.Buttons.All(b => !b.Enabled), Is.True);
-            Assert.That(join.Text, Does.Contain("19세"));
+            Assert.That(join.Text, Does.Contain("19세").And.EndWith("(2026년 기준)"));
+        }
+
+        // 청년미래적금의 나이·기간·기여금은 실제 제도 수치라 기준일을 붙여요 (AC-11, 기획서 8장).
+        [TestCase(1)]
+        [TestCase(8)]
+        [TestCase(20)]
+        public void SavingJoinRowShowsBaseYear(int leaveYears)
+        {
+            Begin(leaveYears, 5_000_000);
+
+            MoneyRow join = Menu(MoneyTab.Saving).Rows.Single(r => r.Buttons.Count == 5);
+
+            Assert.That(join.Text, Does.EndWith("(2026년 기준)"));
         }
 
         [Test]
