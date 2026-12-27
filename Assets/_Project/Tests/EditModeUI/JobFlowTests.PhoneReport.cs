@@ -12,6 +12,11 @@ namespace NthLife.UI.Tests
     {
         private const string ReportTitle = "모의 투자 성적표";
 
+        private static readonly (PhotoKind, int)[] s_taken =
+        {
+            (PhotoKind.Entrance, 17), (PhotoKind.Festival, 17), (PhotoKind.Graduation, 19), (PhotoKind.FirstWork, 24),
+        };
+
         [Test] // 확인하기 전에는 이어 해도 다시 뜨고, 확인한 뒤에는 안 떠요
         public void PhoneReportShowsOnceWhenCollegeIsSkipped()
         {
@@ -89,22 +94,37 @@ namespace NthLife.UI.Tests
             }
         }
 
+        [Test] // 앱을 끄지 않고 내렸다가 돌아와도 못 본 카드는 그대로예요
+        public void PhoneReportStaysAfterBackground()
+        {
+            using (TownRig rig = SkippedCollege(true))
+            {
+                rig.Call("OnApplicationPause", true);
+                rig.Get<FakeClock>("_clock").UtcNow = TownRig.DefaultDay.AddHours(3);
+                rig.Call("OnApplicationPause", false);
+                Assert.That(EndingFlowTests.Title(rig), Is.EqualTo(ReportTitle));
+                Assert.That(rig.Get<Phone>("_phone").ReportDue, Is.True);
+            }
+        }
+
+        [Test] // 지금 값과 수익률은 시작 금액과 따로 적어요
+        public void PhoneReportTellsValueAndRate()
+        {
+            Assert.That(PhonePresenter.Report(1_230_000, () => { }).Message,
+                Does.Contain(UiText.Won(1_230_000)).And.Contain("(+23%)"));
+        }
+
         [TestCase(0, "")]
         [TestCase(1, "입학 17살")]
         [TestCase(4, "축제 17살,졸업 19살,첫 출근 24살")]
         public void FinalScreenShowsLastThreePhotos(int count, string expected)
         {
-            var taken = new[]
-            {
-                (PhotoKind.Entrance, 17), (PhotoKind.Festival, 17), (PhotoKind.Graduation, 19),
-                (PhotoKind.FirstWork, 24),
-            };
             using (TownRig rig = TownRig.AtAcademy())
             {
                 var phone = new Phone(new FakeRandom());
                 rig.Set("_phone", phone);
                 rig.Call("SkipPastPhotos"); // 저장할 때 입학 사진이 저절로 남지 않게 해요
-                foreach ((PhotoKind kind, int age) in taken.Take(count))
+                foreach ((PhotoKind kind, int age) in s_taken.Take(count))
                 {
                     phone.AddPhoto(kind, age);
                 }

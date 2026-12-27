@@ -160,8 +160,8 @@ namespace NthLife.UI
         }
 
         /// <summary>마무리 화면의 사진 세 장(가장 늦게 남긴 것)이에요.</summary>
-        public static List<PhonePicture> FinalPictures(Phone phone) =>
-            Album(phone).Pictures.Skip(Math.Max(0, phone.Photos.Count - 3)).ToList();
+        public static List<PhonePicture> FinalPictures(Phone phone) => phone == null ? new List<PhonePicture>()
+            : Album(phone).Pictures.Skip(Math.Max(0, phone.Photos.Count - 3)).ToList();
 
         /// <summary>학생 생활이 끝날 때 한 번 보는 모의 투자 성적표 카드예요 (게시판 3-5-3).</summary>
         public static WorkCardData Report(long value, Action confirm) => new WorkCardData

@@ -11,7 +11,7 @@ namespace NthLife.UI
     /// </summary>
     public sealed class FinalView : ScreenView
     {
-        private const float PhotoHeight = 80f;
+        private const float PhotoHeight = 80f; // 마무리 화면 사진 높이 (초안)
 
         private static readonly TextAlignmentOptions s_center = TextAlignmentOptions.Center;
 
@@ -62,7 +62,6 @@ namespace NthLife.UI
                 _gaugeNames[i].text = data.Gauges[i].Name;
                 _gaugeValues[i].text = data.Gauges[i].Value.ToString();
             }
-
             ShowHistory(data.History);
             _tour.gameObject.SetActive(data.CanTour);
             ScrollToTop();
