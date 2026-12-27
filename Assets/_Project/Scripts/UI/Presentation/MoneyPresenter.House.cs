@@ -32,7 +32,7 @@ namespace NthLife.UI
             CreditGrade credit = housing.Credit;
             data.Rows.Add(Row($"신용 {credit.Grade}등급 · 제때 갚은 달 {credit.Streak}/{HousingRules.OnTimeMonths}"));
             data.Rows.Add(Row("인테리어 · 나중에 열려요"));
-            data.Notice = $"월세·관리비는 생활비(월급의 {WorkRules.LivingPercent}%) 안에서 나가요";
+            data.Notice = $"월세·관리비는 생활비(월급의 {WorkRules.LivingPercent}%) 안에서 나가요\n{UiText.PolicyNotice}";
         }
 
         // 본가·월세·전세: 이사 버튼, 청년월세, 전세 대출, 집값과 [사기].

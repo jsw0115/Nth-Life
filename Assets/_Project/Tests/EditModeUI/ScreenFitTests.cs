@@ -178,7 +178,29 @@ namespace NthLife.UI.Tests
         }
 
         [Test]
-        public void StartScreenFits() => AssertFits(Build<StartView>());
+        public void StartScreenFits()
+        {
+            StartView view = Build<StartView>();
+            AssertFits(view);
+            Assert.That(view.GetComponentsInChildren<TMP_Text>().Any(t => t.text.EndsWith(UiText.PolicyNotice)));
+        }
+
+        [Test] // 저장된 씬의 시작 화면에도 제도 안내가 있어요 (결정 733)
+        public void SavedStartScreenShowsThePolicyNotice()
+        {
+            Scene scene = EditorSceneManager.OpenPreviewScene("Assets/_Project/Scenes/Main.unity");
+            try
+            {
+                StartView saved = scene.GetRootGameObjects()
+                    .SelectMany(root => root.GetComponentsInChildren<StartView>(true)).First();
+                TMP_Text[] texts = saved.GetComponentsInChildren<TMP_Text>(true);
+                Assert.That(texts.Any(t => t.text.EndsWith(UiText.PolicyNotice)));
+            }
+            finally
+            {
+                EditorSceneManager.ClosePreviewScene(scene);
+            }
+        }
 
         [Test]
         public void TownAtGraduationFits()

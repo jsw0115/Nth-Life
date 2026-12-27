@@ -168,6 +168,15 @@ namespace NthLife.UI.Tests
             Assert.That(card.Message, Does.Contain("버전 1.2.3").And.Not.Contain("강제 야근"), "없어진 설정이에요");
         }
 
+        [Test] // 언제든 다시 볼 수 있게 설정에도 제도 안내가 있어요 (기획서 14장, 결정 733)
+        public void SettingsCardShowsThePolicyNotice()
+        {
+            WorkCardData card = MenuPresenter.Settings(new SettingsData(), key => { }, s_none, "1.2.3");
+            Assert.That(card.Message, Does.EndWith(UiText.PolicyNotice));
+            Assert.That(UiText.PolicyNotice,
+                Is.EqualTo("게임 속 제도는 실제와 다를 수 있어요.\n실제 신청은 공식 기관에서 확인하세요."));
+        }
+
         // 켜진 것만 주요 색이고 꺼진 것은 보통 색이에요 (게시판 37).
         [Test]
         public void SettingsColorsFollowTheValues()

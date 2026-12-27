@@ -142,6 +142,7 @@ namespace NthLife.UI.Tests
             Assert.That(data.LoanLabel, Is.EqualTo("등록금 대출로 내기"));
             Assert.That(data.CashLabel, Is.EqualTo("현금으로 내기"));
             Assert.That(data.LivingLabel, Is.EqualTo("생활비 대출 2,000,000원 받기"));
+            Assert.That(data.LoanNote, Does.EndWith(UiText.PolicyNotice), "제도 안내 (결정 733)");
             SetMoney(30000000);
             Assert.That(_presenter.TermBill((tuition, living) => { }).CashOk, Is.True);
         }

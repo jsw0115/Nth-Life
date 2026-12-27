@@ -128,6 +128,18 @@ namespace NthLife.UI.Tests
             Assert.That(data.Notice, Does.Contain("생활비(월급의 70%) 안"));
         }
 
+        // 제도가 나오는 [집]·[예금·적금] 탭에만 제도 안내가 있어요 (기획서 14장, 결정 733).
+        [Test]
+        public void PolicyNoticeIsOnHouseAndSavingTabs()
+        {
+            Begin(8, 0);
+
+            Assert.That(Menu(MoneyTab.House).Notice, Does.EndWith(UiText.PolicyNotice));
+            Assert.That(Menu(MoneyTab.Saving).Notice, Does.EndWith(UiText.PolicyNotice));
+            Assert.That(Menu(MoneyTab.Stock).Notice, Does.Not.Contain(UiText.PolicyNotice));
+            Assert.That(Menu(MoneyTab.Lottery).Notice, Does.Not.Contain(UiText.PolicyNotice));
+        }
+
         [Test]
         public void HouseTabHidesSubsidyAfter34()
         {

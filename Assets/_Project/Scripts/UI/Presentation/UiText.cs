@@ -16,6 +16,9 @@ namespace NthLife.UI
     {
         private static readonly string[] s_terms = { "1학기", "여름방학", "2학기", "겨울방학" };
 
+        /// <summary>제도 안내예요 (기획서 14장, 결정 733). 어느 화면에서든 한 문장이 한 줄에 들어가요.</summary>
+        public const string PolicyNotice = "게임 속 제도는 실제와 다를 수 있어요.\n실제 신청은 공식 기관에서 확인하세요.";
+
         /// <summary>밤에 집에서 자는 캐릭터의 말풍선 (결정 388, 제안 문구).</summary>
         public const string Snore = "쿨쿨";
 

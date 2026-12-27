@@ -108,7 +108,7 @@ namespace NthLife.UI
             return new WorkCardData
             {
                 Title = "설정",
-                Message = $"누르면 켜고 꺼요\n버전 {version}",
+                Message = $"누르면 켜고 꺼요\n버전 {version}\n{UiText.PolicyNotice}",
                 Buttons = buttons,
             };
         }

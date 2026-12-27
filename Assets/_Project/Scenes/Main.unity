@@ -80325,7 +80325,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\uC5B4\uB5A4 \uC9D1\uC5D0\uC11C \uD0DC\uC5B4\uB0A0\uC9C0\uB294 \uC2DC\uC791\uD560 \uB54C \uC815\uD574\uC838\uC694"
+  m_text: "\uC5B4\uB5A4 \uC9D1\uC5D0\uC11C \uD0DC\uC5B4\uB0A0\uC9C0\uB294 \uC2DC\uC791\uD560 \uB54C \uC815\uD574\uC838\uC694\n\uAC8C\uC784 \uC18D \uC81C\uB3C4\uB294 \uC2E4\uC81C\uC640 \uB2E4\uB97C \uC218 \uC788\uC5B4\uC694.\n\uC2E4\uC81C \uC2E0\uCCAD\uC740 \uACF5\uC2DD \uAE30\uAD00\uC5D0\uC11C \uD655\uC778\uD558\uC138\uC694."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 80ec28cf935004a5f867f340065c218e, type: 2}
   m_sharedMaterial: {fileID: 2916381955983135580, guid: 80ec28cf935004a5f867f340065c218e, type: 2}
