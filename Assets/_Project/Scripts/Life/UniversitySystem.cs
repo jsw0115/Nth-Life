@@ -52,10 +52,13 @@ namespace NthLife.Life
         /// </summary>
         public static int Odds(string myGrade, UniversityData target, int bonusPercent, int answerAdjust)
         {
-            int baseOdds = target.junior ? JuniorOdds : BaseOdds(Rank(myGrade), Rank(target.grade));
-            int odds = baseOdds + bonusPercent + answerAdjust;
+            int odds = BaseOdds(myGrade, target) + bonusPercent + answerAdjust;
             return Math.Max(MinOdds, Math.Min(MaxOdds, odds));
         }
+
+        /// <summary>가산과 답 보정을 더하기 전의 기본 합격률(%)이에요 (결정 254·268).</summary>
+        public static int BaseOdds(string myGrade, UniversityData target) =>
+            target.junior ? JuniorOdds : BaseOdds(Rank(myGrade), Rank(target.grade));
 
         /// <summary>
         /// 학교의 대입 가산을 돌려줘요. 학교의 계열이 지원 전공의 계열과 같을 때만 더해요 (결정 316).
@@ -69,7 +72,7 @@ namespace NthLife.Life
         }
 
         /// <summary>
-        /// 합격 여부를 무작위로 정해요. 학과 면접 문제 화면이 생기기 전까지 이 판정을 써요 (설계 4-4).
+        /// 합격 여부를 무작위로 정해요. 학과 면접이 끝나면 답 보정까지 더한 합격률로 불러요 (설계 4-4).
         /// </summary>
         public static bool Admit(int odds, IRandom random)
         {

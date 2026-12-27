@@ -465,6 +465,9 @@ namespace NthLife.UI
         /// <summary>합격률이 오른 만큼: "+2%p" (게시판 73).</summary>
         public static string PercentPoint(int value) => Signed(value) + "%p";
 
+        /// <summary>재수 학원비가 모자라 혼자 공부할 때 이름 앞에 붙여요 (결정 729).</summary>
+        public const string SelfStudy = "독학 · ";
+
         /// <summary>비용: "150,000원", 0이면 "무료".</summary>
         public static string Won(long value)
         {

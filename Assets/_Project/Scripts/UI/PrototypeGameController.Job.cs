@@ -46,6 +46,7 @@ namespace NthLife.UI
                 Bank(_companyInterviewJson), Bank(_styleInterviewJson), Bank(_examOfficeJson));
             AddBank(Career.Researcher, _examResearcherJson, _jobResearcherJson);
             AddBank(Career.Civil, _examCivilJson, _jobCivilJson);
+            AddMajorBanks();
             return _quizBank.Validate();
         }
 

@@ -59,6 +59,7 @@ namespace NthLife.Life
             _choiceSystem = new ChoiceSystem(choices, rules, random);
             // 진짜 재수 해에는 알바가 없어요 (결정 724). 저장한 칸을 id로 되살리게 보기는 지우지 않고 풀에서만 빼요.
             _choiceSystem.Closed = choice => choice.id == DropoutRules.PartTimeId && RealRetake;
+            _choiceSystem.FreeWhenPoor = NeedsTuition;
             _schoolSystem = new SchoolSystem(schools);
             _effects = new EffectApplier(rules);
             Gauges = new GaugeSet(rules.start_ability, rules.start_survival);
@@ -707,7 +708,7 @@ namespace NthLife.Life
         public List<ChoiceData> OptionsAt(Place place, int slotIndex)
         {
             int inYear = slotIndex % _rules.slots_per_year;
-            return _choiceSystem.At(place, Stage, inYear).FindAll(c => ChoiceSystem.CanPay(c, Money, inYear));
+            return _choiceSystem.At(place, Stage, inYear).FindAll(c => _choiceSystem.CanTake(c, Money, inYear));
         }
 
         /// <summary>
@@ -726,7 +727,7 @@ namespace NthLife.Life
         {
             int inYear = slotIndex % _rules.slots_per_year;
             var prices = _choiceSystem.At(place, Stage, inYear)
-                .ConvertAll(choice => SlotWeight.PreviewMoney(choice.cost.money, inYear));
+                .ConvertAll(choice => SlotWeight.PreviewMoney(CostAt(choice, inYear), inYear));
             prices.RemoveAll(price => price <= 0);
             prices.Sort();
             return prices.Count == 0 ? ((int, int)?)null : (prices[0], prices[prices.Count - 1]);
@@ -746,7 +747,7 @@ namespace NthLife.Life
         {
             EnsureChoosing();
             bool here = pick != null && (pick.id == Places.FallbackId || _choiceSystem.IsAt(pick, place));
-            if (!here || !ChoiceSystem.CanPay(pick, Money, SlotInYear))
+            if (!here || !_choiceSystem.CanTake(pick, Money, SlotInYear))
             {
                 throw new ArgumentException("이 장소에서 할 수 없는 보기예요.", nameof(pick));
             }
@@ -778,8 +779,8 @@ namespace NthLife.Life
         private void PlanChoice(ChoiceData choice)
         {
             int[] before = EffectPlan.Snapshot(Gauges);
-            _effects.Apply(Gauges, choice.effects, Tendency);
-            SetPlan(before, choice.earn_money - choice.cost.money, choice.title, choice);
+            _effects.Apply(Gauges, EffectsOf(choice), Tendency);
+            SetPlan(before, choice.earn_money - CostOf(choice), choice.title, choice);
             AddRecoveryBonus(choice);
         }
 
@@ -924,7 +925,7 @@ namespace NthLife.Life
             string[] school = Stage == "high" && !IsRetakeYear && !DroppedOut
                 ? _schoolSystem.Find(EnrolledSchoolId)?.growth.abilities : null;
             List<ChoiceData> cards = _choiceSystem.DrawOptions(Stage, SlotInYear, (category, pool) =>
-                _cards.Narrow(category, pool, school, c => ChoiceSystem.CanPay(c, Money, SlotInYear)));
+                _cards.Narrow(category, pool, school, c => _choiceSystem.CanTake(c, Money, SlotInYear)));
             _cards.Remember(year, cards);
             return cards;
         }

@@ -213,10 +213,14 @@ namespace NthLife.Life
             };
         }
 
+        /// <summary>지식 문제가 합격률을 바꾸는 값(%p)이에요: 맞으면 +4, 틀리면 −3 (결정 253).</summary>
+        public static int KnowledgeAdjust(AnswerTally tally) =>
+            tally.KnownRight * KnowledgeRight + tally.KnownWrong * KnowledgeWrong;
+
         /// <summary>최종 합격률 = 표시 합격률 + 지식 문제 + 성향 문제.</summary>
         public static int FinalRate(int shownRate, AnswerTally tally)
         {
-            int rate = shownRate + tally.KnownRight * KnowledgeRight + tally.KnownWrong * KnowledgeWrong;
+            int rate = shownRate + KnowledgeAdjust(tally);
             return Clamp(rate + tally.StyleMatch * StyleMatch + tally.StyleMiss * StyleMiss);
         }
 
@@ -233,6 +237,17 @@ namespace NthLife.Life
 
         /// <summary>면접 지식 문제의 난이도 목록. 길이는 면접 문항 수 − 1이에요 (면접 설계 2장).</summary>
         public static IReadOnlyList<string> KnowledgeDifficulties(string grade) => s_knowledge[IndexOf(grade)];
+
+        /// <summary>
+        /// 대학 학과 면접의 난이도 목록이에요 (면접 설계 2장). 등급은 지원한 대학의 등급이고, 전공 문제만 나와서 성향 문제 자리도
+        /// 전공 문제예요. 그 자리의 난이도는 S 어려움, A·B 보통, C~E 쉬움이에요.
+        /// </summary>
+        public static IReadOnlyList<string> MajorDifficulties(string grade)
+        {
+            int index = IndexOf(grade);
+            string last = index == 0 ? "hard" : index < 3 ? "normal" : "easy";
+            return new List<string>(s_knowledge[index]) { last };
+        }
 
         /// <summary>회사 특화 문제 난이도 (면접 설계 2장).</summary>
         public static string CompanyDifficulty(string grade)

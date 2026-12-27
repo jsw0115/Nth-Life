@@ -113,6 +113,8 @@ namespace NthLife.UI
         public string GradeText { get; set; } = string.Empty;
         /// <summary>합격률 글자 ("합격률 63%").</summary>
         public string OddsText { get; set; } = string.Empty;
+        /// <summary>학과 면접의 문항 수와 보기 수 ("면접 4문항 · 보기 4개").</summary>
+        public string InterviewText { get; set; } = string.Empty;
         /// <summary>눌렀을 때 (지원).</summary>
         public Action Pick { get; set; } = () => { };
     }
@@ -145,6 +147,10 @@ namespace NthLife.UI
         public string JuniorText { get; set; } = string.Empty;
         /// <summary>전문대에 아직 지원할 수 있는지. 떨어지면 재수 전까지 닫혀요.</summary>
         public bool JuniorOpen { get; set; } = true;
+        /// <summary>재수 횟수와 학원비 안내. 전문대 안내 아랫줄이에요 (결정 728·729).</summary>
+        public string RetakeText { get; set; } = string.Empty;
+        /// <summary>재수할 수 있는지. 두 번을 다 쓰면 [재수]가 사라져요.</summary>
+        public bool CanRetake { get; set; } = true;
         /// <summary>전문대에 지원할 때.</summary>
         public Action Junior { get; set; } = () => { };
     }

@@ -571,9 +571,9 @@ namespace NthLife.UI
         {
             return new ChoiceCardData
             {
-                Title = choice.title,
+                Title = _session.IsSelfStudy(choice) ? UiText.SelfStudy + choice.title : choice.title,
                 CategoryKey = UiText.CategoryOf(choice),
-                Cost = UiText.Won(-_session.SlotMoney(-choice.cost.money)),
+                Cost = UiText.Won(-_session.SlotMoney(-_session.CostOf(choice))),
                 Effect = CardEffect(choice),
                 Enabled = enabled,
                 Pick = () => pick(choice),
@@ -586,7 +586,7 @@ namespace NthLife.UI
         // 게이지 효과 뒤에 합격률 효과(게시판 73)와 버는 돈(게시판 20)을 붙여요. 게이지가 안 바뀌면 그것만 적어요.
         private string CardEffect(ChoiceData choice)
         {
-            string effect = EffectText(choice.effects, _session.SlotInYear);
+            string effect = EffectText(_session.EffectsOf(choice), _session.SlotInYear);
             int chance = HiringRules.ChoiceBonus(choice.id, CareerYears);
             effect = With(effect, chance == 0 ? null : $"{HireRate} {UiText.PercentPoint(chance)}");
             int earn = _session.SlotMoney(choice.earn_money);

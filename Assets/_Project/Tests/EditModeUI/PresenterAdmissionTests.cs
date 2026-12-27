@@ -312,7 +312,96 @@ namespace NthLife.UI.Tests
             _admission.ApplyJuniorCollege();
             PathPickScreenData data = _presenter.PathPick((university, major) => { }, () => { });
             Assert.That(data.JuniorOpen, Is.False);
-            Assert.That(data.JuniorText, Does.Contain("불합격"));
+            Assert.That(data.JuniorText, Does.Contain("불합격").And.Contain("재수 뒤 다시 지원"));
+        }
+
+        // 지원하기 전에 문항 수·보기 수와 재수 횟수·학원비를 알려 줘요 (화면 명세 SCR-30, 결정 728~730).
+        [Test]
+        public void PathPickTellsInterviewAndRetake()
+        {
+            Setup(TestData.GeneralHigh);
+            _admission.ChooseTrack("science");
+            _admission.ContinueToPath();
+            PathPickScreenData data = _presenter.PathPick((university, major) => { }, () => { });
+            UniversityRowData b = data.Majors[0].Universities.Single(u => u.GradeText == "B급");
+            Assert.That(b.InterviewText, Is.EqualTo("면접 4문항 · 보기 4개"));
+            Assert.That(data.JuniorText, Does.EndWith("합격률 85% · 면접 3문항 · 보기 2개"));
+            Assert.That((data.CanRetake, data.RetakeText),
+                Is.EqualTo((true, "재수는 2번 더 할 수 있어요 · 한 해 공부하면 학원비 3,000,000원")));
+        }
+
+        [Test]
+        public void AfterTwoRetakesTheButtonHides()
+        {
+            Setup(TestData.GeneralHigh, 0.99);
+            for (int i = 0; i < AdmissionSession.MaxRetakes; i++)
+            {
+                _admission.ChooseTrack("science");
+                _admission.ContinueToPath();
+                _admission.StartRetake();
+                for (int slot = 0; slot < GameCalendar.SlotsPerYear; slot++)
+                {
+                    _school.Choose(_school.BeginSlot().Affordable[0]);
+                }
+
+                _admission.FinishRetake();
+            }
+
+            _admission.ChooseTrack("science");
+            _admission.ContinueToPath();
+            PathPickScreenData data = _presenter.PathPick((university, major) => { }, () => { });
+            Assert.That((data.CanRetake, data.RetakeText), Is.EqualTo((false, "재수는 2번까지라 더 할 수 없어요")));
+            MajorOption option = _admission.MajorOptions()[0];
+            ApplyResult rejected = _admission.Apply(option.Universities[0].id, option.Major.id);
+            Assert.That(_presenter.RejectedNotice(rejected), Does.Not.Contain("재수"));
+        }
+
+        [Test]
+        public void InterviewQuizAndResultTexts()
+        {
+            Setup("school_science_high", 0.0);
+            _admission.ChooseTrack("science");
+            _admission.ContinueToPath();
+            _admission.BeginInterview("univ_b", "major_engineering", TestData.Bank(), new FakeRandom());
+            InterviewSession run = _admission.Interview;
+            QuizScreenData quiz = _presenter.InterviewQuiz(i => { }, () => { });
+            Assert.That(quiz.Header, Does.EndWith("면접 1/4 · 합격률 63%"));
+            Assert.That((quiz.HelpLabel, quiz.Options.Count), Is.EqualTo((string.Empty, 4)));
+            while (!run.Done)
+            {
+                run.Answer(run.Current.AnswerIndex);
+                run.Next();
+            }
+
+            ApplyResultScreenData data = _presenter.InterviewResult(
+                _admission.FinishInterview(), run, () => { }, () => { }, () => { });
+            Assert.That((data.Title, data.PrimaryLabel, data.SecondaryLabel), Is.EqualTo(("합격!", "다음", "")));
+            Assert.That(data.Lines, Is.EqualTo(new[]
+            {
+                "기본 합격률 60% · 학교 가산 +3%p", "4문항 가운데 4문항 맞힘 · 답 보정 +16%p", "최종 합격률 79%",
+            }));
+        }
+
+        // 재수 해의 공부 카드는 학원비를, 돈이 모자라면 독학과 절반 효과를 보여 줘요 (결정 729).
+        [Test]
+        public void RetakeStudyCardShowsTuitionOrSelfStudy()
+        {
+            Setup(TestData.GeneralHigh);
+            _school.AddRetakeYear();
+            var screens = new PrototypePresenter(_school, _rules, TestData.Schools());
+            _school.AddMoney(100_000_000);
+            Assert.That(StudyCard(screens).Cost, 
+                Is.EqualTo(UiText.Won(-_school.SlotMoney(-SchoolLifeSession.RetakeTuition))));
+            _school.AddMoney(-_school.Money);
+            ChoiceCardData alone = StudyCard(screens);
+            Assert.That((alone.Title, alone.Cost, alone.Enabled), Is.EqualTo(("독학 · study", "무료", true)));
+        }
+
+        private ChoiceCardData StudyCard(PrototypePresenter screens)
+        {
+            ChoiceData study = _school.FindChoice("test_high_study");
+            var slot = new SlotStart { Options = { study }, Affordable = { study } };
+            return screens.Choice(slot, pick => { }, () => { }).Cards.Single();
         }
     }
 }

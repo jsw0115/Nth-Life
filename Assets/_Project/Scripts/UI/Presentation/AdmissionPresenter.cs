@@ -11,7 +11,7 @@ namespace NthLife.UI
     /// 졸업 뒤 화면(진로 성향, 수능 결과, 갈 길 고르기, 입학 결과)에 보여 줄 값을 만들어요.
     /// 값을 읽기만 하고 바꾸지 않아요 (수능·대학 입학 설계 4장).
     /// </summary>
-    public sealed class AdmissionPresenter
+    public sealed partial class AdmissionPresenter
     {
         /// <summary>정정당당 문구 (설계 4-2, 결정 247).</summary>
         public const string FairPlayNotice = "이 시험은 실력으로만 결정돼요. 유료 아이템과 광고 보상은 적용되지 않아요.";
@@ -212,8 +212,10 @@ namespace NthLife.UI
             int odds = UniversitySystem.Odds(_admission.Exam.Grade, college, 0, 0);
             data.JuniorOpen = !_admission.JuniorCollegeRejected;
             data.JuniorText = data.JuniorOpen
-                ? $"{college.name} · 합격률 {odds}%"
-                : $"{college.name} · 불합격 (재수 뒤 다시 지원)";
+                ? $"{college.name} · 합격률 {odds}% · {InterviewText(college)}"
+                : $"{college.name} · 불합격{(_admission.CanRetake ? " (재수 뒤 다시 지원)" : string.Empty)}";
+            data.CanRetake = _admission.CanRetake;
+            data.RetakeText = RetakeText();
             return data;
         }
 
@@ -241,7 +243,7 @@ namespace NthLife.UI
 
         private void ApplyAdmitted(EnrollResultScreenData data)
         {
-            UniversityData university = _table.universities.First(u => u.id == _admission.EnrolledUniversityId);
+            UniversityData university = University(_admission.EnrolledUniversityId);
             MajorData major = _table.majors.FirstOrDefault(m => m.id == _admission.EnrolledMajorId);
             data.Headline = "합격!";
             data.Title = major == null ? university.name : $"{university.name} {major.name}";
@@ -261,8 +263,8 @@ namespace NthLife.UI
         /// <summary>불합격 안내 글자.</summary>
         public string RejectedNotice(ApplyResult result)
         {
-            UniversityData university = _table.universities.First(u => u.id == result.UniversityId);
-            return $"{university.name} 불합격 (합격률 {result.Odds}%). 다른 곳에 지원하거나 재수할 수 있어요";
+            string next = _admission.CanRetake ? "다른 곳에 지원하거나 재수할 수 있어요" : "다른 곳에 지원할 수 있어요";
+            return $"{University(result.UniversityId).name} 불합격 (합격률 {result.Odds}%). {next}";
         }
 
         private MajorCardData MajorCard(MajorOption option, SchoolData school, Action<string, string> apply)
@@ -290,6 +292,7 @@ namespace NthLife.UI
             return new UniversityRowData
             {
                 Name = university.name, GradeText = $"{university.grade}급", OddsText = $"합격률 {odds}%{before}",
+                InterviewText = InterviewText(university),
                 Pick = () => apply(university.id, option.Major.id),
             };
         }

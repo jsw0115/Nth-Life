@@ -34,6 +34,9 @@ namespace NthLife.Life
         /// <summary>지금 풀에서 뺄 보기예요. 거르기(SetFilter)와 따로라 다른 세션이 덮어쓰지 않아요.</summary>
         public Predicate<ChoiceData> Closed { get; set; }
 
+        /// <summary>돈이 모자라도 할 수 있는 보기예요 (재수 해의 공부: 학원비가 없으면 독학, 결정 729). null이면 없어요.</summary>
+        public Predicate<ChoiceData> FreeWhenPoor { get; set; }
+
         /// <summary>
         /// 선택지 데이터, 규칙, 무작위 수를 받아 만들어요.
         /// </summary>
@@ -97,7 +100,7 @@ namespace NthLife.Life
         /// </summary>
         public List<ChoiceData> Affordable(List<ChoiceData> options, long money, int slotInYear)
         {
-            List<ChoiceData> affordable = options.FindAll(choice => CanPay(choice, money, slotInYear));
+            List<ChoiceData> affordable = options.FindAll(choice => CanTake(choice, money, slotInYear));
             if (affordable.Count == 0)
             {
                 affordable.Add(Fallback());
@@ -135,6 +138,10 @@ namespace NthLife.Life
         {
             return SlotWeight.CeilingMoney(choice.cost.money, slotInYear) <= money;
         }
+
+        /// <summary>그 칸에 그 보기를 할 수 있는지. 비용을 낼 수 있거나, 돈이 모자라도 되는 보기예요.</summary>
+        public bool CanTake(ChoiceData choice, long money, int slotInYear) =>
+            FreeWhenPoor?.Invoke(choice) == true || CanPay(choice, money, slotInYear);
 
         /// <summary>
         /// 생존 게이지 중 가장 낮은 값이 경고 기준 미만이면 강제 휴식을 더해요.
@@ -198,7 +205,7 @@ namespace NthLife.Life
             var pool = new List<ChoiceData>();
             foreach (ChoiceData choice in AllTown())
             {
-                bool here = choice.stage == stage && CanPay(choice, money, slotInYear) && IsAt(choice, place);
+                bool here = choice.stage == stage && CanTake(choice, money, slotInYear) && IsAt(choice, place);
                 if (here && Allowed(choice, slotInYear))
                 {
                     pool.Add(choice);

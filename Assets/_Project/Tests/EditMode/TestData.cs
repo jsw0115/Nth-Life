@@ -65,6 +65,10 @@ namespace NthLife.Tests
                 QuizBank("exam_office"));
             bank.Add(Career.Researcher, QuizBank("exam_researcher"), QuizBank("job_researcher"));
             bank.Add(Career.Civil, QuizBank("exam_civil"), QuizBank("job_civil"));
+            bank.AddMajor("major_engineering", QuizBank("major_engineering"));
+            bank.AddMajor("major_natural_science", QuizBank("major_science"));
+            bank.AddMajor("major_humanities", QuizBank("major_humanities"));
+            bank.AddMajor("major_arts", QuizBank("major_arts"));
             return bank;
         }
 

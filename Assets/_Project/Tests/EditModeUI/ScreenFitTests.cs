@@ -1999,6 +1999,40 @@ namespace NthLife.UI.Tests
             }
         }
 
+        // 대학 학과 면접의 문항·정답·결과 화면이에요 (결정 730). S는 보기 5개, 전문대는 2개예요.
+        [TestCase(true)]
+        [TestCase(false)]
+        public void MajorInterviewFits(bool four)
+        {
+            AdmissionPresenter presenter = AfterSchool(80);
+            _admission.ContinueToPath();
+            MajorOption option = _admission.MajorOptions()[0];
+            if (four)
+            {
+                string university = option.Universities[0].id;
+                _admission.BeginInterview(university, option.Major.id, TestData.Bank(), new FakeRandom());
+            }
+            else
+            {
+                _admission.BeginJuniorInterview(TestData.Bank(), new FakeRandom());
+            }
+
+            InterviewSession run = _admission.Interview;
+            QuizView quiz = Build<QuizView>();
+            while (!run.Done)
+            {
+                AssertNoScroll(quiz, presenter.InterviewQuiz(i => { }, () => { }));
+                run.Answer(0);
+                AssertNoScroll(quiz, presenter.InterviewQuiz(i => { }, () => { }));
+                run.Next();
+            }
+
+            ApplyResultView result = Build<ApplyResultView>();
+            result.Bind(presenter.InterviewResult(
+                _admission.FinishInterview(), run, () => { }, () => { }, () => { }));
+            AssertFits(result);
+        }
+
         private static void AssertNoScroll(QuizView quiz, QuizScreenData data)
         {
             quiz.Bind(data);

@@ -39816,6 +39816,10 @@ MonoBehaviour:
   _jobResearcherJson: {fileID: 4900000, guid: a9c60078e11c14eceba483dfa890f005, type: 3}
   _examCivilJson: {fileID: 4900000, guid: 8efcabad721b240a091e236fbceeaf65, type: 3}
   _jobCivilJson: {fileID: 4900000, guid: 12f58326a711a4412b4fcfe38baceacf, type: 3}
+  _majorEngineeringJson: {fileID: 4900000, guid: cdb807ca9b0145d896a6710415aa58cd, type: 3}
+  _majorNaturalScienceJson: {fileID: 4900000, guid: c08d231dede54b1481a3445e633762f6, type: 3}
+  _majorHumanitiesJson: {fileID: 4900000, guid: 9f5b09f78258452993de2ca9ca9b22b6, type: 3}
+  _majorArtsJson: {fileID: 4900000, guid: 0c18cd0daba741bcbd41b1e15bf1334e, type: 3}
   _careerPick: {fileID: 1575176985}
   _companyPick: {fileID: 788937444}
   _quiz: {fileID: 1091384129}

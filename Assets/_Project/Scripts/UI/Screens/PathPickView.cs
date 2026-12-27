@@ -34,8 +34,10 @@ namespace NthLife.UI
             _data = data;
             _hud.Show(data.Hud);
             _grade.text = data.GradeText;
-            _juniorInfo.text = data.JuniorText;
+            _juniorInfo.text = string.IsNullOrEmpty(data.RetakeText)
+                ? data.JuniorText : data.JuniorText + "\n" + data.RetakeText;
             _junior.SetInteractable(data.JuniorOpen);
+            _retake.gameObject.SetActive(data.CanRetake); // 두 번을 다 쓰면 보기가 사라져요 (화면 명세 11-3)
             ShowNotice(string.Empty);
             ShowMajors();
         }
@@ -131,8 +133,14 @@ namespace NthLife.UI
         {
             ClayBox card = Ui.Box(_list, data.Name, BoxStyle.Card(UiTheme.Surface));
             Ui.Row(card, 8, 10, 12);
-            Ui.Text(card.Rect, data.Name, TextStyle.Heading(16));
-            Ui.Spacer(card.Rect);
+            RectTransform info = Ui.ColumnNode(card.Rect, "Info", 1);
+            UiFactory.Flex(info, 1f, 0f);
+            Ui.Text(info, data.Name, TextStyle.Heading(16));
+            if (!string.IsNullOrEmpty(data.InterviewText))
+            {
+                Ui.Text(info, data.InterviewText, TextStyle.Body(11, UiTheme.SubInk));
+            }
+
             Ui.Text(card.Rect, data.OddsText, TextStyle.Strong(13, UiTheme.SubInk));
             Action pick = data.Pick;
             Ui.Pressable(card).onClick.AddListener(() => pick());

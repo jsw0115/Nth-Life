@@ -103,7 +103,8 @@ namespace NthLife.UI.Tests
             ("_pendingTier", false), ("OnGenderChosen", true), ("ShowGraduation", true),
             ("_termBill", false), ("_assets", false), ("_coins", false), ("ShowWaitingSlot", true), ("_store", false),
             ("OnMenuPressed", true), ("TargetTerm", true), ("StepName", true),
-            ("get_CurrentPhoneStage", true), ("OnRetake", true),
+            ("get_CurrentPhoneStage", true), ("OnRetake", true), ("_pathPick", false), ("ShowPathPick", true),
+            ("OnApply", true), ("OnJunior", true), ("OnMajorAnswered", true), ("OnMajorNext", true),
         };
 
         /// <summary>시계를 따로 주지 않을 때 쓰는 날짜예요 (2026-12-09 수요일). 테스트가 실제 날짜에 기대지 않게 해요.</summary>
