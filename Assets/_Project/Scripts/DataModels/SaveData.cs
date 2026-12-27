@@ -69,6 +69,8 @@ namespace NthLife.DataModels
         public AdsTodayData ads_today = new AdsTodayData();
         /// <summary>광고 제거를 샀는지 (명세서 8-2, 결정 735). 예전 세이브에 없으면 false예요.</summary>
         public bool ad_removed;
+        /// <summary>첫 결제 전의 나이 안내를 봤는지 (결정 755). 나이는 적지 않아요. 예전 세이브에 없으면 false예요.</summary>
+        public bool buyer_checked;
     }
 
     /// <summary>하루 광고 횟수예요.</summary>

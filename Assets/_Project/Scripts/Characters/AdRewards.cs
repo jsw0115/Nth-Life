@@ -14,8 +14,17 @@ namespace NthLife.Characters
         void Show(Action<bool> done);
     }
 
+    /// <summary>광고 보상으로 고르는 것이에요 (결정 740).</summary>
+    public enum AdPrize
+    {
+        /// <summary>환생석.</summary>
+        Stones,
+        /// <summary>코인.</summary>
+        Coins,
+    }
+
     /// <summary>
-    /// 광고 보상 규칙이에요: 한 번에 환생석 1개, 하루 5번까지예요 (인생 초안 7장, 명세서 8-1, 결정 6·735). 광고 제거를
+    /// 광고 보상 규칙이에요: 한 번에 환생석 1개나 코인 10개, 하루 5번까지예요 (인생 초안 7장, 결정 6·735·740). 광고 제거를
     /// 산 계정도 받는 양과 횟수는 같고 광고만 안 봐요. 시험·면접·승진에는 쓰이지 않아요 (정정당당).
     /// </summary>
     public sealed class AdRewards
@@ -27,6 +36,9 @@ namespace NthLife.Characters
 
         /// <summary>한 번에 받는 환생석.</summary>
         public const int StonesPerAd = 1;
+
+        /// <summary>한 번에 받는 코인 (초안).</summary>
+        public const int CoinsPerAd = 10;
 
         private const string DateFormat = "yyyy-MM-dd";
 
@@ -50,8 +62,8 @@ namespace NthLife.Characters
             return today.Date < last.Value ? 0 : Math.Max(0, DailyCap - _account.ads_today.count);
         }
 
-        /// <summary>환생석을 주고 오늘 횟수를 세요. 오늘 몫을 다 썼으면 false예요 (저장은 부르는 쪽이 해요).</summary>
-        public bool Claim(DateTime today)
+        /// <summary>고른 보상을 주고 오늘 횟수를 세요. 오늘 몫을 다 썼으면 false예요 (저장은 부르는 쪽이 해요).</summary>
+        public bool Claim(DateTime today, AdPrize prize = AdPrize.Stones)
         {
             int left = Left(today);
             if (left == 0)
@@ -61,6 +73,12 @@ namespace NthLife.Characters
 
             _account.ads_today.date = today.ToString(DateFormat, CultureInfo.InvariantCulture);
             _account.ads_today.count = DailyCap - left + 1;
+            if (prize == AdPrize.Coins)
+            {
+                new Closet(_account.closet).Earn(CoinsPerAd);
+                return true;
+            }
+
             _account.rebirth_stones += StonesPerAd;
             return true;
         }

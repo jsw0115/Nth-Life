@@ -53,12 +53,39 @@ namespace NthLife.UI
 
         private void ShowRemoveAds(string note) => ShowOpened(StorePresenter.RemoveAds(
             Store?.Price(Purchases.RemoveAds),
-            StorePresenter.RemoveAdsButton(_saves.Data.account.ad_removed, Store != null, _saves.CanWrite), note,
+            StorePresenter.PlainButton(_saves.Data.account.ad_removed, Store != null, _saves.CanWrite), note,
             () => Guarded(() => OnBuy(Purchases.RemoveAds, StorePresenter.AdsRemoved, ShowRemoveAds)),
             () => Guarded(OpenAds)));
 
-        // 상품을 사고 결과 줄과 함께 상품 카드를 다시 열어요 (reopen).
+        private void OpenPacks() => ShowOpened(StorePresenter.Packs(
+            pack => Guarded(() => ShowPack(pack, string.Empty)), () => Guarded(OpenAds)));
+
+        private void ShowPack(CurrencyPack pack, string note) => ShowOpened(StorePresenter.Pack(
+            pack, Store?.Price(pack.Product), StorePresenter.PlainButton(false, Store != null, _saves.CanWrite), note,
+            () => Guarded(() => OnBuy(pack.Product, StorePresenter.PackThanks(pack), line => ShowPack(pack, line))),
+            () => Guarded(OpenPacks)));
+
+        // 첫 결제 전에 나이를 한 번 묻고, 상품을 산 뒤 결과 줄과 함께 상품 카드를 다시 열어요 (reopen).
         private void OnBuy(string product, string thanks, Action<string> reopen)
+        {
+            if (_saves.Data.account.buyer_checked)
+            {
+                Pay(product, thanks, reopen);
+                return;
+            }
+
+            Action cancel = () => Guarded(() => reopen(string.Empty));
+            Action agreed = () => Guarded(() =>
+            {
+                _saves.Data.account.buyer_checked = true; // 결제를 취소해도 다시 묻지 않게 바로 저장해요
+                SaveAccount();
+                Pay(product, thanks, reopen);
+            });
+            ShowOpened(StorePresenter.AskAge(agreed,
+                () => Guarded(() => ShowOpened(StorePresenter.AskGuardian(agreed, cancel))), cancel));
+        }
+
+        private void Pay(string product, string thanks, Action<string> reopen)
         {
             StoreTransaction? bought = Store.Buy(product);
             if (bought == null)
@@ -70,6 +97,7 @@ namespace NthLife.UI
             GrantResult result = Purchases.Grant(_saves.Data.account, Clothes, bought.Value, UnixNow());
             // shortcut: 진짜 스토어를 붙일 때는 저장이 된 것을 확인한 뒤에 거래를 마쳐야 해요
             SaveAccount();
+            _grade.SetCoins(_closet.Coins); // 코인 묶음이면 위쪽 코인도 바로 바뀌어요
             reopen(result == GrantResult.Rejected ? StorePresenter.NotGranted : thanks);
         }
 

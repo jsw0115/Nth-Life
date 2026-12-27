@@ -91,10 +91,11 @@ namespace NthLife.Tests
             first.Data.account.ads_today.date = "2026-12-27";
             first.Data.account.ads_today.count = 3;
             first.Data.account.ad_removed = true;
+            first.Data.account.buyer_checked = true;
             first.Commit();
             AccountData again = Loaded(memory).Data.account;
-            Assert.That((again.ads_today.date, again.ads_today.count, again.ad_removed),
-                Is.EqualTo(("2026-12-27", 3, true)));
+            Assert.That((again.ads_today.date, again.ads_today.count, again.ad_removed, again.buyer_checked),
+                Is.EqualTo(("2026-12-27", 3, true, true)));
         }
 
         [Test]

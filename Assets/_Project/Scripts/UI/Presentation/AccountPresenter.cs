@@ -19,8 +19,8 @@ namespace NthLife.UI
         /// <summary>광고를 끝까지 보지 못했을 때의 줄.</summary>
         public const string AdNotFinished = "광고를 끝까지 보지 못했어요";
 
-        /// <summary>환생석을 받은 뒤의 줄.</summary>
-        public static readonly string AdRewarded = $"환생석 {AdRewards.StonesPerAd}개를 받았어요";
+        /// <summary>광고 보상을 받은 뒤의 줄.</summary>
+        public static string AdRewarded(AdPrize prize) => PrizeName(prize) + "를 받았어요";
 
         private const string Preparing = " · 준비 중";
 
@@ -65,35 +65,57 @@ namespace NthLife.UI
                 Button("모두 지우기", confirm, ButtonKind.Danger), Button("취소", cancel, ButtonKind.Secondary),
             });
 
-        /// <summary>광고 버튼의 글자와 누를 수 있는지예요. 광고 제거를 샀으면 광고 창구가 없어도 받아요.</summary>
-        public static (string label, bool enabled) WatchButton(bool hasAds, bool removed, bool canSave, int left)
+        /// <summary>광고 보상을 못 받는 까닭이에요. 받을 수 있으면 null이에요. 광고 제거를 샀으면 광고 창구가 없어도 받아요.</summary>
+        public static string WhyNoAd(bool hasAds, bool removed, bool canSave, int left)
         {
             if (!hasAds && !removed)
             {
-                return ("광고 준비 중", false);
+                return "광고 준비 중";
             }
 
-            if (!canSave)
-            {
-                return ("지금은 받을 수 없어요", false); // 받은 환생석이 앱을 끄면 사라져요
-            }
-
-            return left == 0 ? ("오늘은 다 받았어요", false) : (removed ? "광고 없이 받기" : "광고 보기", true);
+            // 저장할 수 없으면 받은 것이 앱을 끌 때 사라져요.
+            return !canSave ? "지금은 받을 수 없어요" : left == 0 ? "오늘은 다 받았어요" : null;
         }
 
-        /// <summary>환생석 받기 카드 (화면 명세 11-8): 오늘 남은 횟수와 지금 환생석, [광고 보기][광고 제거][뒤로]예요.</summary>
-        public static WorkCardData Ads(int left, int stones, string note, (string label, bool enabled) watch,
-            Action show, Action remove, Action back)
+        /// <summary>
+        /// 환생석·코인 받기 카드 (화면 명세 11-8, 결정 740)의 글이에요: 오늘 남은 횟수와 지금 가진 환생석·코인이에요.
+        /// </summary>
+        public static string AdsMessage(int left, int stones, int coins, string note) => Head(note)
+            + $"광고 보상은 하루 {AdRewards.DailyCap}번까지예요\n오늘 {left}번 남았어요\n환생석 {stones}개 · 코인 {coins}개\n"
+            + "시험·면접·승진 결과는 바뀌지 않아요";
+
+        /// <summary>
+        /// 환생석·코인 받기 카드예요. [광고 보고 환생석][광고 보고 코인][묶음 사기][광고 제거][뒤로]이고, 못 받으면(why) 앞의
+        /// 둘 대신 까닭을 적은 꺼진 버튼 하나예요.
+        /// </summary>
+        public static WorkCardData Ads(string message, string why, bool removed, Action<AdPrize> show, Action packs,
+            Action remove, Action back)
         {
-            CardButton button = Button(watch.label, show, ButtonKind.Primary);
-            button.Enabled = watch.enabled;
-            return Card("환생석 받기", Head(note) + $"한 번에 환생석 {AdRewards.StonesPerAd}개, "
-                + $"하루 {AdRewards.DailyCap}번까지예요\n오늘 {left}번 남았어요 · 환생석 {stones}개\n시험·면접·승진 결과는 바뀌지 않아요",
-                new List<CardButton>
-                {
-                    button, Button("광고 제거", remove, ButtonKind.Secondary), Button("뒤로", back, ButtonKind.Secondary),
-                });
+            var buttons = new List<CardButton>();
+            if (why != null)
+            {
+                CardButton off = Button(why, () => { }, ButtonKind.Primary);
+                off.Enabled = false;
+                buttons.Add(off);
+            }
+            else
+            {
+                buttons.Add(PrizeButton(AdPrize.Stones, removed, show));
+                buttons.Add(PrizeButton(AdPrize.Coins, removed, show));
+            }
+
+            buttons.Add(Button("묶음 사기", packs, ButtonKind.Secondary));
+            buttons.Add(Button("광고 제거", remove, ButtonKind.Secondary));
+            buttons.Add(Button("뒤로", back, ButtonKind.Secondary));
+            return Card("환생석·코인 받기", message, buttons);
         }
+
+        private static CardButton PrizeButton(AdPrize prize, bool removed, Action<AdPrize> show) => Button(
+            removed ? PrizeName(prize) + " 받기" : "광고 보고 " + PrizeName(prize), () => show(prize),
+            ButtonKind.Primary);
+
+        private static string PrizeName(AdPrize prize) => prize == AdPrize.Coins
+            ? $"코인 {AdRewards.CoinsPerAd}개" : $"환생석 {AdRewards.StonesPerAd}개";
 
         /// <summary>앱 정보 카드: 앱 이름, 버전, 개발자, 문의 이메일, 글꼴과 [문의하기][개인정보처리방침][뒤로]예요.</summary>
         public static WorkCardData AppInfo(AppProfile app, string version, Action mail, Action privacy, Action back) =>

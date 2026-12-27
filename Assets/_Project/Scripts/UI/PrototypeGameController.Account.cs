@@ -89,31 +89,34 @@ namespace NthLife.UI
             UseFakesInEditor();
             AccountData account = _saves.Data.account;
             int left = new AdRewards(account).Left(_clock.Today);
-            ShowOpened(AccountPresenter.Ads(left, account.rebirth_stones, note,
-                AccountPresenter.WatchButton(_ads != null, account.ad_removed, _saves.CanWrite, left),
-                () => Guarded(OnWatchAd), () => Guarded(OpenRemoveAds), () => Guarded(OpenShop)));
+            ShowOpened(AccountPresenter.Ads(
+                AccountPresenter.AdsMessage(left, account.rebirth_stones, _closet.Coins, note),
+                AccountPresenter.WhyNoAd(_ads != null, account.ad_removed, _saves.CanWrite, left), account.ad_removed,
+                prize => Guarded(() => OnWatchAd(prize)), () => Guarded(OpenPacks), () => Guarded(OpenRemoveAds),
+                () => Guarded(OpenShop)));
         }
 
-        private void OnWatchAd()
+        private void OnWatchAd(AdPrize prize)
         {
             if (_saves.Data.account.ad_removed)
             {
-                AfterAd(true);
+                AfterAd(true, prize);
                 return;
             }
 
-            _ads.Show(AfterAd);
+            _ads.Show(finished => AfterAd(finished, prize));
         }
 
-        private void AfterAd(bool finished)
+        private void AfterAd(bool finished, AdPrize prize)
         {
-            bool rewarded = finished && new AdRewards(_saves.Data.account).Claim(_clock.Today);
+            bool rewarded = finished && new AdRewards(_saves.Data.account).Claim(_clock.Today, prize);
             if (rewarded)
             {
                 SaveAccount();
+                _grade.SetCoins(_closet.Coins);
             }
 
-            ShowAds(rewarded ? AccountPresenter.AdRewarded : AccountPresenter.AdNotFinished);
+            ShowAds(rewarded ? AccountPresenter.AdRewarded(prize) : AccountPresenter.AdNotFinished);
         }
     }
 }

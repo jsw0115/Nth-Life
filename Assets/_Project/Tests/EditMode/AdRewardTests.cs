@@ -8,7 +8,7 @@ using NUnit.Framework;
 namespace NthLife.Tests
 {
     /// <summary>
-    /// 보상형 광고 규칙이에요: 한 번에 환생석 1개, 하루 5번까지예요 (인생 초안 7장, 결정 6·735). 날짜는 기기 날짜예요.
+    /// 보상형 광고 규칙이에요: 한 번에 환생석 1개나 코인 10개, 하루 5번까지예요 (인생 초안 7장, 결정 6·735·740). 날짜는 기기 날짜예요.
     /// </summary>
     public sealed class AdRewardTests
     {
@@ -40,6 +40,17 @@ namespace NthLife.Tests
             Assert.That(_ads.Left(Today), Is.Zero);
             Assert.That(_ads.Claim(Today), Is.False);
             Assert.That((_account.rebirth_stones, _account.ads_today.count), Is.EqualTo((5, 5)));
+        }
+
+        // 환생석과 코인은 같은 5번을 나눠 써요 (결정 740).
+        [Test]
+        public void CoinsShareTheDailyFive()
+        {
+            Watch(4, Today);
+            Assert.That(_ads.Claim(Today, AdPrize.Coins), Is.True);
+            Assert.That((_account.rebirth_stones, _account.closet.coins), Is.EqualTo((4, 10)));
+            Assert.That(_ads.Claim(Today, AdPrize.Coins), Is.False);
+            Assert.That(_account.closet.coins, Is.EqualTo(10));
         }
 
         [Test]

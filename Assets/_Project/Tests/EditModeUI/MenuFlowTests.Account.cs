@@ -48,15 +48,32 @@ namespace NthLife.UI.Tests
                 rig.Set("_ads", new FakeRewardAds());
                 int before = rig.Saves.Data.account.rebirth_stones;
                 rig.Call("OpenShop");
-                Click(rig, "환생석 받기");
+                Click(rig, "환생석·코인 받기");
                 for (int i = 0; i < AdRewards.DailyCap; i++)
                 {
-                    Click(rig, "광고 보기");
+                    Click(rig, "광고 보고 환생석 1개");
                 }
 
                 Assert.That(CardButtonOf(rig, "오늘은 다 받았어요").interactable, Is.False);
                 AccountData saved = rig.Reload().Data.account;
                 Assert.That((saved.rebirth_stones, saved.ads_today.count), Is.EqualTo((before + 5, 5)));
+            }
+        }
+
+        [Test] // 코인을 고르면 코인 10개이고 환생석은 그대로예요 (결정 740)
+        public void AdCanGiveCoins()
+        {
+            using (TownRig rig = TownRig.AtAcademy())
+            {
+                rig.Set("_ads", new FakeRewardAds());
+                AccountData before = rig.Saves.Data.account;
+                (int stones, int coins) = (before.rebirth_stones, before.closet.coins);
+                rig.Call("OpenShop");
+                Click(rig, "환생석·코인 받기");
+                Click(rig, "광고 보고 코인 10개");
+                Assert.That(Message(rig), Does.Contain("코인 10개를 받았어요"));
+                AccountData saved = rig.Reload().Data.account;
+                Assert.That((saved.rebirth_stones, saved.closet.coins), Is.EqualTo((stones, coins + 10)));
             }
         }
 
@@ -68,8 +85,8 @@ namespace NthLife.UI.Tests
                 rig.Set("_ads", new ClosedAds());
                 int before = rig.Saves.Data.account.rebirth_stones;
                 rig.Call("OpenShop");
-                Click(rig, "환생석 받기");
-                Click(rig, "광고 보기");
+                Click(rig, "환생석·코인 받기");
+                Click(rig, "광고 보고 환생석 1개");
                 Assert.That(Message(rig), Does.Contain(AccountPresenter.AdNotFinished));
                 Assert.That(rig.Saves.Data.account.rebirth_stones, Is.EqualTo(before));
             }
@@ -84,12 +101,13 @@ namespace NthLife.UI.Tests
                 rig.Set("_ads", new ClosedAds());
                 int before = rig.Saves.Data.account.rebirth_stones;
                 rig.Call("OpenShop");
-                Click(rig, "환생석 받기");
+                Click(rig, "환생석·코인 받기");
                 Click(rig, "광고 제거");
                 Click(rig, "사기");
+                Click(rig, "만 19세 이상이에요");
                 Assert.That(CardButtonOf(rig, "이미 가졌어요").interactable, Is.False);
                 Click(rig, "뒤로");
-                Click(rig, "광고 없이 받기");
+                Click(rig, "환생석 1개 받기");
                 AccountData saved = rig.Reload().Data.account;
                 Assert.That((saved.ad_removed, saved.rebirth_stones), Is.EqualTo((true, before + 1)));
             }

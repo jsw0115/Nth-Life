@@ -62,24 +62,42 @@ namespace NthLife.UI.Tests
             Assert.That((blocked.Label, blocked.Enabled), Is.EqualTo(("지금은 지울 수 없어요", false)));
         }
 
-        [TestCase(true, false, true, 5, "광고 보기", true)]
-        [TestCase(true, false, true, 0, "오늘은 다 받았어요", false)]
-        [TestCase(false, false, true, 5, "광고 준비 중", false)]
-        [TestCase(true, false, false, 5, "지금은 받을 수 없어요", false)]
-        [TestCase(true, true, true, 5, "광고 없이 받기", true)]
-        [TestCase(false, true, true, 5, "광고 없이 받기", true)]
-        public void WatchButtonSaysWhyItIsOff(bool ads, bool removed, bool canSave, int left, string label, bool on)
+        [TestCase(true, false, true, 5, null)]
+        [TestCase(true, false, true, 0, "오늘은 다 받았어요")]
+        [TestCase(false, false, true, 5, "광고 준비 중")]
+        [TestCase(true, false, false, 5, "지금은 받을 수 없어요")]
+        [TestCase(true, true, true, 5, null)]
+        [TestCase(false, true, true, 5, null)]
+        public void AdSaysWhyItIsOff(bool ads, bool removed, bool canSave, int left, string why)
         {
-            Assert.That(AccountPresenter.WatchButton(ads, removed, canSave, left), Is.EqualTo((label, on)));
+            Assert.That(AccountPresenter.WhyNoAd(ads, removed, canSave, left), Is.EqualTo(why));
         }
 
         [Test]
         public void AdCardShowsWhatIsLeftToday()
         {
-            WorkCardData card = AccountPresenter.Ads(3, 12, "받았어요", ("광고 보기", true), s_none, s_none, s_none);
-            Assert.That(card.Title, Is.EqualTo("환생석 받기"));
-            Assert.That(card.Message, Does.StartWith("받았어요\n").And.Contain("오늘 3번 남았어요").And.Contain("환생석 12개"));
-            Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "광고 보기", "광고 제거", "뒤로" }));
+            string message = AccountPresenter.AdsMessage(3, 12, 70, "받았어요");
+            Assert.That(message, Does.StartWith("받았어요\n").And.Contain("오늘 3번 남았어요")
+                .And.Contain("환생석 12개 · 코인 70개"));
+            string log = string.Empty;
+            WorkCardData card = AccountPresenter.Ads(message, null, false, prize => log += prize + ";",
+                () => log += "P", () => log += "R", () => log += "B");
+            Assert.That(card.Title, Is.EqualTo("환생석·코인 받기"));
+            Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(new[]
+                { "광고 보고 환생석 1개", "광고 보고 코인 10개", "묶음 사기", "광고 제거", "뒤로" }));
+            card.Buttons.ForEach(button => button.Click());
+            Assert.That(log, Is.EqualTo("Stones;Coins;PRB"));
+        }
+
+        [Test] // 광고 제거를 샀으면 "광고"가 빠지고, 못 받으면 까닭을 적은 꺼진 버튼 하나예요
+        public void AdCardWithoutAdsOrReward()
+        {
+            WorkCardData removed = AccountPresenter.Ads("글", null, true, prize => { }, s_none, s_none, s_none);
+            Assert.That(removed.Buttons.Take(2).Select(b => b.Label),
+                Is.EqualTo(new[] { "환생석 1개 받기", "코인 10개 받기" }));
+            WorkCardData off = AccountPresenter.Ads("글", "광고 준비 중", false, prize => { }, s_none, s_none, s_none);
+            Assert.That(off.Buttons.Select(b => (b.Label, b.Enabled)), Is.EqualTo(new[]
+                { ("광고 준비 중", false), ("묶음 사기", true), ("광고 제거", true), ("뒤로", true) }));
         }
 
         // 값이 비면 "준비 중"이고 버튼도 꺼져 있어요. 채우면 그대로 보여요.

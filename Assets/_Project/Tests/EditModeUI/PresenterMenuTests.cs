@@ -108,7 +108,7 @@ namespace NthLife.UI.Tests
             Assert.That(card.Title, Is.EqualTo("상점"));
             Assert.That(card.Message, Does.Contain("옷장"));
             Assert.That(card.Buttons.Select(b => b.Label),
-                Is.EqualTo(new[] { "화이트 정장", "캠퍼스 룩", "환생석 받기", "구매 내역", "구매 복원", "옷장 열기", "닫기" }));
+                Is.EqualTo(new[] { "화이트 정장", "캠퍼스 룩", "환생석·코인 받기", "구매 내역", "구매 복원", "옷장 열기", "닫기" }));
             Assert.That(card.Buttons.Count, Is.LessThanOrEqualTo(WorkCardData.MaxButtons), "카드 버튼 칸 수");
             card.Buttons.ForEach(button => button.Click());
             Assert.That(log, Is.EqualTo("premium_white_suit;premium_campus;AHRCX"));
@@ -144,14 +144,48 @@ namespace NthLife.UI.Tests
         [Test]
         public void RemoveAdsCardAndHistory()
         {
-            Assert.That(StorePresenter.RemoveAdsButton(false, true, true), Is.EqualTo(("사기", true)));
-            Assert.That(StorePresenter.RemoveAdsButton(false, false, true), Is.EqualTo(("결제 준비 중", false)));
-            Assert.That(StorePresenter.RemoveAdsButton(false, true, false), Is.EqualTo(("지금은 살 수 없어요", false)));
-            Assert.That(StorePresenter.RemoveAdsButton(true, false, true), Is.EqualTo(("이미 가졌어요", false)));
+            Assert.That(StorePresenter.PlainButton(false, true, true), Is.EqualTo(("사기", true)));
+            Assert.That(StorePresenter.PlainButton(false, false, true), Is.EqualTo(("결제 준비 중", false)));
+            Assert.That(StorePresenter.PlainButton(false, true, false), Is.EqualTo(("지금은 살 수 없어요", false)));
+            Assert.That(StorePresenter.PlainButton(true, false, true), Is.EqualTo(("이미 가졌어요", false)));
             WorkCardData card = StorePresenter.RemoveAds(null, ("결제 준비 중", false), "", s_none, s_none);
             Assert.That(card.Message, Does.Contain("7일 안에 환불").And.Contain("하루 횟수는 그대로"));
             var bought = new[] { new PurchaseData { product_id = Purchases.RemoveAds, bought_at = 1L } };
             Assert.That(StorePresenter.History(bought, null, s_none).Message, Does.EndWith(" · 광고 제거"));
+        }
+
+        // 묶음 목록과 상품 카드예요 (결정 739).
+        [Test]
+        public void PackCardsListSixAndShowTheRefundNotice()
+        {
+            string log = string.Empty;
+            WorkCardData list = StorePresenter.Packs(pack => log += pack.Product + ";", () => log += "B");
+            Assert.That(list.Buttons.Count, Is.EqualTo(7).And.LessThanOrEqualTo(WorkCardData.MaxButtons));
+            list.Buttons.ForEach(button => button.Click());
+            Assert.That(log, Is.EqualTo("stones_30;stones_100;stones_300;coins_100;coins_330;coins_1000;B"));
+            CurrencyPack coins = CurrencyPacks.Find("coins_1000");
+            WorkCardData card = StorePresenter.Pack(
+                coins, "가격표", ("사기", true), StorePresenter.PackThanks(coins), s_none, s_none);
+            Assert.That(card.Message, Does.StartWith("받았어요! 코인 1,000개\n받는 것: 코인 1,000개")
+                .And.Contain("가격: 가격표").And.Contain("7일 안에 환불").And.Contain("복원이 안 돼요"));
+            var bought = new[] { new PurchaseData { product_id = "stones_30", bought_at = 1L } };
+            Assert.That(StorePresenter.History(bought, null, s_none).Message, Does.EndWith(" · 환생석 30개"));
+        }
+
+        // 첫 결제 전에 나이를 묻고, 미성년자에게는 보호자 동의를 한 번 더 물어요 (기획서 13-6, 결정 755).
+        [Test]
+        public void AgeCardsAskTheGuardianOnlyForMinors()
+        {
+            string log = string.Empty;
+            WorkCardData age = StorePresenter.AskAge(() => log += "A", () => log += "M", () => log += "X");
+            Assert.That(age.Message, Does.Contain("만 19세").And.Contain("결제 비밀번호"));
+            Assert.That(age.Buttons.Select(b => b.Label),
+                Is.EqualTo(new[] { "만 19세 이상이에요", "만 19세 미만이에요", "취소" }));
+            age.Buttons.ForEach(button => button.Click());
+            WorkCardData guardian = StorePresenter.AskGuardian(() => log += "G", () => log += "X");
+            Assert.That(guardian.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "동의를 받았어요", "취소" }));
+            guardian.Buttons.ForEach(button => button.Click());
+            Assert.That(log, Is.EqualTo("AMXGX"));
         }
 
         private static (string, bool) Buy(OutfitData outfit, Closet closet, string stage, bool store, bool canWrite) =>

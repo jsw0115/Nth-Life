@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using NthLife.DataModels;
 
 namespace NthLife.Characters
@@ -50,7 +51,7 @@ namespace NthLife.Characters
 
     /// <summary>
     /// 결제 상품 지급 규칙이에요: 같은 거래 번호는 한 번만 지급해요 (명세서 8-3, 결정 649). 옷은 옷장에
-    /// 넣고 광고 제거는 계정에 표시해요 (결정 735). 코인·환생석·게임 돈은 건드리지 않아요 (명세서 8-4).
+    /// 넣고 광고 제거는 계정에 표시해요 (결정 735). 묶음은 환생석이나 코인을 더해요 (결정 739). 게임 돈은 건드리지 않아요.
     /// </summary>
     public static class Purchases
     {
@@ -62,8 +63,9 @@ namespace NthLife.Characters
             AccountData account, Wardrobe wardrobe, StoreTransaction transaction, long atUtcMs)
         {
             OutfitData outfit = wardrobe.FindProduct(transaction.Product);
+            CurrencyPack pack = CurrencyPacks.Find(transaction.Product);
             bool removeAds = transaction.Product == RemoveAds;
-            if (string.IsNullOrEmpty(transaction.Id) || (outfit == null && !removeAds))
+            if (string.IsNullOrEmpty(transaction.Id) || (outfit == null && pack == null && !removeAds))
             {
                 return GrantResult.Rejected;
             }
@@ -77,17 +79,28 @@ namespace NthLife.Characters
                 { transaction_id = transaction.Id, product_id = transaction.Product, bought_at = atUtcMs });
             account.ad_removed |= removeAds;
             new Closet(account.closet).Give(outfit?.id);
+            GivePack(account, pack);
             return GrantResult.Granted;
+        }
+
+        private static void GivePack(AccountData account, CurrencyPack pack)
+        {
+            if (pack != null)
+            {
+                account.rebirth_stones += pack.Stones;
+                new Closet(account.closet).Earn(pack.Coins);
+            }
         }
 
         /// <summary>
         /// 구매 복원: 스토어의 지난 거래를 지급하고, 내역에 있는데 없는 옷과 광고 제거를 다시 줘요. 새로 되살린 수를 돌려줘요.
+        /// 묶음은 쓰면 없어지는 상품이라 복원하지 않아요 (결정 739).
         /// </summary>
         public static int Restore(
             AccountData account, Wardrobe wardrobe, IEnumerable<StoreTransaction> past, long atUtcMs)
         {
             int before = Owned(account);
-            foreach (StoreTransaction transaction in past)
+            foreach (StoreTransaction transaction in past.Where(done => CurrencyPacks.Find(done.Product) == null))
             {
                 Grant(account, wardrobe, transaction, atUtcMs);
             }
