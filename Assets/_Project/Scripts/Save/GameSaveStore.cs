@@ -78,5 +78,29 @@ namespace NthLife.Save
                 return false;
             }
         }
+
+        /// <summary>
+        /// 세이브를 모두 지우고 빈 세이브로 바꿔요 (계정 삭제, 결정 222). 쓸 수 없거나 지우지 못하면 false이고, 지금
+        /// 세이브는 그대로예요. 예외를 밖으로 던지지 않아요.
+        /// </summary>
+        public bool Erase()
+        {
+            if (!CanWrite || _system == null)
+            {
+                return false;
+            }
+
+            try
+            {
+                _system.Erase();
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+
+            Load();
+            return true;
+        }
     }
 }

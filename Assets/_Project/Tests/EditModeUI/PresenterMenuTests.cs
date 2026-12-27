@@ -103,22 +103,22 @@ namespace NthLife.UI.Tests
         {
             string log = string.Empty;
             OutfitData[] products = new Wardrobe(TestData.Outfits()).Products.ToArray();
-            WorkCardData card = StorePresenter.Shop(products, p => log += p.id + ";", () => log += "H",
-                () => log += "R", () => log += "C", () => log += "X");
+            WorkCardData card = StorePresenter.Shop(products, p => log += p.id + ";", () => log += "A",
+                () => log += "H", () => log += "R", () => log += "C", () => log += "X");
             Assert.That(card.Title, Is.EqualTo("상점"));
             Assert.That(card.Message, Does.Contain("옷장"));
             Assert.That(card.Buttons.Select(b => b.Label),
-                Is.EqualTo(new[] { "화이트 정장", "캠퍼스 룩", "구매 내역", "구매 복원", "옷장 열기", "닫기" }));
+                Is.EqualTo(new[] { "화이트 정장", "캠퍼스 룩", "환생석 받기", "구매 내역", "구매 복원", "옷장 열기", "닫기" }));
             Assert.That(card.Buttons.Count, Is.LessThanOrEqualTo(WorkCardData.MaxButtons), "카드 버튼 칸 수");
             card.Buttons.ForEach(button => button.Click());
-            Assert.That(log, Is.EqualTo("premium_white_suit;premium_campus;HRCX"));
+            Assert.That(log, Is.EqualTo("premium_white_suit;premium_campus;AHRCX"));
         }
 
         // 스토어가 없으면(출시 빌드) 복원도 "결제 준비 중"이에요 (결정 649).
         [Test]
         public void ShopWithoutAStoreCannotRestore()
         {
-            WorkCardData card = StorePresenter.Shop(new OutfitData[0], p => { }, s_none, null, s_none, s_none);
+            WorkCardData card = StorePresenter.Shop(new OutfitData[0], p => { }, s_none, s_none, null, s_none, s_none);
             CardButton restore = card.Buttons.Single(b => b.Label == "구매 복원 · 결제 준비 중");
             Assert.That(restore.Enabled, Is.False);
             Assert.That(card.Message, Does.Contain("준비 중"));
@@ -140,6 +140,20 @@ namespace NthLife.UI.Tests
             Assert.That(Buy(suit, closet, "high", false, true), Is.EqualTo(("이미 가졌어요", false)));
         }
 
+        // 광고 제거 카드와 구매 버튼, 내역의 이름이에요 (결정 735).
+        [Test]
+        public void RemoveAdsCardAndHistory()
+        {
+            Assert.That(StorePresenter.RemoveAdsButton(false, true, true), Is.EqualTo(("사기", true)));
+            Assert.That(StorePresenter.RemoveAdsButton(false, false, true), Is.EqualTo(("결제 준비 중", false)));
+            Assert.That(StorePresenter.RemoveAdsButton(false, true, false), Is.EqualTo(("지금은 살 수 없어요", false)));
+            Assert.That(StorePresenter.RemoveAdsButton(true, false, true), Is.EqualTo(("이미 가졌어요", false)));
+            WorkCardData card = StorePresenter.RemoveAds(null, ("결제 준비 중", false), "", s_none, s_none);
+            Assert.That(card.Message, Does.Contain("7일 안에 환불").And.Contain("하루 횟수는 그대로"));
+            var bought = new[] { new PurchaseData { product_id = Purchases.RemoveAds, bought_at = 1L } };
+            Assert.That(StorePresenter.History(bought, null, s_none).Message, Does.EndWith(" · 광고 제거"));
+        }
+
         private static (string, bool) Buy(OutfitData outfit, Closet closet, string stage, bool store, bool canWrite) =>
             StorePresenter.BuyButton(outfit, closet, "female", stage, store, canWrite);
 
@@ -156,13 +170,14 @@ namespace NthLife.UI.Tests
         }
 
         [Test]
-        public void SettingsCardShowsThreeSettingsAndClose()
+        public void SettingsCardShowsSettingsAccountInfoAndClose()
         {
             var s = new SettingsData();
-            WorkCardData card = MenuPresenter.Settings(s, key => { }, s_none, "1.2.3");
+            WorkCardData card = MenuPresenter.Settings(s, key => { }, s_none, s_none, s_none, "1.2.3");
             Assert.That(card.Title, Is.EqualTo("설정"));
             string[] expected = new[] { SettingKey.Sound, SettingKey.Vibration,
-                SettingKey.TextSize }.Select(k => UiText.SettingLabel(k, s)).Concat(new[] { "닫기" }).ToArray();
+                SettingKey.TextSize }.Select(k => UiText.SettingLabel(k, s))
+                .Concat(new[] { "계정", "앱 정보", "닫기" }).ToArray();
             Assert.That(card.Buttons.Select(b => b.Label), Is.EqualTo(expected), "알림은 아직 숨겨요");
             Assert.That(card.Buttons.All(b => b.Enabled), Is.True);
             Assert.That(card.Message, Does.Contain("버전 1.2.3").And.Not.Contain("강제 야근"), "없어진 설정이에요");
@@ -171,7 +186,7 @@ namespace NthLife.UI.Tests
         [Test] // 언제든 다시 볼 수 있게 설정에도 제도 안내가 있어요 (기획서 14장, 결정 733)
         public void SettingsCardShowsThePolicyNotice()
         {
-            WorkCardData card = MenuPresenter.Settings(new SettingsData(), key => { }, s_none, "1.2.3");
+            WorkCardData card = MenuPresenter.Settings(new SettingsData(), key => { }, s_none, s_none, s_none, "1.2.3");
             Assert.That(card.Message, Does.EndWith(UiText.PolicyNotice));
             Assert.That(UiText.PolicyNotice,
                 Is.EqualTo("게임 속 제도는 실제와 다를 수 있어요.\n실제 신청은 공식 기관에서 확인하세요."));
@@ -182,10 +197,11 @@ namespace NthLife.UI.Tests
         public void SettingsColorsFollowTheValues()
         {
             var s = new SettingsData { vibration_on = false, large_text = true };
-            WorkCardData card = MenuPresenter.Settings(s, key => { }, s_none);
+            WorkCardData card = MenuPresenter.Settings(s, key => { }, s_none, s_none, s_none);
             Assert.That(card.Buttons.Select(b => b.Kind), Is.EqualTo(new[]
             {
-                ButtonKind.Primary, ButtonKind.Secondary, ButtonKind.Primary, ButtonKind.Primary,
+                ButtonKind.Primary, ButtonKind.Secondary, ButtonKind.Primary, ButtonKind.Secondary,
+                ButtonKind.Secondary, ButtonKind.Primary,
             }));
             Assert.That(card.Buttons[2].Label, Is.EqualTo("글자 크기: 크게"));
         }
@@ -195,7 +211,7 @@ namespace NthLife.UI.Tests
         {
             var keys = new System.Collections.Generic.List<SettingKey>();
             int closed = 0;
-            WorkCardData card = MenuPresenter.Settings(new SettingsData(), keys.Add, () => closed++);
+            WorkCardData card = MenuPresenter.Settings(new SettingsData(), keys.Add, s_none, s_none, () => closed++);
             foreach (CardButton button in card.Buttons)
             {
                 button.Click();

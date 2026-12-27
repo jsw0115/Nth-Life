@@ -56,7 +56,7 @@ namespace NthLife.UI.Tests
                 Click(rig, "뒤로");
                 rig.Saves.Data.account.closet.owned.Remove(SuitId);
                 Click(rig, "구매 복원");
-                Assert.That(Message(rig), Does.Contain("옷 1벌"));
+                Assert.That(Message(rig), Does.Contain("구매한 것 1개"));
                 rig.Call("AbandonLife");
                 AccountData account = rig.Reload().Data.account;
                 Assert.That(account.purchases.Count, Is.EqualTo(1), "판을 버려도 남아요");

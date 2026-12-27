@@ -90,11 +90,11 @@ namespace NthLife.UI
         }
 
         /// <summary>
-        /// 설정 카드: 소리·진동·글자 크기 버튼 셋과 [닫기]. 꺼진 것은 보통 색이에요 (게시판 37). 버튼을 누르면 그 키를 toggle로 넘겨요
+        /// 설정 카드: 소리·진동·글자 크기 버튼 셋과 [계정][앱 정보][닫기] (결정 734·737). 꺼진 것은 보통 색이에요 (게시판 37). 버튼을 누르면 그 키를 toggle로 넘겨요
         /// (값은 SettingsData 한 곳에만 있어요, 결정 352). 안내 문장은 제안 문구예요.
         /// </summary>
-        public static WorkCardData Settings(SettingsData s, Action<SettingKey> toggle, Action close,
-            string version = "")
+        public static WorkCardData Settings(SettingsData s, Action<SettingKey> toggle, Action account,
+            Action appInfo, Action close, string version = "")
         {
             var buttons = new List<CardButton>();
             foreach (SettingKey key in s_settingKeys)
@@ -104,6 +104,8 @@ namespace NthLife.UI
                 buttons.Add(Button(UiText.SettingLabel(key, s), () => toggle(picked), kind));
             }
 
+            buttons.Add(Button("계정", account, ButtonKind.Secondary));
+            buttons.Add(Button("앱 정보", appInfo, ButtonKind.Secondary));
             buttons.Add(Button("닫기", close));
             return new WorkCardData
             {

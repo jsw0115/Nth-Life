@@ -47,7 +47,7 @@ namespace NthLife.DataModels
         public ClosetData closet = new ClosetData();
         /// <summary>말풍선으로 한 번 풀어 준 말의 비트 (게시판 18). 예전 세이브는 0이에요.</summary>
         public int seen_words;
-        /// <summary>환생석: 출석·업적으로 받아요 (결정 6, 358). 예전 세이브에 없으면 0이에요.</summary>
+        /// <summary>환생석: 출석·업적·광고로 받아요 (결정 6, 358, 735). 예전 세이브에 없으면 0이에요.</summary>
         public int rebirth_stones;
         /// <summary>출석 기록 (결정 6, 358). 예전 세이브에 없으면 처음이에요.</summary>
         public AttendanceData attendance = new AttendanceData();
@@ -65,6 +65,20 @@ namespace NthLife.DataModels
         public LegacyData legacy = new LegacyData();
         /// <summary>산 결제 상품 내역 (게시판 29, 결정 649). 뒤에 붙여요. 예전 세이브에 없으면 빈 목록이에요.</summary>
         public List<PurchaseData> purchases = new List<PurchaseData>();
+        /// <summary>오늘 받은 광고 보상 (명세서 8-1, 결정 735). 예전 세이브에 없으면 처음이에요.</summary>
+        public AdsTodayData ads_today = new AdsTodayData();
+        /// <summary>광고 제거를 샀는지 (명세서 8-2, 결정 735). 예전 세이브에 없으면 false예요.</summary>
+        public bool ad_removed;
+    }
+
+    /// <summary>하루 광고 횟수예요.</summary>
+    [Serializable]
+    public sealed class AdsTodayData
+    {
+        /// <summary>마지막으로 광고 보상을 받은 날 (yyyy-MM-dd). 받은 적이 없으면 빈 글자예요.</summary>
+        public string date = "";
+        /// <summary>그날 받은 횟수.</summary>
+        public int count;
     }
 
     /// <summary>구매 내역 한 줄이에요. 같은 거래 번호는 한 번만 적어요.</summary>
@@ -73,7 +87,7 @@ namespace NthLife.DataModels
     {
         /// <summary>스토어의 거래 번호.</summary>
         public string transaction_id = "";
-        /// <summary>상품 이름 (outfits.json의 product).</summary>
+        /// <summary>상품 이름 (outfits.json의 product, 또는 광고 제거).</summary>
         public string product_id = "";
         /// <summary>받은 때 (UTC 밀리초).</summary>
         public long bought_at;

@@ -84,6 +84,30 @@ namespace NthLife.Tests
             Assert.That(_account.purchases.Count, Is.EqualTo(2));
         }
 
+        // 광고 제거는 옷이 아니라 계정에 표시해요. 코인·환생석은 그대로예요 (명세서 8-2, 결정 735).
+        [Test]
+        public void RemoveAdsMarksTheAccountOnce()
+        {
+            var bought = new StoreTransaction("t1", Purchases.RemoveAds);
+            Assert.That(Grant(bought, 1L), Is.EqualTo(GrantResult.Granted));
+            Assert.That(Grant(bought, 2L), Is.EqualTo(GrantResult.AlreadyGranted));
+            Assert.That(_account.ad_removed, Is.True);
+            Assert.That(_account.closet.owned, Is.Empty);
+            Assert.That((_account.closet.coins, _account.rebirth_stones), Is.EqualTo((0, 0)));
+            Assert.That(_account.purchases.Count, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void RestoreBringsBackRemoveAds()
+        {
+            Grant(new StoreTransaction("t1", Purchases.RemoveAds), 1L);
+            _account.ad_removed = false;
+            var nothing = new StoreTransaction[0];
+            Assert.That(Purchases.Restore(_account, _wardrobe, nothing, 2L), Is.EqualTo(1));
+            Assert.That(_account.ad_removed, Is.True);
+            Assert.That(Purchases.Restore(_account, _wardrobe, nothing, 3L), Is.Zero);
+        }
+
         // 기록에 있는 상품이 데이터에서 사라져도 복원이 죽지 않아요.
         [Test]
         public void RestoreSkipsProductsTheDataNoLongerHas()

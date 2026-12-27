@@ -34,8 +34,9 @@ namespace NthLife.UI
         {
             Action restore = Store == null ? (Action)null : () => Guarded(OnRestore);
             ShowOpened(StorePresenter.Shop(Clothes?.Products ?? Array.Empty<OutfitData>(),
-                outfit => Guarded(() => OpenProduct(outfit)), () => Guarded(OpenHistory), restore,
-                () => Guarded(OpenClosetFromCard), () => Guarded(OpenMenu), _saves.CanWrite));
+                outfit => Guarded(() => OpenProduct(outfit)), () => Guarded(OpenAds),
+                () => Guarded(OpenHistory), restore, () => Guarded(OpenClosetFromCard), () => Guarded(OpenMenu),
+                _saves.CanWrite));
         }
 
         private void OpenProduct(OutfitData outfit, string note = "")
@@ -44,23 +45,32 @@ namespace NthLife.UI
             (string, bool) buy = StorePresenter.BuyButton(
                 outfit, _closet, map.Gender, map.Stage, Store != null, _saves.CanWrite);
             ShowOpened(StorePresenter.Product(outfit, Store?.Price(outfit.product), buy, note,
-                () => Guarded(() => OnBuy(outfit)), () => Guarded(OpenShop),
-                figure => figure.Dress(_look, outfit, map.Gender, map.Stage)));
+                () => Guarded(() => OnBuy(outfit.product, StorePresenter.Thanks, line => OpenProduct(outfit, line))),
+                () => Guarded(OpenShop), figure => figure.Dress(_look, outfit, map.Gender, map.Stage)));
         }
 
-        private void OnBuy(OutfitData outfit)
+        private void OpenRemoveAds() => ShowRemoveAds(string.Empty);
+
+        private void ShowRemoveAds(string note) => ShowOpened(StorePresenter.RemoveAds(
+            Store?.Price(Purchases.RemoveAds),
+            StorePresenter.RemoveAdsButton(_saves.Data.account.ad_removed, Store != null, _saves.CanWrite), note,
+            () => Guarded(() => OnBuy(Purchases.RemoveAds, StorePresenter.AdsRemoved, ShowRemoveAds)),
+            () => Guarded(OpenAds)));
+
+        // 상품을 사고 결과 줄과 함께 상품 카드를 다시 열어요 (reopen).
+        private void OnBuy(string product, string thanks, Action<string> reopen)
         {
-            StoreTransaction? bought = Store.Buy(outfit.product);
+            StoreTransaction? bought = Store.Buy(product);
             if (bought == null)
             {
-                OpenProduct(outfit); // 취소했거나 결제가 안 됐어요
+                reopen(string.Empty); // 취소했거나 결제가 안 됐어요
                 return;
             }
 
             GrantResult result = Purchases.Grant(_saves.Data.account, Clothes, bought.Value, UnixNow());
             // shortcut: 진짜 스토어를 붙일 때는 저장이 된 것을 확인한 뒤에 거래를 마쳐야 해요
             SaveAccount();
-            OpenProduct(outfit, result == GrantResult.Rejected ? StorePresenter.NotGranted : StorePresenter.Thanks);
+            reopen(result == GrantResult.Rejected ? StorePresenter.NotGranted : thanks);
         }
 
         private void OnRestore()

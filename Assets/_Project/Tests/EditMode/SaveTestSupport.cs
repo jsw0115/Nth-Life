@@ -60,6 +60,9 @@ namespace NthLife.Tests
         /// <summary>읽을 때 던질 예외 (잠김·권한 같은 읽기 실패를 흉내 내요). null이면 평소처럼 읽어요.</summary>
         public Exception ReadFailure { get; set; }
 
+        /// <summary>지울 때 던질 예외. null이면 평소처럼 지워요.</summary>
+        public Exception DeleteFailure { get; set; }
+
         /// <inheritdoc />
         public bool Exists(string name) => _files.ContainsKey(name);
 
@@ -88,7 +91,15 @@ namespace NthLife.Tests
         }
 
         /// <inheritdoc />
-        public void Delete(string name) => _files.Remove(name);
+        public void Delete(string name)
+        {
+            if (DeleteFailure != null)
+            {
+                throw DeleteFailure;
+            }
+
+            _files.Remove(name);
+        }
 
         /// <summary>파일 가운데 글자 하나를 바꿔요 (체크섬이 맞지 않게).</summary>
         public void Corrupt(string name)

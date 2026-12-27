@@ -2586,7 +2586,7 @@ namespace NthLife.UI.Tests
             popup.Bind(MenuPresenter.AbandonLife(() => { }, () => { }));
             AssertCardFits(popup);
             var settings = new SettingsData { large_text = true };
-            popup.Bind(MenuPresenter.Settings(settings, key => { }, () => { }, "10.20.30"));
+            popup.Bind(MenuPresenter.Settings(settings, key => { }, () => { }, () => { }, () => { }, "10.20.30"));
             AssertCardFits(popup);
         }
 
@@ -2598,7 +2598,8 @@ namespace NthLife.UI.Tests
             WorkCardPopup popup = Build<WorkCardPopup>();
             foreach (Action restore in new Action[] { () => { }, null })
             {
-                popup.Bind(StorePresenter.Shop(products, p => { }, () => { }, restore, () => { }, () => { }));
+                popup.Bind(StorePresenter.Shop(
+                    products, p => { }, () => { }, () => { }, restore, () => { }, () => { }));
                 AssertStoreCard(popup);
             }
 
@@ -2607,6 +2608,30 @@ namespace NthLife.UI.Tests
             {
                 popup.Bind(StorePresenter.Product(outfit, "시험 결제라 돈이 안 나가요", ("지금은 살 수 없어요", false),
                     note, () => { }, () => { }, figure => figure.Dress(new Appearance(), outfit, "female", "high")));
+                AssertStoreCard(popup);
+            }
+        }
+
+        // 계정·계정 삭제·광고·앱 정보 카드도 한 카드에 들어가고 글자가 폰트에 있어요 (결정 734~738).
+        [Test]
+        public void AccountAdAndAppInfoCardsFit()
+        {
+            Action none = () => { };
+            var app = new AppProfile("열두 글자쯤 되는 개발자", "support.address@example.com", "https://example.com");
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            foreach (WorkCardData card in new[]
+            {
+                AccountPresenter.Account(SignInProvider.Guest, AccountPresenter.DeleteFailed, null, none, none, none),
+                AccountPresenter.Account(SignInProvider.Google, AccountPresenter.SignInFailed, null, none, none, none),
+                AccountPresenter.AskDelete(true, none, none), AccountPresenter.ConfirmDelete(none, none),
+                AccountPresenter.Ads(
+                    5, 9999, AccountPresenter.AdNotFinished, ("지금은 받을 수 없어요", false), none, none, none),
+                StorePresenter.RemoveAds("시험 결제라 돈이 안 나가요", ("사기", true), StorePresenter.AdsRemoved, none, none),
+                AccountPresenter.AppInfo(app, "10.20.30", none, none, none),
+                AccountPresenter.AppInfo(AppProfile.Current, "10.20.30", none, none, none),
+            })
+            {
+                popup.Bind(card);
                 AssertStoreCard(popup);
             }
         }
