@@ -47,6 +47,7 @@ namespace NthLife.UI
         // 카드를 닫아요. 업무함에서 연 일이면 남은 일을 다시 보여 주고, 해가 끝났고 남은 일이 없으면 결산으로 가요.
         private void FinishShopEvent(InboxItem late)
         {
+            MarkDailyWork();
             CloseWorkCard();
             if (late == null)
             {

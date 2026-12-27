@@ -104,6 +104,7 @@ namespace NthLife.UI
         // 사건 카드를 끝내요. 업무함에서 연 일이면 남은 일을 다시 보여 주고, 해가 끝났고 남은 일이 없으면 시험·결산으로 가요.
         private void FinishEventCard(InboxItem late)
         {
+            MarkDailyWork();
             CloseWorkCard();
             if (_remark != null)
             {

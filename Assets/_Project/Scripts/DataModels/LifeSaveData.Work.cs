@@ -88,6 +88,8 @@ namespace NthLife.DataModels
         public List<int> inbox_assignees = new List<int>();
         /// <summary>사건 종류마다 끝낸 수예요 (야근·마감·장애, 상황 글 차례, 게시판 47). 예전 세이브는 비어 있어요.</summary>
         public int[] situation_turns = new int[0];
+        /// <summary>다음 승진 시험에 더할 학원 점수예요 (0이나 5, 결정 229). 예전 세이브는 0이에요.</summary>
+        public int exam_boost;
     }
 
     /// <summary>

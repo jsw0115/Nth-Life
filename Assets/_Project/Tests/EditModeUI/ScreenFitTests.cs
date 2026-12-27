@@ -1206,7 +1206,7 @@ namespace NthLife.UI.Tests
             frame.SetParent(_root.transform, false);
             frame.sizeDelta = new Vector2(UiFactory.Px(336f), UiFactory.Px(172f));
             PhoneView phone = PhoneView.Create(_ui, frame);
-            phone.Show(PhonePresenter.Home(12, 9, app => { }));
+            phone.Show(PhonePresenter.Home(12, 9, 3, app => { }));
             var panel = (RectTransform)phone.transform.Find("핸드폰 화면");
             for (int i = 0; i < 3; i++)
             {
@@ -2107,6 +2107,20 @@ namespace NthLife.UI.Tests
             AssertCardFits(popup);
             Assert.That(popup.GetComponentsInChildren<TMP_Text>().Select(t => t.text),
                 Does.Contain("컵라면 · 멘탈 +2 · 체력 +2 · 건강 −2"));
+        }
+
+        // 퇴근길 카드: 버튼 다섯과 학원 점수 줄까지 있어도 넘치지 않아요 (결정 229).
+        [Test]
+        public void CommuteAndLunchCardsFit()
+        {
+            WorkPlay play = WorkPlay.Begin();
+            play.School.AddMoney(99_999_999);
+            play.Work.StopBy(CommuteStop.Academy);
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            popup.Bind(DailyPresenter.Commute(play.Work, play.School.Money, stop => { }, () => { }));
+            AssertCardFits(popup);
+            popup.Bind(DailyPresenter.Lunch(() => { }, () => { }));
+            AssertCardFits(popup);
         }
 
         [Test]

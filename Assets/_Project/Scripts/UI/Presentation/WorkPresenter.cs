@@ -219,12 +219,13 @@ namespace NthLife.UI
         }
 
         /// <summary>시험을 마친 카드. 승진은 연말 결산에서 정해져요.</summary>
-        public WorkCardData ExamResult(int score, Action next)
+        public WorkCardData ExamResult(int score, Action next, int boost = 0)
         {
+            string academy = boost > 0 ? $"퇴근길 학원 {UiText.Signed(boost)}점을 더했어요\n" : string.Empty;
             return new WorkCardData
             {
                 Title = $"승진 시험 {score}점",
-                Message = "승진은 연말 결산에서 정해져요",
+                Message = academy + "승진은 연말 결산에서 정해져요",
                 Buttons = new List<CardButton> { WorkEventPresenter.Button("결산 보기", next) },
             };
         }

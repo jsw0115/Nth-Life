@@ -71,6 +71,26 @@ namespace NthLife.DataModels
         public bool ad_removed;
         /// <summary>첫 결제 전의 나이 안내를 봤는지 (결정 755). 나이는 적지 않아요. 예전 세이브에 없으면 false예요.</summary>
         public bool buyer_checked;
+        /// <summary>오늘 한 일: 퀘스트·점심·퇴근길 (결정 226~228). 예전 세이브에 없으면 처음이에요.</summary>
+        public DailyData daily = new DailyData();
+    }
+
+    /// <summary>하루에 한 번 하는 일의 기록이에요. 날짜가 바뀌면 새로 시작해요.</summary>
+    [Serializable]
+    public sealed class DailyData
+    {
+        /// <summary>이 기록의 날 (yyyy-MM-dd). 처음이면 빈 글자예요.</summary>
+        public string date = "";
+        /// <summary>보기를 골랐는지.</summary>
+        public bool choice;
+        /// <summary>업무를 처리했는지.</summary>
+        public bool work;
+        /// <summary>퀘스트 환생석을 받았는지.</summary>
+        public bool paid;
+        /// <summary>점심 룰렛을 돌렸는지.</summary>
+        public bool lunch;
+        /// <summary>퇴근길에 들렀는지.</summary>
+        public bool commute;
     }
 
     /// <summary>하루 광고 횟수예요.</summary>

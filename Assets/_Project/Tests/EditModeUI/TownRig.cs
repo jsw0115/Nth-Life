@@ -104,7 +104,7 @@ namespace NthLife.UI.Tests
             ("_termBill", false), ("_assets", false), ("_coins", false), ("ShowWaitingSlot", true), ("_store", false),
             ("OnMenuPressed", true), ("TargetTerm", true), ("StepName", true),
             ("get_CurrentPhoneStage", true), ("OnRetake", true), ("_pathPick", false), ("ShowPathPick", true),
-            ("_ads", false), ("_signIn", false),
+            ("_ads", false), ("_signIn", false), ("_dailyRandom", false),
             ("OnApply", true), ("OnJunior", true), ("OnMajorAnswered", true), ("OnMajorNext", true),
         };
 

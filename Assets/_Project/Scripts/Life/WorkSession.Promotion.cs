@@ -67,7 +67,7 @@ namespace NthLife.Life
         // 사직서를 낸 해와 네 칸 모두 육아 칸인 해는 심사가 없어요 (결정 418·481·501).
         private bool SkipsReview => ResignYear || AllParenting;
 
-        /// <summary>승진 시험 점수를 넣어요 (0~100). 시험 해에 한 번만 돼요.</summary>
+        /// <summary>승진 시험 점수를 넣어요 (0~100). 퇴근길 학원 점수를 더해요. 시험 해에 한 번만 돼요.</summary>
         public void RecordExam(int score)
         {
             if (score < MinExamScore || score > MaxExamScore)
@@ -81,7 +81,7 @@ namespace NthLife.Life
             }
 
             ExamTaken = true;
-            ExamScore = score;
+            ExamScore = BoostExam(score);
         }
 
         /// <summary>개발자 트랙을 골라요. 시니어가 되어 고를 때 한 번만 되고, 기술·관리만 돼요 (P6).</summary>
