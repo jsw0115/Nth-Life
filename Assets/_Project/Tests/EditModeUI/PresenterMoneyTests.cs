@@ -384,7 +384,7 @@ namespace NthLife.UI.Tests
             Assert.That(join.Text, Does.Contain("19세").And.EndWith("(2026년 기준)"));
         }
 
-        // 청년미래적금의 나이·기간·기여금은 실제 제도 수치라 기준일을 붙여요 (AC-11, 기획서 8장).
+        // 청년미래적금의 나이·기간은 실제 제도 수치라 기준일을 붙여요. 기여금 비율은 게임이 고른 값이에요 (AC-11).
         [TestCase(1)]
         [TestCase(8)]
         [TestCase(20)]
@@ -394,7 +394,8 @@ namespace NthLife.UI.Tests
 
             MoneyRow join = Menu(MoneyTab.Saving).Rows.Single(r => r.Buttons.Count == 5);
 
-            Assert.That(join.Text, Does.EndWith("(2026년 기준)"));
+            // 19~34세면 기간 뒤에, 그 밖의 나이면 나이 뒤에 붙어요.
+            Assert.That(join.Text, Does.Contain("(2026년 기준)").And.Not.Contain("% (2026년 기준)"));
         }
 
         [Test]

@@ -92,8 +92,9 @@ namespace NthLife.UI
 
             return _school.Age > FinanceRules.SavingMaxAge
                 ? $"청년미래적금은 {FinanceRules.SavingMaxAge}세까지 들 수 있어요 {UiText.BaseYear}"
-                : $"청년미래적금 · {FinanceRules.SavingMonths}달 · 만기에 기여금 "
-                    + $"{FinanceRules.SavingBonusPercent}% {UiText.BaseYear}";
+                // 기간은 제도 값이고 기여금 비율은 게임이 고른 값이라(6~12% 가운데) 기준일은 기간 뒤에 붙여요.
+                : $"청년미래적금 · {FinanceRules.SavingMonths}달 {UiText.BaseYear} · 만기에 기여금 "
+                    + $"{FinanceRules.SavingBonusPercent}%";
         }
 
         private static string BonusText(int monthly)
