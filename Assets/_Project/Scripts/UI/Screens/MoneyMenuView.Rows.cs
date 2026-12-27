@@ -11,7 +11,7 @@ namespace NthLife.UI
     /// </summary>
     public sealed partial class MoneyMenuView
     {
-        private const float RowButtonHeight = 34f;
+        private const float RowButtonHeight = 36f; // 큰 글자로 두 줄(보증금)이 들어가요
         private const float GraphHeight = 40f;
         private const float InlineWidth = 52f;
         private const int GraphBars = 13;
