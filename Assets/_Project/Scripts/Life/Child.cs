@@ -46,7 +46,7 @@ namespace NthLife.Life
 
         /// <summary>
         /// 생일인 날(칸 안의 날 번호)이에요. 태어난 날짜는 저장하지 않아서 태어난 칸으로 정해요 (초안): 태어난 칸 첫 달의
-        /// 2~20일이고, 20칸(5년) 터울이면 같은 날이에요.
+        /// 2~21일이고, 20칸(5년) 터울이면 같은 날이에요.
         /// </summary>
         public int BirthdayInSlot => 1 + BornSlot * 7 % 20;
 

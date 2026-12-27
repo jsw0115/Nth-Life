@@ -143,7 +143,7 @@ namespace NthLife.UI
             return _finance.Family.Children.Where(c => c.HasFriendOver(_session.SlotsDone, day));
         }
 
-        // 생일 아이의 친구예요. 아이와 성별·학교 모습이 같고(초안), 이름은 아이마다 늘 같아요. 게임 난수는 안 써요.
+        // 생일 아이의 친구예요. 아이와 성별·학교 모습이 같고(초안), 이름은 가족 이름이 그대로면 늘 같아요. 게임 난수는 안 써요.
         private FamilyMember FriendMember(Child child)
         {
             FamilyMember friend = ChildMember(child);
