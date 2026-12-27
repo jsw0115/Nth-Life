@@ -968,6 +968,40 @@ namespace NthLife.UI.Tests
             AssertNothingSquashed(final);
         }
 
+        [Test] // 가장 긴 사진 설명 세 장과 모의 투자 성적표 카드가 360×640에 들어가요 (게시판 3-5-3·3-5-5)
+        public void FinalPhotosAndPhoneReportFit()
+        {
+            var phone = new Phone(new FakeRandom());
+            phone.AddPhoto(PhotoKind.FirstWork, 100);
+            phone.AddPhoto(PhotoKind.Wedding, 100);
+            phone.AddPhoto(PhotoKind.Promotion, 100);
+            FinalView final = Build<FinalView>();
+            final.Bind(new FinalScreenData
+            {
+                Headline = "인생 마무리", Title = "행복한 노후", Photos = PhonePresenter.FinalPictures(phone),
+            });
+            var content = (RectTransform)final.transform.Find("Content");
+            for (int i = 0; i < 3; i++)
+            {
+                LayoutRebuilder.ForceRebuildLayoutImmediate(content);
+            }
+
+            var row = (RectTransform)final.GetComponentsInChildren<RectTransform>().First(t => t.name == "사진첩");
+            Assert.That(row.rect.width, Is.InRange(1f, Width));
+            Assert.That(row.GetComponentsInChildren<Image>().Length, Is.EqualTo(3));
+            foreach (TMP_Text caption in row.GetComponentsInChildren<TMP_Text>())
+            {
+                Assert.That(TextWidth(caption),
+                    Is.LessThanOrEqualTo(caption.rectTransform.rect.width + 1f), caption.text);
+                Assert.That(caption.rectTransform.rect.height,
+                    Is.GreaterThanOrEqualTo(caption.preferredHeight - 1f), caption.text);
+            }
+
+            WorkCardPopup popup = Build<WorkCardPopup>();
+            popup.Bind(PhonePresenter.Report(999_999_999L, () => { }));
+            AssertCardFits(popup);
+        }
+
         // 제목·한 줄·게이지 이름과 숫자·선택 기록이 모두 제 높이라 서로 겹치지 않아요 (게시판 67).
         private static void AssertNothingSquashed(ScreenView view)
         {

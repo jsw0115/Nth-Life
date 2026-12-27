@@ -58,8 +58,7 @@ namespace NthLife.UI
         }
 
         private PhoneStage CurrentPhoneStage => _session.TownStage == "dropout" ? PhoneStage.Free // 학교 사람이 없어요
-            : _session.Stage == "high" ? PhoneStage.High
-            : _session.Stage == "university" ? PhoneStage.University
+            : Studying ? (_session.Stage == "high" ? PhoneStage.High : PhoneStage.University)
             : Employed != null && !Retired ? PhoneStage.Working : PhoneStage.Free; // 가게 주인은 상사·동기가 없어요
 
         // 새로 생긴 일만 처음 한 번씩 남겨요. 하루가 지날 때와 저장하기 전에 불러요. 축제는 카드를 고를 때 남겨요.
@@ -176,7 +175,8 @@ namespace NthLife.UI
             _phoneView.Show(PhonePageOf(app));
         }
 
-        private bool Studying => _session.Stage == "high" || _session.Stage == "university";
+        // 취업을 시작하면 학생이 아니에요. 진로를 고르기 전에는 Stage가 아직 학교예요.
+        private bool Studying => (_session.Stage == "high" || _session.Stage == "university") && !JobStarted;
 
         private PhonePage PhonePageOf(PhoneApp app)
         {

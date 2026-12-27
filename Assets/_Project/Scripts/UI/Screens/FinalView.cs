@@ -11,6 +11,8 @@ namespace NthLife.UI
     /// </summary>
     public sealed class FinalView : ScreenView
     {
+        private const float PhotoHeight = 80f;
+
         private static readonly TextAlignmentOptions s_center = TextAlignmentOptions.Center;
 
         [SerializeField] private TextMeshProUGUI _headline;
@@ -29,6 +31,8 @@ namespace NthLife.UI
         [SerializeField] private ClayButton _restart;
         [SerializeField] private ClayButton _album;
         [SerializeField] private ClayButton _tour;
+
+        private RectTransform _photos; // 씬에 저장한 화면에도 붙게 처음 쓸 때 만들어요
 
         /// <summary>[다음 인생]을 눌렀을 때.</summary>
         public event Action RestartPressed;
@@ -50,6 +54,7 @@ namespace NthLife.UI
             ShowLine(_preferred, data.Preferred);
             ShowLine(_enrollment, data.Enrollment);
             ShowLine(_record, data.Record);
+            ShowPhotos(data.Photos);
             _tier.text = UiText.Tier(data.Tier);
             _playTime.text = data.PlayTime;
             for (int i = 0; i < _gaugeNames.Length && i < data.Gauges.Count; i++)
@@ -68,6 +73,36 @@ namespace NthLife.UI
         {
             label.text = text;
             label.gameObject.SetActive(!string.IsNullOrEmpty(text));
+        }
+
+        // 사진첩의 사진을 정산 줄 아래에 나란히 보여요. 그림은 장면을 다시 써요 (게시판 3-5-5).
+        private void ShowPhotos(IReadOnlyList<PhonePicture> photos)
+        {
+            if (_photos == null)
+            {
+                _photos = Ui.RowNode(_record.transform.parent, "사진첩", 6);
+                _photos.SetSiblingIndex(_record.transform.GetSiblingIndex() + 1);
+            }
+
+            Clear(_photos);
+            _photos.gameObject.SetActive(photos.Count > 0);
+            foreach (PhonePicture photo in photos)
+            {
+                AddPhoto(photo);
+            }
+        }
+
+        private void AddPhoto(PhonePicture photo)
+        {
+            RectTransform column = Ui.ColumnNode(_photos, "사진", 2);
+            UiFactory.EqualWidth(column);
+            Sprite sprite = PixelScenes.Find(photo.Scene)?.back;
+            if (sprite != null)
+            {
+                UiFactory.Size(Ui.Picture(column, photo.Caption, sprite), -1f, PhotoHeight);
+            }
+
+            Ui.Text(column, photo.Caption, TextStyle.Body(11, UiTheme.Ink).Aligned(s_center));
         }
 
         // 화면을 다음 판에서 다시 써서, 밀어 둔 자리를 맨 위로 돌려요.

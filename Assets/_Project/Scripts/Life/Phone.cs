@@ -77,6 +77,7 @@ namespace NthLife.Life
         private int _months;
         private int _days;
         private long _spent; // 모의 투자에 쓴 돈 − 번 돈. 옛 세이브의 0이 "처음 그대로"예요
+        private bool _traded; // 같은 값에 사고 다 팔면 위 값과 주 수가 0이라 따로 봐요
 
         public Phone(IRandom seeds)
         {
@@ -94,7 +95,10 @@ namespace NthLife.Life
         public long Cash => MockStart - _spent;
 
         /// <summary>모의 투자를 한 번이라도 했는지예요.</summary>
-        public bool Traded => _spent != 0 || _shares.Any(count => count > 0);
+        public bool Traded => _traded || _spent != 0 || _shares.Any(count => count > 0);
+
+        /// <summary>학생 생활이 끝난 성적표 카드를 아직 확인하지 않았는지예요 (게시판 3-5-3).</summary>
+        public bool ReportDue { get; set; }
 
         public StockMarket Market => _market ?? (_market = BuildMarket());
 
@@ -177,6 +181,7 @@ namespace NthLife.Life
 
             _shares[i] += (int)count;
             _spent += count * price;
+            _traded = true;
             return true;
         }
 
@@ -204,6 +209,7 @@ namespace NthLife.Life
             life.phone_months = _months;
             life.phone_spent = _spent;
             life.phone_shares = Traded ? _shares.ToList() : new List<int>();
+            life.phone_report_due = ReportDue;
         }
 
         /// <summary>저장한 값으로 되살려요. 덤이라 읽을 수 없는 값은 버려요 (핸드폰 때문에 판을 버리지 않아요).</summary>
@@ -216,6 +222,7 @@ namespace NthLife.Life
             RestorePhotos(life.phone_photos);
             TapBest = Math.Max(0, life.phone_tap_best);
             RestoreStocks(life);
+            ReportDue = life.phone_report_due;
         }
 
         private void RestoreStocks(LifeData life)
@@ -223,6 +230,7 @@ namespace NthLife.Life
             _seed = life.phone_seed;
             _months = Math.Max(0, Math.Min(life.phone_months, MarketMonthsMax));
             _spent = life.phone_spent;
+            _traded = life.phone_shares != null && life.phone_shares.Count > 0; // 투자한 판만 주 수를 남겨요
             _shares = new int[FinanceRules.StockCount];
             for (int i = 0; life.phone_shares != null && i < Math.Min(life.phone_shares.Count, _shares.Length); i++)
             {

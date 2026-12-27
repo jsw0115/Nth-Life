@@ -485,6 +485,19 @@ namespace NthLife.UI.Tests
             Click(rig, "확인");
         }
 
+        [Test] // 검정고시에 못 붙고 바로 취업해도 학생 생활이 끝날 때 성적표를 봐요 (게시판 3-5-3)
+        public void PhoneReportShowsAfterFailedGed()
+        {
+            using (TownRig rig = FailedAtGraduation())
+            {
+                Assert.That(rig.Get<Phone>("_phone").Buy(0), Is.True);
+                Click(rig, "취업 준비");
+                rig.Set("_locked", false);
+                rig.Call("OnEnrollNext");
+                Assert.That(EndingFlowTests.Title(rig), Is.EqualTo("모의 투자 성적표"));
+            }
+        }
+
         private static TownRig FailedAtGraduation()
         {
             TownRig rig = New();

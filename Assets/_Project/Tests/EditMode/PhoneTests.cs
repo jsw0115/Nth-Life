@@ -104,6 +104,18 @@ namespace NthLife.Tests
             Assert.That(resumed.Cash, Is.EqualTo(value));
         }
 
+        [Test] // 같은 값에 사고 다 팔아도 투자를 한 번 한 판이에요. 저장해도 남아요
+        public void BuyThenSellStillCountsAsTraded()
+        {
+            Phone phone = NewPhone();
+            Assert.That(phone.Buy(0) && phone.Sell(0), Is.True);
+            var life = new LifeData();
+            phone.Save(life);
+            Phone resumed = NewPhone();
+            resumed.Restore(life);
+            Assert.That((phone.Traded, resumed.Traded, resumed.Cash), Is.EqualTo((true, true, Phone.MockStart)));
+        }
+
         [Test] // 옛 세이브(핸드폰 칸 없음)와 깨진 값은 처음 상태예요
         public void RestoreIsTolerant()
         {

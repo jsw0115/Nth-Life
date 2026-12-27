@@ -65,6 +65,7 @@ namespace NthLife.UI.Tests
                 {
                     "phone_days", "phone_messages", "phone_allowance", "phone_photos", "phone_tap_best", "phone_seed",
                     "phone_months", "phone_spent", "phone_shares",
+                    "phone_report_due",
                 }),
             };
 
@@ -443,6 +444,7 @@ namespace NthLife.UI.Tests
             phone.AddPhoto(PhotoKind.Entrance, 17);
             phone.RecordTaps(3);
             phone.Buy(0);
+            phone.ReportDue = true;
             return rig;
         }
 

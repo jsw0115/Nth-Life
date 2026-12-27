@@ -159,9 +159,17 @@ namespace NthLife.UI
             return Fill(page, "아직 사진이 없어요");
         }
 
-        /// <summary>마무리 화면의 사진 세 장이에요. 없으면 빈 글자예요.</summary>
-        public static string AlbumLine(Phone phone) => phone == null || phone.Photos.Count == 0 ? string.Empty
-            : "사진첩: " + string.Join(" · ", phone.Photos.Reverse().Take(3).Reverse().Select(PhotoLine));
+        /// <summary>마무리 화면의 사진 세 장(가장 늦게 남긴 것)이에요.</summary>
+        public static List<PhonePicture> FinalPictures(Phone phone) =>
+            Album(phone).Pictures.Skip(Math.Max(0, phone.Photos.Count - 3)).ToList();
+
+        /// <summary>학생 생활이 끝날 때 한 번 보는 모의 투자 성적표 카드예요 (게시판 3-5-3).</summary>
+        public static WorkCardData Report(long value, Action confirm) => new WorkCardData
+        {
+            Title = "모의 투자 성적표",
+            Message = $"시작 금액 {UiText.Won(Phone.MockStart)}\n{Result(value)}\n{Disclaimer}",
+            Buttons = new List<CardButton> { WorkEventPresenter.Button("확인", confirm) },
+        };
 
         /// <summary>놓친 학교 사건은 여기서 해내고(보상 절반), 직장의 일은 보기만 해요.</summary>
         public static PhonePage Todo(IReadOnlyList<SchoolEvent> missed, Action<SchoolEvent> doIt,

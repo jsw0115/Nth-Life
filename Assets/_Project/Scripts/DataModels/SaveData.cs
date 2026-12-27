@@ -277,6 +277,8 @@ namespace NthLife.DataModels
         public int phone_months;
         public long phone_spent;
         public List<int> phone_shares = new List<int>();
+        /// <summary>모의 투자 성적표 카드를 아직 확인하지 않았는지. 예전 세이브는 false라 뒤늦게 뜨지 않아요.</summary>
+        public bool phone_report_due;
 
         /// <summary>
         /// 자영업 가게 (게시판 13): 상태(0은 가게 없음), 종류, 자리(0은 상가, 결정 701), 자리 운(10억분의 1), 단계, 단골, 올해 순이익, 불경기, 이어진 적자,
@@ -336,6 +338,7 @@ namespace NthLife.DataModels
             phone_months = fresh.phone_months;
             phone_spent = fresh.phone_spent;
             phone_shares = fresh.phone_shares;
+            phone_report_due = fresh.phone_report_due;
         }
 
         private void ResetShop(LifeData fresh)

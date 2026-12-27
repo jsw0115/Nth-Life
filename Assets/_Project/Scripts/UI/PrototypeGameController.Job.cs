@@ -106,6 +106,7 @@ namespace NthLife.UI
         private void StartJobSearch()
         {
             _job.Begin();
+            _phone.ReportDue = _phone.Traded; // 학생 생활이 끝나는 때예요 (초안)
             Debug.Log($"[Prototype] 취업 시작: 학력 {_job.Education}");
             SaveLifeIfAllowed(); // 취업을 시작했어요 (S3 ③)
             ShowCareerPick();
@@ -115,6 +116,12 @@ namespace NthLife.UI
         // 시작해요 (Q2 A, 결정 374, R2).
         private void ShowCareerPick()
         {
+            if (_phone.ReportDue) // 확인하기 전에 껐으면 이어 할 때도 여기로 와요
+            {
+                ShowCard(PhonePresenter.Report(_phone.Value, () => Guarded(OnPhoneReportSeen)));
+                return;
+            }
+
             if (_job.CareerFixed && !_job.CanChoose(Career.Shop))
             {
                 OnCareerPicked(_job.FixedCareer);
@@ -124,6 +131,14 @@ namespace NthLife.UI
             _careerPick.Bind(_jobPresenter.CareerPick(
                 career => Guarded(() => OnCareerPicked(career)), () => Guarded(OnJobMilitary)));
             ShowOnly(_careerPick);
+        }
+
+        private void OnPhoneReportSeen()
+        {
+            _phone.ReportDue = false;
+            _workCard.Hide();
+            SaveLifeIfAllowed();
+            ShowCareerPick();
         }
 
         // 진로를 고르면 취준 해(칸 4개)를 마을에서 하루씩 지나요.

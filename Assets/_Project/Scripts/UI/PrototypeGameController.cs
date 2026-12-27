@@ -979,8 +979,7 @@ namespace NthLife.UI
             MarkWork(summary);
             MarkEnding(summary);
             int bonus = SettleLife(summary, (long)Math.Max(0f, seconds));
-            summary.Record = string.Join("\n",
-                new[] { summary.Record, PhonePresenter.AlbumLine(_phone) }.Where(line => !string.IsNullOrEmpty(line)));
+            summary.Photos = PhonePresenter.FinalPictures(_phone);
             _final.Bind(summary);
             _grade.SetCoins(_closet.Coins);
             _final.ShowCoins(bonus > 0 ? $"엔딩 코인 +{bonus} · 모은 코인 {_closet.Coins}" : string.Empty);

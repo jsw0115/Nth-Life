@@ -204,6 +204,8 @@ namespace NthLife.UI
         public string Enrollment { get; set; } = string.Empty;
         /// <summary>정산 줄: 받은 뱃지와 환생석 (정산하지 않았으면 빈 글자).</summary>
         public string Record { get; set; } = string.Empty;
+        /// <summary>사진첩의 사진 세 장 (게시판 3-5-5). 없으면 감춰요.</summary>
+        public List<PhonePicture> Photos { get; set; } = new List<PhonePicture>();
         /// <summary>형편 0~4.</summary>
         public int Tier { get; set; }
         /// <summary>플레이 시간 글자.</summary>
