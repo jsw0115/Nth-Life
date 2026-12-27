@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using NthLife.DataModels;
@@ -26,16 +27,17 @@ namespace NthLife.Characters
     /// </summary>
     public interface IStore
     {
-        // shortcut: 지금은 결과를 바로 돌려줘요. 진짜 스토어(Unity IAP)를 붙일 때는 콜백으로 받게 바꿔요.
-
         /// <summary>가격 칸에 보일 글자 (스토어가 준 값).</summary>
         string Price(string product);
 
-        /// <summary>사요. 산 거래를 돌려주고, 취소·실패면 null이에요.</summary>
-        StoreTransaction? Buy(string product);
+        /// <summary>
+        /// 사요. 산 거래를 done에 주고, 취소·실패면 null이에요. done은 메인 스레드에서 불러요. 바로 올 수도, 늦게 올 수도,
+        /// 같은 거래가 두 번 올 수도, 영영 안 올 수도 있어요.
+        /// </summary>
+        void Buy(string product, Action<StoreTransaction?> done);
 
-        /// <summary>이 계정이 예전에 산 거래 (구매 복원).</summary>
-        IReadOnlyList<StoreTransaction> Past();
+        /// <summary>이 계정이 예전에 산 거래를 done에 줘요 (구매 복원). 실패면 빈 목록이에요. done은 Buy처럼 불러요.</summary>
+        void Past(Action<IReadOnlyList<StoreTransaction>> done);
     }
 
     /// <summary>지급 결과예요.</summary>

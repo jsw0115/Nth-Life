@@ -134,11 +134,14 @@ namespace NthLife.UI
             _openedCard = false;
             _familyCardOpen = false;
             _confirming = false; // 다른 카드가 덮으면 접을 것이 아니에요
+            _cardSerial++;
             _workCard.Bind(data);
             _workCard.Show();
         }
 
         private bool _openedCard; // [메뉴]·[가족]·상점·회사처럼 직접 연 카드예요
+
+        private int _cardSerial; // 카드를 띄울 때마다 늘어요. 늦게 온 결제 답이 아직 그 카드인지 볼 때 써요
 
         // 직접 연 카드는 띄운 채 앱을 내리면 접고 꺼 둔 시간을 흘려요 (93차 결정 681).
         private void ShowOpened(WorkCardData data)

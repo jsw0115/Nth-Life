@@ -16,15 +16,15 @@ namespace NthLife.Characters
         public string Price(string product) => "시험 결제라 돈이 안 나가요";
 
         /// <inheritdoc />
-        public StoreTransaction? Buy(string product)
+        public void Buy(string product, Action<StoreTransaction?> done)
         {
             var bought = new StoreTransaction("test-" + Guid.NewGuid().ToString("N"), product);
             _past.Add(bought);
-            return bought;
+            done(bought);
         }
 
         /// <inheritdoc />
-        public IReadOnlyList<StoreTransaction> Past() => _past;
+        public void Past(Action<IReadOnlyList<StoreTransaction>> done) => done(_past);
     }
 }
 #endif

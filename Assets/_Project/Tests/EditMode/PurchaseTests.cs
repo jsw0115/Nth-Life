@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NthLife.Characters;
@@ -77,10 +78,12 @@ namespace NthLife.Tests
         public void RestoreGrantsPastStoreTransactionsOnce()
         {
             var store = new FakeStore();
-            Assert.That(store.Buy(Suit).HasValue, Is.True);
-            Assert.That(store.Buy("outfit_premium_campus").HasValue, Is.True);
-            Assert.That(Purchases.Restore(_account, _wardrobe, store.Past(), 1L), Is.EqualTo(2));
-            Assert.That(Purchases.Restore(_account, _wardrobe, store.Past(), 2L), Is.Zero);
+            store.Buy(Suit, bought => Assert.That(bought.HasValue, Is.True));
+            store.Buy("outfit_premium_campus", bought => Assert.That(bought.HasValue, Is.True));
+            IReadOnlyList<StoreTransaction> past = null;
+            store.Past(found => past = found);
+            Assert.That(Purchases.Restore(_account, _wardrobe, past, 1L), Is.EqualTo(2));
+            Assert.That(Purchases.Restore(_account, _wardrobe, past, 2L), Is.Zero);
             Assert.That(_account.purchases.Count, Is.EqualTo(2));
         }
 
