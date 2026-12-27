@@ -3,12 +3,13 @@ using UnityEngine;
 
 namespace NthLife.UI
 {
-    /// <summary>카드에 넣는 사람들 그림이에요 (결혼식·출산·송별회·취미, 게시판 3-3-4·70·76).</summary>
+    /// <summary>카드에 넣는 사람들 그림이에요 (결혼식·출산·송별회·취미·학교 사건, 게시판 3-1·3-3-4·70·76).</summary>
     public static class CardPictures
     {
         public const int Height = 52;
         private const int Step = 26;
         private const int PropWidth = 18;
+        private const int DeskTop = 36; // 학생 책상 윗면. 고교·대학 몸에서 손 바로 아래, 조는 머리 아래예요
 
         /// <summary>
         /// looks를 왼쪽부터 세워요. null은 건너뛰어요. prop(baby·flowers·guitar·book·suitcase)이 있으면 오른쪽에 그려요.
@@ -32,6 +33,77 @@ namespace NthLife.UI
             }
 
             return canvas.ToTexture(name);
+        }
+
+        /// <summary>학기 끝 시험 전날 밤 책상이에요 (게시판 3-1-1). 겉모습이 없으면 null이에요.</summary>
+        public static Texture2D NightDesk(PixelLook look)
+        {
+            if (look == null)
+            {
+                return null;
+            }
+
+            var c = new PixelCanvas(76, Height);
+            c.Rect(0, 0, c.Width, Height, PixelCanvas.Rgb(0x2B3566));
+            c.Rect(0, Height - 10, c.Width, 10, PixelCanvas.Rgb(0x1F2748));
+            c.Rect(46, 5, 24, 18, PixelCanvas.Rgb(0x5A4038));
+            c.Rect(48, 7, 20, 14, PixelCanvas.Rgb(0x141B38));
+            c.Ellipse(61, 12, 3f, 3f, PixelCanvas.Rgb(0xF6F1E7)); // 달
+            for (int row = 0; row < 8; row++)
+            {
+                c.Rect(40 - row, DeskTop - 8 + row, 8 + row * 2, 1, PixelCanvas.Rgb(0x55567A)); // 스탠드 불빛
+            }
+
+            Student(c, look, "write", 8);
+            Desk(c, 6, 50);
+            c.Rect(43, DeskTop - 8, 2, 8, PixelCanvas.Rgb(0x6C7A93));
+            c.Rect(40, DeskTop - 11, 8, 3, PixelCanvas.Rgb(0xF2C14E));
+            c.Rect(14, DeskTop - 1, 11, 1, PixelCanvas.Rgb(0xF6F1E7)); // 펼친 공책
+            return c.ToTexture("밤 책상");
+        }
+
+        /// <summary>수업 중 두 모습이에요: 왼쪽은 손들기, 오른쪽은 졸기 (게시판 3-1-2). 겉모습이 없으면 null이에요.</summary>
+        public static Texture2D ClassSeats(PixelLook look)
+        {
+            if (look == null)
+            {
+                return null;
+            }
+
+            var c = new PixelCanvas(84, Height);
+            c.Rect(0, 0, c.Width, Height, PixelCanvas.Rgb(0xF7EBD7));
+            c.Rect(0, Height - 10, c.Width, 10, PixelCanvas.Rgb(0xE9D3B0));
+            Student(c, look, "raise", 5);
+            Desk(c, 7, 28);
+            Student(c, look, "doze", 47);
+            Desk(c, 49, 28);
+            c.Rect(41, 2, 2, Height - 4, PixelCanvas.Rgb(0xD5BC93)); // 두 모습을 나누는 금
+            Zed(c, 73, 14, 5);
+            Zed(c, 78, 7, 4);
+            return c.ToTexture("수업 중");
+        }
+
+        private static void Student(PixelCanvas c, PixelLook look, string action, int left) =>
+            Blit(c, PixelFigure.Draw(look, new PixelPose(CharacterPose.For(action, 0f))), left);
+
+        // 그림 위에 그려서 앉은 다리를 가려요.
+        private static void Desk(PixelCanvas c, int x, int width)
+        {
+            c.Rect(x, DeskTop, width, 3, PixelCanvas.Rgb(0xC98A4B));
+            c.Rect(x + 1, DeskTop + 3, width - 2, 4, PixelCanvas.Rgb(0x8A6038));
+            c.Rect(x + 2, DeskTop + 7, 2, Height - DeskTop - 9, PixelCanvas.Rgb(0x6B4A33));
+            c.Rect(x + width - 4, DeskTop + 7, 2, Height - DeskTop - 9, PixelCanvas.Rgb(0x6B4A33));
+        }
+
+        private static void Zed(PixelCanvas c, int x, int y, int size)
+        {
+            Color32 ink = PixelCanvas.Rgb(0x5B8DB8);
+            c.Rect(x, y, size, 1, ink);
+            c.Rect(x, y + size - 1, size, 1, ink);
+            for (int k = 1; k < size - 1; k++)
+            {
+                c.Set(x + size - 1 - k, y + k, ink);
+            }
         }
 
         private static void Prop(PixelCanvas c, string prop, int x, int y)

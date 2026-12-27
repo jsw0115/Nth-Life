@@ -67,7 +67,8 @@ namespace NthLife.UI
                 _grade.Map.SetAway("festival");
             }
 
-            ShowCard(SchoolEventPresenter.Card(shown, option => Guarded(() => OnSchoolEventPicked(shown, option))));
+            ShowCard(SchoolEventPresenter.Card(
+                shown, option => Guarded(() => OnSchoolEventPicked(shown, option)), _grade.Map.Look));
             return true;
         }
 

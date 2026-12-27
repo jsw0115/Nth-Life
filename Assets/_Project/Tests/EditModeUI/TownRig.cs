@@ -72,7 +72,7 @@ namespace NthLife.UI.Tests
             ("RunOffline", true), ("_yearEnd", false), ("_offlineRunning", false), ("_choice", false),
             ("_hospital", false), ("_delay", false), ("_resultCategory", false), ("OnLeaveDeclined", true),
             ("OnBubbleTapped", true), ("OnPlaceTapped", true), ("_planBar", false),
-            ("_phone", false), ("_phoneView", false), ("_taps", false), ("ShowPhone", true),
+            ("_phone", false), ("_phoneView", false), ("_taps", false), ("ShowPhone", true), ("OnPhoneTodo", true),
             ("OnMoneyJoin", true), ("OnMoneyPut", true), ("OnPhoneDay", true),
             ("OnTermSettled", true), ("OnMovePicked", true), ("OnMoneyPayShop", true), ("ShowCard", true), ("OnHospitalConfirmed", true), ("Update", true),
             ("OnHouseBuy", true), ("OnHouseSell", true), ("OnHouseBought", true), ("AddHousingLines", true),

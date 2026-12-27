@@ -6,6 +6,7 @@ using UnityEngine;
 using NthLife.Gauges;
 using NthLife.Life;
 using NUnit.Framework;
+using UnityEngine;
 
 namespace NthLife.UI.Tests
 {
@@ -42,6 +43,7 @@ namespace NthLife.UI.Tests
                 EndingFlowTests.Click(rig, "일찍 자기 · 멘탈 +3");
                 Assert.That(EndingFlowTests.Title(rig), Is.EqualTo("성적표"));
                 Assert.That(EndingFlowTests.Message(rig), Does.Contain("이번 시험: 멘탈 +3"));
+                Assert.That(Scene(rig), Is.Null, "성적표에는 앞 카드의 장면이 남지 않아요");
                 EndingFlowTests.Click(rig, "확인");
                 Assert.That(CardShown(rig), Is.False);
             }
@@ -86,6 +88,46 @@ namespace NthLife.UI.Tests
             rig.Frame(0f);
             return rig;
         }
+
+        [TestCase(SchoolEventKind.Exam, "밤 책상")]
+        [TestCase(SchoolEventKind.Class, "수업 중")]
+        [TestCase(SchoolEventKind.GroupWork, null)]
+        public void CardShowsSceneNowAndFromTodo(SchoolEventKind kind, string scene) // 작업 E
+        {
+            using (TownRig rig = WithEvent(kind))
+            {
+                rig.Call("OnBubbleTapped");
+                Assert.That(Scene(rig), Is.EqualTo(scene));
+                rig.Get<WorkCardPopup>("_workCard").Hide();
+                SchoolEvent late = Events(rig).Shown(rig.Loop.DayIndex);
+                late.Missed = true;
+                rig.Call("OnPhoneTodo", late);
+                Assert.That(Scene(rig), Is.EqualTo(scene), "할 일에서 늦게 연 카드");
+            }
+        }
+
+        [Test] // 장면의 주인공은 성별과 옷이 반영되고, 수업 장면의 두 자세는 서로 달라요 (작업 E)
+        public void ScenePixelsFollowPersonAndPose()
+        {
+            var girl = new PixelLook { HairStyle = "hair_bob", Skirt = true };
+            var boy = new PixelLook { HairStyle = "hair_short", TopColor = new Color32(0x22, 0x44, 0x66, 255) };
+
+            Color32[] seats = CardPictures.ClassSeats(girl).GetPixels32();
+
+            Assert.That(seats, Is.Not.EqualTo(CardPictures.ClassSeats(boy).GetPixels32()));
+            Assert.That(CardPictures.NightDesk(girl).GetPixels32(),
+                Is.Not.EqualTo(CardPictures.NightDesk(boy).GetPixels32()));
+            Assert.That(PixelFigure.Draw(girl, new PixelPose(CharacterPose.For("raise", 0f))).ToTexture("a").GetPixels32(),
+                Is.Not.EqualTo(PixelFigure.Draw(girl, new PixelPose(CharacterPose.For("doze", 0f)))
+                    .ToTexture("b").GetPixels32()));
+            Assert.That(CardPictures.ClassSeats(null), Is.Null);
+            Assert.That(CardPictures.NightDesk(null), Is.Null);
+        }
+
+        // 카드에 보이는 장면 그림의 이름. 없으면 null이에요.
+        private static string Scene(TownRig rig) => rig.Get<WorkCardPopup>("_workCard")
+            .GetComponentsInChildren<UnityEngine.UI.RawImage>()
+            .Where(i => i.name == "그림").Select(i => i.texture.name).SingleOrDefault();
 
         private static SchoolEvents Events(TownRig rig) => rig.Get<SchoolEvents>("_schoolEvents");
 

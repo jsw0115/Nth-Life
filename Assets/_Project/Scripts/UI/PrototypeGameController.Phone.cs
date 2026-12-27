@@ -243,7 +243,8 @@ namespace NthLife.UI
             }
 
             ClosePhone();
-            ShowCard(SchoolEventPresenter.Card(missed, option => Guarded(() => OnSchoolEventPicked(missed, option))));
+            ShowCard(SchoolEventPresenter.Card(
+                missed, option => Guarded(() => OnSchoolEventPicked(missed, option)), _grade.Map.Look));
         }
 
         // 첫 번째 누름이 10초를 시작해요. 누를 때마다 화면을 다시 만들면 누르던 버튼이 사라져서 글만 바꿔요.

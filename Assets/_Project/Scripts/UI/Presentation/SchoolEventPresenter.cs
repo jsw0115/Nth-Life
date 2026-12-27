@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using NthLife.Gauges;
 using NthLife.Life;
+using UnityEngine;
 
 namespace NthLife.UI
 {
@@ -27,8 +28,11 @@ namespace NthLife.UI
             }
         }
 
-        /// <summary>사건 카드: 고르기마다 버튼 하나예요. 버튼에 오르내리는 값을 미리 적어요.</summary>
-        public static WorkCardData Card(SchoolEvent e, Action<int> pick)
+        /// <summary>
+        /// 사건 카드: 고르기마다 버튼 하나예요. 버튼에 오르내리는 값을 미리 적어요. 시험과 수업은 주인공 겉모습으로 그린
+        /// 장면이 함께 보여요.
+        /// </summary>
+        public static WorkCardData Card(SchoolEvent e, Action<int> pick, PixelLook look = null)
         {
             (string title, string message, string[] options) = Texts(e);
             if (e.Missed)
@@ -40,12 +44,24 @@ namespace NthLife.UI
             {
                 Title = title,
                 Message = message,
+                Picture = Picture(e.Kind, look),
                 Buttons = options.Select((label, i) => new CardButton
                 {
                     Label = label + Dot + RewardText(SchoolEvents.RewardOf(e, i)),
                     Click = () => pick(i),
                 }).ToList(),
             };
+        }
+
+        // 조별 과제·축제·학원 카드에는 그림이 없어요.
+        private static Texture2D Picture(SchoolEventKind kind, PixelLook look)
+        {
+            switch (kind)
+            {
+                case SchoolEventKind.Exam: return CardPictures.NightDesk(look);
+                case SchoolEventKind.Class: return CardPictures.ClassSeats(look);
+                default: return null;
+            }
         }
 
         /// <summary>시험 뒤의 성적표 한 장이에요 (3-1-1). 지금 능력치를 적어요.</summary>
