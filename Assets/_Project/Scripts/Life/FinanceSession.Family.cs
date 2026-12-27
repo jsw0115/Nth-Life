@@ -153,13 +153,13 @@ namespace NthLife.Life
         }
 
         /// <summary>
-        /// [집 쉬기] 덤을 맞춰요: 사는 곳 덤 + 결혼·비혼이면 20% (F8) + 팀 의자 덤. 한 해 칸에 나누는 일은 기존 그대로예요
-        /// (결정 456·467).
+        /// [집 쉬기] 덤을 맞춰요: 사는 곳 덤 + 가구 덤 + 결혼·비혼이면 20% (F8) + 팀 의자 덤. 한 해 칸에 나누는 일은 기존 그대로예요
+        /// (결정 231·456·467).
         /// </summary>
         public void ApplyRestBonus()
         {
             bool family = Family.Relation == Relation.Married || Family.Relation == Relation.Unmarried;
-            int home = HousingRules.RestBonusPercent[(int)Housing.Stage];
+            int home = HousingRules.RestBonusPercent[(int)Housing.Stage] + Housing.FurniturePercent;
             bool twoOnly = Family.Relation == Relation.Married && Family.Plan == BabyPlan.TwoOnly
                 && Family.Children.Count == 0; // 아이를 낳은 뒤에는 둘이 사는 게 아니에요
             int total = home + (family ? FamilyRules.RestBonusPercent : 0) + TeamRestPercent

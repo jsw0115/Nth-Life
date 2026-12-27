@@ -895,6 +895,10 @@ namespace NthLife.UI
             }
         }
 
+        /// <summary>가구 이름이에요 (결정 231).</summary>
+        public static string FurnitureName(Furniture item) =>
+            item == Furniture.Bed ? "침대" : item == Furniture.Sofa ? "소파" : "조명";
+
         /// <summary>
         /// 사는 곳의 효과 글자: 본가는 "체력 −1/달", 쉬기 회복이 있으면 "쉬기 회복 +5%", 없으면 빈 글자예요
         /// (결정 456·464, 구현계획_주거 H10).

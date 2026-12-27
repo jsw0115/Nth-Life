@@ -106,7 +106,7 @@ namespace NthLife.UI.Tests
             Assert.That(data.NetWorth, Is.EqualTo("순자산 141,000,000원 · 신용 3등급"));
         }
 
-        // 25세 본가, 돈 0: 지금 줄, 이사 줄(원룸만 켜짐), 청년월세, 신용, 인테리어 자리 (H10).
+        // 25세 본가, 돈 0: 지금 줄, 이사 줄(원룸만 켜짐), 청년월세, 신용, 인테리어 (H10).
         [Test]
         public void HouseTabRows()
         {
@@ -123,9 +123,28 @@ namespace NthLife.UI.Tests
             Assert.That(data.Rows.Select(r => r.Text), Does.Contain("청년월세 지원 남은 24달"));
             Assert.That(data.Rows.Select(r => r.Text), Does.Contain("신용 3등급 · 제때 갚은 달 0/12"));
             MoneyRow interior = data.Rows.Single(r => r.Text.StartsWith("인테리어"));
-            Assert.That(interior.Text, Is.EqualTo("인테리어 · 나중에 열려요"));
-            Assert.That(interior.Buttons, Is.Empty);
+            Assert.That(interior.Text, Is.EqualTo("인테리어 · 하나마다 쉬기 회복 +5%"));
+            Assert.That(interior.Buttons.Select(b => b.Label),
+                Is.EqualTo(new[] { "침대 100만", "소파 50만", "조명 20만" }));
+            Assert.That(interior.Buttons.Any(b => b.Enabled), Is.False, "돈이 없어요");
             Assert.That(data.Notice, Does.Contain("생활비(월급의 70%) 안"));
+        }
+
+        // 산 가구는 "있음"으로 꺼지고, 살 수 있는 것은 그 가구를 넘겨요 (결정 231).
+        [Test]
+        public void FurnitureButtonsBuyOnce()
+        {
+            Begin(8, 1_100_000);
+            Assert.That(_finance.BuyFurniture(Furniture.Sofa), Is.True);
+            var picked = new List<Furniture>();
+
+            MoneyMenuData data = _presenter.Menu(MoneyTab.House, new MoneyActions { BuyFurniture = picked.Add });
+            MoneyRow row = data.Rows.Single(r => r.Text.StartsWith("인테리어"));
+
+            Assert.That(row.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "침대 100만", "소파 있음", "조명 20만" }));
+            Assert.That(row.Buttons.Select(b => b.Enabled), Is.EqualTo(new[] { false, false, true }));
+            row.Buttons[2].Click();
+            Assert.That(picked, Is.EqualTo(new[] { Furniture.Lamp }));
         }
 
         // 제도가 나오는 [집]·[예금·적금] 탭에만 제도 안내가 있어요 (기획서 14장, 결정 733).

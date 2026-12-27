@@ -180,6 +180,7 @@ namespace NthLife.UI
                 Move = stage => Guarded(() => OnHouseMove(stage)),
                 BuyHouse = () => Guarded(OnHouseBuy),
                 SellHouse = () => Guarded(OnHouseSell),
+                BuyFurniture = item => Guarded(() => OnFurnitureBuy(item)),
                 PayLiving = amount => Guarded(() => OnMoneyPayLiving(amount)),
                 PayShop = amount => Guarded(() => OnMoneyPayShop(amount)),
             };

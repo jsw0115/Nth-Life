@@ -12,6 +12,17 @@ namespace NthLife.Life
         Owned,
     }
 
+    /// <summary>집에 놓는 가구예요 (결정 231). 저장이 이 번호를 써요: 차례를 바꾸지 않아요.</summary>
+    public enum Furniture
+    {
+        /// <summary>침대.</summary>
+        Bed,
+        /// <summary>소파.</summary>
+        Sofa,
+        /// <summary>조명.</summary>
+        Lamp,
+    }
+
     /// <summary>
     /// 신용 등급과 주거의 상수예요. 값은 모두 초안이에요 (WU-07, 결정 455~464, 인생 초안 4-2·4-3,
     /// [구현계획_주거](docs/구현계획_주거.md)).
@@ -69,6 +80,12 @@ namespace NthLife.Life
         /// (결정 456, 초안). 차례는 HomeStage예요.
         /// </summary>
         public static readonly int[] RestBonusPercent = { 0, 0, 5, 10, 15 };
+
+        /// <summary>가구 값(원)이에요: 침대 100만, 소파 50만, 조명 20만 (결정 231). 차례는 Furniture예요.</summary>
+        public static readonly long[] FurniturePrice = { 1_000_000L, 500_000L, 200_000L };
+
+        /// <summary>가구 하나마다 [집 쉬기]에 더하는 회복량(%)이에요 (결정 231).</summary>
+        public const int FurnitureRestPercent = 5;
 
         /// <summary>본가에 살면 달마다 체력이 깎이는 양이에요 (결정 456·464, 인생 초안 4-3, 초안).</summary>
         public const int ParentsStaminaPerMonth = -1;

@@ -99,6 +99,21 @@ namespace NthLife.Life
             return true;
         }
 
+        /// <summary>가구를 하나 사요. 이미 있거나 돈이 모자라면 false이고 아무것도 안 바꿔요 (결정 231).</summary>
+        public bool BuyFurniture(Furniture item)
+        {
+            long price = HousingRules.FurniturePrice[(int)item];
+            if (Housing.Has(item) || _school.Money < price)
+            {
+                return false;
+            }
+
+            Housing.Place(item);
+            _school.AddMoney(-price);
+            ApplyRestBonus();
+            return true;
+        }
+
         // 주택 대출 금리에서 뺄 신생아 특례예요 (전세 대출은 그대로).
         private double NewbornCut => Family.HasNewborn(_school.SlotsDone) ? FamilyRules.NewbornRateCut : 0;
 

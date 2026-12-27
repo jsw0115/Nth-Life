@@ -5,8 +5,8 @@ using NthLife.Life;
 namespace NthLife.UI
 {
     /// <summary>
-    /// [돈] 메뉴 [집] 탭 줄이에요: 지금 사는 곳, 이사 또는 집 사기·팔기, 대출, 청년월세, 신용, 인테리어 자리
-    /// (구현계획_주거 H10·H15, 결정 434·457·460).
+    /// [돈] 메뉴 [집] 탭 줄이에요: 지금 사는 곳, 이사 또는 집 사기·팔기, 대출, 청년월세, 신용, 인테리어
+    /// (구현계획_주거 H10·H15, 결정 231·434·457·460).
     /// 글자는 모두 초안이에요. 월세·관리비는 보여 주기만 하고 따로 빼지 않아요 (결정 435).
     /// </summary>
     public sealed partial class MoneyPresenter
@@ -15,6 +15,8 @@ namespace NthLife.UI
         {
             HomeStage.Parents, HomeStage.OneRoom, HomeStage.Officetel, HomeStage.Jeonse,
         };
+
+        private static readonly Furniture[] s_furniture = { Furniture.Bed, Furniture.Sofa, Furniture.Lamp };
 
         private void HouseRows(MoneyMenuData data, MoneyActions a)
         {
@@ -31,8 +33,24 @@ namespace NthLife.UI
 
             CreditGrade credit = housing.Credit;
             data.Rows.Add(Row($"신용 {credit.Grade}등급 · 제때 갚은 달 {credit.Streak}/{HousingRules.OnTimeMonths}"));
-            data.Rows.Add(Row("인테리어 · 나중에 열려요"));
+            data.Rows.Add(FurnitureRow(housing, a));
             data.Notice = $"월세·관리비는 생활비(월급의 {WorkRules.LivingPercent}%) 안에서 나가요\n{UiText.PolicyNotice}";
+        }
+
+        // 가구 셋이에요. 산 것은 "있음"으로 끄고, 돈이 모자라면 꺼요 (결정 231).
+        private MoneyRow FurnitureRow(HousingLedger housing, MoneyActions a)
+        {
+            var buttons = new List<CardButton>();
+            foreach (Furniture item in s_furniture)
+            {
+                Furniture pick = item;
+                long price = HousingRules.FurniturePrice[(int)item];
+                bool has = housing.Has(item);
+                string label = $"{UiText.FurnitureName(item)} {(has ? "있음" : UiText.ManEok(price))}";
+                buttons.Add(Gated(label, () => a.BuyFurniture(pick), !has && _school.Money >= price));
+            }
+
+            return Row($"인테리어 · 하나마다 쉬기 회복 +{HousingRules.FurnitureRestPercent}%", buttons.ToArray());
         }
 
         // 본가·월세·전세: 이사 버튼, 청년월세, 전세 대출, 집값과 [사기].
